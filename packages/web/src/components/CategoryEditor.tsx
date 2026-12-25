@@ -89,7 +89,9 @@ function MoveToSelect({
           size="small"
           options={options}
           value={value ?? undefined}
-          onChange={(next: string | undefined) => onChange(next ?? null)}
+          onChange={(next: string | undefined) => {
+            onChange(next ?? null);
+          }}
           allowClear
           showSearch={{ optionFilterProp: 'label' }}
           getPopupContainer={(node) => node.parentElement as HTMLElement}
@@ -117,7 +119,13 @@ function DeleteWithMove({
 }) {
   const [moveTo, setMoveTo] = useState<string | null>(null);
   return (
-    <DeleteButton label={label} warning={warning} onConfirm={() => onConfirm(moveTo)}>
+    <DeleteButton
+      label={label}
+      warning={warning}
+      onConfirm={() => {
+        onConfirm(moveTo);
+      }}
+    >
       <MoveToSelect value={moveTo} onChange={setMoveTo} exclude={exclude} groups={groups} categories={categories} />
     </DeleteButton>
   );
@@ -210,7 +218,9 @@ function CategoryForm({ category, data, edits, onClose }: FormProps & { category
         label="Group"
         value={groupId}
         options={groups.map((group) => ({ value: group.id, label: group.name }))}
-        onChange={(next) => setGroupId(next as string)}
+        onChange={(next) => {
+          setGroupId(next as string);
+        }}
       />
       <PotField name={category.name} value={potId} groupPotId={groups.find((group) => group.id === groupId)?.potId} onChange={setPotId} />
       <SwitchField
@@ -241,7 +251,7 @@ function GroupForm({ group, data, edits, onClose }: FormProps & { group: Categor
       remove={
         <DeleteWithMove
           label={`Delete ${group.name}`}
-          warning={`Delete ${group.name} and its ${own.length} categor${own.length === 1 ? 'y' : 'ies'}?${hidden > 0 ? ` That includes ${hidden} hidden.` : ''}`}
+          warning={`Delete ${group.name} and its ${String(own.length)} categor${own.length === 1 ? 'y' : 'ies'}?${hidden > 0 ? ` That includes ${String(hidden)} hidden.` : ''}`}
           exclude={(category) => category.groupId === group.id}
           {...data}
           onConfirm={(moveTo) => {
@@ -284,7 +294,9 @@ function HiddenCategories({ data, edits }: Omit<FormProps, 'onClose'>) {
               <Button
                 size="small"
                 aria-label={`Show ${category.name}`}
-                onClick={() => edits.updateCategory.mutate({ id: category.id, hidden: false })}
+                onClick={() => {
+                  edits.updateCategory.mutate({ id: category.id, hidden: false });
+                }}
               >
                 Show
               </Button>
@@ -311,9 +323,21 @@ export function CategoryEditor({ editing, ...props }: FormProps & { editing: Edi
       {editing?.kind === 'category' && <CategoryForm {...props} category={editing.category} />}
       {editing?.kind === 'group' && <GroupForm {...props} group={editing.group} />}
       {editing?.kind === 'new-category' && (
-        <NewForm onClose={onClose} onAdd={(name) => edits.addCategory.mutate({ groupId: editing.group.id, name })} />
+        <NewForm
+          onClose={onClose}
+          onAdd={(name) => {
+            edits.addCategory.mutate({ groupId: editing.group.id, name });
+          }}
+        />
       )}
-      {editing?.kind === 'new-group' && <NewForm onClose={onClose} onAdd={(name) => edits.addGroup.mutate(name)} />}
+      {editing?.kind === 'new-group' && (
+        <NewForm
+          onClose={onClose}
+          onAdd={(name) => {
+            edits.addGroup.mutate(name);
+          }}
+        />
+      )}
       {editing?.kind === 'hidden' && <HiddenCategories {...props} />}
     </SlideIn>
   );

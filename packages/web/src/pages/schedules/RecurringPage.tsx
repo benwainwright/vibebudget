@@ -57,10 +57,11 @@ function SettledByHand({ series }: { series: RecurringSummary }) {
   const undo = useOptimistic({
     mutationFn: (date: string) => unwrap(client.recurring[':id'].payments[':date'].$delete({ param: { id: series.id, date } })),
     affects: SETTLING_AFFECTS,
-    update: (queryClient) =>
+    update: (queryClient) => {
       updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
         list.map((other) => (other.id === series.id ? { ...other, settledByHand: null } : other)),
-      ),
+      );
+    },
   });
   const settled = series.settledByHand;
   if (!settled) return null;
@@ -69,7 +70,12 @@ function SettledByHand({ series }: { series: RecurringSummary }) {
       <Muted small>
         {formatDate(settled.date)} {settled.dismissed ? 'dismissed' : 'matched by you'}
       </Muted>
-      <PlainButton aria-label={`Undo for ${series.name}`} onClick={() => undo.mutate(settled.date)}>
+      <PlainButton
+        aria-label={`Undo for ${series.name}`}
+        onClick={() => {
+          undo.mutate(settled.date);
+        }}
+      >
         <Typography.Link style={{ fontSize: 12 }}>Undo</Typography.Link>
       </PlainButton>
     </Flex>
@@ -136,10 +142,11 @@ export function RecurringPage() {
     mutationFn: (series: RecurringSummary) =>
       unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: { query: endedToday(series.query) } })),
     affects: [['recurring'], ['budget'], ['dashboard'], ['transactions']],
-    update: (queryClient, cancelled) =>
+    update: (queryClient, cancelled) => {
       updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
         list.map((series) => (series.id === cancelled.id ? { ...series, query: endedToday(series.query), nextDue: null } : series)),
-      ),
+      );
+    },
   });
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } })),
@@ -155,7 +162,9 @@ export function RecurringPage() {
   const reorder = useOptimistic({
     mutationFn: (ids: string[]) => unwrap(client.recurring.order.$put({ json: { ids } })),
     affects: [['recurring']],
-    update: (queryClient, ids) => updateList<RecurringSummary>(queryClient, ['recurring'], (list) => inOrder(list, ids)),
+    update: (queryClient, ids) => {
+      updateList<RecurringSummary>(queryClient, ['recurring'], (list) => inOrder(list, ids));
+    },
   });
   const all = recurring.data ?? [];
   const today = toIsoDate(new Date());
@@ -186,7 +195,9 @@ export function RecurringPage() {
         icon={<EditOutlined aria-hidden />}
         aria-label={`Edit ${series.name}`}
         disabled={isUnsaved(series.id)}
-        onClick={() => setEditing(series)}
+        onClick={() => {
+          setEditing(series);
+        }}
       />
       {!inactive(series, today) && (
         <Popconfirm
@@ -194,7 +205,9 @@ export function RecurringPage() {
           description="Its last payment becomes today, so nothing more is due."
           okText="Cancel it"
           cancelText="Keep it"
-          onConfirm={() => cancel.mutate(series)}
+          onConfirm={() => {
+            cancel.mutate(series);
+          }}
         >
           <Button type="text" icon={<StopOutlined aria-hidden />} aria-label={`Cancel ${series.name}`} disabled={isUnsaved(series.id)} />
         </Popconfirm>
@@ -203,7 +216,9 @@ export function RecurringPage() {
         label={`Delete ${series.name}`}
         warning={`Delete ${series.name}? Its transactions stay, no longer linked to it.`}
         disabled={isUnsaved(series.id)}
-        onConfirm={() => remove.mutate(series.id)}
+        onConfirm={() => {
+          remove.mutate(series.id);
+        }}
       />
     </Flex>
   );
@@ -214,10 +229,21 @@ export function RecurringPage() {
         title="Scheduled"
         extra={
           <>
-            <Button icon={<SearchOutlined aria-hidden />} onClick={() => setFinding(true)}>
+            <Button
+              icon={<SearchOutlined aria-hidden />}
+              onClick={() => {
+                setFinding(true);
+              }}
+            >
               Find possible schedules
             </Button>
-            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEditing('new')}>
+            <Button
+              type="primary"
+              icon={<PlusOutlined aria-hidden />}
+              onClick={() => {
+                setEditing('new');
+              }}
+            >
               Add scheduled transaction
             </Button>
           </>
@@ -236,7 +262,12 @@ export function RecurringPage() {
         onChange={setShowInactive}
       />
 
-      <SortableList ids={ids} onReorder={(order) => reorder.mutate(order)}>
+      <SortableList
+        ids={ids}
+        onReorder={(order) => {
+          reorder.mutate(order);
+        }}
+      >
         <Table<RecurringSummary>
           // Long queries wrap rather than widen it. Where it still can't fit, the buttons stay in view as it scrolls.
           {...(narrow ? {} : { scroll: { x: 800 }, tableLayout: 'auto' as const })}
@@ -328,7 +359,13 @@ export function RecurringPage() {
       >
         {editing !== null && <RecurringForm series={editing === 'new' ? null : editing} onDone={closeEditor} />}
       </SlideIn>
-      {finding && <FindSchedules onClosed={() => setFinding(false)} />}
+      {finding && (
+        <FindSchedules
+          onClosed={() => {
+            setFinding(false);
+          }}
+        />
+      )}
     </Flex>
   );
 }

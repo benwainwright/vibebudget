@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { highlightStatement } from './statement.ts';
+import { highlightQuery } from './complete.ts';
+
+const rolesIn = (roles: { role: string }[]) => roles.map(({ role }) => role);
+
+describe('highlighting what can’t be read yet', () => {
+  it('marks a value a rule sets as an error until its quotes are closed', () => {
+    expect(rolesIn(highlightStatement('set category = "Foo'))).toEqual(['keyword', 'field', 'operator', 'error']);
+  });
+
+  it('marks each thing a rule can’t set as an error, not just the first', () => {
+    expect(rolesIn(highlightStatement('set colour size'))).toEqual(['keyword', 'error', 'error']);
+  });
+
+  it('reads on after two values in a list with no comma between them', () => {
+    expect(rolesIn(highlightQuery('payee in [gym shop]')).slice(0, 4)).toEqual(['field', 'operator', 'bracket', 'value']);
+  });
+});

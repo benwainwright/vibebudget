@@ -79,7 +79,9 @@ describe('signing in or out in another tab', () => {
     expect(api.requests).toHaveLength(asked);
 
     elsewhere('sams');
-    await waitFor(() => expect(screen.getByTestId('ready-to-assign')).toHaveTextContent('£42.00'));
+    await waitFor(() => {
+      expect(screen.getByTestId('ready-to-assign')).toHaveTextContent('£42.00');
+    });
     elsewhere(null, null);
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     elsewhere('bens');
@@ -128,14 +130,20 @@ describe('layout', () => {
     const sidebar = () => document.querySelector('a[href="/transactions?accountId=acc-1"]') as HTMLElement;
     expect(sidebar()).not.toHaveAttribute('aria-current');
     await user.click(screen.getAllByRole('link', { name: /^Current/ })[0] as HTMLElement);
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Current' })).toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Current' })).toBeInTheDocument();
+    });
     // Only the account being shown is highlighted, not every account.
     expect(sidebar()).toHaveAttribute('aria-current', 'page');
     await user.click(nav.querySelector('a[href="/budget"]') as HTMLElement);
-    await waitFor(() => expect(sidebar()).not.toHaveAttribute('aria-current'));
+    await waitFor(() => {
+      expect(sidebar()).not.toHaveAttribute('aria-current');
+    });
     // Transactions opens on the first account.
     await user.click(nav.querySelector('a[href="/transactions"]') as HTMLElement);
-    await waitFor(() => expect(sidebar()).toHaveAttribute('aria-current', 'page'));
+    await waitFor(() => {
+      expect(sidebar()).toHaveAttribute('aria-current', 'page');
+    });
   });
 
   it('folds the navigation away on a phone, and closes it after you pick a page', async () => {

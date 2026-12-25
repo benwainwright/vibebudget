@@ -47,7 +47,7 @@ const summary = async () => (await t.call('GET', '/recurring')).body[0];
 const upcoming = async () => (await t.call('GET', '/dashboard')).body.upcoming;
 const transactions = async () => (await t.call('GET', '/transactions')).body.items;
 const arrive = (importId: string, amount: number, date = '2026-12-15', extra: Record<string, unknown> = {}) =>
-  t.repository.importNew(accountId, [
+  t.repository.imports.importNew(accountId, [
     { importId, date, amount, payee: 'ACME LTD', memo: '', categoryId: 'income', recurringId: pay, ...extra },
   ]);
 const parts = (transaction: { splits: { categoryId: string; amount: number }[] }) =>

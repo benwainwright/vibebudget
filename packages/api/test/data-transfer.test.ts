@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib';
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { EXPORT_FORMAT, EXPORT_VERSION } from '../src/data-transfer.ts';
+import { EXPORT_FORMAT, EXPORT_VERSION } from '../src/data-transfer/index.ts';
 import { convertConditions } from '../src/db/convert-conditions.ts';
 import { createTestApp, linkMonzo } from './helpers.ts';
 
@@ -37,8 +37,8 @@ describe('exporting and importing', () => {
     const cash = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash', onBudget: true, startingBalance: 0 })).body.id;
     const group = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: group.id, name: 'Rent' })).body;
-    await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 50000 });
-    await t.call('PUT', `/budget/2026-12/categories/${rent.id}/target`, { amount: 60000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 50000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(rent.id)}/target`, { amount: 60000 });
     const query = 'payee ~ landlord';
     await t.call('POST', '/rules', { name: 'Rent', query, categoryId: rent.id });
     await t.call('POST', '/recurring', {
@@ -59,11 +59,11 @@ describe('exporting and importing', () => {
         tags: ['cash'],
       })
     ).body;
-    await t.call('PATCH', `/transactions/${atm.id}`, { transferAccountId: cash });
+    await t.call('PATCH', `/transactions/${String(atm.id)}`, { transferAccountId: cash });
     const [first] = (await t.call('GET', `/transactions?accountId=${bankAccount}`)).body.items.filter(
       (tx: { payee: string }) => tx.payee !== 'ATM',
     );
-    await t.call('DELETE', `/transactions/${first.id}`);
+    await t.call('DELETE', `/transactions/${String(first.id)}`);
     await t.call('PATCH', '/pots/settings', { enabled: true });
 
     const response = await t.app.request('/api/export', { headers: { authorization: `Bearer ${token}` } });
@@ -112,14 +112,14 @@ describe('exporting and importing', () => {
     expect((await t.call('GET', '/tags')).body).toEqual(before.tags);
     expect((await t.call('GET', '/categories')).body.groups.map((g: { name: string }) => g.name)).toEqual(['Bills']);
     // The transfer still has both sides.
-    expect((await t.call('GET', `/transactions?accountId=${cash}`)).body.items[0]).toMatchObject({
+    expect((await t.call('GET', `/transactions?accountId=${String(cash)}`)).body.items[0]).toMatchObject({
       amount: 2000,
       transferAccountId: bankAccount,
       categoryId: TRANSFER_CATEGORY_ID,
     });
     // Pots don't move money from two copies at once.
     expect((await t.call('GET', '/pots')).body.settings.enabled).toBe(false);
-    expect(await t.repository.getSetting('other')).toEqual({ kept: true });
+    expect(await t.repository.settings.getSetting('other')).toEqual({ kept: true });
 
     // Linking the same bank account again carries on from the export: nothing new, nothing twice,
     // and the transaction deleted before the export stays deleted.

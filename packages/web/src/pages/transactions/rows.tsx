@@ -101,7 +101,12 @@ function RowMenu({ label, items }: { label: string; items: MenuProps['items'] })
       placement="bottomRight"
       open={open}
       onOpenChange={setOpen}
-      menu={{ items, onClick: () => setOpen(false) }}
+      menu={{
+        items,
+        onClick: () => {
+          setOpen(false);
+        },
+      }}
     >
       {button}
     </Dropdown>
@@ -143,7 +148,13 @@ function PayeeName({ payee, listed, context }: { payee: string; listed: boolean;
   if (payee === '') return null;
   return (
     <span>
-      <PlainButton aria-label={`Show only ${payee}`} title={`Show only ${payee}`} onClick={() => context.onPayee(payee)}>
+      <PlainButton
+        aria-label={`Show only ${payee}`}
+        title={`Show only ${payee}`}
+        onClick={() => {
+          context.onPayee(payee);
+        }}
+      >
         {payee}
       </PlainButton>
       {listed && (
@@ -162,7 +173,10 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
       data-testid={`pending-${payment.payee}`}
       className="app-table-muted"
       // It can't be ticked, so pressing it shows only its payee's transactions.
-      {...(payment.payee && pressableRow(() => context.onPayee(payment.payee), `${CATEGORY_CELL}, .c-act`))}
+      {...(payment.payee &&
+        pressableRow(() => {
+          context.onPayee(payment.payee);
+        }, `${CATEGORY_CELL}, .c-act`))}
     >
       <td className="c-pick" />
       <DateCells date={payment.date} accountId={payment.accountId} context={context} />
@@ -191,7 +205,9 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
             categories={context.categories}
             accounts={context.accounts}
             transferAccounts={transferTargets(context.accounts, payment.accountId)}
-            onChange={(choice) => context.actions.categorisePending(payment, fromChoice(choice))}
+            onChange={(choice) => {
+              context.actions.categorisePending(payment, fromChoice(choice));
+            }}
           />
         )}
       </td>
@@ -202,7 +218,9 @@ export function PendingRow({ payment, balance, context }: { payment: PendingTran
           icon={<CheckOutlined aria-hidden />}
           aria-label={`Settle ${payment.payee} now`}
           title="Settle it now, rather than waiting for the bank. If the bank settles it for a different amount or date, those replace these."
-          onClick={() => context.actions.settle(payment)}
+          onClick={() => {
+            context.actions.settle(payment);
+          }}
         />
       </td>
     </tr>
@@ -248,7 +266,13 @@ function PayeeCell({ transaction, context }: { transaction: Transaction; context
       {transaction.tags.length > 0 && (
         <Flex gap={4} wrap style={{ marginTop: 2 }}>
           {transaction.tags.map((name) => (
-            <PlainButton key={name} aria-label={`Show transactions tagged ${name}`} onClick={() => context.onTag(name)}>
+            <PlainButton
+              key={name}
+              aria-label={`Show transactions tagged ${name}`}
+              onClick={() => {
+                context.onTag(name);
+              }}
+            >
               <Tag color="blue" icon={<TagOutlined aria-hidden />} style={{ cursor: 'pointer' }}>
                 {name}
               </Tag>
@@ -262,7 +286,9 @@ function PayeeCell({ transaction, context }: { transaction: Transaction; context
 
 /** The category, chosen in place; a split one opens the split instead. */
 function CategoryCell({ transaction, context }: { transaction: Transaction; context: RowContext }) {
-  const openSplit = () => context.onDialog({ kind: 'split', transaction });
+  const openSplit = () => {
+    context.onDialog({ kind: 'split', transaction });
+  };
   return (
     <td className="c-cat">
       {transaction.categoryId === SPLIT_CATEGORY_ID ? (
@@ -282,7 +308,9 @@ function CategoryCell({ transaction, context }: { transaction: Transaction; cont
           categories={context.categories}
           accounts={context.accounts}
           transferAccounts={transferTargets(context.accounts, transaction.accountId)}
-          onChange={(choice) => context.actions.categorise(transaction.id, fromChoice(choice))}
+          onChange={(choice) => {
+            context.actions.categorise(transaction.id, fromChoice(choice));
+          }}
           onSplit={openSplit}
         />
       )}
@@ -301,19 +329,25 @@ export function TransactionRow({
   /** Whether it's one of the day's transfers, listed under their entry. */
   inGroup?: boolean;
 }) {
-  const open = (kind: NonNullable<DialogChoice>['kind']) => () => context.onDialog({ kind, transaction });
+  const open = (kind: NonNullable<DialogChoice>['kind']) => () => {
+    context.onDialog({ kind, transaction });
+  };
   const picked = context.picked.has(transaction.id);
   return (
     <tr
       data-testid={`transaction-${transaction.payee}`}
       className={inGroup ? 'tx-in-group' : undefined}
-      {...pressableRow(() => context.onPick(transaction.id, !picked), CATEGORY_CELL)}
+      {...pressableRow(() => {
+        context.onPick(transaction.id, !picked);
+      }, CATEGORY_CELL)}
     >
       <td className="c-pick">
         <Checkbox
           aria-label={`Choose ${transaction.payee}`}
           checked={picked}
-          onChange={(event) => context.onPick(transaction.id, event.target.checked)}
+          onChange={(event) => {
+            context.onPick(transaction.id, event.target.checked);
+          }}
         />
       </td>
       <DateCells date={transaction.date} accountId={transaction.accountId} context={context} />
@@ -335,7 +369,9 @@ export function TransactionRow({
           <DeleteButton
             label={`Delete ${transaction.payee}`}
             warning={deleteWarning(transaction, context.accounts)}
-            onConfirm={() => context.actions.remove(transaction)}
+            onConfirm={() => {
+              context.actions.remove(transaction);
+            }}
           />
         </Flex>
       </td>
@@ -357,20 +393,32 @@ export function TransfersRow({
   onToggle: () => void;
   context: RowContext;
 }) {
-  const label = `${transfers.length} transfers`;
+  const label = `${String(transfers.length)} transfers`;
   const chosen = transfers.filter((transfer) => context.picked.has(transfer.id)).length;
   const allChosen = chosen === transfers.length;
-  const choose = (on: boolean) => transfers.forEach((transfer) => context.onPick(transfer.id, on));
+  const choose = (on: boolean) => {
+    transfers.forEach((transfer) => {
+      context.onPick(transfer.id, on);
+    });
+  };
   const others = new Set(transfers.map((transfer) => transfer.transferAccountId && context.accountName.get(transfer.transferAccountId)));
   return (
     <>
-      <tr data-testid={`transfers-${date}`} className="tx-transfers" {...pressableRow(() => choose(!allChosen))}>
+      <tr
+        data-testid={`transfers-${date}`}
+        className="tx-transfers"
+        {...pressableRow(() => {
+          choose(!allChosen);
+        })}
+      >
         <td className="c-pick">
           <Checkbox
             aria-label={`Choose ${label} on ${formatDate(date)}`}
             checked={allChosen}
             indeterminate={chosen > 0 && !allChosen}
-            onChange={(event) => choose(event.target.checked)}
+            onChange={(event) => {
+              choose(event.target.checked);
+            }}
           />
         </td>
         <td className="c-date" style={{ whiteSpace: 'nowrap' }}>

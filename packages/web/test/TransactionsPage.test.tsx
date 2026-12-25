@@ -108,7 +108,9 @@ describe('a transaction’s payee', () => {
     const api = start();
     const { user } = renderApp('/transactions?accountId=acc-1');
     await user.click(await screen.findByRole('button', { name: 'Show only Landlord' }));
-    await waitFor(() => expect(search()).toHaveValue('payee = Landlord'));
+    await waitFor(() => {
+      expect(search()).toHaveValue('payee = Landlord');
+    });
     await waitFor(() => {
       const query = api.sent('GET', '/api/transactions').at(-1)?.query;
       expect(query?.get('q')).toBe('payee = Landlord');
@@ -119,7 +121,9 @@ describe('a transaction’s payee', () => {
     await user.click(await screen.findByRole('button', { name: 'Show only Landlord' }));
     expect(search()).toHaveValue('payee = Landlord');
     await user.click(await screen.findByRole('button', { name: 'Show only Employer' }));
-    await waitFor(() => expect(search()).toHaveValue('payee = Employer'));
+    await waitFor(() => {
+      expect(search()).toHaveValue('payee = Employer');
+    });
   });
 
   it('is what pressing a pending payment shows too, quoted if it needs it', async () => {
@@ -129,7 +133,9 @@ describe('a transaction’s payee', () => {
     // Not on the Payees page until it settles.
     expect(within(pending).queryByRole('link', { name: 'Open Coffee Cart in Payees' })).toBeNull();
     await user.click(within(pending).getByText('Pending'));
-    await waitFor(() => expect(search()).toHaveValue('payee = "Coffee Cart"'));
+    await waitFor(() => {
+      expect(search()).toHaveValue('payee = "Coffee Cart"');
+    });
   });
 
   it('leaves a pending payment’s balance as the account’s after it, whatever rows are listed', async () => {
@@ -142,7 +148,9 @@ describe('a transaction’s payee', () => {
     });
     renderApp('/transactions?accountId=acc-1&q=amount > 1');
     const pending = await screen.findByTestId('pending-Coffee Cart');
-    await waitFor(() => expect(pending).toHaveTextContent('£496.50'));
+    await waitFor(() => {
+      expect(pending).toHaveTextContent('£496.50');
+    });
   });
 
   it('is ticked by pressing its row, but not by pressing the row’s controls or selecting text', async () => {
@@ -178,7 +186,9 @@ describe('a transaction’s payee', () => {
     start();
     const { user } = renderApp('/transactions?accountId=acc-1');
     await user.click(await screen.findByRole('link', { name: 'Open Landlord in Payees' }));
-    await waitFor(() => expect(screen.getByLabelText('Tags for Landlord')).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByLabelText('Tags for Landlord')).toHaveFocus();
+    });
     expect(screen.getByLabelText('Search payees')).toHaveValue('Landlord');
     expect(screen.getAllByTestId(/^payee-/).map((row) => row.dataset.testid)).toEqual(['payee-Landlord', 'payee-Landlord Lettings']);
     // Searching again, it coming back leaves you typing.
@@ -199,13 +209,15 @@ describe('TransactionsPage', () => {
     expect(within(landlord).getByText('RENT')).toBeInTheDocument();
     expect(within(landlord).getByText('-£1,200.00')).toBeInTheDocument();
     expect(within(landlord).getByText('2 Dec 2026')).toBeInTheDocument();
-    await waitFor(() => expect(within(landlord).getByText('Current')).toBeInTheDocument());
+    await waitFor(() => {
+      expect(within(landlord).getByText('Current')).toBeInTheDocument();
+    });
     expect(screen.getByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
-    await waitFor(() =>
+    await waitFor(() => {
       expect(within(screen.getByTestId('transaction-Employer')).getByLabelText('Category for Employer', { selector: 'input' })).toHaveValue(
         'Ready to Assign',
-      ),
-    );
+      );
+    });
   });
 
   it('categorises a transaction', async () => {
@@ -214,9 +226,9 @@ describe('TransactionsPage', () => {
     const landlord = await screen.findByTestId('transaction-Landlord');
     await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
-    await waitFor(() =>
-      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'rent', transferAccountId: null }),
-    );
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'rent', transferAccountId: null });
+    });
   });
 
   it('offers no transfers until the accounts load', async () => {
@@ -243,10 +255,12 @@ describe('TransactionsPage', () => {
     // Only other accounts are offered.
     expect(screen.queryByRole('option', { name: 'Transfer: Current' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Transfer: Savings' }));
-    await waitFor(() =>
-      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'transfer', transferAccountId: 'acc-2' }),
-    );
-    await waitFor(() => expect(within(landlord).getByLabelText('Category for Landlord')).toHaveValue('Transfer: Savings'));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'transfer', transferAccountId: 'acc-2' });
+    });
+    await waitFor(() => {
+      expect(within(landlord).getByLabelText('Category for Landlord')).toHaveValue('Transfer: Savings');
+    });
   });
 
   it('reports a failed update and deletes transactions', async () => {
@@ -264,14 +278,16 @@ describe('TransactionsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Employer' }));
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(api.sent('DELETE', '/api/transactions/t2')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('DELETE', '/api/transactions/t2')).toHaveLength(1);
+    });
     await user.click(screen.getByRole('button', { name: 'Delete Landlord' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Could not delete')).toBeInTheDocument();
   });
 
   it('loads a long history a page at a time', async () => {
-    const shop = (n: number) => ({ ...transactions[0], id: `m${n}`, payee: `Shop ${n}` });
+    const shop = (n: number) => ({ ...transactions[0], id: `m${String(n)}`, payee: `Shop ${String(n)}` });
     const api = setup({
       'GET /api/transactions': (request: ApiRequest) =>
         request.query.get('cursor') === 'page-2' ? page([shop(2)]) : page([shop(0), shop(1)], 'page-2'),
@@ -319,11 +335,17 @@ describe('TransactionsPage', () => {
     const { user } = renderApp('/transactions');
     await user.click(await screen.findByLabelText('Category for Employer'));
     await user.click(await findOption('Uncategorised'));
-    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t2')[0]?.body).toEqual({ categoryId: null, transferAccountId: null }));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/transactions/t2')[0]?.body).toEqual({ categoryId: null, transferAccountId: null });
+    });
   });
 
   it('draws a long list a screenful at a time, and more only when asked', async () => {
-    const many = Array.from({ length: 30 }, (_, index) => ({ ...transactions[0], id: `t${index}`, payee: `Shop ${index}` }));
+    const many = Array.from({ length: 30 }, (_, index) => ({
+      ...transactions[0],
+      id: `t${String(index)}`,
+      payee: `Shop ${String(index)}`,
+    }));
     const api = setup({ 'GET /api/transactions': page(many) });
     const { user } = renderApp('/transactions?accountId=all');
     expect(await screen.findByTestId('transaction-Shop 24')).toBeInTheDocument();
@@ -351,7 +373,9 @@ describe('TransactionsPage', () => {
     renderApp('/transactions?accountId=all');
     expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
     // Other lists load alongside, so any request for the list, not only the last.
-    await waitFor(() => expect(api.sent('GET', '/api/transactions').some((request) => !request.query.has('accountId'))).toBe(true));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/transactions').some((request) => !request.query.has('accountId'))).toBe(true);
+    });
   });
 
   it('opens on the first account in the sidebar, unless something else narrows it', async () => {

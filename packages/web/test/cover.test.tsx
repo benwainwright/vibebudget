@@ -120,12 +120,14 @@ describe('covering a category from the home page', () => {
     ).toEqual(['Take it from Rent', 'Take it from Gone', 'Take it from Fun']);
     expect(within(list).getByText('Spending')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Take it from Rent' }));
-    await waitFor(() =>
-      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'food', amount: 1500 }),
-    );
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'food', amount: 1500 });
+    });
     expect(await screen.findByText('Moved £15.00 from Rent to Food')).toBeInTheDocument();
     // Covered, so back home.
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
   });
 
@@ -133,9 +135,9 @@ describe('covering a category from the home page', () => {
     const api = setup(500, [line('food', 'Food', -1500), line('fun', 'Fun', 1000)]);
     const { user } = renderApp('/cover/food');
     await user.click(await screen.findByRole('button', { name: 'Take it from Fun' }));
-    await waitFor(() =>
-      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toMatchObject({ fromCategoryId: 'fun', amount: 1000 }),
-    );
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toMatchObject({ fromCategoryId: 'fun', amount: 1000 });
+    });
     // £5 still to go, from Ready to Assign.
     expect(await screen.findByTestId('cover-need')).toHaveTextContent('Food has spent £5.00 more than it had.');
     const amount = screen.getByLabelText('Amount to move');
@@ -147,13 +149,13 @@ describe('covering a category from the home page', () => {
     await user.clear(amount);
     await user.type(amount, '2');
     await user.click(screen.getByRole('button', { name: 'Take it from Ready to Assign' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({
         fromCategoryId: 'income',
         toCategoryId: 'food',
         amount: 200,
-      }),
-    );
+      });
+    });
     expect(screen.getByRole('heading', { name: 'Cover Food' })).toBeInTheDocument();
   });
 
@@ -256,7 +258,9 @@ describe('covering a category from the home page', () => {
     const house = screen.getByRole('button', { name: 'Take it from House' });
     expect(house).not.toHaveAccessibleDescription();
     await user.click(house);
-    await waitFor(() => expect(api.sent('POST', '/api/budget/2026-11/move')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/budget/2026-11/move')).toHaveLength(1);
+    });
     unmount();
     renderApp('/cover/food?month=2026-11');
     expect(await screen.findByRole('button', { name: 'Back to Budget' })).toBeInTheDocument();
@@ -267,7 +271,9 @@ describe('covering a category from the home page', () => {
     const { user, unmount } = renderApp('/cover/food');
     expect(await screen.findByText('Food has what it needs.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Home' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     unmount();
     const other = renderApp('/cover/debt');
     expect(await screen.findByText('No category has money left to move this month.')).toBeInTheDocument();

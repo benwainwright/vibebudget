@@ -39,7 +39,9 @@ export function CategoryChoices<T extends CategoryChoice>({
             disabled={disabled}
             aria-label={`${label} ${choice.name}`}
             aria-describedby={choice.note ? `note-${choice.id}` : undefined}
-            onClick={() => onChoose(choice)}
+            onClick={() => {
+              onChoose(choice);
+            }}
           >
             <Flex vertical align="start" gap={2} style={{ textAlign: 'left' }}>
               <span>{choice.name}</span>

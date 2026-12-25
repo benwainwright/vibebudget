@@ -122,7 +122,13 @@ function Harness({ onSearch }: { onSearch: (query: string) => void }) {
           setValue(query);
         }}
       />
-      <button onClick={() => setValue('tesco')}>Set from outside</button>
+      <button
+        onClick={() => {
+          setValue('tesco');
+        }}
+      >
+        Set from outside
+      </button>
     </>
   );
 }
@@ -187,7 +193,9 @@ describe('QueryInput', () => {
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Tesco/ }));
     fireEvent.mouseDown(screen.getByRole('option', { name: /Tesco/ }));
     expect(box).toHaveValue('payee ~~ Tesco ');
-    await waitFor(() => expect(onSearch).toHaveBeenCalledWith('payee ~~ Tesco'));
+    await waitFor(() => {
+      expect(onSearch).toHaveBeenCalledWith('payee ~~ Tesco');
+    });
     // A suggestion right after an operator typed without a space gets one.
     await user.clear(box);
     await user.type(box, 'payee=');
@@ -287,8 +295,12 @@ describe('searching the transactions page', () => {
     await user.type(box, 'payee = te');
     expect(await screen.findByRole('option', { name: /Tesco/ })).toBeInTheDocument();
     await user.keyboard('{Tab}{Enter}');
-    await waitFor(() => expect(api.requests.some((request) => request.query.get('q') === 'payee = Tesco')).toBe(true));
-    await waitFor(() => expect(screen.queryByTestId('transaction-Shop')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(api.requests.some((request) => request.query.get('q') === 'payee = Tesco')).toBe(true);
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId('transaction-Shop')).not.toBeInTheDocument();
+    });
     expect(screen.queryByTestId('pending-Coffee')).not.toBeInTheDocument();
     await user.clear(box);
     await user.type(box, 'settled = no{Enter}');
@@ -299,12 +311,18 @@ describe('searching the transactions page', () => {
 
     // A heading orders by its column in the search, and the usual order needs none.
     await user.click(screen.getByRole('button', { name: 'Sort by amount' }));
-    await waitFor(() => expect(box).toHaveValue('order by amount asc'));
+    await waitFor(() => {
+      expect(box).toHaveValue('order by amount asc');
+    });
     expect(screen.queryByTestId('pending-Coffee')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sort by amount' }));
-    await waitFor(() => expect(box).toHaveValue('order by amount desc'));
+    await waitFor(() => {
+      expect(box).toHaveValue('order by amount desc');
+    });
     await user.click(screen.getByRole('button', { name: 'Sort by date' }));
-    await waitFor(() => expect(box).toHaveValue(''));
+    await waitFor(() => {
+      expect(box).toHaveValue('');
+    });
   });
 
   it('opens a link with a query that doesn’t read, and says so', async () => {

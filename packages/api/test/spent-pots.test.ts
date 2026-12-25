@@ -33,7 +33,7 @@ async function link(): Promise<string> {
   const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
   const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
-  const path = `/bank/links/${callback.searchParams.get('state')}/complete`;
+  const path = `/bank/links/${String(callback.searchParams.get('state'))}/complete`;
   const code = callback.searchParams.get('code');
   await m.call('POST', path, { code });
   return (await m.call('POST', path, { code })).body.accountIds[0];
@@ -49,7 +49,7 @@ const mainSides = async () => {
 };
 /** Moves money in or out of the pot at the bank, and syncs. */
 async function move(amount: number) {
-  await m.bank.movePot(monzo, BILLS, amount, `move-${moves++}`);
+  await m.bank.movePot(monzo, BILLS, amount, `move-${String(moves++)}`);
   await m.call('POST', `/accounts/${monzo}/sync`);
 }
 const spendOn = async (categoryId: string | null, name = 'Bills') =>
@@ -155,8 +155,9 @@ describe('a pot whose money counts as spent', () => {
   });
 
   it('can’t hold the budget’s money as well', async () => {
-    const refused = async (response: { status: number; body: unknown }, message: RegExp) =>
+    const refused = async (response: { status: number; body: unknown }, message: RegExp) => {
       expect(response).toMatchObject({ status: 400, body: { error: expect.stringMatching(message) } });
+    };
     await m.call('PATCH', `/categories/${other}`, { potId: BILLS });
     await refused(await spendOn(invest), /^Bills holds the money budgeted for Other\./);
     await m.call('PATCH', `/categories/${other}`, { potId: null });
@@ -170,7 +171,7 @@ describe('a pot whose money counts as spent', () => {
     await refused(await m.call('PATCH', `/accounts/${(await pot()).id}`, { onBudget: true }), /^Money put in this pot counts as spent/);
     await refused(await m.call('PUT', `/accounts/${monzo}/spent-on`, { categoryId: invest }), /^Only money put in a pot/);
     expect((await m.call('PUT', '/accounts/nope/spent-on', { categoryId: null })).status).toBe(404);
-    await expect(m.repository.setPotSpending('nope', null)).rejects.toThrow();
+    await expect(m.repository.pots.setPotSpending('nope', null)).rejects.toThrow();
   });
 
   it('is repaid from its category’s pot as soon as the bank says money went in', async () => {
@@ -206,7 +207,7 @@ it('keeps both sides of a move typed in by hand the same, whichever is changed',
   await spendOn(invest);
   const { id: potAccount } = await pot();
   const typed = (await m.call('POST', '/transactions', { accountId: monzo, date: '2026-12-10', amount: -3000, payee: 'Top up' })).body;
-  await m.call('PATCH', `/transactions/${typed.id}`, { transferAccountId: potAccount });
+  await m.call('PATCH', `/transactions/${String(typed.id)}`, { transferAccountId: potAccount });
   const [side] = (await ledger(potAccount)).filter((item) => item.amount === 3000) as [Item];
   await m.call('PATCH', `/transactions/${side.id}`, { amount: 4500, date: '2026-12-11' });
   expect((await ledger(monzo)).find((item) => item.id === typed.id)).toMatchObject({

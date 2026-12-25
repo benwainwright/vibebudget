@@ -42,7 +42,7 @@ export const targetToGo = (category: BudgetCategoryLine): Minor =>
 /** The categories ticked on the budget, by id. They stay ticked from month to month. */
 export function useTicked(): { ticked: ReadonlySet<string>; tick: (ids: readonly string[], on: boolean) => void; clear: () => void } {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  const tick = (ids: readonly string[], on: boolean) =>
+  const tick = (ids: readonly string[], on: boolean) => {
     setTicked((before) => {
       const next = new Set(before);
       for (const id of ids) {
@@ -51,5 +51,12 @@ export function useTicked(): { ticked: ReadonlySet<string>; tick: (ids: readonly
       }
       return next;
     });
-  return { ticked, tick, clear: () => setTicked(new Set()) };
+  };
+  return {
+    ticked,
+    tick,
+    clear: () => {
+      setTicked(new Set());
+    },
+  };
 }

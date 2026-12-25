@@ -37,7 +37,12 @@ export function DeleteButton({ label, warning, onConfirm, disabled, children }: 
           <Typography.Text>{warning}</Typography.Text>
           {children}
           <Flex gap={8} justify="end">
-            <Button size="small" onClick={() => setOpened(false)}>
+            <Button
+              size="small"
+              onClick={() => {
+                setOpened(false);
+              }}
+            >
               Keep
             </Button>
             <Button

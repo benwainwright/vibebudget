@@ -1,4 +1,5 @@
-import { toIsoDate, type IsoDate } from '../month.ts';
+import { addDays, toIsoDate, utcDateOf, type IsoDate } from '../month.ts';
+import { DAYS_PER_WEEK, MS_PER_SECOND } from '../units.ts';
 
 /**
  * Dates relative to today, for `date` and `month`: today, yesterday and
@@ -25,12 +26,15 @@ const NUMBER_WORDS: Record<string, number> = {
   twelve: 12,
 };
 
+/** The most words a relative date takes, such as `last 3 months`. */
+export const LONGEST_RELATIVE_WORDS = 3;
+
 const numberOf = (word: string | undefined): number | null =>
   word === undefined ? null : /^\d{1,3}$/.test(word) && Number(word) > 0 ? Number(word) : (NUMBER_WORDS[word] ?? null);
 
 const unitOf = (word: string | undefined): Unit | null => (/^(day|week|month|year)s?$/.exec(word ?? '')?.[1] as Unit | undefined) ?? null;
 
-const plural = (count: number, unit: Unit) => `${count} ${unit}${count === 1 ? '' : 's'}`;
+const plural = (count: number, unit: Unit) => `${String(count)} ${unit}${count === 1 ? '' : 's'}`;
 
 /**
  * Reads a relative date from the start of some words, already lower case.
@@ -46,7 +50,7 @@ export function readRelative(words: readonly string[]): { used: number; phrase: 
     return { used: 3, phrase: `${plural(numberOf(first) as number, unitOf(second) as Unit)} ago` };
   }
   if ((first === 'this' || first === 'last' || first === 'next') && unitOf(second)) {
-    return { used: 2, phrase: `${first} ${unitOf(second)}` };
+    return { used: 2, phrase: `${first} ${String(unitOf(second))}` };
   }
   if (first === 'today' || first === 'yesterday' || first === 'tomorrow') return { used: 1, phrase: first };
   return null;
@@ -56,7 +60,7 @@ export function readRelative(words: readonly string[]): { used: number; phrase: 
 export function startsRelative(words: readonly string[]): boolean {
   const [first, second] = words;
   if (words.length === 1) return ['this', 'last', 'next'].includes(first as string) || numberOf(first) !== null;
-  if (words.length === 2) {
+  if (words.length === LONGEST_RELATIVE_WORDS - 1) {
     return ((first === 'last' || first === 'next') && numberOf(second) !== null) || (numberOf(first) !== null && unitOf(second) !== null);
   }
   return words.length === 0;
@@ -83,13 +87,14 @@ export const RELATIVE_DATES = [
 export const isRelative = (value: string) => !/^\d/.test(value) || / ago$/.test(value);
 
 const day = (date: IsoDate) => new Date(`${date}T00:00:00Z`);
-const iso = (date: Date) => date.toISOString().slice(0, 10);
+/** How many days into its week a date is, from Monday. */
+const daysSinceMonday = (date: Date): number => (date.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
 
 /** The first day of the unit `today` is in, moved on `by` units. */
 function startOf(today: IsoDate, unit: Unit, by: number): Date {
   const date = day(today);
   if (unit === 'day') date.setUTCDate(date.getUTCDate() + by);
-  if (unit === 'week') date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7) + 7 * by);
+  if (unit === 'week') date.setUTCDate(date.getUTCDate() - daysSinceMonday(date) + DAYS_PER_WEEK * by);
   if (unit === 'month') date.setUTCFullYear(date.getUTCFullYear(), date.getUTCMonth() + by, 1);
   if (unit === 'year') date.setUTCFullYear(date.getUTCFullYear() + by, 0, 1);
   return date;
@@ -97,9 +102,23 @@ function startOf(today: IsoDate, unit: Unit, by: number): Date {
 
 /** The days from `from` units on from this one, up to before `to` units on. */
 function span(today: IsoDate, unit: Unit, from: number, to: number): { from: IsoDate; to: IsoDate } {
-  const end = startOf(today, unit, to);
-  end.setUTCDate(end.getUTCDate() - 1);
-  return { from: iso(startOf(today, unit, from)), to: iso(end) };
+  return { from: utcDateOf(startOf(today, unit, from)), to: addDays(utcDateOf(startOf(today, unit, to)), -1) };
+}
+
+const DAYS_FROM_TODAY: Record<string, number> = { today: 0, yesterday: -1, tomorrow: 1 };
+const UNITS_FROM_THIS: Record<string, number> = { this: 0, last: -1, next: 1 };
+
+/** The days a relative date covers, from its words as `readRelative` keeps them. */
+function relativeRange([first = '', second, third]: readonly string[], today: IsoDate): { from: IsoDate; to: IsoDate } {
+  const days = DAYS_FROM_TODAY[first];
+  if (days !== undefined) return span(today, 'day', days, days + 1);
+  if (third === 'ago') return span(today, unitOf(second) as Unit, -Number(first), -Number(first) + 1);
+  if (third !== undefined) {
+    const count = Number(second);
+    return first === 'last' ? span(today, unitOf(third) as Unit, -count, 0) : span(today, unitOf(third) as Unit, 1, count + 1);
+  }
+  const by = UNITS_FROM_THIS[first] as number;
+  return span(today, unitOf(second) as Unit, by, by + 1);
 }
 
 const ranges = new Map<string, { from: IsoDate; to: IsoDate }>();
@@ -110,23 +129,7 @@ export function dateRange(value: string, today: IsoDate): { from: IsoDate; to: I
   const key = `${today} ${value}`;
   const known = ranges.get(key);
   if (known) return known;
-  const words = value.split(' ');
-  const [first, second, third] = words;
-  let range: { from: IsoDate; to: IsoDate };
-  if (first === 'today' || first === 'yesterday' || first === 'tomorrow') {
-    const by = { today: 0, yesterday: -1, tomorrow: 1 }[first];
-    range = span(today, 'day', by, by + 1);
-  } else if (third === 'ago') {
-    const count = Number(first);
-    range = span(today, unitOf(second) as Unit, -count, -count + 1);
-  } else if (third !== undefined) {
-    const count = Number(second);
-    const unit = unitOf(third) as Unit;
-    range = first === 'last' ? span(today, unit, -count, 0) : span(today, unit, 1, count + 1);
-  } else {
-    const by = { this: 0, last: -1, next: 1 }[first as 'this' | 'last' | 'next'];
-    range = span(today, unitOf(second) as Unit, by, by + 1);
-  }
+  const range = relativeRange(value.split(' '), today);
   ranges.set(key, range);
   return range;
 }
@@ -135,6 +138,7 @@ let todayCache = { at: 0, date: '' };
 
 /** Today in the app's time zone, worked out at most once a second. */
 export function currentDay(now = Date.now()): IsoDate {
-  if (Math.floor(now / 1000) !== todayCache.at) todayCache = { at: Math.floor(now / 1000), date: toIsoDate(new Date(now)) };
+  const second = Math.floor(now / MS_PER_SECOND);
+  if (second !== todayCache.at) todayCache = { at: second, date: toIsoDate(new Date(now)) };
   return todayCache.date;
 }

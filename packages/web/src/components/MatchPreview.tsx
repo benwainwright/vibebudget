@@ -12,7 +12,7 @@ export function MatchPreview({ query }: { query: string }) {
     mutationFn: (input: string) => unwrap(client.rules.preview.$post({ json: { query: input } })),
   });
   // Once the query changes, what the last one matched says nothing about it.
-  const result = preview.variables === query ? (preview.data as { count: number; examples: Transaction[] } | undefined) : undefined;
+  const result = preview.variables === query ? preview.data : undefined;
 
   return (
     <Flex vertical gap={8}>
@@ -22,14 +22,16 @@ export function MatchPreview({ query }: { query: string }) {
           icon={<SearchOutlined aria-hidden />}
           loading={preview.isPending}
           disabled={query.trim() === '' || !parseQuery(query).ok}
-          onClick={() => preview.mutate(query)}
+          onClick={() => {
+            preview.mutate(query);
+          }}
         >
           Preview matches
         </Button>
         {result && (
           <Typography.Text data-testid="match-count">
             Matches {result.count} saved transaction{result.count === 1 ? '' : 's'}
-            {result.count > result.examples.length ? `, latest ${result.examples.length} shown` : ''}
+            {result.count > result.examples.length ? `, latest ${String(result.examples.length)} shown` : ''}
           </Typography.Text>
         )}
         {preview.error && <Typography.Text type="danger">{preview.error.message}</Typography.Text>}

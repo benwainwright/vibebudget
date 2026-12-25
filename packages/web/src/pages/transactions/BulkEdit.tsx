@@ -23,12 +23,14 @@ import { Field } from '../../ui.tsx';
 const KEEP = '__keep__';
 const NONE = '__none__';
 
-const plural = (count: number) => `${count} transaction${count === 1 ? '' : 's'}`;
+const plural = (count: number) => `${String(count)} transaction${count === 1 ? '' : 's'}`;
 
 /** What happened, and why any were left as they were. */
 function report(done: string, { changed, skipped }: BulkResult) {
   const reasons = [...new Set(skipped.map((skip) => skip.reason))];
-  notifySuccess(`${done} ${plural(changed)}` + (skipped.length > 0 ? `; left ${skipped.length} as they were: ${reasons.join(' ')}` : ''));
+  notifySuccess(
+    `${done} ${plural(changed)}` + (skipped.length > 0 ? `; left ${String(skipped.length)} as they were: ${reasons.join(' ')}` : ''),
+  );
 }
 
 /** Writes to many transactions, then refetches all they can change. */
@@ -119,7 +121,9 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
               placeholder="Leave as it is"
               value={toTransfer ? TRANSFER_PAYEE : payee}
               disabled={toTransfer}
-              onChange={(event) => setPayee(event.currentTarget.value)}
+              onChange={(event) => {
+                setPayee(event.currentTarget.value);
+              }}
             />
           )}
         </Field>
@@ -131,7 +135,9 @@ function BulkEditForm({ selected, groups, categories, accounts, knownTags, onDon
               tokenSeparators={[',']}
               options={knownTags.map((tag) => ({ value: tag, label: tag }))}
               value={addTags}
-              onChange={(value: string[]) => setAddTags(tidyTags(value))}
+              onChange={(value: string[]) => {
+                setAddTags(tidyTags(value));
+              }}
               maxCount={MAX_TAGS}
             />
           )}
@@ -167,19 +173,26 @@ export function BulkActions(props: Props) {
   return (
     <Flex gap={8} align="center" wrap className="bulk-actions" role="toolbar" aria-label="Chosen transactions">
       <Typography.Text strong>{plural(selected.length)} chosen</Typography.Text>
-      <Button icon={<EditOutlined aria-hidden />} onClick={() => setEditing(true)}>
+      <Button
+        icon={<EditOutlined aria-hidden />}
+        onClick={() => {
+          setEditing(true);
+        }}
+      >
         Edit
       </Button>
       <Popconfirm
         title={`Delete ${plural(selected.length)}?`}
         description={
           fromBank > 0
-            ? `${fromBank} came from the bank and won’t be imported again, so balances will no longer match the bank’s.`
+            ? `${String(fromBank)} came from the bank and won’t be imported again, so balances will no longer match the bank’s.`
             : undefined
         }
         okText="Delete"
         okButtonProps={{ danger: true }}
-        onConfirm={() => remove.mutate(selected.map((transaction) => transaction.id))}
+        onConfirm={() => {
+          remove.mutate(selected.map((transaction) => transaction.id));
+        }}
       >
         <Button danger icon={<DeleteOutlined aria-hidden />} loading={remove.isPending}>
           Delete
@@ -188,7 +201,13 @@ export function BulkActions(props: Props) {
       <Button type="text" onClick={onClear}>
         Choose none
       </Button>
-      <SlideIn open={editing} onClose={() => setEditing(false)} title={`Edit ${plural(selected.length)}`}>
+      <SlideIn
+        open={editing}
+        onClose={() => {
+          setEditing(false);
+        }}
+        title={`Edit ${plural(selected.length)}`}
+      >
         {editing && (
           <BulkEditForm
             {...props}

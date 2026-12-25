@@ -56,8 +56,8 @@ export function ScheduledPayments({ name, payments }: { name: string; payments: 
       <PlainButton aria-label={`Scheduled payments for ${name}`}>
         <Typography.Text type={late > 0 ? 'warning' : 'secondary'} style={{ fontSize: 12, textDecoration: 'underline dotted' }}>
           <CalendarOutlined aria-hidden /> {payments.length} scheduled
-          {toCome > 0 && toCome < payments.length ? `, ${toCome} to come` : ''}
-          {late > 0 ? `, ${late} not seen` : ''}
+          {toCome > 0 && toCome < payments.length ? `, ${String(toCome)} to come` : ''}
+          {late > 0 ? `, ${String(late)} not seen` : ''}
         </Typography.Text>
       </PlainButton>
     </Popover>

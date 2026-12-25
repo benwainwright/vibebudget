@@ -23,10 +23,14 @@ describe('NumberField', () => {
     fireEvent.focus(input);
     press('5', '5');
     // Its save shows once the key is up, before the next.
-    act(() => saved(5));
+    act(() => {
+      saved(5);
+    });
     expect(input).toHaveValue('5');
     press('0', '50');
-    act(() => saved(50));
+    act(() => {
+      saved(50);
+    });
     expect(typed).toEqual([5, 50]);
     fireEvent.blur(input);
     expect(input).toHaveValue('50.00');

@@ -39,13 +39,13 @@ export function BankCallbackPage() {
           setState({ status: 'done', count: accountIds.length });
           return queryClient.invalidateQueries();
         })
-        .catch((error: Error) =>
+        .catch((error: Error) => {
           setState(
             error instanceof ApiError && error.code === 'approval_pending'
               ? { status: 'approve', message: error.message }
               : { status: 'failed', message: error.message },
-          ),
-        );
+          );
+        });
     },
     [code, queryClient],
   );
@@ -73,7 +73,12 @@ export function BankCallbackPage() {
           description={
             <Flex vertical gap={8} align="flex-start">
               <Typography.Text>{state.message}</Typography.Text>
-              <Button type="primary" onClick={() => complete(reference as string)}>
+              <Button
+                type="primary"
+                onClick={() => {
+                  complete(reference as string);
+                }}
+              >
                 Continue
               </Button>
             </Flex>
@@ -84,7 +89,7 @@ export function BankCallbackPage() {
         <Alert
           type="success"
           title="Monzo linked"
-          description={`Linked ${state.count} account${state.count === 1 ? '' : 's'}. New transactions will sync every day. Give each one a category, and categorise income as “Ready to Assign”.`}
+          description={`Linked ${String(state.count)} account${state.count === 1 ? '' : 's'}. New transactions will sync every day. Give each one a category, and categorise income as “Ready to Assign”.`}
         />
       )}
       {state.status === 'failed' && <Alert type="error" title="Linking failed" description={state.message} />}

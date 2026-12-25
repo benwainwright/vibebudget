@@ -1,6 +1,6 @@
 import { fuzzyIncludes } from '../fuzzy.ts';
 import type { Minor } from '../money.ts';
-import type { IsoDate } from '../month.ts';
+import { dayOfMonth, monthOf, type IsoDate } from '../month.ts';
 import { lower, type QueryField, type QueryOperator } from './language.ts';
 import { parseQuery, type QueryNode, type QueryValue } from './parse.ts';
 import { currentDay, dateRange, isRelative } from './relative.ts';
@@ -102,57 +102,60 @@ const payees = (item: Searchable) => [
   ...(item.splits ?? []).flatMap((split) => (split.payee ? [split.payee] : [])),
 ];
 
-function matchesCompare(field: QueryField, operator: QueryOperator, value: QueryValue, item: Searchable, names: QueryNames): boolean {
-  switch (field) {
-    case 'payee':
-      return matchesText(payees(item), operator, value as string);
-    case 'memo':
-    case 'note':
-      return matchesText([item[field] ?? ''], operator, value as string);
-    case 'text':
-      return matchesText([...payees(item), item.memo], operator, value as string);
-    case 'tag':
-      return matchesText(item.tags ?? [], operator, value as string);
-    case 'payee.tag':
-      return matchesText(
-        payees(item).flatMap((payee) => names.payeeTags?.get(payee) ?? []),
-        operator,
-        value as string,
-      );
-    case 'account':
-      // By name, or by id, as a rule for a deleted account has it.
-      return matchesText([names.accounts.get(item.accountId) ?? item.accountId], operator, value as string);
-    case 'schedule': {
-      const id = item.recurringId ?? null;
-      if (lower(value as string) === 'none' && (operator === '=' || operator === '!=')) return (id === null) === (operator === '=');
-      return matchesText(id === null ? [] : [names.schedules?.get(id) ?? id], operator, value as string);
-    }
-    case 'category': {
-      if (lower(value as string) === 'none' && (operator === '=' || operator === '!=')) {
-        return (item.categoryId == null) === (operator === '=');
-      }
-      const ids = [item.categoryId ?? null, ...(item.splits ?? []).map((split) => split.categoryId)];
-      const categoryNames = ids.flatMap((id) => (id === null ? [] : [names.categories.get(id) ?? '']));
-      return matchesText(categoryNames, operator, value as string);
-    }
-    case 'amount':
-      return compareOrdered(Math.abs(item.amount), operator, value as number);
-    case 'direction':
-      return compareOrdered(item.amount < 0 ? 'out' : item.amount > 0 ? 'in' : '', operator, value as string);
-    case 'date':
-      return inRange(item.date, operator, dateRange(value as string, names.today ?? currentDay()));
-    case 'month':
-      return isRelative(value as string)
-        ? inRange(item.date, operator, dateRange(value as string, names.today ?? currentDay()))
-        : compareOrdered(item.date.slice(0, 7), operator, value as string);
-    case 'day':
-      return compareOrdered(Number(item.date.slice(8, 10)), operator, value as number);
-    case 'settled':
-      return compareOrdered(!item.pending, operator, value as boolean);
-    case 'split':
-      return compareOrdered((item.splits ?? []).length > 0, operator, value as boolean);
-  }
+const isNoneTest = (operator: QueryOperator, value: QueryValue): boolean =>
+  lower(String(value)) === 'none' && (operator === '=' || operator === '!=');
+
+function matchesSchedule(id: string | null, operator: QueryOperator, value: string, names: QueryNames): boolean {
+  if (isNoneTest(operator, value)) return (id === null) === (operator === '=');
+  return matchesText(id === null ? [] : [names.schedules?.get(id) ?? id], operator, value);
 }
+
+function matchesCategory({ categoryId, splits = [] }: Searchable, operator: QueryOperator, value: string, names: QueryNames): boolean {
+  if (isNoneTest(operator, value)) return (categoryId == null) === (operator === '=');
+  const ids = [categoryId ?? null, ...splits.map((split) => split.categoryId)];
+  return matchesText(
+    ids.flatMap((id) => (id === null ? [] : [names.categories.get(id) ?? ''])),
+    operator,
+    value,
+  );
+}
+
+const directionOf = (amount: Minor): string => (amount < 0 ? 'out' : amount > 0 ? 'in' : '');
+
+const matchesDate = (date: IsoDate, operator: QueryOperator, value: string, names: QueryNames): boolean =>
+  inRange(date, operator, dateRange(value, names.today ?? currentDay()));
+
+const matchesMonth = (date: IsoDate, operator: QueryOperator, value: string, names: QueryNames): boolean =>
+  isRelative(value) ? matchesDate(date, operator, value, names) : compareOrdered(monthOf(date), operator, value);
+
+type Compare = (item: Searchable, operator: QueryOperator, value: QueryValue, names: QueryNames) => boolean;
+
+/** Compares one of a transaction's texts, or several. The value for a text field is always a string. */
+const comparingText =
+  (textsOf: (item: Searchable, names: QueryNames) => readonly string[]): Compare =>
+  (item, operator, value, names) =>
+    matchesText(textsOf(item, names), operator, value as string);
+
+/** How each field is compared. The parser has checked that the value is of the field's kind. */
+const COMPARES: Record<QueryField, Compare> = {
+  payee: comparingText(payees),
+  memo: comparingText((item) => [item.memo]),
+  note: comparingText((item) => [item.note ?? '']),
+  text: comparingText((item) => [...payees(item), item.memo]),
+  tag: comparingText((item) => item.tags ?? []),
+  'payee.tag': comparingText((item, names) => payees(item).flatMap((payee) => names.payeeTags?.get(payee) ?? [])),
+  // By name, or by id, as a rule for a deleted account has it.
+  account: comparingText((item, names) => [names.accounts.get(item.accountId) ?? item.accountId]),
+  schedule: (item, operator, value, names) => matchesSchedule(item.recurringId ?? null, operator, value as string, names),
+  category: (item, operator, value, names) => matchesCategory(item, operator, value as string, names),
+  amount: (item, operator, value) => compareOrdered(Math.abs(item.amount), operator, value as number),
+  direction: (item, operator, value) => compareOrdered(directionOf(item.amount), operator, value as string),
+  date: (item, operator, value, names) => matchesDate(item.date, operator, value as string, names),
+  month: (item, operator, value, names) => matchesMonth(item.date, operator, value as string, names),
+  day: (item, operator, value) => compareOrdered(dayOfMonth(item.date), operator, value as number),
+  settled: (item, operator, value) => compareOrdered(!item.pending, operator, value as boolean),
+  split: (item, operator, value) => compareOrdered((item.splits ?? []).length > 0, operator, value as boolean),
+};
 
 /** Whether a transaction matches a query. No query matches everything. */
 export function matchesQuery(query: QueryNode | null, item: Searchable, names: QueryNames): boolean {
@@ -167,9 +170,9 @@ export function matchesQuery(query: QueryNode | null, item: Searchable, names: Q
     case 'text':
       return matchesText([...payees(item), item.memo], '~', query.value);
     case 'compare':
-      return matchesCompare(query.field, query.operator, query.value, item, names);
+      return COMPARES[query.field](item, query.operator, query.value, names);
     case 'in':
-      return query.values.some((value) => matchesCompare(query.field, '=', value, item, names));
+      return query.values.some((value) => COMPARES[query.field](item, '=', value, names));
   }
 }
 

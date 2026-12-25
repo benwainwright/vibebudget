@@ -153,7 +153,9 @@ describe('changing one payment that’s coming up', () => {
     // As scheduled after all, so there's nothing to save.
     await type('Amount in', '3000');
     await user.click(save());
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     expect(api.requests.filter((request) => request.method !== 'GET')).toEqual([]);
   });
 
@@ -164,7 +166,9 @@ describe('changing one payment that’s coming up', () => {
     expect(sheet.getByLabelText('Part 1 amount')).toHaveValue('1400.00');
     expect(sheet.getByTestId('rest')).toHaveTextContent('Ready to Assign');
     await user.click(sheet.getByRole('button', { name: 'Put back as scheduled' }));
-    await waitFor(() => expect(screen.queryByText(NOTE)).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+    });
     expect(api.sent('DELETE', PATH)).toHaveLength(1);
   });
 
@@ -174,7 +178,9 @@ describe('changing one payment that’s coming up', () => {
     const { user, type, save } = await open();
     await type('Amount out', '50');
     await user.click(save());
-    await waitFor(() => expect(api.sent('PUT', PATH)[0]?.body).toEqual({ date: '2026-12-27', amount: -5000, splits: [] }));
+    await waitFor(() => {
+      expect(api.sent('PUT', PATH)[0]?.body).toEqual({ date: '2026-12-27', amount: -5000, splits: [] });
+    });
     expect(await screen.findByText('Just this once, usually any amount')).toBeInTheDocument();
   });
 
@@ -183,10 +189,14 @@ describe('changing one payment that’s coming up', () => {
     const { user, type, save } = await open();
     await type('Amount in', '');
     await user.click(save());
-    await waitFor(() => expect(api.sent('PUT', PATH)[0]?.body).toEqual({ date: '2026-12-27', amount: null, splits: [] }));
+    await waitFor(() => {
+      expect(api.sent('PUT', PATH)[0]?.body).toEqual({ date: '2026-12-27', amount: null, splits: [] });
+    });
     await user.click(await screen.findByRole('button', { name: /^Change Salary/ }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     expect(api.sent('PUT', PATH)).toHaveLength(1);
   });
 

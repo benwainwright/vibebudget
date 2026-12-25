@@ -29,13 +29,16 @@ export function TargetProgressBar({ name, rule, progress }: { name: string; rule
       aria-valuetext={summary}
       title={summary}
     >
-      <div className={`target-progress-fill${share >= 1 ? ' done' : behind ? ' behind' : ''}`} style={{ width: `${share * 100}%` }} />
+      <div
+        className={`target-progress-fill${share >= 1 ? ' done' : behind ? ' behind' : ''}`}
+        style={{ width: `${String(share * 100)}%` }}
+      />
       {Array.from({ length: steps - 1 }, (_, index) => (
         <div
           key={index}
           data-testid="target-step"
           className={`target-progress-step${index + 1 === step ? ' now' : ''}`}
-          style={{ left: `${(index + 1 === step ? due / total : (index + 1) / steps) * 100}%` }}
+          style={{ left: `${String((index + 1 === step ? due / total : (index + 1) / steps) * 100)}%` }}
         />
       ))}
     </div>

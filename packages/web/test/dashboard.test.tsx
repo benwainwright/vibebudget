@@ -66,7 +66,9 @@ describe('DashboardPage', () => {
     expect(screen.queryByTestId('suggestion-Old')).not.toBeInTheDocument();
 
     await user.click(within(screen.getByTestId('suggestion-Octopus')).getByRole('button', { name: 'Dismiss Octopus' }));
-    await waitFor(() => expect(screen.queryByTestId('suggestion-Octopus')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('suggestion-Octopus')).not.toBeInTheDocument();
+    });
     expect(api.sent('POST', '/api/recurring/suggestions/dismiss')[0]?.body).toEqual({ key: 'out:octopus:monthly:varies' });
 
     await user.click(within(netflix).getByRole('button', { name: 'Schedule it' }));
@@ -75,7 +77,9 @@ describe('DashboardPage', () => {
     expect(within(form).getByLabelText('Date of one payment')).toHaveValue('2026-12-03');
     expect(within(form).getByLabelText('Next payment')).toHaveValue('2027-01-03');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    await waitFor(() => expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ name: 'Netflix', amount: -1099 }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ name: 'Netflix', amount: -1099 });
+    });
     vi.useRealTimers();
   }, 30_000);
 
@@ -256,15 +260,21 @@ describe('PayeesPage', () => {
     const tags = (await screen.findByLabelText('Tags for TESCO STORES 123', { selector: 'input' })) as HTMLElement;
     await user.type(tags, 'ca');
     await user.click(await screen.findByRole('option', { name: 'cafe' }));
-    await waitFor(() => expect(api.sent('PUT', '/api/payees/tags')[0]?.body).toEqual({ payee: 'TESCO STORES 123', tags: ['cafe'] }));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/payees/tags')[0]?.body).toEqual({ payee: 'TESCO STORES 123', tags: ['cafe'] });
+    });
     await user.type(tags, '#Bar,');
     // Tidied: lower case, without the #.
-    await waitFor(() => expect(api.sent('PUT', '/api/payees/tags')[1]?.body.tags).toContain('bar'));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/payees/tags')[1]?.body.tags).toContain('bar');
+    });
     // Refused, the tags go back to what they were.
     refuse = true;
     await user.type(screen.getByLabelText('Tags for Coffee', { selector: 'input' }), 'late,');
     expect(await screen.findByText('No')).toBeInTheDocument();
-    await waitFor(() => expect(within(screen.getByTestId('payee-Coffee')).queryByText('late')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(within(screen.getByTestId('payee-Coffee')).queryByText('late')).not.toBeInTheDocument();
+    });
   });
 
   it('suggests payees to merge, merging one in a tap or leaving it be', async () => {
@@ -272,8 +282,8 @@ describe('PayeesPage', () => {
     const groups = [
       [tesco, stores, express],
       ...Array.from({ length: 6 }, (_, index) => [
-        { ...coffee, name: `Cafe ${index}` },
-        { ...coffee, name: `CAFE ${index} LTD` },
+        { ...coffee, name: `Cafe ${String(index)}` },
+        { ...coffee, name: `CAFE ${String(index)} LTD` },
       ]),
     ];
     const dismissed: string[] = [];
@@ -297,30 +307,34 @@ describe('PayeesPage', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(7);
 
     await user.click(within(within(list).getByRole('listitem', { name: 'Cafe 0' })).getByRole('button', { name: /Not the same/ }));
-    await waitFor(() => expect(api.sent('POST', '/api/payees/not-same')[0]?.body).toEqual({ payees: ['Cafe 0', 'CAFE 0 LTD'] }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/payees/not-same')[0]?.body).toEqual({ payees: ['Cafe 0', 'CAFE 0 LTD'] });
+    });
     expect(within(list).queryByRole('listitem', { name: 'Cafe 0' })).not.toBeInTheDocument();
 
     // Leaving one name out keeps the rest; leaving out all but one drops the suggestion.
     await user.click(within(list).getByLabelText('Leave CAFE 1 LTD out'));
-    await waitFor(() => expect(api.sent('POST', '/api/payees/not-same')[1]?.body).toEqual({ payee: 'CAFE 1 LTD', others: ['Cafe 1'] }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/payees/not-same')[1]?.body).toEqual({ payee: 'CAFE 1 LTD', others: ['Cafe 1'] });
+    });
     expect(within(list).queryByRole('listitem', { name: 'Cafe 1' })).not.toBeInTheDocument();
     await user.click(within(list).getByLabelText('Leave Tesco Express out'));
-    await waitFor(() =>
-      expect(api.sent('POST', '/api/payees/not-same')[2]?.body).toEqual({ payee: 'Tesco Express', others: ['Tesco', 'TESCO STORES 123'] }),
-    );
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/payees/not-same')[2]?.body).toEqual({ payee: 'Tesco Express', others: ['Tesco', 'TESCO STORES 123'] });
+    });
     expect(within(within(list).getByRole('listitem', { name: 'Tesco' })).queryByText('Tesco Express')).not.toBeInTheDocument();
 
     await user.click(within(within(list).getByRole('listitem', { name: 'Tesco' })).getByRole('button', { name: /Merge/ }));
     const form = await screen.findByRole('form', { name: 'Merge payees' });
     expect(within(form).getByText('Merging Tesco, TESCO STORES 123.')).toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({
         payees: ['Tesco', 'TESCO STORES 123'],
         name: 'Tesco',
         addRules: true,
-      }),
-    );
+      });
+    });
   });
 
   it('checks for duplicates only when asked, and again each time you ask', async () => {
@@ -369,15 +383,17 @@ describe('PayeesPage', () => {
     // The most used is suggested.
     expect(within(form).getByLabelText(/Name to keep/, { selector: 'input' })).toHaveValue('Tesco');
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({
         payees: ['Tesco', 'TESCO STORES 123'],
         name: 'Tesco',
         addRules: true,
-      }),
-    );
+      });
+    });
     expect(await screen.findByText('Renamed 4 transactions to Tesco and added a rule')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument();
+    });
     expect(screen.getByLabelText('Choose Tesco')).not.toBeChecked();
 
     await user.clear(screen.getByLabelText('Search payees'));
@@ -400,13 +416,13 @@ describe('PayeesPage', () => {
     await user.type(name, 'Costa');
     await user.click(within(form).getByLabelText(/Add a rule/));
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('POST', '/api/payees/merge')[0]?.body).toEqual({
         payees: ['Tesco Express', 'Coffee'],
         name: 'Costa',
         addRules: false,
-      }),
-    );
+      });
+    });
     expect(await screen.findByText('Renamed 1 transaction to Costa and added a rule')).toBeInTheDocument();
 
     reply = { status: 400, body: { error: 'Nope' } };
@@ -425,7 +441,9 @@ describe('PayeesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
     await screen.findByRole('form', { name: 'Merge payees' });
     await closeDialog(user);
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument();
+    });
     expect(screen.getByLabelText('Choose Coffee')).toBeChecked();
   }, 20_000);
 

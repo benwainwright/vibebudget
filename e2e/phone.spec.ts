@@ -91,7 +91,7 @@ test('keeps each recent transaction to one line, however narrow the card', async
   for (const width of [320, phone.width, 768, 1000, 1200]) {
     await page.setViewportSize({ ...phone, width });
     for (const payee of ['Bakery', 'Cinema']) {
-      await expect.poll(async () => (await home.recentOne(payee).boundingBox())?.height, `${payee} at ${width}px`).toBeLessThan(32);
+      await expect.poll(async () => (await home.recentOne(payee).boundingBox())?.height, `${payee} at ${String(width)}px`).toBeLessThan(32);
     }
   }
   await page.setViewportSize(phone);
@@ -134,7 +134,7 @@ test('fits every page across the screen', async () => {
     await expect(page.getByRole('heading').nth(1)).toBeVisible();
     await page.waitForLoadState('networkidle');
     const over = await page.evaluate<number>('document.documentElement.scrollWidth - document.documentElement.clientWidth');
-    if (over > 0) tooWide.push(`${path} by ${over}px`);
+    if (over > 0) tooWide.push(`${path} by ${String(over)}px`);
   }
   expect(tooWide).toEqual([]);
 });

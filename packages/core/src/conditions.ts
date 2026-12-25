@@ -99,10 +99,10 @@ function conditionClause(condition: Condition, accountName: (id: string) => stri
       return parts.length > 0 ? parts.join(' and ') : 'date >= 0001-01-01';
     }
     case 'day_of_month':
-      if (condition.from === condition.to) return `day = ${condition.from}`;
+      if (condition.from === condition.to) return `day = ${String(condition.from)}`;
       return condition.from < condition.to
-        ? `day >= ${condition.from} and day <= ${condition.to}`
-        : `(day >= ${condition.from} or day <= ${condition.to})`;
+        ? `day >= ${String(condition.from)} and day <= ${String(condition.to)}`
+        : `(day >= ${String(condition.from)} or day <= ${String(condition.to)})`;
     case 'account':
       return `account = ${quoteValue(accountName(condition.accountId))}`;
   }

@@ -61,7 +61,9 @@ function setup(spentOn: string | null, more: Record<string, unknown> = {}) {
   });
 }
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+});
 
 describe('a pot whose money counts as spent', () => {
   it('is set on the pot’s page, by choosing the category', async () => {
@@ -78,10 +80,14 @@ describe('a pot whose money counts as spent', () => {
 
     await user.click(on);
     await choose(user, document.body, 'Spent on', 'Investments');
-    await waitFor(() => expect(sent()).toEqual([{ categoryId: 'invest' }]));
+    await waitFor(() => {
+      expect(sent()).toEqual([{ categoryId: 'invest' }]);
+    });
     expect(await screen.findByText(/^This pot is outside the budget/)).toBeInTheDocument();
     await user.click(on);
-    await waitFor(() => expect(sent()).toEqual([{ categoryId: 'invest' }, { categoryId: null }]));
+    await waitFor(() => {
+      expect(sent()).toEqual([{ categoryId: 'invest' }, { categoryId: null }]);
+    });
     expect(await screen.findByText(/^No part of the budget is kept in this pot/)).toBeInTheDocument();
   }, 20_000);
 
@@ -101,11 +107,13 @@ describe('a pot whose money counts as spent', () => {
     ];
     const settings = { accountId: 'acc-1', laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false };
     setup('invest', {
-      'GET /api/budget/2026-12': arrangeBudget(emptyBudget('2026-12') as BudgetMonth, { groups, categories }),
+      'GET /api/budget/2026-12': arrangeBudget(emptyBudget('2026-12'), { groups, categories }),
       'GET /api/pots': { settings, accounts: [{ id: 'acc-1', name: 'Monzo' }], pots, plan: null, error: null, recent: [] },
     });
     const { user } = renderApp('/budget/2026-12');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Savings' })).toBeEnabled());
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Edit Savings' })).toBeEnabled();
+    });
     await user.click(screen.getByRole('button', { name: 'Edit Savings' }));
     await user.click(await screen.findByLabelText('Pot for Savings', { selector: 'input' }));
     await findOption('Rainy day');

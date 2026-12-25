@@ -81,14 +81,15 @@ function SpendingTable() {
   const drill = (kind: ReportKind, name: string, items: Section['rows']) => ({
     name,
     months,
-    open: (month: string | null) =>
+    open: (month: string | null) => {
       setOpened({
         kind,
         title: `${name}, ${month === null ? `${formatDate(range.from)} to ${formatDate(range.to)}` : formatMonth(month)}`,
         from: month !== null && `${month}-01` > range.from ? `${month}-01` : range.from,
         to: month !== null && lastDayOf(month) < range.to ? lastDayOf(month) : range.to,
         categories: items.map((item) => ({ id: item.row.categoryId, name: item.name })),
-      }),
+      });
+    },
   });
   const sectionRows = (kind: ReportKind, section: Section) => (
     <Fragment key={`${kind}-${section.name}`}>
@@ -164,7 +165,12 @@ function SpendingTable() {
           </table>
         </div>
       )}
-      <ActivityPanel of={opened} onClose={() => setOpened(null)} />
+      <ActivityPanel
+        of={opened}
+        onClose={() => {
+          setOpened(null);
+        }}
+      />
     </Flex>
   );
 }

@@ -95,9 +95,9 @@ export function CategorySelect({
           : options
       }
       value={value ?? undefined}
-      onChange={(next: string | undefined) =>
-        next === SPLIT_OPTION ? onSplit?.() : onChange(next === undefined || next === NONE_OPTION ? null : next)
-      }
+      onChange={(next: string | undefined) => {
+        next === SPLIT_OPTION ? onSplit?.() : onChange(next === undefined || next === NONE_OPTION ? null : next);
+      }}
       showSearch={{ optionFilterProp: 'label' }}
       allowClear
       size={hideLabel ? 'small' : 'middle'}
@@ -144,7 +144,9 @@ export function LazyCategorySelect({
         }
         opened
         offerNone
-        onClose={() => setActive(false)}
+        onClose={() => {
+          setActive(false);
+        }}
         onChange={(categoryId) => {
           setActive(false);
           props.onChange(categoryId);
@@ -161,7 +163,9 @@ export function LazyCategorySelect({
       value={name}
       readOnly
       className={props.value === null ? 'cell-field cell-field-error' : 'cell-field'}
-      onFocus={() => setActive(true)}
+      onFocus={() => {
+        setActive(true);
+      }}
     />
   );
 }

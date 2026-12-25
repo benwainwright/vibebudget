@@ -1,4 +1,4 @@
-import type { IsoDate } from '../month.ts';
+import { addDays, type IsoDate } from '../month.ts';
 import { isRelative } from './relative.ts';
 import { parseQuery, withOrder, type QueryNode } from './parse.ts';
 
@@ -8,8 +8,6 @@ export interface DateBounds {
   /** The last date it can match, or null for no limit. */
   to: IsoDate | null;
 }
-
-const shift = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** The clauses every match must meet: those joined with `and` at the top. */
 function required(node: QueryNode | null): QueryNode[] {
@@ -37,9 +35,9 @@ export function dateBounds(query: string): DateBounds {
     const later = (candidate: string) => (bounds.from = bounds.from === null || candidate > bounds.from ? candidate : bounds.from);
     const earlier = (candidate: string) => (bounds.to = bounds.to === null || candidate < bounds.to ? candidate : bounds.to);
     if (node.operator === '>=' || node.operator === '=') later(date);
-    if (node.operator === '>') later(shift(date, 1));
+    if (node.operator === '>') later(addDays(date, 1));
     if (node.operator === '<=' || node.operator === '=') earlier(date);
-    if (node.operator === '<') earlier(shift(date, -1));
+    if (node.operator === '<') earlier(addDays(date, -1));
   }
   known.set(query, bounds);
   return bounds;

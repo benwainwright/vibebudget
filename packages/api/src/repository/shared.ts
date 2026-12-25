@@ -1,4 +1,13 @@
-import { TRANSFER_CATEGORY_ID, TRANSFER_PAYEE, withShownPayee, type SortOrder, type Transaction, type TransactionSort } from '@budget/core';
+import type { PaymentPart, Split } from '@budget/core';
+import {
+  MS_PER_DAY,
+  TRANSFER_CATEGORY_ID,
+  TRANSFER_PAYEE,
+  withShownPayee,
+  type SortOrder,
+  type Transaction,
+  type TransactionSort,
+} from '@budget/core';
 import { desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { BadRequestError } from '../errors.ts';
@@ -67,13 +76,16 @@ export interface PotTransferRecord {
   createdAt: string;
 }
 
-/** What automation decided for one transaction. */
 /** Picks out a pending payment. */
 export interface PendingKey {
   accountId: string;
   importId: string;
 }
 
+/** What automation decided for one pending payment. */
+export type PendingLinks = PendingKey & Omit<TransactionLinks, 'id'>;
+
+/** What automation decided for one transaction. */
 export interface TransactionLinks {
   id: string;
   categoryId: string | null;
@@ -97,7 +109,7 @@ export const RECURRING_COLUMNS = withoutConditions(getTableColumns(schema.recurr
 /** How many days apart the two sides of a transfer can be, as banks date them. */
 export const TRANSFER_MATCH_DAYS = 5;
 
-export const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
+export const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / MS_PER_DAY;
 
 export interface LinkedAccount {
   id: string;
@@ -174,22 +186,35 @@ export const NEWEST_FIRST = [desc(schema.transactions.date), desc(schema.transac
  * stable while new transactions arrive. In any other order it is how many
  * rows came before.
  */
-export type Cursor = [string, string, string] | [number];
+export type Cursor = NewestFirstCursor | OffsetCursor;
+
+/** How many columns a newest-first page link goes by: the date, when it was added, and the id. */
+export const CURSOR_COLUMNS = 3;
 
 export const encodeCursor = (parts: Cursor) => Buffer.from(JSON.stringify(parts)).toString('base64url');
 
-export function decodeCursor(cursor: string, keyed: boolean): Cursor {
+type NewestFirstCursor = [date: string, createdAt: string, id: string];
+type OffsetCursor = [offset: number];
+
+const isNewestFirstCursor = (parts: unknown[]): parts is NewestFirstCursor =>
+  parts.length === CURSOR_COLUMNS && parts.every((part) => typeof part === 'string');
+
+const isOffsetCursor = (parts: unknown[]): parts is OffsetCursor =>
+  parts.length === 1 && Number.isSafeInteger(parts[0]) && (parts[0] as number) > 0;
+
+function cursorParts(cursor: string): unknown[] {
   try {
     const parts = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as unknown;
-    if (keyed && Array.isArray(parts) && parts.length === 3 && parts.every((part) => typeof part === 'string')) {
-      return parts as [string, string, string];
-    }
-    if (!keyed && Array.isArray(parts) && parts.length === 1 && Number.isSafeInteger(parts[0]) && (parts[0] as number) > 0) {
-      return parts as [number];
-    }
+    return Array.isArray(parts) ? parts : [];
   } catch {
-    // Fall through to the error below.
+    return [];
   }
+}
+
+export function decodeCursor(cursor: string, keyed: boolean): Cursor {
+  const parts = cursorParts(cursor);
+  if (keyed && isNewestFirstCursor(parts)) return parts;
+  if (!keyed && isOffsetCursor(parts)) return parts;
   throw new BadRequestError('That page link is no longer valid');
 }
 
@@ -206,11 +231,15 @@ export interface TransactionOrder {
   order?: SortOrder;
 }
 
-export const TABLE_NAMES = new Map<unknown, string>([
-  [schema.rules, 'Rule'],
-  [schema.recurringTransactions, 'Scheduled transaction'],
-  [schema.categoryGroups, 'Category group'],
-  [schema.categories, 'Category'],
-]);
-
 export const IMPORT_BATCH = 200;
+
+/** One still waiting for the bank's isn't on the books yet, so its money can't have arrived anywhere else either. */
+export function requireOnBooks(transaction: TransactionRow): void {
+  if (transaction.awaitingBank) throw new BadRequestError('A transaction waiting for the bank’s can’t be a transfer yet');
+}
+
+/** A split part's own payee, or the whole transaction's. */
+export const PART_PAYEE = sql<string>`coalesce(nullif(${schema.transactionSplits.payee}, ''), ${schema.transactions.payee})`;
+
+/** A part of a planned split, as a part of a transaction. */
+export const wholePart = (part: PaymentPart): Split => ({ ...part, payee: '', transferAccountId: null });

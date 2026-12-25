@@ -1,7 +1,8 @@
+import { SECONDS_PER_DAY } from '@budget/core';
 import { fileURLToPath } from 'node:url';
 import { getRequestListener } from '@hono/node-server';
 import { getCache } from '@vercel/functions';
-import { quietMinute } from './bank-watch.ts';
+import { quietMinute } from './bank-watch/index.ts';
 import { bootstrap, createWatch } from './bootstrap.ts';
 import { loadConfig } from './config.ts';
 
@@ -20,7 +21,7 @@ const WATCH_KEY = 'bank-watch-2';
 const watch = createWatch(config, {
   // Vercel's Runtime Cache is shared by every instance.
   get: async () => ((await getCache().get(WATCH_KEY)) as string | null | undefined) ?? null,
-  set: (value) => getCache().set(WATCH_KEY, value, { ttl: 24 * 60 * 60 }),
+  set: (value) => getCache().set(WATCH_KEY, value, { ttl: SECONDS_PER_DAY }),
 });
 
 let ready: ReturnType<typeof bootstrap> | undefined;

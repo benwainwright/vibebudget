@@ -49,8 +49,9 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
   const valid =
     lines.length >= 2 && left === 0 && lines.every((line, index) => line.choice !== null && parsed[index] !== null && parsed[index] !== 0);
 
-  const change = (index: number, patch: Partial<Line>) =>
+  const change = (index: number, patch: Partial<Line>) => {
     setLines(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -75,41 +76,49 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
           {transaction.payee}: {money(transaction.amount)}
         </Typography.Text>
         {lines.map((line, index) => (
-          <Flex key={index} align="flex-end" gap={8} wrap data-testid={`split-${index}`}>
+          <Flex key={index} align="flex-end" gap={8} wrap data-testid={`split-${String(index)}`}>
             {fromChoice(line.choice).transferAccountId === null && (
               <PayeeField
-                label={`Payee ${index + 1}`}
+                label={`Payee ${String(index + 1)}`}
                 placeholder={transaction.payee}
                 value={line.payee}
                 width={140}
-                onChange={(payee) => change(index, { payee })}
+                onChange={(payee) => {
+                  change(index, { payee });
+                }}
               />
             )}
             <div style={{ flex: 1, minWidth: 180 }}>
               <CategorySelect
-                label={`Category ${index + 1}`}
+                label={`Category ${String(index + 1)}`}
                 hideLabel={false}
                 value={line.choice}
                 groups={groups}
                 categories={categories}
                 transferAccounts={transferAccounts}
-                onChange={(choice) => change(index, { choice })}
+                onChange={(choice) => {
+                  change(index, { choice });
+                }}
               />
             </div>
             <TextField
-              label={`Amount ${index + 1}`}
+              label={`Amount ${String(index + 1)}`}
               value={line.amount}
               inputMode="decimal"
               width={110}
               error={parsed[index] === null ? 'Not a number' : undefined}
-              onChange={(amount) => change(index, { amount })}
+              onChange={(amount) => {
+                change(index, { amount });
+              }}
             />
             <Button
               type="text"
               icon={<CloseOutlined aria-hidden />}
-              aria-label={`Remove part ${index + 1}`}
+              aria-label={`Remove part ${String(index + 1)}`}
               disabled={lines.length <= 2}
-              onClick={() => setLines(lines.filter((_, position) => position !== index))}
+              onClick={() => {
+                setLines(lines.filter((_, position) => position !== index));
+              }}
             />
           </Flex>
         ))}
@@ -117,7 +126,9 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
           <Button
             size="small"
             icon={<PlusOutlined aria-hidden />}
-            onClick={() => setLines([...lines, { choice: null, amount: left > 0 ? toDecimalString(left) : '', payee: '' }])}
+            onClick={() => {
+              setLines([...lines, { choice: null, amount: left > 0 ? toDecimalString(left) : '', payee: '' }]);
+            }}
           >
             Add part
           </Button>
@@ -127,7 +138,12 @@ export function SplitEditor({ transaction, groups, categories, transferAccounts,
         </Flex>
         <Flex justify="end" gap={8}>
           {transaction.splits.length > 0 && (
-            <Button type="text" onClick={() => onSave([])}>
+            <Button
+              type="text"
+              onClick={() => {
+                onSave([]);
+              }}
+            >
               Undo split
             </Button>
           )}

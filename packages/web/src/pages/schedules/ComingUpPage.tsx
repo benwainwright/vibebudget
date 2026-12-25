@@ -24,7 +24,10 @@ export function ComingUpPage() {
   };
   const pickDates = (change: Partial<UpcomingRange>) => {
     const { from, to } = { ...shown, ...change };
-    if (rangeProblem({ from, to }, toIsoDate(new Date())) !== null) return setDraft({ from, to });
+    if (rangeProblem({ from, to }, toIsoDate(new Date())) !== null) {
+      setDraft({ from, to });
+      return;
+    }
     setDraft(null);
     setParams({ from, to }, { replace: true });
   };
@@ -56,10 +59,20 @@ export function ComingUpPage() {
               label="From"
               type="date"
               value={shown.from}
-              onChange={(from) => pickDates({ from })}
+              onChange={(from) => {
+                pickDates({ from });
+              }}
               style={{ flex: 1, minWidth: 0 }}
             />
-            <TextField label="To" type="date" value={shown.to} onChange={(to) => pickDates({ to })} style={{ flex: 1, minWidth: 0 }} />
+            <TextField
+              label="To"
+              type="date"
+              value={shown.to}
+              onChange={(to) => {
+                pickDates({ to });
+              }}
+              style={{ flex: 1, minWidth: 0 }}
+            />
           </Flex>
         </Flex>
         {draft && <Typography.Text type="danger">{rangeProblem(draft, toIsoDate(new Date()))}</Typography.Text>}

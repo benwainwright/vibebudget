@@ -50,6 +50,9 @@ export function similarityKey(name: string): string {
   );
 }
 
+/** Keys shorter than this have to match exactly. */
+const MIN_LOOSE_LENGTH = 4;
+
 /**
  * True when two keys look like one payee: the same, one the start of the
  * other ("tesco" and "tescoexpress"), or a typo or two apart. Short keys
@@ -58,7 +61,7 @@ export function similarityKey(name: string): string {
 function alike(a: string, b: string): boolean {
   if (a === b) return a.length > 0;
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
-  if (short.length < 4) return false;
+  if (short.length < MIN_LOOSE_LENGTH) return false;
   if (long.startsWith(short)) return true;
   if (long.length - short.length > allowedTypos(short.length)) return false;
   return editDistance(long, short) <= allowedTypos(short.length);

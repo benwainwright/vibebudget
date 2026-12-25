@@ -281,7 +281,9 @@ describe('syncing pots after budget changes', () => {
   it('still makes the moves when the time is up after the notice is closed', async () => {
     const { user, notice, synced } = await noticeOnScreen();
     await user.click(within(notice).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByText('Moving money between pots in 15 seconds')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText('Moving money between pots in 15 seconds')).not.toBeInTheDocument();
+    });
     expect(synced()).toBe(0);
     await vi.advanceTimersByTimeAsync(POT_CONFIRM_MS);
     expect(synced()).toBe(1);
@@ -363,15 +365,15 @@ describe('the Monzo pots settings', () => {
     await user.type(days, '3');
     await user.click(within(panel).getByLabelText(/Move money between pots/));
     await user.click(within(panel).getByLabelText(/^Auto budget by itself/));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('PATCH', '/api/pots/settings').map((request) => request.body)).toEqual([
         { accountId: 'acc-2' },
         { laterPotId: 'pot-later' },
         { rolloverDays: 3 },
         { enabled: true },
         { autoBudgetOnIncome: true },
-      ]),
-    );
+      ]);
+    });
     expect(await within(panel).findByText('Moving money')).toBeInTheDocument();
     expect(within(panel).getByTestId('pot-plan')).toHaveTextContent('Your pots match your budget.');
   }, 20_000);
@@ -387,25 +389,37 @@ describe('the Monzo pots settings', () => {
     await user.clear(keep);
     await user.type(keep, '50');
     await user.tab();
-    await waitFor(() => expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ keepInAccount: 5000 }));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ keepInAccount: 5000 });
+    });
   }, 20_000);
 
   it('saves an amount’s digits one at a time, in order, so what’s left is what you typed', async () => {
     const finishers: (() => void)[] = [];
     const api = setup(status(), {
       'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) =>
-        new Promise((resolve) => finishers.push(() => resolve({ ...settings, ...request.body }))),
+        new Promise((resolve) =>
+          finishers.push(() => {
+            resolve({ ...settings, ...request.body });
+          }),
+        ),
     });
     const sent = () => api.sent('PATCH', '/api/pots/settings').map((request) => request.body);
     const { user } = renderApp('/settings/pots');
     const keep = within(await screen.findByTestId('pots')).getByLabelText('Always keep this much outside the pots');
     await user.clear(keep);
     await user.type(keep, '50');
-    await waitFor(() => expect(finishers).toHaveLength(1));
+    await waitFor(() => {
+      expect(finishers).toHaveLength(1);
+    });
     expect(sent()).toEqual([{ keepInAccount: 500 }]);
     finishers[0]!();
-    await waitFor(() => expect(sent()).toEqual([{ keepInAccount: 500 }, { keepInAccount: 5000 }]));
-    await waitFor(() => expect(finishers).toHaveLength(2));
+    await waitFor(() => {
+      expect(sent()).toEqual([{ keepInAccount: 500 }, { keepInAccount: 5000 }]);
+    });
+    await waitFor(() => {
+      expect(finishers).toHaveLength(2);
+    });
     finishers[1]!();
   }, 20_000);
 
@@ -427,9 +441,9 @@ describe('the Monzo pots settings', () => {
     await user.clear(minimum);
     await user.type(minimum, '50');
     await user.tab();
-    await waitFor(() =>
-      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ potMinimums: { 'pot-holiday': 20000, 'pot-bills': 5000 } }),
-    );
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ potMinimums: { 'pot-holiday': 20000, 'pot-bills': 5000 } });
+    });
   }, 20_000);
 
   it('syncs pots on request and reports what happened', async () => {
@@ -469,7 +483,9 @@ describe('the Monzo pots settings', () => {
       expect(await screen.findByText(message)).toBeInTheDocument();
     }
     await user.click(button);
-    await waitFor(() => expect(api.sent('POST', '/api/pots/sync')).toHaveLength(6));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/pots/sync')).toHaveLength(6);
+    });
     await user.click(button);
     expect(await screen.findByText('Monzo is down')).toBeInTheDocument();
   }, 20_000);

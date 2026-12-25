@@ -1,13 +1,15 @@
-import { computeBudget, isSnoozed, targetIn, type BudgetInput } from './budget.ts';
-import { addDays, longestPeriod, toleranceDays, type RecurringTransaction } from './matching.ts';
-import type { Minor } from './money.ts';
-import { addMonths, lastDayOf, monthOf, type IsoDate, type Month } from './month.ts';
+import { computeBudget, isSnoozed, linesOf, targetIn, type BudgetInput } from './budget/index.ts';
+import { longestPeriod, toleranceDays, type RecurringTransaction } from './matching.ts';
+import { addToTotal } from './collections.ts';
+import { sum, type Minor } from './money.ts';
+import { addDays, addMonths, lastDayOf, monthOf, type IsoDate, type Month } from './month.ts';
 import { payments, shares, startOf } from './payments.ts';
 import { boundedQuery } from './query/index.ts';
 import type { ScheduleMatch } from './scheduled.ts';
 import type { ScenarioOverlay } from './schemas.ts';
 import { isShortTarget, ruleOf } from './targets.ts';
-import type { BudgetCategoryLine, CategoryTarget } from './types.ts';
+import type { BudgetCategoryLine, Category, CategoryTarget, TargetSnooze } from './types.ts';
+import { SHORTEST_MONTH_DAYS } from './units.ts';
 
 /**
  * A "what if": changes laid over the budget to forecast with. They're only
@@ -52,6 +54,51 @@ function layTarget(targets: readonly CategoryTarget[], { until, ...target }: Sce
 
 const inOrder = (targets: readonly ScenarioTarget[]) => [...targets].sort((a, b) => a.month.localeCompare(b.month));
 
+/** The budget's snoozes, with the scenario's in place of any it has for the same category and month. */
+function layoverSnoozes(snoozes: readonly TargetSnooze[], laid: ScenarioOverlay['snoozes']): TargetSnooze[] {
+  const isLaidOver = ({ categoryId, month }: TargetSnooze) => laid.some((each) => each.categoryId === categoryId && each.month === month);
+  return [...snoozes.filter((snooze) => !isLaidOver(snooze)), ...laid.filter((snooze) => snooze.snoozed)];
+}
+
+/** The budget's schedules, with those the scenario stops ending then, but never before today. */
+function withStops(
+  recurring: readonly RecurringTransaction[],
+  stopped: ScenarioOverlay['stopped'],
+  today: IsoDate,
+): RecurringTransaction[] {
+  const stops = new Map(stopped.map(({ recurringId, from }) => [recurringId, later(from, today)]));
+  return recurring.map((schedule) => {
+    const from = stops.get(schedule.id);
+    return from === undefined ? schedule : { ...schedule, query: boundedQuery(schedule.query, null, addDays(from, -1)) };
+  });
+}
+
+/** The schedule a scenario's payment becomes, and the category it gets to itself when it's on top of a target. */
+function layPayment(
+  payment: ScenarioPayment,
+  categories: readonly Category[],
+  targets: readonly CategoryTarget[],
+  today: IsoDate,
+): { schedule: RecurringTransaction; ownCategory: Category | null } {
+  const { name, amount, frequency, date, until, isSalary } = payment;
+  const id = scenarioId(payment);
+  const category = categories.find((each) => each.id === payment.categoryId);
+  const ownCategory = category && amount < 0 && isOnTop(payment, targets) ? { ...category, id, name, potId: null } : null;
+  const categoryId = ownCategory ? id : category || amount > 0 ? payment.categoryId : null;
+  // None from before today: those would look late.
+  const query = boundedQuery('', later(date, today), until);
+  const schedule = { id, name, frequency, categoryId, query, sortOrder: 0, amount, anchorDate: date, nextDate: null, isSalary };
+  return { schedule, ownCategory };
+}
+
+/** What has paid a schedule already has paid what stands in for it too. */
+const matchesOfStandIns = (matches: readonly ScheduleMatch[], added: readonly ScenarioPayment[]): ScheduleMatch[] =>
+  added
+    .filter((payment) => payment.recurringId !== null)
+    .flatMap((payment) =>
+      matches.filter((match) => match.recurringId === payment.recurringId).map((match) => ({ ...match, recurringId: scenarioId(payment) })),
+    );
+
 /**
  * The budget and schedules as a scenario has them.
  *
@@ -71,52 +118,20 @@ export function applyScenario<T extends ScenarioBase & { matches: readonly Sched
   overlay: ScenarioOverlay,
   today: IsoDate,
 ): T {
-  const { budget, matches } = input;
-  const known = new Map(budget.categories.map((category) => [category.id, category]));
+  const { budget, matches, recurring } = input;
   const targets = inOrder(overlay.targets).reduce<CategoryTarget[]>(layTarget, [...budget.targets]);
-  const woken = (categoryId: string, month: Month) =>
-    overlay.snoozes.some((snooze) => snooze.categoryId === categoryId && snooze.month === month);
-  const snoozes = [
-    ...(budget.snoozes ?? []).filter((snooze) => !woken(snooze.categoryId, snooze.month)),
-    ...overlay.snoozes.filter((snooze) => snooze.snoozed),
-  ];
-
-  const stops = new Map(overlay.stopped.map(({ recurringId, from }) => [recurringId, later(from, today)]));
-  const kept = input.recurring.map((schedule) => {
-    const from = stops.get(schedule.id);
-    return from === undefined ? schedule : { ...schedule, query: boundedQuery(schedule.query, null, addDays(from, -1)) };
-  });
-
-  const categories = [...budget.categories];
-  const added = overlay.payments.map((payment): RecurringTransaction => {
-    const { name, amount, frequency, date, until, isSalary } = payment;
-    const id = scenarioId(payment);
-    const category = known.get(payment.categoryId ?? '');
-    let categoryId = category || amount > 0 ? payment.categoryId : null;
-    if (category && amount < 0 && isOnTop(payment, targets)) {
-      categories.push({ ...category, id, name, potId: null });
-      categoryId = id;
-    }
-    // None from before today: those would look late.
-    const query = boundedQuery('', later(date, today), until);
-    return { id, name, frequency, categoryId, query, sortOrder: 0, amount, anchorDate: date, nextDate: null, isSalary };
-  });
-
+  const added = overlay.payments.map((payment) => layPayment(payment, budget.categories, targets, today));
+  const ownCategories = added.flatMap(({ ownCategory }) => (ownCategory ? [ownCategory] : []));
   return {
     ...input,
-    budget: { ...budget, categories, targets, snoozes },
-    recurring: [...kept, ...added],
-    // What has paid a schedule already has paid what stands in for it too.
-    matches: [
-      ...matches,
-      ...overlay.payments
-        .filter((payment) => payment.recurringId !== null)
-        .flatMap((payment) =>
-          matches
-            .filter((match) => match.recurringId === payment.recurringId)
-            .map((match) => ({ ...match, recurringId: scenarioId(payment) })),
-        ),
-    ],
+    budget: {
+      ...budget,
+      categories: [...budget.categories, ...ownCategories],
+      targets,
+      snoozes: layoverSnoozes(budget.snoozes ?? [], overlay.snoozes),
+    },
+    recurring: [...withStops(recurring, overlay.stopped, today), ...added.map(({ schedule }) => schedule)],
+    matches: [...matches, ...matchesOfStandIns(matches, overlay.payments)],
   };
 }
 
@@ -157,6 +172,31 @@ export interface ScenarioMonth {
 export const paymentsIn = (schedule: RecurringTransaction, month: Month) =>
   payments(schedule, `${month}-01`, lastDayOf(month)).filter((payment) => payment.due >= startOf(schedule));
 
+/** What a month's payments bring in, and what they take from each category, under null for those without one. */
+function moneyInAndOut(recurring: readonly RecurringTransaction[], month: Month): { income: Minor; out: Map<string | null, Minor> } {
+  const out = new Map<string | null, Minor>();
+  let income: Minor = 0;
+  for (const schedule of recurring) {
+    for (const { categoryId, amount } of paymentsIn(schedule, month).flatMap((payment) => shares(schedule, payment))) {
+      if (amount !== null && amount > 0) income += amount;
+      else addToTotal(out, categoryId, -(amount ?? 0));
+    }
+  }
+  return { income, out };
+}
+
+/** What a category's target asks for in a month: nothing snoozed, and what it's likely to by then in a month still to come. */
+function targetAsk({ targetRule, targetSnoozed, targetLikely, target }: BudgetCategoryLine): Minor | null {
+  if (targetRule === null) return null;
+  return targetSnoozed ? 0 : (targetLikely ?? target);
+}
+
+function scenarioCell(line: BudgetCategoryLine, due: Minor): ScenarioCell {
+  const target = targetAsk(line);
+  const isSaving = line.targetRule !== null && !isShortTarget(line.targetRule);
+  return { line, target, payments: due, need: isSaving ? (target as Minor) : Math.max(target ?? 0, due) };
+}
+
 /**
  * What a month asks for, category by category, with a scenario or without.
  *
@@ -167,26 +207,11 @@ export const paymentsIn = (schedule: RecurringTransaction, month: Month) =>
  */
 export function scenarioMonth(base: ScenarioBase, overlay: ScenarioOverlay, month: Month, today: IsoDate): ScenarioMonth {
   const { budget, recurring } = applyScenario({ ...base, matches: [] }, overlay, today);
-  const out = new Map<string | null, Minor>();
-  let income = 0;
-  for (const schedule of recurring) {
-    for (const { categoryId, amount } of paymentsIn(schedule, month).flatMap((payment) => shares(schedule, payment))) {
-      if ((amount ?? 0) > 0) income += amount as Minor;
-      else out.set(categoryId, (out.get(categoryId) ?? 0) - (amount ?? 0));
-    }
-  }
-  const lines = computeBudget(budget, month, monthOf(today)).groups.flatMap((group) => group.categories);
-  const cells = new Map<string, ScenarioCell>();
-  const paid = [...out.values()].reduce((total, amount) => total + amount, 0);
-  let covered = 0;
-  for (const line of lines) {
-    const due = out.get(line.id) ?? 0;
-    covered += due;
-    const target = line.targetRule === null ? null : line.targetSnoozed ? 0 : (line.targetLikely ?? (line.target as Minor));
-    const saving = line.targetRule !== null && !isShortTarget(line.targetRule);
-    const need = saving ? (target as Minor) : Math.max(target ?? 0, due);
-    if (!line.id.startsWith(PREFIX)) cells.set(line.id, { line, target, payments: due, need });
-  }
+  const { income, out } = moneyInAndOut(recurring, month);
+  const lines = linesOf(computeBudget(budget, month, monthOf(today)));
+  const cells = new Map(
+    lines.filter((line) => !line.id.startsWith(PREFIX)).map((line) => [line.id, scenarioCell(line, out.get(line.id) ?? 0)]),
+  );
   // What's on top of a target goes with its category.
   for (const payment of overlay.payments) {
     const due = out.get(scenarioId(payment));
@@ -195,9 +220,9 @@ export function scenarioMonth(base: ScenarioBase, overlay: ScenarioOverlay, mont
     const cell = cells.get(payment.categoryId as string) as ScenarioCell;
     cells.set(cell.line.id, { ...cell, payments: cell.payments + due, need: cell.need + due });
   }
-  const other = paid - covered;
-  const needed = [...cells.values()].reduce((total, cell) => total + cell.need, other);
-  return { month, income, cells, other, needed };
+  const covered = sum(lines.map((line) => out.get(line.id) ?? 0));
+  const other = sum([...out.values()]) - covered;
+  return { month, income, cells, other, needed: other + sum([...cells.values()].map((cell) => cell.need)) };
 }
 
 /** Sets a category's target from its month on, or takes back what the scenario set for that month. */
@@ -274,7 +299,8 @@ export function savePayment(
   const { frequency } = replaces;
   let from = ALWAYS;
   if (frequency !== 'once') {
-    from = longestPeriod(frequency) >= 28 ? `${monthOf(payment.date)}-01` : addDays(payment.date, -toleranceDays(frequency));
+    from =
+      longestPeriod(frequency) >= SHORTEST_MONTH_DAYS ? `${monthOf(payment.date)}-01` : addDays(payment.date, -toleranceDays(frequency));
     if (month !== null && `${month}-01` < from) from = `${month}-01`;
   }
   const stopped = [...overlay.stopped.filter((stop) => stop.recurringId !== replaces.id), { recurringId: replaces.id, from }];

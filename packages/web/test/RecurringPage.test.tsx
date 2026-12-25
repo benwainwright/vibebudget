@@ -84,7 +84,9 @@ describe('RecurringPage', () => {
     expect(screen.getByTestId('recurring-Window cleaner')).toHaveTextContent('1 Dec 2026 dismissed');
     expect(screen.queryByTestId('recurring-Deposit')).not.toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: 'Undo for Rent' }));
-    await waitFor(() => expect(row).not.toHaveTextContent('matched by you'));
+    await waitFor(() => {
+      expect(row).not.toHaveTextContent('matched by you');
+    });
     expect(api.sent('DELETE', '/api/recurring/s1/payments/2026-11-01')).toHaveLength(1);
   });
 
@@ -96,7 +98,9 @@ describe('RecurringPage', () => {
     expect(within(form).getByText('Needed for the budget and forecast to include it')).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Date of one payment'), '2026-12-10');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toMatchObject({ anchorDate: '2026-12-10' }));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toMatchObject({ anchorDate: '2026-12-10' });
+    });
   });
 
   it('sets a custom repeat, starting from how often it was', async () => {
@@ -127,7 +131,9 @@ describe('RecurringPage', () => {
     await choose(user, dialog, 'Unit', 'Weeks');
     expect(within(dialog).getByLabelText('Next payment')).toHaveValue('2026-11-29');
     await user.click(within(dialog).getByRole('button', { name: 'Save scheduled transaction' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1);
+    });
     expect(api.sent('PATCH', '/api/recurring/s1')[0]).toMatchObject({ body: { frequency: 'every 4 weeks', nextDate: null } });
     expect(within(await screen.findByTestId('recurring-Rent')).getByText('Every 4 weeks')).toBeInTheDocument();
   });
@@ -197,11 +203,13 @@ describe('RecurringPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Cancel Gym' }));
     expect(await screen.findByText('Its last payment becomes today, so nothing more is due.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel it' }));
-    await waitFor(() =>
-      expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toEqual({ query: 'day >= 1 and day <= 3 and date <= 2026-12-14' }),
-    );
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toEqual({ query: 'day >= 1 and day <= 3 and date <= 2026-12-14' });
+    });
     // Now inactive, it's hidden.
-    await waitFor(() => expect(screen.queryByTestId('recurring-Gym')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('recurring-Gym')).not.toBeInTheDocument();
+    });
     // One with nothing due has nothing to cancel.
     await user.click(screen.getByLabelText('Show inactive'));
     expect(
@@ -237,7 +245,9 @@ describe('RecurringPage', () => {
     const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Rent');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument();
+    });
   });
 
   it('reorders and deletes recurring transactions', async () => {
@@ -248,9 +258,13 @@ describe('RecurringPage', () => {
     const { user } = renderApp('/settings/scheduled');
     await user.click(await screen.findByLabelText('Show inactive'));
     await moveItem(user, 'Gym', 'up');
-    await waitFor(() => expect(api.sent('PUT', '/api/recurring/order')[0]?.body).toEqual({ ids: ['s2', 's1', 's3', 's4'] }));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/recurring/order')[0]?.body).toEqual({ ids: ['s2', 's1', 's3', 's4'] });
+    });
     await moveItem(user, 'Rent', 'down');
-    await waitFor(() => expect(api.sent('PUT', '/api/recurring/order')).toHaveLength(2));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/recurring/order')).toHaveLength(2);
+    });
     await user.click(screen.getByRole('button', { name: 'Delete Netflix' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Delete failed')).toBeInTheDocument();
@@ -282,7 +296,9 @@ describe('RecurringPage', () => {
     await user.type(within(form).getByLabelText('Date of one payment'), '2026-12-10');
     expect(within(form).queryByText(problem)).not.toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    await waitFor(() => expect(api.sent('POST', '/api/recurring')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/recurring')).toHaveLength(1);
+    });
     expect(api.sent('POST', '/api/recurring')[0]?.body).toEqual({
       name: 'Londis',
       frequency: 'weekly',
@@ -293,7 +309,9 @@ describe('RecurringPage', () => {
       nextDate: null,
       isSalary: false,
     });
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument();
+    });
   }, 30_000);
 
   it('finds possible schedules across every transaction', async () => {
@@ -350,7 +368,9 @@ describe('RecurringPage', () => {
     await user.clear(within(form).getByLabelText('Next payment'));
     await user.type(within(form).getByLabelText('Next payment'), '2026-12-15');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    await waitFor(() => expect(api.sent('POST', '/api/recurring')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/recurring')).toHaveLength(1);
+    });
     expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
       anchorDate: '2026-11-20',
       nextDate: '2026-12-15',
@@ -366,7 +386,12 @@ describe('RecurringPage', () => {
     let refuse = () => undefined as void;
     const api = setup({
       'PATCH /api/recurring/s1': () =>
-        new Promise((resolve) => (refuse = () => resolve({ status: 404, body: { error: 'Category not found' } }))),
+        new Promise(
+          (resolve) =>
+            (refuse = () => {
+              resolve({ status: 404, body: { error: 'Category not found' } });
+            }),
+        ),
     });
     const { user } = renderApp('/settings/scheduled');
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
@@ -377,13 +402,17 @@ describe('RecurringPage', () => {
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     // The change shows at once, then goes back when the server refuses it.
     expect(await screen.findByTestId('recurring-Flat')).toBeInTheDocument();
-    await waitFor(() => expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1);
+    });
     refuse();
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
     expect(await screen.findByTestId('recurring-Rent')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument();
+    });
   }, 20_000);
 
   it('shows load errors and works before categories and accounts load', async () => {

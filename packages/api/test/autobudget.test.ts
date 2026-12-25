@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID, conditionsToQuery, type Condition, type PotPlan } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AUTO_BUDGET_LOCK, potMoves } from '../src/auto-budget.ts';
+import { AUTO_BUDGET_LOCK, potMoves } from '../src/auto-budget/index.ts';
 import type { PotTransferRecord } from '../src/repository/index.ts';
 import { webhookSecret } from '../src/auth.ts';
 import { createTestApp, ownersReport } from './helpers.ts';
@@ -31,7 +31,7 @@ describe('auto budget', () => {
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
     const gym = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Gym' })).body;
-    await t.call('PUT', `/budget/2026-01/categories/${gym.id}/target`, { amount: 4000 });
+    await t.call('PUT', `/budget/2026-01/categories/${String(gym.id)}/target`, { amount: 4000 });
     for (const date of ['2026-11-03', '2026-12-03']) {
       await t.call('POST', '/transactions', { accountId: account.id, date, amount: -3500, payee: 'PureGym', categoryId: gym.id });
     }
@@ -106,10 +106,10 @@ describe('auto budget when income arrives', () => {
     const payroll = (await t.call('GET', '/transactions')).body.items.find(
       (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
     );
-    await t.call('PATCH', `/transactions/${payroll.id}`, { categoryId: INCOME_CATEGORY_ID });
+    await t.call('PATCH', `/transactions/${String(payroll.id)}`, { categoryId: INCOME_CATEGORY_ID });
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
-    await t.call('PUT', `/budget/2026-01/categories/${rent.id}/target`, { amount: 50000 });
+    await t.call('PUT', `/budget/2026-01/categories/${String(rent.id)}/target`, { amount: 50000 });
 
     // Switched off, income changes nothing.
     await pay('10');
@@ -188,10 +188,10 @@ describe('what auto budget did', () => {
     const payroll = (await t.call('GET', '/transactions')).body.items.find(
       (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
     );
-    await t.call('PATCH', `/transactions/${payroll.id}`, { categoryId: INCOME_CATEGORY_ID });
+    await t.call('PATCH', `/transactions/${String(payroll.id)}`, { categoryId: INCOME_CATEGORY_ID });
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
-    await t.call('PUT', `/budget/2026-01/categories/${rent.id}/target`, { amount: 50000 });
+    await t.call('PUT', `/budget/2026-01/categories/${String(rent.id)}/target`, { amount: 50000 });
     expect(await runs()).toEqual({ runs: [], running: false, unseen: 0 });
 
     // One you start yourself is kept, but isn't news.
@@ -254,7 +254,7 @@ describe('what auto budget did', () => {
       card: 'autoBudget',
       title: 'Auto budget had nothing to assign',
       body: '2 payments came in. Tap to see what it did and why.',
-      url: `/history?show=auto&run=${daily.id}`,
+      url: `/history?show=auto&run=${String(daily.id)}`,
     });
 
     // Seeing the older one leaves the newer one news; seeing the newer one, then the older again, leaves none.
@@ -272,10 +272,10 @@ describe('what auto budget did', () => {
     const payroll = (await t.call('GET', '/transactions')).body.items.find(
       (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
     );
-    await t.call('PATCH', `/transactions/${payroll.id}`, { categoryId: INCOME_CATEGORY_ID });
+    await t.call('PATCH', `/transactions/${String(payroll.id)}`, { categoryId: INCOME_CATEGORY_ID });
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
-    await t.call('PUT', `/budget/2026-01/categories/${rent.id}/target`, { amount: 500 });
+    await t.call('PUT', `/budget/2026-01/categories/${String(rent.id)}/target`, { amount: 500 });
     await t.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
     await t.call('POST', '/push/subscriptions', { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } });
     await pay('10');
@@ -292,11 +292,11 @@ describe('what auto budget did', () => {
     const payroll = (await t.call('GET', '/transactions')).body.items.find(
       (transaction: { payee: string }) => transaction.payee === 'ACME Payroll',
     );
-    await t.call('PATCH', `/transactions/${payroll.id}`, { categoryId: INCOME_CATEGORY_ID });
+    await t.call('PATCH', `/transactions/${String(payroll.id)}`, { categoryId: INCOME_CATEGORY_ID });
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
     const rent = (await t.call('POST', '/categories', { groupId: bills.id, name: 'Rent' })).body;
-    await t.call('PUT', `/budget/2026-01/categories/${rent.id}/target`, { amount: 500 });
-    await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 2000 });
+    await t.call('PUT', `/budget/2026-01/categories/${String(rent.id)}/target`, { amount: 500 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 2000 });
     await t.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
     await t.call('POST', '/push/subscriptions', { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } });
     await pay('10');
@@ -318,7 +318,10 @@ describe('what auto budget did', () => {
 
   it('says when one is running, and when one stopped before it finished', async () => {
     t = await createTestApp();
-    await t.repository.startAutoBudgetRun({ id: 'run-1', trigger: { kind: 'manual' }, startedAt: '2026-12-14T11:58:00.000Z' }, 30);
+    await t.repository.autoBudgetRuns.startAutoBudgetRun(
+      { id: 'run-1', trigger: { kind: 'manual' }, startedAt: '2026-12-14T11:58:00.000Z' },
+      30,
+    );
     let found = await runs();
     expect(found.running).toBe(true);
     expect(found.runs[0]).toMatchObject({ status: 'running', finishedAt: null, outcome: null, error: null });
@@ -332,16 +335,16 @@ describe('what auto budget did', () => {
 
   it('notes what went wrong when it fails, and keeps only the latest runs', async () => {
     t = await createTestApp();
-    const failing = vi.spyOn(t.repository, 'budgetInput').mockRejectedValueOnce(new Error('Database is down'));
+    const failing = vi.spyOn(t.repository.budget, 'budgetInput').mockRejectedValueOnce(new Error('Database is down'));
     expect((await t.call('POST', '/budget/auto')).status).toBe(500);
     failing.mockRestore();
     expect((await runs()).runs[0]).toMatchObject({ status: 'failed', outcome: null, error: 'Database is down' });
 
     for (let index = 0; index < 32; index++) {
       const startedAt = new Date(Date.UTC(2026, 11, 1, 0, index)).toISOString();
-      await t.repository.startAutoBudgetRun({ id: `run-${index}`, trigger: { kind: 'manual' }, startedAt }, 30);
+      await t.repository.autoBudgetRuns.startAutoBudgetRun({ id: `run-${String(index)}`, trigger: { kind: 'manual' }, startedAt }, 30);
     }
-    const kept = await t.repository.recentAutoBudgetRuns(100);
+    const kept = await t.repository.autoBudgetRuns.recentAutoBudgetRuns(100);
     expect(kept).toHaveLength(30);
     // The failed run is the newest, so the oldest three of these go.
     expect(kept.at(-1)?.id).toBe('run-3');
@@ -359,7 +362,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
     const url = new URL(started.body.link);
     const callback = new URL((await t.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
     const complete = () =>
-      t.call('POST', `/bank/links/${callback.searchParams.get('state')}/complete`, { code: callback.searchParams.get('code') });
+      t.call('POST', `/bank/links/${String(callback.searchParams.get('state'))}/complete`, { code: callback.searchParams.get('code') });
     await complete();
     const accountId = (await complete()).body.accountIds[0] as string;
     const bills = (await t.call('POST', '/groups', { name: 'Bills' })).body;
@@ -367,8 +370,8 @@ describe('auto budget when a sync leaves a category overfunded', () => {
     for (const name of ['Gym', 'Phone']) {
       const { id } = (await t.call('POST', '/categories', { groupId: bills.id, name })).body;
       categories[name] = id;
-      await t.call('PUT', `/budget/2026-01/categories/${id}/target`, { amount: 2000 });
-      await t.call('PUT', `/budget/2026-12/categories/${id}`, { amount: 3500 });
+      await t.call('PUT', `/budget/2026-01/categories/${String(id)}/target`, { amount: 2000 });
+      await t.call('PUT', `/budget/2026-12/categories/${String(id)}`, { amount: 3500 });
       await t.call('POST', '/recurring', {
         name,
         frequency: 'monthly',
@@ -417,7 +420,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
         card: 'autoBudget',
         title: expect.stringMatching(/^Auto budget /),
         body: 'Gym became overfunded by £5.00. Tap to see what it did and why.',
-        url: `/history?show=auto&run=${found[0].id}`,
+        url: `/history?show=auto&run=${String(found[0].id)}`,
       },
     ]);
 
@@ -459,7 +462,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
 
   it('leaves alone what you overfund yourself, and does nothing when switched off', async () => {
     const accountId = await setUp();
-    await t.call('PUT', `/budget/2026-12/categories/${categories.Gym}`, { amount: 9000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(categories.Gym)}`, { amount: 9000 });
     expect((await runs()).runs).toEqual([]);
     // Neither a sync with nothing new, nor one with a bill for it, puts that right.
     await t.call('POST', `/accounts/${accountId}/sync`);
@@ -476,13 +479,13 @@ describe('auto budget when a sync leaves a category overfunded', () => {
   it('takes turns, so webhooks arriving at once take the money back only once', async () => {
     await setUp();
     // Another run has the lock while both come in.
-    await t.repository.claimLock('autoBudgetLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z');
+    await t.repository.settings.claimLock('autoBudgetLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z');
     const both = [webhook('tx_gym', 'GYM', -3000), webhook('tx_phone', 'PHONE', -3100)];
     await vi.waitFor(async () => {
       const { items } = (await t.call('GET', '/transactions')).body as { items: { payee: string }[] };
       expect(items.filter((item) => /^(gym|phone)$/i.test(item.payee))).toHaveLength(2);
     });
-    await t.repository.releaseLock('autoBudgetLock', 'other');
+    await t.repository.settings.releaseLock('autoBudgetLock', 'other');
     expect((await Promise.all(both)).map((response) => response.status)).toEqual([200, 200]);
     const freed = (await runs()).runs.flatMap((run: { outcome: { steps: { categoryName: string; amount: number }[] } }) =>
       run.outcome.steps.filter((step) => step.amount < 0).map((step) => [step.categoryName, step.amount]),
@@ -496,17 +499,19 @@ describe('auto budget when a sync leaves a category overfunded', () => {
   it('leaves it to the run before when that took the money back, and gives up when it takes too long', async () => {
     await setUp();
     const { waitMs } = AUTO_BUDGET_LOCK;
-    await t.repository.claimLock('autoBudgetLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z');
+    await t.repository.settings.claimLock('autoBudgetLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z');
     try {
-      const claims = vi.spyOn(t.repository, 'claimLock');
+      const claims = vi.spyOn(t.repository.settings, 'claimLock');
       const waiting = webhook('tx_gym', 'GYM', -3000);
-      await vi.waitFor(() => expect(claims).toHaveBeenCalled());
-      await t.call('PUT', `/budget/2026-12/categories/${categories.Gym}`, { amount: 3000 });
-      await t.repository.releaseLock('autoBudgetLock', 'other');
+      await vi.waitFor(() => {
+        expect(claims).toHaveBeenCalled();
+      });
+      await t.call('PUT', `/budget/2026-12/categories/${String(categories.Gym)}`, { amount: 3000 });
+      await t.repository.settings.releaseLock('autoBudgetLock', 'other');
       expect((await waiting).status).toBe(200);
       expect((await runs()).runs).toEqual([]);
 
-      await t.repository.claimLock('autoBudgetLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z');
+      await t.repository.settings.claimLock('autoBudgetLock', 'other', '2026-12-14T00:00:00Z', '2999-01-01T00:00:00Z');
       AUTO_BUDGET_LOCK.waitMs = 0;
       expect((await webhook('tx_phone', 'PHONE', -3000)).status).toBe(200);
       const manual = await t.call('POST', '/budget/auto');

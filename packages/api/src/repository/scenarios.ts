@@ -1,15 +1,18 @@
 import type { Scenario, ScenarioInput } from '@budget/core';
 import { asc, eq } from 'drizzle-orm';
-import * as schema from '../db/schema.ts';
 import { NotFoundError } from '../errors.ts';
-import { HistoryStore } from './history.ts';
 import { id } from './shared.ts';
+import * as schema from '../db/schema.ts';
+import type { Database } from '../db/client.ts';
 
 const { scenarios } = schema;
+
 const COLUMNS = { id: scenarios.id, name: scenarios.name, overlay: scenarios.overlay };
 
 /** "What ifs" to forecast with. Nothing here touches the budget. */
-export class ScenarioStore extends HistoryStore {
+export class ScenariosStore {
+  constructor(private readonly db: Database) {}
+
   async listScenarios(): Promise<Scenario[]> {
     return this.db.select(COLUMNS).from(scenarios).orderBy(asc(scenarios.createdAt), asc(scenarios.name));
   }

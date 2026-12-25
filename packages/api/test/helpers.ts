@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.ts';
-import { BankService } from '../src/bank-service.ts';
-import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch.ts';
+import { BankService } from '../src/bank-service/index.ts';
+import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch/index.ts';
 import { sql } from 'drizzle-orm';
 import { openDatabase, type DatabaseHandle } from '../src/db/client.ts';
 import { MonzoClient } from '../src/monzo/client.ts';
@@ -54,7 +54,7 @@ export async function createTestApp(options: { monzo?: boolean; cronSecret?: str
   let now = NOW;
   const { monzo: setUp = true } = options;
   const bankFor = (store: Repository, withMonzo = true) => {
-    const provider = new MonzoProvider(monzo.client, new EncryptedTokenStore(store, 'auth-secret'), () => now.getTime());
+    const provider = new MonzoProvider(monzo.client, new EncryptedTokenStore(store.bankLinks, 'auth-secret'), () => now.getTime());
     return new BankService(store, setUp && withMonzo ? provider : null, () => now);
   };
   const bank = bankFor(repository);
@@ -100,7 +100,7 @@ export async function createTestApp(options: { monzo?: boolean; cronSecret?: str
 
   /** Answers a cron request as Vercel's function does: only starting the app when there's something to sync. */
   const cron = async (path: string, secret = options.cronSecret) => {
-    const request = new Request(`http://localhost/api/cron/${path}`, { headers: { authorization: `Bearer ${secret}` } });
+    const request = new Request(`http://localhost/api/cron/${path}`, { headers: { authorization: `Bearer ${String(secret)}` } });
     const quiet = await quietMinute(request, options.cronSecret, watch);
     return { quiet: quiet !== null, response: quiet ?? (await app.request(request)) };
   };
@@ -132,7 +132,7 @@ export async function linkMonzo(t: Awaited<ReturnType<typeof createTestApp>>, ca
   const url = new URL(started.body.link);
   const signedIn = await t.monzoMock.request(`${url.pathname}${url.search}`);
   const back = new URL(signedIn.headers.get('location') as string).searchParams;
-  const complete = () => call('POST', `/bank/links/${back.get('state')}/complete`, { code: back.get('code') });
+  const complete = () => call('POST', `/bank/links/${String(back.get('state'))}/complete`, { code: back.get('code') });
   await complete();
   return (await complete()).body.accountIds[0] as string;
 }

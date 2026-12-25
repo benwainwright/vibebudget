@@ -37,8 +37,9 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
       return settled;
     },
     affects: SETTLING_AFFECTS,
-    update: (queryClient) =>
-      updateUpcoming(queryClient, (other) => (other.recurringId === payment.recurringId && other.date === payment.date ? null : other)),
+    update: (queryClient) => {
+      updateUpcoming(queryClient, (other) => (other.recurringId === payment.recurringId && other.date === payment.date ? null : other));
+    },
   });
   const choose = (transactionId: string | null) => {
     onDone();
@@ -65,7 +66,13 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
           If it arrived, pick the transaction that paid it. If it isn’t coming, dismiss it: later payments stay scheduled.
         </Muted>
       </Flex>
-      <Button onClick={() => choose(null)}>Dismiss, it isn’t coming</Button>
+      <Button
+        onClick={() => {
+          choose(null);
+        }}
+      >
+        Dismiss, it isn’t coming
+      </Button>
       {options.error && <Alert type="error" title={options.error.message} />}
       {options.isPending && (
         <Flex justify="center">
@@ -80,7 +87,9 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
             placeholder="Search payee or amount"
             aria-label="Search transactions"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+            }}
           />
           <div role="list" aria-label="Transactions it could be">
             {found.slice(0, SHOWN).map((option) => (
@@ -89,7 +98,9 @@ function Settle({ payment, onDone }: { payment: ScheduledPayment; onDone: () => 
                 type="button"
                 role="listitem"
                 className="picker-option"
-                onClick={() => choose(option.id)}
+                onClick={() => {
+                  choose(option.id);
+                }}
                 data-testid={`option-${originalPayee(option)}`}
               >
                 <Flex vertical gap={0}>
@@ -121,10 +132,23 @@ export function OverduePayment({ payment }: { payment: ScheduledPayment }) {
         icon={<CheckCircleOutlined aria-hidden />}
         title="Match or dismiss"
         aria-label={`Match or dismiss ${payment.name}, due ${formatDate(payment.date)}`}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+        }}
       />
-      <SlideIn open={open} onClose={() => setOpen(false)} title={`Overdue: ${payment.name}`}>
-        <Settle payment={payment} onDone={() => setOpen(false)} />
+      <SlideIn
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+        title={`Overdue: ${payment.name}`}
+      >
+        <Settle
+          payment={payment}
+          onDone={() => {
+            setOpen(false);
+          }}
+        />
       </SlideIn>
     </>
   );

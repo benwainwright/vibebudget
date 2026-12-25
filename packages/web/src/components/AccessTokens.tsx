@@ -87,12 +87,22 @@ export function AccessTokens() {
                 {made}
               </Typography.Text>
             }
-            closable={{ onClose: () => setMade(null) }}
+            closable={{
+              onClose: () => {
+                setMade(null);
+              },
+            }}
           />
         )}
         <Flex gap={12} align="end" wrap>
           <TextField label="Token name" placeholder="e.g. Statement check" value={name} onChange={setName} maxLength={100} />
-          <Checkbox checked={canChange} onChange={(event) => setCanChange(event.target.checked)} style={{ marginBottom: 6 }}>
+          <Checkbox
+            checked={canChange}
+            onChange={(event) => {
+              setCanChange(event.target.checked);
+            }}
+            style={{ marginBottom: 6 }}
+          >
             Can change data
           </Checkbox>
           <Button
@@ -100,7 +110,9 @@ export function AccessTokens() {
             icon={<KeyOutlined aria-hidden />}
             disabled={name.trim() === ''}
             loading={create.isPending}
-            onClick={() => create.mutate()}
+            onClick={() => {
+              create.mutate();
+            }}
           >
             Make a token
           </Button>
@@ -110,7 +122,13 @@ export function AccessTokens() {
         {tokens.data && tokens.data.length > 0 && (
           <Flex vertical gap={12} role="list" aria-label="Access tokens">
             {tokens.data.map((token) => (
-              <TokenRow key={token.id} token={token} onRevoke={() => revoke.mutate(token)} />
+              <TokenRow
+                key={token.id}
+                token={token}
+                onRevoke={() => {
+                  revoke.mutate(token);
+                }}
+              />
             ))}
           </Flex>
         )}

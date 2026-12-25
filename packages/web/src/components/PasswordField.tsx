@@ -15,12 +15,14 @@ export function PasswordField({
   isNew?: boolean;
 }) {
   return (
-    <Field label={label} required description={isNew && `At least ${MIN_PASSWORD_LENGTH} characters`}>
+    <Field label={label} required description={isNew && `At least ${String(MIN_PASSWORD_LENGTH)} characters`}>
       {(id) => (
         <Input.Password
           id={id}
           value={value}
-          onChange={(event) => onChange(event.currentTarget.value)}
+          onChange={(event) => {
+            onChange(event.currentTarget.value);
+          }}
           autoComplete={isNew ? 'new-password' : 'current-password'}
           minLength={isNew ? MIN_PASSWORD_LENGTH : undefined}
           required

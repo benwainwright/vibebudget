@@ -32,7 +32,7 @@ export default defineConfig({
   },
   server: {
     port: Number(process.env.WEB_PORT ?? 5173),
-    proxy: { '/api': `http://localhost:${process.env.API_PORT ?? 3001}` },
+    proxy: { '/api': `http://localhost:${String(process.env.API_PORT ?? 3001)}` },
   },
   test: {
     name: 'web',

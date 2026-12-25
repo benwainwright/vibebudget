@@ -87,7 +87,9 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
   const screens = Grid.useBreakpoint();
   const narrow = screens.md === false;
   const [opened, setOpened] = useState(false);
-  const close = () => setOpened(false);
+  const close = () => {
+    setOpened(false);
+  };
   const accounts = useAccounts();
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -141,7 +143,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
               ? {
                   position: 'fixed',
                   top: 'calc(64px + env(safe-area-inset-top))',
-                  bottom: `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom))`,
+                  bottom: `calc(${String(TAB_BAR_HEIGHT)}px + env(safe-area-inset-bottom))`,
                   left: 0,
                   zIndex: 20,
                   overscrollBehavior: 'contain',
@@ -196,7 +198,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
           style={{
             padding: narrow ? 12 : 24,
             // Room for the tab bar, and the home indicator below it.
-            paddingBottom: narrow ? `calc(${TAB_BAR_HEIGHT + 12}px + env(safe-area-inset-bottom))` : 24,
+            paddingBottom: narrow ? `calc(${String(TAB_BAR_HEIGHT + 12)}px + env(safe-area-inset-bottom))` : 24,
             minWidth: 0,
           }}
         >
@@ -221,7 +223,7 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
         </PanelLink>
       )}
       {narrow && (
-        <nav aria-label="Tabs" className="tab-bar" style={{ height: `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom))` }}>
+        <nav aria-label="Tabs" className="tab-bar" style={{ height: `calc(${String(TAB_BAR_HEIGHT)}px + env(safe-area-inset-bottom))` }}>
           {PAGES.filter((item) => TABS.includes(item.to)).map((item) => (
             <Link
               key={item.to}
@@ -239,7 +241,9 @@ export function Layout({ onSignOut }: { onSignOut: () => void }) {
             className="tab-bar-item"
             aria-expanded={opened}
             aria-current={opened || (page !== undefined && !TABS.includes(page.to)) ? 'page' : undefined}
-            onClick={() => setOpened(!opened)}
+            onClick={() => {
+              setOpened(!opened);
+            }}
           >
             <EllipsisOutlined aria-hidden />
             <span>More</span>

@@ -158,7 +158,9 @@ export function CoverPage() {
               inputMode="decimal"
               prefix="£"
               value={text ?? toDecimalString(short)}
-              onChange={(event) => setText(event.currentTarget.value)}
+              onChange={(event) => {
+                setText(event.currentTarget.value);
+              }}
               status={amount === null || amount <= 0 ? 'error' : undefined}
             />
             <Muted small>

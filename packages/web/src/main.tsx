@@ -12,7 +12,7 @@ import { watchForUpdates } from './updates.ts';
  * changed. The dev server keeps one build id while the code changes under it,
  * so in development the cache only lasts until the page reloads.
  */
-const CACHE_ID = import.meta.env.DEV ? `dev-${Date.now()}` : __BUILD_ID__;
+const CACHE_ID = import.meta.env.DEV ? `dev-${String(Date.now())}` : __BUILD_ID__;
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
@@ -27,7 +27,10 @@ createRoot(document.getElementById('root') as HTMLElement).render(
   </StrictMode>,
 );
 
-if (import.meta.env.PROD) watchForUpdates(new URL(import.meta.url).pathname, () => window.location.reload());
+if (import.meta.env.PROD)
+  watchForUpdates(new URL(import.meta.url).pathname, () => {
+    window.location.reload();
+  });
 
 // Lets the app be installed, and open quickly from the home screen.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

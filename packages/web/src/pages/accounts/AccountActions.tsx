@@ -27,10 +27,11 @@ export function BalanceCheck({ account }: { account: Account }) {
     mutationFn: (id: string) => unwrap(client.accounts[':id'].reconcile.$post({ param: { id } })),
     affects: [['accounts'], ['budget'], ['transactions']],
     // Only offered while the bank has given a balance.
-    update: (queryClient, id) =>
+    update: (queryClient, id) => {
       updateList<Account>(queryClient, ['accounts'], (accounts) =>
         accounts.map((item) => (item.id === id ? { ...item, balance: account.bankBalance as number } : item)),
-      ),
+      );
+    },
   });
   if (account.bankBalance === null || account.bankBalance === account.balance) return null;
   return (
@@ -42,7 +43,9 @@ export function BalanceCheck({ account }: { account: Account }) {
         size="small"
         type="link"
         title="Adds a balance adjustment today, which goes to or comes out of Ready to Assign"
-        onClick={() => reconcile.mutate(account.id)}
+        onClick={() => {
+          reconcile.mutate(account.id);
+        }}
       >
         Match bank
       </Button>
@@ -56,23 +59,27 @@ export function AccountActions({ account }: { account: Account }) {
   const hide = useOptimistic({
     mutationFn: (hidden: boolean) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: { hidden } })),
     affects: [['accounts']],
-    update: (queryClient, hidden) =>
+    update: (queryClient, hidden) => {
       updateList<Account>(queryClient, ['accounts'], (accounts) =>
         accounts.map((item) => (item.id === account.id ? { ...item, hidden } : item)),
-      ),
+      );
+    },
   });
   const unlink = useOptimistic({
     mutationFn: (id: string) => unwrap(client.accounts[':id'].unlink.$post({ param: { id } })),
     affects: [['accounts'], ['pots']],
-    update: (queryClient, id) =>
+    update: (queryClient, id) => {
       updateList<Account>(queryClient, ['accounts'], (accounts) =>
         accounts.map((item) => (item.id === id ? { ...item, bank: null } : item)),
-      ),
+      );
+    },
   });
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.accounts[':id'].$delete({ param: { id } })),
     affects: [['accounts'], ['budget'], ['transactions'], ['pots']],
-    update: (queryClient, id) => updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.filter((item) => item.id !== id)),
+    update: (queryClient, id) => {
+      updateList<Account>(queryClient, ['accounts'], (accounts) => accounts.filter((item) => item.id !== id));
+    },
   });
 
   return (
@@ -82,14 +89,23 @@ export function AccountActions({ account }: { account: Account }) {
         placement="bottomRight"
         menu={{
           items: [
-            { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit account', onClick: () => setConfirming('edit') },
+            {
+              key: 'edit',
+              icon: <EditOutlined aria-hidden />,
+              label: 'Edit account',
+              onClick: () => {
+                setConfirming('edit');
+              },
+            },
             ...(account.bank
               ? [
                   {
                     key: 'statement',
                     icon: <FileSearchOutlined aria-hidden />,
                     label: 'Fill gaps from a Monzo export',
-                    onClick: () => setConfirming('statement'),
+                    onClick: () => {
+                      setConfirming('statement');
+                    },
                   },
                 ]
               : []),
@@ -97,7 +113,9 @@ export function AccountActions({ account }: { account: Account }) {
               key: 'hide',
               icon: account.hidden ? <EyeOutlined aria-hidden /> : <EyeInvisibleOutlined aria-hidden />,
               label: account.hidden ? 'Show in sidebar' : 'Hide from sidebar',
-              onClick: () => hide.mutate(!account.hidden),
+              onClick: () => {
+                hide.mutate(!account.hidden);
+              },
             },
             ...(account.bank
               ? [
@@ -105,7 +123,9 @@ export function AccountActions({ account }: { account: Account }) {
                     key: 'unlink',
                     icon: <DisconnectOutlined aria-hidden />,
                     label: 'Unlink from Monzo',
-                    onClick: () => setConfirming('unlink'),
+                    onClick: () => {
+                      setConfirming('unlink');
+                    },
                   },
                 ]
               : []),
@@ -114,18 +134,42 @@ export function AccountActions({ account }: { account: Account }) {
               icon: <DeleteOutlined aria-hidden />,
               danger: true,
               label: 'Delete account',
-              onClick: () => setConfirming('delete'),
+              onClick: () => {
+                setConfirming('delete');
+              },
             },
           ],
         }}
       >
         <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={`More for ${account.name}`} />
       </Dropdown>
-      <SlideIn open={confirming === 'statement'} onClose={() => setConfirming(null)} title={`Fill gaps in ${account.name}`}>
-        <StatementForm account={account} onDone={() => setConfirming(null)} />
+      <SlideIn
+        open={confirming === 'statement'}
+        onClose={() => {
+          setConfirming(null);
+        }}
+        title={`Fill gaps in ${account.name}`}
+      >
+        <StatementForm
+          account={account}
+          onDone={() => {
+            setConfirming(null);
+          }}
+        />
       </SlideIn>
-      <SlideIn open={confirming === 'edit'} onClose={() => setConfirming(null)} title={`Edit ${account.name}`}>
-        <EditAccountForm account={account} onDone={() => setConfirming(null)} />
+      <SlideIn
+        open={confirming === 'edit'}
+        onClose={() => {
+          setConfirming(null);
+        }}
+        title={`Edit ${account.name}`}
+      >
+        <EditAccountForm
+          account={account}
+          onDone={() => {
+            setConfirming(null);
+          }}
+        />
       </SlideIn>
       <ConfirmPanel
         open={confirming === 'unlink' || confirming === 'delete'}
@@ -133,8 +177,12 @@ export function AccountActions({ account }: { account: Account }) {
         confirmText={confirming === 'unlink' ? 'Unlink' : 'Delete'}
         cancelText="Cancel"
         danger={confirming === 'delete'}
-        onConfirm={() => (confirming === 'unlink' ? unlink : remove).mutate(account.id)}
-        onClose={() => setConfirming(null)}
+        onConfirm={() => {
+          (confirming === 'unlink' ? unlink : remove).mutate(account.id);
+        }}
+        onClose={() => {
+          setConfirming(null);
+        }}
       >
         {confirming === 'unlink'
           ? 'It stops syncing and the app forgets its access to Monzo. The account and its transactions stay, as a manual account. Linking Monzo again picks it back up.'
@@ -196,7 +244,15 @@ function WebhookStatusLine({ accountId }: { accountId: string }) {
           ? `Last from the bank ${formatTime(last.at)}: ${last.outcome}${last.amount === null ? '' : `, ${money(last.amount)}`}`
           : 'Nothing from the bank yet'}
       </Muted>
-      <Button size="small" type="link" style={{ padding: 0 }} loading={check.isPending} onClick={() => check.mutate()}>
+      <Button
+        size="small"
+        type="link"
+        style={{ padding: 0 }}
+        loading={check.isPending}
+        onClick={() => {
+          check.mutate();
+        }}
+      >
         Check live updates
       </Button>
     </Flex>

@@ -1,18 +1,18 @@
 import {
-  APP_TIME_ZONE,
+  type Month,
+  type BudgetMoveKind,
   INCOME_CATEGORY_ID,
   type BudgetChange,
-  type Budgeted,
-  type BudgetMoveKind,
-  type HistoryCursor,
   type HistoryShow,
-  type Month,
+  type HistoryCursor,
+  type Budgeted,
+  APP_TIME_ZONE,
 } from '@budget/core';
-import { inArray, sql, type SQL } from 'drizzle-orm';
-import type { SavedRun } from '../auto-budget.ts';
 import * as schema from '../db/schema.ts';
-import { AccessTokenStore } from './access-tokens.ts';
+import { inArray, type SQL, sql } from 'drizzle-orm';
 import { id } from './shared.ts';
+import type { SavedRun } from '../auto-budget/index.ts';
+import type { Database } from '../db/client.ts';
 
 /** Something in the history, as the database gives it. */
 export type HistoryRow = { id: string; at: string } & (
@@ -21,8 +21,71 @@ export type HistoryRow = { id: string; at: string } & (
   | { kind: 'pot'; data: { name: string | null; amount: number; error: string | null } }
 );
 
+const { autoBudgetRuns: runs, budgetMoves: moves, potTransfers: pots, accounts } = schema;
+
+type HistoryKind = Exclude<HistoryShow, 'all'>;
+
+/** Where one kind of the history's entries is kept. */
+interface HistorySource {
+  kind: HistoryRow['kind'];
+  from: SQL;
+  data: SQL;
+  id: SQL;
+  at: SQL;
+}
+
+const SOURCES: Record<HistoryKind, HistorySource> = {
+  auto: {
+    kind: 'auto',
+    from: sql`${runs}`,
+    data: sql`jsonb_build_object('id', ${runs.id}, 'trigger', ${runs.trigger}, 'startedAt', ${runs.startedAt}, 'finishedAt', ${runs.finishedAt}, 'outcome', ${runs.outcome}, 'error', ${runs.error})`,
+    id: sql`${runs.id}`,
+    at: sql`${runs.startedAt}`,
+  },
+  budget: {
+    kind: 'budget',
+    from: sql`${moves}`,
+    data: sql`jsonb_build_object('month', ${moves.month}, 'how', ${moves.how}, 'changes', ${moves.changes})`,
+    id: sql`${moves.id}`,
+    at: sql`${moves.createdAt}`,
+  },
+  pots: {
+    kind: 'pot',
+    from: sql`${pots} left join ${accounts} on ${accounts.externalId} = ${pots.potId}`,
+    data: sql`jsonb_build_object('name', ${accounts.name}, 'amount', ${pots.amount}, 'error', ${pots.error})`,
+    id: sql`${pots.id}`,
+    at: sql`${pots.createdAt}`,
+  },
+};
+
+const EVERYTHING = sql`true`;
+
+/**
+ * Pot moves no run of auto budget made, as a run lists its own. The app's clock
+ * times a run and the database's times its moves, so they can differ a little.
+ */
+const MOVED_BY_NO_RUN = sql`not exists (
+  select 1 from ${runs}
+  where ${pots.createdAt} between ${runs.startedAt} - interval '5 seconds' and ${runs.finishedAt} + interval '5 seconds'
+  and ${runs.outcome} -> 'pots' -> 'moves' @> jsonb_build_array(jsonb_build_object('amount', ${pots.amount}))
+)`;
+
+/** One kind's own newest rows, so the rest of its table isn't read. */
+function newestOf({ kind, from, data, id: rowId, at }: HistorySource, where: SQL, limit: number, after: HistoryCursor | null): SQL {
+  const isAfter = after ? sql`(${at}, ${rowId}) < (${after.before}::timestamptz, ${after.beforeId})` : EVERYTHING;
+  return sql`(
+    select ${sql.raw(`'${kind}'`)} as kind, ${rowId} as id, ${at} as at, ${data} as data
+    from ${from}
+    where ${where} and ${isAfter}
+    order by ${at} desc, ${rowId} desc
+    limit ${limit}
+  )`;
+}
+
 /** What has happened to the budget and the pots. */
-export class HistoryStore extends AccessTokenStore {
+export class HistoryStore {
+  constructor(private readonly db: Database) {}
+
   /**
    * Notes a change you made to what's assigned: how much each category
    * gained, or lost (negative). Ready to Assign's side isn't kept, as it's
@@ -45,54 +108,21 @@ export class HistoryStore extends AccessTokenStore {
    * out, as the run lists them itself.
    */
   async history(show: HistoryShow, limit: number, after: HistoryCursor | null): Promise<HistoryRow[]> {
-    const { autoBudgetRuns: runs, budgetMoves: moves, potTransfers: pots, accounts } = schema;
-    /** One kind's own newest rows, so the rest of its table isn't read. */
-    const newest = (kind: HistoryRow['kind'], from: SQL, data: SQL, rowId: SQL, at: SQL, where: SQL = sql`true`) => sql`(
-      select ${sql.raw(`'${kind}'`)} as kind, ${rowId} as id, ${at} as at, ${data} as data
-      from ${from}
-      where ${where} and ${after ? sql`(${at}, ${rowId}) < (${after.before}::timestamptz, ${after.beforeId})` : sql`true`}
-      order by ${at} desc, ${rowId} desc
-      limit ${limit}
-    )`;
-    const kinds = {
-      auto: newest(
-        'auto',
-        sql`${runs}`,
-        sql`jsonb_build_object('id', ${runs.id}, 'trigger', ${runs.trigger}, 'startedAt', ${runs.startedAt}, 'finishedAt', ${runs.finishedAt}, 'outcome', ${runs.outcome}, 'error', ${runs.error})`,
-        sql`${runs.id}`,
-        sql`${runs.startedAt}`,
-      ),
-      budget: newest(
-        'budget',
-        sql`${moves}`,
-        sql`jsonb_build_object('month', ${moves.month}, 'how', ${moves.how}, 'changes', ${moves.changes})`,
-        sql`${moves.id}`,
-        sql`${moves.createdAt}`,
-      ),
-      pots: newest(
-        'pot',
-        sql`${pots} left join ${accounts} on ${accounts.externalId} = ${pots.potId}`,
-        sql`jsonb_build_object('name', ${accounts.name}, 'amount', ${pots.amount}, 'error', ${pots.error})`,
-        sql`${pots.id}`,
-        sql`${pots.createdAt}`,
-        // The app's clock times a run and the database's times its moves, so they can differ a little.
-        show === 'all'
-          ? sql`not exists (
-              select 1 from ${runs}
-              where ${pots.createdAt} between ${runs.startedAt} - interval '5 seconds' and ${runs.finishedAt} + interval '5 seconds'
-              and ${runs.outcome} -> 'pots' -> 'moves' @> jsonb_build_array(jsonb_build_object('amount', ${pots.amount}))
-            )`
-          : undefined,
-      ),
-    };
-    const shown = show === 'all' ? Object.values(kinds) : [kinds[show]];
+    const shown =
+      show === 'all'
+        ? [
+            newestOf(SOURCES.auto, EVERYTHING, limit, after),
+            newestOf(SOURCES.budget, EVERYTHING, limit, after),
+            newestOf(SOURCES.pots, MOVED_BY_NO_RUN, limit, after),
+          ]
+        : [newestOf(SOURCES[show], EVERYTHING, limit, after)];
     const result = await this.db.execute(sql`
       select kind, id, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at, data
       from (${sql.join(shown, sql` union all `)}) as history
       order by history.at desc, history.id desc
       limit ${limit}
     `);
-    return (result as unknown as { rows: HistoryRow[] }).rows;
+    return (result as { rows: HistoryRow[] }).rows;
   }
 
   /**
@@ -102,7 +132,7 @@ export class HistoryStore extends AccessTokenStore {
    * name, so those made before it was renamed are missing too.
    */
   async budgetedSince(from: Month): Promise<Budgeted[]> {
-    const { autoBudgetRuns: runs, budgetMoves: moves, categories } = schema;
+    const { categories } = schema;
     const result = await this.db.execute(sql`
       select to_char(at at time zone ${APP_TIME_ZONE}, 'YYYY-MM-DD') as date, month, category_id as "categoryId", sum(amount)::int as amount
       from (
@@ -118,6 +148,6 @@ export class HistoryStore extends AccessTokenStore {
       having sum(amount) <> 0
       order by 1
     `);
-    return (result as unknown as { rows: Budgeted[] }).rows;
+    return (result as { rows: Budgeted[] }).rows;
   }
 }

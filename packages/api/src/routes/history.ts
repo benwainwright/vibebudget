@@ -1,9 +1,10 @@
 import { historyQuerySchema, type BudgetChange, type BudgetMoveKind, type HistoryCursor, type Month } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { runRecord, type AutoBudgetRunRecord } from '../auto-budget.ts';
+import { runRecord, type AutoBudgetRunRecord } from '../auto-budget/index.ts';
 import type { HistoryRow } from '../repository/index.ts';
 import type { AppContext } from './context.ts';
+import { HttpStatus } from '../http-status.ts';
 
 /** How many entries each page of the history has. */
 export const HISTORY_PAGE_SIZE = 40;
@@ -29,10 +30,10 @@ export function historyRoutes({ repository, now }: AppContext) {
     const { show, before, beforeId } = c.req.valid('query');
     const after = before && beforeId ? { before, beforeId } : null;
     // One more than a page, to tell whether there are any after it.
-    const rows = await repository.history(show, HISTORY_PAGE_SIZE + 1, after);
+    const rows = await repository.history.history(show, HISTORY_PAGE_SIZE + 1, after);
     const page = rows.slice(0, HISTORY_PAGE_SIZE);
     const last = page.at(-1);
     const next: HistoryCursor | null = rows.length > page.length && last ? { before: last.at, beforeId: last.id } : null;
-    return c.json({ entries: page.map((row) => entry(row, now())), next }, 200);
+    return c.json({ entries: page.map((row) => entry(row, now())), next }, HttpStatus.Ok);
   });
 }

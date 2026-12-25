@@ -98,12 +98,8 @@
           "name": "accounts_bank_link_id_bank_links_id_fk",
           "tableFrom": "accounts",
           "tableTo": "bank_links",
-          "columnsFrom": [
-            "bank_link_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["bank_link_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -111,12 +107,8 @@
           "name": "accounts_pot_of_accounts_id_fk",
           "tableFrom": "accounts",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "pot_of"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pot_of"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -126,9 +118,7 @@
         "accounts_external_id_unique": {
           "name": "accounts_external_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "external_id"
-          ]
+          "columns": ["external_id"]
         }
       },
       "policies": {},
@@ -164,12 +154,8 @@
           "name": "assignments_category_id_categories_id_fk",
           "tableFrom": "assignments",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -177,10 +163,7 @@
       "compositePrimaryKeys": {
         "assignments_month_category_id_pk": {
           "name": "assignments_month_category_id_pk",
-          "columns": [
-            "month",
-            "category_id"
-          ]
+          "columns": ["month", "category_id"]
         }
       },
       "uniqueConstraints": {},
@@ -287,12 +270,8 @@
           "name": "bank_tokens_bank_link_id_bank_links_id_fk",
           "tableFrom": "bank_tokens",
           "tableTo": "bank_links",
-          "columnsFrom": [
-            "bank_link_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["bank_link_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -352,12 +331,8 @@
           "name": "categories_group_id_category_groups_id_fk",
           "tableFrom": "categories",
           "tableTo": "category_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -476,12 +451,8 @@
           "name": "category_targets_category_id_categories_id_fk",
           "tableFrom": "category_targets",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -489,10 +460,7 @@
       "compositePrimaryKeys": {
         "category_targets_category_id_month_pk": {
           "name": "category_targets_category_id_month_pk",
-          "columns": [
-            "category_id",
-            "month"
-          ]
+          "columns": ["category_id", "month"]
         }
       },
       "uniqueConstraints": {},
@@ -523,12 +491,8 @@
           "name": "deleted_imports_account_id_accounts_id_fk",
           "tableFrom": "deleted_imports",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -536,10 +500,7 @@
       "compositePrimaryKeys": {
         "deleted_imports_account_id_import_id_pk": {
           "name": "deleted_imports_account_id_import_id_pk",
-          "columns": [
-            "account_id",
-            "import_id"
-          ]
+          "columns": ["account_id", "import_id"]
         }
       },
       "uniqueConstraints": {},
@@ -647,12 +608,8 @@
           "name": "pending_transactions_account_id_accounts_id_fk",
           "tableFrom": "pending_transactions",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -660,12 +617,8 @@
           "name": "pending_transactions_transfer_account_id_accounts_id_fk",
           "tableFrom": "pending_transactions",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "transfer_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -673,12 +626,8 @@
           "name": "pending_transactions_recurring_id_recurring_transactions_id_fk",
           "tableFrom": "pending_transactions",
           "tableTo": "recurring_transactions",
-          "columnsFrom": [
-            "recurring_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["recurring_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -686,10 +635,7 @@
       "compositePrimaryKeys": {
         "pending_transactions_account_id_import_id_pk": {
           "name": "pending_transactions_account_id_import_id_pk",
-          "columns": [
-            "account_id",
-            "import_id"
-          ]
+          "columns": ["account_id", "import_id"]
         }
       },
       "uniqueConstraints": {},
@@ -909,12 +855,8 @@
           "name": "rules_transfer_account_id_accounts_id_fk",
           "tableFrom": "rules",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "transfer_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1027,12 +969,8 @@
           "name": "transaction_splits_transaction_id_transactions_id_fk",
           "tableFrom": "transaction_splits",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transaction_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1040,12 +978,8 @@
           "name": "transaction_splits_transfer_account_id_accounts_id_fk",
           "tableFrom": "transaction_splits",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "transfer_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1053,12 +987,8 @@
           "name": "transaction_splits_transfer_id_transactions_id_fk",
           "tableFrom": "transaction_splits",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "transfer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1323,12 +1253,8 @@
           "name": "transactions_account_id_accounts_id_fk",
           "tableFrom": "transactions",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1336,12 +1262,8 @@
           "name": "transactions_recurring_id_recurring_transactions_id_fk",
           "tableFrom": "transactions",
           "tableTo": "recurring_transactions",
-          "columnsFrom": [
-            "recurring_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["recurring_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1349,12 +1271,8 @@
           "name": "transactions_transfer_account_id_accounts_id_fk",
           "tableFrom": "transactions",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "transfer_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1362,12 +1280,8 @@
           "name": "transactions_transfer_id_transactions_id_fk",
           "tableFrom": "transactions",
           "tableTo": "transactions",
-          "columnsFrom": [
-            "transfer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }

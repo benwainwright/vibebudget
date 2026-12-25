@@ -132,7 +132,9 @@ function PairPicker({ typed, onDone }: { typed: Transaction; onDone: () => void 
               type="button"
               role="listitem"
               className="picker-option"
-              onClick={() => choose(bank)}
+              onClick={() => {
+                choose(bank);
+              }}
               data-testid={`option-${bank.payee}`}
             >
               <Flex vertical gap={0}>
@@ -205,7 +207,9 @@ export function WaitingForBank() {
             type="button"
             role="listitem"
             className="picker-option"
-            onClick={() => setOpenId(transaction.id)}
+            onClick={() => {
+              setOpenId(transaction.id);
+            }}
             data-testid={`waiting-${transaction.payee}`}
           >
             <Flex gap={10} align="center">
@@ -223,10 +227,19 @@ export function WaitingForBank() {
       </div>
       <SlideIn
         open={open !== undefined}
-        onClose={() => setOpenId(null)}
+        onClose={() => {
+          setOpenId(null);
+        }}
         title={open ? `Pair “${open.payee}”, ${money(Math.abs(open.amount))}` : ''}
       >
-        {open && <PairPicker typed={open} onDone={() => setOpenId(null)} />}
+        {open && (
+          <PairPicker
+            typed={open}
+            onDone={() => {
+              setOpenId(null);
+            }}
+          />
+        )}
       </SlideIn>
     </Card>
   );

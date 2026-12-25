@@ -45,9 +45,9 @@ describe('category set-up', () => {
     expect((await t.call('PUT', '/categories/order', { ids: ['missing'] })).body).toEqual({ error: 'Category missing not found' });
     expect((await t.call('PUT', '/groups/order', { ids: ['missing'] })).status).toBe(404);
 
-    expect((await t.call('PATCH', `/categories/${games.id}`, { potId: 'pot_fun' })).body).toMatchObject({ potId: 'pot_fun' });
+    expect((await t.call('PATCH', `/categories/${String(games.id)}`, { potId: 'pot_fun' })).body).toMatchObject({ potId: 'pot_fun' });
     const target = (month: string, amount: number | null, id = games.id) =>
-      t.call('PUT', `/budget/${month}/categories/${id}/target`, { amount });
+      t.call('PUT', `/budget/${month}/categories/${String(id)}/target`, { amount });
     // Left out, a target is monthly by the last day, and refills, as targets were before kinds.
     expect((await target('2026-12', 5000)).body).toEqual({
       categoryId: games.id,
@@ -62,11 +62,11 @@ describe('category set-up', () => {
     });
     expect((await target('2026-12', -1)).status).toBe(400);
     const once = { amount: 100, kind: 'custom', repeat: false };
-    expect((await t.call('PUT', `/budget/2026-12/categories/${power.id}/target`, once)).body.error.message).toContain(
+    expect((await t.call('PUT', `/budget/2026-12/categories/${String(power.id)}/target`, once)).body.error.message).toContain(
       'Choose when a target that doesn’t repeat is due',
     );
     const weekly = { amount: 1000, kind: 'weekly', mode: 'add', dueDate: '2026-12-05', unit: 'week' };
-    expect((await t.call('PUT', `/budget/2026-12/categories/${power.id}/target`, weekly)).body).toMatchObject(weekly);
+    expect((await t.call('PUT', `/budget/2026-12/categories/${String(power.id)}/target`, weekly)).body).toMatchObject(weekly);
     const powerLine = (await t.call('GET', '/budget/2026-12')).body.groups
       .flatMap((group: { categories: { id: string }[] }) => group.categories)
       .find((line: { id: string }) => line.id === power.id);
@@ -94,7 +94,7 @@ describe('category set-up', () => {
     expect((await reset('2027-04', games.id)).status).toBe(200);
     expect(await line('2027-04')).toMatchObject({ target: 5000 });
     expect((await reset('2027-02', 'missing')).status).toBe(404);
-    expect((await t.call('PATCH', `/groups/${bills.id}`, { potId: 'pot_bills' })).body.potId).toBe('pot_bills');
+    expect((await t.call('PATCH', `/groups/${String(bills.id)}`, { potId: 'pot_bills' })).body.potId).toBe('pot_bills');
 
     const budget = (await t.call('GET', '/budget/2026-12')).body;
     expect(budget.groups.map((g: { name: string }) => g.name)).toEqual(['Fun', 'Bills']);
@@ -110,19 +110,19 @@ describe('split transactions', () => {
     ).body;
     expect(shop.splits).toEqual([]);
 
-    const bad = await t.call('PUT', `/transactions/${shop.id}/splits`, {
+    const bad = await t.call('PUT', `/transactions/${String(shop.id)}/splits`, {
       splits: [
         { categoryId: rent.id, amount: -1 },
         { categoryId: power.id, amount: -2 },
       ],
     });
     expect(bad.body).toEqual({ error: 'The parts of a split must add up to the transaction’s amount' });
-    expect((await t.call('PUT', `/transactions/${shop.id}/splits`, { splits: [{ categoryId: rent.id, amount: -10000 }] })).status).toBe(
-      400,
-    );
+    expect(
+      (await t.call('PUT', `/transactions/${String(shop.id)}/splits`, { splits: [{ categoryId: rent.id, amount: -10000 }] })).status,
+    ).toBe(400);
     expect(
       (
-        await t.call('PUT', `/transactions/${shop.id}/splits`, {
+        await t.call('PUT', `/transactions/${String(shop.id)}/splits`, {
           splits: [
             { categoryId: 'nope', amount: -5000 },
             { categoryId: power.id, amount: -5000 },
@@ -132,7 +132,7 @@ describe('split transactions', () => {
     ).toBe(404);
     expect((await t.call('PUT', '/transactions/missing/splits', { splits: [] })).status).toBe(404);
 
-    const split = await t.call('PUT', `/transactions/${shop.id}/splits`, {
+    const split = await t.call('PUT', `/transactions/${String(shop.id)}/splits`, {
       splits: [
         { categoryId: power.id, amount: -6000 },
         { categoryId: games.id, amount: -4000 },
@@ -156,18 +156,18 @@ describe('split transactions', () => {
     expect(budget.uncategorised).toBe(0);
 
     // A split payee isn't remembered as a category for future imports.
-    expect([...(await t.repository.payeeCategories(['Supermarket'])).keys()]).not.toContain('supermarket');
+    expect([...(await t.repository.payees.payeeCategories(['Supermarket'])).keys()]).not.toContain('supermarket');
 
     // Choosing one category undoes the split.
-    const single = (await t.call('PATCH', `/transactions/${shop.id}`, { categoryId: rent.id })).body;
+    const single = (await t.call('PATCH', `/transactions/${String(shop.id)}`, { categoryId: rent.id })).body;
     expect(single).toMatchObject({ categoryId: rent.id, splits: [] });
-    await t.call('PUT', `/transactions/${shop.id}/splits`, {
+    await t.call('PUT', `/transactions/${String(shop.id)}/splits`, {
       splits: [
         { categoryId: power.id, amount: -5000 },
         { categoryId: games.id, amount: -5000 },
       ],
     });
-    const unsplit = (await t.call('PUT', `/transactions/${shop.id}/splits`, { splits: [] })).body;
+    const unsplit = (await t.call('PUT', `/transactions/${String(shop.id)}/splits`, { splits: [] })).body;
     expect(unsplit).toMatchObject({ categoryId: null, splits: [] });
   });
 
@@ -177,32 +177,32 @@ describe('split transactions', () => {
       await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-02', amount: -10000, payee: 'Supermarket' })
     ).body;
     const other = (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-03', amount: -2000, payee: 'Cafe' })).body;
-    await t.call('PUT', `/transactions/${shop.id}/splits`, {
+    await t.call('PUT', `/transactions/${String(shop.id)}/splits`, {
       splits: [
         { categoryId: power.id, amount: -6000 },
         { categoryId: games.id, amount: -4000 },
       ],
     });
-    await t.call('PUT', `/transactions/${other.id}/splits`, {
+    await t.call('PUT', `/transactions/${String(other.id)}/splits`, {
       splits: [
         { categoryId: rent.id, amount: -1000 },
         { categoryId: power.id, amount: -1000 },
       ],
     });
 
-    expect((await t.call('PATCH', `/transactions/${shop.id}`, { amount: -9000 })).body).toEqual({
+    expect((await t.call('PATCH', `/transactions/${String(shop.id)}`, { amount: -9000 })).body).toEqual({
       error: 'Undo the split before changing the amount, so the parts still add up.',
     });
     // The same amount, or a new category with it, is fine.
-    expect((await t.call('PATCH', `/transactions/${shop.id}`, { amount: -10000, memo: 'weekly shop' })).status).toBe(200);
-    expect((await t.call('PATCH', `/transactions/${other.id}`, { amount: -3000, categoryId: rent.id })).body).toMatchObject({
+    expect((await t.call('PATCH', `/transactions/${String(shop.id)}`, { amount: -10000, memo: 'weekly shop' })).status).toBe(200);
+    expect((await t.call('PATCH', `/transactions/${String(other.id)}`, { amount: -3000, categoryId: rent.id })).body).toMatchObject({
       amount: -3000,
       splits: [],
     });
     expect((await t.call('PATCH', '/transactions/missing', { amount: 1 })).status).toBe(404);
 
     // Deleting a category undoes the splits it was part of, so no money goes missing from the budget.
-    await t.call('DELETE', `/categories/${games.id}`);
+    await t.call('DELETE', `/categories/${String(games.id)}`);
     const after = (await t.call('GET', '/transactions')).body.items.find((tx: { id: string }) => tx.id === shop.id);
     expect(after).toMatchObject({ categoryId: null, splits: [] });
     expect((await t.call('GET', '/budget/2026-12')).body.uncategorised).toBe(1);
@@ -234,7 +234,7 @@ describe('scheduled transactions', () => {
       })
     ).body;
     expect(pay).toMatchObject({ isSalary: true, nextDue: '2026-11-28' });
-    const edited = (await t.call('PATCH', `/recurring/${pay.id}`, { anchorDate: '2026-12-28' })).body;
+    const edited = (await t.call('PATCH', `/recurring/${String(pay.id)}`, { anchorDate: '2026-12-28' })).body;
     expect(edited.nextDue).toBe('2026-12-28');
   });
 });
@@ -270,11 +270,11 @@ describe('when budgeting starts', () => {
     expect(budget.groups[0].categories[0]).toMatchObject({ name: 'Rent', activity: -100000, available: -100000 });
 
     // Money assigned to a later month doesn't move the start.
-    await t.call('PUT', `/budget/2027-01/categories/${rent.id}`, { amount: 1000 });
-    expect(await t.repository.budgetStart('2026-12-14')).toBe('2026-12');
+    await t.call('PUT', `/budget/2027-01/categories/${String(rent.id)}`, { amount: 1000 });
+    expect(await t.repository.assignments.budgetStart('2026-12-14')).toBe('2026-12');
     // Assigning in an earlier month starts the budget there instead.
-    await t.call('PUT', `/budget/2026-11/categories/${rent.id}`, { amount: 100000 });
-    expect(await t.repository.budgetStart('2026-12-14')).toBe('2026-11');
+    await t.call('PUT', `/budget/2026-11/categories/${String(rent.id)}`, { amount: 100000 });
+    expect(await t.repository.assignments.budgetStart('2026-12-14')).toBe('2026-11');
     budget = (await t.call('GET', '/budget/2026-11')).body;
     expect(budget.groups[0].categories[0]).toMatchObject({ name: 'Rent', activity: -100000, available: 0 });
   });

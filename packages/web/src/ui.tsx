@@ -101,7 +101,9 @@ export function TextField({
           maxLength={maxLength}
           required={field.required}
           status={field.error ? 'error' : undefined}
-          onChange={(event) => onChange(event.currentTarget.value)}
+          onChange={(event) => {
+            onChange(event.currentTarget.value);
+          }}
         />
       )}
     </Field>
@@ -239,7 +241,9 @@ export function NumberField({
             setTyped(next);
             onChange(next);
           }}
-          onBlur={() => setTyped(null)}
+          onBlur={() => {
+            setTyped(null);
+          }}
         />
       )}
     </Field>

@@ -24,7 +24,8 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
     mutationFn: () => unwrap(client.payees.merge.$post({ json: { payees: payees.map((payee) => payee.name), name, addRules } })),
     onSuccess: ({ renamed, rules }) => {
       notifySuccess(
-        `Renamed ${renamed} transaction${renamed === 1 ? '' : 's'} to ${name.trim()}` + (rules.length > 0 ? ' and added a rule' : ''),
+        `Renamed ${String(renamed)} transaction${renamed === 1 ? '' : 's'} to ${name.trim()}` +
+          (rules.length > 0 ? ' and added a rule' : ''),
       );
       onDone();
     },
@@ -53,7 +54,12 @@ function MergeForm({ payees, onDone }: { payees: PayeeSummary[]; onDone: () => v
             />
           )}
         </Field>
-        <Checkbox checked={addRules} onChange={(event) => setAddRules(event.target.checked)}>
+        <Checkbox
+          checked={addRules}
+          onChange={(event) => {
+            setAddRules(event.target.checked);
+          }}
+        >
           Add a rule so future transactions with these payees get this name
         </Checkbox>
         <Button type="primary" htmlType="submit" loading={merge.isPending} disabled={name.trim() === ''}>
@@ -81,15 +87,16 @@ function SimilarPayees({ groups, onMerge }: { groups: PayeeSummary[][]; onMerge:
       );
     },
     affects: [['payees', 'similar']],
-    update: (queryClient, { group, leaveOut }) =>
+    update: (queryClient, { group, leaveOut }) => {
       updateList<PayeeSummary[]>(queryClient, ['payees', 'similar'], (list) =>
         list
           .map((other) => (other[0]?.name !== group[0]?.name ? other : leaveOut ? other.filter((payee) => payee.name !== leaveOut) : []))
           .filter((other) => other.length > 1),
-      ),
+      );
+    },
   });
   return (
-    <Card size="small" title={`${groups.length} payee${groups.length === 1 ? '' : 's'} may have more than one name`}>
+    <Card size="small" title={`${String(groups.length)} payee${groups.length === 1 ? '' : 's'} may have more than one name`}>
       <Flex vertical gap={8} role="list" aria-label="Payees to merge">
         <Muted small>Some names not the same as the rest? Leave them out with their ✕, then merge the others.</Muted>
         {(all ? groups : groups.slice(0, SUGGESTIONS_AT_ONCE)).map((group) => (
@@ -110,16 +117,35 @@ function SimilarPayees({ groups, onMerge }: { groups: PayeeSummary[][]; onMerge:
                 </Tag>
               ))}
             </Flex>
-            <Button size="small" type="primary" icon={<MergeCellsOutlined aria-hidden />} onClick={() => onMerge(group)}>
+            <Button
+              size="small"
+              type="primary"
+              icon={<MergeCellsOutlined aria-hidden />}
+              onClick={() => {
+                onMerge(group);
+              }}
+            >
               Merge
             </Button>
-            <Button size="small" icon={<CloseOutlined aria-hidden />} onClick={() => notSame.mutate({ group })}>
+            <Button
+              size="small"
+              icon={<CloseOutlined aria-hidden />}
+              onClick={() => {
+                notSame.mutate({ group });
+              }}
+            >
               Not the same
             </Button>
           </Flex>
         ))}
         {!all && groups.length > SUGGESTIONS_AT_ONCE && (
-          <Button type="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setAll(true)}>
+          <Button
+            type="link"
+            style={{ alignSelf: 'flex-start', padding: 0 }}
+            onClick={() => {
+              setAll(true);
+            }}
+          >
             Show all {groups.length}
           </Button>
         )}
@@ -134,10 +160,11 @@ function PayeeTags({ payee, known, autoFocus }: { payee: PayeeSummary; known: st
     mutationFn: (tags: string[]) => unwrap(client.payees.tags.$put({ json: { payee: payee.name, tags } })),
     // A search by payee tag can match other transactions now.
     affects: [['payees'], ['transactions']],
-    update: (queryClient, tags) =>
+    update: (queryClient, tags) => {
       updateList<PayeeSummary>(queryClient, ['payees'], (list) =>
         list.map((other) => (other.name === payee.name ? { ...other, tags } : other)),
-      ),
+      );
+    },
   });
   return (
     <Select
@@ -150,7 +177,9 @@ function PayeeTags({ payee, known, autoFocus }: { payee: PayeeSummary; known: st
       placeholder="Add tags"
       options={known.map((tag) => ({ value: tag, label: tag }))}
       value={payee.tags}
-      onChange={(value: string[]) => save.mutate(tidyTags(value))}
+      onChange={(value: string[]) => {
+        save.mutate(tidyTags(value));
+      }}
       maxCount={MAX_TAGS}
       style={{ minWidth: 160 }}
     />
@@ -187,8 +216,9 @@ function Payees({ linked }: { linked: string }) {
   // A screenful at a time, as on Transactions, starting again for each search.
   const { drawn, showMore } = useDrawnRows(search);
   const chosen = all.filter((payee) => selected.includes(payee.name));
-  const toggle = (name: string, on: boolean) =>
+  const toggle = (name: string, on: boolean) => {
     setSelected((current) => (on ? [...current, name] : current.filter((other) => other !== name)));
+  };
 
   return (
     <Flex vertical gap={16}>
@@ -199,7 +229,9 @@ function Payees({ linked }: { linked: string }) {
             <Button
               icon={<SearchOutlined aria-hidden />}
               loading={similar.isFetching}
-              onClick={() => (checking ? void similar.refetch() : setChecking(true))}
+              onClick={() => {
+                checking ? void similar.refetch() : setChecking(true);
+              }}
             >
               Check for duplicates
             </Button>
@@ -207,9 +239,11 @@ function Payees({ linked }: { linked: string }) {
               type="primary"
               icon={<MergeCellsOutlined aria-hidden />}
               disabled={chosen.length < 2}
-              onClick={() => setMerging(chosen)}
+              onClick={() => {
+                setMerging(chosen);
+              }}
             >
-              Merge {chosen.length > 1 ? `${chosen.length} payees` : 'payees'}
+              Merge {chosen.length > 1 ? `${String(chosen.length)} payees` : 'payees'}
             </Button>
           </>
         }
@@ -244,7 +278,10 @@ function Payees({ linked }: { linked: string }) {
         pagination={false}
         onRow={(payee) => ({
           ...rowTestId<PayeeSummary>(({ name }) => `payee-${name}`)(payee),
-          ...(payee.name !== TRANSFER_PAYEE && pressableRow(() => toggle(payee.name, !selected.includes(payee.name)))),
+          ...(payee.name !== TRANSFER_PAYEE &&
+            pressableRow(() => {
+              toggle(payee.name, !selected.includes(payee.name));
+            })),
         })}
         locale={{ emptyText: payees.data ? (all.length === 0 ? 'No payees yet.' : 'No payees match.') : ' ' }}
         columns={[
@@ -257,7 +294,9 @@ function Payees({ linked }: { linked: string }) {
                 <Checkbox
                   aria-label={`Choose ${payee.name}`}
                   checked={selected.includes(payee.name)}
-                  onChange={(event) => toggle(payee.name, event.target.checked)}
+                  onChange={(event) => {
+                    toggle(payee.name, event.target.checked);
+                  }}
                 />
               ),
           },
@@ -268,7 +307,9 @@ function Payees({ linked }: { linked: string }) {
               <Flex gap={8} align="center">
                 <Typography.Text>{payee.name}</Typography.Text>
                 {payee.renamedFrom > 0 && (
-                  <Tag color="purple">{payee.renamedFrom === 1 ? 'A rule renames' : `${payee.renamedFrom} rules rename`} to this</Tag>
+                  <Tag color="purple">
+                    {payee.renamedFrom === 1 ? 'A rule renames' : `${String(payee.renamedFrom)} rules rename`} to this
+                  </Tag>
                 )}
               </Flex>
             ),
@@ -285,7 +326,13 @@ function Payees({ linked }: { linked: string }) {
 
       <MoreRows more={drawn < shown.length} onMore={showMore} />
 
-      <SlideIn open={merging !== null} onClose={() => setMerging(null)} title="Merge payees">
+      <SlideIn
+        open={merging !== null}
+        onClose={() => {
+          setMerging(null);
+        }}
+        title="Merge payees"
+      >
         {merging && (
           <MergeForm
             payees={merging}

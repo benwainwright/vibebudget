@@ -1,8 +1,10 @@
-import { addDays, addPeriod, toleranceDays, type NamedFrequency, type RecurringTransaction } from './matching.ts';
+import { addPeriod, toleranceDays, type NamedFrequency, type RecurringTransaction } from './matching.ts';
+import { addToTotal, groupBy } from './collections.ts';
 import type { Minor } from './money.ts';
 import { matchesQueryText, NO_NAMES, similarPayments, type QueryNames } from './query/index.ts';
-import type { IsoDate } from './month.ts';
+import { addDays, daysBetween, type IsoDate } from './month.ts';
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Transaction } from './types.ts';
+import { PENCE_PER_POUND } from './units.ts';
 
 type Repeating = Exclude<NamedFrequency, 'once'>;
 
@@ -58,8 +60,9 @@ export function payeeKey(payee: string): string {
     .trim();
 }
 
-const daysBetween = (from: IsoDate, to: IsoDate) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
-const median = (values: readonly number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)] as number;
+const HALF = 2;
+/** The middle value, or the lower of the two in the middle. */
+const median = (values: readonly number[]) => [...values].sort((a, b) => a - b)[Math.ceil(values.length / HALF) - 1] as number;
 
 /** The frequency the gaps between `dates` (oldest first) fit, if they fit one well enough. The ranges don't overlap. */
 function frequencyOf(dates: readonly IsoDate[]): Repeating | null {
@@ -85,45 +88,67 @@ function byAmount(transactions: readonly Transaction[]): Transaction[][] {
   return runs;
 }
 
+/** The category most of the payments have, if any has one. */
+function mostCommonCategory(payments: readonly Transaction[]): string | null {
+  const counts = new Map<string, number>();
+  for (const { categoryId } of payments) if (categoryId && categoryId !== SPLIT_CATEGORY_ID) addToTotal(counts, categoryId, 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+/** What the payments usually come to, and whether that barely changes. */
+function usualAmount(payments: readonly Transaction[]): { usual: Minor; amount: Minor; fixedAmount: boolean } {
+  const last = payments.at(-1) as Transaction;
+  const sizes = payments.map((payment) => Math.abs(payment.amount));
+  const fixedAmount = Math.max(...sizes) <= Math.min(...sizes) * (1 + SAME_AMOUNT);
+  const usual = median(sizes);
+  return { usual, amount: Math.sign(last.amount) * (fixedAmount ? Math.abs(last.amount) : usual), fixedAmount };
+}
+
 function suggest(payee: string, payments: readonly Transaction[], today: IsoDate): ScheduleSuggestion | null {
   const recent = [...payments].sort((a, b) => a.date.localeCompare(b.date)).slice(-RECENT_PAYMENTS);
   if (recent.length < MIN_PAYMENTS) return null;
-  const frequency = frequencyOf(recent.map((transaction) => transaction.date));
+  const frequency = frequencyOf(recent.map((payment) => payment.date));
   if (frequency === null) return null;
   const last = recent.at(-1) as Transaction;
   const nextDate = addPeriod(last.date, frequency);
   // One that has stopped needs no schedule.
   if (today > addDays(nextDate, toleranceDays(frequency))) return null;
-
-  const sizes = recent.map((transaction) => Math.abs(transaction.amount));
-  const [smallest, largest] = [Math.min(...sizes), Math.max(...sizes)];
-  const fixedAmount = largest <= smallest * (1 + SAME_AMOUNT);
-  const sign = last.amount < 0 ? -1 : 1;
-  const categories = new Map<string, number>();
-  for (const { categoryId } of recent) {
-    if (categoryId && categoryId !== SPLIT_CATEGORY_ID) categories.set(categoryId, (categories.get(categoryId) ?? 0) + 1);
-  }
-  const categoryId = [...categories].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const { usual, amount, fixedAmount } = usualAmount(recent);
+  const amountKey = fixedAmount ? String(Math.round(usual / PENCE_PER_POUND)) : 'varies';
+  const amounts = recent.map((payment) => payment.amount);
   return {
-    key: [sign < 0 ? 'out' : 'in', payee, frequency, fixedAmount ? Math.round(median(sizes) / 100) : 'varies'].join(':'),
+    key: [amount < 0 ? 'out' : 'in', payee, frequency, amountKey].join(':'),
     name: last.payee,
     frequency,
-    amount: sign * (fixedAmount ? Math.abs(last.amount) : median(sizes)),
+    amount,
     fixedAmount,
-    query: similarPayments(
-      last.payee,
-      recent.map((transaction) => transaction.amount),
-    ),
-    categoryId,
+    query: similarPayments(last.payee, amounts),
+    categoryId: mostCommonCategory(recent),
     count: recent.length,
     firstDate: (recent[0] as Transaction).date,
     lastDate: last.date,
     nextDate,
-    examples: recent
-      .slice(-EXAMPLES)
-      .reverse()
-      .map(({ id, date, amount, payee: name }) => ({ id, date, amount, payee: name })),
+    examples: recent.slice(-EXAMPLES).reverse().map(exampleOf),
   };
+}
+
+const exampleOf = ({ id, date, amount, payee }: Transaction): ScheduleSuggestion['examples'][number] => ({ id, date, amount, payee });
+
+/** Whether a transaction could be one of a schedule's nobody has set up: not a transfer, split or part of one already. */
+const couldRepeat = ({ amount, date, categoryId, recurringId, transferAccountId }: Transaction, today: IsoDate): boolean =>
+  amount !== 0 &&
+  date <= today &&
+  recurringId === null &&
+  transferAccountId === null &&
+  categoryId !== TRANSFER_CATEGORY_ID &&
+  categoryId !== SPLIT_CATEGORY_ID;
+
+/** Suggests schedules for payments to one payee: by runs of similar amounts or, failing that, as a whole. */
+function suggestForPayee(payee: string, payments: readonly Transaction[], today: IsoDate): ScheduleSuggestion[] {
+  const suggestFrom = (runs: readonly Transaction[][]) =>
+    runs.map((run) => suggest(payee, run, today)).filter((suggestion) => suggestion !== null);
+  const fromRuns = suggestFrom(byAmount(payments));
+  return fromRuns.length > 0 ? fromRuns : suggestFrom([[...payments]]);
 }
 
 /**
@@ -141,34 +166,16 @@ export function findSchedules(
   dismissed: readonly string[] = [],
   names: QueryNames = NO_NAMES,
 ): ScheduleSuggestion[] {
-  const groups = new Map<string, Transaction[]>();
-  for (const transaction of transactions) {
-    if (transaction.amount === 0 || transaction.recurringId !== null || transaction.date > today) continue;
-    if (transaction.transferAccountId !== null || transaction.categoryId === TRANSFER_CATEGORY_ID) continue;
-    if (transaction.categoryId === SPLIT_CATEGORY_ID) continue;
-    const payee = payeeKey(transaction.payee);
-    if (payee === '') continue;
-    const key = `${transaction.amount < 0 ? '-' : '+'}${payee}`;
-    groups.set(key, [...(groups.get(key) ?? []), transaction]);
-  }
-
-  const found: ScheduleSuggestion[] = [];
-  for (const [key, payments] of groups) {
-    const payee = key.slice(1);
-    const runs = byAmount(payments);
-    const fromRuns = runs.map((run) => suggest(payee, run, today)).filter((suggestion) => suggestion !== null);
-    found.push(...(fromRuns.length > 0 ? fromRuns : [suggest(payee, payments, today)].filter((suggestion) => suggestion !== null)));
-  }
-  const ignored = new Set(dismissed);
+  const candidates = transactions.filter((transaction) => couldRepeat(transaction, today) && payeeKey(transaction.payee) !== '');
+  const byPayee = groupBy(candidates, ({ amount, payee }) => `${amount < 0 ? '-' : '+'}${payeeKey(payee)}`);
   const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
-  return (
-    found
-      .filter((suggestion) => !ignored.has(suggestion.key))
-      // A schedule that would already recognise the latest one, such as one that only matches from a later date, covers it.
-      .filter((suggestion) => {
-        const latest = byId.get((suggestion.examples[0] as { id: string }).id) as Transaction;
-        return !schedules.some((schedule) => matchesQueryText(schedule.query, latest, names));
-      })
-      .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.count - a.count || a.name.localeCompare(b.name))
-  );
+  // A schedule that would already recognise the latest one, such as one that only matches from a later date, covers it.
+  const isCovered = ({ examples }: ScheduleSuggestion) => {
+    const latest = byId.get((examples[0] as { id: string }).id) as Transaction;
+    return schedules.some((schedule) => matchesQueryText(schedule.query, latest, names));
+  };
+  return [...byPayee]
+    .flatMap(([key, payments]) => suggestForPayee(key.slice(1), payments, today))
+    .filter((suggestion) => !dismissed.includes(suggestion.key) && !isCovered(suggestion))
+    .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.count - a.count || a.name.localeCompare(b.name));
 }

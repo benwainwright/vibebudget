@@ -1,4 +1,5 @@
-import { sum, type Minor, type Pot } from '@budget/core';
+import { MS_PER_DAY, MS_PER_SECOND, sum, type Minor, type Pot } from '@budget/core';
+import { HttpStatus } from '../http-status.ts';
 import { logEvent } from '../log.ts';
 import { ApprovalPendingError, BadRequestError, ReconnectRequiredError } from '../errors.ts';
 import type { ImportedTransaction } from '../repository/index.ts';
@@ -42,8 +43,6 @@ export interface AccountReading {
   balance: Minor;
 }
 
-export const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** Monzo makes you re-approve developer apps in the Monzo app every 90 days. */
 const ACCESS_DAYS = 90;
 /** Monzo's first transactions date from 2015, so this fetches everything. */
@@ -53,7 +52,7 @@ const EXPIRY_MARGIN_MS = 60_000;
 /** Card payments usually settle within a few days; one pending for longer than this never will. */
 const PENDING_DAYS = 14;
 
-const isForbidden = (error: unknown) => error instanceof MonzoError && error.status === 403;
+const isForbidden = (error: unknown) => error instanceof MonzoError && error.status === HttpStatus.Forbidden;
 
 /**
  * Monzo through its own Developer API: free, for your own accounts only.
@@ -81,7 +80,7 @@ export class MonzoProvider {
       url: this.client.authorizeUrl({ redirectUri: input.redirectUrl, state: input.reference }),
       // Monzo needs the redirect URL again to issue the token, so keep it until then.
       externalId: input.redirectUrl,
-      accessExpiresAt: new Date(input.now.getTime() + ACCESS_DAYS * DAY_MS).toISOString(),
+      accessExpiresAt: new Date(input.now.getTime() + ACCESS_DAYS * MS_PER_DAY).toISOString(),
       historyDays: ACCESS_DAYS,
     };
   }
@@ -90,7 +89,7 @@ export class MonzoProvider {
     return {
       accessToken: response.access_token,
       refreshToken: response.refresh_token,
-      expiresAt: this.now() + response.expires_in * 1000,
+      expiresAt: this.now() + response.expires_in * MS_PER_SECOND,
       userId: response.user_id,
     };
   }
@@ -147,7 +146,7 @@ export class MonzoProvider {
       Promise.all([this.client.balance(token, accountId), this.client.transactions(token, accountId, since)]),
     );
     // One pending for longer than card payments take would otherwise never come in.
-    const stuckBefore = this.now() - PENDING_DAYS * DAY_MS;
+    const stuckBefore = this.now() - PENDING_DAYS * MS_PER_DAY;
     const waiting = listed.filter((transaction) => isPending(transaction) && Date.parse(transaction.created) >= stuckBefore);
     const owed = waiting.filter((transaction) => transaction.amount < 0);
     const arriving = listed.filter(
@@ -187,8 +186,10 @@ export class MonzoProvider {
     const kept = pots.filter((pot) => !pot.deleted);
     // To find out why pots sometimes vanish: whether Monzo sent none, or only deleted ones.
     if (kept.length === 0)
-      console.warn(`Monzo listed ${pots.length} pots for its account ${accountId}, ${pots.length - kept.length} of them deleted`);
-    return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted: Boolean(deleted) }));
+      console.warn(
+        `Monzo listed ${String(pots.length)} pots for its account ${accountId}, ${String(pots.length - kept.length)} of them deleted`,
+      );
+    return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted: deleted }));
   }
 
   /**
@@ -217,7 +218,7 @@ export class MonzoProvider {
         .filter((transaction) => !isCardPayment(transaction))
         .map(({ scheme, amount }) => ({ scheme: scheme ?? null, amount })),
     });
-    const stuckBefore = this.now() - PENDING_DAYS * DAY_MS;
+    const stuckBefore = this.now() - PENDING_DAYS * MS_PER_DAY;
     const map = (transaction: MonzoTransaction) => ({ ...mapTransaction(transaction), potId: pot.id });
     const settled = cards.filter((transaction) => isBooked(transaction) || isStuckPending(transaction, stuckBefore));
     const pending = cards.filter((transaction) => isPending(transaction) && transaction.amount !== 0 && !settled.includes(transaction));
@@ -265,7 +266,7 @@ export class MonzoProvider {
     try {
       return await call(tokens.accessToken);
     } catch (error) {
-      if (!(error instanceof MonzoError && error.status === 401)) throw error;
+      if (!(error instanceof MonzoError && error.status === HttpStatus.Unauthorized)) throw error;
       return call((await this.renew(linkId, tokens)).accessToken);
     }
   }
@@ -298,7 +299,7 @@ export class MonzoProvider {
     try {
       refreshed = this.toTokens(await this.client.refresh(stored.refreshToken));
     } catch (error) {
-      if (error instanceof MonzoError && (error.status === 400 || error.status === 401)) {
+      if (error instanceof MonzoError && (error.status === HttpStatus.BadRequest || error.status === HttpStatus.Unauthorized)) {
         throw new ReconnectRequiredError('Monzo access has ended. Reconnect Monzo to keep syncing.');
       }
       throw error;

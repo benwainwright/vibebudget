@@ -39,9 +39,9 @@ function SectionRow({
         size="small"
         aria-label={`Show ${name}`}
         checked={shown}
-        onChange={(show) =>
-          onChange({ ...layout, hidden: show ? layout.hidden.filter((hidden) => hidden !== id) : [...layout.hidden, id] })
-        }
+        onChange={(show) => {
+          onChange({ ...layout, hidden: show ? layout.hidden.filter((hidden) => hidden !== id) : [...layout.hidden, id] });
+        }}
       />
     </SortableItem>
   );
@@ -76,7 +76,12 @@ export function DashboardCustomiser({
       <Flex vertical gap={20}>
         <Flex vertical gap={8}>
           <Muted small>Drag the sections into the order you want, and switch off any you don’t.</Muted>
-          <SortableList ids={layout.order} onReorder={(order) => onChange({ ...layout, order })}>
+          <SortableList
+            ids={layout.order}
+            onReorder={(order) => {
+              onChange({ ...layout, order });
+            }}
+          >
             <div role="list" aria-label="Sections">
               {layout.order.map((id) => (
                 <SectionRow key={id} id={id} layout={layout} onChange={onChange} />
@@ -93,7 +98,9 @@ export function DashboardCustomiser({
             value={layout.categories}
             options={options}
             optionFilterProp="label"
-            onChange={(chosen: string[]) => onChange({ ...layout, categories: chosen })}
+            onChange={(chosen: string[]) => {
+              onChange({ ...layout, categories: chosen });
+            }}
             style={{ width: '100%' }}
           />
         </Flex>

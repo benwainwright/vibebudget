@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BankService } from '../src/bank-service.ts';
+import { BankService } from '../src/bank-service/index.ts';
 import type { AccountReading, MonzoProvider } from '../src/monzo/provider.ts';
 import type { Repository } from '../src/repository/index.ts';
 import { createRepository, NOW } from './helpers.ts';
@@ -36,13 +36,13 @@ describe('BankService', () => {
     const service = new BankService(repository, stubMonzo().monzo, () => NOW);
     const link = await startLink(service);
     const first = await service.completeLink(link);
-    const [account] = await repository.listAccounts();
+    const [account] = await repository.accounts.listAccounts();
     expect(account).toMatchObject({ name: 'Monzo Current Account', currency: 'GBP', balance: 0 });
 
-    await repository.updateAccount(account!.id, { closed: true });
+    await repository.accounts.updateAccount(account!.id, { closed: true });
     const second = await service.completeLink(link);
     expect(second.accountIds).toEqual(first.accountIds);
-    expect((await repository.getAccount(account!.id)).closed).toBe(false);
+    expect((await repository.accounts.getAccount(account!.id)).closed).toBe(false);
   });
 
   it('looks back five weeks on a full sync, for payments listed late', async () => {
@@ -59,7 +59,7 @@ describe('BankService', () => {
   it('dates the starting balance today when there is no history', async () => {
     const service = new BankService(repository, stubMonzo({ balance: 1000 }).monzo, () => NOW);
     await service.completeLink(await startLink(service));
-    expect(await repository.listTransactions()).toEqual([
+    expect(await repository.transactions.listTransactions()).toEqual([
       expect.objectContaining({ date: '2026-12-14', amount: 1000, payee: 'Starting balance' }),
     ]);
   });
@@ -72,8 +72,9 @@ describe('BankService', () => {
       return read(id, dateFrom);
     };
     const service = new BankService(repository, monzo, () => NOW);
-    await repository.createBankLink({ id: 'l', externalId: 'user', status: 'linked', historyDays: 90 });
-    const add = (externalId: string) => repository.createLinkedAccount({ name: externalId, currency: 'GBP', bankLinkId: 'l', externalId });
+    await repository.bankLinks.createBankLink({ id: 'l', externalId: 'user', status: 'linked', historyDays: 90 });
+    const add = (externalId: string) =>
+      repository.bankLinks.createLinkedAccount({ name: externalId, currency: 'GBP', bankLinkId: 'l', externalId });
     const broken = await add('broken');
     const working = await add('working');
     const results = await service.syncAll();
@@ -97,7 +98,7 @@ describe('BankService', () => {
   it('uses the current time by default', async () => {
     const service = new BankService(repository, stubMonzo().monzo);
     const { accountIds } = await service.completeLink(await startLink(service));
-    const { lastSyncedAt } = await repository.getAccount(accountIds[0]!);
+    const { lastSyncedAt } = await repository.accounts.getAccount(accountIds[0]!);
     expect(Math.abs(Date.now() - Date.parse(lastSyncedAt!))).toBeLessThan(60_000);
   });
 });

@@ -58,7 +58,9 @@ export function TransactionDialog({
           accounts={accounts ?? []}
           groups={groups}
           categories={categories}
-          onSplit={() => onDialog({ kind: 'split', transaction: dialog.transaction })}
+          onSplit={() => {
+            onDialog({ kind: 'split', transaction: dialog.transaction });
+          }}
           onDone={onClose}
         />
       )}

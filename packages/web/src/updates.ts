@@ -31,5 +31,7 @@ export function watchForUpdates(running: string, reload: () => void): () => void
   };
   const onVisible = () => void check();
   document.addEventListener('visibilitychange', onVisible);
-  return () => document.removeEventListener('visibilitychange', onVisible);
+  return () => {
+    document.removeEventListener('visibilitychange', onVisible);
+  };
 }

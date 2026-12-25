@@ -54,7 +54,7 @@ describe('bulk editing transactions', () => {
     await user.type(within(form).getByLabelText('Add tags', { selector: 'input' }), 'Bills,');
     await choose(user, form, 'Take off tags', 'home');
     await user.click(save);
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/bulk')[0]?.body).toEqual({
         ids: ['t1', 't2'],
         categoryId: 'rent',
@@ -62,11 +62,13 @@ describe('bulk editing transactions', () => {
         payee: 'Landlords',
         addTags: ['bills'],
         removeTags: ['home'],
-      }),
-    );
+      });
+    });
     expect(await screen.findByText('Changed 2 transactions')).toBeInTheDocument();
     // Done, so nothing's chosen any more.
-    await waitFor(() => expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument();
+    });
   });
 
   it('can make them uncategorised, or transfers, and closes without changing anything', async () => {
@@ -83,9 +85,9 @@ describe('bulk editing transactions', () => {
     expect(within(form).queryByLabelText('Take off tags')).not.toBeInTheDocument();
     await choose(user, form, 'Category', 'Uncategorised');
     await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
-    await waitFor(() =>
-      expect(api.sent('POST', '/api/transactions/bulk')[0]?.body).toEqual({ ids: ['t3'], categoryId: null, transferAccountId: null }),
-    );
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/bulk')[0]?.body).toEqual({ ids: ['t3'], categoryId: null, transferAccountId: null });
+    });
 
     await user.click(await screen.findByLabelText('Choose Cafe'));
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
@@ -96,19 +98,21 @@ describe('bulk editing transactions', () => {
     expect(within(form).getByLabelText('Payee')).toHaveValue('Transfer');
     expect(within(form).getByLabelText('Payee')).toBeDisabled();
     await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/bulk')[1]?.body).toEqual({
         ids: ['t3'],
         categoryId: 'transfer',
         transferAccountId: 'acc-2',
-      }),
-    );
+      });
+    });
 
     await user.click(await screen.findByLabelText('Choose Cafe'));
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
     await screen.findByRole('form', { name: 'Edit transactions' });
     await user.click(within(screen.getByRole('dialog', { name: 'Edit 1 transaction' })).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit transactions' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Edit transactions' })).not.toBeInTheDocument();
+    });
     expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toBeInTheDocument();
     expect(api.sent('POST', '/api/transactions/bulk')).toHaveLength(2);
   });
@@ -122,7 +126,9 @@ describe('bulk editing transactions', () => {
     await choose(user, form, 'Category', 'Rent');
     const timers = vi.spyOn(globalThis, 'setTimeout');
     await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
-    await waitFor(() => expect(timers).toHaveBeenCalledWith(expect.any(Function), POT_SYNC_DELAY_MS));
+    await waitFor(() => {
+      expect(timers).toHaveBeenCalledWith(expect.any(Function), POT_SYNC_DELAY_MS);
+    });
     timers.mockRestore();
   });
 
@@ -155,7 +161,9 @@ describe('bulk editing transactions', () => {
     expect(await screen.findByText('Delete 2 transactions?')).toBeInTheDocument();
     expect(screen.getByText(/1 came from the bank and won’t be imported again/)).toBeInTheDocument();
     await user.click(within(screen.getByRole('tooltip')).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions/bulk-delete')[0]?.body).toEqual({ ids: ['t1', 't2'] }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/bulk-delete')[0]?.body).toEqual({ ids: ['t1', 't2'] });
+    });
     expect(await screen.findByText('Deleted 1 transaction; left 1 as they were: Transaction t2 not found')).toBeInTheDocument();
   });
 

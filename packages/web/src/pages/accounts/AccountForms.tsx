@@ -30,7 +30,7 @@ export function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?
   const create = useOptimistic({
     mutationFn: (input: NewAccount) => unwrap(client.accounts.$post({ json: input })),
     affects: [['accounts'], ['budget'], ['transactions']],
-    update: (queryClient, { startingBalance, ...input }) =>
+    update: (queryClient, { startingBalance, ...input }) => {
       updateList<Account>(queryClient, ['accounts'], (accounts) => [
         ...accounts,
         {
@@ -45,7 +45,8 @@ export function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?
           bank: null,
           pot: null,
         },
-      ]),
+      ]);
+    },
   });
 
   const submit = (event: FormEvent) => {
@@ -67,7 +68,9 @@ export function AddAccountForm({ onDone, preset }: { onDone: () => void; preset?
           label="Type"
           options={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
           value={type}
-          onChange={(value) => setType(value as AccountType)}
+          onChange={(value) => {
+            setType(value as AccountType);
+          }}
         />
         <TextField
           label="Current balance"
@@ -110,10 +113,11 @@ export function EditAccountForm({ account, onDone }: { account: Account; onDone:
     mutationFn: (changes: AccountChanges) => unwrap(client.accounts[':id'].$patch({ param: { id: account.id }, json: changes })),
     // Taking an account in or out of the budget changes Ready to Assign.
     affects: [['accounts'], ['budget']],
-    update: (queryClient, changes) =>
+    update: (queryClient, changes) => {
       updateList<Account>(queryClient, ['accounts'], (accounts) =>
         accounts.map((item) => (item.id === account.id ? { ...item, ...changes } : item)),
-      ),
+      );
+    },
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -129,7 +133,9 @@ export function EditAccountForm({ account, onDone }: { account: Account; onDone:
           label="Type"
           options={ACCOUNT_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
           value={type}
-          onChange={(value) => setType(value as AccountType)}
+          onChange={(value) => {
+            setType(value as AccountType);
+          }}
         />
         <SwitchField
           label="Include in budget"

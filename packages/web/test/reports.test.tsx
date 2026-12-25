@@ -48,19 +48,29 @@ describe('sorting transactions and their running balance', () => {
     expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute('aria-sort', 'descending');
 
     await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
-    await waitFor(() => expect([last().get('sort'), last().get('order')]).toEqual(['payee', 'asc']));
+    await waitFor(() => {
+      expect([last().get('sort'), last().get('order')]).toEqual(['payee', 'asc']);
+    });
     expect(screen.getByRole('columnheader', { name: /Payee/ })).toHaveAttribute('aria-sort', 'ascending');
     await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
-    await waitFor(() => expect(last().get('order')).toBe('desc'));
+    await waitFor(() => {
+      expect(last().get('order')).toBe('desc');
+    });
     await user.click(screen.getByRole('button', { name: 'Sort by amount' }));
-    await waitFor(() => expect([last().get('sort'), last().get('order')]).toEqual(['amount', 'asc']));
+    await waitFor(() => {
+      expect([last().get('sort'), last().get('order')]).toEqual(['amount', 'asc']);
+    });
 
     // Dates newest first, which is the usual order, then oldest first.
     const date = screen.getByRole('columnheader', { name: /Date/ });
     await user.click(screen.getByRole('button', { name: 'Sort by date' }));
-    await waitFor(() => expect(date).toHaveAttribute('aria-sort', 'descending'));
+    await waitFor(() => {
+      expect(date).toHaveAttribute('aria-sort', 'descending');
+    });
     await user.click(screen.getByRole('button', { name: 'Sort by date' }));
-    await waitFor(() => expect([last().get('sort'), last().get('order')]).toEqual(['date', 'asc']));
+    await waitFor(() => {
+      expect([last().get('sort'), last().get('order')]).toEqual(['date', 'asc']);
+    });
     expect(date).toHaveAttribute('aria-sort', 'ascending');
     // No running balance across all accounts.
     expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
@@ -93,15 +103,20 @@ describe('sorting transactions and their running balance', () => {
       'GET /api/tags': [],
       'GET /api/transactions': page([tx('Cafe')]),
     });
-    const sorts = () => api.sent('GET', '/api/transactions').map((request) => `${request.query.get('sort')} ${request.query.get('order')}`);
+    const sorts = () =>
+      api.sent('GET', '/api/transactions').map((request) => `${String(request.query.get('sort'))} ${String(request.query.get('order'))}`);
     const { unmount } = renderApp('/transactions?sort=account');
     await screen.findByTestId('transaction-Cafe');
-    await waitFor(() => expect(sorts()).toContain('account asc'));
+    await waitFor(() => {
+      expect(sorts()).toContain('account asc');
+    });
     unmount();
     renderApp('/transactions?sort=colour&order=asc');
     await screen.findByTestId('transaction-Cafe');
     expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute('aria-sort', 'ascending');
-    await waitFor(() => expect(sorts()).toContain('date asc'));
+    await waitFor(() => {
+      expect(sorts()).toContain('date asc');
+    });
     expect(sorts().some((sort) => sort.startsWith('colour'))).toBe(false);
   });
 
@@ -149,7 +164,9 @@ describe('pots in the sidebar', () => {
     expect(await within(nav).findByText('Holiday')).toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Bills' }));
     await user.click(screen.getByRole('menuitem', { name: 'Holiday' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ hiddenPotIds: ['bills', 'holiday'] }));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ hiddenPotIds: ['bills', 'holiday'] });
+    });
     expect(await within(nav).findByText('All pots hidden.')).toBeInTheDocument();
   }, 20_000);
 
@@ -291,7 +308,9 @@ describe('pots in the sidebar', () => {
     renderApp('/pots/acc-1/fun');
     const pending = await screen.findByTestId('pending-Tea Room');
     expect(pending).toHaveTextContent('-£3.60');
-    await waitFor(() => expect(pending).toHaveTextContent('£46.40'));
+    await waitFor(() => {
+      expect(pending).toHaveTextContent('£46.40');
+    });
   });
 
   it('says when the accounts can’t be read on a pot’s page', async () => {
@@ -372,7 +391,9 @@ describe('spending report', () => {
     expect(cells('row-left')).toEqual(['£1,500.00', '£1,475.00', '£2,975.00', '£1,487.50']);
 
     await choose(user, document.body, 'Dates shown', 'Last 6 months');
-    await waitFor(() => expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(presetRange('6').from));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(presetRange('6').from);
+    });
     await user.click(screen.getByRole('tab', { name: 'Spending by category' }));
     expect(screen.getByRole('tab', { name: 'Spending by category' })).toHaveAttribute('aria-selected', 'true');
   });
@@ -408,7 +429,7 @@ describe('spending report', () => {
           case 'rent,water':
             return [line('Landlord', 'rent', 100000), line('Thames', 'water', 3000, { memo: 'Bill' }), line('', 'water', -500)];
           case 'games':
-            return Array.from({ length: 30 }, (_, index) => line(`Game ${index}`, 'games', 100));
+            return Array.from({ length: 30 }, (_, index) => line(`Game ${String(index)}`, 'games', 100));
           default:
             return [];
         }
@@ -435,14 +456,20 @@ describe('spending report', () => {
       `/transactions?q=${encodeURIComponent('payee = Landlord and date = 2026-11-20')}`,
     );
     await closeDialog(user);
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
 
     // A month the report only partly covers is asked for only in part, at either end.
     await user.click(within(table).getByRole('button', { name: 'Water, Oct 26: £20.00' }));
-    await waitFor(() => expect(asked()).toBe('from=2026-10-10&to=2026-10-31&kind=spending&categories=water'));
+    await waitFor(() => {
+      expect(asked()).toBe('from=2026-10-10&to=2026-10-31&kind=spending&categories=water');
+    });
     await closeDialog(user);
     await user.click(within(table).getByRole('button', { name: 'Uncategorised, Dec 26: £7.00' }));
-    await waitFor(() => expect(asked()).toBe('from=2026-12-01&to=2026-12-05&kind=spending&categories=none'));
+    await waitFor(() => {
+      expect(asked()).toBe('from=2026-12-01&to=2026-12-05&kind=spending&categories=none');
+    });
     await closeDialog(user);
 
     // A total covers all the report's days. One category needs no heading, and a long list grows.
@@ -452,7 +479,9 @@ describe('spending report', () => {
     expect(games.queryByTestId('activity-category-Games')).not.toBeInTheDocument();
     expect(games.getAllByTestId('activity')).toHaveLength(25);
     await user.click(screen.getByRole('button', { name: 'Load more' }));
-    await waitFor(() => expect(games.getAllByTestId('activity')).toHaveLength(30));
+    await waitFor(() => {
+      expect(games.getAllByTestId('activity')).toHaveLength(30);
+    });
     await closeDialog(user);
 
     fail = true;
@@ -505,13 +534,17 @@ describe('pending card payments', () => {
     expect(row).toHaveTextContent('Current');
     expect(screen.getByText(/Pending card payments aren’t in the account’s balance/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
-    await waitFor(() => expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
+    });
     unmount();
 
     renderApp('/transactions?accountId=acc-1');
     // The running balance carries on from the account's.
     expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toHaveTextContent('£6.50');
-    await waitFor(() => expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true);
+    });
   });
 
   it('settles one now, rather than waiting for the bank', async () => {
@@ -529,7 +562,9 @@ describe('pending card payments', () => {
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
     await user.click(within(await screen.findByTestId('pending-Coffee Cart')).getByRole('button', { name: 'Settle Coffee Cart now' }));
-    await waitFor(() => expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
+    });
     expect(await screen.findByTestId('transaction-Coffee Cart')).toBeInTheDocument();
     expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
   });
@@ -542,20 +577,32 @@ describe('pending card payments', () => {
       'GET /api/tags': [],
       'GET /api/pending': [pendingPayment],
       'GET /api/transactions': page([tx('Cafe')]),
-      'PUT /api/pending/acc-1/p1': () => new Promise((resolve) => (save = () => resolve(pendingPayment))),
+      'PUT /api/pending/acc-1/p1': () =>
+        new Promise(
+          (resolve) =>
+            (save = () => {
+              resolve(pendingPayment);
+            }),
+        ),
       'POST /api/pending/acc-1/p1/settle': tx('Coffee Cart'),
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
     const row = await screen.findByTestId('pending-Coffee Cart');
     await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Games' }));
-    await waitFor(() => expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(1);
+    });
     await user.click(within(row).getByRole('button', { name: 'Settle Coffee Cart now' }));
     // Gone from the list straight away, though it's still waiting its turn.
-    await waitFor(() => expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
+    });
     expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(0);
     save();
-    await waitFor(() => expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
+    });
   });
 
   it('shows ones paired with what was typed in, with its payee and category', async () => {
@@ -601,10 +648,12 @@ describe('pending card payments', () => {
     expect(within(screen.getByTestId('pending-Gym')).getByText('Recurring')).toBeInTheDocument();
     await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Games' }));
-    await waitFor(() =>
-      expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'games', transferAccountId: null }),
-    );
-    await waitFor(() => expect(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' })).toHaveValue('Games'));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'games', transferAccountId: null });
+    });
+    await waitFor(() => {
+      expect(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' })).toHaveValue('Games');
+    });
     // There's no splitting until it settles.
     await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
     expect(screen.queryByRole('option', { name: /Split/ })).not.toBeInTheDocument();

@@ -88,7 +88,7 @@ function setup(items: ReturnType<typeof toDo>[], dues: unknown[] = [], recent = 
     'GET /api/categories': { groups: [], categories: [{ id: 'food', groupId: 'g2', name: 'Food', sortOrder: 0 }] },
     ...Object.fromEntries(
       [...items, ...recent].map((item) => [
-        item.importId === null ? `PATCH /api/transactions/${item.key}` : `PUT /api/pending/${item.accountId}/${item.importId}`,
+        item.importId === null ? `PATCH /api/transactions/${item.key}` : `PUT /api/pending/${item.accountId}/${String(item.importId)}`,
         () => done(item.key),
       ]),
     ),
@@ -134,9 +134,9 @@ describe('categorising from the home page', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Put it in Energy' }));
-    await waitFor(() =>
-      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'energy', transferAccountId: null }),
-    );
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'energy', transferAccountId: null });
+    });
     expect(await screen.findByText('Put Octopus in Energy')).toBeInTheDocument();
     // On to the next.
     expect(await screen.findByRole('heading', { name: 'Categorise Tesco' })).toBeInTheDocument();
@@ -169,8 +169,12 @@ describe('categorising from the home page', () => {
     await user.type(find, 'fo');
     expect(options()).toEqual(['Put it in Food']);
     await user.click(screen.getByRole('button', { name: 'Put it in Food' }));
-    await waitFor(() => expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('skips round to the first, and opens the first when none is named or that one is done', async () => {
@@ -199,11 +203,13 @@ describe('categorising from the home page', () => {
       `/transactions?q=${encodeURIComponent('category = none and month = 2026-11')}`,
     );
     await user.click(await screen.findByRole('button', { name: 'Put it in Food' }));
-    await waitFor(() =>
-      expect(api.sent('PATCH', '/api/transactions/old')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null }),
-    );
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/transactions/old')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null });
+    });
     expect(await screen.findByRole('heading', { name: 'Categorise Tesco' })).toBeInTheDocument();
-    await waitFor(() => expect(within(screen.getByTestId('recent-Hotel')).getByText('Food')).toBeInTheDocument());
+    await waitFor(() => {
+      expect(within(screen.getByTestId('recent-Hotel')).getByText('Food')).toBeInTheDocument();
+    });
   });
 
   it('counts nothing against the budget for one in an account off it, and opens a pending one too', async () => {
@@ -222,7 +228,9 @@ describe('categorising from the home page', () => {
     const { user } = renderApp('/categorise');
     expect(await screen.findByText('Every transaction has a category.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Home' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('shows what went wrong', async () => {

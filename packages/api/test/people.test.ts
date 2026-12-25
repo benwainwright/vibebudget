@@ -94,7 +94,7 @@ describe('adding people', () => {
     expect(await names(sam.call)).toEqual(['Sam’s cash']);
     expect((await sam.call('GET', '/categories')).body).toEqual({ groups: [], categories: [] });
     // Knowing an id doesn't help.
-    expect((await sam.call('PATCH', `/categories/${category.id}`, { name: 'Mine' })).status).toBe(404);
+    expect((await sam.call('PATCH', `/categories/${String(category.id)}`, { name: 'Mine' })).status).toBe(404);
     expect((await sam.call('GET', '/budget/2026-12')).body.readyToAssign).toBe(700);
     expect((await t.call('GET', '/budget/2026-12')).body.readyToAssign).toBe(5000);
   });
@@ -122,7 +122,7 @@ describe('adding people', () => {
       t.app.request('/api/accounts', { headers: { authorization: `Bearer ${call.token}`, 'if-none-match': etag } });
     const etag = (await get(sam.call)).headers.get('etag') as string;
     expect((await get(sam.call, etag)).status).toBe(304);
-    const ours = await get(t.call, etag.replace(/\.\d+\./, `.${await t.repository.dataVersion()}.`));
+    const ours = await get(t.call, etag.replace(/\.\d+\./, `.${String(await t.repository.copies.dataVersion())}.`));
     expect(ours.status).toBe(200);
     expect(ours.headers.get('vary')).toBe('authorization');
   });
@@ -195,7 +195,7 @@ describe('each person’s bank', () => {
     const started = await call('POST', '/bank/links', { redirectOrigin: 'https://budget.test' });
     const url = new URL(started.body.link);
     const callback = new URL((await t.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
-    const path = `/bank/links/${callback.searchParams.get('state')}/complete`;
+    const path = `/bank/links/${String(callback.searchParams.get('state'))}/complete`;
     const code = callback.searchParams.get('code');
     const first = await call('POST', path, { code });
     return first.status === 409 ? call('POST', path, { code }) : first;

@@ -27,7 +27,9 @@ function Sortable({ column, label, sort, order, onSort, align }: Sorting & { col
   const active = column === sort;
   return (
     <PlainButton
-      onClick={() => onSort(column)}
+      onClick={() => {
+        onSort(column);
+      }}
       aria-label={`Sort by ${label.toLowerCase()}`}
       style={{
         display: 'inline-flex',

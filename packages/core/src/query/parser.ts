@@ -1,0 +1,162 @@
+import type { TransactionSort } from '../types.ts';
+import { compareValue } from './compare-value.ts';
+import {
+  fieldOf,
+  isKeyword,
+  lower,
+  operatorsFor,
+  ORDER_FIELDS,
+  QUERY_FIELDS,
+  type QueryField,
+  type QueryOperator,
+  type QueryOrder,
+  type QueryToken,
+} from './language.ts';
+import type { QueryNode, QueryValue } from './nodes.ts';
+import { readRelative } from './relative.ts';
+import { TokenReader } from './token-reader.ts';
+import { relativeWordsFrom } from './walk.ts';
+
+/** `order` and `by`. */
+const ORDER_BY_TOKENS = 2;
+
+/** Reads a query, clause by clause. */
+export class QueryParser {
+  private readonly reader: TokenReader;
+
+  constructor(text: string) {
+    this.reader = new TokenReader(text);
+  }
+
+  readQuery(): { query: QueryNode | null; order?: QueryOrder } {
+    const query = this.reader.tokens.length === 0 || this.isOrderNext() ? null : this.readOr();
+    const order = this.isOrderNext() ? this.readOrder() : undefined;
+    const extra = this.reader.peek();
+    if (extra) this.reader.fail(extra.kind === 'close' ? 'Didn’t expect ) without its (' : `Didn’t expect ${extra.text}`);
+    return { query, ...(order ? { order } : {}) };
+  }
+
+  private isOrderNext(): boolean {
+    return this.reader.isNext('order') && isKeyword(this.reader.remaining()[1], 'by');
+  }
+
+  /** Whether the next token can start a term, for `and` taken as read. */
+  private isTermNext(): boolean {
+    const token = this.reader.peek();
+    if (token === undefined || this.isOrderNext()) return false;
+    return token.kind === 'open' || token.kind === 'string' || (token.kind === 'word' && !isKeyword(token, 'or'));
+  }
+
+  private readOr(): QueryNode {
+    let node = this.readAnd();
+    while (this.reader.isNext('or')) {
+      this.reader.skip();
+      node = { type: 'or', left: node, right: this.readAnd() };
+    }
+    return node;
+  }
+
+  private readAnd(): QueryNode {
+    let node = this.readNot();
+    while (this.reader.isNext('and') || this.isTermNext()) {
+      if (this.reader.isNext('and')) this.reader.skip();
+      node = { type: 'and', left: node, right: this.readNot() };
+    }
+    return node;
+  }
+
+  private readNot(): QueryNode {
+    if (!this.reader.isNext('not')) return this.readTerm();
+    this.reader.skip();
+    return { type: 'not', node: this.readNot() };
+  }
+
+  private readTerm(): QueryNode {
+    const token = this.reader.peek();
+    if (token === undefined) return this.reader.fail('Expected something to search for');
+    if (token.kind === 'open') return this.readBrackets();
+    if (token.kind === 'string') return this.readText(token);
+    if (token.kind === 'word' && !isKeyword(token, 'and') && !isKeyword(token, 'or')) return this.readClause(token);
+    return this.reader.fail(token.kind === 'operator' ? `Expected a field before ${token.text}` : `Didn’t expect ${token.text}`);
+  }
+
+  private readBrackets(): QueryNode {
+    this.reader.skip();
+    const node = this.readOr();
+    if (this.reader.peek()?.kind !== 'close') this.reader.fail('Expected )');
+    this.reader.skip();
+    return node;
+  }
+
+  private readText(token: QueryToken): QueryNode {
+    if (token.unterminated) this.reader.fail('Expected a closing "', token);
+    this.reader.skip();
+    return { type: 'text', value: token.value };
+  }
+
+  /** Reads a field compared with something, or a word on its own. */
+  private readClause(token: QueryToken): QueryNode {
+    this.reader.skip();
+    const field = fieldOf(token);
+    const operator = this.reader.peek();
+    if (field !== null && isKeyword(operator, 'in')) {
+      this.takeOperator(field, 'in', operator);
+      return this.readList(field);
+    }
+    if (field === null || operator?.kind !== 'operator') return { type: 'text', value: token.value };
+    const symbol = operator.text as Exclude<QueryOperator, 'in'>;
+    this.takeOperator(field, symbol, operator);
+    return { type: 'compare', field, operator: symbol, value: this.readValue(field, symbol) };
+  }
+
+  private takeOperator(field: QueryField, operator: QueryOperator, token: QueryToken | undefined): void {
+    if (!operatorsFor(field).includes(operator)) this.reader.fail(`${field} can’t use ${operator}`, token);
+    this.reader.skip();
+  }
+
+  private readList(field: QueryField): QueryNode {
+    if (this.reader.peek()?.kind !== 'list-open') this.reader.fail('Expected [ to start the list');
+    this.reader.skip();
+    const values = [this.readValue(field, '[')];
+    while (this.reader.peek()?.kind === 'comma') {
+      this.reader.skip();
+      values.push(this.readValue(field, ','));
+    }
+    if (this.reader.peek()?.kind !== 'list-close') this.reader.fail('Expected , or ] in the list');
+    this.reader.skip();
+    return { type: 'in', field, values };
+  }
+
+  private readValue(field: QueryField, after: string): QueryValue {
+    const value = this.reader.peek();
+    if (value?.kind !== 'word' && value?.kind !== 'string') return this.reader.fail(`Expected a value for ${field} after ${after}`, value);
+    if (value.unterminated) this.reader.fail('Expected a closing "', value);
+    const relative = this.readRelativeDate(field, value);
+    if (relative) return relative;
+    this.reader.skip();
+    return compareValue(field, value);
+  }
+
+  /** Reads a relative date or month, such as `last 3 months`: a few words, or a string. Null when it isn't one. */
+  private readRelativeDate(field: QueryField, value: QueryToken): string | null {
+    const { kind } = QUERY_FIELDS[field];
+    if (kind !== 'date' && kind !== 'month') return null;
+    const isString = value.kind === 'string';
+    const words = isString ? lower(value.value).trim().split(/\s+/) : relativeWordsFrom(this.reader.remaining(), 0);
+    const read = readRelative(words);
+    if (!read || (isString && read.used !== words.length)) return null;
+    this.reader.skip(isString ? 1 : read.used);
+    return read.phrase;
+  }
+
+  private readOrder(): QueryOrder {
+    this.reader.skip(ORDER_BY_TOKENS);
+    const field = this.reader.peek();
+    const name = lower(field?.value ?? '') as TransactionSort;
+    if (!ORDER_FIELDS.includes(name) || field?.kind !== 'word') this.reader.fail(`Expected ${ORDER_FIELDS.join(', ')} to order by`, field);
+    this.reader.skip();
+    const isDescending = this.reader.isNext('desc');
+    if (this.reader.isNext('asc') || isDescending) this.reader.skip();
+    return { field: name, direction: isDescending ? 'desc' : 'asc' };
+  }
+}

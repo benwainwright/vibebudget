@@ -14,14 +14,14 @@ const line = (id: string, date: string, type: string, name: string, amount: stri
 
 beforeEach(async () => {
   t = await createTestApp();
-  await t.repository.createBankLink({
+  await t.repository.bankLinks.createBankLink({
     id: 'link',
     externalId: 'user',
     status: 'linked',
     historyDays: 90,
     accessExpiresAt: '2027-03-14T12:00:00.000Z',
   });
-  bank = await t.repository.createLinkedAccount({ name: 'Current', currency: 'GBP', bankLinkId: 'link', externalId: 'ext' });
+  bank = await t.repository.bankLinks.createLinkedAccount({ name: 'Current', currency: 'GBP', bankLinkId: 'link', externalId: 'ext' });
   const group = (await t.call('POST', '/groups', { name: 'Everyday' })).body;
   food = (await t.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body.id;
   // The mock Monzo has no account behind this link: syncing first changes nothing.
@@ -54,16 +54,16 @@ const login = async () =>
 describe('filling gaps from a bank’s export', () => {
   it('adds what the app is missing and keeps the balance matching the bank’s', async () => {
     // The first sync: a starting balance so the account matched the bank, which had £100.
-    await t.repository.importTransactions(bank, [
+    await t.repository.imports.importTransactions(bank, [
       { importId: 'starting-balance', date: '2026-01-01', amount: 10_500, payee: 'Starting balance', memo: '', categoryId: 'income' },
       { importId: 'tx_kept', date: '2026-01-02', amount: -500, payee: 'Tesco', memo: '', categoryId: food },
       { importId: 'tx_gone', date: '2026-01-03', amount: -700, payee: 'Gym', memo: '' },
     ]);
     const gone = (await t.call('GET', `/transactions?accountId=${bank}`)).body.items.find((row: any) => row.payee === 'Gym');
-    await t.call('DELETE', `/transactions/${gone.id}`);
-    await t.repository.savePending(bank, { importId: 'tx_pending', date: '2026-12-13', amount: -300, payee: 'Cafe', memo: '' });
+    await t.call('DELETE', `/transactions/${String(gone.id)}`);
+    await t.repository.pending.savePending(bank, { importId: 'tx_pending', date: '2026-12-13', amount: -300, payee: 'Cafe', memo: '' });
     // The bank says £80: the Uber charge never came in.
-    await t.repository.markSynced(bank, '2026-12-14T12:00:00.000Z', 8_000);
+    await t.repository.bankLinks.markSynced(bank, '2026-12-14T12:00:00.000Z', 8_000);
     const csv = [
       HEADER,
       line('tx_kept', '02/01/2026', 'Card payment', 'Tesco', '-5.00'),
@@ -90,16 +90,16 @@ describe('filling gaps from a bank’s export', () => {
   });
 
   it('syncs first, so it matches the bank’s balance as it is now, not as it was at the last sync', async () => {
-    await t.repository.importTransactions(bank, [
+    await t.repository.imports.importTransactions(bank, [
       { importId: 'starting-balance', date: '2026-01-01', amount: 10_000, payee: 'Starting balance', memo: '', categoryId: 'income' },
     ]);
-    await t.repository.markSynced(bank, '2026-12-14T09:00:00.000Z', 10_000);
+    await t.repository.bankLinks.markSynced(bank, '2026-12-14T09:00:00.000Z', 10_000);
     // Since that sync, £60 went on clothes, and Monzo's balance says so.
     vi.mocked(t.bank.syncAccount).mockImplementationOnce(async (accountId) => {
-      await t.repository.importTransactions(bank, [
+      await t.repository.imports.importTransactions(bank, [
         { importId: 'tx_zara', date: '2026-12-14', amount: -6_000, payee: 'Zara', memo: '', categoryId: food },
       ]);
-      await t.repository.markSynced(bank, '2026-12-14T12:00:00.000Z', 4_000);
+      await t.repository.bankLinks.markSynced(bank, '2026-12-14T12:00:00.000Z', 4_000);
       return { accountId, imported: 1 };
     });
     const result = await send([HEADER, line('tx_zara', '14/12/2026', 'Card payment', 'Zara', '-60.00')].join('\n'));
@@ -108,11 +108,11 @@ describe('filling gaps from a bank’s export', () => {
   });
 
   it('adds earlier pot moves as transfers to a closed account, changing neither the balance nor the budget', async () => {
-    await t.repository.importTransactions(bank, [
+    await t.repository.imports.importTransactions(bank, [
       { importId: 'starting-balance', date: '2026-01-01', amount: 7_000, payee: 'Starting balance', memo: '', categoryId: 'income' },
       { importId: 'tx_shop', date: '2026-01-02', amount: -1_000, payee: 'Tesco', memo: '', categoryId: food },
     ]);
-    await t.repository.markSynced(bank, '2026-12-14T12:00:00.000Z', 6_000);
+    await t.repository.bankLinks.markSynced(bank, '2026-12-14T12:00:00.000Z', 6_000);
     const readyToAssign = async (month: string) => (await t.call('GET', `/budget/${month}`)).body.readyToAssign;
     const before = [await readyToAssign('2026-01'), await readyToAssign('2026-12')];
     const csv = [

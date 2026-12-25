@@ -10,14 +10,14 @@ let food: string;
 
 beforeEach(async () => {
   t = await createTestApp();
-  await t.repository.createBankLink({
+  await t.repository.bankLinks.createBankLink({
     id: 'link',
     externalId: 'user',
     status: 'linked',
     historyDays: 90,
     accessExpiresAt: '2027-03-14T12:00:00.000Z',
   });
-  bank = await t.repository.createLinkedAccount({ name: 'Current', currency: 'GBP', bankLinkId: 'link', externalId: 'ext' });
+  bank = await t.repository.bankLinks.createLinkedAccount({ name: 'Current', currency: 'GBP', bankLinkId: 'link', externalId: 'ext' });
   cash = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body.id;
   const group = (await t.call('POST', '/groups', { name: 'Everyday' })).body;
   food = (await t.call('POST', '/categories', { groupId: group.id, name: 'Food' })).body.id;
@@ -40,7 +40,7 @@ const inAccount = async (accountId = bank) => (await t.call('GET', `/transaction
 
 describe('settling a pending payment by hand', () => {
   it('puts it in the ledger with its category, and the bank’s settling it later only corrects it', async () => {
-    await t.repository.replacePending(bank, [pending('p1'), pending('p2')]);
+    await t.repository.pending.replacePending(bank, [pending('p1'), pending('p2')]);
     await t.call('PUT', `/pending/${bank}/p1`, { categoryId: food, transferAccountId: null });
     const settled = await settle('p1');
     expect(settled.status).toBe(200);
@@ -57,24 +57,24 @@ describe('settling a pending payment by hand', () => {
     expect((await t.call('GET', '/accounts')).body.find((a: { id: string }) => a.id === bank).balance).toBe(-1250);
 
     // Still pending at the bank, it isn't listed as pending again.
-    await t.repository.replacePending(bank, [pending('p1'), pending('p2')]);
-    await t.repository.savePending(bank, pending('p1'));
+    await t.repository.pending.replacePending(bank, [pending('p1'), pending('p2')]);
+    await t.repository.pending.savePending(bank, pending('p1'));
     expect(await listPending()).toEqual(['p2']);
 
     // The bank settles it for a little more, a day later: no second one, and the bank's figures win.
-    expect(await t.repository.importNew(bank, [pending('p1', { amount: -1400, date: '2026-12-16' })])).toEqual([]);
+    expect(await t.repository.imports.importNew(bank, [pending('p1', { amount: -1400, date: '2026-12-16' })])).toEqual([]);
     expect(await inAccount()).toEqual([
       expect.objectContaining({ id: settled.body.id, amount: -1400, date: '2026-12-16', categoryId: food }),
     ]);
     // Once settled by the bank, it's left alone.
-    await t.repository.importNew(bank, [pending('p1', { amount: -1500 })]);
+    await t.repository.imports.importNew(bank, [pending('p1', { amount: -1500 })]);
     expect((await inAccount())[0].amount).toBe(-1400);
   });
 
   it('keeps a split as it is, and moves a transfer’s other side with it', async () => {
-    await t.repository.replacePending(bank, [pending('split'), pending('move', { amount: -2000 })]);
+    await t.repository.pending.replacePending(bank, [pending('split'), pending('move', { amount: -2000 })]);
     const split = (await settle('split')).body;
-    await t.call('PUT', `/transactions/${split.id}/splits`, {
+    await t.call('PUT', `/transactions/${String(split.id)}/splits`, {
       splits: [
         { amount: -1000, categoryId: food },
         { amount: -250, categoryId: food },
@@ -85,7 +85,7 @@ describe('settling a pending payment by hand', () => {
     expect(move).toMatchObject({ categoryId: 'transfer', transferAccountId: cash });
     expect(await inAccount(cash)).toEqual([expect.objectContaining({ amount: 2000, date: '2026-12-15' })]);
 
-    await t.repository.importNew(bank, [
+    await t.repository.imports.importNew(bank, [
       pending('split', { amount: -1300, date: '2026-12-17' }),
       pending('move', { amount: -2100, date: '2026-12-17' }),
     ]);
@@ -109,7 +109,7 @@ describe('settling a pending payment by hand', () => {
         categoryId: food,
       })
     ).body;
-    await t.repository.replacePending(bank, [pending('p1')]);
+    await t.repository.pending.replacePending(bank, [pending('p1')]);
     const settled = (await settle('p1')).body;
     expect(settled).toMatchObject({ id: typed.id, payee: 'Lunch', categoryId: food, awaitingBank: false, source: 'bank' });
     expect(await listPending()).toEqual([]);
@@ -117,10 +117,10 @@ describe('settling a pending payment by hand', () => {
   });
 
   it('stays gone once deleted, and says when there’s no such payment', async () => {
-    await t.repository.replacePending(bank, [pending('p1')]);
+    await t.repository.pending.replacePending(bank, [pending('p1')]);
     const settled = (await settle('p1')).body;
-    await t.call('DELETE', `/transactions/${settled.id}`);
-    await t.repository.replacePending(bank, [pending('p1')]);
+    await t.call('DELETE', `/transactions/${String(settled.id)}`);
+    await t.repository.pending.replacePending(bank, [pending('p1')]);
     expect(await listPending()).toEqual([]);
     expect((await settle('p1')).status).toBe(404);
     expect((await settle('p1', cash)).status).toBe(404);
@@ -143,29 +143,31 @@ describe('settling by hand with Monzo', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ amount: '-4.50', name: 'Deli', pending: true }),
     });
-    await t.call('POST', `/accounts/${accountId}/sync`);
+    await t.call('POST', `/accounts/${String(accountId)}/sync`);
     const deli = (await t.call('GET', '/pending')).body.find((payment: { payee: string }) => payment.payee === 'Deli');
     await settle(deli.importId, accountId);
 
     const delis = async () =>
-      (await t.call('GET', `/transactions?accountId=${accountId}`)).body.items.filter((tx: { payee: string }) => tx.payee === 'Deli');
-    await t.call('POST', `/accounts/${accountId}/sync`);
+      (await t.call('GET', `/transactions?accountId=${String(accountId)}`)).body.items.filter(
+        (tx: { payee: string }) => tx.payee === 'Deli',
+      );
+    await t.call('POST', `/accounts/${String(accountId)}/sync`);
     expect((await t.call('GET', '/pending')).body.map((payment: { payee: string }) => payment.payee)).not.toContain('Deli');
     expect(await delis()).toHaveLength(1);
     await t.monzoMock.request('/mock/settle', { method: 'POST' });
-    await t.call('POST', `/accounts/${accountId}/sync`);
+    await t.call('POST', `/accounts/${String(accountId)}/sync`);
     expect(await delis()).toEqual([expect.objectContaining({ amount: -450 })]);
   });
 });
 
 describe('a pending payment that is a transfer', () => {
   it('has the payee transfers have, and settles with its own name kept', async () => {
-    await t.repository.replacePending(bank, [pending('move', { payee: 'ATM' })]);
+    await t.repository.pending.replacePending(bank, [pending('move', { payee: 'ATM' })]);
     const chosen = await t.call('PUT', `/pending/${bank}/move`, { categoryId: 'transfer', transferAccountId: cash });
     expect(chosen.body).toMatchObject({ payee: 'Transfer', originalPayee: 'ATM' });
     expect((await t.call('GET', '/pending')).body).toEqual([expect.objectContaining({ payee: 'Transfer', originalPayee: 'ATM' })]);
     const settled = (await settle('move')).body;
     expect(settled).toMatchObject({ payee: 'Transfer', originalPayee: 'ATM' });
-    expect((await t.call('PATCH', `/transactions/${settled.id}`, { categoryId: food })).body.payee).toBe('ATM');
+    expect((await t.call('PATCH', `/transactions/${String(settled.id)}`, { categoryId: food })).body.payee).toBe('ATM');
   });
 });

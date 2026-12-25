@@ -193,8 +193,8 @@ export class TransactionsPage extends Component {
     await this.menu(payee, 'Split across categories');
     const form = this.page.getByRole('form', { name: 'Split' });
     for (const [index, part] of parts.entries()) {
-      if (part.category) await this.pick(form.getByTestId(`split-${index}`), `Category ${index + 1}`, part.category);
-      await form.getByLabel(`Amount ${index + 1}`).fill(part.amount);
+      if (part.category) await this.pick(form.getByTestId(`split-${String(index)}`), `Category ${String(index + 1)}`, part.category);
+      await form.getByLabel(`Amount ${String(index + 1)}`).fill(part.amount);
     }
     await expect(form.getByTestId('split-left')).toContainText('All allocated');
     await form.getByRole('button', { name: 'Save split' }).click();
@@ -299,11 +299,11 @@ export class AddTransactionPage extends Component {
   }
 
   partAmount(part: number): Locator {
-    return this.page.getByLabel(`Amount for part ${part}`);
+    return this.page.getByLabel(`Amount for part ${String(part)}`);
   }
 
   partPayee(part: number): Locator {
-    return this.page.getByLabel(`Paid to, for part ${part}`);
+    return this.page.getByLabel(`Paid to, for part ${String(part)}`);
   }
 
   get splitLeft(): Locator {

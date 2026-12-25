@@ -12,10 +12,11 @@ export function useTransactionActions() {
       unwrap(client.transactions[':id'].$patch({ param: { id }, json: changes })),
     // A transfer adds or takes away its other side, in another account.
     affects: [['transactions'], ['budget'], ['accounts']],
-    update: (queryClient, { id, ...changes }) =>
+    update: (queryClient, { id, ...changes }) => {
       updateTransactions(queryClient, (transaction) =>
         transaction.id === id ? withShownPayee({ ...transaction, ...changes }) : transaction,
-      ),
+      );
+    },
   });
   const split = useOptimistic({
     mutationFn: (input: { id: string; splits: Split[] }) =>
@@ -77,11 +78,21 @@ export function useTransactionActions() {
     },
   });
   return {
-    categorise: (id: string, choice: Choice) => categorise.mutate({ id, ...choice }),
-    split: (id: string, splits: Split[]) => split.mutate({ id, splits }),
-    categorisePending: (payment: PendingTransaction, choice: Choice) => categorisePending.mutate({ payment, ...choice }),
-    settle: (payment: PendingTransaction) => settle.mutate(payment),
-    remove: (transaction: Transaction) => remove.mutate(transaction),
+    categorise: (id: string, choice: Choice) => {
+      categorise.mutate({ id, ...choice });
+    },
+    split: (id: string, splits: Split[]) => {
+      split.mutate({ id, splits });
+    },
+    categorisePending: (payment: PendingTransaction, choice: Choice) => {
+      categorisePending.mutate({ payment, ...choice });
+    },
+    settle: (payment: PendingTransaction) => {
+      settle.mutate(payment);
+    },
+    remove: (transaction: Transaction) => {
+      remove.mutate(transaction);
+    },
   };
 }
 

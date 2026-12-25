@@ -39,7 +39,9 @@ describe('access tokens', () => {
     expect(make).toBeDisabled();
     await user.type(screen.getByLabelText('Token name'), 'Statement check');
     await user.click(make);
-    await waitFor(() => expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Statement check', canChange: false }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Statement check', canChange: false });
+    });
     expect(await screen.findByTestId('new-token')).toHaveTextContent('budget_pat_secret');
     expect(screen.getByText('Copy your new token now. It won’t be shown again.')).toBeInTheDocument();
     const made = await within(list).findByRole('listitem', { name: 'Statement check' });
@@ -56,13 +58,17 @@ describe('access tokens', () => {
     await user.type(screen.getByLabelText('Token name'), 'Fixer');
     await user.click(screen.getByRole('checkbox', { name: 'Can change data' }));
     await user.click(screen.getByRole('button', { name: 'Make a token' }));
-    await waitFor(() => expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Fixer', canChange: true }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Fixer', canChange: true });
+    });
     const old = screen.getByRole('listitem', { name: 'Old script' });
     await user.click(within(old).getByRole('button', { name: 'Revoke' }));
     // The confirmation's own Revoke button.
     await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Revoke' }));
     expect(await screen.findByText('Revoked Old script')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Old script' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('listitem', { name: 'Old script' })).not.toBeInTheDocument();
+    });
   });
 
   it('says when there are none, and when they can’t load', async () => {

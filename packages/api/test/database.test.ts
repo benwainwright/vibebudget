@@ -122,10 +122,10 @@ describe('openDatabase', () => {
     const directory = mkdtempSync(join(tmpdir(), 'budget-'));
     try {
       let handle = await openDatabase(directory, migrationsFolder);
-      await new Repository(handle.db).createGroup('Saved');
+      await new Repository(handle.db).categories.createGroup('Saved');
       await handle.close();
       handle = await openDatabase(directory, migrationsFolder);
-      expect((await new Repository(handle.db).listGroups()).map((group) => group.name)).toEqual(['Saved']);
+      expect((await new Repository(handle.db).categories.listGroups()).map((group) => group.name)).toEqual(['Saved']);
       await handle.close();
     } finally {
       rmSync(directory, { recursive: true, force: true });

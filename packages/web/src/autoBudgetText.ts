@@ -32,14 +32,14 @@ export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
     const over =
       categories.length === 1 && only
         ? `${only.name} became overfunded by ${total}`
-        : `${categories.length} categories became overfunded, by ${total} in all,`;
+        : `${String(categories.length)} categories became overfunded, by ${total} in all,`;
     return `${over} ${trigger.via === 'webhook' ? 'as a payment arrived' : VIA[trigger.via]}`;
   }
   const [first] = trigger.income;
   const what =
     trigger.income.length === 1 && first
       ? `${first.payee} paid in ${money(first.amount)}`
-      : `${trigger.income.length} payments came in, ${money(trigger.income.reduce((total, income) => total + income.amount, 0))} in all`;
+      : `${String(trigger.income.length)} payments came in, ${money(trigger.income.reduce((total, income) => total + income.amount, 0))} in all`;
   return `${what} ${VIA[trigger.via]}`;
 }
 
@@ -111,7 +111,7 @@ function describeMonth(rule: TargetRule, month: Month): string {
   const name = formatMonth(month).replace(/ \d{4}$/, '');
   const due =
     dates.length > MOST_DATES
-      ? `${dates.length} times in ${name}`
+      ? `${String(dates.length)} times in ${name}`
       : `on ${dates.map((date) => ordinal(Number(date.slice(8)))).join(', ')} of ${name}`;
   return `${money(rule.amount * dates.length)} by the 1st of each month, due ${due}`;
 }
@@ -130,7 +130,7 @@ function joinWeeks(steps: Step[]): Step[] {
     }
     const key = `${month}|${categoryId}`;
     const first = joined.get(key);
-    const goal = reason.rule.amount * datesIn(reason.rule, month as Month).length;
+    const goal = reason.rule.amount * datesIn(reason.rule, month).length;
     joined.set(key, first ? { ...first, amount: first.amount + amount } : { ...step, reason: { ...reason, goal } });
   });
   return [...joined.values()];
@@ -154,7 +154,7 @@ function row(step: Step): Section['rows'][number] {
         step,
         short: reason.overspent,
         detail: reason.ahead
-          ? `Had ${money(reason.overspent)} less than nothing in ${formatMonth(step.month as Month)}`
+          ? `Had ${money(reason.overspent)} less than nothing in ${formatMonth(step.month)}`
           : `Overspent by ${money(reason.overspent)}`,
       };
     case 'payment':
@@ -168,7 +168,7 @@ function row(step: Step): Section['rows'][number] {
         step,
         short: reason.goal - reason.had,
         detail: comesRoundInMonth(reason.rule)
-          ? describeMonth(reason.rule, step.month as Month)
+          ? describeMonth(reason.rule, step.month)
           : `${describeTarget(reason.rule)}${reason.date ? `, due ${day(reason.date)}` : ''}`,
       };
   }
@@ -178,7 +178,7 @@ const ORDER = { payment: 1, target: 2, savings: 3 };
 
 /** A step's kind, telling targets due in a later month (being saved up for), or snoozed, from those due in the step's own. */
 const groupOf = ({ month, reason }: Step) =>
-  reason.kind === 'target' && (reason.snoozed || datesIn(reason.rule, month as Month).length === 0) ? 'savings' : reason.kind;
+  reason.kind === 'target' && (reason.snoozed || datesIn(reason.rule, month).length === 0) ? 'savings' : reason.kind;
 
 /**
  * The steps grouped as auto budget takes them: money taken back from
@@ -191,7 +191,7 @@ export function sections(steps: Step[]): Section[] {
   // Before any month, which starts with its year.
   const rank = (step: Step) => {
     const group = groupOf(step);
-    return group === 'overfunded' ? '0' : group === 'overspend' ? '1' : `${step.month}${ORDER[group]}`;
+    return group === 'overfunded' ? '0' : group === 'overspend' ? '1' : `${step.month}${String(ORDER[group])}`;
   };
   const found: Section[] = [];
   // A stable sort keeps the order they were taken in within each section.
@@ -200,7 +200,7 @@ export function sections(steps: Step[]): Section[] {
     const key = rank(step);
     let section = found.at(-1);
     if (section?.key !== key) {
-      const month = formatMonth(step.month as Month);
+      const month = formatMonth(step.month);
       const title = {
         overfunded: 'Took back from overfunded categories',
         overspend: 'Covered overspending',

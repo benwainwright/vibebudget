@@ -45,8 +45,12 @@ export function MoneyInput({ label, value, onCommit, disabled }: Props) {
       size="small"
       inputMode="decimal"
       style={{ textAlign: 'right' }}
-      onChange={(event) => setText(event.currentTarget.value)}
-      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => {
+        setText(event.currentTarget.value);
+      }}
+      onFocus={(event) => {
+        event.currentTarget.select();
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur();

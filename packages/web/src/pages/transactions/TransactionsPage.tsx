@@ -76,15 +76,16 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
   const [collapse, setCollapse] = useCollapseTransfers();
   // The days whose transfers are listed under their one entry.
   const [openDays, setOpenDays] = useState<ReadonlySet<string>>(new Set());
-  const toggleDay = (date: string) =>
+  const toggleDay = (date: string) => {
     setOpenDays((current) => {
       const next = new Set(current);
       if (!next.delete(date)) next.add(date);
       return next;
     });
+  };
   // Transactions ticked to change together. Only those still listed count.
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const pick = (ids: string[], on: boolean) =>
+  const pick = (ids: string[], on: boolean) => {
     setPicked((current) => {
       const next = new Set(current);
       for (const id of ids) {
@@ -93,6 +94,7 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       }
       return next;
     });
+  };
 
   const search = (query: string, replace = false) => {
     const next = new URLSearchParams(params);
@@ -135,7 +137,9 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     groups: categories.data?.groups ?? [],
     categories: categoryList,
     actions,
-    onTag: (name) => search(clause('tag', name)),
+    onTag: (name) => {
+      search(clause('tag', name));
+    },
     payees: payeeTags,
     onPayee: (name) => {
       const query = clause('payee', name);
@@ -144,7 +148,9 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
     },
     onDialog: setDialog,
     picked,
-    onPick: (id, on) => pick([id], on),
+    onPick: (id, on) => {
+      pick([id], on);
+    },
   };
   // A day's transfers only sit together in date order, and a search may be for transfers, so it shows each one.
   const canCollapse = sort === 'date' && withOrder(q, null).trim() === '';
@@ -199,7 +205,13 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
           }
         />
       )}
-      <QueryInput value={q} onSearch={(query) => search(query, true)} valuesFor={valuesFor} />
+      <QueryInput
+        value={q}
+        onSearch={(query) => {
+          search(query, true);
+        }}
+        valuesFor={valuesFor}
+      />
       {pendingRows.length > 0 && (
         <Muted small>
           Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A
@@ -220,12 +232,12 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
             checked={allShownPicked}
             indeterminate={selected.length > 0 && !allShownPicked}
             disabled={shownRows.length === 0}
-            onChange={(event) =>
+            onChange={(event) => {
               pick(
                 shownRows.map((transaction) => transaction.id),
                 event.target.checked,
-              )
-            }
+              );
+            }}
           />
         }
       >
@@ -241,7 +253,9 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
               date={entry.date}
               transfers={entry.transfers}
               open={openDays.has(entry.date)}
-              onToggle={() => toggleDay(entry.date)}
+              onToggle={() => {
+                toggleDay(entry.date);
+              }}
               context={context}
             />
           ),
@@ -254,7 +268,9 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         categories={categoryList}
         accounts={accounts.data ?? []}
         knownTags={(tags.data ?? []).map((item) => item.tag)}
-        onClear={() => setPicked(new Set())}
+        onClear={() => {
+          setPicked(new Set());
+        }}
       />
       {transactions.isPending && (
         <Flex justify="center">
@@ -265,7 +281,9 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
       <MoreRows
         more={drawn < entries.length || transactions.hasNextPage}
         loading={transactions.isFetchingNextPage}
-        onMore={() => (drawn < entries.length ? showMore() : void transactions.fetchNextPage())}
+        onMore={() => {
+          drawn < entries.length ? showMore() : void transactions.fetchNextPage();
+        }}
       />
       {transactions.data && rows.length === 0 && (
         <Muted>{pot ? 'No money has moved in or out of this pot yet.' : 'No transactions.'}</Muted>
@@ -278,7 +296,9 @@ export function TransactionsPage({ pot }: { pot?: string } = {}) {
         groups={context.groups}
         categories={categoryList}
         onSplit={actions.split}
-        onClose={() => setDialog(null)}
+        onClose={() => {
+          setDialog(null);
+        }}
       />
     </Flex>
   );

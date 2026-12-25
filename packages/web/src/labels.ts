@@ -23,7 +23,7 @@ export const FREQUENCY_LABELS: Record<NamedFrequency, string> = {
 export function frequencyLabel(frequency: Frequency): string {
   if (!isCustom(frequency)) return FREQUENCY_LABELS[frequency];
   const { count, unit } = repeatOf(frequency);
-  return count === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${count} ${unit}`;
+  return count === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${String(count)} ${unit}`;
 }
 
 /** A category's name; `transfer:<account>` names a transfer to or from that account. */

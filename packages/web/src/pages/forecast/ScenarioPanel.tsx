@@ -54,12 +54,18 @@ export function ScenarioPanel({
         title={editing?.scenario ? 'Edit scenario' : 'Create scenario'}
         width="92%"
         bodyStyle={{ padding: 0 }}
-        onClose={() => (changed ? setLeaving(true) : close())}
+        onClose={() => {
+          changed ? setLeaving(true) : close();
+        }}
       >
         <Loaded
           scenario={editing?.scenario ?? null}
-          onChanged={() => setChanged(true)}
-          onClose={() => (changed ? setLeaving(true) : close())}
+          onChanged={() => {
+            setChanged(true);
+          }}
+          onClose={() => {
+            changed ? setLeaving(true) : close();
+          }}
           onSaved={(id) => {
             close();
             onSaved(id);
@@ -77,7 +83,9 @@ export function ScenarioPanel({
         cancelText="Keep editing"
         danger
         onConfirm={close}
-        onClose={() => setLeaving(false)}
+        onClose={() => {
+          setLeaving(false);
+        }}
       >
         The changes you’ve made to this scenario will be lost.
       </ConfirmPanel>
@@ -183,11 +191,24 @@ function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted
           What each category needs from each month. {narrow ? 'Tap' : 'Press'} an amount to change its target or payments. Anything that
           differs from your real budget is highlighted, and nothing here changes it.
         </Muted>
-        <ScenarioGrid base={base} overlay={overlay} months={months} onOpen={(categoryId, month) => setCell({ categoryId, month })} />
+        <ScenarioGrid
+          base={base}
+          overlay={overlay}
+          months={months}
+          onOpen={(categoryId, month) => {
+            setCell({ categoryId, month });
+          }}
+        />
       </div>
       <Flex gap={8} justify="end" className="scenario-actions">
         {scenario && (
-          <Button danger onClick={() => setDeleting(true)} style={{ marginRight: 'auto' }}>
+          <Button
+            danger
+            onClick={() => {
+              setDeleting(true);
+            }}
+            style={{ marginRight: 'auto' }}
+          >
             Delete
           </Button>
         )}
@@ -200,7 +221,9 @@ function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted
         open={cell !== null}
         title={cell && `${categoryName(cell.categoryId)}, ${formatMonth(cell.month)}`}
         width={460}
-        onClose={() => setCell(null)}
+        onClose={() => {
+          setCell(null);
+        }}
       >
         {cell && <ScenarioCell base={base} overlay={overlay} applied={applied} onChange={change} {...cell} />}
       </SlideIn>
@@ -211,8 +234,12 @@ function ScenarioEditor({ scenario, base, onChanged, onClose, onSaved, onDeleted
           confirmText="Delete"
           cancelText="Keep"
           danger
-          onConfirm={() => remove.mutate(scenario.id)}
-          onClose={() => setDeleting(false)}
+          onConfirm={() => {
+            remove.mutate(scenario.id);
+          }}
+          onClose={() => {
+            setDeleting(false);
+          }}
         >
           Your real budget stays as it is.
         </ConfirmPanel>
@@ -230,12 +257,16 @@ function MonthPicker({ first, value, onChange }: { first: Month; value: Month; o
         icon={<LeftOutlined aria-hidden />}
         aria-label="Month before"
         disabled={value === first}
-        onClick={() => onChange(addMonths(value, -1))}
+        onClick={() => {
+          onChange(addMonths(value, -1));
+        }}
       />
       <SelectField
         label="Month"
         value={value}
-        onChange={(next) => onChange(next as Month)}
+        onChange={(next) => {
+          onChange(next as Month);
+        }}
         options={monthRange(first, last).map((month) => ({ value: month, label: formatMonth(month) }))}
         style={{ flex: 1 }}
       />
@@ -243,7 +274,9 @@ function MonthPicker({ first, value, onChange }: { first: Month; value: Month; o
         icon={<RightOutlined aria-hidden />}
         aria-label="Month after"
         disabled={value === last}
-        onClick={() => onChange(addMonths(value, 1))}
+        onClick={() => {
+          onChange(addMonths(value, 1));
+        }}
       />
     </Flex>
   );

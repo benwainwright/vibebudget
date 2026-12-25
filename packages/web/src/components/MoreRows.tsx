@@ -17,7 +17,11 @@ export function useDrawnRows(restart: unknown = null) {
     setDrawn(ROWS_AT_ONCE);
   }
   // As a transition, so pressing a link meanwhile goes first.
-  const showMore = () => startTransition(() => setDrawn((count) => count + ROWS_AT_ONCE));
+  const showMore = () => {
+    startTransition(() => {
+      setDrawn((count) => count + ROWS_AT_ONCE);
+    });
+  };
   return { drawn, showMore };
 }
 
@@ -39,7 +43,9 @@ export function MoreRows({ more, loading = false, onMore }: { more: boolean; loa
       { rootMargin: '600px' },
     );
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   });
 
   if (!more) return null;

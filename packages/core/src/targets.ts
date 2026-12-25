@@ -1,6 +1,7 @@
-import { addDays } from './matching.ts';
-import type { Minor } from './money.ts';
-import { addMonths, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
+import { sum, type Minor } from './money.ts';
+import { addDays, addMonths, dayPartOf, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
+import { addRepeats, longestRepeatDays, repeatDates, type RepeatUnit } from './repeats.ts';
+import { LONGEST_MONTH_DAYS, LONGEST_YEAR_DAYS } from './units.ts';
 
 /** How the target is set up on the page. Weekly, monthly and yearly are custom targets with a fixed repeat. */
 export const TARGET_KINDS = ['weekly', 'monthly', 'yearly', 'custom'] as const;
@@ -49,6 +50,8 @@ export function ruleOf(target: Partial<Omit<TargetRule, 'amount'>> & { amount: M
   };
 }
 
+const REPEAT_UNIT_OF: Record<TargetUnit, RepeatUnit> = { day: 'days', week: 'weeks', month: 'months', year: 'years' };
+
 /**
  * The dates a target is due on from `from` to `to`, inclusive, counted from
  * its due date. A custom one is first due then; the others' dates go back
@@ -58,39 +61,21 @@ export function targetDates(rule: Omit<TargetRule, 'amount' | 'mode'>, start: Is
   const anchor = rule.dueDate ?? LAST_DAY_ANCHOR;
   const from = rule.kind === 'custom' && anchor > start ? anchor : start;
   if (!rule.repeat) return anchor >= from && anchor <= to ? [anchor] : [];
-  const dates: IsoDate[] = [];
-  if (rule.unit === 'day' || rule.unit === 'week') {
-    const step = rule.every * (rule.unit === 'week' ? 7 : 1);
-    const first = Math.ceil((Date.parse(from) - Date.parse(anchor)) / 86_400_000 / step);
-    for (let count = first; ; count++) {
-      const date = addDays(anchor, count * step);
-      if (date > to) return dates;
-      dates.push(date);
-    }
-  }
-  const step = rule.every * (rule.unit === 'year' ? 12 : 1);
-  const [year, month, day] = anchor.split('-').map(Number) as [number, number, number];
-  const months = (Number(from.slice(0, 4)) - year) * 12 + Number(from.slice(5, 7)) - month;
-  for (let count = Math.floor(months / step) - 1; ; count++) {
-    const shift = count * step;
-    // Month ends are clamped, so the 31st is the last day of shorter months.
-    const lastDay = new Date(Date.UTC(year, month - 1 + shift + 1, 0)).getUTCDate();
-    const date = new Date(Date.UTC(year, month - 1 + shift, Math.min(day, lastDay))).toISOString().slice(0, 10);
-    if (date > to) return dates;
-    if (date >= from) dates.push(date);
-  }
+  return repeatDates(anchor, { count: rule.every, unit: REPEAT_UNIT_OF[rule.unit] }, from, to);
 }
 
 /** When a yearly target is next due, seen from a month: its due date, or once a month is past that, the same day in a later year. */
 export function nextYearlyDate(rule: TargetRule & { dueDate: IsoDate }, month: Month): IsoDate {
   const first = `${month}-01`;
-  return rule.dueDate >= first ? rule.dueDate : (targetDates(rule, first, addDays(first, 366))[0] as IsoDate);
+  return rule.dueDate >= first ? rule.dueDate : (targetDates(rule, first, addDays(first, LONGEST_YEAR_DAYS))[0] as IsoDate);
 }
 
+/** The most of each unit that still fits in a month. */
+const MOST_REPEATS_IN_MONTH: Record<TargetUnit, number> = { day: LONGEST_MONTH_DAYS, week: 4, month: 1, year: 0 };
+
 /** Whether a target comes round at least once a month, so each time is funded in the month it falls in. */
-export function isShortTarget(rule: Pick<TargetRule, 'repeat' | 'every' | 'unit'>): boolean {
-  if (!rule.repeat) return false;
-  return rule.unit === 'day' ? rule.every <= 31 : rule.unit === 'week' ? rule.every <= 4 : rule.unit === 'month' && rule.every === 1;
+export function isShortTarget({ repeat, every, unit }: Pick<TargetRule, 'repeat' | 'every' | 'unit'>): boolean {
+  return repeat && every <= MOST_REPEATS_IN_MONTH[unit];
 }
 
 /**
@@ -157,9 +142,11 @@ function longDue(rule: TargetRule, month: Month): IsoDate {
   const firstDue = rule.dueDate as IsoDate;
   if (!rule.repeat) return firstDue;
   const first = `${month}-01`;
-  const span = rule.every * { day: 1, week: 7, month: 31, year: 366 }[rule.unit];
+  const span = longestRepeatDays({ count: rule.every, unit: REPEAT_UNIT_OF[rule.unit] });
   return targetDates(rule, first, addDays(firstDue > first ? firstDue : first, span))[0] as IsoDate;
 }
+
+const isByMonth = ({ unit }: TargetRule): boolean => unit === 'month' || unit === 'year';
 
 /**
  * The day in a month when a longer target's share for it is put away: the day
@@ -170,7 +157,7 @@ export function shareDate(rule: TargetRule, month: Month): IsoDate | null {
   const due = longDue(rule, month);
   if (monthOf(due) < month) return null;
   // By months, it goes by the date it was set for: due on the 31st, it's put away on the 31st even if it's next due in June.
-  const day = (rule.unit === 'month' || rule.unit === 'year' ? (rule.dueDate as IsoDate) : due).slice(8);
+  const day = dayPartOf(isByMonth(rule) ? (rule.dueDate as IsoDate) : due);
   return [`${month}-${day}`, lastDayOf(month)].sort()[0] as IsoDate;
 }
 
@@ -194,38 +181,55 @@ const never = () => false;
  *   snoozed: earlier ones too, once they know of it.
  */
 export function targetMonth(rule: TargetRule, setIn: Month, month: Month, funding: TargetFunding): TargetMonth {
-  const assigned = funding.assignedIn(month);
-  const first = `${month}-01`;
-  const snoozedIn = funding.snoozedIn ?? never;
-  const snoozed = snoozedIn(month);
-  if (isShortTarget(rule)) {
-    if (snoozed) return { need: 0, funded: assigned, dates: [], progress: null };
-    const dates = targetDates(rule, first, addDays(`${addMonths(month, 1)}-01`, -1));
-    const need = rule.amount * dates.length;
-    const funded = assigned + (rule.mode === 'refill' ? funding.leftover : 0);
-    return { need, funded, dates, progress: { saved: funded, total: need, steps: dates.length, step: dates.length, due: need } };
-  }
-  const firstDue = rule.dueDate as IsoDate;
+  if (isShortTarget(rule)) return shortTargetMonth(rule, month, funding);
   const due = longDue(rule, month);
-  if (monthOf(due) < month) return { need: 0, funded: assigned, dates: [], progress: null };
-  const before = rule.repeat && !(rule.kind === 'custom' && due === firstDue) ? stepBack(rule, due) : null;
-  const start = before !== null && addMonths(monthOf(before), 1) > setIn ? addMonths(monthOf(before), 1) : setIn;
+  if (monthOf(due) < month) return { need: 0, funded: funding.assignedIn(month), dates: [], progress: null };
+  return longTargetMonth(rule, { start: firstSavingMonth(rule, due, setIn), month, due }, funding);
+}
+
+/** What a target that comes round at least monthly asks of a month. */
+function shortTargetMonth(rule: TargetRule, month: Month, { assignedIn, leftover, snoozedIn = never }: TargetFunding): TargetMonth {
+  const assigned = assignedIn(month);
+  if (snoozedIn(month)) return { need: 0, funded: assigned, dates: [], progress: null };
+  const dates = targetDates(rule, `${month}-01`, lastDayOf(month));
+  const need = rule.amount * dates.length;
+  const funded = assigned + (rule.mode === 'refill' ? leftover : 0);
+  return { need, funded, dates, progress: { saved: funded, total: need, steps: dates.length, step: dates.length, due: need } };
+}
+
+/** The months a longer target is saved for, up to when it's due, and the one being looked at. */
+interface SavingRun {
+  start: Month;
+  month: Month;
+  due: IsoDate;
+}
+
+/** The month saving for a longer target starts: after it was last due, or when it was set if that's later. */
+function firstSavingMonth(rule: TargetRule, due: IsoDate, setIn: Month): Month {
+  const isFirstTime = !rule.repeat || (rule.kind === 'custom' && due === rule.dueDate);
+  if (isFirstTime) return setIn;
+  const afterLast = addMonths(monthOf(stepBack(rule, due)), 1);
+  return afterLast > setIn ? afterLast : setIn;
+}
+
+/** What a longer target asks of a month: an even share of what's still to find over the months left that aren't snoozed. */
+function longTargetMonth(rule: TargetRule, { start, month, due }: SavingRun, funding: TargetFunding): TargetMonth {
+  const { assignedIn, leftover, snoozedIn = never } = funding;
+  const assigned = assignedIn(month);
+  const end = monthOf(due);
   const awake = (from: Month, to: Month) => monthRange(from, to).filter((each) => !snoozedIn(each)).length;
-  const found =
-    rule.mode === 'refill'
-      ? funding.leftover
-      : monthRange(start, addMonths(month, -1)).reduce((total, earlier) => total + funding.assignedIn(earlier), 0);
+  const found = rule.mode === 'refill' ? leftover : sum(monthRange(start, addMonths(month, -1)).map(assignedIn));
   return {
-    need: snoozed ? 0 : Math.ceil(Math.max(rule.amount - found, 0) / awake(month, monthOf(due))),
+    need: snoozedIn(month) ? 0 : Math.ceil(Math.max(rule.amount - found, 0) / awake(month, end)),
     funded: assigned,
-    dates: monthOf(due) === month ? [due] : [],
+    dates: end === month ? [due] : [],
     progress: {
       saved: found + assigned,
       total: rule.amount,
       // With every month of the run snoozed, there are no steps to speak of.
-      steps: Math.max(awake(start, monthOf(due)), 1),
+      steps: Math.max(awake(start, end), 1),
       step: awake(start, month),
-      due: dueBy(rule.amount, start, month, monthOf(due), snoozedIn),
+      due: dueBy(rule.amount, start, month, end, snoozedIn),
     },
   };
 }
@@ -248,8 +252,8 @@ function dueBy(amount: Minor, start: Month, month: Month, end: Month, snoozedIn:
 
 /** The time a repeating target was due before `due`. */
 function stepBack(rule: TargetRule, due: IsoDate): IsoDate {
-  if (rule.unit === 'day' || rule.unit === 'week') return addDays(due, -rule.every * (rule.unit === 'week' ? 7 : 1));
-  const months = rule.every * (rule.unit === 'year' ? 12 : 1);
-  const [found] = targetDates(rule, `${addMonths(monthOf(due), -months)}-01`, addDays(due, -1));
+  const repeat = { count: rule.every, unit: REPEAT_UNIT_OF[rule.unit] };
+  if (!isByMonth(rule)) return addRepeats(due, repeat, -1);
+  const [found] = targetDates(rule, addRepeats(`${monthOf(due)}-01`, repeat, -1), addDays(due, -1));
   return found as IsoDate;
 }

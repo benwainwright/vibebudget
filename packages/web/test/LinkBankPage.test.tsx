@@ -13,7 +13,9 @@ describe('LinkBankPage', () => {
     });
     const { user } = renderApp('/accounts/link');
     await user.click(await screen.findByRole('button', { name: 'Continue to Monzo' }));
-    await waitFor(() => expect(go).toHaveBeenCalledWith('https://auth.monzo.test/'));
+    await waitFor(() => {
+      expect(go).toHaveBeenCalledWith('https://auth.monzo.test/');
+    });
     expect(api.sent('POST', '/api/bank/links')[0]?.body).toEqual({ redirectOrigin: window.location.origin });
   });
 
@@ -27,7 +29,9 @@ describe('LinkBankPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Continue to Monzo' }));
     expect(await screen.findByText('Monzo is down')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Continue to Monzo' }));
-    await waitFor(() => expect(api.sent('POST', '/api/bank/links')).toHaveLength(2));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/bank/links')).toHaveLength(2);
+    });
   });
 
   it('explains when Monzo is not set up', async () => {

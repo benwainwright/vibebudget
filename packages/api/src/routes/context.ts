@@ -1,15 +1,15 @@
 import { monthSchema } from '@budget/core';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { Automation } from '../automation.ts';
-import type { BankJobs } from '../bank-jobs.ts';
-import type { BankService } from '../bank-service.ts';
-import { AutoBudgeter } from '../auto-budget.ts';
-import type { BankWatch } from '../bank-watch.ts';
+import type { Automation } from '../automation/index.ts';
+import type { BankJobs } from '../bank-jobs/index.ts';
+import type { BankService } from '../bank-service/index.ts';
+import type { AutoBudgeter } from '../auto-budget/index.ts';
+import type { BankWatch } from '../bank-watch/index.ts';
 import type { People, Person } from '../people.ts';
-import { PotSync } from '../pot-sync.ts';
+import type { PotSync } from '../pot-sync/index.ts';
 import type { Repository } from '../repository/index.ts';
-import { Warnings, type PushSender } from '../warnings.ts';
+import type { PushSender, Warnings } from '../warnings/index.ts';
 
 /** One person's budget, and the Monzo accounts linked to it. */
 export interface Budget {

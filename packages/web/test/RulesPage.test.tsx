@@ -99,14 +99,14 @@ describe('RulesPage', () => {
     await user.clear(statement);
     await user.type(statement, 'set payee = "Tesco Express" where payee ~ tesco');
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('PATCH', '/api/rules/r3')[0]?.body).toMatchObject({
         payee: 'Tesco Express',
         categoryId: null,
         transferAccountId: null,
         query: 'payee ~ tesco',
-      }),
-    );
+      });
+    });
   });
 
   it('keeps a rule’s own category when another has the same name', async () => {
@@ -119,9 +119,9 @@ describe('RulesPage', () => {
     const form = await screen.findByRole('form', { name: 'Rule' });
     await user.type(within(form).getByRole('combobox', { name: 'Rule' }), ' or payee ~ cafe');
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
-    await waitFor(() =>
-      expect(api.sent('PATCH', '/api/rules/r2')[0]?.body).toMatchObject({ categoryId: 'snacks', query: 'payee ~ coffee or payee ~ cafe' }),
-    );
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/rules/r2')[0]?.body).toMatchObject({ categoryId: 'snacks', query: 'payee ~ coffee or payee ~ cafe' });
+    });
   });
 
   it('sets a memo, or clears it with ""', async () => {
@@ -137,10 +137,14 @@ describe('RulesPage', () => {
       const form = await screen.findByRole('form', { name: 'Rule' });
       const statement = within(form).getByRole('combobox', { name: 'Rule' });
       await user.clear(statement);
-      await user.type(statement, `set memo = ${written} where payee ~ odeon`);
+      await user.type(statement, `set memo = ${String(written)} where payee ~ odeon`);
       await user.click(within(form).getByRole('button', { name: 'Save rule' }));
-      await waitFor(() => expect(api.sent('PATCH', '/api/rules/r6').at(-1)?.body).toMatchObject({ memo, payee: null, categoryId: null }));
-      await waitFor(() => expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(api.sent('PATCH', '/api/rules/r6').at(-1)?.body).toMatchObject({ memo, payee: null, categoryId: null });
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument();
+      });
     }
   }, 30_000);
 
@@ -152,14 +156,22 @@ describe('RulesPage', () => {
     });
     const { user } = renderApp('/settings/rules');
     await moveItem(user, 'Londis', 'down');
-    await waitFor(() => expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1', 'r3', 'r4', 'r5'] }));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1', 'r3', 'r4', 'r5'] });
+    });
     await moveItem(user, 'Coffee', 'up');
-    await waitFor(() => expect(api.sent('PUT', '/api/rules/order')).toHaveLength(2));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/rules/order')).toHaveLength(2);
+    });
     await user.click(screen.getByLabelText('Londis is on'));
-    await waitFor(() => expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toEqual({ enabled: false }));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toEqual({ enabled: false });
+    });
     await user.click(screen.getByRole('button', { name: 'Delete Coffee' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(api.sent('DELETE', '/api/rules/r2')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('DELETE', '/api/rules/r2')).toHaveLength(1);
+    });
   });
 
   it('applies rules to saved transactions', async () => {
@@ -248,7 +260,9 @@ describe('RulesPage', () => {
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 0 saved transactions$/);
     await save();
-    await waitFor(() => expect(api.sent('POST', '/api/rules')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/rules')).toHaveLength(1);
+    });
     expect(api.sent('POST', '/api/rules')[0]?.body).toEqual({
       name: 'Londis',
       enabled: false,
@@ -258,7 +272,9 @@ describe('RulesPage', () => {
       memo: null,
       query: 'amount > 20 and account = Savings',
     });
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument();
+    });
   }, 60_000);
 
   it('makes transfers and income, and applies a rule as it’s saved, to ones with a category too', async () => {
@@ -275,7 +291,9 @@ describe('RulesPage', () => {
     await user.type(statement, 'set transfer = savings and payee = Me where not amount = 11.99 or payee = Tesco');
     await user.click(within(form).getByLabelText('Apply to transactions that already have a category'));
     await user.click(within(form).getByRole('button', { name: 'Save and apply' }));
-    await waitFor(() => expect(api.sent('POST', '/api/rules/r9/recategorise')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/rules/r9/recategorise')).toHaveLength(1);
+    });
     expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({
       categoryId: 'transfer',
       transferAccountId: 'acc-2',
@@ -289,7 +307,9 @@ describe('RulesPage', () => {
     await user.type(within(next).getByLabelText('Name'), 'Pay');
     await user.type(within(next).getByRole('combobox', { name: 'Rule' }), 'set category = "ready to assign" where payee ~ acme');
     await user.click(within(next).getByRole('button', { name: 'Save rule' }));
-    await waitFor(() => expect(api.sent('POST', '/api/rules')).toHaveLength(2));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/rules')).toHaveLength(2);
+    });
     expect(api.sent('POST', '/api/rules')[1]?.body).toMatchObject({ categoryId: 'income', transferAccountId: null });
   }, 30_000);
 
@@ -314,7 +334,9 @@ describe('RulesPage', () => {
     expect(screen.getByRole('form', { name: 'Rule' })).toBeInTheDocument();
     await user.type(statement, 'Snacks');
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/rules/r1')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/rules/r1')).toHaveLength(1);
+    });
     expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toMatchObject({ query: `${londis.query} and category = Snacks` });
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
     await moveItem(user, 'Londis', 'down');

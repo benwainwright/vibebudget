@@ -277,12 +277,12 @@ describe('scenarios', () => {
 
     fill('Name', ' Cheaper food ');
     await press('Save scenario');
-    await waitFor(() =>
+    await waitFor(() => {
       expect(saved().targets.map((target) => [target.categoryId, target.month, target.amount])).toEqual([
         ['rent', '2027-03', 120000],
         ['food', '2027-05', null],
-      ]),
-    );
+      ]);
+    });
     expect(saved().snoozes).toEqual([{ categoryId: 'food', month: '2027-02', snoozed: true }]);
   });
 
@@ -475,12 +475,12 @@ describe('scenarios', () => {
     await press('Remove Old thing');
     fill('Name', 'Lodger');
     await press('Save scenario');
-    await waitFor(() =>
+    await waitFor(() => {
       expect(saved()).toMatchObject({
         payments: [{ name: 'Lodger', amount: 50000, categoryId: INCOME_CATEGORY_ID, isSalary: true, frequency: 'every 1 months' }],
         stopped: [{ recurringId: 'Salary' }],
-      }),
-    );
+      });
+    });
   });
 
   it('puts changed income back, and says when there is none', async () => {
@@ -541,7 +541,9 @@ describe('scenarios', () => {
     const { create, press, fill, user, dialog } = setUp();
     await create();
     await press('Cancel');
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     await create();
     fill('Name', 'Something');
     await closeDialog(user);
@@ -549,7 +551,9 @@ describe('scenarios', () => {
     await press('Keep editing');
     await press('Cancel');
     await press('Leave');
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     // Next time it starts afresh.
     await create();
     expect(screen.getByLabelText('Name')).toHaveValue('');
@@ -585,7 +589,9 @@ describe('scenarios', () => {
     expect(await screen.findByText('Database is down')).toBeInTheDocument();
     await press('Delete');
     await press('Delete');
-    await waitFor(() => expect(screen.getAllByText('Database is down').length).toBeGreaterThan(1));
+    await waitFor(() => {
+      expect(screen.getAllByText('Database is down').length).toBeGreaterThan(1);
+    });
     // It stays open, with nothing lost.
     expect(screen.getByRole('table', { name: 'What each category needs' })).toBeInTheDocument();
   });

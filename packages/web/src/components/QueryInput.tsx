@@ -240,7 +240,9 @@ export function QueryInput({
       setPaused(true);
       if (parsed.ok && text.trim() !== value) onSearch?.(text.trim());
     }, PAUSE_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [text, parsed.ok, value, onSearch]);
   const problem = !parsed.ok && paused ? parsed.error.message : null;
 
@@ -340,7 +342,7 @@ export function QueryInput({
           aria-expanded={showing}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={showing ? `${listId}-${activeIndex}` : undefined}
+          aria-activedescendant={showing ? `${listId}-${String(activeIndex)}` : undefined}
           aria-invalid={problem !== null}
           spellCheck={false}
           autoComplete="off"
@@ -357,8 +359,12 @@ export function QueryInput({
           onKeyUp={track}
           onClick={track}
           onScroll={track}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={() => {
+            setFocused(true);
+          }}
+          onBlur={() => {
+            setFocused(false);
+          }}
           style={{
             ...shared,
             position: 'relative',
@@ -406,7 +412,7 @@ export function QueryInput({
                 {suggestions.map((suggestion, index) => (
                   <li
                     key={`${suggestion.kind}-${suggestion.label}`}
-                    id={`${listId}-${index}`}
+                    id={`${listId}-${String(index)}`}
                     role="option"
                     aria-selected={index === activeIndex}
                     // Before the input loses focus.
@@ -414,7 +420,9 @@ export function QueryInput({
                       event.preventDefault();
                       accept(suggestion);
                     }}
-                    onMouseEnter={() => setActive(index)}
+                    onMouseEnter={() => {
+                      setActive(index);
+                    }}
                     style={{
                       display: 'flex',
                       gap: 12,
@@ -451,7 +459,9 @@ export function QueryInput({
               >
                 <DatePanel
                   typed={completion.prefix}
-                  onPick={(date) => accept({ kind: 'value', label: date, insert: completion.inList ? date : `${date} ` })}
+                  onPick={(date) => {
+                    accept({ kind: 'value', label: date, insert: completion.inList ? date : `${date} ` });
+                  }}
                 />
               </div>
             )}

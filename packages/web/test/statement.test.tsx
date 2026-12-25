@@ -67,7 +67,9 @@ describe('filling gaps from a Monzo export', () => {
     expect(api.sent('POST', '/api/accounts/mz/statement')[0]?.headers.get('content-type')).toBe('application/json');
     expect(api.sent('POST', '/api/accounts/mz/statement')[0]?.query.get('potMoves')).toBe('true');
     await user.click(within(dialog).getByRole('button', { name: 'OK' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('says why it failed', async () => {
@@ -86,6 +88,8 @@ describe('filling gaps from a Monzo export', () => {
     expect(await screen.findByText('That isn’t a Monzo export.')).toBeInTheDocument();
     expect(api.sent('POST', '/api/accounts/mz/statement')[0]?.query.get('potMoves')).toBe('false');
     await user.click(within(screen.getByRole('dialog', { name: 'Fill gaps in Monzo' })).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

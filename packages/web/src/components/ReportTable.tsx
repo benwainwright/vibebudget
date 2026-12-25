@@ -29,7 +29,12 @@ const cell = (amount: number, strong = false, press?: { label: string; open: () 
 /** A row's months, then its total and its monthly average. With a drill-down, all but the average can be pressed. */
 export const totals = (amounts: number[], strong = false, drill?: DrillDown) => {
   const press = (month: string | null) =>
-    drill && { label: `${drill.name}, ${month === null ? 'total' : shortMonth(month)}`, open: () => drill.open(month) };
+    drill && {
+      label: `${drill.name}, ${month === null ? 'total' : shortMonth(month)}`,
+      open: () => {
+        drill.open(month);
+      },
+    };
   const total = amounts.reduce((sum, amount) => sum + amount, 0);
   return (
     <>

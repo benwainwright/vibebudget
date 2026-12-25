@@ -246,7 +246,7 @@ const FORECAST_MONTHS = 12;
 /** Whether the budget balances over the year ahead, and whether money runs out or bills need what's set aside for longer targets. */
 function ForecastSummary() {
   const forecast = useForecast({ months: String(FORECAST_MONTHS) });
-  const link = <Link to={`/forecast?months=${FORECAST_MONTHS}`}>See the forecast</Link>;
+  const link = <Link to={`/forecast?months=${String(FORECAST_MONTHS)}`}>See the forecast</Link>;
   if (forecast.error) return <Alert type="error" title={forecast.error.message} />;
   if (!forecast.data) return <Skeleton active paragraph={{ rows: 1 }} />;
   const { firstShortDay, firstEmptyDay, lowest, funding } = forecast.data;
@@ -318,7 +318,12 @@ export function DashboardPage() {
     summary: () =>
       card(
         'Budget summary',
-        <BudgetSummary categories={layout.categories} onChoose={() => setCustomising(true)} />,
+        <BudgetSummary
+          categories={layout.categories}
+          onChoose={() => {
+            setCustomising(true);
+          }}
+        />,
         <Muted small>Left this month</Muted>,
       ),
     uncategorised: () => card('Recent', <RecentTransactions />),
@@ -346,7 +351,12 @@ export function DashboardPage() {
         title="Home"
         extra={
           <>
-            <Button icon={<SettingOutlined aria-hidden />} onClick={() => setCustomising(true)}>
+            <Button
+              icon={<SettingOutlined aria-hidden />}
+              onClick={() => {
+                setCustomising(true);
+              }}
+            >
               Customise
             </Button>
             {
@@ -374,8 +384,12 @@ export function DashboardPage() {
       <DashboardCustomiser
         open={customising}
         layout={layout}
-        onChange={(next) => save.mutate(next)}
-        onClose={() => setCustomising(false)}
+        onChange={(next) => {
+          save.mutate(next);
+        }}
+        onClose={() => {
+          setCustomising(false);
+        }}
       />
     </Flex>
   );

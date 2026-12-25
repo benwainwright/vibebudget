@@ -76,7 +76,9 @@ export function MovePage() {
           inputMode="decimal"
           prefix="£"
           value={text ?? toDecimalString(line.available)}
-          onChange={(event) => setText(event.currentTarget.value)}
+          onChange={(event) => {
+            setText(event.currentTarget.value);
+          }}
           status={wrong ? 'error' : undefined}
         />
         {tooMuch && (
@@ -89,7 +91,15 @@ export function MovePage() {
         <label htmlFor="move-find" style={{ fontWeight: 500 }}>
           Find a category
         </label>
-        <Input id="move-find" size="large" allowClear value={find} onChange={(event) => setFind(event.currentTarget.value)} />
+        <Input
+          id="move-find"
+          size="large"
+          allowClear
+          value={find}
+          onChange={(event) => {
+            setFind(event.currentTarget.value);
+          }}
+        />
         <Muted small>Tap where it goes.</Muted>
       </Flex>
       {places.length === 0 ? (

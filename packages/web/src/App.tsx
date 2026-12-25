@@ -134,7 +134,10 @@ export function AppRoutes() {
     // Someone signed out, or in as someone else, in another tab: what's here may not be theirs.
     const inAnotherTab = (event: StorageEvent) => {
       if (!isTokenChange(event)) return;
-      if (tokenStore.get() === null) return signedOut();
+      if (tokenStore.get() === null) {
+        signedOut();
+        return;
+      }
       stopWaitingPotSync(queryClient);
       void queryClient.resetQueries();
       setSignedIn(true);
@@ -148,7 +151,13 @@ export function AppRoutes() {
   }, [queryClient]);
 
   if (!signedIn) {
-    return <LoginPage onSignedIn={() => setSignedIn(true)} />;
+    return (
+      <LoginPage
+        onSignedIn={() => {
+          setSignedIn(true);
+        }}
+      />
+    );
   }
 
   const signOut = () => {

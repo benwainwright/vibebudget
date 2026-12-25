@@ -28,10 +28,11 @@ export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSugg
   const dismiss = useOptimistic({
     mutationFn: (key: string) => unwrap(client.recurring.suggestions.dismiss.$post({ json: { key } })),
     affects: [['recurring', 'suggestions']],
-    update: (queryClient, key) =>
-      (['recent', 'all'] as const).forEach((scope) =>
-        updateList<ScheduleSuggestion>(queryClient, ['recurring', 'suggestions', scope], (list) => list.filter((item) => item.key !== key)),
-      ),
+    update: (queryClient, key) => {
+      (['recent', 'all'] as const).forEach((scope) => {
+        updateList<ScheduleSuggestion>(queryClient, ['recurring', 'suggestions', scope], (list) => list.filter((item) => item.key !== key));
+      });
+    },
   });
   return (
     <>
@@ -51,18 +52,45 @@ export function ScheduleSuggestions({ suggestions }: { suggestions: ScheduleSugg
               </Muted>
             </Flex>
             <Flex gap={4}>
-              <Button size="small" type="primary" onClick={() => setCreating(suggestion)}>
+              <Button
+                size="small"
+                type="primary"
+                onClick={() => {
+                  setCreating(suggestion);
+                }}
+              >
                 Schedule it
               </Button>
-              <Button size="small" aria-label={`Dismiss ${suggestion.name}`} onClick={() => dismiss.mutate(suggestion.key)}>
+              <Button
+                size="small"
+                aria-label={`Dismiss ${suggestion.name}`}
+                onClick={() => {
+                  dismiss.mutate(suggestion.key);
+                }}
+              >
                 Not a schedule
               </Button>
             </Flex>
           </Flex>
         ))}
       </Flex>
-      <SlideIn open={creating !== null} onClose={() => setCreating(null)} title="Add scheduled transaction" width={560}>
-        {creating && <RecurringForm series={null} initial={scheduleFromSuggestion(creating)} onDone={() => setCreating(null)} />}
+      <SlideIn
+        open={creating !== null}
+        onClose={() => {
+          setCreating(null);
+        }}
+        title="Add scheduled transaction"
+        width={560}
+      >
+        {creating && (
+          <RecurringForm
+            series={null}
+            initial={scheduleFromSuggestion(creating)}
+            onDone={() => {
+              setCreating(null);
+            }}
+          />
+        )}
       </SlideIn>
     </>
   );
@@ -73,7 +101,15 @@ export function FindSchedules({ onClosed }: { onClosed: () => void }) {
   const [open, setOpen] = useState(true);
   const suggestions = useScheduleSuggestions('all');
   return (
-    <SlideIn open={open} onClose={() => setOpen(false)} onClosed={onClosed} title="Possible scheduled transactions" width={640}>
+    <SlideIn
+      open={open}
+      onClose={() => {
+        setOpen(false);
+      }}
+      onClosed={onClosed}
+      title="Possible scheduled transactions"
+      width={640}
+    >
       <Flex vertical gap={12}>
         <Muted>
           Payments to the same payee, for about the same amount, at a regular gap of a week to a year, at least three times, that haven’t

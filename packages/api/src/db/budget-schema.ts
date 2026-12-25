@@ -49,7 +49,9 @@ export class BudgetPool {
         // Sent together, so nothing can run in between.
         return /^begin\b/i.test(text) ? client.query(`${text}; ${lookIn(this.name)}`) : client.query(query as never, values as never);
       },
-      release: () => client.release(),
+      release: () => {
+        client.release();
+      },
     };
   }
 
@@ -62,8 +64,8 @@ export class BudgetPool {
       await client.query('commit');
       return result;
     } catch (error) {
-      await client.query('rollback').catch((failed: Error) => {
-        broken = failed;
+      await client.query('rollback').catch((failed: unknown) => {
+        broken = failed as Error;
       });
       throw error;
     } finally {
@@ -98,8 +100,9 @@ export async function migrateBudget(db: Database, name: string, migrationsFolder
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${name}))`);
     await tx.execute(sql`create schema if not exists ${schema}`);
     await tx.execute(sql`create table if not exists ${table} (created_at bigint primary key)`);
-    const applied = (await tx.execute(sql`select max(created_at) as last from ${table}`)) as unknown as { rows: [{ last: string | null }] };
-    const last = Number(applied.rows[0].last ?? 0);
+    const applied: unknown = await tx.execute(sql`select max(created_at) as last from ${table}`);
+    const [{ last: lastApplied }] = (applied as { rows: [{ last: string | null }] }).rows;
+    const last = Number(lastApplied ?? 0);
     for (const migration of readMigrationFiles({ migrationsFolder })) {
       if (migration.folderMillis <= last) continue;
       for (const statement of migration.sql) await tx.execute(sql.raw(statement.replaceAll('"public".', '')));

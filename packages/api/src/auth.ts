@@ -1,3 +1,4 @@
+import { MS_PER_SECOND, SECONDS_PER_DAY } from '@budget/core';
 import { timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { sign, verify } from 'hono/jwt';
 
@@ -8,6 +9,7 @@ import { sign, verify } from 'hono/jwt';
 export const OWNER_ID = 'owner';
 
 const SESSION_DAYS = 30;
+const WEBHOOK_SECRET_LENGTH = 32;
 
 /** Compares two secrets in constant time. */
 export function secretsMatch(provided: string, expected: string): boolean {
@@ -23,7 +25,7 @@ export function secretsMatch(provided: string, expected: string): boolean {
 export function webhookSecret(authSecret: string, personId = OWNER_ID): string {
   // The first person's is as it was before there were others, so Monzo's webhooks still find them.
   const about = personId === OWNER_ID ? 'monzo-webhook' : `monzo-webhook:${personId}`;
-  return createHmac('sha256', authSecret).update(about).digest('hex').slice(0, 32);
+  return createHmac('sha256', authSecret).update(about).digest('hex').slice(0, WEBHOOK_SECRET_LENGTH);
 }
 
 /** Who a session is for. */
@@ -34,8 +36,8 @@ export interface Session {
 }
 
 export async function createSessionToken({ personId, version }: Session, secret: string, now: Date): Promise<string> {
-  const issuedAt = Math.floor(now.getTime() / 1000);
-  return sign({ sub: personId, ver: version, iat: issuedAt, exp: issuedAt + SESSION_DAYS * 24 * 60 * 60 }, secret, 'HS256');
+  const issuedAt = Math.floor(now.getTime() / MS_PER_SECOND);
+  return sign({ sub: personId, ver: version, iat: issuedAt, exp: issuedAt + SESSION_DAYS * SECONDS_PER_DAY }, secret, 'HS256');
 }
 
 /** The session a token is for, or null if it isn't one of ours or has run out. */

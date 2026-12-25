@@ -56,7 +56,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   const add = (transaction: Partial<MonzoTransaction> & { amount: number; created: string; description: string }) => {
     const settled = 'settled' in transaction ? transaction.settled : transaction.created;
     if (!transaction.decline_reason) balance += transaction.amount;
-    transactions.push({ id: `tx_mock_${++counter}`, currency: 'GBP', notes: '', ...transaction, settled });
+    transactions.push({ id: `tx_mock_${String(++counter)}`, currency: 'GBP', notes: '', ...transaction, settled });
   };
   add({ created: at(-4), amount: 200000, description: 'ACME PAYROLL', counterparty: { name: 'ACME Payroll' } });
   add({ created: at(-3), amount: -95000, description: 'LANDLORD LTD', counterparty: { name: 'Landlord Ltd' } });
@@ -73,8 +73,8 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
   add({ created: at(0), amount: -350, description: 'COFFEE CART', merchant: { name: 'Coffee Cart' }, settled: '' });
 
   const issue = (approved: boolean) => {
-    const access = `access_${++counter}`;
-    const refresh = `refresh_${counter}`;
+    const access = `access_${String(++counter)}`;
+    const refresh = `refresh_${String(counter)}`;
     tokens.set(access, { approved, expired: false });
     refreshTokens.set(refresh, access);
     return {
@@ -96,7 +96,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
       redirect.searchParams.set('error', 'access_denied');
       redirect.searchParams.set('error_description', 'You declined access in Monzo');
     } else {
-      const code = `code_${++counter}`;
+      const code = `code_${String(++counter)}`;
       codes.add(code);
       redirect.searchParams.set('code', code);
     }
@@ -165,7 +165,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
     potPayments.set(account, [
       ...(potPayments.get(account) ?? []),
       {
-        id: `tx_mock_${++counter}`,
+        id: `tx_mock_${String(++counter)}`,
         created,
         amount,
         currency: 'GBP',
@@ -225,7 +225,7 @@ export function createMonzoMock(options: { today?: () => Date } = {}) {
 
   app.post('/webhooks', async (c) => {
     const form = await c.req.parseBody<Record<string, string>>();
-    const webhook = { id: `webhook_mock_${++counter}`, account_id: form.account_id as string, url: form.url as string };
+    const webhook = { id: `webhook_mock_${String(++counter)}`, account_id: form.account_id as string, url: form.url as string };
     webhooks.push(webhook);
     return c.json({ webhook });
   });

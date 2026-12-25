@@ -27,7 +27,9 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
   const [edited, setEdited] = useState<EditedPayment | null>(null);
   const { today } = base;
   const months = monthRange(monthOf(today), addMonths(monthOf(today), AHEAD_MONTHS));
-  const edit = (fields: Pick<EditedPayment, 'payment' | 'replaces'>) => setEdited({ kind: 'income', month: null, target: null, ...fields });
+  const edit = (fields: Pick<EditedPayment, 'payment' | 'replaces'>) => {
+    setEdited({ kind: 'income', month: null, target: null, ...fields });
+  };
   const real = base.recurring.filter(isIncome).flatMap((schedule) => {
     const next = nextIn(schedule, months, today);
     if (!next) return [];
@@ -45,7 +47,9 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
         <Button
           size="small"
           icon={<PlusOutlined aria-hidden />}
-          onClick={() => edit({ payment: blankPayment({ date: today, categoryId: INCOME_CATEGORY_ID }), replaces: null })}
+          onClick={() => {
+            edit({ payment: blankPayment({ date: today, categoryId: INCOME_CATEGORY_ID }), replaces: null });
+          }}
         >
           Add income
         </Button>
@@ -65,9 +69,27 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
                   : 'Removed'
             }
             gone={stop !== undefined && !left}
-            onEdit={stop ? undefined : () => edit({ payment: standIn(schedule, next, today), replaces: schedule })}
-            onRemove={stop ? undefined : () => onChange(stopSchedule(overlay, schedule, null))}
-            onPutBack={stop ? () => onChange(restoreSchedule(overlay, schedule.id)) : undefined}
+            onEdit={
+              stop
+                ? undefined
+                : () => {
+                    edit({ payment: standIn(schedule, next, today), replaces: schedule });
+                  }
+            }
+            onRemove={
+              stop
+                ? undefined
+                : () => {
+                    onChange(stopSchedule(overlay, schedule, null));
+                  }
+            }
+            onPutBack={
+              stop
+                ? () => {
+                    onChange(restoreSchedule(overlay, schedule.id));
+                  }
+                : undefined
+            }
           />
         ))}
         {own.map((payment) => {
@@ -80,14 +102,32 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: Change & { 
               amount={amount}
               changed
               detail={next ? `${frequencyLabel(frequency)}, from ${formatDate(next.date)}` : 'Nothing more to come'}
-              onEdit={() => edit({ payment, replaces: base.recurring.find((each) => each.id === recurringId) ?? null })}
-              onRemove={() => onChange(removePayment(overlay, id))}
-              onPutBack={recurringId === null ? undefined : () => onChange(restoreSchedule(overlay, recurringId))}
+              onEdit={() => {
+                edit({ payment, replaces: base.recurring.find((each) => each.id === recurringId) ?? null });
+              }}
+              onRemove={() => {
+                onChange(removePayment(overlay, id));
+              }}
+              onPutBack={
+                recurringId === null
+                  ? undefined
+                  : () => {
+                      onChange(restoreSchedule(overlay, recurringId));
+                    }
+              }
             />
           );
         })}
       </div>
-      <PaymentPanel edited={edited} base={base} overlay={overlay} onChange={onChange} onClose={() => setEdited(null)} />
+      <PaymentPanel
+        edited={edited}
+        base={base}
+        overlay={overlay}
+        onChange={onChange}
+        onClose={() => {
+          setEdited(null);
+        }}
+      />
     </Flex>
   );
 }

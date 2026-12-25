@@ -44,7 +44,9 @@ export function DataPage() {
       download.save(JSON.stringify(data), `budget-${data.exportedAt.slice(0, 10)}.json`);
       return data;
     },
-    onSuccess: (data) => notifySuccess(`Exported ${data.tables.transactions.length} transactions`),
+    onSuccess: (data) => {
+      notifySuccess(`Exported ${String(data.tables.transactions.length)} transactions`);
+    },
     onError: notifyError,
   });
 
@@ -56,7 +58,7 @@ export function DataPage() {
     onSuccess: async (summary) => {
       setFile(null);
       setImports((count) => count + 1);
-      notifySuccess(`Imported ${summary.transactions} transactions in ${summary.accounts} accounts`);
+      notifySuccess(`Imported ${String(summary.transactions)} transactions in ${String(summary.accounts)} accounts`);
       await queryClient.invalidateQueries();
     },
     onError: notifyError,
@@ -75,7 +77,14 @@ export function DataPage() {
           <Typography.Text>
             Saves a file with everything in this copy. Links to Monzo aren’t included: you link it again after importing.
           </Typography.Text>
-          <Button type="primary" icon={<DownloadOutlined aria-hidden />} loading={exportData.isPending} onClick={() => exportData.mutate()}>
+          <Button
+            type="primary"
+            icon={<DownloadOutlined aria-hidden />}
+            loading={exportData.isPending}
+            onClick={() => {
+              exportData.mutate();
+            }}
+          >
             Export everything
           </Button>
         </Flex>
@@ -95,7 +104,9 @@ export function DataPage() {
                 id={id}
                 type="file"
                 accept="application/json,.json"
-                onChange={(event) => setFile((event.currentTarget.files as FileList).item(0))}
+                onChange={(event) => {
+                  setFile((event.currentTarget.files as FileList).item(0));
+                }}
               />
             )}
           </Field>
@@ -104,7 +115,9 @@ export function DataPage() {
             icon={<UploadOutlined aria-hidden />}
             disabled={file === null}
             loading={importData.isPending}
-            onClick={() => setConfirming(true)}
+            onClick={() => {
+              setConfirming(true);
+            }}
           >
             Import
           </Button>
@@ -130,8 +143,12 @@ export function DataPage() {
         confirmText="Replace everything"
         cancelText="Keep what’s here"
         danger
-        onConfirm={() => importData.mutate(file as File)}
-        onClose={() => setConfirming(false)}
+        onConfirm={() => {
+          importData.mutate(file as File);
+        }}
+        onClose={() => {
+          setConfirming(false);
+        }}
       >
         Everything in this copy of the app is replaced by {file?.name}. This can’t be undone, so export this copy first if you might want it
         back.

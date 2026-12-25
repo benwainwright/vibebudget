@@ -40,11 +40,11 @@ describe('spending by payee', () => {
     await user.clear(screen.getByLabelText('Find a payee'));
 
     await user.click(within(await screen.findByTestId('payee-Tesco')).getByRole('link', { name: 'Tesco' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(screen.getByRole('combobox', { name: 'Search transactions' })).toHaveValue(
         `payee = Tesco and date >= ${from} and date <= ${to}`,
-      ),
-    );
+      );
+    });
   });
 
   it('adds payees up by their tags, a payee with two in each', () => {
@@ -92,11 +92,11 @@ describe('spending by payee', () => {
     await user.clear(screen.getByLabelText('Find a tag'));
     await user.click(within(await screen.findByRole('table', { name: 'Spending by tag and month' })).getByRole('link', { name: 'food' }));
     const { from, to } = presetRange('this-month');
-    await waitFor(() =>
+    await waitFor(() => {
       expect(screen.getByRole('combobox', { name: 'Search transactions' })).toHaveValue(
         `payee.tag = food and date >= ${from} and date <= ${to}`,
-      ),
-    );
+      );
+    });
   });
 
   it('says when nothing was spent, and when the report fails', async () => {

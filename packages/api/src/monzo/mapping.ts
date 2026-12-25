@@ -60,7 +60,10 @@ export function mapTransaction(transaction: MonzoTransaction): ImportedTransacti
   };
 }
 
+/** How much of an account number is shown, to tell accounts apart. */
+const SHOWN_DIGITS = 4;
+
 export function accountName(account: MonzoAccount): string {
   const name = account.type === 'uk_retail_joint' ? 'Monzo Joint Account' : 'Monzo Current Account';
-  return account.account_number ? `${name} ••${account.account_number.slice(-4)}` : name;
+  return account.account_number ? `${name} ••${account.account_number.slice(-SHOWN_DIGITS)}` : name;
 }

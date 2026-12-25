@@ -5,7 +5,7 @@ import { budgetSchemaName, dropBudget } from './db/budget-schema.ts';
 import type { Database } from './db/client.ts';
 import { users } from './db/shared-schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
-import { hashPassword, passwordMatches } from './passwords.ts';
+import { KEY_BYTES, SALT_BYTES, hashPassword, passwordMatches, savedPassword } from './passwords.ts';
 import { toIso } from './repository/shared.ts';
 import { Seal } from './seal.ts';
 
@@ -17,7 +17,7 @@ export interface MonzoCredentials {
 }
 
 /** No password's hash. Checked when nobody has the name given, so that takes as long as a wrong password. */
-const NOBODY = `scrypt.${Buffer.alloc(16).toString('base64url')}.${Buffer.alloc(32).toString('base64url')}`;
+const NOBODY = savedPassword(Buffer.alloc(SALT_BYTES), Buffer.alloc(KEY_BYTES));
 
 const isOwner = (person: Person) => person.id === OWNER_ID;
 
@@ -138,6 +138,10 @@ export class People {
   /** Someone as the admin sees them: nothing about their budget. */
   summary(person: Person): User {
     return { id: person.id, name: person.name, isAdmin: person.isAdmin, createdAt: toIso(person.createdAt) as string };
+  }
+
+  async summaries(): Promise<User[]> {
+    return (await this.list()).map((person) => this.summary(person));
   }
 
   me(person: Person): Me {

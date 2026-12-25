@@ -298,7 +298,10 @@ function GroupRows({
       <tr
         className="app-table-group"
         data-testid={`group-${group.name}`}
-        {...(ids.length > 0 && pressableRow(() => onTick(ids, !allTicked)))}
+        {...(ids.length > 0 &&
+          pressableRow(() => {
+            onTick(ids, !allTicked);
+          }))}
       >
         <td>
           <Flex gap={8} align="center">
@@ -311,7 +314,9 @@ function GroupRows({
               disabled={ids.length === 0}
               checked={allTicked}
               indeterminate={count > 0 && !allTicked}
-              onChange={(event) => onTick(ids, event.target.checked)}
+              onChange={(event) => {
+                onTick(ids, event.target.checked);
+              }}
             />
             <button type="button" className="group-toggle" aria-expanded={expanded} disabled={!onToggle} onClick={onToggle}>
               <RightOutlined aria-hidden rotate={expanded ? 90 : 0} />
@@ -321,13 +326,17 @@ function GroupRows({
               label={`Add a category to ${group.name}`}
               icon={<PlusOutlined aria-hidden />}
               disabled={!saved}
-              onClick={() => onEdit({ kind: 'new-category', group: saved! })}
+              onClick={() => {
+                onEdit({ kind: 'new-category', group: saved! });
+              }}
             />
             <RowTool
               label={`Edit ${group.name}`}
               icon={<EditOutlined aria-hidden />}
               disabled={!saved}
-              onClick={() => onEdit({ kind: 'group', group: saved! })}
+              onClick={() => {
+                onEdit({ kind: 'group', group: saved! });
+              }}
             />
           </Flex>
         </td>
@@ -341,7 +350,9 @@ function GroupRows({
             key={category.id}
             data-row-key={category.id}
             data-testid={`category-${category.name}`}
-            {...pressableRow(() => onTick([category.id], !ticked.has(category.id)))}
+            {...pressableRow(() => {
+              onTick([category.id], !ticked.has(category.id));
+            })}
           >
             <td>
               <Flex gap={8} align="flex-start">
@@ -352,7 +363,9 @@ function GroupRows({
                   className="category-tick"
                   aria-label={`Select ${category.name}`}
                   checked={ticked.has(category.id)}
-                  onChange={(event) => onTick([category.id], event.target.checked)}
+                  onChange={(event) => {
+                    onTick([category.id], event.target.checked);
+                  }}
                 />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <Flex gap={4} align="center">
@@ -368,7 +381,9 @@ function GroupRows({
                       label={`Edit ${category.name}`}
                       icon={<EditOutlined aria-hidden />}
                       disabled={!savedCategory(category.id)}
-                      onClick={() => onEdit({ kind: 'category', category: savedCategory(category.id)! })}
+                      onClick={() => {
+                        onEdit({ kind: 'category', category: savedCategory(category.id)! });
+                      }}
                     />
                   </Flex>
                   {category.targetRule && category.targetProgress && (
@@ -385,9 +400,15 @@ function GroupRows({
                       before={category.targetBefore ?? null}
                       snoozed={category.targetSnoozed}
                       disabled={isUnsaved(category.id)}
-                      onSave={(rule) => setTarget.mutate({ categoryId: category.id, rule })}
-                      onReset={(before) => resetTarget.mutate({ categoryId: category.id, before })}
-                      onSnooze={(snoozed) => snooze.mutate({ categoryId: category.id, snoozed })}
+                      onSave={(rule) => {
+                        setTarget.mutate({ categoryId: category.id, rule });
+                      }}
+                      onReset={(before) => {
+                        resetTarget.mutate({ categoryId: category.id, before });
+                      }}
+                      onSnooze={(snoozed) => {
+                        snooze.mutate({ categoryId: category.id, snoozed });
+                      }}
                     />
                     <ScheduledPayments name={category.name} payments={category.scheduled} />
                   </Flex>
@@ -399,7 +420,9 @@ function GroupRows({
                 label={`Assigned to ${category.name}`}
                 value={category.assigned}
                 disabled={isUnsaved(category.id)}
-                onCommit={(amount) => assign.mutate({ categoryId: category.id, amount })}
+                onCommit={(amount) => {
+                  assign.mutate({ categoryId: category.id, amount });
+                }}
               />
             </td>
             <td className="num hide-narrow">
@@ -504,20 +527,26 @@ export function BudgetPage() {
       description:
         'Puts the money not yet spent back in Ready to Assign and covers any overspending from it, then runs auto budget to share it out again.',
       okText: 'Re-budget',
-      run: () => rebudget.mutate(currentMonth()),
+      run: () => {
+        rebudget.mutate(currentMonth());
+      },
     },
     assigned: {
       title: `Put everything assigned in ${formatMonth(month)} back in Ready to Assign?`,
       description: null,
       okText: 'Reset',
-      run: () => reset.mutate(),
+      run: () => {
+        reset.mutate();
+      },
     },
     available: {
       title: `Put everything available in ${formatMonth(month)} back in Ready to Assign?`,
       description:
         'Every category is left with nothing available. Money not yet spent goes back to Ready to Assign, and any overspending is taken out of it.',
       okText: 'Reset',
-      run: () => resetAvailable.mutate(),
+      run: () => {
+        resetAvailable.mutate();
+      },
     },
   }[confirming ?? 'rebudget'];
 
@@ -539,7 +568,9 @@ export function BudgetPage() {
             icon={<SyncOutlined aria-hidden />}
             loading={rebudget.isPending}
             disabled={auto.isPending}
-            onClick={() => setConfirming('rebudget')}
+            onClick={() => {
+              setConfirming('rebudget');
+            }}
             title="Resets what’s available this month, then runs auto budget"
           >
             Re-budget
@@ -548,7 +579,9 @@ export function BudgetPage() {
             icon={<ThunderboltOutlined aria-hidden />}
             loading={auto.isPending}
             disabled={rebudget.isPending}
-            onClick={() => auto.mutate()}
+            onClick={() => {
+              auto.mutate();
+            }}
             title="Funds scheduled payments, then targets, one pay period at a time until the money runs out"
           >
             Auto budget
@@ -557,8 +590,20 @@ export function BudgetPage() {
             trigger={['click']}
             menu={{
               items: [
-                { key: 'assigned', label: 'Reset assigned', onClick: () => setConfirming('assigned') },
-                { key: 'available', label: 'Reset available', onClick: () => setConfirming('available') },
+                {
+                  key: 'assigned',
+                  label: 'Reset assigned',
+                  onClick: () => {
+                    setConfirming('assigned');
+                  },
+                },
+                {
+                  key: 'available',
+                  label: 'Reset available',
+                  onClick: () => {
+                    setConfirming('available');
+                  },
+                },
               ],
             }}
           >
@@ -576,7 +621,9 @@ export function BudgetPage() {
         confirmText={confirm.okText}
         cancelText="Keep"
         onConfirm={confirm.run}
-        onClose={() => setConfirming(null)}
+        onClose={() => {
+          setConfirming(null);
+        }}
       >
         {confirm.description}
       </ConfirmPanel>
@@ -616,7 +663,9 @@ export function BudgetPage() {
               aria-label="Search categories"
               prefix={<SearchOutlined aria-hidden />}
               value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
+              onChange={(event) => {
+                setSearch(event.currentTarget.value);
+              }}
               allowClear
             />
           )}
@@ -625,7 +674,9 @@ export function BudgetPage() {
               <SortableLanes
                 lanes={lanes}
                 onReorderLanes={reorderGroups}
-                onMoveItem={(id, moved) => edits.moveCategory.mutate(moveAmongShown(list!, id, moved))}
+                onMoveItem={(id, moved) => {
+                  edits.moveCategory.mutate(moveAmongShown(list!, id, moved));
+                }}
                 overlay={(id) => (
                   <div className="drag-overlay">
                     <HolderOutlined aria-hidden />
@@ -654,7 +705,13 @@ export function BudgetPage() {
                         list={list}
                         onEdit={setEditing}
                         expanded={searching || !collapsed.has(group.id)}
-                        onToggle={searching ? undefined : () => toggleGroup(group.id)}
+                        onToggle={
+                          searching
+                            ? undefined
+                            : () => {
+                                toggleGroup(group.id);
+                              }
+                        }
                         ticked={ticked}
                         onTick={tick}
                       />
@@ -668,16 +725,37 @@ export function BudgetPage() {
           {searching && found.length === 0 && <Muted>No categories match.</Muted>}
           {budget.data.groups.length === 0 && <Muted>Start by adding a category group, such as “Bills” or “Everyday spending”.</Muted>}
           <Flex gap={8} align="center" wrap>
-            <Button icon={<PlusOutlined aria-hidden />} disabled={!list} onClick={() => setEditing({ kind: 'new-group' })}>
+            <Button
+              icon={<PlusOutlined aria-hidden />}
+              disabled={!list}
+              onClick={() => {
+                setEditing({ kind: 'new-group' });
+              }}
+            >
               Add group
             </Button>
             {hiddenCount > 0 && (
-              <Button type="text" icon={<EyeInvisibleOutlined aria-hidden />} onClick={() => setEditing({ kind: 'hidden' })}>
+              <Button
+                type="text"
+                icon={<EyeInvisibleOutlined aria-hidden />}
+                onClick={() => {
+                  setEditing({ kind: 'hidden' });
+                }}
+              >
                 Hidden categories ({hiddenCount})
               </Button>
             )}
           </Flex>
-          {list && <CategoryEditor data={list} edits={edits} editing={editing} onClose={() => setEditing(null)} />}
+          {list && (
+            <CategoryEditor
+              data={list}
+              edits={edits}
+              editing={editing}
+              onClose={() => {
+                setEditing(null);
+              }}
+            />
+          )}
         </>
       )}
     </Flex>

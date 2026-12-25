@@ -72,8 +72,12 @@ const sharedMigrations = (migrationsFolder: string) => ({
   migrationsTable: '__shared_migrations',
 });
 
+const FIRST_WAIT_MS = 250;
+const SECOND_WAIT_MS = 1000;
+const LAST_WAIT_MS = 3000;
+
 /** How long to wait before each further try at setting up the database. */
-export const SETUP_RETRY_MS = [250, 1000, 3000];
+export const SETUP_RETRY_MS = [FIRST_WAIT_MS, SECOND_WAIT_MS, LAST_WAIT_MS];
 
 /**
  * Opens the database named by `url`:
@@ -103,7 +107,9 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
     // frozen between requests doesn't pick up one that's gone. One that drops while idle is
     // logged rather than crashing the process; the pool opens another when it's next needed.
     const pool = new Pool({ connectionString: withSslMode(url), max: 5, idleTimeoutMillis: 10_000 });
-    pool.on('error', (error) => console.error('A database connection dropped while idle:', error.message));
+    pool.on('error', (error) => {
+      console.error('A database connection dropped while idle:', error.message);
+    });
     const db = drizzle(pool, { schema });
     for (let attempt = 0; ; attempt++) {
       try {
@@ -117,11 +123,11 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
           throw databaseProblem(error);
         }
         // Usual on a cold start, while Neon wakes up, so it's not a warning.
-        console.info(`The database wasn’t ready (${reasonOf(error)}); trying again in ${wait}ms`);
+        console.info(`The database wasn’t ready (${reasonOf(error)}); trying again in ${String(wait)}ms`);
         await new Promise((resolve) => setTimeout(resolve, wait));
       }
     }
-    await convertConditions(db as unknown as Database);
+    await convertConditions(db);
     const openBudget = async (name: string) => {
       const budget = drizzle(new BudgetPool(pool, name) as never, { schema }) as unknown as Database;
       await migrateBudget(budget, name, migrationsFolder);
@@ -139,7 +145,7 @@ export async function openDatabase(url: string | undefined, migrationsFolder: st
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder });
   await migrate(db, sharedMigrations(migrationsFolder));
-  await convertConditions(db as unknown as Database);
+  await convertConditions(db);
   const openBudget = async (name: string) => {
     const budget = drizzle(budgetPGlite(client, name) as never, { schema }) as unknown as Database;
     await migrateBudget(budget, name, migrationsFolder);

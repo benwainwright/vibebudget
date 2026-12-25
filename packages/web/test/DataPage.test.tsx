@@ -16,7 +16,9 @@ describe('import and export', () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/export': file });
     const { user } = renderApp('/settings/data');
     await user.click(await screen.findByRole('button', { name: 'Export everything' }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith(JSON.stringify(file), 'budget-2026-12-16.json'));
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledWith(JSON.stringify(file), 'budget-2026-12-16.json');
+    });
     expect(await screen.findByText('Exported 2 transactions')).toBeInTheDocument();
     save.mockRestore();
   });
@@ -54,11 +56,15 @@ describe('import and export', () => {
     let dialog = await screen.findByRole('dialog', { name: 'Replace everything here?' });
     expect(dialog).toHaveTextContent('replaced by budget-2026-12-16.json');
     await user.click(within(dialog).getByRole('button', { name: 'Keep what’s here' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     await user.click(importButton);
     await screen.findByRole('dialog', { name: 'Replace everything here?' });
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     expect(api.sent('POST', '/api/import')).toHaveLength(0);
 
     await user.click(importButton);
@@ -66,7 +72,9 @@ describe('import and export', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Replace everything' }));
     expect(await screen.findByText('Imported 120 transactions in 3 accounts')).toBeInTheDocument();
     expect(api.sent('POST', '/api/import')[0]?.headers.get('content-type')).toBe('application/json');
-    await waitFor(() => expect(importButton).toBeDisabled());
+    await waitFor(() => {
+      expect(importButton).toBeDisabled();
+    });
     // The field is empty again too, so the same file can be chosen once more.
     expect(document.querySelector<HTMLInputElement>('input[type="file"]')?.files).toHaveLength(0);
   });

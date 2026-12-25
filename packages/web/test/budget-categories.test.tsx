@@ -64,7 +64,7 @@ function setup(extra: Record<string, unknown> = {}) {
     'GET /api/accounts': [],
     'GET /api/pots': pots,
     'GET /api/categories': () => data,
-    [`GET /api/budget/${month}`]: () => arrangeBudget(emptyBudget(month) as BudgetMonth, data),
+    [`GET /api/budget/${month}`]: () => arrangeBudget(emptyBudget(month), data),
     ...Object.fromEntries(data.categories.map(({ id }) => [`PATCH /api/categories/${id}`, change(data.categories, id)])),
     ...Object.fromEntries(data.groups.map(({ id }) => [`PATCH /api/groups/${id}`, change(data.groups, id)])),
     'PUT /api/categories/order': [],
@@ -75,7 +75,9 @@ function setup(extra: Record<string, unknown> = {}) {
 }
 
 async function open(user: UserEvent, button: string | RegExp, dialog: string) {
-  await waitFor(() => expect(screen.getByRole('button', { name: button })).toBeEnabled());
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: button })).toBeEnabled();
+  });
   await user.click(screen.getByRole('button', { name: button }));
   return screen.findByRole('dialog', { name: dialog });
 }
@@ -141,7 +143,9 @@ describe('categories on the budget', () => {
     await choose(user, panel, 'Pot for Rent', 'Holiday pot');
     await choose(user, panel, 'Group', 'Fun');
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.sent('PUT', '/api/categories/order')[0]?.body.ids).toEqual(['water', 'power', 'gym', 'games', 'rent']));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/categories/order')[0]?.body.ids).toEqual(['water', 'power', 'gym', 'games', 'rent']);
+    });
     expect(api.sent('PATCH', '/api/categories/rent').map((request) => request.body)).toEqual([
       { name: 'Mortgage', potId: 'pot-2' },
       { groupId: 'g3' },
@@ -155,7 +159,9 @@ describe('categories on the budget', () => {
     let panel = await open(user, 'Edit Games', 'Edit Games');
     await user.click(within(panel).getByRole('switch', { name: 'Hide from the budget' }));
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.queryByTestId('category-Games')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('category-Games')).not.toBeInTheDocument();
+    });
     expect(api.sent('PATCH', '/api/categories/games')[0]?.body).toEqual({ hidden: true });
 
     panel = await open(user, 'Hidden categories (3)', 'Hidden categories');
@@ -196,13 +202,17 @@ describe('categories on the budget', () => {
   it('moves categories and groups with their handles, past hidden ones, but not while searching', async () => {
     const { api } = setup();
     const { user } = renderApp(`/budget/${month}`);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Move Power' })).toBeEnabled());
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Move Power' })).toBeEnabled();
+    });
     await moveItem(user, 'Power', 'up');
-    await waitFor(() =>
-      expect(api.sent('PUT', '/api/categories/order')[0]?.body).toEqual({ ids: ['power', 'water', 'rent', 'gym', 'games'] }),
-    );
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/categories/order')[0]?.body).toEqual({ ids: ['power', 'water', 'rent', 'gym', 'games'] });
+    });
     await moveItem(user, 'Fun', 'up');
-    await waitFor(() => expect(api.sent('PUT', '/api/groups/order')[0]?.body).toEqual({ ids: ['g3', 'g2', 'g1'] }));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/groups/order')[0]?.body).toEqual({ ids: ['g3', 'g2', 'g1'] });
+    });
 
     await user.type(screen.getByLabelText('Search categories'), 'Power');
     expect(screen.getByRole('button', { name: 'Move Power' })).toBeDisabled();
@@ -216,11 +226,17 @@ describe('categories on the budget', () => {
     const panel = await open(user, 'Add a category to Fun', 'New category in Fun');
     await user.type(within(panel).getByLabelText('Name'), 'Films{Enter}');
     await screen.findByTestId('category-Films');
-    const send = (name: string, event: unknown) => act(() => lanes.current![name]!(event));
+    const send = (name: string, event: unknown) => {
+      act(() => {
+        lanes.current![name]!(event);
+      });
+    };
     send('onDragStart', { active: { id: 'rent' } });
     send('onDragOver', { active: { id: 'rent' }, over: { id: 'games' } });
     send('onDragEnd', { active: { id: 'rent' }, over: { id: 'rent' } });
-    await waitFor(() => expect(api.sent('PUT', '/api/categories/order')[0]?.body.ids).toEqual(['water', 'power', 'gym', 'rent', 'games']));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/categories/order')[0]?.body.ids).toEqual(['water', 'power', 'gym', 'rent', 'games']);
+    });
     expect(api.sent('PATCH', '/api/categories/rent')[0]?.body).toEqual({ groupId: 'g3' });
   });
 
@@ -252,7 +268,9 @@ describe('categories on the budget', () => {
     const panel = await open(user, 'Edit Bills', 'Edit Bills');
     await clearSelect(user, await within(panel).findByLabelText('Pot for Bills', { selector: 'input' }));
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/groups/g1')[0]?.body).toEqual({ potId: null }));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/groups/g1')[0]?.body).toEqual({ potId: null });
+    });
   }, 20_000);
 
   it('deletes a category or a group, moving what it has to another category if asked', async () => {
@@ -279,7 +297,9 @@ describe('categories on the budget', () => {
     expect(screen.queryByRole('option', { name: 'Power' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(screen.queryByTestId('category-Power')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('category-Power')).not.toBeInTheDocument();
+    });
     expect(api.sent('DELETE', '/api/categories/power')[0]?.query.get('moveTo')).toBe('rent');
 
     panel = await open(user, 'Edit Rent', 'Edit Rent');
@@ -288,7 +308,9 @@ describe('categories on the budget', () => {
     expect(api.sent('DELETE', '/api/categories/rent')).toHaveLength(0);
     await user.click(within(panel).getByRole('button', { name: 'Delete Rent' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(api.sent('DELETE', '/api/categories/rent')[0]?.query.get('moveTo')).toBeNull());
+    await waitFor(() => {
+      expect(api.sent('DELETE', '/api/categories/rent')[0]?.query.get('moveTo')).toBeNull();
+    });
 
     panel = await open(user, 'Edit Bills', 'Edit Bills');
     await user.click(within(panel).getByRole('button', { name: 'Delete Bills' }));
@@ -298,7 +320,9 @@ describe('categories on the budget', () => {
     // Changing your mind: they go nowhere.
     await clearSelect(user, await moveTo());
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(screen.queryByTestId('group-Bills')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('group-Bills')).not.toBeInTheDocument();
+    });
     expect(api.sent('DELETE', '/api/groups/g1')[0]?.query.get('moveTo')).toBeNull();
 
     panel = await open(user, 'Edit Fun', 'Edit Fun');
@@ -307,6 +331,8 @@ describe('categories on the budget', () => {
     await user.click(await moveTo());
     await user.click(await screen.findByRole('option', { name: 'Gym' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(api.sent('DELETE', '/api/groups/g3')[0]?.query.get('moveTo')).toBe('gym'));
+    await waitFor(() => {
+      expect(api.sent('DELETE', '/api/groups/g3')[0]?.query.get('moveTo')).toBe('gym');
+    });
   }, 30_000);
 });

@@ -122,9 +122,13 @@ describe('Why this category?', () => {
 
     await user.click(screen.getByLabelText('Category for Landlord'));
     await user.click(await screen.findByRole('option', { name: 'Fun' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t1')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/transactions/t1')).toHaveLength(1);
+    });
     expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'fun', transferAccountId: null });
-    await waitFor(() => expect(screen.getByLabelText('Category for Landlord')).toHaveValue('Fun'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('Category for Landlord')).toHaveValue('Fun');
+    });
   }, 20_000);
 
   it('says when nothing matches', async () => {
@@ -160,7 +164,7 @@ describe('Why this category?', () => {
     ],
     [{ source: 'hand' }, {}, 'You chose Rent yourself, so rules and schedules leave it alone. Choose no category to hand it back to them.'],
   ] as const)('explains a category from %o', async (why, shown, text) => {
-    expect(await explain({ categoryId: 'rent', ...why } as never, shown as never)).toContain(text);
+    expect(await explain({ categoryId: 'rent', ...why } as never, shown)).toContain(text);
   });
 
   it('says when it can’t explain', async () => {

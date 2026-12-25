@@ -43,7 +43,7 @@ export function WhyCategory({
   const explanation = useCategoryExplanation(transaction.id);
   if (explanation.error) return <Alert type="error" title={explanation.error.message} />;
   if (!explanation.data) return <Spin />;
-  const why = explanation.data as CategoryExplanation;
+  const why = explanation.data;
   const name = (categoryId: string | null, transferAccountId: string | null = null) =>
     categoryName(
       categoryId === TRANSFER_CATEGORY_ID && transferAccountId ? `${TRANSFER_CATEGORY_ID}:${transferAccountId}` : categoryId,
@@ -59,7 +59,7 @@ export function WhyCategory({
       <ol style={{ margin: 0, paddingInlineStart: 20 }}>
         <li>
           <Typography.Text strong>Rules that rename the payee: </Typography.Text>
-          {renamer ? `“${renamer.name}” renamed it to “${renamer.payee}”.` : 'none renamed it.'}
+          {renamer ? `“${renamer.name}” renamed it to “${String(renamer.payee)}”.` : 'none renamed it.'}
         </li>
         <li>
           <Typography.Text strong>Schedules: </Typography.Text>

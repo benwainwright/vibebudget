@@ -420,7 +420,10 @@ function refreshOnceQuiet(queryClient: QueryClient, keys: readonly QueryKey[]) {
     for (const queryKey of all) void queryClient.invalidateQueries({ queryKey });
   };
   // This one still counts, as it's only just settling.
-  if (queryClient.isMutating() <= 1) return refresh(keys);
+  if (queryClient.isMutating() <= 1) {
+    refresh(keys);
+    return;
+  }
   const waiting = waitingToRefresh.get(queryClient);
   if (waiting) {
     waiting.push(...keys);
@@ -472,7 +475,10 @@ export const describeMoves = (transfers: { name: string; amount: number }[]) =>
 
 async function syncPotsIfOn(queryClient: QueryClient) {
   // Wait for writes still on their way, such as the rest of an auto budget.
-  if (queryClient.isMutating() > 0) return schedulePotSync(queryClient);
+  if (queryClient.isMutating() > 0) {
+    schedulePotSync(queryClient);
+    return;
+  }
   // What's been paid from the pots comes in first, so the moves shown allow for it. Failing, they're worked out without.
   const paid = await unwrap(client.pots.payments.$post()).catch(() => null);
   if (paid && paid.imported > 0) await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
@@ -488,11 +494,13 @@ async function syncPotsIfOn(queryClient: QueryClient) {
     then();
   };
   const move = settle(() => void syncPots(queryClient));
-  const cancel = settle(() => notifySuccess('Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.'));
+  const cancel = settle(() => {
+    notifySuccess('Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.');
+  });
   // Closing the notice only puts it out of the way: the moves are still made when the time is up.
   notices.show({
     key: POT_NOTICE_ID,
-    title: `Moving money between pots in ${POT_CONFIRM_MS / 1000} seconds`,
+    title: `Moving money between pots in ${String(POT_CONFIRM_MS / 1000)} seconds`,
     description: createElement(PotSyncNotice, { moves: describeMoves(status.plan.transfers), onMove: move, onCancel: cancel }),
   });
   potTimers.set(queryClient, setTimeout(move, POT_CONFIRM_MS));
@@ -503,15 +511,21 @@ const syncPotsRequest = () => unwrap(client.pots.sync.$post());
 
 /** Says what a pot sync did: nothing, when nothing needed moving. */
 function reportPotSync(result: PotSyncResult | { error: string }) {
-  if ('error' in result) return notifyError(new Error(`Couldn’t sync pots: ${result.error}`));
-  if (result.busy) return notifyError(new Error('Another pot sync is still moving money. Try again in a minute.'));
+  if ('error' in result) {
+    notifyError(new Error(`Couldn’t sync pots: ${result.error}`));
+    return;
+  }
+  if (result.busy) {
+    notifyError(new Error('Another pot sync is still moving money. Try again in a minute.'));
+    return;
+  }
   const failed = result.made.find((made) => made.status === 'failed');
   const done = result.made.filter((made) => made.status === 'done').length;
   if (failed) {
     const name = result.plan?.pots.find((pot) => pot.potId === failed.potId)?.name ?? 'a pot';
-    notifyError(new Error(`Couldn’t move money for ${name}: ${failed.error}`));
+    notifyError(new Error(`Couldn’t move money for ${name}: ${String(failed.error)}`));
   } else if (done > 0) {
-    notifySuccess(`Moved money between ${done} pot${done === 1 ? '' : 's'}`);
+    notifySuccess(`Moved money between ${String(done)} pot${done === 1 ? '' : 's'}`);
   }
 }
 
@@ -656,7 +670,7 @@ export function useSyncAccount() {
     mutationKey: SYNC_KEY,
     mutationFn: (id: string) => unwrap(client.accounts[':id'].sync.$post({ param: { id } })),
     onSuccess: (result) => {
-      notifySuccess(`Imported ${result.imported} new transaction${result.imported === 1 ? '' : 's'}`);
+      notifySuccess(`Imported ${String(result.imported)} new transaction${result.imported === 1 ? '' : 's'}`);
       if ('autoBudget' in result) reportAutoBudget(result.autoBudget as AutoBudgetRun);
     },
     onError: notifyError,

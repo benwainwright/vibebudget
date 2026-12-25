@@ -132,7 +132,9 @@ describe('adding a transaction by hand', () => {
 
     await user.type(screen.getByLabelText('Note'), ' Lunch ');
     await user.click(await submitButton());
-    await waitFor(() => expect(api.sent('POST', '/api/transactions/by-hand')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/by-hand')).toHaveLength(1);
+    });
     expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toEqual({
       accountId: 'bank',
       date: toIsoDate(new Date()),
@@ -209,7 +211,9 @@ describe('adding a transaction by hand', () => {
     await user.click(await screen.findByRole('option', { name: /Fun money/ }));
     await user.type(screen.getByLabelText('Paid to, for part 2'), 'Toy shop');
     await user.click(await submitButton());
-    await waitFor(() => expect(api.sent('POST', '/api/transactions/by-hand')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/by-hand')).toHaveLength(1);
+    });
     expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toMatchObject({
       amount: -3000,
       categoryId: null,
@@ -296,14 +300,18 @@ describe('transactions waiting for the bank', () => {
     await user.click(within(card).getByTestId('waiting-Pret'));
     expect(await screen.findByText('Pair “Pret”, £12.50')).toBeInTheDocument();
     await user.click(await screen.findByTestId('option-PRET'));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions/pret/pair')[0]?.body).toEqual({ bankTransactionId: 'b3' }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/pret/pair')[0]?.body).toEqual({ bankTransactionId: 'b3' });
+    });
     expect(await screen.findByText('Paired with the bank’s transaction')).toBeInTheDocument();
 
     // A split whose amount matches pairs straight away.
     await user.click(screen.getByTestId('waiting-Tesco'));
     expect(await screen.findByTestId('option-TESCO STORES')).toHaveTextContent('14 Dec 2026 ·');
     await user.click(screen.getByTestId('option-TESCO'));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions/split/pair')[0]?.body).toEqual({ bankTransactionId: 'b2' }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/split/pair')[0]?.body).toEqual({ bankTransactionId: 'b2' });
+    });
   });
 
   it('changes a split’s parts to the bank’s amount before pairing', async () => {
@@ -325,7 +333,9 @@ describe('transactions waiting for the bank', () => {
     await user.clear(screen.getByLabelText('Amount for part 1'));
     await user.type(screen.getByLabelText('Amount for part 1'), '22');
     await user.click(screen.getByRole('button', { name: 'Pair with the bank’s transaction' }));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions/split/pair')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/split/pair')).toHaveLength(1);
+    });
     expect(api.sent('POST', '/api/transactions/split/pair')[0]?.body).toEqual({
       bankTransactionId: 'b1',
       splits: [
@@ -365,9 +375,9 @@ describe('transactions waiting for the bank', () => {
     // No message that nothing could be it.
     expect(screen.queryByText(/It pairs by itself when the bank’s arrives/)).not.toBeInTheDocument();
     await user.click(option);
-    await waitFor(() =>
-      expect(api.sent('POST', '/api/transactions/pret/pair-pending')[0]?.body).toEqual({ accountId: 'bank', importId: 'p-PRET A MANGER' }),
-    );
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/pret/pair-pending')[0]?.body).toEqual({ accountId: 'bank', importId: 'p-PRET A MANGER' });
+    });
     expect(await screen.findByText('Paired with the pending payment. It counts once the payment settles.')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('waiting-Tesco'));
@@ -413,11 +423,15 @@ describe('transactions waiting for the bank', () => {
     const { user } = renderApp('/');
     await user.click(await screen.findByTestId('waiting-Cash'));
     await user.click(await screen.findByRole('button', { name: 'Not from the bank' }));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions/c1/keep')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/c1/keep')).toHaveLength(1);
+    });
     await user.click(screen.getByTestId('waiting-Mistake'));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await user.click((await screen.findAllByRole('button', { name: 'Delete' })).at(-1) as HTMLElement);
-    await waitFor(() => expect(api.sent('DELETE', '/api/transactions/m1')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('DELETE', '/api/transactions/m1')).toHaveLength(1);
+    });
   });
 
   it('changes the parts of money coming in, and closes the lists without picking', async () => {
@@ -442,7 +456,9 @@ describe('transactions waiting for the bank', () => {
     await screen.findByRole('listbox', { name: 'Categories' });
     await closeDialog(user);
     await user.click(screen.getByRole('button', { name: 'Pair with the bank’s transaction' }));
-    await waitFor(() => expect(api.sent('POST', '/api/transactions/in/pair')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/in/pair')).toHaveLength(1);
+    });
     expect(api.sent('POST', '/api/transactions/in/pair')[0]?.body.splits.map((part: { amount: number }) => part.amount)).toEqual([
       2000, 1100,
     ]);
@@ -450,7 +466,9 @@ describe('transactions waiting for the bank', () => {
     renderApp('/');
     await user.click(await screen.findByTestId('waiting-Refund'));
     await user.click(await screen.findByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByTestId('option-REFUND')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('option-REFUND')).not.toBeInTheDocument();
+    });
   });
 
   it('lists them before the accounts and categories have loaded', async () => {
@@ -474,6 +492,8 @@ describe('transactions waiting for the bank', () => {
     base({ 'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' })], 'GET /api/transactions/pret/pair-options': [] });
     const { user } = renderApp('/');
     await user.click(await screen.findByTestId('waiting-Pret'));
-    await waitFor(() => expect(document.querySelector('.ant-drawer-bottom')).not.toBeNull());
+    await waitFor(() => {
+      expect(document.querySelector('.ant-drawer-bottom')).not.toBeNull();
+    });
   });
 });

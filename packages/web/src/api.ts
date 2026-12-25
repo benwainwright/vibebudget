@@ -5,8 +5,12 @@ const TOKEN_KEY = 'budget.token';
 
 export const tokenStore = {
   get: (): string | null => localStorage.getItem(TOKEN_KEY),
-  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  set: (token: string) => {
+    localStorage.setItem(TOKEN_KEY, token);
+  },
+  clear: () => {
+    localStorage.removeItem(TOKEN_KEY);
+  },
 };
 
 /** Whether what another tab did to this browser's storage changed who's signed in. A null key is all of it emptied. */

@@ -82,6 +82,43 @@ export interface Explainable extends Matchable {
   recurringId: string | null;
 }
 
+function scheduleSteps(matching: readonly RecurringTransaction[]): ScheduleStep[] {
+  return matching.map(({ id, name, categoryId }, index) => ({
+    id,
+    name,
+    categoryId,
+    outcome: index > 0 ? 'earlier-schedule' : categoryId ? 'sets-category' : 'links-only',
+  }));
+}
+
+const ruleDetails = ({ id, name, categoryId, transferAccountId, payee }: Rule) => ({ id, name, categoryId, transferAccountId, payee });
+
+/** Whether a rule could set the transaction's category, if nothing before it does. */
+const couldSetCategory = (rule: Rule, transaction: Explainable): boolean =>
+  rule.enabled && rule.categoryId !== null && rule.transferAccountId !== transaction.accountId;
+
+function ruleOutcome(rule: Rule, transaction: Explainable, scheduleCategory: string | null, setter: Rule | undefined): RuleOutcome {
+  if (!rule.enabled) return 'disabled';
+  if (rule.categoryId === null) return 'no-category';
+  if (rule.transferAccountId === transaction.accountId) return 'same-account';
+  if (scheduleCategory) return 'schedule-first';
+  return rule === setter ? 'sets-category' : 'earlier-rule';
+}
+
+function sourceOf(
+  { categoryId, categoryByHand }: Explainable,
+  automaticCategoryId: string | null,
+  automaticSource: 'schedule' | 'rule',
+  payeeCategoryId: string | null,
+): CategorySource {
+  if (categoryId === null) return 'none';
+  if (categoryId === SPLIT_CATEGORY_ID) return 'split';
+  if (categoryByHand) return 'hand';
+  if (categoryId === automaticCategoryId) return automaticSource;
+  // The payee's last category is used only when no schedule or rule gives one.
+  return automaticCategoryId === null && categoryId === payeeCategoryId ? 'payee' : 'other';
+}
+
 /**
  * Explains a transaction's category with the rules and schedules as they are
  * now, tried in the order importing and applying rules try them: rules that
@@ -96,67 +133,25 @@ export function explainCategory(
   payeeCategoryId: string | null,
   names: QueryNames = NO_NAMES,
 ): CategoryExplanation {
-  const matches = (query: string) => matchesQueryText(query, transaction, names);
-
   const matchingSchedules = recurring.filter((schedule) => recognises(schedule, transaction, names));
   const first = matchingSchedules[0];
   const scheduleCategory = first?.categoryId ?? null;
-  const schedules = matchingSchedules.map((schedule): ScheduleStep => ({
-    id: schedule.id,
-    name: schedule.name,
-    categoryId: schedule.categoryId,
-    outcome: schedule !== first ? 'earlier-schedule' : schedule.categoryId ? 'sets-category' : 'links-only',
-  }));
-
-  let renamer: Rule | undefined;
-  let setter: Rule | undefined;
-  const ruleSteps = rules
-    .filter((rule) => matches(rule.query))
-    .map((rule): RuleStep => {
-      const renamed = rule.enabled && rule.payee !== null && !renamer;
-      if (renamed) renamer = rule;
-      let outcome: RuleOutcome;
-      if (!rule.enabled) outcome = 'disabled';
-      else if (rule.categoryId === null) outcome = 'no-category';
-      else if (rule.transferAccountId === transaction.accountId) outcome = 'same-account';
-      else if (scheduleCategory) outcome = 'schedule-first';
-      else if (setter) outcome = 'earlier-rule';
-      else {
-        setter = rule;
-        outcome = 'sets-category';
-      }
-      return {
-        id: rule.id,
-        name: rule.name,
-        categoryId: rule.categoryId,
-        transferAccountId: rule.transferAccountId,
-        payee: rule.payee,
-        renamed,
-        outcome,
-      };
-    });
-
+  const matchingRules = rules.filter((rule) => matchesQueryText(rule.query, transaction, names));
+  const renamer = matchingRules.find((rule) => rule.enabled && rule.payee !== null);
+  const setter = scheduleCategory ? undefined : matchingRules.find((rule) => couldSetCategory(rule, transaction));
   const automaticCategoryId = scheduleCategory ?? setter?.categoryId ?? null;
-  const current = transaction.categoryId;
-  let source: CategorySource;
-  if (current === null) source = 'none';
-  else if (current === SPLIT_CATEGORY_ID) source = 'split';
-  else if (transaction.categoryByHand) source = 'hand';
-  else if (current === automaticCategoryId) source = scheduleCategory ? 'schedule' : 'rule';
-  // The payee's last category is used only when no schedule or rule gives one.
-  else if (automaticCategoryId === null && current === payeeCategoryId) source = 'payee';
-  else source = 'other';
-
+  const linked = recurring.find((schedule) => schedule.id === transaction.recurringId);
   return {
-    categoryId: current,
-    otherLinkedSchedule:
-      transaction.recurringId === null || transaction.recurringId === first?.id
-        ? null
-        : (recurring.find((schedule) => schedule.id === transaction.recurringId)?.name ?? null),
-    schedules,
-    rules: ruleSteps,
+    categoryId: transaction.categoryId,
+    otherLinkedSchedule: linked === undefined || linked === first ? null : linked.name,
+    schedules: scheduleSteps(matchingSchedules),
+    rules: matchingRules.map((rule) => ({
+      ...ruleDetails(rule),
+      renamed: rule === renamer,
+      outcome: ruleOutcome(rule, transaction, scheduleCategory, setter),
+    })),
     payeeCategoryId,
     automaticCategoryId,
-    source,
+    source: sourceOf(transaction, automaticCategoryId, scheduleCategory ? 'schedule' : 'rule', payeeCategoryId),
   };
 }

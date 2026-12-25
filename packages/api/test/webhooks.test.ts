@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, conditionsToQuery, type Condition } from '@budget/core';
 import { webhookSecret } from '../src/auth.ts';
-import { AutoBudgeter, type AutoBudgetRun } from '../src/auto-budget.ts';
-import { POT_SYNC_LOCK, PotSync } from '../src/pot-sync.ts';
+import { AutoBudgeter, type AutoBudgetRun } from '../src/auto-budget/index.ts';
+import { POT_SYNC_LOCK, PotSync } from '../src/pot-sync/index.ts';
 import { NOW, createTestApp, ownersReport } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
@@ -171,7 +171,7 @@ describe('Monzo webhooks', () => {
     expect(fetches).not.toHaveBeenCalled();
 
     // One a rule makes a transfer keeps the account it goes to.
-    await m.repository.savePending(accountId, {
+    await m.repository.pending.savePending(accountId, {
       importId: 'tx_move',
       date: '2026-12-14',
       amount: -500,
@@ -181,7 +181,7 @@ describe('Monzo webhooks', () => {
       transferAccountId: accountId,
     });
     expect((await pending()).find((row) => row.importId === 'tx_move')).toMatchObject({ transferAccountId: accountId });
-    await m.repository.savePending(accountId, { importId: 'tx_bare', date: '2026-12-14', amount: -100, payee: 'Shop', memo: '' });
+    await m.repository.pending.savePending(accountId, { importId: 'tx_bare', date: '2026-12-14', amount: -100, payee: 'Shop', memo: '' });
     expect((await pending()).find((row) => row.importId === 'tx_bare')).toMatchObject({ categoryId: null, transferAccountId: null });
   });
 
@@ -251,7 +251,7 @@ describe('Monzo webhooks', () => {
       await send({ type: 'transaction.updated', data: { ...hold, id, ...change } });
       expect(await pending()).not.toContain(id);
       expect(await waiting()).toEqual([typed.id]);
-      await m.call('DELETE', `/transactions/${typed.id}`);
+      await m.call('DELETE', `/transactions/${String(typed.id)}`);
     }
   });
 
@@ -345,7 +345,7 @@ describe('Monzo webhooks', () => {
       const { id: groupId } = (await m.call('POST', '/groups', { name: 'All' })).body;
       const category = async (name: string, potId?: string) => {
         const { id } = (await m.call('POST', '/categories', { groupId, name })).body;
-        if (potId) await m.call('PATCH', `/categories/${id}`, { potId });
+        if (potId) await m.call('PATCH', `/categories/${String(id)}`, { potId });
         return id as string;
       };
       ids = {
@@ -440,9 +440,9 @@ describe('Monzo webhooks', () => {
       expect(typed.status).toBe(201);
       await pay('tx_split', -900);
       expect(await pots()).toMatchObject({ Holiday: 9400, Bills: 4700 });
-      expect(await m.repository.spentCategories(accountId, 'tx_split')).toEqual([ids.junk, ids.rent]);
+      expect(await m.repository.pending.spentCategories(accountId, 'tx_split')).toEqual([ids.junk, ids.rent]);
       await pay('tx_split', -900, settled);
-      expect((await m.repository.spentCategories(accountId, 'tx_split')).sort()).toEqual([ids.junk, ids.rent].sort());
+      expect((await m.repository.pending.spentCategories(accountId, 'tx_split')).sort()).toEqual([ids.junk, ids.rent].sort());
       expect((await m.call('POST', '/pots/sync')).body.made).toEqual([]);
     });
 
@@ -461,7 +461,7 @@ describe('Monzo webhooks', () => {
       const wait = POT_SYNC_LOCK.waitMs;
       POT_SYNC_LOCK.waitMs = 0;
       try {
-        await m.repository.claimLock('potSyncLock', 'other', NOW.toISOString(), new Date(NOW.getTime() + 60_000).toISOString());
+        await m.repository.settings.claimLock('potSyncLock', 'other', NOW.toISOString(), new Date(NOW.getTime() + 60_000).toISOString());
         await pay('tx_1', -500);
         expect(logs).toContainEqual(expect.stringMatching(/^\[pots\] Didn’t repay a payment: another pot sync was still going/));
         expect(await pots()).toMatchObject({ Holiday: 10000 });
@@ -501,7 +501,9 @@ describe('Monzo webhooks', () => {
       { categoryId: INCOME_CATEGORY_ID, amount: 300000 },
       { categoryId: expenses, amount: 140000 },
     ];
-    expect((await m.call('PUT', `/recurring/${id}/changes/2026-12-18`, { date: '2026-12-14', amount: 440000, splits })).status).toBe(200);
+    expect(
+      (await m.call('PUT', `/recurring/${String(id)}/changes/2026-12-18`, { date: '2026-12-14', amount: 440000, splits })).status,
+    ).toBe(200);
     const before = (await m.call('GET', '/budget/2026-12')).body.readyToAssign;
 
     const data = {
@@ -537,7 +539,7 @@ describe('Monzo webhooks', () => {
     const transaction = { account_id: 'acc_other', id: 'tx_1', amount: -100, created: '2026-12-14T09:00:00Z', description: 'X' };
     expect(await (await send({ type: 'transaction.created', data: transaction })).json()).toEqual({ ignored: true });
 
-    vi.spyOn(m.repository, 'savePending').mockRejectedValueOnce(new Error('Database asleep'));
+    vi.spyOn(m.repository.pending, 'savePending').mockRejectedValueOnce(new Error('Database asleep'));
     const failed = await send({ type: 'transaction.created', data: { ...transaction, account_id: 'acc_mock_monzo' } });
     // Monzo sends it again when it gets an error.
     expect(failed.status).toBe(500);

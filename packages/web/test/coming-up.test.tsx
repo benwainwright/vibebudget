@@ -73,13 +73,17 @@ describe('everything coming up', () => {
     expect(screen.getByLabelText('To')).toHaveValue('2027-03-22');
 
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2027-02-01' } });
-    await waitFor(() => expect(asked(api).at(-1)).toEqual(['2027-02-01', '2027-03-22']));
+    await waitFor(() => {
+      expect(asked(api).at(-1)).toEqual(['2027-02-01', '2027-03-22']);
+    });
     expect(screen.getByTitle('Your own dates')).toBeInTheDocument();
     // Picking what's already picked changes nothing.
     await choose(user, container, 'Show', 'Your own dates');
     expect(screen.getByLabelText('From')).toHaveValue('2027-02-01');
     await choose(user, container, 'Show', 'Next week');
-    await waitFor(() => expect(asked(api).at(-1)).toEqual(['2026-12-22', '2026-12-29']));
+    await waitFor(() => {
+      expect(asked(api).at(-1)).toEqual(['2026-12-22', '2026-12-29']);
+    });
   });
 
   it('says what’s wrong with dates it can’t show, keeping the list', async () => {
@@ -98,7 +102,9 @@ describe('everything coming up', () => {
     expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
     expect(asked(api)).toHaveLength(1);
     set('From', '2039-12-01');
-    await waitFor(() => expect(asked(api).at(-1)).toEqual(['2039-12-01', '2040-01-01']));
+    await waitFor(() => {
+      expect(asked(api).at(-1)).toEqual(['2039-12-01', '2040-01-01']);
+    });
     expect(screen.queryByText('Start from today or later')).not.toBeInTheDocument();
   });
 
@@ -118,7 +124,9 @@ describe('everything coming up', () => {
     const sheet = within(await screen.findByRole('dialog', { name: 'Change Gym' }));
     fireEvent.change(sheet.getByLabelText('Date'), { target: { value: '2026-12-23' } });
     await user.click(sheet.getByRole('button', { name: 'Save for this payment' }));
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'January 2027' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'January 2027' })).not.toBeInTheDocument();
+    });
     expect(lists()[0]).toMatch(/23 Dec 2026Gym-£35\.00Just this once, usually 21 Jan 2027.*24 Dec 2026Gym/);
     answer();
   });
@@ -128,7 +136,9 @@ describe('everything coming up', () => {
     const { user } = renderApp(PATH);
     await user.click(await screen.findByRole('button', { name: /^Match or dismiss/ }));
     await user.click(await screen.findByRole('button', { name: 'Dismiss, it isn’t coming' }));
-    await waitFor(() => expect(screen.queryByText('Overdue')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
+    });
     expect(lists()[0]).toBe('24 Dec 2026Gym-£35.00');
   });
 

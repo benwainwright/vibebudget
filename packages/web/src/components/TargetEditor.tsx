@@ -50,7 +50,7 @@ const UNITS: { value: TargetUnit; label: string }[] = [
 /** The last day of the month: the 31st, clamped to shorter months. */
 const LAST_DAY = 31;
 export const ordinal = (day: number) =>
-  `${day}${day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'}`;
+  `${String(day)}${day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'}`;
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -68,7 +68,7 @@ export function describeTarget(rule: TargetRule): string {
   const due = rule.dueDate;
   switch (rule.kind) {
     case 'weekly':
-      return `${amount} every ${WEEKDAYS[weekday(due as string)]}`;
+      return `${amount} every ${String(WEEKDAYS[weekday(due as string)])}`;
     case 'monthly': {
       const day = due === null ? LAST_DAY : Number(due.slice(8));
       return `${amount} by the ${day === LAST_DAY ? 'last day' : ordinal(day)} of each month`;
@@ -78,7 +78,7 @@ export function describeTarget(rule: TargetRule): string {
     case 'custom': {
       if (!rule.repeat) return `${amount} by ${formatDate(due as string)}`;
       const unit = rule.unit + (rule.every === 1 ? '' : 's');
-      return `${amount} every ${rule.every === 1 ? '' : `${rule.every} `}${unit} from ${formatDate(due as string)}`;
+      return `${amount} every ${rule.every === 1 ? '' : `${String(rule.every)} `}${unit} from ${formatDate(due as string)}`;
     }
   }
 }
@@ -125,7 +125,16 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, before,
         </Typography.Text>
       </PlainButton>
       {shown && (
-        <SlideIn open={opened} title={`Target for ${name}`} onClose={() => setOpened(false)} onClosed={() => setShown(false)}>
+        <SlideIn
+          open={opened}
+          title={`Target for ${name}`}
+          onClose={() => {
+            setOpened(false);
+          }}
+          onClosed={() => {
+            setShown(false);
+          }}
+        >
           {rule && (
             <Snooze
               month={month}
@@ -156,8 +165,16 @@ export function TargetEditor({ name, month, rule, need, funded, setHere, before,
             month={month}
             rule={rule}
             setHere={setHere}
-            onCancel={() => setOpened(false)}
-            onDelete={rule ? () => save(null) : undefined}
+            onCancel={() => {
+              setOpened(false);
+            }}
+            onDelete={
+              rule
+                ? () => {
+                    save(null);
+                  }
+                : undefined
+            }
             onSave={save}
           />
         </SlideIn>
@@ -189,7 +206,11 @@ export function Snooze({
 }) {
   return (
     <Flex vertical gap={8} align="flex-start" className="target-action">
-      <Button onClick={() => onChange(!snoozed)}>
+      <Button
+        onClick={() => {
+          onChange(!snoozed);
+        }}
+      >
         {snoozed ? `Stop snoozing in ${formatMonth(month)}` : `Snooze in ${formatMonth(month)}`}
       </Button>
       <Muted small>
@@ -253,9 +274,15 @@ export function TargetForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (amount === null || amount === 0) return setProblem('Enter an amount, such as 46 or 12.50');
+    if (amount === null || amount === 0) {
+      setProblem('Enter an amount, such as 46 or 12.50');
+      return;
+    }
     const needsDate = kind === 'yearly' || kind === 'custom';
-    if (needsDate && !date) return setProblem('Choose when it’s due');
+    if (needsDate && !date) {
+      setProblem('Choose when it’s due');
+      return;
+    }
     const base = { kind, mode, amount: Math.abs(amount), repeat: true, every: 1 };
     onSave(
       kind === 'weekly'
@@ -304,7 +331,9 @@ export function TargetForm({
           <SelectField
             label="Every"
             value={String(day)}
-            onChange={(next) => setDay(Number(next))}
+            onChange={(next) => {
+              setDay(Number(next));
+            }}
             options={WEEKDAYS.map((label, index) => ({ value: String(index), label }))}
           />
         )}
@@ -312,7 +341,9 @@ export function TargetForm({
           <SelectField
             label="By"
             value={String(dayOfMonth)}
-            onChange={(next) => setDayOfMonth(Number(next))}
+            onChange={(next) => {
+              setDayOfMonth(Number(next));
+            }}
             options={[
               ...Array.from({ length: LAST_DAY - 1 }, (_, index) => ({ value: String(index + 1), label: `The ${ordinal(index + 1)}` })),
               { value: String(LAST_DAY), label: 'Last day of the month' },
@@ -336,7 +367,9 @@ export function TargetForm({
                 <SelectField
                   label="Unit"
                   value={unit}
-                  onChange={(next) => setUnit(next as TargetUnit)}
+                  onChange={(next) => {
+                    setUnit(next as TargetUnit);
+                  }}
                   options={UNITS}
                   style={{ flex: 1 }}
                 />

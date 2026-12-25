@@ -1,5 +1,5 @@
 import { parseMoney, type Minor } from './money.ts';
-import type { IsoDate } from './month.ts';
+import { twoDigits, type IsoDate } from './month.ts';
 
 /** A transaction in a bank's export, to compare with the app's. */
 export interface StatementRow {
@@ -63,6 +63,9 @@ export function parseCsv(text: string): string[][] {
 
 const MONZO_COLUMNS = ['Transaction ID', 'Date', 'Type', 'Name', 'Amount', 'Description'] as const;
 
+/** Which line of the file the first transaction is on, after the headings. */
+const FIRST_ROW = 2;
+
 /**
  * Reads the CSV that Monzo's app exports for an account. Throws, saying why,
  * when the file isn't one.
@@ -80,10 +83,10 @@ export function parseMonzoExport(text: string): StatementRow[] {
   return rows.map((cells, line) => {
     const cell = (index: number) => (cells[index] ?? '').trim();
     const [day, month, year] = cell(column.Date).split('/');
-    if (!day || !month || !year) throw new Error(`Row ${line + 2} has no date`);
+    if (!day || !month || !year) throw new Error(`Row ${String(line + FIRST_ROW)} has no date`);
     return {
       importId: cell(column['Transaction ID']),
-      date: `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`,
+      date: `${year}-${twoDigits(month)}-${twoDigits(day)}`,
       amount: parseMoney(cell(column.Amount)),
       payee: cell(column.Name) || cell(column.Description),
       memo: notes < 0 ? '' : cell(notes),

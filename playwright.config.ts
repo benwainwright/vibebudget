@@ -10,8 +10,8 @@ const MOCK_TODAY = `${now.toISOString().slice(0, 7)}-${String(Math.max(now.getUT
 export const E2E_PASSWORD = 'e2e-password';
 /** Signs sessions, and makes the secret in the address Monzo's webhooks are sent to. */
 export const E2E_AUTH_SECRET = 'e2e-secret';
-export const MOCK_BANK_URL = `http://localhost:${BANK_PORT}`;
-export const API_URL = `http://localhost:${API_PORT}/api`;
+export const MOCK_BANK_URL = `http://localhost:${String(BANK_PORT)}`;
+export const API_URL = `http://localhost:${String(API_PORT)}/api`;
 
 /**
  * Runs the real web app and API against an in-memory database and the fake
@@ -25,7 +25,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: `http://localhost:${WEB_PORT}`,
+    baseURL: `http://localhost:${String(WEB_PORT)}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -44,7 +44,7 @@ export default defineConfig({
     },
     {
       command: 'npm run start -w @budget/api',
-      url: `http://localhost:${API_PORT}/api/health`,
+      url: `http://localhost:${String(API_PORT)}/api/health`,
       env: {
         PORT: String(API_PORT),
         DATABASE_URL: 'memory://',

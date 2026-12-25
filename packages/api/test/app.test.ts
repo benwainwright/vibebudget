@@ -80,7 +80,9 @@ describe('browser caching', () => {
     // One made away from the app's routes, as a sync or a bank's webhook makes it.
     const account = (await t.call('POST', '/accounts', { name: 'Current', type: 'current' })).body;
     const before = (await get('/api/accounts')).headers.get('etag') as string;
-    await t.repository.importTransactions(account.id, [{ importId: 'w1', date: '2026-12-14', amount: -500, payee: 'Cafe', memo: '' }]);
+    await t.repository.imports.importTransactions(account.id, [
+      { importId: 'w1', date: '2026-12-14', amount: -500, payee: 'Cafe', memo: '' },
+    ]);
     const afterImport = await get('/api/accounts', before);
     expect(afterImport.status).toBe(200);
     const accountsEtag = afterImport.headers.get('etag') as string;
@@ -97,7 +99,10 @@ describe('browser caching', () => {
     const statuses = async (known: string[]) => Promise.all(paths.map(async (path, index) => (await get(path, known[index])).status));
     const account = (await t.call('POST', '/accounts', { name: 'Current', type: 'current' })).body;
     const changes = [
-      () => t.repository.importTransactions(account.id, [{ importId: 'p1', date: '2026-12-14', amount: -500, payee: 'Cafe', memo: '' }]),
+      () =>
+        t.repository.imports.importTransactions(account.id, [
+          { importId: 'p1', date: '2026-12-14', amount: -500, payee: 'Cafe', memo: '' },
+        ]),
       () => t.call('PUT', '/payees/tags', { payee: 'Cafe', tags: ['treats'] }),
       () => t.call('POST', '/payees/not-same', { payees: ['Cafe', 'Cafes'] }),
       () => t.call('POST', '/payees/merge', { payees: ['Cafe'], name: 'Coffee', addRules: true }),
@@ -138,15 +143,15 @@ describe('categories', () => {
     expect(listed.groups.map((group: { name: string }) => group.name)).toEqual(['Bills', 'Fun']);
     expect(listed.categories).toHaveLength(3);
 
-    expect((await t.call('PATCH', `/groups/${fun.id}`, { name: 'Wants' })).body.name).toBe('Wants');
-    expect((await t.call('PATCH', `/categories/${rent.id}`, { hidden: true, name: 'Mortgage' })).body).toMatchObject({
+    expect((await t.call('PATCH', `/groups/${String(fun.id)}`, { name: 'Wants' })).body.name).toBe('Wants');
+    expect((await t.call('PATCH', `/categories/${String(rent.id)}`, { hidden: true, name: 'Mortgage' })).body).toMatchObject({
       hidden: true,
       name: 'Mortgage',
     });
-    expect((await t.call('PATCH', `/categories/${games.id}`, { groupId: bills.id })).body.groupId).toBe(bills.id);
+    expect((await t.call('PATCH', `/categories/${String(games.id)}`, { groupId: bills.id })).body.groupId).toBe(bills.id);
 
-    expect((await t.call('DELETE', `/categories/${rent.id}`)).status).toBe(200);
-    expect((await t.call('DELETE', `/groups/${bills.id}`)).status).toBe(200);
+    expect((await t.call('DELETE', `/categories/${String(rent.id)}`)).status).toBe(200);
+    expect((await t.call('DELETE', `/groups/${String(bills.id)}`)).status).toBe(200);
     listed = (await t.call('GET', '/categories')).body;
     expect(listed.groups.map((group: { name: string }) => group.name)).toEqual(['Wants']);
     expect(listed.categories).toHaveLength(0);
@@ -182,8 +187,8 @@ describe('budget', () => {
     let budget = (await t.call('GET', '/budget/2026-12')).body;
     expect(budget.readyToAssign).toBe(300000);
 
-    await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 120000 });
-    await t.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 10000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 120000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(power.id)}`, { amount: 10000 });
     await t.call('POST', '/transactions', {
       accountId: account.id,
       date: '2026-12-05',
@@ -197,7 +202,7 @@ describe('budget', () => {
     expect(budget.groups[0].categories[1]).toMatchObject({ assigned: 10000, activity: -4000, available: 6000 });
 
     // Setting an assignment to zero clears it.
-    await t.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 0 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(power.id)}`, { amount: 0 });
     budget = (await t.call('GET', '/budget/2026-12')).body;
     expect(budget.groups[0].categories[1]).toMatchObject({ assigned: 0, available: -4000 });
   });
@@ -216,7 +221,7 @@ describe('budget', () => {
     await add('Next month', -300, '2027-01-02');
     await add('Not on the budget', -200, '2026-12-07', { accountId: outside.id });
     const shop = await add('Big shop', -1000, '2026-12-07');
-    await t.call('PUT', `/transactions/${shop.id}/splits`, {
+    await t.call('PUT', `/transactions/${String(shop.id)}/splits`, {
       splits: [
         { categoryId: power.id, amount: -600 },
         { categoryId: power.id, amount: -100, payee: 'Top-up' },
@@ -243,7 +248,7 @@ describe('budget', () => {
 
   it('moves money between categories', async () => {
     const { rent, games } = await seedBudget();
-    await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 100000 });
     const moved = await t.call('POST', '/budget/2026-12/move', {
       fromCategoryId: rent.id,
       toCategoryId: games.id,
@@ -257,9 +262,9 @@ describe('budget', () => {
 
   it('puts a month’s assigned money back in Ready to Assign', async () => {
     const { rent, power } = await seedBudget();
-    await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100000 });
-    await t.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 5000 });
-    await t.call('PUT', `/budget/2027-01/categories/${rent.id}`, { amount: 1000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 100000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(power.id)}`, { amount: 5000 });
+    await t.call('PUT', `/budget/2027-01/categories/${String(rent.id)}`, { amount: 1000 });
     expect((await t.call('POST', '/budget/2026-12/reset')).status).toBe(200);
     expect((await t.call('GET', '/budget/2026-12')).body.assigned).toBe(0);
     // Other months keep theirs.
@@ -268,9 +273,9 @@ describe('budget', () => {
 
   it('leaves nothing available: unspent money goes back to Ready to Assign, and overspending comes out of it', async () => {
     const { rent, power, account } = await seedBudget();
-    await t.call('PUT', `/budget/2026-11/categories/${power.id}`, { amount: 2000 });
-    await t.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100000 });
-    await t.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 5000 });
+    await t.call('PUT', `/budget/2026-11/categories/${String(power.id)}`, { amount: 2000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(rent.id)}`, { amount: 100000 });
+    await t.call('PUT', `/budget/2026-12/categories/${String(power.id)}`, { amount: 5000 });
     await t.call('POST', '/transactions', {
       accountId: account.id,
       date: '2026-12-05',
@@ -336,7 +341,7 @@ describe('budget', () => {
     await spend('Landlord', rent.id);
     await spend('Power Co', power.id);
     const shop = await spend('Shop', null);
-    await t.call('PUT', `/transactions/${shop.id}/splits`, {
+    await t.call('PUT', `/transactions/${String(shop.id)}/splits`, {
       splits: [
         { categoryId: rent.id, amount: -1000 },
         { categoryId: power.id, amount: -2000 },
@@ -373,25 +378,25 @@ describe('accounts', () => {
     });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ name: 'Joint', balance: 12345, bank: null, currency: 'GBP' });
-    const transactions = (await t.call('GET', `/transactions?accountId=${created.body.id}`)).body.items;
+    const transactions = (await t.call('GET', `/transactions?accountId=${String(created.body.id)}`)).body.items;
     expect(transactions).toEqual([
       expect.objectContaining({ date: '2026-11-30', payee: 'Starting balance', categoryId: INCOME_CATEGORY_ID }),
     ]);
 
     const empty = (await t.call('POST', '/accounts', { name: 'Cash', type: 'cash' })).body;
     expect(empty.balance).toBe(0);
-    expect((await t.call('GET', `/transactions?accountId=${empty.id}`)).body.items).toEqual([]);
+    expect((await t.call('GET', `/transactions?accountId=${String(empty.id)}`)).body.items).toEqual([]);
   });
 
   it('updates and deletes accounts', async () => {
     const account = (await t.call('POST', '/accounts', { name: 'Old', type: 'current' })).body;
-    const updated = await t.call('PATCH', `/accounts/${account.id}`, { name: 'New', closed: true });
+    const updated = await t.call('PATCH', `/accounts/${String(account.id)}`, { name: 'New', closed: true });
     expect(updated.body).toMatchObject({ name: 'New', closed: true });
     expect((await t.call('GET', '/accounts')).body).toHaveLength(1);
-    expect((await t.call('DELETE', `/accounts/${account.id}`)).status).toBe(200);
+    expect((await t.call('DELETE', `/accounts/${String(account.id)}`)).status).toBe(200);
     expect((await t.call('GET', '/accounts')).body).toEqual([]);
-    expect((await t.call('PATCH', `/accounts/${account.id}`, { name: 'X' })).status).toBe(404);
-    expect((await t.call('DELETE', `/accounts/${account.id}`)).status).toBe(404);
+    expect((await t.call('PATCH', `/accounts/${String(account.id)}`, { name: 'X' })).status).toBe(404);
+    expect((await t.call('DELETE', `/accounts/${String(account.id)}`)).status).toBe(404);
   });
 });
 
@@ -411,10 +416,10 @@ describe('transactions', () => {
     expect((await t.call('GET', '/transactions?uncategorised=true')).body.items).toHaveLength(1);
     expect((await t.call('GET', '/transactions?uncategorised=false')).body.items).toHaveLength(2);
 
-    const updated = await t.call('PATCH', `/transactions/${created.body.id}`, { categoryId: rent.id, memo: 'note' });
+    const updated = await t.call('PATCH', `/transactions/${String(created.body.id)}`, { categoryId: rent.id, memo: 'note' });
     expect(updated.body).toMatchObject({ categoryId: rent.id, memo: 'note' });
     // A transfer needs the account the money goes to.
-    const transfer = await t.call('PATCH', `/transactions/${created.body.id}`, { categoryId: TRANSFER_CATEGORY_ID });
+    const transfer = await t.call('PATCH', `/transactions/${String(created.body.id)}`, { categoryId: TRANSFER_CATEGORY_ID });
     expect(transfer.status).toBe(400);
     expect(transfer.body.error).toMatch(/account a transfer goes to/);
     const noAccount = await t.call('POST', '/transactions', {
@@ -425,9 +430,9 @@ describe('transactions', () => {
     });
     expect(noAccount.status).toBe(400);
 
-    expect((await t.call('DELETE', `/transactions/${created.body.id}`)).status).toBe(200);
-    expect((await t.call('DELETE', `/transactions/${created.body.id}`)).status).toBe(404);
-    expect((await t.call('PATCH', `/transactions/${created.body.id}`, { memo: 'x' })).status).toBe(404);
+    expect((await t.call('DELETE', `/transactions/${String(created.body.id)}`)).status).toBe(200);
+    expect((await t.call('DELETE', `/transactions/${String(created.body.id)}`)).status).toBe(404);
+    expect((await t.call('PATCH', `/transactions/${String(created.body.id)}`, { memo: 'x' })).status).toBe(404);
   });
 
   it('searches transactions with a query, together with other filters', async () => {
@@ -437,7 +442,7 @@ describe('transactions', () => {
     await spend('Landlord', -90000, rent.id);
     await spend('Power Co', -3000, power.id);
     const shop = await spend('Shop', -3000, null);
-    await t.call('PUT', `/transactions/${shop.id}/splits`, {
+    await t.call('PUT', `/transactions/${String(shop.id)}/splits`, {
       splits: [
         { categoryId: rent.id, amount: -1000 },
         { categoryId: power.id, amount: -2000 },
@@ -450,7 +455,7 @@ describe('transactions', () => {
     expect(await search('category = power')).toHaveLength(2);
     expect(await search('(amount < 50 or payee ~ land) and not category = power')).toEqual(['Landlord']);
     expect(await search('category = "Ready to Assign" and account = current and payee != "starting balance"')).toEqual(['Employer']);
-    expect(await search('direction = out', `&accountId=${account.id}&limit=1`)).toHaveLength(1);
+    expect(await search('direction = out', `&accountId=${String(account.id)}&limit=1`)).toHaveLength(1);
     expect(await search('nothing like this')).toEqual([]);
     expect(await search('')).toHaveLength(5); // With the starting balance.
     // Its own order wins over the page's, and on its own it finds everything.
@@ -498,7 +503,7 @@ describe('transactions', () => {
     const { account, rent } = await seedBudget();
     const created = (await t.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', amount: -1, categoryId: rent.id }))
       .body;
-    await t.call('DELETE', `/categories/${rent.id}`);
+    await t.call('DELETE', `/categories/${String(rent.id)}`);
     const [transaction] = (await t.call('GET', '/transactions?uncategorised=true')).body.items;
     expect(transaction.id).toBe(created.id);
   });
@@ -527,7 +532,7 @@ describe('syncing in the background, and errors', () => {
   });
 
   it('turns unexpected errors into a 500', async () => {
-    vi.spyOn(t.repository, 'listAccounts').mockRejectedValueOnce(new Error('boom'));
+    vi.spyOn(t.repository.accounts, 'listAccounts').mockRejectedValueOnce(new Error('boom'));
     vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
     expect(await t.call('GET', '/accounts')).toEqual({ status: 500, body: { error: 'Something went wrong' } });
   });
@@ -586,7 +591,7 @@ describe('Monzo', () => {
         code: 'approval_pending',
       },
     });
-    expect((await m.repository.getBankLink(reference)).status).toBe('pending');
+    expect((await m.repository.bankLinks.getBankLink(reference)).status).toBe('pending');
     // After approving, the same request works: the code was already exchanged.
     const completed = await m.call('POST', `/bank/links/${reference}/complete`, { code });
     expect(completed.status).toBe(200);
@@ -625,12 +630,12 @@ describe('Monzo', () => {
       }),
       expect.objectContaining({ name: 'Later', balance: 0, pot: { accountId: account.id, potId: 'pot_mock_later', spentOn: null } }),
     ]);
-    const payees = (await m.call('GET', `/transactions?accountId=${account.id}`)).body.items.map(
+    const payees = (await m.call('GET', `/transactions?accountId=${String(account.id)}`)).body.items.map(
       (transaction: { payee: string }) => transaction.payee,
     );
     expect(payees.sort()).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Starting balance', 'Transfer']);
-    expect((await m.repository.getBankLink(reference)).externalId).toBe('user_mock');
-    const stored = await m.repository.getBankToken(reference);
+    expect((await m.repository.bankLinks.getBankLink(reference)).externalId).toBe('user_mock');
+    const stored = await m.repository.bankLinks.getBankToken(reference);
     expect(stored).not.toContain('access_');
   });
 
@@ -643,21 +648,21 @@ describe('Monzo', () => {
     });
     // Access tokens last six hours.
     m.setNow(new Date('2026-12-15T19:00:00Z'));
-    expect((await m.call('POST', `/accounts/${accountIds[0]}/sync`)).body).toEqual({ accountId: accountIds[0], imported: 1 });
+    expect((await m.call('POST', `/accounts/${String(accountIds[0])}/sync`)).body).toEqual({ accountId: accountIds[0], imported: 1 });
   });
 
   it('counts new money as income once its payee has been, and syncs every account at once', async () => {
     const [accountId] = (await link()).accountIds;
     const { items } = (await m.call('GET', '/transactions')).body;
     const salary = items.find((transaction: { payee: string }) => transaction.payee === 'ACME Payroll');
-    await m.call('PATCH', `/transactions/${salary.id}`, { categoryId: INCOME_CATEGORY_ID });
+    await m.call('PATCH', `/transactions/${String(salary.id)}`, { categoryId: INCOME_CATEGORY_ID });
     await m.monzoMock.request('/mock/transactions', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ amount: '100.00', name: 'ACME Payroll', date: '2026-12-14' }),
     });
     m.setNow(new Date('2026-12-15T06:00:00Z'));
-    expect((await m.call('POST', `/accounts/${accountId}/sync`)).body).toEqual({
+    expect((await m.call('POST', `/accounts/${String(accountId)}/sync`)).body).toEqual({
       accountId,
       imported: 1,
       income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 10000 }],
@@ -673,20 +678,20 @@ describe('Monzo', () => {
   it('imports a large history in batches, skipping what it already has', async () => {
     const { accountIds } = await link();
     const history = Array.from({ length: 12000 }, (_, n) => ({
-      importId: `bulk_${n}`,
+      importId: `bulk_${String(n)}`,
       date: '2026-01-01',
       amount: -100,
-      payee: `Shop ${n}`,
+      payee: `Shop ${String(n)}`,
       memo: '',
     }));
-    expect(await m.repository.importTransactions(accountIds[0] as string, history)).toBe(12000);
-    expect(await m.repository.importTransactions(accountIds[0] as string, history)).toBe(0);
+    expect(await m.repository.imports.importTransactions(accountIds[0] as string, history)).toBe(12000);
+    expect(await m.repository.imports.importTransactions(accountIds[0] as string, history)).toBe(0);
   });
 
   it('asks you to reconnect when Monzo stops sharing data, and reconnects the same account', async () => {
     const { accountIds } = await link();
     await m.monzoMock.request('/mock/expire', { method: 'POST' });
-    const failed = await m.call('POST', `/accounts/${accountIds[0]}/sync`);
+    const failed = await m.call('POST', `/accounts/${String(accountIds[0])}/sync`);
     expect(failed.status).toBe(409);
     expect(failed.body.code).toBe('reconnect_required');
     expect((await m.call('GET', '/accounts')).body[0].bank.status).toBe('expired');
@@ -705,10 +710,10 @@ describe('Monzo', () => {
     const callback = await signInAtMonzo(started.body.link, '&deny=1');
     expect(callback.searchParams.get('error')).toBe('access_denied');
     const reference = callback.searchParams.get('state');
-    expect((await m.call('POST', `/bank/links/${reference}/complete`, {})).body).toEqual({
+    expect((await m.call('POST', `/bank/links/${String(reference)}/complete`, {})).body).toEqual({
       error: 'Monzo did not send an authorisation code back.',
     });
-    const forged = await m.call('POST', `/bank/links/${reference}/complete`, { code: 'forged' });
+    const forged = await m.call('POST', `/bank/links/${String(reference)}/complete`, { code: 'forged' });
     expect(forged.status).toBe(502);
     expect(forged.body.error).toMatch(/Monzo request failed with status 400/);
   });

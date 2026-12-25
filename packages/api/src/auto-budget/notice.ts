@@ -1,0 +1,34 @@
+import { formatMoney } from '@budget/core';
+import type { IncomeArrived } from '../bank-service/index.ts';
+import type { PushMessage } from '../warnings/index.ts';
+import type { AutoBudgetRun, OverfundedCategory } from './types.ts';
+
+function whatItDid({ assigned, freed }: AutoBudgetRun): string {
+  if (assigned > 0) return `Auto budget assigned ${formatMoney(assigned)}`;
+  if (freed > 0) return `Auto budget put ${formatMoney(freed)} back in Ready to Assign`;
+  return 'Auto budget had nothing to assign';
+}
+
+function whatCameIn(income: readonly IncomeArrived[]): string[] {
+  const [first] = income;
+  if (!first) return [];
+  return [income.length === 1 ? `${first.payee} came in.` : `${String(income.length)} payments came in.`];
+}
+
+function whatWasOverfunded(categories: readonly OverfundedCategory[]): string[] {
+  const [first] = categories;
+  if (!first) return [];
+  const one = `${first.name} became overfunded by ${formatMoney(first.amount)}.`;
+  return [categories.length === 1 ? one : `${String(categories.length)} categories became overfunded.`];
+}
+
+/** Tells your devices about a run a sync set off, opening what it did and why. */
+export function runNotice(run: AutoBudgetRun, income: readonly IncomeArrived[], categories: readonly OverfundedCategory[]): PushMessage {
+  const why = [...whatCameIn(income), ...whatWasOverfunded(categories)].join(' ');
+  return {
+    card: 'autoBudget',
+    title: whatItDid(run),
+    body: `${why} Tap to see what it did and why.`,
+    url: `/history?show=auto&run=${run.id}`,
+  };
+}

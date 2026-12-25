@@ -44,11 +44,21 @@ export function ForecastPage() {
               />
             )}
             {scenario && (
-              <Button icon={<EditOutlined aria-hidden />} onClick={() => setEditing({ scenario })}>
+              <Button
+                icon={<EditOutlined aria-hidden />}
+                onClick={() => {
+                  setEditing({ scenario });
+                }}
+              >
                 Edit scenario
               </Button>
             )}
-            <Button icon={<PlusOutlined aria-hidden />} onClick={() => setEditing({ scenario: null })}>
+            <Button
+              icon={<PlusOutlined aria-hidden />}
+              onClick={() => {
+                setEditing({ scenario: null });
+              }}
+            >
               Create scenario
             </Button>
           </>
@@ -64,7 +74,16 @@ export function ForecastPage() {
       ) : (
         <ForecastReport scenario={scenario} />
       )}
-      <ScenarioPanel editing={editing} onClose={() => setEditing(null)} onSaved={show} onDeleted={() => show(REAL)} />
+      <ScenarioPanel
+        editing={editing}
+        onClose={() => {
+          setEditing(null);
+        }}
+        onSaved={show}
+        onDeleted={() => {
+          show(REAL);
+        }}
+      />
     </Flex>
   );
 }

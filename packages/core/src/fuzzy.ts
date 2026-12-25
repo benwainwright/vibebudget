@@ -1,12 +1,17 @@
 /** Letters and digits only, so "LONDIS-1234 LDN" and "londis" line up. */
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
+const CHARACTERS_PER_TYPO = 4;
+
 /**
  * Typos allowed in a fuzzy match: none up to four characters, then one more
  * for each four after. A short word with a typo turns up inside too many
  * others, as "dilf" would in "Piccadilly".
  */
-export const allowedTypos = (length: number) => Math.floor((length - 1) / 4);
+export const allowedTypos = (length: number) => Math.floor((length - 1) / CHARACTERS_PER_TYPO);
+
+/** How many characters a swap of two neighbours takes in. */
+const SWAP = 2;
 
 /**
  * The fewest edits (insert, delete or change a character, or swap two
@@ -19,11 +24,13 @@ export function substringDistance(haystack: string, needle: string): number {
     const current = [i];
     for (let j = 1; j <= haystack.length; j++) {
       const change = needle[i - 1] === haystack[j - 1] ? 0 : 1;
-      let best = Math.min((previous[j] as number) + 1, (current[j - 1] as number) + 1, (previous[j - 1] as number) + change);
-      if (i > 1 && j > 1 && needle[i - 1] === haystack[j - 2] && needle[i - 2] === haystack[j - 1]) {
-        best = Math.min(best, (before[j - 2] as number) + 1);
-      }
-      current[j] = best;
+      const swapped = i > 1 && j > 1 && needle[i - 1] === haystack[j - SWAP] && needle[i - SWAP] === haystack[j - 1];
+      current[j] = Math.min(
+        (previous[j] as number) + 1,
+        (current[j - 1] as number) + 1,
+        (previous[j - 1] as number) + change,
+        swapped ? (before[j - SWAP] as number) + 1 : Infinity,
+      );
     }
     before = previous;
     previous = current;

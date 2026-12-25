@@ -13,9 +13,9 @@ it('snoozes a target in one month, wakes it again, and keeps it in an export', a
   await t.call('POST', '/accounts', { name: 'Current', type: 'current', startingBalance: 200000, startingDate: '2026-12-01' });
   const group = (await t.call('POST', '/groups', { name: 'Fun' })).body;
   const { id } = (await t.call('POST', '/categories', { groupId: group.id, name: 'Eating out' })).body;
-  await t.call('PUT', `/budget/2026-12/categories/${id}/target`, { amount: 5000 });
+  await t.call('PUT', `/budget/2026-12/categories/${String(id)}/target`, { amount: 5000 });
   const line = async (month: string) => (await t.call('GET', `/budget/${month}`)).body.groups[0].categories[0];
-  const snooze = (snoozed: boolean) => t.call('PUT', `/budget/2026-12/categories/${id}/target/snooze`, { snoozed });
+  const snooze = (snoozed: boolean) => t.call('PUT', `/budget/2026-12/categories/${String(id)}/target/snooze`, { snoozed });
 
   // Twice is the same as once.
   expect((await snooze(true)).status).toBe(200);

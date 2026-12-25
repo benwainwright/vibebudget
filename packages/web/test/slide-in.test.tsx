@@ -35,7 +35,10 @@ function setup(extra: Record<string, unknown> = {}) {
   });
 }
 
-const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+const closed = () =>
+  waitFor(() => {
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -129,8 +132,12 @@ describe('editors that slide in over the page they were opened from', () => {
     setup();
     const { user } = renderApp('/add');
     const amount = await screen.findByLabelText('Amount');
-    await waitFor(() => expect(amount).toHaveFocus());
+    await waitFor(() => {
+      expect(amount).toHaveFocus();
+    });
     await user.click(screen.getByRole('button', { name: 'Category' }));
-    await waitFor(() => expect(screen.getByLabelText('Search categories')).toHaveFocus());
+    await waitFor(() => {
+      expect(screen.getByLabelText('Search categories')).toHaveFocus();
+    });
   });
 });

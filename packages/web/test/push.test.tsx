@@ -60,11 +60,15 @@ describe('push notifications on this device', () => {
     const toggle = await screen.findByRole('switch', { name: /Notify me on this device/ });
     expect(toggle).not.toBeChecked();
     await user.click(toggle);
-    await waitFor(() => expect(toggle).toBeChecked());
+    await waitFor(() => {
+      expect(toggle).toBeChecked();
+    });
     expect(pushManager.subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: 'public-key' });
     expect(api.sent('POST', '/api/push/subscriptions')[0]?.body).toEqual(json);
     await user.click(toggle);
-    await waitFor(() => expect(toggle).not.toBeChecked());
+    await waitFor(() => {
+      expect(toggle).not.toBeChecked();
+    });
     expect(api.sent('DELETE', '/api/push/subscriptions')[0]?.body).toEqual({ endpoint: json.endpoint });
     expect(subscription.unsubscribe).toHaveBeenCalled();
   });
@@ -74,10 +78,14 @@ describe('push notifications on this device', () => {
     const api = mockApi({});
     const user = show();
     const toggle = await screen.findByRole('switch', { name: /Notify me on this device/ });
-    await waitFor(() => expect(toggle).toBeChecked());
+    await waitFor(() => {
+      expect(toggle).toBeChecked();
+    });
     forget();
     await user.click(toggle);
-    await waitFor(() => expect(toggle).not.toBeChecked());
+    await waitFor(() => {
+      expect(toggle).not.toBeChecked();
+    });
     expect(api.sent('DELETE', '/api/push/subscriptions')).toEqual([]);
   });
 
@@ -115,16 +123,22 @@ describe('push notifications on this device', () => {
   it('stops when signing out, if it was on, whatever the browser says', async () => {
     const on = browser({ subscribed: true });
     stopPush();
-    await waitFor(() => expect(on.subscription.unsubscribe).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(on.subscription.unsubscribe).toHaveBeenCalled();
+    });
 
     const off = browser();
     stopPush();
-    await waitFor(() => expect(off.pushManager.getSubscription).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(off.pushManager.getSubscription).toHaveBeenCalled();
+    });
     expect(off.subscription.unsubscribe).not.toHaveBeenCalled();
 
     const broken = browser({ subscribed: true });
     broken.pushManager.getSubscription.mockRejectedValue(new Error('Gone'));
     stopPush();
-    await waitFor(() => expect(broken.pushManager.getSubscription).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(broken.pushManager.getSubscription).toHaveBeenCalled();
+    });
   });
 });

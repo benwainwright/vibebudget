@@ -58,7 +58,7 @@ export function ScenarioCell({
   const list = cellPayments(base, overlay, applied, categoryId, month);
   const first = `${month}-01` > base.today ? `${month}-01` : base.today;
 
-  const add = (kind: 'recurring' | 'one-off') =>
+  const add = (kind: 'recurring' | 'one-off') => {
     setEdited({
       kind,
       payment: blankPayment({ categoryId, date: first, frequency: kind === 'one-off' ? 'once' : 'monthly' }),
@@ -66,6 +66,7 @@ export function ScenarioCell({
       month,
       target: rule && { rule, short: isShortTarget(rule) },
     });
+  };
   const edit = (item: CellPayment) => {
     if (item.kind === 'own') {
       const { payment } = item;
@@ -113,10 +114,18 @@ export function ScenarioCell({
                   icon={<RollbackOutlined aria-hidden />}
                   aria-label="Put the target back"
                   title="Put back as it was"
-                  onClick={() => onChange(removeScenarioTarget(overlay, own))}
+                  onClick={() => {
+                    onChange(removeScenarioTarget(overlay, own));
+                  }}
                 />
               )}
-              <Button onClick={() => setTarget(true)}>{rule ? 'Change target' : 'Set target'}</Button>
+              <Button
+                onClick={() => {
+                  setTarget(true);
+                }}
+              >
+                {rule ? 'Change target' : 'Set target'}
+              </Button>
             </Flex>
           </Flex>
         </Flex>
@@ -130,30 +139,52 @@ export function ScenarioCell({
             item={item}
             month={month}
             today={base.today}
-            onEdit={() => edit(item)}
-            onRemove={() =>
-              onChange(item.kind === 'own' ? removePayment(overlay, item.payment.id) : stopSchedule(overlay, item.schedule, month))
-            }
-            onPutBack={(recurringId) => onChange(restoreSchedule(overlay, recurringId))}
+            onEdit={() => {
+              edit(item);
+            }}
+            onRemove={() => {
+              onChange(item.kind === 'own' ? removePayment(overlay, item.payment.id) : stopSchedule(overlay, item.schedule, month));
+            }}
+            onPutBack={(recurringId) => {
+              onChange(restoreSchedule(overlay, recurringId));
+            }}
           />
         ))}
         <Flex gap={8} wrap>
-          <Button icon={<PlusOutlined aria-hidden />} onClick={() => add('recurring')}>
+          <Button
+            icon={<PlusOutlined aria-hidden />}
+            onClick={() => {
+              add('recurring');
+            }}
+          >
             Recurring payment
           </Button>
-          <Button icon={<PlusOutlined aria-hidden />} onClick={() => add('one-off')}>
+          <Button
+            icon={<PlusOutlined aria-hidden />}
+            onClick={() => {
+              add('one-off');
+            }}
+          >
             One-off payment
           </Button>
         </Flex>
       </Flex>
       {cell && (
-        <SlideIn open={target} title={`Target for ${cell.line.name}`} onClose={() => setTarget(false)}>
+        <SlideIn
+          open={target}
+          title={`Target for ${cell.line.name}`}
+          onClose={() => {
+            setTarget(false);
+          }}
+        >
           <ScenarioTarget
             base={base}
             overlay={overlay}
             cell={cell}
             month={month}
-            onClose={() => setTarget(false)}
+            onClose={() => {
+              setTarget(false);
+            }}
             onChange={(next) => {
               setTarget(false);
               onChange(next);
@@ -161,7 +192,15 @@ export function ScenarioCell({
           />
         </SlideIn>
       )}
-      <PaymentPanel edited={edited} base={base} overlay={overlay} onChange={onChange} onClose={() => setEdited(null)} />
+      <PaymentPanel
+        edited={edited}
+        base={base}
+        overlay={overlay}
+        onChange={onChange}
+        onClose={() => {
+          setEdited(null);
+        }}
+      />
     </Flex>
   );
 }
@@ -171,7 +210,7 @@ export function PaymentPanel({ edited, base, overlay, onChange, onClose }: Chang
   const isNew = edited && edited.payment.name === '' && edited.replaces === null;
   const what = edited?.kind === 'income' ? 'income' : edited?.kind === 'one-off' ? 'one-off payment' : 'recurring payment';
   return (
-    <SlideIn open={edited !== null} title={isNew ? `Add ${what}` : `Change ${edited?.payment.name}`} onClose={onClose}>
+    <SlideIn open={edited !== null} title={isNew ? `Add ${what}` : `Change ${String(edited?.payment.name)}`} onClose={onClose}>
       {edited && (
         <ScenarioPaymentForm
           key={edited.payment.id}
@@ -234,7 +273,9 @@ function PaymentRow({
             icon={<RollbackOutlined aria-hidden />}
             aria-label={`Put ${name} back`}
             title="Put back as in your budget"
-            onClick={() => onPutBack(replaced)}
+            onClick={() => {
+              onPutBack(replaced);
+            }}
           />
         )}
         {(kind === 'own' || kind === 'real') && !past && (
@@ -265,7 +306,7 @@ function ScenarioTarget({
 }: Change & { cell: Cell; month: Month; onClose: () => void }) {
   const own = scenarioTargetIn(overlay, line.id, month);
   const [just, setJust] = useState(own?.until === month);
-  const save = (rule: TargetRule | { amount: null }) =>
+  const save = (rule: TargetRule | { amount: null }) => {
     onChange(
       setScenarioTarget(overlay, {
         ...(line.targetRule ?? { kind: 'monthly', mode: 'refill', dueDate: null, repeat: true, every: 1, unit: 'month' }),
@@ -275,6 +316,7 @@ function ScenarioTarget({
         until: rule.amount !== null && just && isShortTarget(rule) ? month : null,
       }),
     );
+  };
   return (
     <>
       {line.targetRule && (
@@ -282,7 +324,9 @@ function ScenarioTarget({
           month={month}
           rule={line.targetRule}
           snoozed={line.targetSnoozed}
-          onChange={(snoozed) => onChange(setScenarioSnooze(overlay, base.budget, line.id, month, snoozed))}
+          onChange={(snoozed) => {
+            onChange(setScenarioSnooze(overlay, base.budget, line.id, month, snoozed));
+          }}
         />
       )}
       <TargetForm
@@ -300,7 +344,13 @@ function ScenarioTarget({
           )
         }
         onCancel={onClose}
-        onDelete={line.targetRule ? () => save({ amount: null }) : undefined}
+        onDelete={
+          line.targetRule
+            ? () => {
+                save({ amount: null });
+              }
+            : undefined
+        }
         onSave={save}
       />
     </>

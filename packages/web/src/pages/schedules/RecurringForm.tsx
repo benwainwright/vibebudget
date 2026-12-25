@@ -78,7 +78,7 @@ export function RecurringForm({
         : unwrap(client.recurring.$post({ json: input })),
     // Saving relinks transactions, which can change their categories.
     affects: [['recurring'], ['transactions'], ['budget']],
-    update: (queryClient, input) =>
+    update: (queryClient, input) => {
       updateList<RecurringSummary>(queryClient, ['recurring'], (list) =>
         series
           ? list.map((existing) => (existing.id === series.id ? { ...existing, ...input } : existing))
@@ -96,7 +96,8 @@ export function RecurringForm({
                 ...input,
               },
             ],
-      ),
+      );
+    },
   });
 
   const submit = (event: FormEvent) => {
@@ -158,7 +159,9 @@ export function RecurringForm({
           <Segmented
             aria-label="Direction"
             value={direction}
-            onChange={(value) => setDirection(value as 'outflow' | 'inflow')}
+            onChange={(value) => {
+              setDirection(value as 'outflow' | 'inflow');
+            }}
             options={[
               { value: 'outflow', label: 'Payment' },
               { value: 'inflow', label: 'Income' },

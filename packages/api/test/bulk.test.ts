@@ -1,5 +1,5 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp } from './helpers.ts';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -89,10 +89,8 @@ describe('bulk editing transactions', () => {
 
   it('passes on errors it doesn’t expect', async () => {
     const a = await spend('ATM');
-    const repository = t.repository as unknown as { deleteTransaction: () => Promise<void> };
-    repository.deleteTransaction = async () => {
-      throw new Error('Database gone');
-    };
+    const { transactionEdits } = t.repository;
+    vi.spyOn(transactionEdits, 'deleteTransaction').mockRejectedValueOnce(new Error('Database gone'));
     expect((await t.call('POST', '/transactions/bulk-delete', { ids: [a] })).status).toBe(500);
   });
 });

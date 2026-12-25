@@ -7,6 +7,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['**/src/**'],
       exclude: [
+        '**/*.test.{ts,tsx}',
+        '**/src/testing/**',
         // Process entry points: they only read the environment and wire real
         // dependencies together, and are exercised by the Playwright tests.
         '**/src/server.ts',

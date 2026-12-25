@@ -50,7 +50,9 @@ export function ScenarioGrid({
         <PlainButton
           aria-label={`${name}, ${formatMonth(month)}: ${money(need)}${changed ? `, ${money(was)} in your budget` : ''}`}
           title={changed ? `${money(was)} in your budget` : undefined}
-          onClick={() => onOpen(id, month)}
+          onClick={() => {
+            onOpen(id, month);
+          }}
         >
           {need !== 0 || asked ? brief(need) : '–'}
         </PlainButton>
@@ -86,7 +88,14 @@ export function ScenarioGrid({
             <Fragment key={group.id}>
               <tr className="app-table-group">
                 <td className="sticky-left">
-                  <button type="button" className="group-toggle" aria-expanded={!closed.has(group.id)} onClick={() => toggle(group.id)}>
+                  <button
+                    type="button"
+                    className="group-toggle"
+                    aria-expanded={!closed.has(group.id)}
+                    onClick={() => {
+                      toggle(group.id);
+                    }}
+                  >
                     {closed.has(group.id) ? <RightOutlined aria-hidden /> : <DownOutlined aria-hidden />}
                     <span className="scenario-name">{group.name}</span>
                   </button>

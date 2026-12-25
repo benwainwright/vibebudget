@@ -22,7 +22,8 @@ export async function withLock<T>(
 ): Promise<T> {
   const token = crypto.randomUUID();
   const deadline = Date.now() + times.waitMs;
-  const claim = () => repository.claimLock(key, token, now().toISOString(), new Date(now().getTime() + times.holdMs).toISOString());
+  const claim = () =>
+    repository.settings.claimLock(key, token, now().toISOString(), new Date(now().getTime() + times.holdMs).toISOString());
   while (!(await claim())) {
     if (Date.now() >= deadline) return busy();
     await new Promise((resolve) => setTimeout(resolve, times.pollMs));
@@ -30,6 +31,6 @@ export async function withLock<T>(
   try {
     return await work();
   } finally {
-    await repository.releaseLock(key, token);
+    await repository.settings.releaseLock(key, token);
   }
 }

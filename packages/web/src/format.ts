@@ -35,7 +35,7 @@ export const monthLabel = (isoDate: string) =>
   }).format(new Date(`${isoDate}T00:00:00Z`));
 
 /** "1 day", "12 days". */
-export const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
+export const days = (count: number) => `${String(count)} ${count === 1 ? 'day' : 'days'}`;
 
 /** "Fri 4 Dec": a day in a month that's already plain. */
 export const dayOf = (isoDate: string) =>

@@ -55,7 +55,9 @@ describe('a day’s transfers', () => {
     expect(await screen.findByText('2 transactions chosen')).toBeInTheDocument();
     // Anywhere else on the entry does the same.
     await user.click(within(group).getByText('-£15.00'));
-    await waitFor(() => expect(screen.queryByText('2 transactions chosen')).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByText('2 transactions chosen')).toBeNull();
+    });
     await user.click(screen.getByRole('checkbox', { name: 'Choose all shown' }));
     expect(await screen.findByText('4 transactions chosen')).toBeInTheDocument();
   });

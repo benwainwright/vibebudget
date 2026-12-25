@@ -79,7 +79,9 @@ export function PayeeReport() {
         <Segmented
           aria-label="Add up by"
           value={grouping}
-          onChange={(value) => setGrouping(value as Grouping)}
+          onChange={(value) => {
+            setGrouping(value as Grouping);
+          }}
           options={[
             { value: 'payee', label: 'Payee' },
             { value: 'tag', label: 'Payee tag' },
@@ -90,7 +92,9 @@ export function PayeeReport() {
           aria-label={`Find a ${what}`}
           prefix={<SearchOutlined aria-hidden />}
           value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
+          onChange={(event) => {
+            setSearch(event.currentTarget.value);
+          }}
           allowClear
           style={{ maxWidth: 320 }}
         />

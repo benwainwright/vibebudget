@@ -48,11 +48,11 @@ async function applyRules(queryClient: QueryClient, recategorise = false, ruleId
       ? await unwrap(client.rules[':id'].recategorise.$post({ param: { id: ruleId } }))
       : { recategorised: 0 };
     notifySuccess(
-      `Categorised ${categorised} transaction${categorised === 1 ? '' : 's'}` +
-        (recategorised > 0 ? `, changed the category of ${recategorised}` : '') +
-        (renamed > 0 ? `, renamed ${renamed}` : '') +
-        (memos > 0 ? `, set the memo of ${memos}` : '') +
-        (linked > 0 ? ` and linked ${linked} to recurring transactions` : ''),
+      `Categorised ${String(categorised)} transaction${categorised === 1 ? '' : 's'}` +
+        (recategorised > 0 ? `, changed the category of ${String(recategorised)}` : '') +
+        (renamed > 0 ? `, renamed ${String(renamed)}` : '') +
+        (memos > 0 ? `, set the memo of ${String(memos)}` : '') +
+        (linked > 0 ? ` and linked ${String(linked)} to recurring transactions` : ''),
     );
   } catch (error) {
     notifyError(error as Error);
@@ -92,12 +92,13 @@ export function RuleForm({ rule, initial, onDone }: { rule: Rule | null; initial
       return saved;
     },
     affects: [['rules']],
-    update: (queryClient, { apply: _, overwrite: __, ...input }) =>
+    update: (queryClient, { apply: _, overwrite: __, ...input }) => {
       updateList<Rule>(queryClient, ['rules'], (rules) =>
         rule
           ? rules.map((existing) => (existing.id === rule.id ? { ...existing, ...input } : existing))
           : [...rules, { id: tempId(), sortOrder: Number.MAX_SAFE_INTEGER, ...input }],
-      ),
+      );
+    },
   });
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -158,18 +159,23 @@ export function RulesPage() {
     mutationFn: (input: { id: string; enabled: boolean }) =>
       unwrap(client.rules[':id'].$patch({ param: { id: input.id }, json: { enabled: input.enabled } })),
     affects: [['rules']],
-    update: (queryClient, { id, enabled }) =>
-      updateList<Rule>(queryClient, ['rules'], (rules) => rules.map((rule) => (rule.id === id ? { ...rule, enabled } : rule))),
+    update: (queryClient, { id, enabled }) => {
+      updateList<Rule>(queryClient, ['rules'], (rules) => rules.map((rule) => (rule.id === id ? { ...rule, enabled } : rule)));
+    },
   });
   const remove = useOptimistic({
     mutationFn: (id: string) => unwrap(client.rules[':id'].$delete({ param: { id } })),
     affects: [['rules']],
-    update: (queryClient, id) => updateList<Rule>(queryClient, ['rules'], (rules) => rules.filter((rule) => rule.id !== id)),
+    update: (queryClient, id) => {
+      updateList<Rule>(queryClient, ['rules'], (rules) => rules.filter((rule) => rule.id !== id));
+    },
   });
   const reorder = useOptimistic({
     mutationFn: (ids: string[]) => unwrap(client.rules.order.$put({ json: { ids } })),
     affects: [['rules']],
-    update: (queryClient, ids) => updateList<Rule>(queryClient, ['rules'], (rules) => inOrder(rules, ids)),
+    update: (queryClient, ids) => {
+      updateList<Rule>(queryClient, ['rules'], (rules) => inOrder(rules, ids));
+    },
   });
   // The server works out what changes, so this one waits for its answer.
   const queryClient = useQueryClient();
@@ -181,7 +187,9 @@ export function RulesPage() {
       aria-label={`${rule.name} is on`}
       disabled={isUnsaved(rule.id)}
       checked={rule.enabled}
-      onChange={(checked) => toggle.mutate({ id: rule.id, enabled: checked })}
+      onChange={(checked) => {
+        toggle.mutate({ id: rule.id, enabled: checked });
+      }}
     />
   );
   const actions = (rule: Rule) => (
@@ -191,13 +199,17 @@ export function RulesPage() {
         icon={<EditOutlined aria-hidden />}
         aria-label={`Edit ${rule.name}`}
         disabled={isUnsaved(rule.id)}
-        onClick={() => setEditing(rule)}
+        onClick={() => {
+          setEditing(rule);
+        }}
       />
       <DeleteButton
         label={`Delete ${rule.name}`}
         warning={`Delete the rule ${rule.name}? Transactions it already categorised keep their category.`}
         disabled={isUnsaved(rule.id)}
-        onConfirm={() => remove.mutate(rule.id)}
+        onConfirm={() => {
+          remove.mutate(rule.id);
+        }}
       />
     </Flex>
   );
@@ -211,12 +223,20 @@ export function RulesPage() {
             <Button
               icon={<PlayCircleOutlined aria-hidden />}
               loading={apply.isPending}
-              onClick={() => apply.mutate()}
+              onClick={() => {
+                apply.mutate();
+              }}
               title="Renames payees, sets memos, and gives transactions the categories rules and schedules say, apart from any you chose or typed yourself"
             >
               Apply rules
             </Button>
-            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => setEditing('new')}>
+            <Button
+              type="primary"
+              icon={<PlusOutlined aria-hidden />}
+              onClick={() => {
+                setEditing('new');
+              }}
+            >
               Add rule
             </Button>
           </>
@@ -229,7 +249,12 @@ export function RulesPage() {
       </Muted>
       {rules.error && <Alert type="error" title={rules.error.message} />}
 
-      <SortableList ids={ids} onReorder={(order) => reorder.mutate(order)}>
+      <SortableList
+        ids={ids}
+        onReorder={(order) => {
+          reorder.mutate(order);
+        }}
+      >
         <Table<Rule>
           components={{ body: { row: SortableRow } }}
           rowKey="id"
@@ -274,8 +299,22 @@ export function RulesPage() {
         />
       </SortableList>
 
-      <SlideIn open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add rule' : 'Edit rule'} width={560}>
-        {editing !== null && <RuleForm rule={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
+      <SlideIn
+        open={editing !== null}
+        onClose={() => {
+          setEditing(null);
+        }}
+        title={editing === 'new' ? 'Add rule' : 'Edit rule'}
+        width={560}
+      >
+        {editing !== null && (
+          <RuleForm
+            rule={editing === 'new' ? null : editing}
+            onDone={() => {
+              setEditing(null);
+            }}
+          />
+        )}
       </SlideIn>
     </Flex>
   );

@@ -58,16 +58,24 @@ describe('the reports’ dates', () => {
 
     await user.click(screen.getByRole('button', { name: 'Earlier' }));
     const before = stepRange(year, -1);
-    await waitFor(() => expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(before.from));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(before.from);
+    });
     // A year back is last year.
     expect(within(screen.getByLabelText('Dates shown').closest('.ant-select') as HTMLElement).getByText('Last year')).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: /Spending by payee/ }));
-    await waitFor(() => expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(before.from));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(before.from);
+    });
     await user.click(screen.getByRole('button', { name: 'Later' }));
-    await waitFor(() => expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(year.from));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(year.from);
+    });
     await choose(user, document.body, 'Dates shown', 'This month');
-    await waitFor(() => expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(presetRange('this-month').from));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(presetRange('this-month').from);
+    });
   });
 
   it('shows days of your own as such', async () => {
@@ -91,10 +99,10 @@ describe('the reports’ dates', () => {
     await user.type(start, '1 Nov 2026{Enter}');
     await user.clear(end);
     await user.type(end, '20 Nov 2026{Enter}');
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('GET', '/api/reports/spending').map((request) => request.query.toString())).toContain(
         'from=2026-11-01&to=2026-11-20',
-      ),
-    );
+      );
+    });
   });
 });

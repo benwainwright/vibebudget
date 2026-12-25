@@ -314,7 +314,9 @@ export function SortableLanes({
         const next = droppedOn(shown, event.active.id, event.over.id);
         if (changed(next)) onMoveItem(String(event.active.id), next);
       }}
-      onDragCancel={() => setDrag(null)}
+      onDragCancel={() => {
+        setDrag(null);
+      }}
     >
       <SortableContext items={laneIds} strategy={verticalListSortingStrategy}>
         <ListContext.Provider value={{ step: stepper(laneIds, onReorderLanes) }}>

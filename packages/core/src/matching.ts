@@ -1,7 +1,9 @@
 import type { Minor } from './money.ts';
-import type { IsoDate } from './month.ts';
+import { addDays, type IsoDate } from './month.ts';
 import { dateBounds, matchesQueryText, NO_NAMES, type QueryNames } from './query/index.ts';
+import { addRepeats, longestRepeatDays, repeatDates, type Repeat, type RepeatUnit } from './repeats.ts';
 import type { ExpectedPayment } from './types.ts';
+import { LONGEST_MONTH_DAYS, SHORTEST_MONTH_DAYS } from './units.ts';
 
 /** The parts of a transaction that conditions look at. */
 export interface Matchable {
@@ -32,20 +34,12 @@ export interface Rule {
 
 export const FREQUENCIES = ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
 export type NamedFrequency = (typeof FREQUENCIES)[number];
-export const REPEAT_UNITS = ['days', 'weeks', 'months', 'years'] as const;
-export type RepeatUnit = (typeof REPEAT_UNITS)[number];
 /** Every so many days, weeks, months or years, such as "every 4 weeks" (and "every 1 weeks"). */
 export type CustomFrequency = `every ${number} ${RepeatUnit}`;
 export type Frequency = NamedFrequency | CustomFrequency;
 export type RepeatingFrequency = Exclude<Frequency, 'once'>;
 /** The most days, weeks, months or years there can be between payments. */
 export const MAX_REPEAT = 365;
-
-/** How many of which unit there are between payments. */
-export interface Repeat {
-  count: number;
-  unit: RepeatUnit;
-}
 
 const NAMED_REPEATS: Record<Exclude<NamedFrequency, 'once'>, Repeat> = {
   weekly: { count: 1, unit: 'weeks' },
@@ -125,26 +119,11 @@ export interface RecurringSummary extends RecurringTransaction {
 type Scheduled = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null; query?: string };
 
 /** The date `count` periods after `date`. Month ends are clamped, so 31 Jan + 1 month is 28 Feb. */
-export function stepDate(date: IsoDate, frequency: RepeatingFrequency, count: number): IsoDate {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
-  const repeat = repeatOf(frequency);
-  const steps = repeat.count * count;
-  if (repeat.unit === 'days' || repeat.unit === 'weeks') {
-    const days = repeat.unit === 'weeks' ? steps * 7 : steps;
-    return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-  }
-  const months = repeat.unit === 'years' ? steps * 12 : steps;
-  const lastDay = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))).toISOString().slice(0, 10);
-}
-
-const LONGEST: Record<RepeatUnit, number> = { days: 1, weeks: 7, months: 31, years: 366 };
+export const stepDate = (date: IsoDate, frequency: RepeatingFrequency, count: number): IsoDate =>
+  addRepeats(date, repeatOf(frequency), count);
 
 /** The most days there can be between one payment and the next. */
-export function longestPeriod(frequency: RepeatingFrequency): number {
-  const { count, unit } = repeatOf(frequency);
-  return count * LONGEST[unit];
-}
+export const longestPeriod = (frequency: RepeatingFrequency): number => longestRepeatDays(repeatOf(frequency));
 
 /**
  * The dates a schedule falls on from `from` to `to`, inclusive. Each date is
@@ -164,17 +143,7 @@ export function occurrences(schedule: Scheduled, from: IsoDate, to: IsoDate): Is
     const first = anchor >= from && anchor <= to ? [anchor] : [];
     return [...first, ...occurrences({ frequency: schedule.frequency, anchorDate: next }, from > next ? from : next, to)];
   }
-  const frequency = schedule.frequency;
-  // Start a little before `from`, then step forward.
-  // At least as long as a real period, so the estimate never starts past `from`.
-  const approximate = longestPeriod(frequency);
-  const gap = Math.floor((Date.parse(from) - Date.parse(anchor)) / 86_400_000 / approximate) - 1;
-  const dates: IsoDate[] = [];
-  for (let count = gap; ; count++) {
-    const date = stepDate(anchor, frequency, count);
-    if (date > to) return dates;
-    if (date >= from) dates.push(date);
-  }
+  return repeatDates(anchor, repeatOf(schedule.frequency), from, to);
 }
 
 /** The date one period after `date`. Month ends are clamped, so 31 Jan + 1 month is 28 Feb. */
@@ -182,20 +151,28 @@ export function addPeriod(date: IsoDate, frequency: RepeatingFrequency): IsoDate
   return stepDate(date, frequency, 1);
 }
 
+/** Payments this far apart, about a quarter, are given the most leeway. */
+const QUARTERLY_DAYS = 84;
+const QUARTERLY_TOLERANCE_DAYS = 14;
+const MONTHLY_TOLERANCE_DAYS = 7;
+const MOST_FREQUENT_TOLERANCE_DAYS = 5;
+
+const HALF = 2;
+/** The most days a payment can be out by and still be nearer its own date than the next one's. */
+const underHalf = (days: number): number => Math.ceil(days / HALF) - 1;
+
 /** How far either side of its date a payment can arrive and still count. */
 export function toleranceDays(frequency: Frequency): number {
-  if (frequency === 'once') return 7;
+  if (frequency === 'once') return MONTHLY_TOLERANCE_DAYS;
   const days = longestPeriod(frequency);
-  if (days >= 84) return 14;
-  if (days >= 28) return 7;
+  if (days >= QUARTERLY_DAYS) return QUARTERLY_TOLERANCE_DAYS;
+  if (days >= SHORTEST_MONTH_DAYS) return MONTHLY_TOLERANCE_DAYS;
   // Less than half the time between payments, so one can't count as two.
-  return Math.min(5, Math.floor((days - 1) / 2));
+  return Math.min(MOST_FREQUENT_TOLERANCE_DAYS, underHalf(days));
 }
 
-export const addDays = (date: IsoDate, days: number): IsoDate => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
-
 /** How far back a scheduled payment that never came is still expected. */
-export const LATE_DAYS = 31;
+export const LATE_DAYS = LONGEST_MONTH_DAYS;
 
 /** True when one of `paid` (dates of matching transactions) settles the payment due on `due`. */
 export function isPaid(schedule: Pick<RecurringTransaction, 'frequency'>, due: IsoDate, paid: readonly IsoDate[]): boolean {
@@ -256,29 +233,26 @@ export function automate(
   names: QueryNames = NO_NAMES,
 ): Automation {
   const enabled = rules.filter((candidate) => candidate.enabled);
-  const rename = enabled.find((candidate) => candidate.payee !== null && matchesQueryText(candidate.query, transaction, names));
-  const payee = rename ? rename.payee : null;
+  const payee = enabled.find((rule) => rule.payee !== null && matchesQueryText(rule.query, transaction, names))?.payee ?? null;
   // By the new name or the bank's, so a rule that renames can still set the memo and category.
-  const versions = [transaction];
-  if (payee !== null) versions.unshift({ ...transaction, payee });
-  const matches = (query: string) => versions.some((version) => matchesQueryText(query, version, names));
-  const memo = enabled.find((candidate) => candidate.memo !== null && matches(candidate.query))?.memo ?? null;
+  const named = payee === null ? [transaction] : [{ ...transaction, payee }, transaction];
+  const memo = enabled.find((rule) => rule.memo !== null && matchesAny(rule.query, named, names))?.memo ?? null;
   // By the new memo or the bank's too, so what matches now still does once the memo is saved.
-  if (memo !== null) versions.unshift({ ...transaction, payee: payee ?? transaction.payee, memo });
+  const versions = memo === null ? named : [{ ...transaction, payee: payee ?? transaction.payee, memo }, ...named];
   const series = recurring.find((candidate) => versions.some((version) => recognises(candidate, version, names)));
-  if (series?.categoryId) return { payee, memo, categoryId: series.categoryId, recurringId: series.id, transferAccountId: null };
-  const rule = enabled.find(
-    (candidate) =>
-      candidate.categoryId !== null &&
-      // A transfer to the account the transaction is already in would go nowhere.
-      candidate.transferAccountId !== transaction.accountId &&
-      matches(candidate.query),
-  );
+  const rule = series?.categoryId ? undefined : findCategoryRule(enabled, transaction.accountId, versions, names);
   return {
     payee,
     memo,
-    categoryId: rule?.categoryId ?? null,
+    categoryId: series?.categoryId || (rule?.categoryId ?? null),
     recurringId: series?.id ?? null,
     transferAccountId: rule?.transferAccountId ?? null,
   };
 }
+
+const matchesAny = (query: string, versions: readonly Matchable[], names: QueryNames): boolean =>
+  versions.some((version) => matchesQueryText(query, version, names));
+
+/** The first rule that sets a category and matches. A transfer to the account the transaction is already in would go nowhere. */
+const findCategoryRule = (rules: readonly Rule[], accountId: string, versions: readonly Matchable[], names: QueryNames): Rule | undefined =>
+  rules.find((rule) => rule.categoryId !== null && rule.transferAccountId !== accountId && matchesAny(rule.query, versions, names));

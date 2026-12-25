@@ -1,12 +1,14 @@
-import { loginSchema } from '@budget/core';
+import { MS_PER_MINUTE, loginSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { createSessionToken } from '../auth.ts';
 import type { People } from '../people.ts';
+import { HttpStatus } from '../http-status.ts';
 
 /** Wrong passwords allowed from one address in a window before it has to wait. */
 export const SIGN_IN_ATTEMPTS = 10;
-export const SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
+const SIGN_IN_WINDOW_MINUTES = 15;
+export const SIGN_IN_WINDOW_MS = SIGN_IN_WINDOW_MINUTES * MS_PER_MINUTE;
 
 /** The caller's address: the first in X-Forwarded-For (set by Vercel), or one shared bucket without it. */
 const clientAddress = (forwarded: string | undefined) => forwarded?.split(',')[0]?.trim() || 'unknown';
@@ -44,14 +46,17 @@ export function authRoutes(people: People, authSecret: string, now: () => Date) 
     .post('/auth/login', zValidator('json', loginSchema), async (c) => {
       const caller = clientAddress(c.req.header('x-forwarded-for'));
       if (signIns.blocked(caller, now())) {
-        return c.json({ error: 'Too many wrong passwords. Try again in a few minutes.' }, 429);
+        return c.json({ error: 'Too many wrong passwords. Try again in a few minutes.' }, HttpStatus.TooManyRequests);
       }
       const { name, password } = c.req.valid('json');
       const person = await people.signIn(name, password);
       if (!person) {
         signIns.failed(caller, now());
-        return c.json({ error: 'Wrong name or password' }, 401);
+        return c.json({ error: 'Wrong name or password' }, HttpStatus.Unauthorized);
       }
-      return c.json({ token: await createSessionToken({ personId: person.id, version: person.sessionVersion }, authSecret, now()) }, 200);
+      return c.json(
+        { token: await createSessionToken({ personId: person.id, version: person.sessionVersion }, authSecret, now()) },
+        HttpStatus.Ok,
+      );
     });
 }

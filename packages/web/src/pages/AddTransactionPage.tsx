@@ -152,8 +152,9 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
   };
 
   const show = (problem: string | undefined) => (tried ? problem : undefined);
-  const changePart = (index: number, change: Partial<Part>) =>
+  const changePart = (index: number, change: Partial<Part>) => {
     setParts(parts.map((part, at) => (at === index ? { ...part, ...change } : part)));
+  };
 
   return (
     <form
@@ -176,7 +177,9 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
             block
             aria-label="Money in or out"
             value={direction}
-            onChange={(value) => setDirection(value as 'out' | 'in')}
+            onChange={(value) => {
+              setDirection(value as 'out' | 'in');
+            }}
             options={[
               { value: 'out', label: 'Paid out' },
               { value: 'in', label: 'Paid in' },
@@ -214,21 +217,25 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
           <Flex vertical gap={12}>
             <Typography.Text strong>Split between</Typography.Text>
             {parts.map((part, index) => (
-              <Card key={index} size="small" data-testid={`part-${index + 1}`}>
+              <Card key={index} size="small" data-testid={`part-${String(index + 1)}`}>
                 <Flex vertical gap={12}>
                   <CategoryPicker
-                    label={`Category for part ${index + 1}`}
+                    label={`Category for part ${String(index + 1)}`}
                     value={part.categoryId}
-                    onChange={(id) => changePart(index, { categoryId: id })}
+                    onChange={(id) => {
+                      changePart(index, { categoryId: id });
+                    }}
                     income={direction === 'in'}
                     error={show(problems.parts[index]?.category)}
                   />
                   <Flex gap={8} align="flex-end">
                     <div style={{ flex: 1 }}>
                       <TextField
-                        label={`Amount for part ${index + 1}`}
+                        label={`Amount for part ${String(index + 1)}`}
                         value={part.amount}
-                        onChange={(value) => changePart(index, { amount: value })}
+                        onChange={(value) => {
+                          changePart(index, { amount: value });
+                        }}
                         inputMode="decimal"
                         placeholder={left > 0 ? toDecimalString(left) : '0.00'}
                         error={show(problems.parts[index]?.amount)}
@@ -236,16 +243,20 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
                     </div>
                     {!pairing && (
                       <Button
-                        aria-label={`Remove part ${index + 1}`}
+                        aria-label={`Remove part ${String(index + 1)}`}
                         icon={<DeleteOutlined aria-hidden />}
-                        onClick={() => setParts(parts.length <= 2 ? [] : parts.filter((_, at) => at !== index))}
+                        onClick={() => {
+                          setParts(parts.length <= 2 ? [] : parts.filter((_, at) => at !== index));
+                        }}
                       />
                     )}
                   </Flex>
                   <TextField
-                    label={`Paid to, for part ${index + 1}`}
+                    label={`Paid to, for part ${String(index + 1)}`}
                     value={part.payee}
-                    onChange={(value) => changePart(index, { payee: value })}
+                    onChange={(value) => {
+                      changePart(index, { payee: value });
+                    }}
                     placeholder={payee || 'The same as above'}
                   />
                 </Flex>
@@ -259,13 +270,13 @@ function HandEntryForm({ accounts, pairing, onDone }: Props) {
         {!pairing && (
           <Button
             icon={<PlusOutlined aria-hidden />}
-            onClick={() =>
+            onClick={() => {
               setParts(
                 splitting
                   ? [...parts, emptyPart()]
                   : [{ categoryId, amount: total === null ? '' : toDecimalString(total), payee: '' }, emptyPart()],
-              )
-            }
+              );
+            }}
           >
             {splitting ? 'Add another part' : 'Split between categories or payees'}
           </Button>

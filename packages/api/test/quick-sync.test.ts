@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch.ts';
+import { BankWatch, memoryStore, quietMinute } from '../src/bank-watch/index.ts';
 import { MonzoClient, MonzoError } from '../src/monzo/client.ts';
 import { MonzoProvider } from '../src/monzo/provider.ts';
 import { createTestApp, NOW } from './helpers.ts';
@@ -35,7 +35,7 @@ async function link(): Promise<void> {
   const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
   const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
-  const path = `/bank/links/${callback.searchParams.get('state')}/complete`;
+  const path = `/bank/links/${String(callback.searchParams.get('state'))}/complete`;
   const code = callback.searchParams.get('code');
   expect((await m.call('POST', path, { code })).status).toBe(409);
   monzo = (await m.call('POST', path, { code })).body.accountIds[0];
@@ -158,7 +158,7 @@ describe('the sync that runs every minute', () => {
   });
 
   it('leaves it to one that’s already running', async () => {
-    await m.repository.claimLock('quickSyncLock', 'other', NOW.toISOString(), new Date(time + MINUTE).toISOString());
+    await m.repository.settings.claimLock('quickSyncLock', 'other', NOW.toISOString(), new Date(time + MINUTE).toISOString());
     expect(await quickSync()).toEqual([]);
   });
 });
@@ -248,7 +248,9 @@ describe('how far back a sync looks', () => {
   it('goes back to the oldest payment still pending', async () => {
     const { id } = await holiday();
     const waiting = (accountId: string, date: string) =>
-      m.repository.replacePending(accountId, [{ importId: `old-${date}`, date, amount: -500, payee: 'Hotel', memo: '', categoryId: null }]);
+      m.repository.pending.replacePending(accountId, [
+        { importId: `old-${date}`, date, amount: -500, payee: 'Hotel', memo: '', categoryId: null },
+      ]);
     const { db } = m.repository as unknown as { db: { execute: (query: unknown) => Promise<unknown> } };
     await db.execute(sql`update accounts set created_at = '2026-11-01T00:00:00Z' where pot_of is not null`);
     await waiting(monzo, '2026-12-05');
@@ -281,7 +283,7 @@ describe('a bill paid from a pot, on a quick sync', () => {
       return { ...reading, transactions: [...reading.transactions, bill('early', '2026-12-10'), bill('late', '2026-12-13')] };
     });
     await sync();
-    const imports = await m.repository.knownImports(monzo, ['early', 'early:from-pot', 'late', 'late:from-pot']);
+    const imports = await m.repository.imports.knownImports(monzo, ['early', 'early:from-pot', 'late', 'late:from-pot']);
     expect([...imports].sort()).toEqual(['early', 'late', 'late:from-pot']);
   });
 });

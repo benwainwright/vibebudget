@@ -76,7 +76,9 @@ export function CategoryPicker({
         className={`picker-button${error ? ' picker-button-error' : ''}`}
         aria-labelledby={id}
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+        }}
       >
         <span style={{ flex: 1, textAlign: 'left' }}>
           {chosen ? chosen.name : <Muted>Choose a category</Muted>}
@@ -96,7 +98,9 @@ export function CategoryPicker({
       )}
       <SlideIn
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+        }}
         title={label}
         bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column' }}
       >
@@ -106,7 +110,9 @@ export function CategoryPicker({
               aria-label="Search categories"
               placeholder="Search categories"
               value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
+              onChange={(event) => {
+                setSearch(event.currentTarget.value);
+              }}
               allowClear
             />
           </FocusOnceOpen>
@@ -121,7 +127,9 @@ export function CategoryPicker({
                 role="option"
                 aria-selected={choice.id === value}
                 className="picker-option"
-                onClick={() => pick(choice)}
+                onClick={() => {
+                  pick(choice);
+                }}
               >
                 <span>{choice.name}</span>
                 {choice.available !== null && <Amount value={choice.available} />}

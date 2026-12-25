@@ -30,3 +30,6 @@ export class ReconnectRequiredError extends Error {
     this.name = 'ReconnectRequiredError';
   }
 }
+
+/** What a caught error says. */
+export const messageOf = (error: unknown): string => (error as Error).message;

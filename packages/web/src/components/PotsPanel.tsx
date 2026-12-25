@@ -52,8 +52,10 @@ export function PotSelect({
       status={problem === 'Couldn’t load pots' ? 'error' : undefined}
       options={pots.filter((pot) => !spent.has(pot.id)).map((pot) => ({ value: pot.id, label: pot.name }))}
       // A pot that's gone, or couldn't be read, shows as no pot rather than its id.
-      value={pots.some((pot) => pot.id === value) ? (value as string) : undefined}
-      onChange={(potId: string | undefined) => onChange(potId ?? null)}
+      value={pots.some((pot) => pot.id === value) ? value : undefined}
+      onChange={(potId: string | undefined) => {
+        onChange(potId ?? null);
+      }}
       allowClear
       style={{ minWidth: 160 }}
     />
@@ -117,7 +119,9 @@ export function PotsPanel() {
                   width={200}
                   options={data.accounts.map((account) => ({ value: account.id, label: account.name }))}
                   value={settings.accountId}
-                  onChange={(accountId) => save.mutate({ accountId })}
+                  onChange={(accountId) => {
+                    save.mutate({ accountId });
+                  }}
                 />
               )}
               <PotSelect
@@ -125,7 +129,9 @@ export function PotsPanel() {
                 placeholder="No later pot"
                 value={settings.laterPotId}
                 pots={data.pots}
-                onChange={(laterPotId) => save.mutate({ laterPotId })}
+                onChange={(laterPotId) => {
+                  save.mutate({ laterPotId });
+                }}
               />
               <NumberField
                 label="Move next month’s money this many days early"
@@ -134,7 +140,9 @@ export function PotsPanel() {
                 max={27}
                 precision={0}
                 value={settings.rolloverDays}
-                onChange={(days) => save.mutate({ rolloverDays: days })}
+                onChange={(days) => {
+                  save.mutate({ rolloverDays: days });
+                }}
               />
             </Flex>
             <NumberField
@@ -145,24 +153,30 @@ export function PotsPanel() {
               precision={2}
               prefix="£"
               value={settings.keepInAccount / 100}
-              onChange={(pounds) => save.mutate({ keepInAccount: Math.round(pounds * 100) })}
+              onChange={(pounds) => {
+                save.mutate({ keepInAccount: Math.round(pounds * 100) });
+              }}
             />
             <SwitchField
               label="Move money between pots"
               description="Off, the app only shows the transfers it would make. On, it makes them after the budget changes, showing them first so you can stop them. When you pay from the wrong place, it pays the money back from the category’s pot straight away."
               checked={settings.enabled}
-              onChange={(enabled) => save.mutate({ enabled })}
+              onChange={(enabled) => {
+                save.mutate({ enabled });
+              }}
             />
             <SwitchField
               label="Auto budget by itself"
               description="When income arrives, or a synced transaction leaves a category overfunded. Changes you make don’t set it off."
               checked={settings.autoBudgetOnIncome}
-              onChange={(autoBudgetOnIncome) => save.mutate({ autoBudgetOnIncome })}
+              onChange={(autoBudgetOnIncome) => {
+                save.mutate({ autoBudgetOnIncome });
+              }}
             />
             {plan && plan.missing.length > 0 && (
               <Alert
                 type="warning"
-                title={`${plan.missing.length === 1 ? 'A pot that is' : `${plan.missing.length} pots that are`} chosen here no longer exist in Monzo. Choose another.`}
+                title={`${plan.missing.length === 1 ? 'A pot that is' : `${String(plan.missing.length)} pots that are`} chosen here no longer exist in Monzo. Choose another.`}
               />
             )}
             {plan && (
@@ -212,9 +226,9 @@ export function PotsPanel() {
                       precision={2}
                       prefix="£"
                       value={pot.minimum / 100}
-                      onChange={(pounds) =>
-                        save.mutate({ potMinimums: { ...settings.potMinimums, [pot.potId]: Math.round(pounds * 100) } })
-                      }
+                      onChange={(pounds) => {
+                        save.mutate({ potMinimums: { ...settings.potMinimums, [pot.potId]: Math.round(pounds * 100) } });
+                      }}
                     />
                   ))}
                 </Flex>

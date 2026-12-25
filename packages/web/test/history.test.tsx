@@ -105,7 +105,9 @@ describe('history', () => {
     });
     const { user } = renderApp('/history');
     await user.click(await screen.findByText('Pots'));
-    await waitFor(() => expect(api.sent('GET', '/api/history').at(-1)?.query.get('show')).toBe('pots'));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/history').at(-1)?.query.get('show')).toBe('pots');
+    });
     await user.click(await screen.findByRole('button', { name: 'Show earlier' }));
     expect(await screen.findByText('Moved £1.00 into the Bills pot')).toBeInTheDocument();
     expect(screen.getByText('Moved £2.00 into the Bills pot')).toBeInTheDocument();
@@ -131,10 +133,14 @@ describe('history', () => {
     const api = setUp({ entries: [], next: null }, news);
     const { user } = renderApp('/history?show=pots');
     expect(await screen.findByText('The app hasn’t moved money between pots yet.')).toBeInTheDocument();
-    await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('a1'));
+    await waitFor(() => {
+      expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('a1');
+    });
     expect(api.sent('POST', '/api/budget/auto/runs/seen')).toHaveLength(0);
     await user.click(screen.getByText('All'));
-    await waitFor(() => expect(api.sent('POST', '/api/budget/auto/runs/seen')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/budget/auto/runs/seen')).toHaveLength(1);
+    });
   });
 
   it('opens the run an older notification was about', async () => {

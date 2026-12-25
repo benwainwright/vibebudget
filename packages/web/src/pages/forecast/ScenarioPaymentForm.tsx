@@ -46,11 +46,26 @@ export function ScenarioPaymentForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const amount = Math.abs(parseMoneyInput(text) ?? 0);
-    if (name.trim() === '') return setProblem('Give it a name');
-    if (amount === 0) return setProblem('Enter an amount, such as 46 or 12.50');
-    if (!date) return setProblem('Choose a date');
-    if (once && date < today) return setProblem('Scenarios start from today, so choose a later date');
-    if (!once && until && until < date) return setProblem('It must end after the first payment');
+    if (name.trim() === '') {
+      setProblem('Give it a name');
+      return;
+    }
+    if (amount === 0) {
+      setProblem('Enter an amount, such as 46 or 12.50');
+      return;
+    }
+    if (!date) {
+      setProblem('Choose a date');
+      return;
+    }
+    if (once && date < today) {
+      setProblem('Scenarios start from today, so choose a later date');
+      return;
+    }
+    if (!once && until && until < date) {
+      setProblem('It must end after the first payment');
+      return;
+    }
     onSave({
       ...payment,
       name: name.trim(),

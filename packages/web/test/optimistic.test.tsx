@@ -117,7 +117,12 @@ describe('optimistic writes', () => {
 
   it('shows money assigned straight away', async () => {
     const waiting: ((value: unknown) => void)[] = [];
-    const later = (body: unknown) => () => new Promise((resolve) => waiting.push(() => resolve(body)));
+    const later = (body: unknown) => () =>
+      new Promise((resolve) =>
+        waiting.push(() => {
+          resolve(body);
+        }),
+      );
     const budget = {
       ...emptyBudget('2026-12'),
       readyToAssign: 50000,
@@ -162,7 +167,9 @@ describe('optimistic writes', () => {
     const rent = await screen.findByLabelText('Assigned to Rent');
     await user.clear(rent);
     await user.type(rent, '200{Enter}');
-    await waitFor(() => expect(screen.getByTestId('ready-to-assign')).toHaveTextContent('£300.00'));
+    await waitFor(() => {
+      expect(screen.getByTestId('ready-to-assign')).toHaveTextContent('£300.00');
+    });
     expect(within(screen.getByTestId('category-Rent')).getByTestId('available')).toHaveTextContent('£200.00');
 
     for (const finish of waiting) finish(undefined);
@@ -177,22 +184,38 @@ describe('optimistic writes', () => {
         categories: [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false }],
       },
       'GET /api/transactions': page([tx('Landlord', '2026-12-02'), tx('Shop', '2026-12-01')]),
-      'PATCH /api/transactions/Landlord': () => new Promise((resolve) => finishers.push(() => resolve(tx('Landlord', '2026-12-02')))),
-      'PATCH /api/transactions/Shop': () => new Promise((resolve) => finishers.push(() => resolve(tx('Shop', '2026-12-01')))),
+      'PATCH /api/transactions/Landlord': () =>
+        new Promise((resolve) =>
+          finishers.push(() => {
+            resolve(tx('Landlord', '2026-12-02'));
+          }),
+        ),
+      'PATCH /api/transactions/Shop': () =>
+        new Promise((resolve) =>
+          finishers.push(() => {
+            resolve(tx('Shop', '2026-12-01'));
+          }),
+        ),
     });
     const { user } = renderApp('/transactions');
     for (const payee of ['Landlord', 'Shop']) {
       await user.click(await screen.findByLabelText(`Category for ${payee}`));
       await user.click(await screen.findByRole('option', { name: 'Rent' }));
-      await waitFor(() => expect(screen.getByLabelText(`Category for ${payee}`)).toHaveValue('Rent'));
+      await waitFor(() => {
+        expect(screen.getByLabelText(`Category for ${payee}`)).toHaveValue('Rent');
+      });
     }
-    await waitFor(() => expect(finishers).toHaveLength(2));
+    await waitFor(() => {
+      expect(finishers).toHaveLength(2);
+    });
     const before = api.sent('GET', '/api/transactions').length;
     finishers[0]!();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(api.sent('GET', '/api/transactions')).toHaveLength(before);
     finishers[1]!();
-    await waitFor(() => expect(api.sent('GET', '/api/transactions').length).toBeGreaterThan(before));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/transactions').length).toBeGreaterThan(before);
+    });
   });
 
   it('changes a category after looking at what a budget category’s activity is made of', async () => {
@@ -231,13 +254,19 @@ describe('optimistic writes', () => {
     });
     const { user } = renderApp('/budget/2026-12');
     await user.click(await screen.findByRole('button', { name: /^What makes up activity in Rent/ }));
-    await waitFor(() => expect(api.sent('GET', '/api/budget/2026-12/categories/rent/activity')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/budget/2026-12/categories/rent/activity')).toHaveLength(1);
+    });
     expect(await screen.findByText('No transactions this month.')).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
     await user.click(await screen.findByLabelText('Category for Landlord'));
     await user.click(await screen.findByRole('option', { name: 'Fun' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/Landlord')).toHaveLength(1));
-    await waitFor(() => expect(screen.getByLabelText('Category for Landlord')).toHaveValue('Fun'));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/transactions/Landlord')).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Category for Landlord')).toHaveValue('Fun');
+    });
   }, 20_000);
 
   it('loads the next page of transactions before you reach the end', async () => {
@@ -263,7 +292,9 @@ describe('optimistic writes', () => {
     trigger([{ isIntersecting: false }]);
     trigger([{ isIntersecting: true }]);
     expect(await screen.findByTestId('transaction-Second')).toBeInTheDocument();
-    await waitFor(() => expect(disconnect).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(disconnect).toHaveBeenCalled();
+    });
   });
 
   it('shows saved category names, including hidden ones', async () => {
@@ -273,7 +304,9 @@ describe('optimistic writes', () => {
       'GET /api/transactions': page([tx('Shop', '2026-12-01', { categoryId: 'old' })]),
     });
     renderApp('/transactions');
-    await waitFor(() => expect(screen.getByLabelText('Category for Shop')).toHaveValue('Old'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('Category for Shop')).toHaveValue('Old');
+    });
   });
 });
 
@@ -288,7 +321,15 @@ describe('more optimistic writes', () => {
           throw new Error('Unexpected data');
         },
       });
-      return <button onClick={() => write.mutate(undefined)}>Write</button>;
+      return (
+        <button
+          onClick={() => {
+            write.mutate(undefined);
+          }}
+        >
+          Write
+        </button>
+      );
     }
     mockApi({});
     render(
@@ -327,7 +368,9 @@ describe('more optimistic writes', () => {
     const { user } = renderApp('/recurring');
     await user.click(await screen.findByRole('button', { name: 'Delete Gym' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(screen.queryByTestId('recurring-Gym')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('recurring-Gym')).not.toBeInTheDocument();
+    });
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
     expect(await screen.findByTestId('transaction-PureGym')).toBeInTheDocument();
     expect(within(screen.getByTestId('transaction-PureGym')).queryByText('Gym')).not.toBeInTheDocument();
@@ -339,7 +382,9 @@ describe('more optimistic writes', () => {
     await user.click(await screen.findByRole('button', { name: 'Add rule' }));
     await screen.findByRole('form', { name: 'Rule' });
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument();
+    });
   }, 20_000);
 });
 
@@ -366,7 +411,15 @@ describe('several writes at once', () => {
         affects: [[name]],
         update: () => undefined,
       });
-      return <button onClick={() => write.mutate(undefined)}>{name}</button>;
+      return (
+        <button
+          onClick={() => {
+            write.mutate(undefined);
+          }}
+        >
+          {name}
+        </button>
+      );
     }
     render(
       <QueryClientProvider client={queryClient}>
@@ -377,23 +430,35 @@ describe('several writes at once', () => {
     );
     const names = ['rules', 'payees', 'accounts'];
     for (const name of names) await userEvent.click(screen.getByRole('button', { name }));
-    await waitFor(() => expect(Object.keys(finish)).toEqual(names));
+    await waitFor(() => {
+      expect(Object.keys(finish)).toEqual(names);
+    });
     const keys = () => refetched.mock.calls.map(([filters]) => filters?.queryKey?.[0]);
     finish.rules!();
-    await waitFor(() => expect(queryClient.isMutating()).toBe(2));
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(2);
+    });
     finish.payees!();
-    await waitFor(() => expect(queryClient.isMutating()).toBe(1));
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(1);
+    });
     // Refetching now would undo the one still on its way.
     expect(keys()).toEqual([]);
     finish.accounts!();
-    await waitFor(() => expect(keys().sort()).toEqual([...names].sort()));
+    await waitFor(() => {
+      expect(keys().sort()).toEqual([...names].sort());
+    });
 
     // The next one by itself is as before.
     refetched.mockClear();
     await userEvent.click(screen.getByRole('button', { name: 'rules' }));
-    await waitFor(() => expect(queryClient.isMutating()).toBe(1));
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(1);
+    });
     finish.rules!();
-    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(0);
+    });
     expect(keys()).toEqual(['rules']);
   });
 });

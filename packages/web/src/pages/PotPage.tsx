@@ -20,14 +20,15 @@ function PotSpending({ pot, groups, categories }: { pot: Account; groups: Catego
     scope: 'pot-spending',
     // Its moves get the category, and it joins or leaves the budget.
     affects: [['accounts'], ['budget'], ['transactions'], ['dashboard'], ['pots']],
-    update: (queryClient, categoryId) =>
+    update: (queryClient, categoryId) => {
       updateList<Account>(queryClient, ['accounts'], (accounts) =>
         accounts.map((account) =>
           account.id === pot.id && account.pot
             ? { ...account, onBudget: categoryId === null, pot: { ...account.pot, spentOn: categoryId } }
             : account,
         ),
-      ),
+      );
+    },
   });
   const on = choosing || spentOn !== null;
   return (
@@ -48,7 +49,9 @@ function PotSpending({ pot, groups, categories }: { pot: Account; groups: Catego
           showSearch
           value={spentOn}
           options={categoryOptions(groups, categories).filter((group) => group.options[0]?.value !== INCOME_CATEGORY_ID)}
-          onChange={(categoryId) => save.mutate(categoryId)}
+          onChange={(categoryId) => {
+            save.mutate(categoryId);
+          }}
           style={{ maxWidth: 320 }}
         />
       )}

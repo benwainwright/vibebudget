@@ -1,8 +1,7 @@
 import type { Minor } from './money.ts';
-import type { IsoDate } from './month.ts';
+import { addDays, type IsoDate } from './month.ts';
 import {
   LATE_DAYS,
-  addDays,
   addPeriod,
   isPaid,
   occurrences,
@@ -101,6 +100,11 @@ export function shares(
   return [...totals].map(([categoryId, amount]) => ({ categoryId, amount }));
 }
 
+/** Days past a schedule's longest gap that are sure to reach its next payment, however late the last was. */
+export const NEXT_PAYMENT_MARGIN_DAYS = 34;
+/** Far enough either side for any payment moved from its usual date. */
+const LOOKAROUND_DAYS = 400;
+
 /**
  * The next payment. A series with a known date follows its calendar from the
  * last payment seen. A one-off is next until it has been paid. Null for a
@@ -110,11 +114,11 @@ export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): Payme
   const { anchorDate, frequency } = schedule;
   if (anchorDate === null) return null;
   // Far enough ahead for the next one, however long that is.
-  const ahead = Math.max(400, frequency === 'once' ? 0 : longestPeriod(frequency) + 34);
+  const ahead = Math.max(LOOKAROUND_DAYS, frequency === 'once' ? 0 : longestPeriod(frequency) + NEXT_PAYMENT_MARGIN_DAYS);
   const start = startOf({ anchorDate, query: schedule.query ?? '' });
   // The first could have been brought forward, to before the series starts.
   if (lastDate === null) {
-    return payments(schedule, addDays(start, -400), addDays(start, ahead)).find((payment) => payment.due >= start) ?? null;
+    return payments(schedule, addDays(start, -LOOKAROUND_DAYS), addDays(start, ahead)).find((payment) => payment.due >= start) ?? null;
   }
   if (frequency === 'once') return null;
   const after = addDays(lastDate, toleranceDays(frequency));

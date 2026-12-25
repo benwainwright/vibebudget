@@ -60,7 +60,9 @@ describe('an overdue payment on the home page', () => {
     const { user, drawer } = await open();
     expect(drawer).toHaveTextContent('-£35.00 was due on 10 Dec 2026');
     await user.click(within(drawer).getByRole('button', { name: 'Dismiss, it isn’t coming' }));
-    await waitFor(() => expect(screen.queryByText('Overdue')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
+    });
     expect(screen.getByTestId('upcoming')).toHaveTextContent('17 Dec 2026Gym');
     expect(await screen.findByText(/^Dismissed Gym, due 10 Dec 2026/)).toBeInTheDocument();
     expect(api.sent('POST', PATH)[0]?.body).toEqual({ transactionId: null });
@@ -86,7 +88,7 @@ describe('an overdue payment on the home page', () => {
     const api = setup(
       {
         'GET /api/accounts': { status: 500, body: { error: 'No accounts' } },
-        [`GET ${PATH}/options`]: Array.from({ length: 12 }, (_, index) => option(`t${index}`, `Shop ${index}`, -100)),
+        [`GET ${PATH}/options`]: Array.from({ length: 12 }, (_, index) => option(`t${String(index)}`, `Shop ${String(index)}`, -100)),
       },
       { ...gym, amount: null },
     );
@@ -94,7 +96,9 @@ describe('an overdue payment on the home page', () => {
     expect(await within(drawer).findByText('2 more. Search to find them.')).toBeInTheDocument();
     expect(drawer).toHaveTextContent('Due on 10 Dec 2026');
     await user.click(within(drawer).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Overdue: Gym' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Overdue: Gym' })).not.toBeInTheDocument();
+    });
     expect(api.sent('POST', PATH)).toHaveLength(0);
   });
 

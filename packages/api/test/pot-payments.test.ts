@@ -44,7 +44,7 @@ async function link(): Promise<string> {
   const started = await m.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
   const url = new URL(started.body.link);
   const callback = new URL((await m.monzoMock.request(`${url.pathname}${url.search}`)).headers.get('location') as string);
-  const path = `/bank/links/${callback.searchParams.get('state')}/complete`;
+  const path = `/bank/links/${String(callback.searchParams.get('state'))}/complete`;
   const code = callback.searchParams.get('code');
   expect((await m.call('POST', path, { code })).status).toBe(409);
   return (await m.call('POST', path, { code })).body.accountIds[0];
@@ -72,7 +72,7 @@ const ledger = async (name: string) =>
 async function category(name: string, potId: string) {
   const group = (await m.call('POST', '/groups', { name })).body;
   const made = (await m.call('POST', '/categories', { groupId: group.id, name })).body;
-  await m.call('PATCH', `/categories/${made.id}`, { potId });
+  await m.call('PATCH', `/categories/${String(made.id)}`, { potId });
   return made.id as string;
 }
 
@@ -116,7 +116,7 @@ describe('card payments made from a pot', () => {
     // The bank has taken it from the pot; the ledger waits, and the two still agree.
     expect(await account('Holiday')).toMatchObject({ balance: 10000, bankBalance: 10000 });
 
-    await m.call('PUT', `/pending/${id}/${pending.importId}`, { categoryId: trips, transferAccountId: null });
+    await m.call('PUT', `/pending/${id}/${String(pending.importId)}`, { categoryId: trips, transferAccountId: null });
     await post('/mock/settle');
     expect((await sync()).imported).toBeGreaterThan(0);
     expect((await ledger('Holiday'))[0]).toEqual(['Hotel', -3000, trips]);
@@ -129,7 +129,7 @@ describe('card payments made from a pot', () => {
     await sync();
     const { id } = await account('Holiday');
     const [pending] = (await m.call('GET', `/pending?accountId=${id}`)).body;
-    await m.call('POST', `/pending/${id}/${pending.importId}/settle`);
+    await m.call('POST', `/pending/${id}/${String(pending.importId)}/settle`);
     await sync();
     expect(await account('Holiday')).toMatchObject({ balance: 7000, bankBalance: 7000 });
   });

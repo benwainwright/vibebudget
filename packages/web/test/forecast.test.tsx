@@ -111,7 +111,9 @@ describe('forecast report', () => {
   /** A chart, once it's drawn. */
   const chart = async (name: string) => {
     const found = await screen.findByRole('group', { name });
-    await waitFor(() => expect(found.querySelector('.recharts-cartesian-axis-tick-value')).not.toBeNull());
+    await waitFor(() => {
+      expect(found.querySelector('.recharts-cartesian-axis-tick-value')).not.toBeNull();
+    });
     return found;
   };
   const ticks = (of: HTMLElement, axis: 'xAxis' | 'yAxis') =>
@@ -350,7 +352,9 @@ describe('forecast report', () => {
     await user.clear(input);
     await user.type(input, dayjs(day).format('D MMM YYYY'));
     await user.keyboard('{Enter}{Enter}');
-    await waitFor(() => expect(api.sent('GET', '/api/reports/forecast')).toHaveLength(2));
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/reports/forecast')).toHaveLength(2);
+    });
     expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual([
       `from=${start}&to=${end}`,
       `from=${day}&to=${end}`,
@@ -380,7 +384,7 @@ describe('forecast report', () => {
     const line = async (balances: number[]) => {
       mockApi({
         'GET /api/accounts': [],
-        'GET /api/reports/forecast': { ...short, days: balances.map((balance, index) => day(`2027-01-0${index + 1}`, balance)) },
+        'GET /api/reports/forecast': { ...short, days: balances.map((balance, index) => day(`2027-01-0${String(index + 1)}`, balance)) },
       });
       const { unmount } = renderApp('/forecast');
       const stroke = (await chart('Money on hand and set aside')).querySelector('.recharts-area-curve')?.getAttribute('stroke');
@@ -515,7 +519,7 @@ describe('forecast report', () => {
     const lowest = await chart('Lowest on hand each month');
     expect(lowest.querySelectorAll('.recharts-bar-rectangle')).toHaveLength(60);
     // Every sixth month, from January, which says the year. The amounts are left to the table.
-    expect(ticks(lowest, 'xAxis')).toEqual([2027, 2028, 2029, 2030, 2031].flatMap((year) => [`Jan ${year}`, 'Jul']));
+    expect(ticks(lowest, 'xAxis')).toEqual([2027, 2028, 2029, 2030, 2031].flatMap((year) => [`Jan ${String(year)}`, 'Jul']));
     expect(lowest.querySelector('.recharts-label-list')).toBeNull();
     expect(ticks(await chart('Money on hand and set aside'), 'xAxis')).toHaveLength(10);
     unmount();

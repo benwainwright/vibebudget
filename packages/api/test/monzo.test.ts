@@ -118,7 +118,7 @@ describe('MonzoClient', () => {
   });
 
   it('follows pages of 100 transactions', async () => {
-    const page = (start: number, count: number) => Array.from({ length: count }, (_, index) => tx({ id: `tx_${start + index}` }));
+    const page = (start: number, count: number) => Array.from({ length: count }, (_, index) => tx({ id: `tx_${String(start + index)}` }));
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(json({ transactions: page(0, 100) }))
@@ -349,7 +349,7 @@ describe('Monzo mock', () => {
     };
     expect(all.transactions).toHaveLength(7);
     const after = (await (
-      await bank.request(`/transactions?account_id=acc&since=${all.transactions[4]?.id}&limit=1`, { headers })
+      await bank.request(`/transactions?account_id=acc&since=${String(all.transactions[4]?.id)}&limit=1`, { headers })
     ).json()) as { transactions: MonzoTransaction[] };
     expect(after.transactions.map((transaction) => transaction.id)).toEqual([all.transactions[5]?.id]);
   });

@@ -50,8 +50,13 @@ const waiting = () => new Promise(() => undefined);
 
 const row = (payee: string) => screen.findByTestId(`recent-${payee}`);
 const pill = async (payee: string, name: string) =>
-  waitFor(async () => expect(within(await row(payee)).getByText(name)).toBeInTheDocument());
-const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  waitFor(async () => {
+    expect(within(await row(payee)).getByText(name)).toBeInTheDocument();
+  });
+const closed = () =>
+  waitFor(() => {
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 
 describe('the Recent card', () => {
   it('lists the latest transactions, each with its category', async () => {

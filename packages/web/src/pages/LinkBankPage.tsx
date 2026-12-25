@@ -7,7 +7,11 @@ import { useBankStatus, useMe } from '../queries.ts';
 import { Muted, PageHeader } from '../ui.tsx';
 
 /** Where the browser goes to approve access. Wrapped so tests can intercept it. */
-export const browser = { go: (url: string) => window.location.assign(url) };
+export const browser = {
+  go: (url: string) => {
+    window.location.assign(url);
+  },
+};
 
 /** Sends you to Monzo to approve access, for the first time or to renew it. Says so if that fails, returning false. */
 export async function goToMonzo(): Promise<boolean> {

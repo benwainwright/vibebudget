@@ -1,3 +1,5 @@
+import { MS_PER_DAY } from '@budget/core';
+import { HttpStatus } from '../http-status.ts';
 /**
  * A small client for the Monzo Developer API, which gives free access to your
  * own Monzo accounts. https://docs.monzo.com
@@ -86,7 +88,11 @@ export class MonzoError extends Error {
     readonly status: number,
     readonly body: string,
   ) {
-    super(status === 429 ? 'Monzo rate limit reached. Try again in a few minutes.' : `Monzo request failed with status ${status}: ${body}`);
+    super(
+      status === HttpStatus.TooManyRequests
+        ? 'Monzo rate limit reached. Try again in a few minutes.'
+        : `Monzo request failed with status ${String(status)}: ${body}`,
+    );
     this.name = 'MonzoError';
     try {
       this.code = (JSON.parse(body) as { code?: string }).code;
@@ -99,7 +105,8 @@ export class MonzoError extends Error {
 /** Monzo returns at most 100 transactions per request. */
 const PAGE_SIZE = 100;
 /** Monzo refuses requests spanning more than a year (8760 hours), so fetch history in shorter windows. */
-const WINDOW_MS = 360 * 24 * 60 * 60 * 1000;
+const WINDOW_DAYS = 360;
+const WINDOW_MS = WINDOW_DAYS * MS_PER_DAY;
 
 export class MonzoClient {
   private readonly apiUrl: string;
@@ -147,7 +154,7 @@ export class MonzoClient {
   }
 
   private get<T>(accessToken: string, path: string, query: URLSearchParams): Promise<T> {
-    return this.send(`${path}?${query}`, {
+    return this.send(`${path}?${String(query)}`, {
       method: 'GET',
       headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
     });
@@ -221,7 +228,7 @@ export class MonzoClient {
   async transactions(accessToken: string, accountId: string, since: string): Promise<MonzoTransaction[]> {
     const transactions: MonzoTransaction[] = [];
     // A day of slack, so nothing is missed if clocks disagree.
-    const end = this.now() + 24 * 60 * 60 * 1000;
+    const end = this.now() + MS_PER_DAY;
     for (let start = Date.parse(since); start < end; start += WINDOW_MS) {
       const before = new Date(Math.min(start + WINDOW_MS, end)).toISOString();
       let cursor = new Date(start).toISOString();

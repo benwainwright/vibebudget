@@ -120,7 +120,9 @@ export function EditTransactionForm({
             aria-label="Direction"
             value={direction}
             disabled={split}
-            onChange={(value) => setDirection(value as 'outflow' | 'inflow')}
+            onChange={(value) => {
+              setDirection(value as 'outflow' | 'inflow');
+            }}
             options={[
               { value: 'outflow', label: 'Outflow' },
               { value: 'inflow', label: 'Inflow' },
@@ -162,7 +164,9 @@ export function EditTransactionForm({
               autoSize={{ minRows: 2 }}
               maxLength={2000}
               value={note}
-              onChange={(event) => setNote(event.currentTarget.value)}
+              onChange={(event) => {
+                setNote(event.currentTarget.value);
+              }}
             />
           )}
         </Field>
@@ -175,7 +179,9 @@ export function EditTransactionForm({
               placeholder="holiday, work expenses"
               options={(known.data ?? []).map((item) => ({ value: item.tag, label: item.tag }))}
               value={tags}
-              onChange={(value: string[]) => setTags(tidyTags(value))}
+              onChange={(value: string[]) => {
+                setTags(tidyTags(value));
+              }}
               maxCount={MAX_TAGS}
               allowClear
             />

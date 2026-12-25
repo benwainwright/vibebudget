@@ -154,15 +154,20 @@ describe('matching an overdue payment to a transaction', () => {
   });
 
   it('stays matched when the bank’s transaction is paired with one typed in', async () => {
-    await t.repository.createBankLink({
+    await t.repository.bankLinks.createBankLink({
       id: 'link',
       externalId: 'user',
       status: 'linked',
       historyDays: 90,
       accessExpiresAt: '2027-03-14T12:00:00.000Z',
     });
-    const linked = await t.repository.createLinkedAccount({ name: 'Bank', currency: 'GBP', bankLinkId: 'link', externalId: 'ext' });
-    await t.repository.importNew(linked, [{ importId: 'b1', date: '2026-12-10', amount: -3600, payee: 'PG DIRECT', memo: '' }]);
+    const linked = await t.repository.bankLinks.createLinkedAccount({
+      name: 'Bank',
+      currency: 'GBP',
+      bankLinkId: 'link',
+      externalId: 'ext',
+    });
+    await t.repository.imports.importNew(linked, [{ importId: 'b1', date: '2026-12-10', amount: -3600, payee: 'PG DIRECT', memo: '' }]);
     const typed = (
       await t.call('POST', '/transactions/by-hand', {
         accountId: linked,
@@ -174,7 +179,7 @@ describe('matching an overdue payment to a transaction', () => {
     ).body;
     const [bank] = await options();
     await settle(bank.id);
-    expect((await t.call('POST', `/transactions/${typed.id}/pair`, { bankTransactionId: bank.id })).status).toBe(200);
+    expect((await t.call('POST', `/transactions/${String(typed.id)}/pair`, { bankTransactionId: bank.id })).status).toBe(200);
     expect(await overdue()).toEqual([]);
     expect(await summary()).toMatchObject({ matched: 1, settledByHand: { date: '2026-12-01', dismissed: false } });
   });

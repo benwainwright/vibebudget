@@ -79,12 +79,8 @@
           "name": "accounts_bank_link_id_bank_links_id_fk",
           "tableFrom": "accounts",
           "tableTo": "bank_links",
-          "columnsFrom": [
-            "bank_link_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["bank_link_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -94,9 +90,7 @@
         "accounts_external_id_unique": {
           "name": "accounts_external_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "external_id"
-          ]
+          "columns": ["external_id"]
         }
       },
       "policies": {},
@@ -132,12 +126,8 @@
           "name": "assignments_category_id_categories_id_fk",
           "tableFrom": "assignments",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -145,10 +135,7 @@
       "compositePrimaryKeys": {
         "assignments_month_category_id_pk": {
           "name": "assignments_month_category_id_pk",
-          "columns": [
-            "month",
-            "category_id"
-          ]
+          "columns": ["month", "category_id"]
         }
       },
       "uniqueConstraints": {},
@@ -261,12 +248,8 @@
           "name": "categories_group_id_category_groups_id_fk",
           "tableFrom": "categories",
           "tableTo": "category_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -420,12 +403,8 @@
           "name": "transactions_account_id_accounts_id_fk",
           "tableFrom": "transactions",
           "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }

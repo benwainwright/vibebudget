@@ -159,7 +159,9 @@ export function RecentTransactions() {
                   icon={<EditOutlined aria-hidden />}
                   title="Edit"
                   aria-label={`Edit ${item.payee}, ${formatDate(item.date)}`}
-                  onClick={() => (isPending(item) ? setPending(item) : setDialog({ kind: 'edit', transaction: item }))}
+                  onClick={() => {
+                    isPending(item) ? setPending(item) : setDialog({ kind: 'edit', transaction: item });
+                  }}
                 />
               )}
             </span>
@@ -169,9 +171,32 @@ export function RecentTransactions() {
           </div>
         ))}
       </div>
-      <TransactionDialog dialog={dialog} {...lists} onSplit={actions.split} onDialog={setDialog} onClose={() => setDialog(null)} />
-      <SlideIn open={pending !== null} onClose={() => setPending(null)} title={`Edit ${pending?.payee}`}>
-        {pending && <PendingForm payment={pending} {...lists} actions={actions} onDone={() => setPending(null)} />}
+      <TransactionDialog
+        dialog={dialog}
+        {...lists}
+        onSplit={actions.split}
+        onDialog={setDialog}
+        onClose={() => {
+          setDialog(null);
+        }}
+      />
+      <SlideIn
+        open={pending !== null}
+        onClose={() => {
+          setPending(null);
+        }}
+        title={`Edit ${String(pending?.payee)}`}
+      >
+        {pending && (
+          <PendingForm
+            payment={pending}
+            {...lists}
+            actions={actions}
+            onDone={() => {
+              setPending(null);
+            }}
+          />
+        )}
       </SlideIn>
     </>
   );

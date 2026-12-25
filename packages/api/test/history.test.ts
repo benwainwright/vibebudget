@@ -74,8 +74,8 @@ describe('history', () => {
     await setUp();
     const outcome = { pots: { moves: [{ name: 'Bills', amount: 2000, error: null }], error: null } };
     const startedAt = '2026-12-14T09:00:00.000Z';
-    await t.repository.startAutoBudgetRun({ id: 'run-1', trigger: { kind: 'manual' }, startedAt }, 30);
-    await t.repository.finishAutoBudgetRun('run-1', { finishedAt: '2026-12-14T09:00:10.000Z', outcome, error: null });
+    await t.repository.autoBudgetRuns.startAutoBudgetRun({ id: 'run-1', trigger: { kind: 'manual' }, startedAt }, 30);
+    await t.repository.autoBudgetRuns.finishAutoBudgetRun('run-1', { finishedAt: '2026-12-14T09:00:10.000Z', outcome, error: null });
     await db().insert(schema.accounts).values({ id: 'pot-account', name: 'Bills', type: 'savings', externalId: 'pot_bills' });
     const move = (id: string, createdAt: string, amount: number, more = {}) => ({
       ...{ id, potId: 'pot_bills', amount, dedupeId: id, status: 'done' as const, createdAt },
@@ -111,7 +111,7 @@ describe('history', () => {
     const first = await history();
     expect(first.entries).toHaveLength(HISTORY_PAGE_SIZE);
     expect(first.next).toEqual({ before: createdAt, beforeId: 'move-03' });
-    const second = await history(`?${new URLSearchParams(first.next)}`);
+    const second = await history(`?${String(new URLSearchParams(first.next))}`);
     expect(second.entries.map((entry: { id: string }) => entry.id)).toEqual(['move-02', 'move-01', 'move-00']);
     expect(second.next).toBeNull();
     expect((await t.call('GET', `/history?before=${createdAt}`)).status).toBe(400);
@@ -139,12 +139,12 @@ describe('history', () => {
           amount: step.amount,
         }));
 
-    const all = await t.repository.budgetedSince('2026-12');
+    const all = await t.repository.history.budgetedSince('2026-12');
     expect(all[0]).toEqual({ date: '2026-12-14', month: '2026-12', categoryId: food, amount: 3000 });
     // Those of one day come in any order.
     const inOrder = (list: { month: string; categoryId: string }[]) =>
       [...list].sort((a, b) => `${a.month}${a.categoryId}`.localeCompare(`${b.month}${b.categoryId}`));
     expect(inOrder(all.slice(1))).toEqual(inOrder([...steps('2026-12'), ...steps('2027-01')]));
-    expect(await t.repository.budgetedSince('2027-02')).toEqual([]);
+    expect(await t.repository.history.budgetedSince('2027-02')).toEqual([]);
   });
 });

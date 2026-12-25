@@ -79,7 +79,9 @@ export function UsersPage() {
   const users = useQuery(queries.users());
   const [adding, setAdding] = useState(false);
   const [asked, setAsked] = useState<{ about: User; to: 'reset' | 'remove' } | null>(null);
-  const close = () => setAsked(null);
+  const close = () => {
+    setAsked(null);
+  };
   const remove = useMutation({
     mutationFn: (user: User) => unwrap(client.users[':id'].$delete({ param: { id: user.id } })),
     onSuccess: async (_result, user) => {
@@ -94,7 +96,13 @@ export function UsersPage() {
       <PageHeader
         title="Users"
         extra={
-          <Button type="primary" icon={<UserAddOutlined aria-hidden />} onClick={() => setAdding(true)}>
+          <Button
+            type="primary"
+            icon={<UserAddOutlined aria-hidden />}
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
             Add user
           </Button>
         }
@@ -116,10 +124,21 @@ export function UsersPage() {
                 </Flex>
                 {!user.isAdmin && (
                   <Flex gap={8}>
-                    <Button size="small" onClick={() => setAsked({ about: user, to: 'reset' })}>
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        setAsked({ about: user, to: 'reset' });
+                      }}
+                    >
                       Reset password
                     </Button>
-                    <Button size="small" danger onClick={() => setAsked({ about: user, to: 'remove' })}>
+                    <Button
+                      size="small"
+                      danger
+                      onClick={() => {
+                        setAsked({ about: user, to: 'remove' });
+                      }}
+                    >
                       Remove
                     </Button>
                   </Flex>
@@ -129,20 +148,32 @@ export function UsersPage() {
           </Flex>
         </Card>
       )}
-      <SlideIn open={adding} onClose={() => setAdding(false)} title="Add user">
-        <AddUserForm onDone={() => setAdding(false)} />
+      <SlideIn
+        open={adding}
+        onClose={() => {
+          setAdding(false);
+        }}
+        title="Add user"
+      >
+        <AddUserForm
+          onDone={() => {
+            setAdding(false);
+          }}
+        />
       </SlideIn>
-      <SlideIn open={asked?.to === 'reset'} onClose={close} title={`New password for ${asked?.about.name}`}>
+      <SlideIn open={asked?.to === 'reset'} onClose={close} title={`New password for ${String(asked?.about.name)}`}>
         {asked && <ResetPasswordForm user={asked.about} onDone={close} />}
       </SlideIn>
       <ConfirmPanel
         open={asked?.to === 'remove'}
-        title={`Remove ${asked?.about.name}?`}
+        title={`Remove ${String(asked?.about.name)}?`}
         confirmText="Remove for good"
         cancelText="Keep"
         danger
         onClose={close}
-        onConfirm={() => remove.mutate((asked as { about: User }).about)}
+        onConfirm={() => {
+          remove.mutate((asked as { about: User }).about);
+        }}
       >
         This deletes their whole budget as well, and can’t be undone. If they want to keep it, they can export it first, in Settings under
         Import and export.

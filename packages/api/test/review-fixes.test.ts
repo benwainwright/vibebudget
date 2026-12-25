@@ -66,7 +66,7 @@ describe('split parts that are transfers', () => {
     });
 
     // The side follows the split's date.
-    await t.call('PATCH', `/transactions/${shop.id}`, { date: '2026-12-11' });
+    await t.call('PATCH', `/transactions/${String(shop.id)}`, { date: '2026-12-11' });
     expect((await inAccount(cash))[0]).toMatchObject({ date: '2026-12-11' });
 
     // Splitting again replaces the side; a part with no payee uses the transaction's.
@@ -87,7 +87,7 @@ describe('split parts that are transfers', () => {
     expect((await transferPart({})).body.error.message).toContain('Choose the account');
 
     // Giving the transaction one category undoes the split and its transfer.
-    await t.call('PATCH', `/transactions/${shop.id}`, { categoryId: food.id });
+    await t.call('PATCH', `/transactions/${String(shop.id)}`, { categoryId: food.id });
     expect(await inAccount(cash)).toEqual([]);
   });
 
@@ -102,28 +102,28 @@ describe('split parts that are transfers', () => {
 
     await split(shop.id, parts);
     const [side] = await inAccount(cash);
-    await t.call('PATCH', `/transactions/${side.id}`, { categoryId: food.id });
+    await t.call('PATCH', `/transactions/${String(side.id)}`, { categoryId: food.id });
     expect(await reload()).toMatchObject({ categoryId: null, splits: [] });
     // The side that was changed stays, with its new category.
     expect(await inAccount(cash)).toEqual([expect.objectContaining({ id: side.id, categoryId: food.id })]);
-    await t.call('DELETE', `/transactions/${side.id}`);
+    await t.call('DELETE', `/transactions/${String(side.id)}`);
 
     await split(shop.id, parts);
     const [again] = await inAccount(cash);
-    expect((await t.call('DELETE', `/transactions/${again.id}`)).status).toBe(200);
+    expect((await t.call('DELETE', `/transactions/${String(again.id)}`)).status).toBe(200);
     expect(await reload()).toMatchObject({ categoryId: null });
 
     // Making the split a whole transfer takes away the part's side first.
     await split(shop.id, parts);
-    await t.call('PATCH', `/transactions/${shop.id}`, { transferAccountId: savings });
+    await t.call('PATCH', `/transactions/${String(shop.id)}`, { transferAccountId: savings });
     expect(await inAccount(cash)).toEqual([]);
     expect(await inAccount(savings)).toEqual([expect.objectContaining({ amount: 10000 })]);
-    await t.call('PATCH', `/transactions/${shop.id}`, { categoryId: null });
+    await t.call('PATCH', `/transactions/${String(shop.id)}`, { categoryId: null });
 
     // Deleting the split takes its sides with it.
     await split(shop.id, parts);
     expect(await inAccount(cash)).toHaveLength(1);
-    await t.call('DELETE', `/transactions/${shop.id}`);
+    await t.call('DELETE', `/transactions/${String(shop.id)}`);
     expect(await inAccount(cash)).toEqual([]);
 
     // Deleting the account a part moves money to undoes the split.
@@ -136,7 +136,7 @@ describe('split parts that are transfers', () => {
   it('splits a transaction that was a transfer, taking its other side away', async () => {
     const food = await category('Food');
     const shop = await spend(current, -10000);
-    await t.call('PATCH', `/transactions/${shop.id}`, { transferAccountId: savings });
+    await t.call('PATCH', `/transactions/${String(shop.id)}`, { transferAccountId: savings });
     await split(shop.id, [
       { categoryId: food.id, amount: -6000 },
       { categoryId: TRANSFER_CATEGORY_ID, amount: -4000, transferAccountId: cash },
@@ -220,13 +220,13 @@ describe('deleted bank transactions', () => {
       { importId: 'bank-1', date: '2026-12-10', amount: -500, payee: 'Coffee', memo: '' },
       { importId: 'bank-2', date: '2026-12-11', amount: -700, payee: 'Lunch', memo: '' },
     ];
-    expect(await t.repository.importTransactions(current, imported)).toBe(2);
+    expect(await t.repository.imports.importTransactions(current, imported)).toBe(2);
     const coffee = (await inAccount(current)).find((tx: { payee: string }) => tx.payee === 'Coffee');
-    await t.call('DELETE', `/transactions/${coffee.id}`);
-    expect(await t.repository.importTransactions(current, imported)).toBe(0);
+    await t.call('DELETE', `/transactions/${String(coffee.id)}`);
+    expect(await t.repository.imports.importTransactions(current, imported)).toBe(0);
     expect((await inAccount(current)).map((tx: { payee: string }) => tx.payee)).toEqual(['Lunch']);
     // Another account's transaction with the same bank id still comes in.
-    expect(await t.repository.importTransactions(cash, imported)).toBe(2);
+    expect(await t.repository.imports.importTransactions(cash, imported)).toBe(2);
   });
 });
 
@@ -234,7 +234,7 @@ describe('matching the bank balance', () => {
   it('adds an adjustment for the difference, and refuses when the bank gave no balance', async () => {
     expect((await t.call('POST', `/accounts/${cash}/reconcile`)).status).toBe(400);
     await spend(current, -2500);
-    await t.repository.markSynced(current, NOW.toISOString(), 10000);
+    await t.repository.bankLinks.markSynced(current, NOW.toISOString(), 10000);
     const account = (await t.call('GET', '/accounts')).body.find((a: { id: string }) => a.id === current);
     expect(account).toMatchObject({ balance: -2500, bankBalance: 10000 });
 
@@ -291,7 +291,9 @@ describe('notes and tags', () => {
     expect(lunch).toMatchObject({ note: 'With Sam', tags: ['work', 'lunch'] });
     const train = await spend(current, -3000);
     expect(train).toMatchObject({ note: '', tags: [] });
-    const patched = (await t.call('PATCH', `/transactions/${train.id}`, { note: 'Client visit', tags: ['#Work', 'travel', 'work'] })).body;
+    const patched = (
+      await t.call('PATCH', `/transactions/${String(train.id)}`, { note: 'Client visit', tags: ['#Work', 'travel', 'work'] })
+    ).body;
     expect(patched).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] });
 
     const tagged = async (tag: string) =>
@@ -304,7 +306,7 @@ describe('notes and tags', () => {
       { tag: 'travel', count: 1 },
       { tag: 'work', count: 2 },
     ]);
-    expect((await t.call('PATCH', `/transactions/${train.id}`, { tags: [''] })).status).toBe(400);
+    expect((await t.call('PATCH', `/transactions/${String(train.id)}`, { tags: [''] })).status).toBe(400);
   });
 });
 
@@ -348,13 +350,13 @@ describe('sorting and running balances', () => {
 
     const first = await list('sort=payee&order=asc&limit=2');
     expect(first.items.map((tx: { payee: string }) => tx.payee)).toEqual(['Apple', 'banana']);
-    const second = await list(`sort=payee&order=asc&limit=2&cursor=${first.nextCursor}`);
+    const second = await list(`sort=payee&order=asc&limit=2&cursor=${String(first.nextCursor)}`);
     expect(second).toMatchObject({ items: [expect.objectContaining({ payee: 'cherry' })], nextCursor: null });
 
     // A page link only works in the order it was made for.
     const newest = await list('limit=1');
-    expect((await t.call('GET', `/transactions?sort=payee&cursor=${newest.nextCursor}`)).status).toBe(400);
-    expect((await t.call('GET', `/transactions?cursor=${first.nextCursor}`)).status).toBe(400);
+    expect((await t.call('GET', `/transactions?sort=payee&cursor=${String(newest.nextCursor)}`)).status).toBe(400);
+    expect((await t.call('GET', `/transactions?cursor=${String(first.nextCursor)}`)).status).toBe(400);
     expect((await t.call('GET', '/transactions?sort=colour')).status).toBe(400);
   });
 });
@@ -571,7 +573,7 @@ describe('home page layout', () => {
     expect(saved.body.order).toHaveLength(DASHBOARD_SECTIONS.length);
     expect(saved.body).toMatchObject({ hidden: ['bills'], categories: ['c1'] });
     // One saved before a section was taken away.
-    await t.repository.setSetting('dashboard', { order: ['gone', 'summary'], hidden: ['gone'], categories: [] });
+    await t.repository.settings.setSetting('dashboard', { order: ['gone', 'summary'], hidden: ['gone'], categories: [] });
     expect((await t.call('GET', '/settings/dashboard')).body).toMatchObject({ hidden: [] });
     expect((await t.call('GET', '/settings/dashboard')).body.order[0]).toBe('summary');
     expect((await t.call('PUT', '/settings/dashboard', { order: ['nope'], hidden: [], categories: [] })).status).toBe(400);
@@ -589,7 +591,7 @@ describe('transfers that can’t be made', () => {
     const before = (await inAccount(current))[0];
     for (const transferAccountId of [current, 'missing']) {
       const change = { categoryId: TRANSFER_CATEGORY_ID, transferAccountId };
-      expect((await t.call('PATCH', `/transactions/${id}`, change)).status).toBeGreaterThanOrEqual(400);
+      expect((await t.call('PATCH', `/transactions/${String(id)}`, change)).status).toBeGreaterThanOrEqual(400);
       expect(await inAccount(current)).toEqual([before]);
     }
     // One of several chosen is in the account itself: it's skipped, and really is left alone.
@@ -645,7 +647,7 @@ describe('both sides of a transfer', () => {
   it('follow each other’s amount, whichever is changed', async () => {
     const { id } = await spend(current, -4000, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash });
     const [side] = await inAccount(cash);
-    await t.call('PATCH', `/transactions/${side.id}`, { amount: 4500, date: '2026-12-12' });
+    await t.call('PATCH', `/transactions/${String(side.id)}`, { amount: 4500, date: '2026-12-12' });
     expect(await inAccount(current)).toEqual([expect.objectContaining({ id, amount: -4500, date: '2026-12-12' })]);
   });
 });
@@ -676,7 +678,7 @@ describe('a category that goes from under a transaction', () => {
     expect(await inCategory(food.id)).toEqual(ids);
     // The rule changes, and so do they: nobody chose the category they have.
     const fun = await category('Fun');
-    await t.call('PATCH', `/rules/${ruleId}`, { categoryId: fun.id });
+    await t.call('PATCH', `/rules/${String(ruleId)}`, { categoryId: fun.id });
     await t.call('POST', '/rules/apply');
     expect(await inCategory(fun.id)).toEqual(ids);
   });
@@ -692,12 +694,13 @@ describe('what still points at something deleted', () => {
     categoryId,
     transferAccountId,
   });
-  const pending = async () => Object.fromEntries((await t.repository.listPending(current)).map((payment) => [payment.importId, payment]));
+  const pending = async () =>
+    Object.fromEntries((await t.repository.pending.listPending(current)).map((payment) => [payment.importId, payment]));
 
   it('moves a pending payment’s category with the rest, or leaves it to be chosen again', async () => {
     const [food, fun] = [await category('Food'), await category('Fun')];
-    await t.repository.replacePending(current, [waiting('chosen', null), waiting('other', null)]);
-    await t.repository.categorisePending(current, 'chosen', { categoryId: food.id, transferAccountId: null });
+    await t.repository.pending.replacePending(current, [waiting('chosen', null), waiting('other', null)]);
+    await t.repository.pending.categorisePending(current, 'chosen', { categoryId: food.id, transferAccountId: null });
 
     await t.call('DELETE', `/categories/${food.id}?moveTo=${fun.id}`);
     expect((await pending()).chosen).toMatchObject({ categoryId: fun.id, chosen: true });
@@ -705,14 +708,14 @@ describe('what still points at something deleted', () => {
     await t.call('DELETE', `/categories/${fun.id}`);
     expect((await pending()).chosen).toMatchObject({ categoryId: null, chosen: false });
     // Settled now, its money is still on the budget, to categorise.
-    await t.repository.settlePending(current, 'chosen');
+    await t.repository.imports.settlePending(current, 'chosen');
     expect((await inAccount(current))[0]).toMatchObject({ amount: -500, categoryId: null });
   });
 
   it('forgets that a pending payment was a transfer to an account that’s gone', async () => {
-    await t.repository.replacePending(current, [waiting('cashpoint', null), waiting('kept', null)]);
-    await t.repository.categorisePending(current, 'cashpoint', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash });
-    await t.repository.categorisePending(current, 'kept', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: savings });
+    await t.repository.pending.replacePending(current, [waiting('cashpoint', null), waiting('kept', null)]);
+    await t.repository.pending.categorisePending(current, 'cashpoint', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: cash });
+    await t.repository.pending.categorisePending(current, 'kept', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: savings });
     await t.call('DELETE', `/accounts/${cash}`);
     expect(await pending()).toMatchObject({
       cashpoint: { categoryId: null, transferAccountId: null, chosen: false },
@@ -722,12 +725,12 @@ describe('what still points at something deleted', () => {
 
   it('doesn’t carry over a choice left behind by something deleted before it was cleared up', async () => {
     const food = await category('Food');
-    await t.repository.replacePending(current, [waiting('kept', null), waiting('gone', null), waiting('nowhere', null)]);
-    await t.repository.categorisePending(current, 'kept', { categoryId: food.id, transferAccountId: null });
-    await t.repository.categorisePending(current, 'gone', { categoryId: food.id, transferAccountId: null });
+    await t.repository.pending.replacePending(current, [waiting('kept', null), waiting('gone', null), waiting('nowhere', null)]);
+    await t.repository.pending.categorisePending(current, 'kept', { categoryId: food.id, transferAccountId: null });
+    await t.repository.pending.categorisePending(current, 'gone', { categoryId: food.id, transferAccountId: null });
     await t.database.db.execute(sql`update pending_transactions set category_id = 'deleted' where import_id = 'gone'`);
-    await t.repository.categorisePending(current, 'nowhere', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: null });
-    expect([...(await t.repository.pendingChoices(current)).keys()]).toEqual(['kept']);
+    await t.repository.pending.categorisePending(current, 'nowhere', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: null });
+    expect([...(await t.repository.pending.pendingChoices(current)).keys()]).toEqual(['kept']);
   });
 });
 
@@ -743,13 +746,13 @@ describe('a rule that makes transfers, applied to what has a category', () => {
       })
     ).body;
     // Given their categories by a rule, so another may change them.
-    await t.repository.importNew(cash, [
+    await t.repository.imports.importNew(cash, [
       { importId: 'a', date: '2026-12-10', amount: 900, payee: 'Cashpoint', memo: '', categoryId: food.id },
     ]);
-    await t.repository.importNew(current, [
+    await t.repository.imports.importNew(current, [
       { importId: 'b', date: '2026-12-01', amount: -2000, payee: 'Cashpoint', memo: '', categoryId: food.id },
     ]);
-    const applied = await t.call('POST', `/rules/${rule.id}/recategorise`);
+    const applied = await t.call('POST', `/rules/${String(rule.id)}/recategorise`);
     expect(applied).toMatchObject({ status: 200, body: { recategorised: 1 } });
     expect(await inAccount(cash)).toEqual([
       expect.objectContaining({ amount: 900, categoryId: food.id }),
@@ -769,7 +772,7 @@ describe('a schedule’s next payment', () => {
         nextDate: '2027-01-04',
       })
     ).body;
-    const change = async (fields: Record<string, unknown>) => (await t.call('PATCH', `/recurring/${id}`, fields)).status;
+    const change = async (fields: Record<string, unknown>) => (await t.call('PATCH', `/recurring/${String(id)}`, fields)).status;
     expect(await change({ nextDate: '2026-12-01' })).toBe(400);
     expect(await change({ anchorDate: '2027-01-04' })).toBe(400);
     expect(await change({ anchorDate: '2027-01-03' })).toBe(200);

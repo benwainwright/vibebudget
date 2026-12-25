@@ -24,9 +24,9 @@ describe('scenarios', () => {
     await make({}, 'Bigger flat');
     const { id } = made.body;
     const saved = { name: 'Better job', overlay: EMPTY_OVERLAY };
-    expect(await t.call('PUT', `/scenarios/${id}`, saved)).toEqual({ status: 200, body: { id, ...saved } });
+    expect(await t.call('PUT', `/scenarios/${String(id)}`, saved)).toEqual({ status: 200, body: { id, ...saved } });
     expect((await t.call('GET', '/scenarios')).body.map((each: { name: string }) => each.name)).toEqual(['Better job', 'Bigger flat']);
-    expect((await t.call('DELETE', `/scenarios/${id}`)).status).toBe(200);
+    expect((await t.call('DELETE', `/scenarios/${String(id)}`)).status).toBe(200);
     expect((await t.call('GET', '/scenarios')).body).toHaveLength(1);
   });
 
@@ -46,7 +46,7 @@ describe('scenarios', () => {
     const before = (await t.call('GET', '/scenarios/base')).body;
     const real = (await t.call('GET', '/reports/forecast?months=1')).body;
     const { id } = (await make({ payments: [payment], targets: [{ categoryId: food, month: '2027-01', amount: 9000 }] })).body;
-    const { body } = await t.call('GET', `/reports/forecast?months=1&scenario=${id}`);
+    const { body } = await t.call('GET', `/reports/forecast?months=1&scenario=${String(id)}`);
     const ledger = (forecast: { events: { name: string; amount: number }[] }) => forecast.events.map((event) => [event.name, event.amount]);
     expect(ledger(real)).toEqual([
       ['Food', -5000],
@@ -63,9 +63,9 @@ describe('scenarios', () => {
   });
 
   it('counts a change to one as a change to the forecast', async () => {
-    const before = await t.repository.dataVersion();
+    const before = await t.repository.copies.dataVersion();
     await make();
-    expect(await t.repository.dataVersion()).not.toBe(before);
+    expect(await t.repository.copies.dataVersion()).not.toBe(before);
   });
 
   it('goes with an export', async () => {

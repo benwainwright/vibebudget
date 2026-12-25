@@ -93,8 +93,9 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
   // Money on top of the usual, such as expenses paid with your salary, makes the payment that much more.
   const onTop = usual.amount !== null && size === Math.abs(usual.amount) && parts > 0 ? size + parts : null;
 
-  const change = (index: number, patch: Partial<Line>) =>
+  const change = (index: number, patch: Partial<Line>) => {
     setLines(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
+  };
 
   const finish = (next: PaymentChangeInput | null) => {
     onDone();
@@ -103,7 +104,10 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const amount = size === null ? null : sign * size;
-    if (date === due && amount === usual.amount && !split) return finish(null);
+    if (date === due && amount === usual.amount && !split) {
+      finish(null);
+      return;
+    }
     finish({
       date,
       amount,
@@ -140,32 +144,44 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
           />
         </Flex>
         {lines.map((line, index) => (
-          <Flex key={index} vertical gap={8} className="sheet-part" data-testid={`part-${index}`}>
+          <Flex key={index} vertical gap={8} className="sheet-part" data-testid={`part-${String(index)}`}>
             <CategorySelect
               {...picker}
-              label={`Part ${index + 1} goes to`}
+              label={`Part ${String(index + 1)} goes to`}
               value={line.categoryId}
-              onChange={(categoryId) => change(index, { categoryId })}
+              onChange={(categoryId) => {
+                change(index, { categoryId });
+              }}
             />
             <Flex gap={8} align="flex-end">
               <TextField
-                label={`Part ${index + 1} amount`}
+                label={`Part ${String(index + 1)} amount`}
                 inputMode="decimal"
                 value={line.amount}
-                onChange={(amount) => change(index, { amount })}
+                onChange={(amount) => {
+                  change(index, { amount });
+                }}
                 style={{ flex: 1 }}
                 error={line.amount.trim() !== '' && sizes[index] === null ? 'Not a number' : undefined}
               />
               <Button
                 icon={<CloseOutlined aria-hidden />}
-                aria-label={`Remove part ${index + 1}`}
-                onClick={() => setLines(lines.filter((_, position) => position !== index))}
+                aria-label={`Remove part ${String(index + 1)}`}
+                onClick={() => {
+                  setLines(lines.filter((_, position) => position !== index));
+                }}
               />
             </Flex>
           </Flex>
         ))}
         {onTop !== null && (
-          <Button block style={{ height: 'auto', whiteSpace: 'normal' }} onClick={() => setAmountText(toDecimalString(onTop))}>
+          <Button
+            block
+            style={{ height: 'auto', whiteSpace: 'normal' }}
+            onClick={() => {
+              setAmountText(toDecimalString(onTop));
+            }}
+          >
             On top of the usual: make it {money(onTop)}
           </Button>
         )}
@@ -184,14 +200,26 @@ function ChangeForm({ payment, onDone }: { payment: ExpectedPayment; onDone: () 
             <Muted small>If it comes to a different amount, the difference goes here.</Muted>
           </Flex>
         )}
-        <Button block icon={<PlusOutlined aria-hidden />} onClick={() => setLines([...lines, { categoryId: null, amount: '' }])}>
+        <Button
+          block
+          icon={<PlusOutlined aria-hidden />}
+          onClick={() => {
+            setLines([...lines, { categoryId: null, amount: '' }]);
+          }}
+        >
           {split ? 'Add another part' : 'Split it'}
         </Button>
         <Button block type="primary" size="large" htmlType="submit" disabled={!valid}>
           Save for this payment
         </Button>
         {isChanged(payment) && (
-          <Button block type="text" onClick={() => finish(null)}>
+          <Button
+            block
+            type="text"
+            onClick={() => {
+              finish(null);
+            }}
+          >
             Put back as scheduled
           </Button>
         )}
@@ -211,10 +239,23 @@ export function ChangePayment({ payment, icon = <EditOutlined aria-hidden /> }: 
         icon={icon}
         title="Change just this payment"
         aria-label={`Change ${payment.name}, due ${formatDate(payment.date)}`}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+        }}
       />
-      <SlideIn open={open} onClose={() => setOpen(false)} title={`Change ${payment.name}`}>
-        <ChangeForm payment={payment} onDone={() => setOpen(false)} />
+      <SlideIn
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+        title={`Change ${payment.name}`}
+      >
+        <ChangeForm
+          payment={payment}
+          onDone={() => {
+            setOpen(false);
+          }}
+        />
       </SlideIn>
     </>
   );

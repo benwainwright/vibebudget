@@ -1,121 +1,11 @@
-import {
-  INCOME_CATEGORY_ID,
-  TRANSFER_CATEGORY_ID,
-  TRANSFER_PAYEE,
-  type StatementRow,
-  DASHBOARD_SECTIONS,
-  pairKey,
-  similarPayees,
-  type DashboardLayout,
-  type DashboardSection,
-  type PayeeSummary,
-  type NotSamePayeesInput,
-} from '@budget/core';
-import { and, desc, eq, like, notInArray, sql } from 'drizzle-orm';
-import { exportData, importData, type ExportFile, type ImportSummary } from '../data-transfer.ts';
 import * as schema from '../db/schema.ts';
-import { type PotTransferRecord, id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
-import { RuleStore } from './rules.ts';
+import { eq, sql, and } from 'drizzle-orm';
+import { type DashboardLayout, DASHBOARD_SECTIONS, type DashboardSection } from '@budget/core';
+import type { Database } from '../db/client.ts';
 
-/** The setting naming, for each bank account, the account its earlier pot moves went to. */
-const EARLIER_POTS = 'earlier-pot-moves';
-
-/** The setting keeping the pairs of payees you said aren't the same. */
-const NOT_SAME = 'payees-not-same';
-
-/** Settings, locks, pot transfers, and moving everything to another copy. */
-export class SettingsStore extends RuleStore {
-  /**
-   * Adds moves to and from pots from before the app kept pots as accounts, so
-   * the account's running balance follows the bank's. They're transfers to a
-   * closed account of their own, which starts with what went into the pots
-   * overall, on the account's first day, so it ends at nothing. Its starting
-   * balance and the account's (which the caller moves to match the bank) then
-   * cancel out, and nothing in the budget changes. Returns how many it added.
-   */
-  async addEarlierPotMoves(accountId: string, moves: readonly StatementRow[]): Promise<number> {
-    if (moves.length === 0) return 0;
-    const account = await this.getAccount(accountId);
-    const known = (await this.getSetting<Record<string, string>>(EARLIER_POTS)) ?? {};
-    let historyId = known[accountId];
-    if (!historyId) {
-      historyId = id();
-      await this.db.insert(schema.accounts).values({
-        id: historyId,
-        name: `${account.name}: earlier pot moves`,
-        type: 'savings',
-        onBudget: true,
-        currency: account.currency,
-        closed: true,
-        hidden: true,
-      });
-      await this.setSetting(EARLIER_POTS, { ...known, [accountId]: historyId });
-    }
-    for (let start = 0; start < moves.length; start += IMPORT_BATCH) {
-      const rows = moves.slice(start, start + IMPORT_BATCH).flatMap((move) => {
-        const [mine, theirs] = [id(), id()];
-        const side = { date: move.date, payee: move.payee, memo: move.memo, categoryId: TRANSFER_CATEGORY_ID };
-        return [
-          {
-            ...side,
-            id: mine,
-            accountId,
-            importId: move.importId,
-            amount: move.amount,
-            source: 'bank' as const,
-            transferAccountId: historyId,
-            transferId: theirs,
-          },
-          {
-            ...side,
-            id: theirs,
-            accountId: historyId,
-            amount: -move.amount,
-            source: 'manual' as const,
-            transferAccountId: accountId,
-            transferId: mine,
-            madeForTransfer: true,
-          },
-        ];
-      });
-      await this.db.insert(schema.transactions).values(rows);
-    }
-    // On the same day as the account's own starting balance, so the two cancel out in every month.
-    const [first] = await this.db
-      .select({ date: schema.transactions.date })
-      .from(schema.transactions)
-      .where(eq(schema.transactions.accountId, accountId))
-      .orderBy(schema.transactions.date)
-      .limit(1);
-    const total = moves.reduce((sum, move) => sum + move.amount, 0);
-    const where = and(eq(schema.transactions.accountId, historyId), eq(schema.transactions.importId, STARTING_BALANCE_ID));
-    const [existing] = await this.db.select().from(schema.transactions).where(where);
-    if (existing)
-      await this.db
-        .update(schema.transactions)
-        .set({ amount: existing.amount + total })
-        .where(where);
-    else
-      await this.db.insert(schema.transactions).values({
-        id: id(),
-        accountId: historyId,
-        importId: STARTING_BALANCE_ID,
-        date: (first as { date: string }).date,
-        amount: total,
-        payee: 'Starting balance',
-        memo: '',
-        categoryId: INCOME_CATEGORY_ID,
-        source: 'manual',
-      });
-    return moves.length;
-  }
-
-  /** The count of changes to the budget's data so far, which database triggers keep. */
-  async dataVersion(): Promise<number> {
-    // The migration that adds the table puts in its one row.
-    const [row] = (await this.db.select({ version: schema.dataVersion.version }).from(schema.dataVersion)) as [{ version: number }];
-    return row.version;
-  }
+/** Settings, and locks, which are kept with them. */
+export class SettingsStore {
+  constructor(private readonly db: Database) {}
 
   async getSetting<T>(key: string): Promise<T | null> {
     const [row] = await this.db.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, key));
@@ -124,30 +14,6 @@ export class SettingsStore extends RuleStore {
 
   async setSetting(key: string, value: unknown): Promise<void> {
     await this.db.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
-  }
-
-  /** Payees that look like one under several names, to merge, leaving out those you said aren't. */
-  async similarPayees(): Promise<PayeeSummary[][]> {
-    const [payees, notSame] = await Promise.all([this.listPayees(), this.getSetting<string[]>(NOT_SAME)]);
-    // Transfers' payee is never merged with another.
-    return similarPayees(
-      payees.filter((payee) => payee.name !== TRANSFER_PAYEE),
-      new Set(notSame ?? []),
-    );
-  }
-
-  /**
-   * Says these payees aren't one another, or that one isn't any of the
-   * others, so they're no longer suggested together.
-   */
-  async markNotSame(input: NotSamePayeesInput): Promise<void> {
-    const pairs = new Set((await this.getSetting<string[]>(NOT_SAME)) ?? []);
-    const apart =
-      'payee' in input
-        ? input.others.map((other) => [input.payee, other] as const)
-        : input.payees.flatMap((a, index) => input.payees.slice(index + 1).map((b) => [a, b] as const));
-    for (const [a, b] of apart) if (a !== b) pairs.add(pairKey(a, b));
-    await this.setSetting(NOT_SAME, [...pairs]);
   }
 
   /** How the home page is laid out: as saved, with any section added since put at the end. */
@@ -189,68 +55,5 @@ export class SettingsStore extends RuleStore {
   /** Lets go of a lock, if it's still ours. */
   async releaseLock(key: string, token: string): Promise<void> {
     await this.db.delete(schema.settings).where(and(eq(schema.settings.key, key), sql`${schema.settings.value}->>'token' = ${token}`));
-  }
-
-  async recordPotTransfer(transfer: Omit<PotTransferRecord, 'id' | 'createdAt'>): Promise<PotTransferRecord> {
-    const [row] = await this.db
-      .insert(schema.potTransfers)
-      .values({ id: id(), ...transfer })
-      .returning();
-    return row as PotTransferRecord;
-  }
-
-  /** The dedupe ids of a pot's moves the bank has made that start like this one, newest first. */
-  async donePotMoves(potId: string, start: string): Promise<string[]> {
-    const { potTransfers } = schema;
-    const rows = await this.db
-      .select({ dedupeId: potTransfers.dedupeId })
-      .from(potTransfers)
-      .where(and(eq(potTransfers.potId, potId), eq(potTransfers.status, 'done'), like(potTransfers.dedupeId, `${start}%`)))
-      .orderBy(desc(potTransfers.createdAt), desc(potTransfers.id));
-    return rows.map((row) => row.dedupeId);
-  }
-
-  /** The most recent transfers, newest first. */
-  async recentPotTransfers(limit: number): Promise<PotTransferRecord[]> {
-    return (await this.db
-      .select()
-      .from(schema.potTransfers)
-      .orderBy(desc(schema.potTransfers.createdAt), desc(schema.potTransfers.id))
-      .limit(limit)) as PotTransferRecord[];
-  }
-
-  /** Notes that auto budget has started, keeping only the most recent runs. */
-  async startAutoBudgetRun(run: { id: string; trigger: unknown; startedAt: string }, keep: number): Promise<void> {
-    await this.db.insert(schema.autoBudgetRuns).values(run);
-    const kept = this.db
-      .select({ id: schema.autoBudgetRuns.id })
-      .from(schema.autoBudgetRuns)
-      .orderBy(desc(schema.autoBudgetRuns.startedAt), desc(schema.autoBudgetRuns.id))
-      .limit(keep);
-    await this.db.delete(schema.autoBudgetRuns).where(notInArray(schema.autoBudgetRuns.id, kept));
-  }
-
-  /** Notes that a run of auto budget has finished: what it did, or what went wrong. */
-  async finishAutoBudgetRun(id: string, finish: { finishedAt: string; outcome: unknown; error: string | null }): Promise<void> {
-    await this.db.update(schema.autoBudgetRuns).set(finish).where(eq(schema.autoBudgetRuns.id, id));
-  }
-
-  /** The most recent runs of auto budget, newest first. */
-  async recentAutoBudgetRuns(limit: number) {
-    return this.db
-      .select()
-      .from(schema.autoBudgetRuns)
-      .orderBy(desc(schema.autoBudgetRuns.startedAt), desc(schema.autoBudgetRuns.id))
-      .limit(limit);
-  }
-
-  /** Everything in the app, for moving it to another copy. */
-  exportAll(now: Date): Promise<ExportFile> {
-    return exportData(this.db, now);
-  }
-
-  /** Replaces everything in the app with an export. */
-  importAll(file: ExportFile): Promise<ImportSummary> {
-    return importData(this.db, file);
   }
 }

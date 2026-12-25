@@ -1,7 +1,7 @@
 import { conditionsToQuery, type Condition } from '@budget/core';
 import { sendNotification } from 'web-push';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { vapidKeys, Warnings, webPushSender } from '../src/warnings.ts';
+import { vapidKeys, Warnings, webPushSender } from '../src/warnings/index.ts';
 import { createTestApp, NOW, ownersReport } from './helpers.ts';
 
 /** A query from the conditions rules and schedules had before the query language. */
@@ -56,9 +56,12 @@ describe('push subscriptions', () => {
     expect((await m.call('POST', '/push/subscriptions', phone)).status).toBe(201);
     await m.call('POST', '/push/subscriptions', { ...phone, keys: { p256dh: 'new', auth: 'new' } });
     await m.call('POST', '/push/subscriptions', laptop);
-    expect(await m.repository.getSetting('pushSubscriptions')).toEqual([{ ...phone, keys: { p256dh: 'new', auth: 'new' } }, laptop]);
+    expect(await m.repository.settings.getSetting('pushSubscriptions')).toEqual([
+      { ...phone, keys: { p256dh: 'new', auth: 'new' } },
+      laptop,
+    ]);
     expect((await m.call('DELETE', '/push/subscriptions', { endpoint: phone.endpoint })).status).toBe(200);
-    expect(await m.repository.getSetting('pushSubscriptions')).toEqual([laptop]);
+    expect(await m.repository.settings.getSetting('pushSubscriptions')).toEqual([laptop]);
   });
 });
 
@@ -182,7 +185,7 @@ describe('warnings that turn red', () => {
     await spend(await category('Food'), -1000);
     m.pushFailures.push(Object.assign(new Error('Gone'), { statusCode: 410 }), new Error('Timed out'));
     expect(await sync()).toEqual(['overspent', 'forecast']);
-    expect(await m.repository.getSetting('pushSubscriptions')).toEqual([laptop]);
+    expect(await m.repository.settings.getSetting('pushSubscriptions')).toEqual([laptop]);
     expect(logs).toContain('[push] Couldn’t send a notification {"card":"overspent","error":"Timed out"}');
     // The forecast still went to the laptop.
     expect(m.pushes.map((push) => [push.endpoint, push.payload.card])).toEqual([[laptop.endpoint, 'forecast']]);
@@ -204,7 +207,9 @@ describe('warnings that turn red', () => {
     });
     // Still the same one: no news.
     expect(await sync()).toEqual([]);
-    await m.repository.replacePending(account.id, [{ importId: 'card-1', date: '2026-12-13', amount: 500, payee: 'Refund', memo: '' }]);
+    await m.repository.pending.replacePending(account.id, [
+      { importId: 'card-1', date: '2026-12-13', amount: 500, payee: 'Refund', memo: '' },
+    ]);
     expect(await sync()).toEqual(['uncategorised']);
     expect(m.pushes.at(-1)?.payload.title).toBe('2 transactions need a category');
   });
@@ -219,7 +224,7 @@ describe('warnings that turn red', () => {
   });
 
   it('leaves it to a check that’s still going after half a minute', async () => {
-    vi.spyOn(m.repository, 'claimLock').mockResolvedValue(false);
+    vi.spyOn(m.repository.settings, 'claimLock').mockResolvedValue(false);
     vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(30_000);
     const warnings = new Warnings(m.repository, () => NOW, vi.fn());
     expect(await warnings.check('https://budget.test')).toEqual([]);
@@ -228,12 +233,12 @@ describe('warnings that turn red', () => {
   it('treats a card it hasn’t noted before as green', async () => {
     const { category, spend } = await seed();
     await spend(await category('Food'), -1000);
-    await m.repository.setSetting('warningState', {});
+    await m.repository.settings.setSetting('warningState', {});
     expect(await sync()).toEqual(['overspent', 'forecast']);
   });
 
   it('never stops a sync when the warnings can’t be worked out', async () => {
-    vi.spyOn(m.repository, 'listAccounts').mockRejectedValueOnce(new Error('Database down'));
+    vi.spyOn(m.repository.accounts, 'listAccounts').mockRejectedValueOnce(new Error('Database down'));
     expect(await sync()).toEqual([]);
     expect(logs).toContain('[push] Couldn’t check the warnings {"error":"Database down"}');
   });

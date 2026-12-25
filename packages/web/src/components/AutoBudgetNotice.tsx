@@ -39,14 +39,19 @@ export function AutoBudgetNotice() {
       type={failed ? 'warning' : 'success'}
       showIcon
       style={{ marginBottom: 16 }}
-      title={data.unseen === 1 ? headline(newest) : `Auto budget ran ${data.unseen} times since you last looked`}
+      title={data.unseen === 1 ? headline(newest) : `Auto budget ran ${String(data.unseen)} times since you last looked`}
       description={`${data.unseen === 1 ? '' : 'Last: '}${triggerText(newest.trigger)}, ${formatRunTime(newest.startedAt)}.`}
       action={
         <Button size="small" onClick={() => navigate(`/history?show=auto&run=${newest.id}`)}>
           See what it did
         </Button>
       }
-      closable={{ 'aria-label': 'Dismiss', onClose: () => seen.mutate(newest.startedAt) }}
+      closable={{
+        'aria-label': 'Dismiss',
+        onClose: () => {
+          seen.mutate(newest.startedAt);
+        },
+      }}
     />
   );
 }

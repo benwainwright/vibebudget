@@ -91,7 +91,9 @@ const base = (extra: Record<string, unknown> = {}) => {
 };
 const sectionOrder = () => [...document.querySelectorAll('[data-section]')].map((element) => element.getAttribute('data-section'));
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+});
 
 describe('the home page’s sections', () => {
   it('warns of overspent categories, says whether the forecast drops below zero, and links to it', async () => {
@@ -194,7 +196,9 @@ describe('the home page’s sections', () => {
       }),
     });
     const { user } = renderApp('/');
-    await waitFor(() => expect(sectionOrder()[0]).toBe('summary'));
+    await waitFor(() => {
+      expect(sectionOrder()[0]).toBe('summary');
+    });
     expect(sectionOrder()).not.toContain('bills');
 
     // With nothing chosen, the summary offers to choose.
@@ -211,14 +215,22 @@ describe('the home page’s sections', () => {
     await user.keyboard('{ArrowUp}');
     expect(rows()[0]).toBe('section-summary');
     await user.keyboard('{ArrowDown}');
-    await waitFor(() => expect(rows().slice(0, 2)).toEqual(['section-accounts', 'section-summary']));
-    await waitFor(() => expect(sectionOrder().slice(0, 2)).toEqual(['accounts', 'summary']));
+    await waitFor(() => {
+      expect(rows().slice(0, 2)).toEqual(['section-accounts', 'section-summary']);
+    });
+    await waitFor(() => {
+      expect(sectionOrder().slice(0, 2)).toEqual(['accounts', 'summary']);
+    });
     within(drawer).getByRole('button', { name: 'Move Budget summary' }).focus();
     await user.keyboard('{ArrowUp}');
-    await waitFor(() => expect(rows()[0]).toBe('section-summary'));
+    await waitFor(() => {
+      expect(rows()[0]).toBe('section-summary');
+    });
     await user.click(within(drawer).getByRole('switch', { name: 'Show Bills at risk' }));
     await user.click(within(drawer).getByRole('switch', { name: 'Show Forecast' }));
-    await waitFor(() => expect(sectionOrder()).not.toContain('forecast'));
+    await waitFor(() => {
+      expect(sectionOrder()).not.toContain('forecast');
+    });
     expect(sectionOrder()).toContain('bills');
 
     await user.click(within(drawer).getByLabelText('Categories in the budget summary'));
@@ -227,18 +239,24 @@ describe('the home page’s sections', () => {
     await user.click(await screen.findByTitle('Groceries'));
     expect(await screen.findByTestId('summary-Groceries')).toBeInTheDocument();
 
-    await waitFor(() => expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ categories: ['food'] }));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ categories: ['food'] });
+    });
     expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ hidden: ['forecast'] });
     // Dragged: jsdom has no layout to drag in, so the drop is made as dnd-kit would make it.
-    act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'summary' } } as never));
-    await waitFor(() => expect(rows().slice(0, 2)).toEqual(['section-forecast', 'section-summary']));
+    act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'summary' } }));
+    await waitFor(() => {
+      expect(rows().slice(0, 2)).toEqual(['section-forecast', 'section-summary']);
+    });
     // Dropped where it started, nothing changes.
     const saves = api.sent('PUT', '/api/settings/dashboard').length;
-    act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'forecast' } } as never));
+    act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'forecast' } }));
     expect(api.sent('PUT', '/api/settings/dashboard')).toHaveLength(saves);
 
     await user.click(within(drawer).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Customise the home page' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Customise the home page' })).not.toBeInTheDocument();
+    });
 
     // Opened from the header too.
     await user.click(screen.getByRole('button', { name: 'Customise' }));
@@ -251,7 +269,9 @@ describe('the home page’s sections', () => {
       [`GET /api/budget/${currentMonth()}`]: () => new Promise(() => undefined),
     });
     renderApp('/');
-    await waitFor(() => expect(document.querySelector('[data-section="summary"] .ant-skeleton')).not.toBeNull());
+    await waitFor(() => {
+      expect(document.querySelector('[data-section="summary"] .ant-skeleton')).not.toBeNull();
+    });
   });
 
   it('opens the customiser along the bottom on a phone', async () => {
@@ -266,7 +286,9 @@ describe('the home page’s sections', () => {
     base();
     const { user } = renderApp('/');
     await user.click(await screen.findByRole('button', { name: 'Customise' }));
-    await waitFor(() => expect(document.querySelector('.ant-drawer-bottom')).not.toBeNull());
+    await waitFor(() => {
+      expect(document.querySelector('.ant-drawer-bottom')).not.toBeNull();
+    });
     vi.unstubAllGlobals();
   });
 });

@@ -60,9 +60,18 @@ describe('telling you what auto budget did', () => {
     expect(screen.getByText('ACME Payroll paid in £2,500.00 as it arrived. The budget will update when it’s done.')).toBeInTheDocument();
     const before = api.sent('GET', '/api/budget/2026-12').length;
     // It looks again a few seconds later.
-    await waitFor(() => expect(screen.queryByText('Auto budget is running')).not.toBeInTheDocument(), { timeout: 6000 });
-    await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('new'));
-    await waitFor(() => expect(api.sent('GET', '/api/budget/2026-12').length).toBeGreaterThan(before));
+    await waitFor(
+      () => {
+        expect(screen.queryByText('Auto budget is running')).not.toBeInTheDocument();
+      },
+      { timeout: 6000 },
+    );
+    await waitFor(() => {
+      expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('new');
+    });
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/budget/2026-12').length).toBeGreaterThan(before);
+    });
     // Nothing new was set off by income, so there's nothing more to say.
     expect(screen.queryByText(/Auto budget assigned/)).not.toBeInTheDocument();
   }, 20_000);
@@ -75,9 +84,13 @@ describe('telling you what auto budget did', () => {
     // The first run this device sees isn't news to its cache.
     expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
-    await waitFor(() => expect(api.sent('POST', '/api/budget/auto/runs/seen')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/budget/auto/runs/seen')).toHaveLength(1);
+    });
     expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({ startedAt: '2026-12-14T12:00:00.000Z' });
-    await waitFor(() => expect(screen.queryByText('Auto budget assigned £500.00')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText('Auto budget assigned £500.00')).not.toBeInTheDocument();
+    });
   });
 
   it('counts the runs you missed, and opens what they did', async () => {
@@ -103,7 +116,9 @@ describe('telling you what auto budget did', () => {
     expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument();
     expect(screen.queryByText('Auto budget ran 2 times since you last looked')).not.toBeInTheDocument();
     expect(await screen.findByText('It stopped part of the way through: Database is down')).toBeInTheDocument();
-    await waitFor(() => expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({ startedAt: runs[0]?.startedAt }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({ startedAt: runs[0]?.startedAt });
+    });
   });
 
   it('says when a sync left categories overfunded', async () => {
@@ -127,7 +142,9 @@ describe('telling you what auto budget did', () => {
     setUp({ runs: [run('run-1')], running: false, unseen: 0 });
     renderApp('/budget/2026-12');
     expect(await screen.findByRole('link', { name: 'What auto budget did' })).toHaveAttribute('href', '/history?show=auto');
-    await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1'));
+    await waitFor(() => {
+      expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
+    });
     expect(screen.queryByText(/Auto budget assigned/)).not.toBeInTheDocument();
   });
 
@@ -135,7 +152,9 @@ describe('telling you what auto budget did', () => {
     setUp({ runs: [run('run-1', { trigger: { kind: 'manual' } })], running: false, unseen: 1 });
     renderApp('/budget/2026-12');
     expect(await screen.findByRole('link', { name: 'What auto budget did' })).toBeInTheDocument();
-    await waitFor(() => expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1'));
+    await waitFor(() => {
+      expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
+    });
     expect(screen.queryByRole('button', { name: 'See what it did' })).not.toBeInTheDocument();
   });
 

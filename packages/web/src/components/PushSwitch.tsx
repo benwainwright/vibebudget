@@ -36,7 +36,9 @@ export function PushSwitch() {
     if (!supported) return;
     void navigator.serviceWorker.ready
       .then((registration) => registration.pushManager.getSubscription())
-      .then((subscription) => setSubscribed(subscription !== null));
+      .then((subscription) => {
+        setSubscribed(subscription !== null);
+      });
   }, [supported]);
 
   if (!supported) {

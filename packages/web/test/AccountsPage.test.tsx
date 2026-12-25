@@ -105,7 +105,9 @@ describe('AccountsPage', () => {
     expect(screen.getByText('Reconnect needed')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reconnect' }));
-    await waitFor(() => expect(go).toHaveBeenCalledWith('https://auth.monzo.test/?state=x'));
+    await waitFor(() => {
+      expect(go).toHaveBeenCalledWith('https://auth.monzo.test/?state=x');
+    });
     expect(api.sent('POST', '/api/bank/links')[0]?.body).toEqual({
       redirectOrigin: window.location.origin,
     });
@@ -185,7 +187,9 @@ describe('AccountsPage', () => {
     const { user } = renderApp('/accounts');
     const row = await screen.findByTestId('account-Monzo Current');
     await user.click(within(row).getByRole('button', { name: 'Sync' }));
-    await waitFor(() => expect(within(row).getByRole('button', { name: 'Sync' })).toHaveAttribute('data-loading', 'true'));
+    await waitFor(() => {
+      expect(within(row).getByRole('button', { name: 'Sync' })).toHaveAttribute('data-loading', 'true');
+    });
     expect(within(screen.getByTestId('account-New Saver')).getByRole('button', { name: 'Sync' })).not.toHaveAttribute('data-loading');
     finish({ accountId: 'acc-bank', imported: 0 });
     expect(await screen.findByText('Imported 0 new transactions')).toBeInTheDocument();
@@ -249,7 +253,9 @@ describe('AccountsPage', () => {
     await user.clear(balance);
     await user.type(balance, '42.10');
     await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({
       name: 'Wallet',
       type: 'cash',
@@ -272,25 +278,31 @@ describe('AccountsPage', () => {
     const { user } = renderApp('/accounts');
     // The sidebar's links show the balance too, unlike the table's.
     const inSidebar = (name: string) => screen.queryByRole('link', { name: new RegExp(`^${name}.*£`) });
-    await waitFor(() => expect(inSidebar('Current')).toBeInTheDocument());
+    await waitFor(() => {
+      expect(inSidebar('Current')).toBeInTheDocument();
+    });
     expect(inSidebar('Old savings')).not.toBeInTheDocument();
     expect(within(screen.getByTestId('account-Old savings')).getByText('Hidden')).toBeInTheDocument();
 
     await user.click(within(screen.getByTestId('account-Current')).getByRole('button', { name: 'More for Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Hide from sidebar' }));
-    await waitFor(() => expect(inSidebar('Current')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(inSidebar('Current')).not.toBeInTheDocument();
+    });
     expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({ hidden: true });
     await user.click(within(screen.getByTestId('account-Current')).getByRole('button', { name: 'More for Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Show in sidebar' }));
-    await waitFor(() => expect(inSidebar('Current')).toBeInTheDocument());
+    await waitFor(() => {
+      expect(inSidebar('Current')).toBeInTheDocument();
+    });
 
     await user.click(screen.getByRole('button', { name: 'Add cash' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add cash on hand' });
     expect(within(dialog).getByLabelText(/Account name/)).toHaveValue('Cash');
     await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
-    await waitFor(() =>
-      expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({ name: 'Cash', type: 'cash', startingBalance: 0, onBudget: true }),
-    );
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({ name: 'Cash', type: 'cash', startingBalance: 0, onBudget: true });
+    });
   });
 
   it('shows a new account straight away, and takes it back if saving fails', async () => {
@@ -298,7 +310,13 @@ describe('AccountsPage', () => {
     mockApi({
       'GET /api/accounts': [],
       'GET /api/bank/status': { enabled: true },
-      'POST /api/accounts': () => new Promise((resolve) => (refuse = () => resolve({ status: 400, body: { error: 'Bad name' } }))),
+      'POST /api/accounts': () =>
+        new Promise(
+          (resolve) =>
+            (refuse = () => {
+              resolve({ status: 400, body: { error: 'Bad name' } });
+            }),
+        ),
     });
     const { user } = renderApp('/accounts');
     await user.click(await screen.findByRole('button', { name: 'Add account' }));
@@ -308,7 +326,9 @@ describe('AccountsPage', () => {
     expect(await screen.findByTestId('account-X')).toBeInTheDocument();
     refuse();
     expect(await screen.findByText('Bad name')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByTestId('account-X')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('account-X')).not.toBeInTheDocument();
+    });
   });
 
   it('opens the page for linking Monzo, and shows load errors', async () => {
@@ -318,7 +338,9 @@ describe('AccountsPage', () => {
     });
     const { user } = renderApp('/accounts');
     expect(await screen.findAllByText('Broken')).not.toHaveLength(0);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Link Monzo' })).toBeEnabled());
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Link Monzo' })).toBeEnabled();
+    });
     await user.click(screen.getByRole('button', { name: 'Link Monzo' }));
     expect(await screen.findByRole('heading', { name: 'Link Monzo' })).toBeInTheDocument();
   });
@@ -347,7 +369,9 @@ describe('unlinking and deleting accounts', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Unlink from Monzo' }));
     await screen.findByRole('dialog', { name: 'Unlink Monzo Current?' });
     await closeDialog(user);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Unlink Monzo Current?' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Unlink Monzo Current?' })).not.toBeInTheDocument();
+    });
     await user.click(within(row).getByRole('button', { name: 'More for Monzo Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Unlink from Monzo' }));
     let dialog = await screen.findByRole('dialog', { name: 'Unlink Monzo Current?' });
@@ -359,7 +383,9 @@ describe('unlinking and deleting accounts', () => {
     dialog = await screen.findByRole('dialog', { name: 'Unlink Monzo Current?' });
     expect(dialog).toHaveTextContent('The account and its transactions stay');
     await user.click(within(dialog).getByRole('button', { name: 'Unlink' }));
-    await waitFor(() => expect(within(row).getByText('Manual')).toBeInTheDocument());
+    await waitFor(() => {
+      expect(within(row).getByText('Manual')).toBeInTheDocument();
+    });
     expect(api.sent('POST', '/api/accounts/acc-bank/unlink')).toHaveLength(1);
 
     // A manual account can only be deleted.
@@ -370,7 +396,9 @@ describe('unlinking and deleting accounts', () => {
     dialog = await screen.findByRole('dialog', { name: 'Delete Pension?' });
     expect(dialog).toHaveTextContent('can’t be undone');
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(screen.queryByTestId('account-Pension')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId('account-Pension')).not.toBeInTheDocument();
+    });
     expect(api.sent('DELETE', '/api/accounts/acc-pension')).toHaveLength(1);
   }, 20_000);
 });

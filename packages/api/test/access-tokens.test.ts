@@ -59,10 +59,10 @@ describe('access tokens', () => {
 
   it('stops working once revoked, and refuses tokens it never made', async () => {
     const made = (await t.call('POST', '/access-tokens', { name: 'Old' })).body;
-    expect(await t.call('DELETE', `/access-tokens/${made.id}`)).toEqual({ status: 200, body: { ok: true } });
+    expect(await t.call('DELETE', `/access-tokens/${String(made.id)}`)).toEqual({ status: 200, body: { ok: true } });
     expect(await withToken(made.token, 'GET', '/accounts')).toEqual({ status: 401, body: { error: 'Not signed in' } });
     expect((await withToken('budget_pat_made-up', 'GET', '/accounts')).status).toBe(401);
-    expect((await t.call('DELETE', `/access-tokens/${made.id}`)).status).toBe(404);
+    expect((await t.call('DELETE', `/access-tokens/${String(made.id)}`)).status).toBe(404);
     expect((await t.call('GET', '/access-tokens')).body).toEqual([]);
     expect((await t.call('POST', '/access-tokens', { name: ' ' })).status).toBe(400);
   });

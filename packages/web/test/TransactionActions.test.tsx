@@ -70,7 +70,9 @@ describe('making things from a transaction', () => {
     const form = await screen.findByRole('form', { name: 'Rule' });
     expect(within(form).getByLabelText('Name')).toHaveValue('LONDIS');
     await user.click(within(form).getByRole('button', { name: 'Save rule' }));
-    await waitFor(() => expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({ name: 'LONDIS', categoryId: 'groceries' }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({ name: 'LONDIS', categoryId: 'groceries' });
+    });
   }, 20_000);
 
   it('schedules a transaction', async () => {
@@ -82,14 +84,14 @@ describe('making things from a transaction', () => {
     expect(within(form).getByLabelText('Amount')).toHaveValue('3000.00');
     expect(within(form).getByLabelText(/This is my salary/)).toBeChecked();
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
         amount: 300000,
         anchorDate: '2026-12-02',
         isSalary: true,
         frequency: 'monthly',
-      }),
-    );
+      });
+    });
   });
 });
 
@@ -99,7 +101,7 @@ describe('split transactions', () => {
     const api = setup([], {
       'GET /api/transactions': () => page([saved, tx('Other')]),
       'PUT /api/transactions/Supermarket/splits': ({ body }: { body: { splits: { categoryId: string; amount: number }[] } }) => {
-        saved = { ...saved, categoryId: body.splits.length ? 'split' : null, splits: body.splits as never };
+        saved = { ...saved, categoryId: body.splits.length ? 'split' : null, splits: body.splits };
         return saved;
       },
     });
@@ -128,15 +130,15 @@ describe('split transactions', () => {
     expect(placeholderOf(within(form).getByLabelText('Payee 1'))).toBe('Supermarket');
     await user.type(within(form).getByLabelText('Payee 3'), ' Cinema ');
     await user.click(within(form).getByRole('button', { name: 'Save split' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[0]?.body).toEqual({
         splits: [
           { categoryId: 'groceries', amount: -6000, payee: '', transferAccountId: null },
           { categoryId: 'household', amount: -3000, payee: '', transferAccountId: null },
           { categoryId: 'fun', amount: -1000, payee: 'Cinema', transferAccountId: null },
         ],
-      }),
-    );
+      });
+    });
     const field = await screen.findByDisplayValue('Split: Groceries, Household, Fun (Cinema)');
 
     // Opening it again edits the split; parts can be removed, or the split undone.
@@ -147,8 +149,12 @@ describe('split transactions', () => {
     await user.click(within(again).getByRole('button', { name: 'Remove part 3' }));
     expect(within(again).getByTestId('split-left')).toHaveTextContent('£10.00 left to allocate');
     await user.click(within(again).getByRole('button', { name: 'Undo split' }));
-    await waitFor(() => expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[1]?.body).toEqual({ splits: [] }));
-    await waitFor(() => expect(screen.getByLabelText('Category for Supermarket')).toHaveValue(''));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[1]?.body).toEqual({ splits: [] });
+    });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Category for Supermarket')).toHaveValue('');
+    });
   }, 30_000);
 
   it('asks for no payee on a part that is a transfer', async () => {
@@ -167,14 +173,14 @@ describe('split transactions', () => {
     expect(within(form).queryByLabelText('Payee 2')).not.toBeInTheDocument();
     await user.type(within(form).getByLabelText('Amount 2'), '20');
     await user.click(within(form).getByRole('button', { name: 'Save split' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('PUT', '/api/transactions/Shop/splits')[0]?.body).toEqual({
         splits: [
           { categoryId: 'groceries', amount: -8000, payee: '', transferAccountId: null },
           { categoryId: 'transfer', amount: -2000, payee: '', transferAccountId: 'cash' },
         ],
-      }),
-    );
+      });
+    });
   });
 
   it('starts splitting a transfer with no category, since a part can’t be a transfer', async () => {
@@ -196,7 +202,9 @@ describe('split transactions', () => {
     await user.click(within(form).getByRole('button', { name: 'Add part' }));
     expect(within(form).getByLabelText('Amount 3')).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Split' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Split' })).not.toBeInTheDocument();
+    });
   });
 });
 
@@ -223,14 +231,14 @@ describe('scheduled transaction form', () => {
     await user.click(within(form).getByRole('radio', { name: 'Payment' }).closest('label')!);
     expect(within(form).queryByLabelText(/This is my salary/)).not.toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
         frequency: 'once',
         anchorDate: '2027-03-01',
         amount: -19000,
         isSalary: false,
-      }),
-    );
+      });
+    });
   }, 30_000);
 
   it('shows salary and amounts in the list', async () => {
@@ -301,7 +309,9 @@ describe('transfers', () => {
     expect(within(form).getByLabelText('Payee')).toBeDisabled();
     await user.type(within(form).getByLabelText('Memo'), 'Market');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toMatchObject({ memo: 'Market' }));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toMatchObject({ memo: 'Market' });
+    });
     expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).not.toHaveProperty('payee');
   });
 

@@ -40,7 +40,9 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
                 <Input
                   id={id}
                   value={name}
-                  onChange={(event) => setName(event.currentTarget.value)}
+                  onChange={(event) => {
+                    setName(event.currentTarget.value);
+                  }}
                   autoComplete="username"
                   autoCapitalize="none"
                   required
@@ -53,7 +55,9 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
                 <Input.Password
                   id={id}
                   value={password}
-                  onChange={(event) => setPassword(event.currentTarget.value)}
+                  onChange={(event) => {
+                    setPassword(event.currentTarget.value);
+                  }}
                   autoComplete="current-password"
                   required
                 />

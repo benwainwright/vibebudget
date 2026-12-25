@@ -154,7 +154,12 @@ export function CategorisePage() {
     else panel.onClose();
   };
   const skip = next && (
-    <Button onClick={() => open(next)} aria-label="Skip this one">
+    <Button
+      onClick={() => {
+        open(next);
+      }}
+      aria-label="Skip this one"
+    >
       Skip
     </Button>
   );
@@ -182,7 +187,15 @@ export function CategorisePage() {
         <label htmlFor="categorise-find" style={{ fontWeight: 500 }}>
           Find a category
         </label>
-        <Input id="categorise-find" size="large" allowClear value={find} onChange={(event) => setFind(event.currentTarget.value)} />
+        <Input
+          id="categorise-find"
+          size="large"
+          allowClear
+          value={find}
+          onChange={(event) => {
+            setFind(event.currentTarget.value);
+          }}
+        />
         <Muted small>
           Tap the category it belongs in. Each says what it would have left
           {pending ? ' once this settles' : ''}, and whether its bills due before your next pay would still be paid.
@@ -204,7 +217,9 @@ export function CategorisePage() {
                   className={warn ? 'picker-option picker-option-risk' : 'picker-option'}
                   aria-label={`Put it in ${option.name}`}
                   aria-describedby={`left-${option.id}`}
-                  onClick={() => choose(option)}
+                  onClick={() => {
+                    choose(option);
+                  }}
                 >
                   <Flex vertical align="start" gap={2} style={{ textAlign: 'left' }}>
                     <span>{option.name}</span>

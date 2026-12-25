@@ -3,6 +3,8 @@ import { Flex } from 'antd';
 import { FREQUENCY_LABELS } from '../labels.ts';
 import { NumberField, SelectField } from '../ui.tsx';
 
+const every = (count: number, unit: RepeatUnit) => `every ${String(count)} ${unit}` as Frequency;
+
 /** How often a schedule comes round, or with `once`, that it only does the once. */
 export function FrequencyField({
   value,
@@ -25,7 +27,9 @@ export function FrequencyField({
         ]}
         value={custom ? 'custom' : value}
         // A custom one starts from how often it was.
-        onChange={(next) => onChange(next === 'custom' ? `every ${repeat.count} ${repeat.unit}` : (next as Frequency))}
+        onChange={(next) => {
+          onChange(next === 'custom' ? every(repeat.count, repeat.unit) : (next as Frequency));
+        }}
         style={{ flex: 1, minWidth: 160 }}
       />
       {custom && (
@@ -36,14 +40,18 @@ export function FrequencyField({
             max={MAX_REPEAT}
             precision={0}
             value={repeat.count}
-            onChange={(count) => onChange(`every ${count} ${repeat.unit}`)}
+            onChange={(count) => {
+              onChange(every(count, repeat.unit));
+            }}
             style={{ flex: 1 }}
           />
           <SelectField<RepeatUnit>
             label="Unit"
             options={REPEAT_UNITS.map((unit) => ({ value: unit, label: `${unit[0]!.toUpperCase()}${unit.slice(1)}` }))}
             value={repeat.unit}
-            onChange={(unit) => onChange(`every ${repeat.count} ${unit as RepeatUnit}`)}
+            onChange={(unit) => {
+              onChange(every(repeat.count, unit as RepeatUnit));
+            }}
             style={{ flex: 1 }}
           />
         </Flex>

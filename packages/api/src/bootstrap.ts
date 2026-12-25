@@ -1,6 +1,6 @@
 import { createApp } from './app.ts';
-import { BankService } from './bank-service.ts';
-import { BankWatch, memoryStore, type WatchStore } from './bank-watch.ts';
+import { BankService } from './bank-service/index.ts';
+import { BankWatch, memoryStore, type WatchStore } from './bank-watch/index.ts';
 import type { Config } from './config.ts';
 import { openDatabase } from './db/client.ts';
 import { MonzoClient } from './monzo/client.ts';
@@ -19,7 +19,7 @@ function monzoFor(person: Person, people: People, repository: Repository, config
   const own = people.me(person).ownMonzoClient === null ? config.monzo : people.monzoClientOf(person);
   if (!own) return null;
   const client = new MonzoClient({ apiUrl: config.monzo?.apiUrl, authUrl: config.monzo?.authUrl, ...own });
-  return new MonzoProvider(client, new EncryptedTokenStore(repository, config.authSecret));
+  return new MonzoProvider(client, new EncryptedTokenStore(repository.bankLinks, config.authSecret));
 }
 
 /** Wires the app together from configuration. */
@@ -40,5 +40,5 @@ export async function bootstrap(config: Config, migrationsFolder: string, watch 
     publicUrl: config.publicUrl,
     buildId: config.buildId,
   });
-  return { app, close: database.close };
+  return { app, close: () => database.close() };
 }

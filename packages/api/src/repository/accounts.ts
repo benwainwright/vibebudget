@@ -1,22 +1,42 @@
-import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type CreateAccountInput, type UpdateAccountInput } from '@budget/core';
-import { and, asc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { type AccountRow, type BankLink, toIso } from './shared.ts';
+import { type Account, type CreateAccountInput, INCOME_CATEGORY_ID, type UpdateAccountInput, TRANSFER_CATEGORY_ID } from '@budget/core';
 import * as schema from '../db/schema.ts';
-import { BadRequestError, NotFoundError } from '../errors.ts';
-import {
-  type BankLink,
-  type NewBankLink,
-  type AccountRow,
-  type LinkedAccount,
-  type PotAccountRow,
-  type NewLinkedAccount,
-  id,
-  toIso,
-  ON_BOOKS,
-} from './shared.ts';
-import { CategoryStore } from './categories.ts';
+import { sql, eq, asc, and, gte } from 'drizzle-orm';
+import { ON_BOOKS, id } from './shared.ts';
+import { NotFoundError, BadRequestError } from '../errors.ts';
+import type { Database } from '../db/client.ts';
+import type { Repository } from './index.ts';
 
-/** Accounts, their savings pots, and the bank links they sync through. */
-export class AccountStore extends CategoryStore {
+type LinkedBank = NonNullable<Account['bank']>;
+
+const toLinkedBank = (account: AccountRow, link: BankLink): LinkedBank => ({
+  status: link.status === 'expired' ? 'expired' : 'linked',
+  lastSyncedAt: toIso(account.lastSyncedAt),
+  accessExpiresAt: toIso(link.accessExpiresAt),
+});
+
+const toAccount = (row: AccountRow, link: BankLink | null, balance: number): Account => ({
+  id: row.id,
+  name: row.name,
+  type: row.type,
+  onBudget: row.onBudget,
+  closed: row.closed,
+  hidden: row.hidden,
+  currency: row.currency,
+  balance,
+  bankBalance: row.bankBalance,
+  lastSyncedAt: toIso(row.lastSyncedAt),
+  pot: row.potOf ? { accountId: row.potOf, potId: row.externalId as string, spentOn: row.spentOn } : null,
+  bank: link && toLinkedBank(row, link),
+});
+
+/** Accounts, and what's in them. */
+export class AccountsStore {
+  constructor(
+    private readonly db: Database,
+    private readonly repository: Repository,
+  ) {}
+
   async listAccounts(): Promise<Account[]> {
     const rows = await this.db
       .select({
@@ -27,7 +47,7 @@ export class AccountStore extends CategoryStore {
       .from(schema.accounts)
       .leftJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
       .orderBy(asc(schema.accounts.createdAt), asc(schema.accounts.name));
-    return rows.map(({ account, link, balance }) => this.toAccount(account, link, Number(balance)));
+    return rows.map(({ account, link, balance }) => toAccount(account, link, Number(balance)));
   }
 
   /** Money in and out of the open accounts on the budget each day from a date, for what was on hand before today. */
@@ -48,31 +68,8 @@ export class AccountStore extends CategoryStore {
     return account;
   }
 
-  protected toAccount(row: AccountRow, link: BankLink | null, balance: number): Account {
-    return {
-      id: row.id,
-      name: row.name,
-      type: row.type,
-      onBudget: row.onBudget,
-      closed: row.closed,
-      hidden: row.hidden,
-      currency: row.currency,
-      balance,
-      bankBalance: row.bankBalance,
-      lastSyncedAt: toIso(row.lastSyncedAt),
-      pot: row.potOf ? { accountId: row.potOf, potId: row.externalId as string, spentOn: row.spentOn } : null,
-      bank: link
-        ? {
-            status: link.status === 'expired' ? 'expired' : 'linked',
-            lastSyncedAt: toIso(row.lastSyncedAt),
-            accessExpiresAt: toIso(link.accessExpiresAt),
-          }
-        : null,
-    };
-  }
-
   /** Checks the other account of a transfer exists and isn't the one the money is already in. */
-  protected async requireTransferAccount(fromAccountId: string, toAccountId: string): Promise<void> {
+  async requireTransferAccount(fromAccountId: string, toAccountId: string): Promise<void> {
     if (toAccountId === fromAccountId) throw new BadRequestError('A transfer needs two different accounts');
     await this.getAccount(toAccountId);
   }
@@ -104,22 +101,8 @@ export class AccountStore extends CategoryStore {
     return this.getAccount(accountId);
   }
 
-  async createLinkedAccount(input: NewLinkedAccount): Promise<string> {
-    const [existing] = await this.db
-      .select({ id: schema.accounts.id })
-      .from(schema.accounts)
-      .where(eq(schema.accounts.externalId, input.externalId));
-    if (existing) {
-      await this.db.update(schema.accounts).set({ bankLinkId: input.bankLinkId, closed: false }).where(eq(schema.accounts.id, existing.id));
-      return existing.id;
-    }
-    const accountId = id();
-    await this.db.insert(schema.accounts).values({ id: accountId, type: 'current', ...input });
-    return accountId;
-  }
-
   async updateAccount(accountId: string, changes: UpdateAccountInput): Promise<Account> {
-    if (changes.onBudget && (await this.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
+    if (changes.onBudget && (await this.repository.transfers.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
       throw new BadRequestError('Money put in this pot counts as spent, so it can’t be in the budget too');
     }
     const updated = await this.db
@@ -134,99 +117,34 @@ export class AccountStore extends CategoryStore {
   /** Deletes an account and its transactions, and the bank link if nothing else uses it. */
   async deleteAccount(accountId: string): Promise<void> {
     // Its pots' accounts go with it, each like any other account.
-    for (const pot of (await this.potAccounts(accountId)).values()) await this.deleteAccount(pot.id);
-    // Transfers to the account lose their other side, so they need a category again.
-    await this.db
-      .update(schema.transactions)
-      .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
-      .where(eq(schema.transactions.transferAccountId, accountId));
-    await this.db
-      .update(schema.pendingTransactions)
-      .set({ categoryId: null, chosen: false, transferAccountId: null })
-      .where(eq(schema.pendingTransactions.transferAccountId, accountId));
-    // So do splits with a part moving money to it.
-    const split = await this.db
-      .selectDistinct({ id: schema.transactionSplits.transactionId })
-      .from(schema.transactionSplits)
-      .where(eq(schema.transactionSplits.transferAccountId, accountId));
-    for (const row of split) await this.undoSplit(row.id);
+    for (const pot of (await this.repository.pots.potAccounts(accountId)).values()) await this.deleteAccount(pot.id);
+    await this.forgetTransfersTo(accountId);
     // A rule that moves money to it would have nowhere to send it.
     await this.db.delete(schema.rules).where(eq(schema.rules.transferAccountId, accountId));
-    const deleted = await this.db
+    const [deleted] = await this.db
       .delete(schema.accounts)
       .where(eq(schema.accounts.id, accountId))
-      .returning({ id: schema.accounts.id, bankLinkId: schema.accounts.bankLinkId });
-    if (deleted.length === 0) throw new NotFoundError('Account', accountId);
-    await this.dropUnusedLink((deleted[0] as { bankLinkId: string | null }).bankLinkId);
+      .returning({ bankLinkId: schema.accounts.bankLinkId });
+    if (!deleted) throw new NotFoundError('Account', accountId);
+    await this.repository.bankLinks.dropUnusedLink(deleted.bankLinkId);
   }
 
-  /** Forgets a bank link, and its stored access, once no account uses it. */
-  protected async dropUnusedLink(linkId: string | null): Promise<void> {
-    if (linkId === null) return;
-    const [used] = await this.db
-      .select({ id: schema.accounts.id })
-      .from(schema.accounts)
-      .where(eq(schema.accounts.bankLinkId, linkId))
-      .limit(1);
-    if (!used) await this.db.delete(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
-  }
-
-  async linkedAccounts(): Promise<LinkedAccount[]> {
-    const rows = await this.db
-      .select({
-        id: schema.accounts.id,
-        externalId: schema.accounts.externalId,
-        bankLinkId: schema.bankLinks.id,
-        lastSyncedAt: schema.accounts.lastSyncedAt,
-      })
-      .from(schema.accounts)
-      .innerJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
-      // A pot's account isn't synced by itself: it comes in with the account it belongs to.
-      .where(and(eq(schema.accounts.closed, false), sql`${schema.accounts.externalId} is not null`, isNull(schema.accounts.potOf)));
-    return rows.map((row) => ({ ...row, lastSyncedAt: toIso(row.lastSyncedAt) })) as LinkedAccount[];
-  }
-
-  /** The accounts that hold an account's savings pots, by the bank's pot id. */
-  async potAccounts(accountId: string): Promise<Map<string, PotAccountRow>> {
-    const rows = await this.db
-      .select({
-        id: schema.accounts.id,
-        potId: schema.accounts.externalId,
-        name: schema.accounts.name,
-        closed: schema.accounts.closed,
-        createdAt: schema.accounts.createdAt,
-      })
-      .from(schema.accounts)
-      .where(eq(schema.accounts.potOf, accountId));
-    return new Map(rows.map((row) => [row.potId as string, { ...row, createdAt: toIso(row.createdAt) } as PotAccountRow]));
-  }
-
-  /**
-   * Makes or updates the account that holds one of an account's savings pots.
-   * A pot the bank has deleted keeps its account, closed.
-   */
-  async savePotAccount(parent: { id: string; bankLinkId: string; currency: string }, pot: { id: string; name: string; deleted: boolean }) {
-    const values = { name: pot.name, closed: pot.deleted, bankLinkId: parent.bankLinkId };
-    const [existing] = await this.db.select({ id: schema.accounts.id }).from(schema.accounts).where(eq(schema.accounts.externalId, pot.id));
-    if (existing) {
-      await this.db.update(schema.accounts).set(values).where(eq(schema.accounts.id, existing.id));
-      return existing.id;
-    }
-    const accountId = id();
+  /** Transfers to an account that's going lose their other side, so they need a category again, and so do splits with a part moving money to it. */
+  private async forgetTransfersTo(accountId: string): Promise<void> {
+    const { transactions, pendingTransactions, transactionSplits } = schema;
     await this.db
-      .insert(schema.accounts)
-      .values({ id: accountId, type: 'savings', currency: parent.currency, externalId: pot.id, potOf: parent.id, ...values });
-    return accountId;
-  }
-
-  /** Which of these bank ids an account already has a transaction for. */
-  async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
-    if (importIds.length === 0) return new Set();
-    const rows = await this.db
-      .select({ importId: schema.transactions.importId })
-      .from(schema.transactions)
-      .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
-    return new Set(rows.map((row) => row.importId as string));
+      .update(transactions)
+      .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
+      .where(eq(transactions.transferAccountId, accountId));
+    await this.db
+      .update(pendingTransactions)
+      .set({ categoryId: null, chosen: false, transferAccountId: null })
+      .where(eq(pendingTransactions.transferAccountId, accountId));
+    const split = await this.db
+      .selectDistinct({ id: transactionSplits.transactionId })
+      .from(transactionSplits)
+      .where(eq(transactionSplits.transferAccountId, accountId));
+    for (const row of split) await this.repository.splits.undoSplit(row.id);
   }
 
   /** The date of an account's first transaction, or `otherwise` if it has none. */
@@ -238,13 +156,6 @@ export class AccountStore extends CategoryStore {
       .orderBy(asc(schema.transactions.date))
       .limit(1);
     return earliest?.date ?? otherwise;
-  }
-
-  async markSynced(accountId: string, at: string, bankBalance: number | null = null): Promise<void> {
-    await this.db
-      .update(schema.accounts)
-      .set({ lastSyncedAt: at, ...(bankBalance === null ? {} : { bankBalance }) })
-      .where(eq(schema.accounts.id, accountId));
   }
 
   /**
@@ -268,36 +179,5 @@ export class AccountStore extends CategoryStore {
       });
     }
     return this.getAccount(accountId);
-  }
-
-  async createBankLink(link: NewBankLink): Promise<BankLink> {
-    const [row] = (await this.db.insert(schema.bankLinks).values(link).returning()) as [BankLink];
-    return row;
-  }
-
-  async getBankLink(linkId: string): Promise<BankLink> {
-    const [row] = await this.db.select().from(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
-    if (!row) throw new NotFoundError('Bank link', linkId);
-    return row;
-  }
-
-  async updateBankLink(linkId: string, changes: Partial<NewBankLink>): Promise<void> {
-    await this.db.update(schema.bankLinks).set(changes).where(eq(schema.bankLinks.id, linkId));
-  }
-
-  /** A link's stored (encrypted) OAuth tokens, or null if it has none. */
-  async getBankToken(linkId: string): Promise<string | null> {
-    const [row] = await this.db
-      .select({ encrypted: schema.bankTokens.encrypted })
-      .from(schema.bankTokens)
-      .where(eq(schema.bankTokens.bankLinkId, linkId));
-    return row?.encrypted ?? null;
-  }
-
-  async saveBankToken(linkId: string, encrypted: string): Promise<void> {
-    await this.db
-      .insert(schema.bankTokens)
-      .values({ bankLinkId: linkId, encrypted })
-      .onConflictDoUpdate({ target: schema.bankTokens.bankLinkId, set: { encrypted, updatedAt: sql`now()` } });
   }
 }

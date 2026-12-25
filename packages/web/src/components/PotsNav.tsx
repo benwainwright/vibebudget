@@ -47,7 +47,9 @@ export function PotsNav({ onNavigate }: { onNavigate?: () => void }) {
   if (accounts.length === 0) return null;
   const hidden = new Set(list.data?.hiddenPotIds);
   const allPots = accounts.flatMap((account) => account.pots);
-  const toggle = (potId: string) => save.mutate(hidden.has(potId) ? [...hidden].filter((id) => id !== potId) : [...hidden, potId]);
+  const toggle = (potId: string) => {
+    save.mutate(hidden.has(potId) ? [...hidden].filter((id) => id !== potId) : [...hidden, potId]);
+  };
 
   return (
     <>

@@ -1,6 +1,6 @@
-import { addDays } from './matching.ts';
 import type { Minor } from './money.ts';
-import type { IsoDate } from './month.ts';
+import { addDays, daysBetween, type IsoDate } from './month.ts';
+import { PENCE_PER_POUND } from './units.ts';
 
 /**
  * Pairing a transaction you typed in (on your phone, say) with the one the
@@ -18,28 +18,35 @@ export const PAIR_PICK_DAYS = 14;
 /** Words that say nothing about who was paid. */
 const FILLER = new Set(['the', 'and', 'ltd', 'limited', 'plc', 'card', 'payment', 'www', 'com', 'co', 'uk', 'store', 'shop']);
 
+/** A name or word shorter than this turns up inside too many others to go by. */
+const MIN_TELLING_LETTERS = 3;
+
 const squash = (payee: string) => payee.toLowerCase().replace(/[^a-z0-9]/g, '');
 const words = (payee: string) =>
   new Set(
     payee
       .toLowerCase()
       .split(/[^a-z0-9]+/)
-      .filter((word) => word.length >= 3 && !FILLER.has(word)),
+      .filter((word) => word.length >= MIN_TELLING_LETTERS && !FILLER.has(word)),
   );
 
 /** Whether two payees look like the same place: one inside the other ("Tesco" and "TESCO STORES 2041"), or a word in common. */
 export function payeesAlike(a: string, b: string): boolean {
   const [x, y] = [squash(a), squash(b)];
-  if (x.length < 3 || y.length < 3) return false;
+  if (x.length < MIN_TELLING_LETTERS || y.length < MIN_TELLING_LETTERS) return false;
   if (x.includes(y) || y.includes(x)) return true;
   const theirs = words(b);
   return [...words(a)].some((word) => theirs.has(word));
 }
 
+/** How far apart two amounts can be, as a share of the one typed in or this much, whichever is more. */
+const ALIKE_SHARE = 0.15;
+const ALIKE_LEEWAY: Minor = PENCE_PER_POUND;
+
 /** Whether two amounts are near enough to be the same payment: same way, and within 15% or £1 (a tip, a card fee). */
 export function amountsAlike(a: Minor, b: Minor): boolean {
   if (Math.sign(a) !== Math.sign(b)) return false;
-  return Math.abs(a - b) <= Math.max(100, Math.round(Math.abs(a) * 0.15));
+  return Math.abs(a - b) <= Math.max(ALIKE_LEEWAY, Math.round(Math.abs(a) * ALIKE_SHARE));
 }
 
 export interface Pairable {
@@ -65,8 +72,15 @@ export function canPairByItself(typed: Pairable & { split: boolean }, bank: Pair
   return !typed.split && alike && amountsAlike(typed.amount, bank.amount);
 }
 
+/** Each day apart counts as much as this difference in amount. */
+const DISTANCE_PER_DAY = 100;
+/** A payee that looks alike outweighs any likely difference in amount and days. */
+const ALIKE_PAYEE_HEAD_START = 100_000;
+
 /** Orders the bank's transactions by how likely each is the one typed in: lowest first. */
 export function pairDistance(typed: Pairable, bank: Pairable): number {
-  const days = Math.abs(Date.parse(bank.date) - Date.parse(typed.date)) / 86_400_000;
-  return Math.abs(typed.amount - bank.amount) + days * 100 - (payeesAlike(typed.payee, bank.payee) ? 100_000 : 0);
+  const days = Math.abs(daysBetween(typed.date, bank.date));
+  return (
+    Math.abs(typed.amount - bank.amount) + days * DISTANCE_PER_DAY - (payeesAlike(typed.payee, bank.payee) ? ALIKE_PAYEE_HEAD_START : 0)
+  );
 }

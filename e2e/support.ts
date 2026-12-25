@@ -39,7 +39,7 @@ export class Api {
       headers: { authorization: `Bearer ${this.token}` },
       data,
     });
-    if (!response.ok()) throw new Error(`${method} ${path}: ${response.status()} ${await response.text()}`);
+    if (!response.ok()) throw new Error(`${method} ${path}: ${String(response.status())} ${await response.text()}`);
     return (await response.json()) as T;
   }
 
@@ -85,7 +85,10 @@ export class Api {
     const id = back.searchParams.get('state');
     const code = back.searchParams.get('code') ?? undefined;
     const complete = () =>
-      this.request.post(`${API_URL}/bank/links/${id}/complete`, { headers: { authorization: `Bearer ${this.token}` }, data: { code } });
+      this.request.post(`${API_URL}/bank/links/${String(id)}/complete`, {
+        headers: { authorization: `Bearer ${this.token}` },
+        data: { code },
+      });
     let done = await complete();
     // Monzo first wants access approved in its app; the mock approves it once asked.
     if (done.status() === 409) done = await complete();

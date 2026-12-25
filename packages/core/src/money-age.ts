@@ -1,5 +1,5 @@
 import type { Minor } from './money.ts';
-import { monthOf, type IsoDate, type Month } from './month.ts';
+import { daysBetween, monthOf, type IsoDate, type Month } from './month.ts';
 
 /** Money given to a category for a month on a day, or taken back out of it (negative). */
 export interface Budgeted {
@@ -16,8 +16,6 @@ export interface Spent {
   amount: Minor;
   pennyDays: number;
 }
-
-const daysBetween = (from: IsoDate, to: IsoDate) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 
 /** Takes up to `amount` from the lots that `from` allows, starting at the end `newest` says, and returns what was taken. */
 function take(lots: Lot[], amount: Minor, newest: boolean, from: (lot: Lot) => boolean): Lot[] {

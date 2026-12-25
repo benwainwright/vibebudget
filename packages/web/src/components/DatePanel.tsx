@@ -25,7 +25,9 @@ export function DatePanel({ typed, onPick }: { typed: string; onPick: (date: str
       role="group"
       aria-label="Pick a date"
       // Clicking in it mustn't take the focus from the query box.
-      onMouseDown={(event) => event.preventDefault()}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
       style={{ width: 280 }}
     >
       <Calendar
@@ -43,7 +45,9 @@ export function DatePanel({ typed, onPick }: { typed: string; onPick: (date: str
               size="small"
               icon={<LeftOutlined aria-hidden />}
               aria-label="Previous month"
-              onClick={() => onChange(value.subtract(1, 'month'))}
+              onClick={() => {
+                onChange(value.subtract(1, 'month'));
+              }}
             />
             <Typography.Text strong>{value.format('MMMM YYYY')}</Typography.Text>
             <Button
@@ -51,7 +55,9 @@ export function DatePanel({ typed, onPick }: { typed: string; onPick: (date: str
               size="small"
               icon={<RightOutlined aria-hidden />}
               aria-label="Next month"
-              onClick={() => onChange(value.add(1, 'month'))}
+              onClick={() => {
+                onChange(value.add(1, 'month'));
+              }}
             />
           </Flex>
         )}

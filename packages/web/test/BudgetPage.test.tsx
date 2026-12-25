@@ -152,9 +152,13 @@ describe('BudgetPage', () => {
     const rent = await screen.findByLabelText('Assigned to Rent');
     await user.clear(rent);
     await user.type(rent, '1,250.5{Enter}');
-    await waitFor(() => expect(api.sent('PUT', '/api/budget/2026-12/categories/rent')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/budget/2026-12/categories/rent')).toHaveLength(1);
+    });
     expect(api.sent('PUT', '/api/budget/2026-12/categories/rent')[0]?.body).toEqual({ amount: 125050 });
-    await waitFor(() => expect(rent).toHaveValue('1250.00'));
+    await waitFor(() => {
+      expect(rent).toHaveValue('1250.00');
+    });
 
     const power = screen.getByLabelText('Assigned to Power');
     await user.click(power);
@@ -167,7 +171,9 @@ describe('BudgetPage', () => {
     await user.clear(power);
     await user.type(power, '20');
     await user.keyboard('{Tab}');
-    await waitFor(() => expect(api.sent('PUT', '/api/budget/2026-12/categories/power')).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/budget/2026-12/categories/power')).toHaveLength(1);
+    });
   });
 
   it('shows an error when assigning fails', async () => {
@@ -367,7 +373,9 @@ describe('BudgetPage', () => {
     await user.type(within(dialog()).getByLabelText('I need'), '30');
     expect(within(dialog()).getByText('Set aside another £30.00')).toBeInTheDocument();
     await save();
-    await waitFor(() => expect(sent()).toEqual([{ ...base, kind: 'monthly', amount: 3000, dueDate: '2000-01-31', unit: 'month' }]));
+    await waitFor(() => {
+      expect(sent()).toEqual([{ ...base, kind: 'monthly', amount: 3000, dueDate: '2000-01-31', unit: 'month' }]);
+    });
     expect(await within(phone()).findByText('Target £30.00 by the last day of each month · £30.00 to go')).toBeInTheDocument();
 
     // Monthly by the 2nd; then weekly on Mondays, refilling.
@@ -375,16 +383,18 @@ describe('BudgetPage', () => {
     expect(within(dialog()).getByLabelText('I need')).toHaveValue('30.00');
     await choose('By', 'The 2nd');
     await save();
-    await waitFor(() => expect(sent()[1]).toMatchObject({ kind: 'monthly', dueDate: '2000-01-02' }));
+    await waitFor(() => {
+      expect(sent()[1]).toMatchObject({ kind: 'monthly', dueDate: '2000-01-02' });
+    });
     expect(await within(phone()).findByText(/Target £30.00 by the 2nd of each month/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
     await user.click(within(dialog()).getByText('Weekly'));
     await choose('Every', 'Monday');
     await choose('Next month I want to', /^Refill up to £30.00\/week/);
     await save();
-    await waitFor(() =>
-      expect(sent()[2]).toEqual({ ...base, mode: 'refill', kind: 'weekly', amount: 3000, dueDate: '2026-12-07', unit: 'week' }),
-    );
+    await waitFor(() => {
+      expect(sent()[2]).toEqual({ ...base, mode: 'refill', kind: 'weekly', amount: 3000, dueDate: '2026-12-07', unit: 'week' });
+    });
     expect(await within(phone()).findByText(/Target £30.00 every Monday/)).toBeInTheDocument();
 
     // Yearly needs a date.
@@ -396,7 +406,9 @@ describe('BudgetPage', () => {
     fireEvent.change(within(dialog()).getByLabelText('By'), { target: { value: '2027-03-01' } });
     expect(within(dialog()).getByText('Next year I want to')).toBeInTheDocument();
     await save();
-    await waitFor(() => expect(sent()[3]).toMatchObject({ kind: 'yearly', dueDate: '2027-03-01', unit: 'year' }));
+    await waitFor(() => {
+      expect(sent()[3]).toMatchObject({ kind: 'yearly', dueDate: '2027-03-01', unit: 'year' });
+    });
     expect(await within(phone()).findByText(/Target £30.00 by 1 Mar each year/)).toBeInTheDocument();
 
     // Custom: every two weeks, then once.
@@ -408,14 +420,16 @@ describe('BudgetPage', () => {
     fireEvent.change(within(dialog()).getByLabelText('Every'), { target: { value: '2' } });
     await choose('Unit', 'Week');
     await save();
-    await waitFor(() =>
-      expect(sent()[4]).toEqual({ ...base, kind: 'custom', amount: 3000, dueDate: '2027-03-01', every: 2, unit: 'week' }),
-    );
+    await waitFor(() => {
+      expect(sent()[4]).toEqual({ ...base, kind: 'custom', amount: 3000, dueDate: '2027-03-01', every: 2, unit: 'week' });
+    });
     expect(await within(phone()).findByText(/Target £30.00 every 2 weeks from 1 Mar 2027/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
     await user.click(within(dialog()).getByLabelText('Repeat'));
     await save();
-    await waitFor(() => expect(sent()[5]).toMatchObject({ kind: 'custom', repeat: false }));
+    await waitFor(() => {
+      expect(sent()[5]).toMatchObject({ kind: 'custom', repeat: false });
+    });
     expect(await within(phone()).findByText(/Target £30.00 by 1 Mar 2027/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
     await user.click(within(dialog()).getByLabelText('Repeat'));
@@ -431,7 +445,9 @@ describe('BudgetPage', () => {
     await user.click(within(dialog()).getByRole('button', { name: 'Close' }));
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
     await user.click(within(dialog()).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(sent().at(-1)).toEqual({ amount: null }));
+    await waitFor(() => {
+      expect(sent().at(-1)).toEqual({ amount: null });
+    });
     expect(sent()).toHaveLength(8);
     expect(await within(phone()).findByText('Set target')).toBeInTheDocument();
 
@@ -466,7 +482,10 @@ describe('BudgetPage', () => {
       await user.click(await screen.findByRole('button', { name: `Target for ${name}` }));
       return within(screen.getByRole('dialog'));
     };
-    const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const closed = () =>
+      waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
     const reset = { name: 'Reset to earlier target' };
 
     const rent = await open('Rent');
@@ -474,7 +493,9 @@ describe('BudgetPage', () => {
       rent.getByText('Goes back to £50.00 by the last day of each month, as it was before you changed it in December 2026.'),
     ).toBeInTheDocument();
     await user.click(rent.getByRole('button', reset));
-    await waitFor(() => expect(api.sent('DELETE', url('rent'))).toHaveLength(1));
+    await waitFor(() => {
+      expect(api.sent('DELETE', url('rent'))).toHaveLength(1);
+    });
     expect(await within(screen.getByTestId('category-Rent')).findByText(/^Target £50\.00/)).toBeInTheDocument();
     await closed();
     expect((await open('Rent')).queryByRole('button', reset)).not.toBeInTheDocument();
@@ -523,7 +544,9 @@ describe('BudgetPage', () => {
       await user.click(await screen.findByRole('button', { name: `Target for ${name}` }));
       expect(within(screen.getByRole('dialog')).getByLabelText('By')).toHaveValue(date);
       await user.click(screen.getByRole('button', { name: 'Cancel' }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
     }
   });
 
@@ -561,10 +584,14 @@ describe('BudgetPage', () => {
     expect(
       await within(screen.getByTestId('category-Rent')).findByText('Target £50.00 by the last day of each month · snoozed this month'),
     ).toBeInTheDocument();
-    await waitFor(() => expect(sent('rent')).toEqual([{ snoozed: true }]));
+    await waitFor(() => {
+      expect(sent('rent')).toEqual([{ snoozed: true }]);
+    });
     // Its £100 isn't partly funded: it asks for nothing now.
     expect(within(screen.getByTestId('category-Rent')).getByTestId('available')).not.toHaveAttribute('title');
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
 
     // A longer one makes up the difference before it's due.
     const power = await open('Power');
@@ -575,7 +602,9 @@ describe('BudgetPage', () => {
     const phone = await open('Phone');
     expect(phone.getByText(/^Snoozed, so it asks for no money this month\..*there are no later months/)).toBeInTheDocument();
     await user.click(phone.getByRole('button', { name: 'Stop snoozing in December 2026' }));
-    await waitFor(() => expect(sent('phone')).toEqual([{ snoozed: false }]));
+    await waitFor(() => {
+      expect(sent('phone')).toEqual([{ snoozed: false }]);
+    });
     expect(await within(screen.getByTestId('category-Phone')).findByText(/£600\.00 to add this month$/)).toBeInTheDocument();
   });
 
@@ -797,7 +826,9 @@ describe('auto budget', () => {
     // You saw that run happen, so it isn't news later.
     expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
     // The budget is reloaded after each run.
-    await waitFor(() => expect(api.sent('GET', `/api/budget/${month}`).length).toBeGreaterThan(1));
+    await waitFor(() => {
+      expect(api.sent('GET', `/api/budget/${month}`).length).toBeGreaterThan(1);
+    });
   }, 20_000);
 
   it('re-budgets: resets what this month has available, then runs auto budget', async () => {
@@ -827,7 +858,9 @@ describe('auto budget', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Re-budget' }));
     expect(await screen.findByText('Auto budget assigned £12.00')).toBeInTheDocument();
     expect(order).toEqual(['reset', 'auto']);
-    await waitFor(() => expect(api.sent('GET', `/api/budget/${month}`).length).toBeGreaterThan(1));
+    await waitFor(() => {
+      expect(api.sent('GET', `/api/budget/${month}`).length).toBeGreaterThan(1);
+    });
   });
 
   it('doesn’t run auto budget when re-budget couldn’t reset', async () => {

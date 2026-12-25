@@ -53,12 +53,16 @@ describe('users', () => {
     expect(await screen.findByText('Kim can sign in now')).toBeInTheDocument();
     expect(await within(list).findByRole('listitem', { name: 'Kim' })).toHaveTextContent('Added 25 Dec 2026');
     expect(api.sent('POST', '/api/users')[1]?.body).toEqual({ name: 'Kim', password: 'long password' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
 
     // Closed without adding anyone.
     await user.click(screen.getByRole('button', { name: 'Add user' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('can be given a new password', async () => {
@@ -74,7 +78,9 @@ describe('users', () => {
     await user.click(within(panel).getByRole('button', { name: 'Set password' }));
     expect(await screen.findByText('Sam has a new password')).toBeInTheDocument();
     expect(api.sent('POST', '/api/users/u1/password')[1]?.body).toEqual({ password: 'long password' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('are removed only once you’re sure', async () => {
@@ -82,12 +88,16 @@ describe('users', () => {
     const { user } = renderApp('/settings/users');
     await user.click(await screen.findByRole('button', { name: 'Remove' }));
     await user.click(within(await screen.findByRole('dialog', { name: 'Remove Sam?' })).getByRole('button', { name: 'Keep' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     expect(api.sent('DELETE', '/api/users/u1')).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove for good' }));
     expect(await screen.findByText('Removed Sam')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Sam' })).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole('listitem', { name: 'Sam' })).not.toBeInTheDocument();
+    });
   });
 
   it('are nobody else’s business', async () => {
@@ -122,7 +132,9 @@ describe('your account', () => {
     await user.type(name, 'Benjamin ');
     await user.click(save);
     expect(await screen.findByText('You sign in as Benjamin now')).toBeInTheDocument();
-    await waitFor(() => expect(save).toBeDisabled());
+    await waitFor(() => {
+      expect(save).toBeDisabled();
+    });
     // The app's own Monzo client is the first person's.
     expect(screen.queryByLabelText(/^Client ID/)).not.toBeInTheDocument();
   });

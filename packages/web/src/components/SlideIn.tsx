@@ -165,7 +165,9 @@ export function useRoutePanel() {
   const state = useLocation().state as PanelState | null;
   return {
     open,
-    onClose: () => setOpen(false),
+    onClose: () => {
+      setOpen(false);
+    },
     onClosed: () => void (state?.under ? navigate(-1) : navigate('/', { replace: true })),
   };
 }

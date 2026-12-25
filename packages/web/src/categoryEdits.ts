@@ -76,30 +76,33 @@ export function useCategoryEdits() {
     mutationFn: ({ id, ...changes }: { id: string; name?: string; potId?: string | null }) =>
       unwrap(client.groups[':id'].$patch({ param: { id }, json: changes })),
     affects: [...AFFECTS, ['pots']],
-    update: (queryClient, { id, ...changes }) =>
+    update: (queryClient, { id, ...changes }) => {
       changeCategories(queryClient, (data) => ({
         ...data,
         groups: data.groups.map((group) => (group.id === id ? { ...group, ...changes } : group)),
-      })),
+      }));
+    },
   });
   const removeGroup = useOptimistic({
     mutationFn: ({ id, moveTo }: { id: string; moveTo: string | null }) =>
       unwrap(client.groups[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
     affects: [...AFFECTS, ['transactions'], ['rules'], ['recurring']],
-    update: (queryClient, { id }) =>
+    update: (queryClient, { id }) => {
       changeCategories(queryClient, (data) => ({
         groups: data.groups.filter((group) => group.id !== id),
         categories: data.categories.filter((category) => category.groupId !== id),
-      })),
+      }));
+    },
   });
   const reorderGroups = useOptimistic({
     mutationFn: (ids: string[]) => unwrap(client.groups.order.$put({ json: { ids } })),
     affects: AFFECTS,
-    update: (queryClient, ids) =>
+    update: (queryClient, ids) => {
       changeCategories(queryClient, (data) => ({
         ...data,
         groups: inOrder(data.groups, ids).map((group, index) => ({ ...group, sortOrder: index + 1 })),
-      })),
+      }));
+    },
   });
   const addCategory = useOptimistic({
     mutationFn: (input: { groupId: string; name: string }) => unwrap(client.categories.$post({ json: input })),
@@ -113,18 +116,20 @@ export function useCategoryEdits() {
     mutationFn: ({ id, ...changes }: { id: string } & Partial<Pick<Category, 'name' | 'hidden' | 'potId'>>) =>
       unwrap(client.categories[':id'].$patch({ param: { id }, json: changes })),
     affects: [...AFFECTS, ['pots']],
-    update: (queryClient, { id, ...changes }) =>
+    update: (queryClient, { id, ...changes }) => {
       changeCategories(queryClient, (data) => ({
         ...data,
         categories: data.categories.map((category) => (category.id === id ? { ...category, ...changes } : category)),
-      })),
+      }));
+    },
   });
   const removeCategory = useOptimistic({
     mutationFn: ({ id, moveTo }: { id: string; moveTo: string | null }) =>
       unwrap(client.categories[':id'].$delete({ param: { id }, query: moveTo ? { moveTo } : {} })),
     affects: [...AFFECTS, ['transactions'], ['rules'], ['recurring']],
-    update: (queryClient, { id }) =>
-      changeCategories(queryClient, (data) => ({ ...data, categories: data.categories.filter((category) => category.id !== id) })),
+    update: (queryClient, { id }) => {
+      changeCategories(queryClient, (data) => ({ ...data, categories: data.categories.filter((category) => category.id !== id) }));
+    },
   });
   // A category moved within its group, or into another: its new group, if it changed, then the new order of them all.
   const moveCategory = useOptimistic({
@@ -133,7 +138,7 @@ export function useCategoryEdits() {
       return unwrap(client.categories.order.$put({ json: { ids } }));
     },
     affects: [...AFFECTS, ['pots']],
-    update: (queryClient, { id, groupId, ids }) =>
+    update: (queryClient, { id, groupId, ids }) => {
       changeCategories(queryClient, (data) => {
         const order = new Map(ids.map((categoryId, index) => [categoryId, index + 1]));
         return {
@@ -144,7 +149,8 @@ export function useCategoryEdits() {
             ...(groupId && category.id === id ? { groupId } : {}),
           })),
         };
-      }),
+      });
+    },
   });
   return { addGroup, updateGroup, removeGroup, reorderGroups, addCategory, updateCategory, removeCategory, moveCategory };
 }

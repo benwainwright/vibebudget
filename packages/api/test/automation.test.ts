@@ -36,14 +36,14 @@ describe('rules', () => {
     const second = (await t.call('POST', '/rules', { name: 'Small', query: q([between(null, 500)]), categoryId: snacks })).body;
     expect(second.sortOrder).toBe(2);
 
-    const edited = await t.call('PATCH', `/rules/${first.body.id}`, { enabled: false, name: 'Londis shop' });
+    const edited = await t.call('PATCH', `/rules/${String(first.body.id)}`, { enabled: false, name: 'Londis shop' });
     expect(edited.body).toMatchObject({ enabled: false, name: 'Londis shop' });
 
     const reordered = (await t.call('PUT', '/rules/order', { ids: [second.id] })).body;
     expect(reordered.map((rule: { name: string }) => rule.name)).toEqual(['Small', 'Londis shop']);
     expect((await t.call('GET', '/rules')).body.map((rule: { sortOrder: number }) => rule.sortOrder)).toEqual([1, 2]);
 
-    expect((await t.call('DELETE', `/rules/${second.id}`)).status).toBe(200);
+    expect((await t.call('DELETE', `/rules/${String(second.id)}`)).status).toBe(200);
     expect((await t.call('GET', '/rules')).body).toHaveLength(1);
   });
 
@@ -130,11 +130,11 @@ describe('rules', () => {
     expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
 
     // Saving the edit form without touching the memo leaves it the rule's.
-    await t.call('PATCH', `/transactions/${plain.id}`, { memo: 'Film night', note: 'x' });
+    await t.call('PATCH', `/transactions/${String(plain.id)}`, { memo: 'Film night', note: 'x' });
     expect(await memoOf(plain.id)).toMatchObject({ memoByHand: false });
-    await t.call('PATCH', `/transactions/${plain.id}`, { memo: 'Alone' });
+    await t.call('PATCH', `/transactions/${String(plain.id)}`, { memo: 'Alone' });
     // Clearing one you typed hands it back to the rules.
-    await t.call('PATCH', `/transactions/${typed.id}`, { memo: '' });
+    await t.call('PATCH', `/transactions/${String(typed.id)}`, { memo: '' });
     expect((await t.call('POST', '/rules/apply')).body).toMatchObject({ memos: 1 });
     expect(await memoOf(plain.id)).toMatchObject({ memo: 'Alone', memoByHand: true });
     expect(await memoOf(typed.id)).toMatchObject({ memo: 'Film night', memoByHand: false });
@@ -142,8 +142,8 @@ describe('rules', () => {
     // The rule still sets the memo once its category is deleted, and has to do something.
     await t.call('DELETE', `/categories/${groceries}`);
     expect((await t.call('GET', '/rules')).body).toEqual([expect.objectContaining({ id: rule.id, memo: 'Film night', categoryId: null })]);
-    expect((await t.call('PATCH', `/rules/${rule.id}`, { memo: null })).status).toBe(400);
-    expect((await t.call('PATCH', `/rules/${rule.id}`, { memo: '' })).body).toMatchObject({ memo: '' });
+    expect((await t.call('PATCH', `/rules/${String(rule.id)}`, { memo: null })).status).toBe(400);
+    expect((await t.call('PATCH', `/rules/${String(rule.id)}`, { memo: '' })).body).toMatchObject({ memo: '' });
     expect((await t.call('POST', '/rules/apply')).body).toMatchObject({ memos: 1 });
     expect(await memoOf(typed.id)).toMatchObject({ memo: '' });
   });
@@ -156,12 +156,12 @@ describe('rules', () => {
     const wrong = await spend('Bee Barbers', -1200);
     const old = (await t.call('POST', '/rules', { name: 'Old', query: q([fuzzy('bee barbers')]), categoryId: groceries })).body;
     await t.call('POST', '/rules/apply');
-    await t.call('DELETE', `/rules/${old.id}`);
+    await t.call('DELETE', `/rules/${String(old.id)}`);
     const mine = await categorised('Bee Barbers', groceries);
     const right = await categorised('Bee Barbers', snacks);
     const other = await categorised('Bee Network', groceries);
     const split = await spend('Bee Barbers', -3000);
-    await t.call('PUT', `/transactions/${split.id}/splits`, {
+    await t.call('PUT', `/transactions/${String(split.id)}/splits`, {
       splits: [
         { categoryId: rent, amount: -1000 },
         { categoryId: groceries, amount: -2000 },
@@ -169,7 +169,7 @@ describe('rules', () => {
     });
     const savings = (await t.call('POST', '/accounts', { name: 'Savings', type: 'savings' })).body;
     const moved = await spend('Bee Barbers', -500);
-    await t.call('PATCH', `/transactions/${moved.id}`, { transferAccountId: savings.id });
+    await t.call('PATCH', `/transactions/${String(moved.id)}`, { transferAccountId: savings.id });
     const rule = (
       await t.call('POST', '/rules', {
         name: 'Barbers',
@@ -178,7 +178,7 @@ describe('rules', () => {
       })
     ).body;
 
-    expect((await t.call('POST', `/rules/${rule.id}/recategorise`)).body).toEqual({ recategorised: 1 });
+    expect((await t.call('POST', `/rules/${String(rule.id)}/recategorise`)).body).toEqual({ recategorised: 1 });
     const byId = new Map((await t.call('GET', '/transactions')).body.items.map((tx: { id: string }) => [tx.id, tx]));
     expect(byId.get(wrong.id)).toMatchObject({ categoryId: snacks });
     expect(byId.get(right.id)).toMatchObject({ categoryId: snacks });
@@ -189,7 +189,7 @@ describe('rules', () => {
 
     // A rule that only renames, or none at all, changes nothing.
     const rename = (await t.call('POST', '/rules', { name: 'Name', query: q([fuzzy('bee')]), payee: 'Bee' })).body;
-    expect((await t.call('POST', `/rules/${rename.id}/recategorise`)).body).toEqual({ recategorised: 0 });
+    expect((await t.call('POST', `/rules/${String(rename.id)}/recategorise`)).body).toEqual({ recategorised: 0 });
     expect((await t.call('POST', '/rules/missing/recategorise')).body).toEqual({ recategorised: 0 });
   });
 
@@ -297,11 +297,11 @@ describe('recurring transactions', () => {
     expect(linked.filter((tx: { categoryId: string }) => tx.categoryId === rent)).toHaveLength(2);
 
     // Narrowing the conditions relinks.
-    const narrowed = await t.call('PATCH', `/recurring/${created.body.id}`, {
+    const narrowed = await t.call('PATCH', `/recurring/${String(created.body.id)}`, {
       query: q([fuzzy('landlord'), { type: 'date', from: '2026-11-01', to: null }, between(90000, null)]),
     });
     expect(narrowed.body).toMatchObject({ matched: 2, nextDue: '2027-01-01' });
-    const renamed = await t.call('PATCH', `/recurring/${created.body.id}`, { name: 'Flat', frequency: 'quarterly' });
+    const renamed = await t.call('PATCH', `/recurring/${String(created.body.id)}`, { name: 'Flat', frequency: 'quarterly' });
     expect(renamed.body).toMatchObject({ name: 'Flat', matched: 2, nextDue: '2027-03-01' });
     // Everything is already linked or categorised, so applying changes nothing.
     expect((await t.call('POST', '/rules/apply')).body).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
@@ -320,10 +320,10 @@ describe('recurring transactions', () => {
     expect(gym).toMatchObject({ matched: 0, lastDate: null, lastAmount: null, nextDue: '2026-12-20' });
     const ordered = (await t.call('PUT', '/recurring/order', { ids: [gym.id, netflix.id] })).body;
     expect(ordered.map((series: { name: string }) => series.name)).toEqual(['Gym', 'Netflix']);
-    expect((await t.call('DELETE', `/recurring/${netflix.id}`)).status).toBe(200);
+    expect((await t.call('DELETE', `/recurring/${String(netflix.id)}`)).status).toBe(200);
     expect((await t.call('GET', '/transactions')).body.items[0]).toMatchObject({ payee: 'Netflix', recurringId: null });
-    expect((await t.call('DELETE', `/recurring/${netflix.id}`)).status).toBe(404);
-    expect((await t.call('PATCH', `/recurring/${netflix.id}`, { name: 'x' })).status).toBe(404);
+    expect((await t.call('DELETE', `/recurring/${String(netflix.id)}`)).status).toBe(404);
+    expect((await t.call('PATCH', `/recurring/${String(netflix.id)}`, { name: 'x' })).status).toBe(404);
     expect((await t.call('PUT', '/recurring/order', { ids: ['missing'] })).status).toBe(404);
   });
 });
@@ -335,13 +335,13 @@ describe('a schedule’s date', () => {
     expect((await t.call('POST', '/recurring', dateless)).status).toBe(400);
     expect((await t.call('POST', '/recurring', { ...dateless, anchorDate: null })).status).toBe(400);
     const { id } = (await t.call('POST', '/recurring', { ...dateless, anchorDate: '2026-12-11' })).body;
-    expect((await t.call('PATCH', `/recurring/${id}`, { anchorDate: null })).status).toBe(400);
+    expect((await t.call('PATCH', `/recurring/${String(id)}`, { anchorDate: null })).status).toBe(400);
     expect((await t.call('GET', '/recurring')).body[0]).toMatchObject({ anchorDate: '2026-12-11' });
   });
 
   it('can be given to one saved before it needed one, which can still be cancelled', async () => {
     const old = { ...dateless, categoryId: null, amount: null, anchorDate: null, nextDate: null, isSalary: false };
-    const { id } = await t.repository.createRecurring(old as unknown as RecurringInput);
+    const { id } = await t.repository.schedules.createRecurring(old as unknown as RecurringInput);
     expect((await t.call('GET', '/recurring')).body).toMatchObject([{ id, anchorDate: null }]);
     expect((await t.call('PATCH', `/recurring/${id}`, { query: `${dateless.query} and date <= 2027-03-01` })).status).toBe(200);
     expect((await t.call('PATCH', `/recurring/${id}`, { anchorDate: '2026-12-11' })).body).toMatchObject({ nextDue: '2026-12-11' });
@@ -381,7 +381,7 @@ describe('bank imports', () => {
     await t.call('POST', `/bank/links/${reference}/complete`, { code });
     const { accountIds } = (await t.call('POST', `/bank/links/${reference}/complete`, { code })).body;
 
-    const imported = (await t.call('GET', `/transactions?accountId=${accountIds[0]}`)).body.items;
+    const imported = (await t.call('GET', `/transactions?accountId=${String(accountIds[0])}`)).body.items;
     const find = (payee: string) => imported.find((tx: { payee: string }) => tx.payee === payee);
     expect(find('Grocer & Co')).toMatchObject({ categoryId: groceries, recurringId: null });
     expect(find('Landlord Ltd')).toMatchObject({ categoryId: rent, recurringId: series.id });
@@ -403,7 +403,7 @@ describe('explaining a category', () => {
     });
     const shop = await spend('Londis', -6000);
     await t.call('POST', '/rules/apply');
-    const shopWhy = (await t.call('GET', `/transactions/${shop.id}/category-explanation`)).body;
+    const shopWhy = (await t.call('GET', `/transactions/${String(shop.id)}/category-explanation`)).body;
     expect(shopWhy).toMatchObject({
       categoryId: groceries,
       source: 'schedule',
@@ -414,16 +414,16 @@ describe('explaining a category', () => {
     // The payee's last category, from an earlier payment, but not from a later one or itself.
     await spend('Corner Shop', -300, '2026-11-01');
     const earlier = await spend('Corner Shop', -300, '2026-11-02');
-    await t.call('PATCH', `/transactions/${earlier.id}`, { categoryId: rent });
+    await t.call('PATCH', `/transactions/${String(earlier.id)}`, { categoryId: rent });
     const later = await spend('Corner Shop', -300, '2026-12-05');
-    await t.call('PATCH', `/transactions/${later.id}`, { categoryId: snacks });
+    await t.call('PATCH', `/transactions/${String(later.id)}`, { categoryId: snacks });
     const corner = await spend('corner shop', -300);
-    await t.call('PATCH', `/transactions/${corner.id}`, { categoryId: rent });
-    expect((await t.call('GET', `/transactions/${corner.id}/category-explanation`)).body).toMatchObject({
+    await t.call('PATCH', `/transactions/${String(corner.id)}`, { categoryId: rent });
+    expect((await t.call('GET', `/transactions/${String(corner.id)}/category-explanation`)).body).toMatchObject({
       payeeCategoryId: rent,
       source: 'hand',
     });
-    expect((await t.call('GET', `/transactions/${earlier.id}/category-explanation`)).body).toMatchObject({ payeeCategoryId: null });
+    expect((await t.call('GET', `/transactions/${String(earlier.id)}/category-explanation`)).body).toMatchObject({ payeeCategoryId: null });
     expect((await t.call('GET', '/transactions/missing/category-explanation')).status).toBe(404);
   });
 });
@@ -452,11 +452,14 @@ describe('categories you choose and categories rules give', () => {
     expect(await get(mine.id)).toMatchObject({ categoryId: rent, source: 'hand' });
 
     // Changing nothing changes nothing.
-    expect((await t.call('PATCH', `/transactions/${ruled.id}`, {})).body).toMatchObject({ categoryId: groceries, categoryByHand: false });
+    expect((await t.call('PATCH', `/transactions/${String(ruled.id)}`, {})).body).toMatchObject({
+      categoryId: groceries,
+      categoryByHand: false,
+    });
 
     // Changed by hand, it stays; choosing no category hands it back.
-    await t.call('PATCH', `/transactions/${ruled.id}`, { categoryId: rent });
-    await t.call('PATCH', `/rules/${rule.id}`, { categoryId: groceries });
+    await t.call('PATCH', `/transactions/${String(ruled.id)}`, { categoryId: rent });
+    await t.call('PATCH', `/rules/${String(rule.id)}`, { categoryId: groceries });
     await t.call('POST', '/rules/apply');
     expect(await get(ruled.id)).toMatchObject({ categoryId: rent, source: 'hand' });
     await t.call('POST', '/transactions/bulk', { ids: [ruled.id, mine.id], categoryId: null });
@@ -464,26 +467,26 @@ describe('categories you choose and categories rules give', () => {
     expect(await get(mine.id)).toMatchObject({ categoryId: groceries, source: 'schedule' });
 
     // A split is yours too; undoing it hands it back.
-    await t.call('PUT', `/transactions/${mine.id}/splits`, {
+    await t.call('PUT', `/transactions/${String(mine.id)}/splits`, {
       splits: [
         { categoryId: rent, amount: -200 },
         { categoryId: snacks, amount: -300 },
       ],
     });
-    expect((await t.call('GET', `/transactions/${mine.id}/category-explanation`)).body).toMatchObject({ source: 'split' });
-    await t.call('PUT', `/transactions/${mine.id}/splits`, { splits: [] });
+    expect((await t.call('GET', `/transactions/${String(mine.id)}/category-explanation`)).body).toMatchObject({ source: 'split' });
+    await t.call('PUT', `/transactions/${String(mine.id)}/splits`, { splits: [] });
     await t.call('POST', '/rules/apply');
     expect(await get(mine.id)).toMatchObject({ categoryId: groceries, source: 'schedule' });
   });
 
   it('gives pending payments the rules’ category in place of another, but not one you chose', async () => {
     const { groceries, snacks, account } = await seed();
-    await t.repository.replacePending(account.id, [
+    await t.repository.pending.replacePending(account.id, [
       { importId: 'p1', date: '2026-12-15', amount: -300, payee: 'Londis', memo: '', categoryId: groceries },
       { importId: 'p2', date: '2026-12-15', amount: -300, payee: 'Londis', memo: '', categoryId: snacks },
       { importId: 'p3', date: '2026-12-15', amount: -300, payee: 'Londis', memo: '', categoryId: null },
     ]);
-    await t.call('PUT', `/pending/${account.id}/p3`, { categoryId: groceries, transferAccountId: null });
+    await t.call('PUT', `/pending/${String(account.id)}/p3`, { categoryId: groceries, transferAccountId: null });
     await t.call('POST', '/rules', { name: 'Londis', query: q([fuzzy('londis')]), categoryId: snacks });
     expect((await t.call('POST', '/rules/apply')).body).toMatchObject({ categorised: 1 });
     const pending = (await t.call('GET', '/pending')).body;

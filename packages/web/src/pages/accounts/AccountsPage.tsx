@@ -18,7 +18,9 @@ export function AccountsPage() {
   const bank = useBankStatus();
   const navigate = useNavigate();
   const [adding, setAdding] = useState<'account' | 'cash' | null>(null);
-  const close = () => setAdding(null);
+  const close = () => {
+    setAdding(null);
+  };
   const sync = useSyncAccount();
   const syncing = useSyncingAccounts();
   const expired = (accounts.data ?? []).some((account) => account.bank?.status === 'expired');
@@ -36,7 +38,9 @@ export function AccountsPage() {
           icon={<SyncOutlined aria-hidden spin={syncing.includes(account.id)} />}
           disabled={syncing.includes(account.id)}
           data-loading={syncing.includes(account.id) || undefined}
-          onClick={() => sync.mutate(account.id)}
+          onClick={() => {
+            sync.mutate(account.id);
+          }}
         >
           Sync
         </Button>
@@ -50,10 +54,20 @@ export function AccountsPage() {
         title="Accounts"
         extra={
           <>
-            <Button icon={<WalletOutlined aria-hidden />} onClick={() => setAdding('cash')}>
+            <Button
+              icon={<WalletOutlined aria-hidden />}
+              onClick={() => {
+                setAdding('cash');
+              }}
+            >
               Add cash
             </Button>
-            <Button icon={<PlusOutlined aria-hidden />} onClick={() => setAdding('account')}>
+            <Button
+              icon={<PlusOutlined aria-hidden />}
+              onClick={() => {
+                setAdding('account');
+              }}
+            >
               Add account
             </Button>
             <Button

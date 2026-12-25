@@ -40,9 +40,21 @@ export function ReportRangePicker({
 }) {
   return (
     <Flex gap={8} align="center" wrap>
-      <Button icon={<LeftOutlined aria-hidden />} aria-label="Earlier" onClick={() => onChange(stepRange(range, -1))} />
+      <Button
+        icon={<LeftOutlined aria-hidden />}
+        aria-label="Earlier"
+        onClick={() => {
+          onChange(stepRange(range, -1));
+        }}
+      />
       <DatesFields range={range} presets={RANGE_PRESETS} onChange={onChange} />
-      <Button icon={<RightOutlined aria-hidden />} aria-label="Later" onClick={() => onChange(stepRange(range, 1))} />
+      <Button
+        icon={<RightOutlined aria-hidden />}
+        aria-label="Later"
+        onClick={() => {
+          onChange(stepRange(range, 1));
+        }}
+      />
     </Flex>
   );
 }
@@ -77,7 +89,9 @@ export function DatesFields<Preset extends string>({
         minDate={first ? dayjs(first) : undefined}
         maxDate={last ? dayjs(last) : undefined}
         value={[dayjs(range.from), dayjs(range.to)]}
-        onChange={(dates) => onChange(pickedRange(dates, range))}
+        onChange={(dates) => {
+          onChange(pickedRange(dates, range));
+        }}
       />
     </>
   );

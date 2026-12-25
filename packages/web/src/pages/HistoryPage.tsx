@@ -164,7 +164,9 @@ export function HistoryPage() {
             aria-label="Show"
             value={show}
             options={HISTORY_SHOWS.map((value) => ({ value, label: LABELS[value] }))}
-            onChange={(value) => setParams(value === 'all' ? {} : { show: value }, { replace: true })}
+            onChange={(value) => {
+              setParams(value === 'all' ? {} : { show: value }, { replace: true });
+            }}
           />
         }
       />
@@ -191,7 +193,9 @@ export function HistoryPage() {
                   key={entry.id}
                   entry={entry}
                   open={isOpen(entry.id)}
-                  onToggle={() => setToggled(new Map(toggled).set(entry.id, !isOpen(entry.id)))}
+                  onToggle={() => {
+                    setToggled(new Map(toggled).set(entry.id, !isOpen(entry.id)));
+                  }}
                 />
               ))}
             </ul>

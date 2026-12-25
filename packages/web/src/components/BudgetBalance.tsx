@@ -20,12 +20,12 @@ function byName(gaps: readonly FundingGap[]): FundingGap[][] {
 export function balanceReason({ to, gaps, trend }: Funding): string {
   const falling = `the lowest you’d have on hand each month is falling by about ${whole(-trend.perMonth)} a month`;
   if (gaps.length === 0) {
-    const funded = `Every target and payment in the next ${BALANCE_MONTHS} months is funded, up to ${formatDate(to)}`;
+    const funded = `Every target and payment in the next ${String(BALANCE_MONTHS)} months is funded, up to ${formatDate(to)}`;
     if (trend.perMonth < 0) return `${funded}, but ${falling}.`;
     return `${funded}, and the lowest you’d have on hand each month is ${trend.perMonth === 0 ? 'holding steady' : `growing by about ${whole(trend.perMonth)} a month`}.`;
   }
   const count = byName(gaps).length;
-  const short = `${count === 1 ? '1 target or payment isn’t' : `${count} targets and payments aren’t`} fully funded in the next ${BALANCE_MONTHS} months`;
+  const short = `${count === 1 ? '1 target or payment isn’t' : `${String(count)} targets and payments aren’t`} fully funded in the next ${String(BALANCE_MONTHS)} months`;
   return trend.perMonth < 0 ? `${short}, and ${falling}.` : `${short}.`;
 }
 
@@ -56,15 +56,20 @@ export function BudgetBalance({ funding, subject }: { funding: Funding; subject?
                   <li key={`${kind} ${name}`}>
                     {name}
                     {kind === 'saving' && ' (saving)'}: {money(missing)} short on {formatDate(date)}
-                    {gaps.length > 1 && `, and ${gaps.length - 1} more ${gaps.length === 2 ? 'time' : 'times'}`}
+                    {gaps.length > 1 && `, and ${String(gaps.length - 1)} more ${gaps.length === 2 ? 'time' : 'times'}`}
                   </li>
                 );
               })}
             </ul>
           )}
           {short.length > LISTED && (
-            <Button size="small" onClick={() => setAll(!all)}>
-              {all ? 'Show fewer' : `Show all ${short.length}`}
+            <Button
+              size="small"
+              onClick={() => {
+                setAll(!all);
+              }}
+            >
+              {all ? 'Show fewer' : `Show all ${String(short.length)}`}
             </Button>
           )}
         </Flex>
