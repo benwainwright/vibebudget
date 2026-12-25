@@ -77,7 +77,7 @@ jobs:
       - run: npx vitest run --coverage --reporter=blob --shard=${{ matrix.shard }}/8
         env:
           VITEST_SHARD: ${{ matrix.shard }}
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: unit-tests-${{ matrix.shard }}
           path: .vitest/blob
@@ -95,7 +95,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           pattern: unit-tests-*
           path: .vitest/blob
@@ -135,7 +135,7 @@ jobs:
       - name: Find Playwright's version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: chromium
         with:
           path: ~/.cache/ms-playwright
@@ -148,7 +148,7 @@ jobs:
         run: npx playwright install-deps chromium
       - name: Playwright
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/7
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report-${{ matrix.shard }}
