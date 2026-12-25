@@ -1,0 +1,139 @@
+import { waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { usePayeeField } from '../../src/components/PayeeField/usePayeeField.ts';
+import { usePotSelect } from '../../src/components/PotSelect/usePotSelect.ts';
+import { usePotsNav } from '../../src/components/PotsNav/usePotsNav.ts';
+import { usePotsPanel } from '../../src/components/PotsPanel/usePotsPanel.ts';
+import { usePotPage } from '../../src/pages/PotPage/usePotPage.ts';
+import { usePotSpending } from '../../src/pages/PotPage/PotSpending/usePotSpending.ts';
+import type { Account } from '@budget/core';
+import { account } from '../harness.tsx';
+import { runHook } from './run-hook.tsx';
+
+const ok = { ok: true };
+const pot = account({ id: 'a2', name: 'Bills', pot: { accountId: 'acc-1', potId: 'p1', spentOn: null } });
+const spentPot = account({ id: 'a3', name: 'Treats', pot: { accountId: 'acc-1', potId: 'p2', spentOn: 'fun' } });
+const accounts = [account(), account({ id: 'gone', closed: true }), pot, spentPot];
+
+describe('usePotSelect', () => {
+  it('knows which pots are spent from', async () => {
+    const hook = runHook(usePotSelect, { routes: { 'GET /api/accounts': accounts } });
+    await waitFor(() => {
+      expect([...hook.current().spent]).toEqual(['p2']);
+    });
+  });
+});
+
+describe('usePayeeField', () => {
+  it('suggests the payees there are', async () => {
+    const hook = runHook(usePayeeField, { routes: { 'GET /api/payees': [{ name: 'Cafe' }] } });
+    await waitFor(() => {
+      expect(hook.current().payees.data).toEqual([{ name: 'Cafe' }]);
+    });
+  });
+});
+
+describe('usePotsNav', () => {
+  it('leaves out closed accounts, and hides and shows pots', async () => {
+    const hook = runHook(usePotsNav, {
+      path: '/pots/acc-1/p1',
+      routes: {
+        'GET /api/accounts': accounts,
+        'GET /api/pots/all': {
+          accounts: [
+            { accountId: 'acc-1', pots: [{ id: 'p1' }] },
+            { accountId: 'gone', pots: [{ id: 'p9' }] },
+          ],
+          hiddenPotIds: ['p2'],
+        },
+        'PATCH /api/pots/settings': ok,
+      },
+    });
+    await waitFor(() => {
+      expect(hook.current().accounts.map(({ accountId }) => accountId)).toEqual(['acc-1']);
+    });
+    for (const potId of ['p1', 'p2']) {
+      await hook.act(({ toggle }) => {
+        toggle(potId);
+      });
+    }
+    expect(hook.api.bodies('PATCH', '/api/pots/settings')[0]).toEqual({ hiddenPotIds: ['p2', 'p1'] });
+    expect(hook.api.bodies('PATCH', '/api/pots/settings')).toHaveLength(2);
+  });
+});
+
+describe('usePotsPanel', () => {
+  const status = { pots: [], settings: { accountId: 'acc-1', enabled: false }, plan: null, error: null };
+
+  it('shows a changed setting at once', async () => {
+    const saving = Promise.withResolvers();
+    const hook = runHook(usePotsPanel, {
+      routes: { 'GET /api/pots': status, 'PATCH /api/pots/settings': () => saving.promise },
+    });
+    await waitFor(() => {
+      expect(hook.current().status.data).toBeDefined();
+    });
+    await hook.act(({ save }) => {
+      save.mutate({ enabled: true });
+    });
+    expect(hook.current().status.data?.settings).toMatchObject({ accountId: 'acc-1', enabled: true });
+    saving.resolve(ok);
+  });
+
+  it('moves the money now, and is busy until it’s done', async () => {
+    const moving = Promise.withResolvers();
+    const hook = runHook(usePotsPanel, { routes: { 'GET /api/pots': status, 'POST /api/pots/sync': () => moving.promise } });
+    await hook.act(({ sync }) => {
+      void sync();
+    });
+    expect(hook.current().syncing).toBe(true);
+    await hook.act(() => {
+      moving.resolve({ made: [{ status: 'done' }], plan: null, busy: false });
+    });
+    await waitFor(() => {
+      expect(hook.current().syncing).toBe(false);
+    });
+    expect(document.body).toHaveTextContent('Moved money between 1 pot');
+  });
+});
+
+describe('usePotPage', () => {
+  it('finds the pot in the address, and what’s kept in it', async () => {
+    const hook = runHook(usePotPage, {
+      path: '/pots/acc-1/p1',
+      at: '/pots/:accountId/:potId',
+      routes: {
+        'GET /api/accounts': accounts,
+        'GET /api/categories': {
+          groups: [{ id: 'g1', name: 'Bills', potId: 'p1' }],
+          categories: [
+            { id: 'c1', name: 'Rent', potId: null },
+            { id: 'c2', name: 'Power', potId: 'p1' },
+          ],
+        },
+      },
+    });
+    expect(hook.current()).toMatchObject({ pot: undefined, holds: [] });
+    await waitFor(() => {
+      expect(hook.current()).toMatchObject({ pot: { id: 'a2' }, holds: ['Bills', 'Power'] });
+    });
+  });
+});
+
+describe('usePotSpending', () => {
+  it('takes the pot off the budget once it’s spent from', async () => {
+    const hook = runHook(() => usePotSpending({ pot: pot as Account }), { routes: { 'PUT /api/accounts/a2/spent-on': ok } });
+    hook.queryClient.setQueryData(['accounts'], accounts);
+    expect(hook.current().isOn).toBe(false);
+    await hook.act(({ setChoosing }) => {
+      setChoosing(true);
+    });
+    expect(hook.current().isOn).toBe(true);
+    await hook.act(({ save }) => save.mutateAsync('fun'));
+    expect(hook.queryClient.getQueryData<Account[]>(['accounts'])?.find(({ id }) => id === 'a2')).toMatchObject({
+      onBudget: false,
+      pot: { spentOn: 'fun' },
+    });
+    expect(hook.api.bodies('PUT', '/api/accounts/a2/spent-on')).toEqual([{ categoryId: 'fun' }]);
+  });
+});
