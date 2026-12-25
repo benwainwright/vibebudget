@@ -1,0 +1,1 @@
+tsx scripts/validate-change/src/cli/check-push.ts

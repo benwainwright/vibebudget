@@ -1,5 +1,6 @@
 import { LIST_TRACKED_FILES } from './codebase.ts';
 import { describePlan } from './describe-plan.ts';
+import { describeBranchCommit, isOffMain, SHOW_CURRENT_BRANCH } from './only-main.ts';
 import { planChecks } from './plan-checks.ts';
 import { describeUnapproved, findUnapprovedPaths } from './protected-files.ts';
 import { haveChecksPassed, readCheckedCode, splitByPasses, type TestTools } from './run-tests.ts';
@@ -10,6 +11,11 @@ export interface HookTools extends TestTools {
 }
 
 export const isStagedChangeValid = async (tools: HookTools): Promise<boolean> => {
+  const currentBranch = await tools.readGit(SHOW_CURRENT_BRANCH);
+  if (isOffMain(currentBranch)) {
+    tools.print(describeBranchCommit(currentBranch));
+    return false;
+  }
   const staged = parseStagedFiles(await tools.readGit(LIST_STAGED_FILES));
   if (staged.length === 0) {
     tools.print('Nothing is staged, so there is nothing to check');

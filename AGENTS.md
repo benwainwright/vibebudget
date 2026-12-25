@@ -38,7 +38,10 @@ Use npm workspaces and Node.js >=22.
 
 ### Committing and Pushing
 
-- Work directly on mainline without feature branches.
+- Work directly on mainline without feature branches. The git
+  hooks refuse commits made on another branch and pushes to one.
+  In a second worktree, use `git switch --detach origin/main` and
+  push with `git push origin HEAD:main`.
 - When an increment is ready, attempt to commit immediately.
   The pre-commit hook handles local validation.
 - Do not run additional validation before committing.

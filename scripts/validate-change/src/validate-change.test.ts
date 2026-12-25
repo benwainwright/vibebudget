@@ -21,6 +21,7 @@ interface Setup {
   sources?: Map<string, string>;
   editDuringTests?: string;
   approvedConfig?: string;
+  branch?: string;
 }
 
 const validate = async ({
@@ -31,6 +32,7 @@ const validate = async ({
   sources = new Map(SOURCES),
   editDuringTests,
   approvedConfig = '',
+  branch = 'main',
 }: Setup) => {
   const ran: string[] = [];
   const lines: string[] = [];
@@ -48,6 +50,9 @@ const validate = async ({
   const isValid = await isStagedChangeValid({
     approvedConfig,
     readGit: (options) => {
+      if (options[0] === 'branch') {
+        return Promise.resolve(`${branch}\n`);
+      }
       if (options[0] === 'ls-files') {
         return Promise.resolve([...sources.keys(), 'gone.ts', ''].join('\0'));
       }
@@ -120,6 +125,13 @@ test('stops before any check when the lint rules change without approval', async
   expect(isValid).toBe(false);
   expect(ran).toEqual([]);
   expect(printed).toContain('unless the user has approved the change');
+});
+
+test('stops before any check when the commit is on a branch', async () => {
+  const { isValid, ran, printed } = await validate({ staged: STAGED_PAGE, branch: 'new-idea' });
+  expect(isValid).toBe(false);
+  expect(ran).toEqual([]);
+  expect(printed).toContain('git switch main');
 });
 
 test('has nothing to do when nothing is staged', async () => {

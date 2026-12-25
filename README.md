@@ -275,7 +275,10 @@ the unit tests of the features they belong to, which are listed in
 [`feature-areas.ts`](scripts/validate-change/src/feature-areas.ts). The
 end-to-end tests are left to the pipeline.
 
-The hook also stops a commit that changes `eslint.config.js` or
+Commits made on any branch but `main` are refused, and `.husky/pre-push` refuses
+pushes to one. Deleting a remote branch still works.
+
+The commit hook also stops a commit that changes `eslint.config.js` or
 `tsconfig.base.json`, so that agents don't loosen the rules to get past them. To
 commit a change to them on purpose, name the files:
 `APPROVED_CONFIG="eslint.config.js" git commit`.
