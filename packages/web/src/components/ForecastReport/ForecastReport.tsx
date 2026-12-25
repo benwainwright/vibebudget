@@ -1,6 +1,6 @@
 import { Loading } from '../Loading.tsx';
 import { BalanceNote } from './BalanceNote.tsx';
-import { Ledger } from './Ledger.tsx';
+import { Ledger } from './Ledger/Ledger.tsx';
 
 import { MonthTable } from './MonthTable.tsx';
 

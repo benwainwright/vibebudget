@@ -1,0 +1,42 @@
+.historyRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+button.historyRow {
+  cursor: pointer;
+}
+
+button.historyRow:hover {
+  background: #fafafa;
+}
+
+button.historyRow:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: -2px;
+}
+
+.historyIcon {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.historyWhat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.historyDetails {
+  padding: 4px 16px 16px;
+}

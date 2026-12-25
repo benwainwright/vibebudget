@@ -1,0 +1,134 @@
+:global(.app-table).txTable {
+  table-layout: fixed;
+}
+
+.txTable td {
+  overflow-wrap: anywhere;
+}
+
+.txTable tr:not(.txTransfers) > .cCat {
+  cursor: default;
+}
+
+.txTable .txTransfers > td {
+  padding-block: 4px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.txTable .txTransfers :global(.ant-typography) {
+  font-size: 12px;
+}
+
+:global(.app-table) .txInGroup > td {
+  background: #fafafa;
+}
+
+.txTable .txInGroup .cPayee {
+  padding-left: 28px;
+}
+
+@media (max-width: 575px) {
+  :global(.app-table).txTable {
+    min-width: 0 !important;
+  }
+  :global(.app-table).txTable {
+    table-layout: auto;
+  }
+  .txTable colgroup {
+    display: none;
+  }
+  .txTable tbody {
+    display: block;
+  }
+  .txTable thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 8px 12px;
+    background: #fafafa;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .txTable thead th {
+    padding: 0;
+    border: none;
+    position: static;
+    background: none;
+  }
+  .txTable thead th.cBal,
+  .txTable thead th.cAct {
+    display: none;
+  }
+  .txTable tbody tr {
+    display: grid;
+    column-gap: 8px;
+    row-gap: 4px;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .txTable tbody td {
+    display: block;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0;
+    border: none;
+    background: none !important;
+  }
+  .txTable tbody tr {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'pick payee amt'
+      'pick date bal'
+      'pick cat act';
+  }
+  .txTable tbody .cPick {
+    grid-area: pick;
+  }
+  .txTable .cPayee {
+    grid-area: payee;
+  }
+  .txTable .cAmt {
+    grid-area: amt;
+    align-self: start;
+  }
+  .txTable tbody .cDate {
+    grid-area: date;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.45);
+  }
+  .txTable .cBal {
+    grid-area: bal;
+    font-size: 12px;
+  }
+  .txTable .cCat {
+    grid-area: cat;
+  }
+  .txTable .cAct {
+    grid-area: act;
+  }
+  .txTable tbody td:global(.hide-narrow) {
+    display: none;
+  }
+  .txTable tbody tr.txTransfers {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'pick payee date amt';
+    padding-block: 6px;
+  }
+  .txTable .txTransfers > td {
+    padding: 0;
+  }
+  .txTable .txTransfers > .cAmt {
+    align-self: center;
+  }
+  .txTable tbody .txTransfers > :is(.cBal, .cAct) {
+    display: none;
+  }
+  .txTable tbody tr.txInGroup {
+    padding-left: 28px;
+    background: #fafafa;
+  }
+  .txTable .txInGroup .cPayee {
+    padding-left: 0;
+  }
+}

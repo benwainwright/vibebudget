@@ -1,0 +1,39 @@
+.rowTool {
+  flex: none;
+  margin-block: -2px;
+}
+
+.rowTool :global(.ant-btn):not(:disabled) {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+.rowTool :global(.ant-btn):not(:disabled):is(:hover, :focus-visible) {
+  color: rgba(0, 0, 0, 0.88);
+}
+
+.rowMove {
+  margin-inline: -6px -4px;
+}
+
+.rowMove :global(.ant-btn) {
+  width: 18px;
+}
+
+@media (hover: hover) {
+  .rowTool:not(:focus-within) {
+    opacity: 0;
+  }
+  .budgetTable tr:hover .rowTool {
+    opacity: 1;
+  }
+}
+
+.categoryTick {
+  padding: 8px;
+  margin: -8px;
+}
+
+.budgetTable tr[data-dragging='true'] {
+  opacity: 0.4;
+  box-shadow: none;
+}

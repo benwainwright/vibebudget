@@ -1,0 +1,42 @@
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+input[type='date'].ant-input {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  min-width: 0;
+  height: calc(1.5714em + 10px);
+}
+
+input[type='date'].ant-input::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+}
+
+@media (max-width: 575px) {
+  input,
+  textarea,
+  .ant-input,
+  .ant-input-number-input,
+  .ant-select-selection-search-input,
+  .ant-select-selection-item {
+    font-size: 16px !important;
+  }
+  .ant-btn,
+  .ant-layout-header,
+  .ant-menu,
+  .ant-segmented {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+.recharts-surface {
+  outline: none;
+  overflow: visible;
+}

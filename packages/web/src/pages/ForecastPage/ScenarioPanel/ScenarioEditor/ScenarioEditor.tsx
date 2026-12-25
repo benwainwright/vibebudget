@@ -1,6 +1,7 @@
+import styles from './ScenarioEditor.module.css';
 import { CellPanel } from './CellPanel.tsx';
 import { ConfirmDeleting } from './ConfirmDeleting.tsx';
-import { EditorButtons } from './EditorButtons.tsx';
+import { EditorButtons } from './EditorButtons/EditorButtons.tsx';
 import { ScenarioName } from './ScenarioName.tsx';
 import type { EditorProperties } from './types.ts';
 import type { Base } from '../../scenario/scenario.ts';
@@ -21,8 +22,8 @@ export function ScenarioEditor(properties: ScenarioEditorProperties) {
   const editor = useScenarioEditor(properties);
   const { isNarrow, overlay, setCell } = editor;
   return (
-    <div className="scenario-editor">
-      <div className="scenario-body">
+    <div className={styles['scenarioEditor']}>
+      <div className={styles['scenarioBody']}>
         <ScenarioName {...editor} onChanged={onChanged} />
         <ScenarioIncome base={base} overlay={overlay} applied={editor.applied} onChange={editor.change} />
         {isNarrow && <MonthPicker first={editor.thisMonth} value={editor.shown} onChange={editor.setShown} />}

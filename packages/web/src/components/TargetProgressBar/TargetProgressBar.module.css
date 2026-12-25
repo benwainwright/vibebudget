@@ -1,0 +1,38 @@
+.targetProgress {
+  position: relative;
+  width: 100%;
+  max-width: 220px;
+  height: 6px;
+  margin: 4px 0 2px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.targetProgressFill {
+  height: 100%;
+  background: #1677ff;
+}
+
+.targetProgressFill.behind {
+  background: #faad14;
+}
+
+.targetProgressFill.done {
+  background: #52c41a;
+}
+
+.targetProgressStep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.15);
+}
+
+.targetProgressStep.now {
+  width: 2px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: none;
+}

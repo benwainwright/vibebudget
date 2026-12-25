@@ -1,0 +1,21 @@
+.scenarioEditor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.scenarioBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px 24px;
+  overflow: auto;
+}
+
+@media (max-width: 767px) {
+  .scenarioBody {
+    padding: 16px 12px;
+  }
+}

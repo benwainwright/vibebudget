@@ -1,7 +1,7 @@
 import { Flex } from 'antd';
 import { Muted } from '../Muted.tsx';
 import { SortableList } from '../Sortable/SortableList.tsx';
-import { SectionRow } from './SectionRow.tsx';
+import { SectionRow } from './SectionRow/SectionRow.tsx';
 import type { DashboardCustomiserProperties } from './DashboardCustomiser.tsx';
 
 type SectionOrderProperties = Readonly<Pick<DashboardCustomiserProperties, 'layout' | 'onChange'>>;

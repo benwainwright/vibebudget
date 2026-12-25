@@ -1,0 +1,31 @@
+.cellField {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 160px;
+  height: 24px;
+  padding: 0 7px;
+  font: inherit;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.88);
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.cellField:hover,
+.cellField:focus {
+  border-color: #4096ff;
+}
+
+.cellField::placeholder {
+  color: rgba(0, 0, 0, 0.25);
+}
+
+.cellFieldError,
+.cellFieldError:hover,
+.cellFieldError:focus {
+  border-color: #ff4d4f;
+}

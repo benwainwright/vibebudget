@@ -56,7 +56,7 @@ function setUp(history: unknown, runs: unknown = NO_RUNS) {
 const titles = (list: HTMLElement) =>
   within(list)
     .getAllByRole('listitem')
-    .map((item) => item.querySelector('.history-what')?.textContent);
+    .map((item) => item.querySelector('.historyWhat')?.textContent);
 
 describe('history', () => {
   it('lists what happened under the day it happened, newest first', async () => {

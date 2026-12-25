@@ -270,7 +270,7 @@ describe('scheduled transaction form', () => {
 const transfer = ({ id, originalPayee, transferAccountId }: { id: string; originalPayee: string; transferAccountId: string }) =>
   tx(id, { payee: 'Transfer', originalPayee, categoryId: 'transfer', transferAccountId });
 
-const payeeCell = (row: HTMLElement) => row.querySelector('.c-payee');
+const payeeCell = (row: HTMLElement) => row.querySelector('.cPayee');
 
 describe('transfers', () => {
   const accounts = [account(), account({ id: 'acc-2', name: 'Holiday' }), account({ id: 'old', name: 'Earlier moves', closed: true })];

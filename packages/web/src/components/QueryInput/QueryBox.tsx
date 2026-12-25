@@ -1,3 +1,4 @@
+import styles from './QueryInput.module.css';
 import { theme } from 'antd';
 import { textStyle } from './shared-style.ts';
 import type { QueryInputProperties } from './types.ts';
@@ -40,7 +41,7 @@ export function QueryBox({ query, label, placeholder }: QueryBoxProperties) {
       onBlur={() => {
         choices.setFocused(false);
       }}
-      className="query-box"
+      className={styles['queryBox']}
       style={{ ...textStyle(token), caretColor: token.colorText, fontFamily: token.fontFamilyCode }}
     />
   );

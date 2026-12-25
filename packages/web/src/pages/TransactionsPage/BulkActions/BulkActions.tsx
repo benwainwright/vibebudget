@@ -1,3 +1,4 @@
+import styles from './BulkActions.module.css';
 import { EditOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { BulkDelete } from './BulkDelete.tsx';
@@ -14,7 +15,7 @@ export function BulkActions({ selected, context, onClear }: BulkProperties) {
     onClear();
   };
   return (
-    <Flex gap={8} align="center" wrap className="bulk-actions" role="toolbar" aria-label="Chosen transactions">
+    <Flex gap={8} align="center" wrap className={styles['bulkActions']} role="toolbar" aria-label="Chosen transactions">
       <Typography.Text strong>{plural(selected.length)} chosen</Typography.Text>
       <Button icon={<EditOutlined aria-hidden />} onClick={openEditor}>
         Edit

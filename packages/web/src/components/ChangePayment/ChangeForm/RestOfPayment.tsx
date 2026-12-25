@@ -1,3 +1,4 @@
+import styles from './ChangeForm.module.css';
 import type { Minor } from '@budget/core';
 import { Flex, Typography } from 'antd';
 import { CategorySelect } from '../../CategorySelect/CategorySelect.tsx';
@@ -18,7 +19,7 @@ export function RestOfPayment({ isSplit, picker, restTo, setRestTo, isBlank, res
   const problem = restProblem(isBlank, rest);
   return (
     isSplit && (
-      <Flex vertical gap={4} className="sheet-part" data-testid="rest">
+      <Flex vertical gap={4} className={styles['sheetPart']} data-testid="rest">
         <CategorySelect {...picker} label="The rest goes to" value={restTo} onChange={setRestTo} />
         <Typography.Text>
           {problem ? <Typography.Text type="danger">{problem}</Typography.Text> : <Amount value={sign * rest} strong />}

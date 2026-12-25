@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from './Income.module.css';
 import { IncomeButtons } from './IncomeButtons.tsx';
 import { Flex, Typography } from 'antd';
 import { money } from '../../../../lib/format.ts';
@@ -16,7 +18,10 @@ export interface IncomeProperties {
 
 export function Income({ name, amount, detail, changed = false, gone = false, onEdit, onRemove, onPutBack }: IncomeProperties) {
   return (
-    <div className={changed || gone ? 'scenario-income scenario-changed' : 'scenario-income'} data-testid={`income-${name}`}>
+    <div
+      className={changed || gone ? clsx(styles['scenarioIncome'], styles['scenarioChanged']) : styles['scenarioIncome']}
+      data-testid={`income-${name}`}
+    >
       <Flex vertical style={{ minWidth: 0, flex: 1 }}>
         <Typography.Text delete={gone}>
           {name} <strong>{amount === null ? 'any amount' : money(amount)}</strong>

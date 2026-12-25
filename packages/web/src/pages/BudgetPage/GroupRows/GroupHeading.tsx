@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from '../BudgetTable/BudgetTable.module.css';
 import type { BudgetGroupLine, CategoryGroup } from '@budget/core';
 import { Flex } from 'antd';
 import { DragHandle } from '../../../components/Sortable/DragHandle/DragHandle.tsx';
@@ -28,7 +30,7 @@ export function GroupHeading({ group, savedGroup, tools, expanded, onToggle }: G
     <tr className="app-table-group" data-testid={`group-${group.name}`} {...(ids.length > 0 && pressableRow(tickAll))}>
       <td>
         <Flex gap={8} align="center">
-          <span className="row-tool row-move">
+          <span className={clsx(styles['rowTool'], styles['rowMove'])}>
             <DragHandle name={group.name} disabled={isFixed || !savedGroup} />
           </span>
           <GroupTick name={group.name} ids={ids} count={count} onTick={onTick} />

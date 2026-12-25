@@ -1,3 +1,4 @@
+import styles from './TargetProgressBar.module.css';
 import type { TargetProgress, TargetRule } from '@budget/core';
 import { asPercent } from './as-percent.ts';
 import { describeProgress } from './describe-progress.ts';
@@ -15,7 +16,7 @@ export function TargetProgressBar({ name, rule, progress }: TargetProgressBarPro
   const { share, shown, className, summary } = describeProgress(rule, progress);
   return (
     <div
-      className="target-progress"
+      className={styles['targetProgress']}
       role="progressbar"
       aria-label={`Target progress for ${name}`}
       aria-valuemin={0}

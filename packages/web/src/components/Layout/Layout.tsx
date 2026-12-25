@@ -1,6 +1,7 @@
+import styles from './Layout.module.css';
 import { TabBar } from './TabBar.tsx';
 
-import { AddButton } from './AddButton.tsx';
+import { AddButton } from './AddButton/AddButton.tsx';
 import { PageContent } from './PageContent.tsx';
 import { Sidebar } from './Sidebar.tsx';
 
@@ -21,7 +22,7 @@ export function Layout({ onSignOut }: LayoutProperties) {
       <PageHeader onSignOut={onSignOut} />
       <AppLayout>
         <Sidebar isNarrow={isNarrow} opened={opened} page={page} close={close} warm={warm} shownAccount={shownAccount} />
-        {isNarrow && opened && <div className="nav-backdrop" data-testid="nav-backdrop" onClick={close} />}
+        {isNarrow && opened && <div className={styles['navBackdrop']} data-testid="nav-backdrop" onClick={close} />}
         <PageContent isNarrow={isNarrow} pathname={pathname} />
       </AppLayout>
       {isNarrow && <AddButton shownAccount={shownAccount} close={close} />}

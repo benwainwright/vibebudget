@@ -1,3 +1,4 @@
+import styles from './TargetEditor.module.css';
 import { type TargetRule, type Month, isShortTarget, formatMonth, addMonths, targetDates, addDays } from '@budget/core';
 import { Flex, Button } from 'antd';
 import { Muted } from '../Muted.tsx';
@@ -19,7 +20,7 @@ interface SnoozeProperties {
 
 export function Snooze({ month, rule, snoozed, onChange }: SnoozeProperties) {
   return (
-    <Flex vertical gap={8} align="flex-start" className="target-action">
+    <Flex vertical gap={8} align="flex-start" className={styles['targetAction']}>
       <Button
         onClick={() => {
           onChange(!snoozed);

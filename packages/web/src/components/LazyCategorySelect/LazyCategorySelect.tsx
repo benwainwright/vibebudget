@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from './LazyCategorySelect.module.css';
 import { CategorySelect } from '../CategorySelect/CategorySelect.tsx';
 import { useLazyCategorySelect, type LazyCategorySelectProperties } from './useLazyCategorySelect.ts';
 
@@ -26,7 +28,7 @@ export function LazyCategorySelect(properties: LazyCategorySelectProperties) {
       placeholder="Uncategorised"
       value={name}
       readOnly
-      className={value === null ? 'cell-field cell-field-error' : 'cell-field'}
+      className={value === null ? clsx(styles['cellField'], styles['cellFieldError']) : styles['cellField']}
       onFocus={open}
     />
   );

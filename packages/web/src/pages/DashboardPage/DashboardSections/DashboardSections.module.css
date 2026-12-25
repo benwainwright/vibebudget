@@ -1,0 +1,15 @@
+.dashboardSection {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+
+.dashboardSection:empty {
+  display: none;
+}
+
+@media (min-width: 992px) {
+  .dashboardSections {
+    columns: 2;
+    column-gap: 16px;
+  }
+}

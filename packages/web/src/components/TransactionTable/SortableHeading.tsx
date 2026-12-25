@@ -11,7 +11,7 @@ export interface Sorting {
 interface SortableHeadingProperties extends Sorting {
   readonly column: TransactionSort;
   readonly label: string;
-  readonly className: string;
+  readonly className: string | undefined;
   readonly align?: 'right';
 }
 

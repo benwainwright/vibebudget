@@ -1,6 +1,7 @@
+import styles from './EditorButtons.module.css';
 import { Flex, Button } from 'antd';
-import type { useScenarioEditor } from './useScenarioEditor.ts';
-import type { ScenarioEditorProperties } from './ScenarioEditor.tsx';
+import type { useScenarioEditor } from '../useScenarioEditor.ts';
+import type { ScenarioEditorProperties } from '../ScenarioEditor.tsx';
 
 type EditorButtonsProperties = Readonly<
   Pick<ReturnType<typeof useScenarioEditor>, 'setDeleting' | 'save' | 'submit'> & Pick<ScenarioEditorProperties, 'scenario' | 'onClose'>
@@ -8,7 +9,7 @@ type EditorButtonsProperties = Readonly<
 
 export function EditorButtons({ setDeleting, save, submit, scenario, onClose }: EditorButtonsProperties) {
   return (
-    <Flex gap={8} justify="end" className="scenario-actions">
+    <Flex gap={8} justify="end" className={styles['scenarioActions']}>
       {scenario && (
         <Button
           danger

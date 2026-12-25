@@ -1,7 +1,8 @@
-import type { HistoryEntry } from '../../queries/useHistory.ts';
+import styles from './DayEntries.module.css';
+import type { HistoryEntry } from '../../../queries/useHistory.ts';
 import { Typography, Card } from 'antd';
-import { Entry } from './Entry.tsx';
-import type { useHistoryPage } from './useHistoryPage.ts';
+import { Entry } from '../Entry/Entry.tsx';
+import type { useHistoryPage } from '../useHistoryPage.ts';
 
 interface DayEntriesProperties extends Pick<ReturnType<typeof useHistoryPage>, 'isOpen' | 'toggle'> {
   readonly day: string;
@@ -15,7 +16,7 @@ export function DayEntries({ isOpen, toggle, day, happened }: Readonly<DayEntrie
         {day}
       </Typography.Title>
       <Card styles={{ body: { padding: 0 } }}>
-        <ul className="history-list" aria-label={day}>
+        <ul className={styles['historyList']} aria-label={day}>
           {happened.map((entry) => (
             <Entry
               key={entry.id}

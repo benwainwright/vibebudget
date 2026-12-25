@@ -1,3 +1,4 @@
+import styles from './Details.module.css';
 import type { ReactNode } from 'react';
 import { Typography, Flex } from 'antd';
 
@@ -9,7 +10,7 @@ interface DetailsProperties {
 
 export function Details({ title, rows, children }: DetailsProperties) {
   return (
-    <div className="chart-details">
+    <div className={styles['chartDetails']}>
       <Typography.Text strong>{title}</Typography.Text>
       {rows.map((row, index) => (
         <Flex key={index} justify="space-between" gap={16}>

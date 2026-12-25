@@ -1,3 +1,4 @@
+import styles from '../TransactionTable/TransactionTable.module.css';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { Muted } from '../Muted.tsx';
 import { LazyCategorySelect } from '../LazyCategorySelect/LazyCategorySelect.tsx';
@@ -9,7 +10,7 @@ type PendingCategoryProperties = Readonly<Pick<PendingRowProperties, 'payment' |
 
 export function PendingCategory({ payment, context }: PendingCategoryProperties) {
   return (
-    <td className="c-cat">
+    <td className={styles['cCat']}>
       {payment.categoryId === SPLIT_CATEGORY_ID ? (
         <Muted small>Split</Muted>
       ) : (

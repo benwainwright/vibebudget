@@ -1,8 +1,8 @@
+import styles from './QueryInput.module.css';
 import { SearchOutlined } from '@ant-design/icons';
 import { theme, Typography } from 'antd';
 import { Highlight } from './Highlight.tsx';
 import { QueryBox } from './QueryBox.tsx';
-import './QueryInput.css';
 import { Suggestions } from './Suggestions.tsx';
 import type { QueryInputProperties } from './types.ts';
 import { useQueryInput } from './useQueryInput.ts';
@@ -15,9 +15,9 @@ export function QueryInput({ label = 'Search transactions', placeholder = EXAMPL
   const { text, problem, mirror, listId, choices, accept, completion } = query;
   const border = problem ? token.colorError : token.colorBorder;
   return (
-    <div className="query-input">
+    <div className={styles['queryInput']}>
       <div
-        className="query-input"
+        className={styles['queryInput']}
         style={{
           border: `1px solid ${border}`,
           borderRadius: token.borderRadius,
@@ -25,7 +25,7 @@ export function QueryInput({ label = 'Search transactions', placeholder = EXAMPL
           fontFamily: token.fontFamilyCode,
         }}
       >
-        <SearchOutlined aria-hidden className="query-icon" style={{ color: token.colorTextTertiary }} />
+        <SearchOutlined aria-hidden className={styles['queryIcon']} style={{ color: token.colorTextTertiary }} />
         <Highlight text={text} rule={properties.rule ?? false} mirror={mirror} isWrong={problem !== null} />
         <QueryBox query={query} label={label} placeholder={placeholder} />
         <Suggestions listId={listId} choices={choices} accept={accept} completion={completion} />

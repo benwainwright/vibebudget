@@ -7,7 +7,7 @@ export class AutoBudgetPage extends Component {
   }
 
   public get runs(): Locator {
-    return this.page.locator('button.history-row');
+    return this.page.getByRole('listitem').locator('button[aria-expanded]');
   }
 
   public async goto() {

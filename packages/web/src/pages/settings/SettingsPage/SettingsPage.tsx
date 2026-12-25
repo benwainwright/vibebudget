@@ -1,3 +1,4 @@
+import styles from './SettingsPage.module.css';
 import { Flex, Card, Typography } from 'antd';
 import { PageHeader } from '../../../components/PageHeader.tsx';
 import { Link } from 'react-router';
@@ -13,9 +14,9 @@ export function SettingsPage() {
       <Card styles={{ body: { padding: 0 } }}>
         <nav aria-label="Settings">
           {sections.map((section) => (
-            <Link key={section.to} to={section.to} className="settings-row">
+            <Link key={section.to} to={section.to} className={styles['settingsRow']}>
               {section.icon}
-              <span className="settings-row-text">
+              <span className={styles['settingsRowText']}>
                 <Typography.Text strong>{section.label}</Typography.Text>
                 <Muted small>{section.about}</Muted>
               </span>

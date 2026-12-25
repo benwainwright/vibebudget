@@ -1,3 +1,4 @@
+import styles from '../TransactionTable/TransactionTable.module.css';
 import { Flex } from 'antd';
 import { RowMenu } from './RowMenu.tsx';
 import { EditOutlined, FilterOutlined, ScheduleOutlined, SplitCellsOutlined, QuestionCircleOutlined } from '@ant-design/icons';
@@ -11,7 +12,7 @@ interface RowActionsProperties extends Pick<TransactionRowProperties, 'transacti
 
 export function RowActions({ transaction, context, open }: RowActionsProperties) {
   return (
-    <td className="c-act">
+    <td className={styles['cAct']}>
       <Flex gap={2}>
         <RowMenu
           label={`More for ${transaction.payee}`}

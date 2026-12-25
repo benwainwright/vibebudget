@@ -1,5 +1,5 @@
 import { Flex } from 'antd';
-import { BigAmount } from './BigAmount.tsx';
+import { BigAmount } from './BigAmount/BigAmount.tsx';
 import { DirectionChoice } from './DirectionChoice.tsx';
 import { PaidTo } from './PaidTo.tsx';
 import { PairingNote } from './PairingNote.tsx';

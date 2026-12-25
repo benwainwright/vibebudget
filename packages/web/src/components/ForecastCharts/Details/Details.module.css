@@ -1,0 +1,17 @@
+.chartDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+  max-width: 280px;
+  padding: 8px 12px;
+  font-size: 12px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.chartDetails :global(.num) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

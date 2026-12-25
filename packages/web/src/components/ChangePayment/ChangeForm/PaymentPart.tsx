@@ -1,3 +1,4 @@
+import styles from './ChangeForm.module.css';
 import { Flex } from 'antd';
 import { CategorySelect } from '../../CategorySelect/CategorySelect.tsx';
 import { PartAmount } from './PartAmount.tsx';
@@ -11,7 +12,7 @@ interface PaymentPartProperties extends Pick<ReturnType<typeof useChangeForm>, '
 
 export function PaymentPart({ picker, change, sizes, setLines, lines, index, line }: Readonly<PaymentPartProperties>) {
   return (
-    <Flex vertical gap={8} className="sheet-part" data-testid={`part-${String(index)}`}>
+    <Flex vertical gap={8} className={styles['sheetPart']} data-testid={`part-${String(index)}`}>
       <CategorySelect
         {...picker}
         label={`Part ${String(index + 1)} goes to`}

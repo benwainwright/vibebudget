@@ -1,0 +1,21 @@
+.settingsTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.settingsTabs a {
+  padding: 8px 0;
+  color: inherit;
+  border-bottom: 2px solid transparent;
+}
+
+.settingsTabs a:hover,
+.settingsTabs a[aria-current='page'] {
+  color: #1677ff;
+}
+
+.settingsTabs a[aria-current='page'] {
+  border-bottom-color: #1677ff;
+}

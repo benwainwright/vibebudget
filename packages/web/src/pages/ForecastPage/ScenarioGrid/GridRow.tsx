@@ -1,3 +1,4 @@
+import styles from './ScenarioGrid.module.css';
 import { required, type Minor } from '@budget/core';
 import { GridCell } from './GridCell.tsx';
 import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
@@ -27,7 +28,7 @@ export function GridRow({ id, name, title, real, planned, onOpen }: GridRowPrope
   return (
     <tr>
       <td className="sticky-left" title={title}>
-        <span className="scenario-name">{name}</span>
+        <span className={styles['scenarioName']}>{name}</span>
       </td>
       {planned.map((plan, index) => (
         <GridCell

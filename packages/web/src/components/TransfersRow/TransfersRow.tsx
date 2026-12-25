@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from '../TransactionTable/TransactionTable.module.css';
 import type { Transaction } from '@budget/core';
 import { formatDate } from '../../lib/format.ts';
 import { pressableRow } from '../../lib/pressable-row.ts';
@@ -20,21 +22,21 @@ export function TransfersRow({ date, transfers, open, onToggle, context }: Trans
   const { toggleAll, others, total, ...picking } = useTransfersRow({ transfers, context });
   return (
     <>
-      <tr data-testid={`transfers-${date}`} className="tx-transfers" {...pressableRow(toggleAll)}>
+      <tr data-testid={`transfers-${date}`} className={styles['txTransfers']} {...pressableRow(toggleAll)}>
         <PickTransfers date={date} {...picking} />
-        <td className="c-date" style={{ whiteSpace: 'nowrap' }}>
+        <td className={styles['cDate']} style={{ whiteSpace: 'nowrap' }}>
           {formatDate(date)}
         </td>
         {context.showAccount && <td className="hide-narrow" />}
-        <td className="c-payee">
+        <td className={styles['cPayee']}>
           <ToggleTransfers date={date} open={open} onToggle={onToggle} label={picking.label} />
         </td>
-        <td className="c-cat hide-narrow">{others}</td>
-        <td className="num c-amt">
+        <td className={clsx(styles['cCat'], 'hide-narrow')}>{others}</td>
+        <td className={clsx('num', styles['cAmt'])}>
           <Amount value={total} />
         </td>
-        {context.showBalance && <td className="c-bal" />}
-        <td className="c-act" />
+        {context.showBalance && <td className={styles['cBal']} />}
+        <td className={styles['cAct']} />
       </tr>
       {open && transfers.map((transfer) => <TransactionRow key={transfer.id} transaction={transfer} context={context} inGroup />)}
     </>

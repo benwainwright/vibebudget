@@ -1,3 +1,4 @@
+import styles from './SettingsLayout.module.css';
 import { Flex } from 'antd';
 import { Link, NavLink, Outlet } from 'react-router';
 import { LeftOutlined } from '@ant-design/icons';
@@ -12,7 +13,7 @@ export function SettingsLayout() {
           <LeftOutlined aria-hidden /> Settings
         </Link>
       ) : (
-        <nav aria-label="Settings" className="settings-tabs">
+        <nav aria-label="Settings" className={styles['settingsTabs']}>
           {sections.map((section) => (
             <NavLink key={section.to} to={section.to}>
               {section.label}

@@ -109,6 +109,11 @@ Do not report work as deployed until deployment is verified.
   in a dedicated directory.
 - A component with no associated files does not get
   its own directory.
+- Prefer scoped styles. Put a component's styles in a CSS module
+  in its directory, such as `Layout/Layout.module.css`.
+- Use the global stylesheets in `packages/web/src/styles` only for
+  styles shared by unrelated components or for overriding
+  third-party markup.
 - Decompose large components into focused subcomponents.
 - Do not introduce unnecessary hooks for purely
   presentational components.

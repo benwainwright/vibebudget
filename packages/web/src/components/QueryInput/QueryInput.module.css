@@ -1,15 +1,15 @@
-.query-input {
+.queryInput {
   position: relative;
 }
 
-.query-icon {
+.queryIcon {
   position: absolute;
   left: 11px;
   top: 50%;
   transform: translateY(-50%);
 }
 
-.query-box {
+.queryBox {
   position: relative;
   width: 100%;
   border: none;
@@ -18,7 +18,7 @@
   color: transparent;
 }
 
-.query-popups {
+.queryPopups {
   position: absolute;
   z-index: 1050;
   top: 100%;
@@ -30,14 +30,14 @@
   align-items: flex-start;
 }
 
-.query-suggestions {
+.querySuggestions {
   margin: 0;
   list-style: none;
   min-width: 280px;
   max-width: 100%;
 }
 
-.query-suggestion {
+.querySuggestion {
   display: flex;
   gap: 12px;
   justify-content: space-between;

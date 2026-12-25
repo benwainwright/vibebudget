@@ -1,3 +1,4 @@
+import styles from './RecentTransactions.module.css';
 import type { CategoryGroup, Category, Account } from '@budget/core';
 import { RecentDate } from './RecentDate.tsx';
 import { Link } from 'react-router';
@@ -49,14 +50,14 @@ interface RecentRowProperties extends Pick<ReturnType<typeof useRecentTransactio
 
 export function RecentRow({ accounts, setPending, setDialog, item, lists }: Readonly<RecentRowProperties>) {
   return (
-    <div className="recent-row" data-testid={`recent-${item.payee}`}>
+    <div className={styles['recentRow']} data-testid={`recent-${item.payee}`}>
       <RecentDate date={item.date} />
-      <Link className="recent-payee" to={searchLink(clause('payee', item.payee))} title={item.payee}>
+      <Link className={styles['recentPayee']} to={searchLink(clause('payee', item.payee))} title={item.payee}>
         {item.payee}
       </Link>
       <RecentCategory accounts={accounts} item={item} lists={lists} />
       <RecentEdit setPending={setPending} setDialog={setDialog} item={item} />
-      <span className="recent-amount">
+      <span className={styles['recentAmount']}>
         <Amount value={item.amount} />
       </span>
     </div>

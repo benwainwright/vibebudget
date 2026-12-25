@@ -1,0 +1,15 @@
+.bulkActions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 8px 12px;
+  background: #e6f4ff;
+  border: 1px solid #91caff;
+  border-radius: 8px;
+}
+
+@media (max-width: 575px) {
+  .bulkActions {
+    bottom: calc(56px + 8px + env(safe-area-inset-bottom));
+  }
+}

@@ -1,3 +1,4 @@
+import styles from '../TransactionTable/TransactionTable.module.css';
 import { SettleNow } from './SettleNow.tsx';
 import { PendingCategory } from './PendingCategory.tsx';
 import { PendingPayee } from './PendingPayee.tsx';
@@ -25,7 +26,7 @@ export function PendingRow({ payment, balance, context }: PendingRowProperties) 
           context.onPayee(payment.payee);
         }, `${CATEGORY_CELL}, .c-act`))}
     >
-      <td className="c-pick" />
+      <td className={styles['cPick']} />
       <DateCells date={payment.date} accountId={payment.accountId} context={context} />
       <PendingPayee payment={payment} context={context} />
       <PendingCategory payment={payment} context={context} />

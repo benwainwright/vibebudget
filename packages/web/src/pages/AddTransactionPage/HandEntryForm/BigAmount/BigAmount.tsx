@@ -1,12 +1,13 @@
-import { FocusOnceOpen } from '../../../components/FocusOnceOpen/FocusOnceOpen.tsx';
-import { TextField } from '../../../components/TextField.tsx';
-import type { HandEntry } from './useHandEntryForm.ts';
+import styles from './BigAmount.module.css';
+import { FocusOnceOpen } from '../../../../components/FocusOnceOpen/FocusOnceOpen.tsx';
+import { TextField } from '../../../../components/TextField.tsx';
+import type { HandEntry } from '../useHandEntryForm.ts';
 
 type BigAmountProperties = Readonly<Pick<HandEntry, 'amount' | 'setAmount' | 'show' | 'problems' | 'pairing'>>;
 
 export function BigAmount({ amount, setAmount, show, problems, pairing }: BigAmountProperties) {
   return (
-    <div className="big-amount">
+    <div className={styles['bigAmount']}>
       <FocusOnceOpen>
         <TextField
           label="Amount"

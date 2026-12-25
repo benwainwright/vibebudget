@@ -1,3 +1,4 @@
+import styles from './QueryInput.module.css';
 import { theme, Typography } from 'antd';
 import { useQueryColours } from '../QueryText/useQueryColours.ts';
 import type { QuerySuggestion } from './types.ts';
@@ -23,7 +24,7 @@ export function SuggestionItem({ id, suggestion, isActive, onAccept, onActivate 
         onAccept();
       }}
       onMouseEnter={onActivate}
-      className="query-suggestion"
+      className={styles['querySuggestion']}
       style={{ borderRadius: token.borderRadiusSM, background: isActive ? token.controlItemBgActive : undefined }}
     >
       <span style={{ fontFamily: token.fontFamilyCode, color: colours[suggestion.kind] }}>{suggestion.label}</span>

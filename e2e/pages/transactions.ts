@@ -64,7 +64,10 @@ export class TransactionsPage extends Component {
   }
 
   public async pressRow(payee: string) {
-    await this.transaction(payee).locator('.c-amt').click();
+    await this.transaction(payee)
+      .getByRole('cell', { name: /^[-+]?£/ })
+      .first()
+      .click();
   }
 
   public ticked(payee: string): Locator {

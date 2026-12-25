@@ -1,3 +1,4 @@
+import styles from '../../TransactionTable/TransactionTable.module.css';
 import { type Transaction, SPLIT_CATEGORY_ID } from '@budget/core';
 import type { RowContext } from '../row-context.ts';
 import { SplitCell } from './SplitCell.tsx';
@@ -15,7 +16,7 @@ export function CategoryCell({ transaction, context }: CategoryCellProperties) {
     context.onDialog({ kind: 'split', transaction });
   };
   return (
-    <td className="c-cat">
+    <td className={styles['cCat']}>
       {transaction.categoryId === SPLIT_CATEGORY_ID ? (
         <SplitCell transaction={transaction} context={context} onOpen={openSplit} />
       ) : (

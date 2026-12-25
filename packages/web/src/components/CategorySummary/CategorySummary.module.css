@@ -1,0 +1,66 @@
+.categorySummary {
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.categorySummary dl,
+.categorySummary dd {
+  margin: 0;
+}
+
+.categorySummary dd {
+  white-space: nowrap;
+}
+
+.categorySummary dl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.categorySummary.beside {
+  position: sticky;
+  top: 80px;
+  flex: none;
+  width: 260px;
+}
+
+.budgetWithSummary:has(> .categorySummary.below) {
+  flex-direction: column;
+  align-items: stretch !important;
+}
+
+.categorySummary.below {
+  position: sticky;
+  bottom: 8px;
+  z-index: 5;
+  background: #e6f4ff;
+  border-color: #91caff;
+}
+
+.categorySummary.below dl {
+  gap: 2px;
+}
+
+@media (min-width: 576px) {
+  .categorySummary.below dl {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .categorySummary.below dl > div {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+@media (max-width: 575px) {
+  .categorySummary.below {
+    bottom: calc(56px + 8px + env(safe-area-inset-bottom));
+    padding-right: 80px;
+  }
+}

@@ -1,0 +1,12 @@
+@media (max-width: 575px) {
+  :global(.app-table).ledger {
+    font-size: 13px;
+  }
+  :global(.app-table).ledger th,
+  :global(.app-table).ledger td {
+    padding-inline: 6px;
+  }
+  .ledger :global(.ant-tag) {
+    white-space: normal;
+  }
+}

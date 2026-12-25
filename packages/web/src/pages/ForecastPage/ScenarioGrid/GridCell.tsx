@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from './ScenarioGrid.module.css';
 import { formatMonth, type Minor, type Month } from '@budget/core';
 import { PlainButton } from '../../../components/PlainButton.tsx';
 import { money, whole } from '../../../lib/format.ts';
@@ -15,7 +17,7 @@ export function GridCell({ name, month, need, was, asked, onOpen }: GridCellProp
   const usual = need === was ? undefined : `${money(was)} in your budget`;
   const label = `${name}, ${formatMonth(month)}: ${money(need)}`;
   return (
-    <td className={usual ? 'num scenario-changed' : 'num'}>
+    <td className={usual ? clsx('num', styles['scenarioChanged']) : 'num'}>
       <PlainButton aria-label={usual ? `${label}, ${usual}` : label} title={usual} onClick={onOpen}>
         {need !== 0 || asked ? whole(need) : '–'}
       </PlainButton>

@@ -1,3 +1,4 @@
+import styles from './RecentTransactions.module.css';
 import { formatDate } from '../../lib/format.ts';
 
 interface RecentDateProperties {
@@ -8,9 +9,9 @@ export function RecentDate({ date }: RecentDateProperties) {
   const full = formatDate(date);
   const year = full.lastIndexOf(' ');
   return (
-    <span className="recent-date" title={full}>
+    <span className={styles['recentDate']} title={full}>
       {full.slice(0, year)}
-      <span className="recent-year">{full.slice(year)}</span>
+      <span className={styles['recentYear']}>{full.slice(year)}</span>
     </span>
   );
 }

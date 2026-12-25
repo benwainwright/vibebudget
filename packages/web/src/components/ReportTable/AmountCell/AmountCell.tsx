@@ -1,5 +1,6 @@
-import { money } from '../../lib/format.ts';
-import { PlainButton } from '../PlainButton.tsx';
+import styles from './AmountCell.module.css';
+import { money } from '../../../lib/format.ts';
+import { PlainButton } from '../../PlainButton.tsx';
 
 const STRONG_WEIGHT = 600;
 
@@ -21,7 +22,7 @@ export function AmountCell({ amount, strong = false, press }: AmountCellProperti
   return (
     <td className="num" style={{ fontWeight: strong ? STRONG_WEIGHT : undefined }}>
       {press ? (
-        <PlainButton className="report-amount" aria-label={`${press.label}: ${text}`} onClick={press.open}>
+        <PlainButton className={styles['reportAmount']} aria-label={`${press.label}: ${text}`} onClick={press.open}>
           {text}
         </PlainButton>
       ) : (

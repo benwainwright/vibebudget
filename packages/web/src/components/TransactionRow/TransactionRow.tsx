@@ -1,3 +1,4 @@
+import styles from '../TransactionTable/TransactionTable.module.css';
 import { RowActions } from './RowActions.tsx';
 import { PickCell } from './PickCell.tsx';
 import type { Transaction } from '@budget/core';
@@ -25,7 +26,7 @@ export function TransactionRow({ transaction, context, inGroup = false }: Transa
   return (
     <tr
       data-testid={`transaction-${transaction.payee}`}
-      className={inGroup ? 'tx-in-group' : undefined}
+      className={inGroup ? styles['txInGroup'] : undefined}
       {...pressableRow(() => {
         context.onPick(transaction.id, !isPicked);
       }, CATEGORY_CELL)}

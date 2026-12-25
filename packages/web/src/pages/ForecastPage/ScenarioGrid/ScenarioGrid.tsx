@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from './ScenarioGrid.module.css';
 import type { Month, ScenarioOverlay } from '@budget/core';
 import type { Base } from '../scenario/scenario.ts';
 import { GridGroupRows } from './GridGroupRows.tsx';
@@ -17,7 +19,7 @@ export function ScenarioGrid({ base, overlay, months, onOpen }: ScenarioGridProp
   const { closed, real, planned, groups, toggle } = useScenarioGrid({ base, overlay, months });
   const columns = { real, planned, onOpen };
   return (
-    <div className="app-table-wrap scenario-grid">
+    <div className={clsx('app-table-wrap', styles['scenarioGrid'])}>
       <table className="app-table" aria-label="What each category needs">
         <GridHead months={months} />
         <tbody>

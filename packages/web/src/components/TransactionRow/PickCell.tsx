@@ -1,3 +1,4 @@
+import styles from '../TransactionTable/TransactionTable.module.css';
 import { Checkbox } from 'antd';
 import type { TransactionRowProperties } from './TransactionRow.tsx';
 
@@ -7,7 +8,7 @@ interface PickCellProperties extends Pick<TransactionRowProperties, 'transaction
 
 export function PickCell({ transaction, context, isPicked }: PickCellProperties) {
   return (
-    <td className="c-pick">
+    <td className={styles['cPick']}>
       <Checkbox
         aria-label={`Choose ${transaction.payee}`}
         checked={isPicked}

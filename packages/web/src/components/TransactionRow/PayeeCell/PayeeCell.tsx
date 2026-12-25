@@ -1,7 +1,8 @@
+import styles from '../../TransactionTable/TransactionTable.module.css';
 import { TagButtons } from './TagButtons.tsx';
 import type { Transaction } from '@budget/core';
 import type { RowContext } from '../row-context.ts';
-import { PayeeName } from '../PayeeName.tsx';
+import { PayeeName } from '../PayeeName/PayeeName.tsx';
 import { CameAs } from '../CameAs.tsx';
 import { ScheduleTag } from '../ScheduleTag.tsx';
 import { Muted } from '../../Muted.tsx';
@@ -14,7 +15,7 @@ export interface PayeeCellProperties {
 
 export function PayeeCell({ transaction, context }: PayeeCellProperties) {
   return (
-    <td className="c-payee">
+    <td className={styles['cPayee']}>
       <PayeeName payee={transaction.payee} listed context={context} />
       <CameAs item={transaction} context={context} />
       {transaction.recurringId && (

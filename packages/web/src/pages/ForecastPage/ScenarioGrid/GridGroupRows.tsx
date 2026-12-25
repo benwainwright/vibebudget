@@ -1,3 +1,4 @@
+import styles from './ScenarioGrid.module.css';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 import { required, sum } from '@budget/core';
 import { whole } from '../../../lib/format.ts';
@@ -24,7 +25,7 @@ export function GridGroupRows({ group, closed, toggle, real, planned, onOpen }: 
             }}
           >
             {isOpen ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />}
-            <span className="scenario-name">{group.name}</span>
+            <span className={styles['scenarioName']}>{group.name}</span>
           </button>
         </td>
         {planned.map(({ month, cells }) => (

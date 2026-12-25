@@ -1,4 +1,5 @@
-import { PayeeName } from '../TransactionRow/PayeeName.tsx';
+import styles from '../TransactionTable/TransactionTable.module.css';
+import { PayeeName } from '../TransactionRow/PayeeName/PayeeName.tsx';
 import { CameAs } from '../TransactionRow/CameAs.tsx';
 import { Flex, Tag } from 'antd';
 import { ScheduleTag } from '../TransactionRow/ScheduleTag.tsx';
@@ -8,7 +9,7 @@ type PendingPayeeProperties = Readonly<Pick<PendingRowProperties, 'payment' | 'c
 
 export function PendingPayee({ payment, context }: PendingPayeeProperties) {
   return (
-    <td className="c-payee">
+    <td className={styles['cPayee']}>
       <PayeeName payee={payment.payee} listed={context.payees.has(payment.payee)} context={context} />
       <CameAs item={payment} context={context} />
       <Flex gap={4} wrap>

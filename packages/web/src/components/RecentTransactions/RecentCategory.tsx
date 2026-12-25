@@ -1,3 +1,4 @@
+import styles from './RecentTransactions.module.css';
 import { type CategoryGroup, type Category, type Account, isPending } from '@budget/core';
 import { CategoryPill } from './CategoryPill.tsx';
 import { Muted } from '../Muted.tsx';
@@ -46,12 +47,12 @@ interface RecentCategoryProperties extends Pick<ReturnType<typeof useRecentTrans
 
 export function RecentCategory({ accounts, item, lists }: Readonly<RecentCategoryProperties>) {
   return (
-    <span className="recent-category">
+    <span className={styles['recentCategory']}>
       <CategoryPill item={item} categories={lists.categories} accounts={accounts} />
       {isPending(item) && (
         <Muted small>
-          <span className="recent-pending-word">Pending</span>
-          <ClockCircleOutlined className="recent-pending-icon" title="Pending" aria-label="Pending" />
+          <span className={styles['recentPendingWord']}>Pending</span>
+          <ClockCircleOutlined className={styles['recentPendingIcon']} title="Pending" aria-label="Pending" />
         </Muted>
       )}
     </span>

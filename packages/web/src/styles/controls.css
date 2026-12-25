@@ -1,0 +1,103 @@
+.plain-button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.plain-button:disabled {
+  cursor: default;
+}
+
+.row-action {
+  margin-block: -3px;
+}
+
+@media (max-width: 575px) {
+  .ant-picker-input > input {
+    font-size: 16px !important;
+  }
+}
+
+.picker-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.picker-button:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 1px;
+}
+
+.picker-button-error {
+  border-color: #ff4d4f;
+}
+
+.picker-group {
+  padding: 12px 16px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.45);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.picker-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 1px solid #f0f0f0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.picker-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.picker-option[aria-selected='true'] {
+  background: #e6f4ff;
+}
+
+.picker-option-risk {
+  background: #fff2f0;
+  box-shadow: inset 3px 0 0 #ff4d4f;
+}
+
+.cover-sources {
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+[data-dragging='true'] {
+  position: relative;
+  z-index: 2;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}

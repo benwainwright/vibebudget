@@ -1,3 +1,4 @@
+import styles from './TargetEditor.module.css';
 import { Flex, Button } from 'antd';
 import { Muted } from '../Muted.tsx';
 import { describeTarget } from '../../lib/describe-target.ts';
@@ -12,7 +13,7 @@ type ResetTargetProperties = Readonly<
 export function ResetTarget({ setOpened, before, onReset, month }: ResetTargetProperties) {
   return (
     before && (
-      <Flex vertical gap={8} align="flex-start" className="target-action">
+      <Flex vertical gap={8} align="flex-start" className={styles['targetAction']}>
         <Button
           onClick={() => {
             setOpened(false);

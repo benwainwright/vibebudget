@@ -1,0 +1,92 @@
+.scenarioGrid {
+  flex: 1 0 auto;
+}
+
+.scenarioGrid :global(.app-table) {
+  font-size: 13px;
+}
+
+.scenarioGrid :global(.app-table) th,
+.scenarioGrid :global(.app-table) td {
+  padding: 5px 10px;
+}
+
+.scenarioGrid :global(.sticky-left) {
+  width: 200px;
+}
+
+.scenarioGrid tbody :global(.num):has(:global(.plain-button)) {
+  padding: 0;
+}
+
+.scenarioGrid :global(.plain-button) {
+  width: 100%;
+  padding: 5px 10px;
+  text-align: right;
+}
+
+.scenarioGrid :global(.plain-button):hover {
+  background: rgba(22, 119, 255, 0.08);
+}
+
+.scenarioGrid :global(.group-toggle) {
+  margin: -5px -10px;
+  padding: 5px 10px;
+}
+
+.scenarioGrid tfoot td,
+.scenarioGrid tfoot th {
+  background: #fafafa;
+}
+
+.scenarioGrid td.scenarioChanged,
+:global(.app-table) tbody tr:hover > td.scenarioChanged {
+  background: #e6f4ff;
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .scenarioGrid {
+    flex: 1 1 320px;
+    min-height: 320px;
+    overflow: auto;
+  }
+  .scenarioGrid .scenarioName {
+    display: block;
+    width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scenarioGrid :global(.app-table) tfoot th,
+  .scenarioGrid :global(.app-table) tfoot td {
+    position: sticky;
+    z-index: 1;
+  }
+  .scenarioGrid :global(.app-table) tfoot th {
+    z-index: 2;
+  }
+  .scenarioGrid :global(.app-table) tfoot tr {
+    height: 31px;
+  }
+  .scenarioGrid :global(.app-table) tfoot tr:nth-last-child(1) > * {
+    bottom: 0;
+  }
+  .scenarioGrid :global(.app-table) tfoot tr:nth-last-child(2) > * {
+    bottom: 31px;
+  }
+  .scenarioGrid :global(.app-table) tfoot tr:nth-last-child(3) > * {
+    bottom: 62px;
+  }
+}
+
+@media (max-width: 767px) {
+  .scenarioGrid :global(.app-table) {
+    font-size: 14px;
+  }
+  .scenarioGrid :global(.app-table) td,
+  .scenarioGrid :global(.app-table) th,
+  .scenarioGrid :global(.plain-button) {
+    padding-block: 9px;
+  }
+}

@@ -1,3 +1,4 @@
+import styles from '../TransactionTable/TransactionTable.module.css';
 import { Button } from 'antd';
 import { CheckOutlined } from '@ant-design/icons';
 import type { PendingRowProperties } from './PendingRow.tsx';
@@ -6,7 +7,7 @@ type SettleNowProperties = Readonly<Pick<PendingRowProperties, 'payment' | 'cont
 
 export function SettleNow({ payment, context }: SettleNowProperties) {
   return (
-    <td className="c-act">
+    <td className={styles['cAct']}>
       <Button
         type="text"
         icon={<CheckOutlined aria-hidden />}

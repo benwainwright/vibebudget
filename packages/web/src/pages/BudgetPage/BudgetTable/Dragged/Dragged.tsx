@@ -1,3 +1,4 @@
+import styles from './Dragged.module.css';
 import { HolderOutlined } from '@ant-design/icons';
 
 interface DraggedProperties {
@@ -6,7 +7,7 @@ interface DraggedProperties {
 
 export function Dragged({ name }: DraggedProperties) {
   return (
-    <div className="drag-overlay">
+    <div className={styles['dragOverlay']}>
       <HolderOutlined aria-hidden />
       {name}
     </div>

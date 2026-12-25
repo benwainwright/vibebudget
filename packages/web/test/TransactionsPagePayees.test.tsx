@@ -116,7 +116,7 @@ describe('a transaction’s payee', () => {
     const box = within(landlord).getByRole('checkbox', { name: 'Choose Landlord' });
     await user.click(within(landlord).getByText('-£1,200.00'));
     expect(box).toBeChecked();
-    await user.click(landlord.querySelector('.c-pick') as Element);
+    await user.click(landlord.querySelector('.cPick') as Element);
     expect(box).not.toBeChecked();
     await user.click(box);
     expect(box).toBeChecked();

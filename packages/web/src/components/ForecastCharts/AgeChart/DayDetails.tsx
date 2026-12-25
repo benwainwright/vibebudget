@@ -1,4 +1,4 @@
-import { Details } from '../Details.tsx';
+import { Details } from '../Details/Details.tsx';
 import { formatDate, days } from '../../../lib/format.ts';
 import { Muted } from '../../Muted.tsx';
 import { AVERAGED_DAYS, type AgeDay } from './useAgeChart.ts';

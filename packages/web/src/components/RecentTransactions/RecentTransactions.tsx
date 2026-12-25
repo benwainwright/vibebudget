@@ -1,3 +1,4 @@
+import styles from './RecentTransactions.module.css';
 import { PendingPanel } from './PendingPanel.tsx';
 import { RecentRow } from './RecentRow.tsx';
 
@@ -17,7 +18,7 @@ export function RecentTransactions() {
   const lists = { groups: categories.data.groups, categories: categories.data.categories, accounts };
   return (
     <>
-      <div className="recent-list" data-testid="recent">
+      <div className={styles['recentList']} data-testid="recent">
         {data.recent.map((item) => (
           <RecentRow key={recentKey(item)} accounts={accounts} setPending={setPending} setDialog={setDialog} item={item} lists={lists} />
         ))}

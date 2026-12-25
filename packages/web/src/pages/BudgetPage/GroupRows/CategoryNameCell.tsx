@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from '../BudgetTable/BudgetTable.module.css';
 import { Flex } from 'antd';
 import { DragHandle } from '../../../components/Sortable/DragHandle/DragHandle.tsx';
 import { CategoryDetails } from './CategoryDetails.tsx';
@@ -8,7 +10,7 @@ export function CategoryNameCell({ category, tools }: RowProperties) {
   return (
     <td>
       <Flex gap={8} align="flex-start">
-        <span className="row-tool row-move">
+        <span className={clsx(styles['rowTool'], styles['rowMove'])}>
           <DragHandle name={category.name} disabled={tools.isFixed || !tools.savedCategory(category.id)} />
         </span>
         <CategoryTick category={category} tools={tools} />

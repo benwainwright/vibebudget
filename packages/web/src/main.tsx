@@ -1,5 +1,7 @@
 import 'antd/dist/reset.css';
-import './styles.css';
+import './styles/page.css';
+import './styles/tables.css';
+import './styles/controls.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';

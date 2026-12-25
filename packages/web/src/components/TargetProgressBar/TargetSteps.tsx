@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from './TargetProgressBar.module.css';
 import type { TargetProgress } from '@budget/core';
 import { asPercent } from './as-percent.ts';
 
@@ -10,7 +12,7 @@ export function TargetSteps({ steps, step, due, total }: TargetStepsProperties) 
       <div
         key={index}
         data-testid="target-step"
-        className={isNow ? 'target-progress-step now' : 'target-progress-step'}
+        className={clsx(styles['targetProgressStep'], isNow && styles['now'])}
         style={{ left: asPercent(isNow ? due / total : (index + 1) / steps) }}
       />
     );

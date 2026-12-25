@@ -1,5 +1,5 @@
 import type { ForecastDay } from '@budget/core';
-import { Details } from '../Details.tsx';
+import { Details } from '../Details/Details.tsx';
 import { formatDate, money } from '../../../lib/format.ts';
 import { Key } from '../Key.tsx';
 import { BELOW_ZERO, ON_HAND, SET_ASIDE } from '../chart-style.ts';

@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from '../TransactionTable/TransactionTable.module.css';
 import type { RowContext } from './row-context.ts';
 import { Amount } from '../Amount.tsx';
 
@@ -10,11 +12,11 @@ interface AmountCellsProperties {
 export function AmountCells({ amount, balance, context }: AmountCellsProperties) {
   return (
     <>
-      <td className="num c-amt">
+      <td className={clsx('num', styles['cAmt'])}>
         <Amount value={amount} strong />
       </td>
       {context.showBalance && (
-        <td className="num c-bal" data-testid="balance">
+        <td className={clsx('num', styles['cBal'])} data-testid="balance">
           {balance !== undefined && <Amount value={balance} />}
         </td>
       )}

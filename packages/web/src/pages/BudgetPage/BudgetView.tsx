@@ -1,3 +1,4 @@
+import styles from '../../components/CategorySummary/CategorySummary.module.css';
 import type { Month } from '@budget/core';
 import { Flex } from 'antd';
 import { CategoryEditor } from '../../components/CategoryEditor/CategoryEditor.tsx';
@@ -21,7 +22,7 @@ export function BudgetView({ month, view }: BudgetViewProperties) {
   return (
     <>
       {hasVisible && <CategorySearch search={search} setSearch={setSearch} />}
-      <Flex gap={16} align="flex-start" wrap={false} className="budget-with-summary">
+      <Flex gap={16} align="flex-start" wrap={false} className={styles['budgetWithSummary']}>
         <div className="app-table-wrap" style={{ flex: 1, minWidth: 0 }}>
           <BudgetTable month={month} view={view} />
         </div>

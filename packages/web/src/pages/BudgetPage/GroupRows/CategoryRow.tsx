@@ -2,7 +2,7 @@ import { isUnsaved } from '../../../cache/temporary-id.ts';
 import { CategoryActivity } from '../../../components/CategoryActivity/CategoryActivity.tsx';
 import { SortableRow } from '../../../components/Sortable/SortableRow/SortableRow.tsx';
 import { pressableRow } from '../../../lib/pressable-row.ts';
-import { AssignCell } from './AssignCell.tsx';
+import { AssignCell } from './AssignCell/AssignCell.tsx';
 import { AvailableCell } from './AvailableCell/AvailableCell.tsx';
 import { CategoryNameCell } from './CategoryNameCell.tsx';
 import type { RowProperties } from './row-tools.ts';

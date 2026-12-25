@@ -1,3 +1,4 @@
+import styles from './BudgetTable/BudgetTable.module.css';
 import type { ReactNode } from 'react';
 import { Button } from 'antd';
 
@@ -10,7 +11,7 @@ interface RowToolProperties {
 
 export function RowTool({ label, icon, disabled, onClick }: RowToolProperties) {
   return (
-    <span className="row-tool">
+    <span className={styles['rowTool']}>
       <Button type="text" size="small" icon={icon} aria-label={label} title={label} disabled={disabled} onClick={onClick} />
     </span>
   );

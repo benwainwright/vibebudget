@@ -1,3 +1,4 @@
+import styles from './QueryInput.module.css';
 import { theme } from 'antd';
 import { DatePanel } from '../DatePanel/DatePanel.tsx';
 import { popupStyle } from './shared-style.ts';
@@ -10,7 +11,7 @@ export function Suggestions({ listId, choices, accept, completion }: Suggestions
   const { token } = theme.useToken();
   if (!choices.isPicking && !choices.isShowing) return null;
   return (
-    <div className="query-popups">
+    <div className={styles['queryPopups']}>
       {choices.isShowing && <SuggestionList listId={listId} choices={choices} accept={accept} />}
       {choices.isPicking && (
         <div style={{ ...popupStyle(token), fontFamily: token.fontFamily }}>

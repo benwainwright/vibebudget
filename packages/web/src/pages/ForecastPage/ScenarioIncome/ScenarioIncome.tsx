@@ -1,3 +1,4 @@
+import styles from './ScenarioIncome.module.css';
 import type { RecurringTransaction } from '@budget/core';
 import { Flex } from 'antd';
 import { CardTitle } from '../../../components/CardTitle.tsx';
@@ -23,7 +24,7 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: ScenarioInc
         <AddIncome edit={edit} today={today} />
       </Flex>
       {real.length + own.length === 0 && <Muted>No income is scheduled.</Muted>}
-      <div className="scenario-incomes">
+      <div className={styles['scenarioIncomes']}>
         {real.map((income) => (
           <RealIncome key={income.schedule.id} income={income} edit={edit} today={today} {...scenario} />
         ))}

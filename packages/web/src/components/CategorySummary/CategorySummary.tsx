@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import styles from './CategorySummary.module.css';
 import { SummaryHeading } from './SummaryHeading.tsx';
 import { SummaryLine } from './SummaryLine.tsx';
 import type { BudgetCategoryLine } from '@budget/core';
@@ -11,7 +13,7 @@ export interface CategorySummaryProperties {
 export function CategorySummary({ categories, onClear }: CategorySummaryProperties) {
   const { isBeside, leftover, assigned, activity, available, toAdd } = useCategorySummary({ categories });
   return (
-    <section aria-label="Summary" className={`category-summary ${isBeside ? 'beside' : 'below'}`}>
+    <section aria-label="Summary" className={clsx(styles['categorySummary'], isBeside ? styles['beside'] : styles['below'])}>
       <SummaryHeading categories={categories} onClear={onClear} />
       <dl>
         <SummaryLine label="Left over from last month" amount={leftover} />

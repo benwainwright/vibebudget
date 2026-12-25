@@ -1,0 +1,4 @@
+.reportAmount:hover,
+.reportAmount:focus-visible {
+  text-decoration: underline;
+}
