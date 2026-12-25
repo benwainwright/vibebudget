@@ -34,6 +34,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
+    "eslint_d": "^15.1.2",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-better-max-params": "^1.0.0",
     "eslint-plugin-no-comments": "^1.2.1",
