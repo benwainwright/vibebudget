@@ -1,0 +1,40 @@
+import { DownOutlined, RightOutlined } from '@ant-design/icons';
+import { required, sum } from '@budget/core';
+import { whole } from '../../../lib/format.ts';
+import { GridRow } from './GridRow.tsx';
+import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
+import type { Grid, GridGroup } from './useScenarioGrid.ts';
+
+interface GridGroupRowsProperties extends Pick<Grid, 'closed' | 'toggle' | 'real' | 'planned'>, Pick<ScenarioGridProperties, 'onOpen'> {
+  readonly group: GridGroup;
+}
+
+export function GridGroupRows({ group, closed, toggle, real, planned, onOpen }: Readonly<GridGroupRowsProperties>) {
+  const isOpen = !closed.has(group.id);
+  return (
+    <>
+      <tr className="app-table-group">
+        <td className="sticky-left">
+          <button
+            type="button"
+            className="group-toggle"
+            aria-expanded={isOpen}
+            onClick={() => {
+              toggle(group.id);
+            }}
+          >
+            {isOpen ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />}
+            <span className="scenario-name">{group.name}</span>
+          </button>
+        </td>
+        {planned.map(({ month, cells }) => (
+          <td key={month} className="num">
+            {whole(sum(group.categories.map(({ id }) => required(cells.get(id)).need)))}
+          </td>
+        ))}
+      </tr>
+      {isOpen &&
+        group.categories.map(({ id, name }) => <GridRow key={id} id={id} name={name} real={real} planned={planned} onOpen={onOpen} />)}
+    </>
+  );
+}

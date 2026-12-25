@@ -1,68 +1,40 @@
-import type { usePayeeList } from './usePayeeList.ts';
-import { Table, Checkbox } from 'antd';
-import { type PayeeSummary, TRANSFER_PAYEE } from '@budget/core';
-import { rowTestId } from '../../../lib/row-test-id.ts';
+import { TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
+import { Table } from 'antd';
 import { pressableRow } from '../../../lib/pressable-row.ts';
-import { PayeeNameCell } from './PayeeNameCell.tsx';
-import { PayeeTags } from '../PayeeTags/PayeeTags.tsx';
-import { formatDate } from '../../../lib/format.ts';
+import { rowTestId } from '../../../lib/row-test-id.ts';
+import { SCROLL_SIDEWAYS } from '../../../lib/scroll-sideways.ts';
+import { payeeColumns } from './payee-columns.tsx';
+import type { PayeeList } from './usePayeeList.ts';
+
+const payeeTestId = rowTestId<PayeeSummary>(({ name }) => `payee-${name}`);
+
+const emptyText = (payees: readonly PayeeSummary[] | undefined) => {
+  if (!payees) return ' ';
+  return payees.length === 0 ? 'No payees yet.' : 'No payees match.';
+};
 
 interface PayeeTableProperties {
-  readonly shown: ReturnType<typeof usePayeeList>['shown'];
-  readonly drawn: ReturnType<typeof usePayeeList>['drawn'];
-  readonly payees: ReturnType<typeof usePayeeList>['payees'];
-  readonly toggle: ReturnType<typeof usePayeeList>['toggle'];
-  readonly selected: ReturnType<typeof usePayeeList>['selected'];
-  readonly all: ReturnType<typeof usePayeeList>['all'];
-  readonly knownTags: ReturnType<typeof usePayeeList>['knownTags'];
-  readonly isLinked: ReturnType<typeof usePayeeList>['isLinked'];
-  readonly searched: ReturnType<typeof usePayeeList>['searched'];
+  readonly list: PayeeList;
 }
 
-export function PayeeTable({ shown, drawn, payees, toggle, selected, all, knownTags, isLinked, searched }: PayeeTableProperties) {
+export function PayeeTable({ list }: PayeeTableProperties) {
+  const { payees, shown, toggle } = list;
   return (
     <Table<PayeeSummary>
-      scroll={{ x: 'max-content' }}
+      scroll={SCROLL_SIDEWAYS}
       rowKey="name"
-      dataSource={shown.slice(0, drawn)}
+      dataSource={shown}
       loading={payees.isPending}
       pagination={false}
       onRow={(payee) => ({
-        ...rowTestId<PayeeSummary>(({ name }) => `payee-${name}`)(payee),
+        ...payeeTestId(payee),
         ...(payee.name !== TRANSFER_PAYEE &&
           pressableRow(() => {
-            toggle(payee.name, !selected.includes(payee.name));
+            toggle(payee.name);
           })),
       })}
-      locale={{ emptyText: payees.data ? (all.length === 0 ? 'No payees yet.' : 'No payees match.') : ' ' }}
-      columns={[
-        {
-          key: 'choose',
-          width: 48,
-          render: (_item, payee) =>
-            payee.name !== TRANSFER_PAYEE && (
-              <Checkbox
-                aria-label={`Choose ${payee.name}`}
-                checked={selected.includes(payee.name)}
-                onChange={(event) => {
-                  toggle(payee.name, event.target.checked);
-                }}
-              />
-            ),
-        },
-        {
-          title: 'Payee',
-          key: 'name',
-          render: (_item, payee) => <PayeeNameCell payee={payee} />,
-        },
-        {
-          title: 'Tags',
-          key: 'tags',
-          render: (_item, payee) => <PayeeTags payee={payee} known={knownTags} autoFocus={isLinked(payee) && !searched} />,
-        },
-        { title: 'Transactions', dataIndex: 'count', key: 'count', align: 'right' },
-        { title: 'Last seen', key: 'lastDate', responsive: ['sm'], render: (_item, payee) => formatDate(payee.lastDate) },
-      ]}
+      locale={{ emptyText: emptyText(payees.data) }}
+      columns={payeeColumns(list)}
     />
   );
 }

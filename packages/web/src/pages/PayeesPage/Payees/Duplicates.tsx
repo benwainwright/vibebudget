@@ -1,21 +1,17 @@
-import type { usePayeeList } from './usePayeeList.ts';
 import { Alert } from 'antd';
 import { SimilarPayees } from '../SimilarPayees/SimilarPayees.tsx';
+import type { PayeeList } from './usePayeeList.ts';
 
-interface DuplicatesProperties {
-  readonly checking: ReturnType<typeof usePayeeList>['checking'];
-  readonly similar: ReturnType<typeof usePayeeList>['similar'];
-  readonly setMerging: ReturnType<typeof usePayeeList>['setMerging'];
-}
+type DuplicatesProperties = Readonly<Pick<PayeeList, 'isChecking' | 'isClear' | 'similar' | 'setMerging'>>;
 
-export function Duplicates({ checking, similar, setMerging }: DuplicatesProperties) {
+export function Duplicates({ isChecking, isClear, similar, setMerging }: DuplicatesProperties) {
+  if (!isChecking) return null;
+  const { data: groups = [], error } = similar;
   return (
     <>
-      {checking && similar.error && <Alert type="error" title={similar.error.message} />}
-      {checking && similar.data && similar.data.length > 0 && <SimilarPayees groups={similar.data} onMerge={setMerging} />}
-      {checking && similar.data?.length === 0 && !similar.isFetching && !similar.error && (
-        <Alert type="success" title="No duplicates found." />
-      )}
+      {error && <Alert type="error" title={error.message} />}
+      {groups.length > 0 && <SimilarPayees groups={groups} onMerge={setMerging} />}
+      {isClear && <Alert type="success" title="No duplicates found." />}
     </>
   );
 }

@@ -1,0 +1,30 @@
+import type { Rule } from '@budget/core';
+import { Flex, Typography } from 'antd';
+import { QueryText } from '../../components/QueryText/QueryText.tsx';
+import { statementOf } from '../../lib/rule-statements.ts';
+import { RuleButtons } from './RuleButtons.tsx';
+import { RuleSwitch } from './RuleSwitch.tsx';
+import type { Rules } from './useRulesPage.ts';
+
+interface RuleSummaryProperties {
+  readonly rule: Rule;
+  readonly rules: Rules;
+}
+
+export function RuleSummary({ rule, rules }: RuleSummaryProperties) {
+  const { categories, accounts, isNarrow } = rules;
+  return (
+    <div style={{ overflowWrap: 'anywhere' }}>
+      <Typography.Text strong>{rule.name}</Typography.Text>
+      <div>
+        <QueryText rule query={statementOf({ rule, categories, accounts })} />
+      </div>
+      {isNarrow && (
+        <Flex justify="space-between" align="center" style={{ marginTop: 6 }}>
+          <RuleSwitch rule={rule} {...rules} />
+          <RuleButtons rule={rule} {...rules} />
+        </Flex>
+      )}
+    </div>
+  );
+}

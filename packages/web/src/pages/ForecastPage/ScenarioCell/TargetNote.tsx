@@ -8,13 +8,24 @@ interface TargetNoteProperties extends Pick<ReturnType<typeof useScenarioCell>, 
   readonly cell: Cell;
 }
 
+const sourceOf = ({ own, rule }: Pick<TargetNoteProperties, 'own' | 'rule'>) => {
+  if (own) {
+    const start = `Changed in this scenario from ${formatMonth(own.month)}`;
+    return own.until ? `${start} to ${formatMonth(own.until)}` : start;
+  }
+  return rule ? 'As in your budget' : '';
+};
+
+const stateOf = ({ rule, cell }: Pick<TargetNoteProperties, 'rule' | 'cell'>) => {
+  if (cell.line.targetSnoozed) return ' · snoozed this month';
+  return rule && !isShortTarget(rule) ? ` · ${money(cell.target as number)} this month` : '';
+};
+
 export function TargetNote({ own, rule, cell }: Readonly<TargetNoteProperties>) {
   return (
     <Muted small>
-      {own ? `Changed in this scenario from ${formatMonth(own.month)}` : rule ? 'As in your budget' : ''}
-      {own?.until && ` to ${formatMonth(own.until)}`}
-      {cell.line.targetSnoozed && ' · snoozed this month'}
-      {rule && !isShortTarget(rule) && !cell.line.targetSnoozed && ` · ${money(cell.target as number)} this month`}
+      {sourceOf({ own, rule })}
+      {stateOf({ rule, cell })}
     </Muted>
   );
 }

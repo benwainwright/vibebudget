@@ -1,10 +1,26 @@
+import type { Forecast } from '@budget/core';
+import { BELOW_ZERO, ON_HAND, POUND } from '../chart-style.ts';
+import { scale } from '../scale.ts';
 import { useLabelledDays } from '../useLabelled.ts';
-import { type BalanceChartProperties } from './BalanceChart.tsx';
 
-export function useBalanceChart({ forecast }: BalanceChartProperties) {
+export const GRADIENT_ID = 'on-hand-line';
+
+interface Range {
+  top: number;
+  bottom: number;
+}
+
+const colourOf = ({ top, bottom }: Range) => {
+  if (bottom >= 0) return ON_HAND;
+  return top <= 0 ? BELOW_ZERO : `url(#${GRADIENT_ID})`;
+};
+
+const zeroOf = ({ top, bottom }: Range) => (top <= 0 ? 0 : Math.min(1, top / (top - bottom)));
+
+export function useBalanceChart(forecast: Forecast) {
   const ticks = useLabelledDays(forecast);
   const balances = forecast.days.map((day) => day.balance);
-  const [top, bottom] = [Math.max(...balances), Math.min(...balances)];
-  const zero = top <= 0 ? 0 : bottom >= 0 ? 1 : top / (top - bottom);
-  return { ticks, balances, top, bottom, zero };
+  const range = { top: Math.max(...balances), bottom: Math.min(...balances) };
+  const upright = scale([...balances, ...forecast.days.map((day) => day.setAside)], POUND);
+  return { ticks, upright, isEverBelow: range.bottom < 0, zero: zeroOf(range), colour: colourOf(range) };
 }

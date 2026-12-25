@@ -16,35 +16,18 @@ export interface ScenarioPanelProperties {
 }
 
 export function ScenarioPanel({ editing, onClose, onSaved, onDeleted }: ScenarioPanelProperties) {
-  const { changed, setChanged, leaving, setLeaving, close } = useScenarioPanel({ onClose });
+  const { outcomes, leaving, setLeaving, close } = useScenarioPanel({ onClose, onSaved, onDeleted });
+  const scenario = editing?.scenario ?? null;
   return (
     <>
       <SlideIn
         open={editing !== null}
-        title={editing?.scenario ? 'Edit scenario' : 'Create scenario'}
+        title={scenario ? 'Edit scenario' : 'Create scenario'}
         width="92%"
         bodyStyle={{ padding: 0 }}
-        onClose={() => {
-          changed ? setLeaving(true) : close();
-        }}
+        onClose={outcomes.onClose}
       >
-        <Loaded
-          scenario={editing?.scenario ?? null}
-          onChanged={() => {
-            setChanged(true);
-          }}
-          onClose={() => {
-            changed ? setLeaving(true) : close();
-          }}
-          onSaved={(id) => {
-            close();
-            onSaved(id);
-          }}
-          onDeleted={() => {
-            close();
-            onDeleted();
-          }}
-        />
+        <Loaded scenario={scenario} {...outcomes} />
       </SlideIn>
       <ConfirmLeaving leaving={leaving} close={close} setLeaving={setLeaving} />
     </>

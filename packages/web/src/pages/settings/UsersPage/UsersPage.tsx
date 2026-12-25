@@ -2,9 +2,8 @@ import { ConfirmRemoval } from './ConfirmRemoval.tsx';
 import { AddUserPanel } from './AddUserPanel.tsx';
 import { UserRow } from './UserRow.tsx';
 
-import { Flex, Button, Spin, Alert, Card } from 'antd';
-import { PageHeader } from '../../../components/PageHeader.tsx';
-import { UserAddOutlined } from '@ant-design/icons';
+import { Flex, Spin, Alert, Card } from 'antd';
+import { UsersHeader } from './UsersHeader.tsx';
 import { Muted } from '../../../components/Muted.tsx';
 
 import { SlideIn } from '../../../components/SlideIn/SlideIn.tsx';
@@ -18,20 +17,7 @@ export function UsersPage() {
 
   return (
     <Flex vertical gap={16} style={{ maxWidth: 720 }}>
-      <PageHeader
-        title="Users"
-        extra={
-          <Button
-            type="primary"
-            icon={<UserAddOutlined aria-hidden />}
-            onClick={() => {
-              setAdding(true);
-            }}
-          >
-            Add user
-          </Button>
-        }
-      />
+      <UsersHeader setAdding={setAdding} />
       <Muted>Everyone here has their own budget, accounts and settings, which nobody else sees in the app.</Muted>
       {users.isPending && <Spin />}
       {users.error && <Alert type="error" title={users.error.message} />}

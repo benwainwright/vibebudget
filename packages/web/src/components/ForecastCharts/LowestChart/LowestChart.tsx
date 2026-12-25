@@ -1,82 +1,54 @@
-import { MonthDetails } from './MonthDetails.tsx';
-import { LowestKeys } from './LowestKeys.tsx';
-import { type Forecast, monthRange } from '@budget/core';
-import { whole, monthLabel } from '../../../lib/format.ts';
-import { Grid } from 'antd';
-import { useLabelled } from '../useLabelled.ts';
-import { BELOW_ZERO, ON_HAND, TREND, MARGIN, GRID, X_AXIS, POUND, Y_AXIS, pounds } from '../chart-style.ts';
+import type { Forecast, Month } from '@budget/core';
+import { Bar, CartesianGrid, ComposedChart, LabelList, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
+import { monthLabel, whole } from '../../../lib/format.ts';
+import { GRID, MARGIN, pounds, SOLID_LINE, TREND, X_AXIS, Y_AXIS, ZERO_LINE } from '../chart-style.ts';
 import { Chart } from '../Chart.tsx';
-
-import { ComposedChart, CartesianGrid, XAxis, YAxis, ReferenceLine, Tooltip, Bar, LabelList, Line } from 'recharts';
-import { scale } from '../scale.ts';
 import { pointing } from '../pointing.tsx';
+import { LowestKeys } from './LowestKeys.tsx';
+import { MonthDetails } from './MonthDetails.tsx';
+import { useLowestChart, type LowestMonth } from './useLowestChart.ts';
+
+const LABELS = {
+  position: 'top',
+  formatter: (value: unknown) => pounds(value as number),
+  fontSize: 12,
+  fill: 'rgba(0,0,0,0.75)',
+  stroke: '#fff',
+  strokeWidth: 4,
+  strokeLinejoin: 'round',
+  paintOrder: 'stroke',
+} as const;
+
+const CORNER = 4;
+const ROUNDED_TOP: [number, number, number, number] = [CORNER, CORNER, 0, 0];
+
+const TREND_LINE = { ...SOLID_LINE, stroke: TREND, strokeDasharray: '6 4', activeDot: false };
+
+const labelOf = (month: Month) => monthLabel(`${month}-01`);
+
+const monthDetails = pointing((month) => <MonthDetails month={month as LowestMonth} />);
 
 interface LowestChartProperties {
   readonly forecast: Forecast;
 }
 
 export function LowestChart({ forecast }: LowestChartProperties) {
-  const isNarrow = Grid.useBreakpoint().sm === false;
-  const { trend, funding } = forecast;
-  const ahead = forecast.months.filter(({ month }) => month >= funding.trend.from);
-  const ticks = useLabelled(ahead.map(({ month }) => month));
-  const trended = trend ? monthRange(trend.from, trend.to) : [];
-  const months = ahead.map(({ month, lowest }) => ({
-    ...lowest,
-    month,
-    trend:
-      trend && trended.includes(month) ? trend.start + ((trend.end - trend.start) * trended.indexOf(month)) / (trended.length - 1) : null,
-    fill: lowest.balance < 0 ? BELOW_ZERO : ON_HAND,
-  }));
+  const { trend } = forecast;
+  const { months, ticks, upright, isEverBelow, isLabelled } = useLowestChart(forecast);
   if (months.length === 0) return null;
+  const legend = trend && <LowestKeys trend={trend} />;
   return (
-    <Chart
-      title="Lowest on hand each month"
-      note="The least there’d be at the end of any day"
-      legend={trend && <LowestKeys trend={trend} />}
-    >
+    <Chart title="Lowest on hand each month" note="The least there’d be at the end of any day" legend={legend}>
       <ComposedChart data={months} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="month" ticks={ticks} tickFormatter={(month: string) => monthLabel(`${month}-01`)} {...X_AXIS} />
-        <YAxis
-          {...scale(
-            months.flatMap((month) => [month.balance, month.trend ?? 0]),
-            POUND,
-          )}
-          tickFormatter={whole}
-          {...Y_AXIS}
-        />
-        {months.some((month) => month.balance < 0) && <ReferenceLine y={0} stroke="rgba(0,0,0,0.35)" />}
-        <Tooltip
-          cursor={{ fill: 'rgba(0,0,0,0.04)' }}
-          content={pointing<(typeof months)[number]>((month) => (
-            <MonthDetails month={month} />
-          ))}
-        />
-        <Bar dataKey="balance" maxBarSize={40} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-          {months.length <= (isNarrow ? 5 : 14) && (
-            <LabelList
-              dataKey="balance"
-              position="top"
-              formatter={(value) => pounds(value as number)}
-              fontSize={12}
-              fill="rgba(0,0,0,0.75)"
-              stroke="#fff"
-              strokeWidth={4}
-              strokeLinejoin="round"
-              paintOrder="stroke"
-            />
-          )}
+        <XAxis dataKey="month" ticks={ticks} tickFormatter={labelOf} {...X_AXIS} />
+        <YAxis {...upright} tickFormatter={whole} {...Y_AXIS} />
+        {isEverBelow && <ReferenceLine {...ZERO_LINE} />}
+        <Tooltip cursor={{ fill: 'rgba(0,0,0,0.04)' }} content={monthDetails} />
+        <Bar dataKey="balance" maxBarSize={40} radius={ROUNDED_TOP} isAnimationActive={false}>
+          {isLabelled && <LabelList dataKey="balance" {...LABELS} />}
         </Bar>
-        <Line
-          dataKey="trend"
-          stroke={TREND}
-          strokeWidth={2}
-          strokeDasharray="6 4"
-          dot={false}
-          activeDot={false}
-          isAnimationActive={false}
-        />
+        <Line dataKey="trend" {...TREND_LINE} />
       </ComposedChart>
     </Chart>
   );

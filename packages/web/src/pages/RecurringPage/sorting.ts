@@ -12,16 +12,20 @@ export const endedToday = (query: string) => boundedQuery({ query, from: null, t
 
 export type SortKey = 'order' | 'name' | 'last' | 'next';
 
-export type Sorted = { key: SortKey; order: 'ascend' | 'descend' };
+export interface Sorted {
+  key: SortKey;
+  order: 'ascend' | 'descend';
+}
 
-const byDate = ({ a: left, b: right, order }: { a: string | null; b: string | null; order: Sorted['order'] }) => {
-  const missing = order === 'ascend' ? '9999-12-31' : '';
-  const [first, second] = [left, right].map((date) => date ?? missing) as [string, string];
-  return first.localeCompare(second);
+const LATEST = '9999-12-31';
+
+const sortedText = ({ name, lastDate, nextDue }: RecurringSummary, { key, order }: Sorted): string => {
+  if (key === 'name') return name;
+  return (key === 'last' ? lastDate : nextDue) ?? (order === 'ascend' ? LATEST : '');
 };
 
-export const COMPARE: Record<Exclude<SortKey, 'order'>, (a: RecurringSummary, b: RecurringSummary, order: Sorted['order']) => number> = {
-  name: (first, second) => first.name.localeCompare(second.name),
-  last: (first, second, order) => byDate({ a: first.lastDate, b: second.lastDate, order }),
-  next: (first, second, order) => byDate({ a: first.nextDue, b: second.nextDue, order }),
-};
+export function inSortedOrder(list: RecurringSummary[], sorted: Sorted): RecurringSummary[] {
+  if (sorted.key === 'order') return list;
+  const direction = sorted.order === 'ascend' ? 1 : -1;
+  return list.toSorted((first, second) => sortedText(first, sorted).localeCompare(sortedText(second, sorted)) * direction);
+}

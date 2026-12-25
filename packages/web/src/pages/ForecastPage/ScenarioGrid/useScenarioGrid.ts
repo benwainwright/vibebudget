@@ -25,3 +25,9 @@ export function useScenarioGrid({ base, overlay, months }: Pick<ScenarioGridProp
   };
   return { closed, real, planned, groups, toggle };
 }
+
+export type Grid = ReturnType<typeof useScenarioGrid>;
+
+export type PlannedMonth = Grid['planned'][number];
+
+export type GridGroup = Grid['groups'][number];

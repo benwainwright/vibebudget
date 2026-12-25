@@ -1,0 +1,46 @@
+import { required, type Minor } from '@budget/core';
+import { GridCell } from './GridCell.tsx';
+import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
+import type { PlannedMonth } from './useScenarioGrid.ts';
+
+interface Needed {
+  readonly need: Minor;
+  readonly asked: boolean;
+}
+
+interface GridRowProperties extends Pick<ScenarioGridProperties, 'onOpen'> {
+  readonly id: string | null;
+  readonly name: string;
+  readonly title?: string;
+  readonly real: readonly PlannedMonth[];
+  readonly planned: readonly PlannedMonth[];
+}
+
+const neededIn = ({ cells, other }: PlannedMonth, id: string | null): Needed => {
+  if (id === null) return { need: other, asked: false };
+  const { need, target } = required(cells.get(id));
+  return { need, asked: target !== null };
+};
+
+export function GridRow({ id, name, title, real, planned, onOpen }: GridRowProperties) {
+  const usual = real.map((month) => neededIn(month, id).need);
+  return (
+    <tr>
+      <td className="sticky-left" title={title}>
+        <span className="scenario-name">{name}</span>
+      </td>
+      {planned.map((plan, index) => (
+        <GridCell
+          key={plan.month}
+          name={name}
+          month={plan.month}
+          was={usual.at(index) as Minor}
+          {...neededIn(plan, id)}
+          onOpen={() => {
+            onOpen(id, plan.month);
+          }}
+        />
+      ))}
+    </tr>
+  );
+}

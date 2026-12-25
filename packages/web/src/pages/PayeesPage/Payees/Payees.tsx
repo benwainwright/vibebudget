@@ -1,18 +1,12 @@
-import { PayeeTable } from './PayeeTable.tsx';
-import { MergePanel } from './MergePanel.tsx';
-
-import { PayeeSearch } from './PayeeSearch.tsx';
-import { Duplicates } from './Duplicates.tsx';
-import { PayeeButtons } from './PayeeButtons.tsx';
-
-import { Flex, Typography, Alert } from 'antd';
-import { PageHeader } from '../../../components/PageHeader.tsx';
-
-import { Muted } from '../../../components/Muted.tsx';
-import { Link } from 'react-router';
-
+import { Alert, Flex } from 'antd';
 import { MoreRows } from '../../../components/MoreRows/MoreRows.tsx';
-
+import { PageHeader } from '../../../components/PageHeader.tsx';
+import { Duplicates } from './Duplicates.tsx';
+import { MergePanel } from './MergePanel.tsx';
+import { PayeeButtons } from './PayeeButtons.tsx';
+import { PayeeSearch } from './PayeeSearch.tsx';
+import { PayeesNote } from './PayeesNote.tsx';
+import { PayeeTable } from './PayeeTable.tsx';
 import { usePayeeList } from './usePayeeList.ts';
 
 export interface PayeesProperties {
@@ -20,58 +14,18 @@ export interface PayeesProperties {
 }
 
 export function Payees({ linked }: PayeesProperties) {
-  const {
-    payees,
-    search,
-    setSearch,
-    searched,
-    setSearched,
-    selected,
-    setSelected,
-    merging,
-    setMerging,
-    checking,
-    setChecking,
-    similar,
-    all,
-    knownTags,
-    isLinked,
-    shown,
-    drawn,
-    showMore,
-    chosen,
-    toggle,
-  } = usePayeeList({ linked });
-
+  const list = usePayeeList({ linked });
+  const { payees, hasMore, showMore } = list;
   return (
     <Flex vertical gap={16}>
-      <PageHeader
-        title="Payees"
-        extra={<PayeeButtons similar={similar} checking={checking} setChecking={setChecking} chosen={chosen} setMerging={setMerging} />}
-      />
-      <Muted>
-        Choose payees that are really the same one and merge them. Their transactions get one name, and rules rename future ones as they
-        arrive. You can change those rules in <Link to="/settings/rules">Rules</Link>. Tag payees to find or categorise all of a kind, as in{' '}
-        <Typography.Text code>set category = Social where payee.tag = bar</Typography.Text>.
-      </Muted>
+      <PageHeader title="Payees" extra={<PayeeButtons {...list} />} />
+      <PayeesNote />
       {payees.error && <Alert type="error" title={payees.error.message} />}
-      <Duplicates checking={checking} similar={similar} setMerging={setMerging} />
-      <PayeeSearch search={search} setSearched={setSearched} setSearch={setSearch} />
-      <PayeeTable
-        shown={shown}
-        drawn={drawn}
-        payees={payees}
-        toggle={toggle}
-        selected={selected}
-        all={all}
-        knownTags={knownTags}
-        isLinked={isLinked}
-        searched={searched}
-      />
-
-      <MoreRows more={drawn < shown.length} onMore={showMore} />
-
-      <MergePanel merging={merging} setMerging={setMerging} setSelected={setSelected} />
+      <Duplicates {...list} />
+      <PayeeSearch {...list} />
+      <PayeeTable list={list} />
+      <MoreRows more={hasMore} onMore={showMore} />
+      <MergePanel {...list} />
     </Flex>
   );
 }

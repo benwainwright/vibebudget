@@ -1,36 +1,27 @@
-import type { usePayeeList } from './usePayeeList.ts';
+import { MergeCellsOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { SearchOutlined, MergeCellsOutlined } from '@ant-design/icons';
+import type { PayeeList } from './usePayeeList.ts';
 
-interface PayeeButtonsProperties {
-  readonly similar: ReturnType<typeof usePayeeList>['similar'];
-  readonly checking: ReturnType<typeof usePayeeList>['checking'];
-  readonly setChecking: ReturnType<typeof usePayeeList>['setChecking'];
-  readonly chosen: ReturnType<typeof usePayeeList>['chosen'];
-  readonly setMerging: ReturnType<typeof usePayeeList>['setMerging'];
-}
+const FEWEST_TO_MERGE = 2;
 
-export function PayeeButtons({ similar, checking, setChecking, chosen, setMerging }: PayeeButtonsProperties) {
+type PayeeButtonsProperties = Readonly<Pick<PayeeList, 'similar' | 'check' | 'chosen' | 'setMerging'>>;
+
+export function PayeeButtons({ similar, check, chosen, setMerging }: PayeeButtonsProperties) {
+  const canMerge = chosen.length >= FEWEST_TO_MERGE;
   return (
     <>
-      <Button
-        icon={<SearchOutlined aria-hidden />}
-        loading={similar.isFetching}
-        onClick={() => {
-          checking ? void similar.refetch() : setChecking(true);
-        }}
-      >
+      <Button icon={<SearchOutlined aria-hidden />} loading={similar.isFetching} onClick={check}>
         Check for duplicates
       </Button>
       <Button
         type="primary"
         icon={<MergeCellsOutlined aria-hidden />}
-        disabled={chosen.length < 2}
+        disabled={!canMerge}
         onClick={() => {
           setMerging(chosen);
         }}
       >
-        Merge {chosen.length > 1 ? `${String(chosen.length)} payees` : 'payees'}
+        Merge {canMerge ? `${String(chosen.length)} payees` : 'payees'}
       </Button>
     </>
   );

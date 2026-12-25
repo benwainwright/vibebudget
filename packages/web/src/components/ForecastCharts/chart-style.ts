@@ -26,4 +26,18 @@ export const POUND = 100;
 
 export const CROSSHAIR = { stroke: 'rgba(0,0,0,0.25)', strokeWidth: 1 };
 
-export const pounds = (amount: number) => whole(Math.round(amount / 100) * 100);
+const DOWN = 'y';
+const RADIUS = 'r';
+const POINT_RADIUS = 4;
+
+export const AT_TOP = { [DOWN]: 0 };
+
+export const ZERO_LINE = { [DOWN]: 0, stroke: 'rgba(0,0,0,0.35)' };
+
+export const POINTED_AT = { [RADIUS]: POINT_RADIUS, stroke: '#fff', strokeWidth: 2 };
+
+export const SMALL_DOT = { [RADIUS]: 2, stroke: 'none', fillOpacity: 0.35 };
+
+export const SOLID_LINE = { strokeWidth: 2, strokeLinejoin: 'round', dot: false, isAnimationActive: false } as const;
+
+export const pounds = (amount: number) => whole(Math.round(amount / POUND) * POUND);

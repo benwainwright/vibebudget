@@ -1,18 +1,16 @@
 import { Details } from '../Details.tsx';
 import { formatDate, days } from '../../../lib/format.ts';
 import { Muted } from '../../Muted.tsx';
-import { AVERAGED_DAYS, type Paid } from './AgeChart.tsx';
+import { AVERAGED_DAYS, type AgeDay } from './useAgeChart.ts';
 
 const MOST_PAYMENTS = 6;
 
 interface DayDetailsProperties {
-  readonly date: string;
-  readonly age: number;
-  readonly paid: Paid[];
-  readonly average: number;
+  readonly day: AgeDay;
 }
 
-export function DayDetails({ date, age, paid, average }: DayDetailsProperties) {
+export function DayDetails({ day }: DayDetailsProperties) {
+  const { date, age, paid, average } = day;
   return (
     <Details
       title={`${formatDate(date)}: ${days(Math.round(age))} old`}

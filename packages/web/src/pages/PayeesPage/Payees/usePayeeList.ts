@@ -1,48 +1,24 @@
-import { usePayees, useSimilarPayees } from '../../../queries/use-queries.ts';
 import { useState } from 'react';
-import { type PayeeSummary, inTextOrder } from '@budget/core';
 import { useDrawnRows } from '../../../components/MoreRows/useDrawnRows.ts';
-import { type PayeesProperties } from './Payees.tsx';
+import { usePayees } from '../../../queries/use-queries.ts';
+import { matchingPayees, tagsOf } from './arrange-payees.ts';
+import type { PayeesProperties } from './Payees.tsx';
+import { useDuplicates } from './useDuplicates.ts';
+import { useMerging } from './useMerging.ts';
 
 export function usePayeeList({ linked }: PayeesProperties) {
   const payees = usePayees();
-  const [search, setSearch] = useState(linked);
-  const [searched, setSearched] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [merging, setMerging] = useState<PayeeSummary[] | null>(null);
-  const [checking, setChecking] = useState(false);
-  const similar = useSimilarPayees(checking);
   const all = payees.data ?? [];
-  const knownTags = [...new Set(all.flatMap((payee) => payee.tags))].toSorted(inTextOrder);
-  const typed = search.trim().toLowerCase();
-  const matching = all.filter((payee) => payee.name.toLowerCase().includes(typed) || payee.tags.some((tag) => tag.includes(typed)));
-  const isLinked = (payee: PayeeSummary) => payee.name === linked;
-  const shown = [...matching.filter((payee) => isLinked(payee)), ...matching.filter((payee) => !isLinked(payee))];
+  const [search, setSearch] = useState(linked);
+  const [isSearched, setIsSearched] = useState(false);
   const { drawn, showMore } = useDrawnRows(search);
-  const chosen = all.filter((payee) => selected.includes(payee.name));
-  const toggle = (name: string, isOn: boolean) => {
-    setSelected((current) => (isOn ? [...current, name] : current.filter((other) => other !== name)));
+  const matching = matchingPayees({ payees: all, search, linked });
+  const searchFor = (text: string) => {
+    setIsSearched(true);
+    setSearch(text);
   };
-  return {
-    payees,
-    search,
-    setSearch,
-    searched,
-    setSearched,
-    selected,
-    setSelected,
-    merging,
-    setMerging,
-    checking,
-    setChecking,
-    similar,
-    all,
-    knownTags,
-    isLinked,
-    shown,
-    drawn,
-    showMore,
-    chosen,
-    toggle,
-  };
+  const rows = { shown: matching.slice(0, drawn), hasMore: drawn < matching.length, showMore, knownTags: tagsOf(all) };
+  return { payees, linked, search, searchFor, isSearched, ...rows, ...useMerging(all), ...useDuplicates() };
 }
+
+export type PayeeList = ReturnType<typeof usePayeeList>;

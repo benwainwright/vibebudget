@@ -17,9 +17,15 @@ export function useScenarioTarget({
         ...rule,
         categoryId: line.id,
         month,
-        until: rule.amount !== null && just && isShortTarget(rule) ? month : null,
+        until: just && rule.amount !== null && isShortTarget(rule) ? month : null,
       }),
     );
   };
-  return { own, just, setJust, save };
+  const isSetHere = own?.month === month;
+  const remove = line.targetRule
+    ? () => {
+        save({ amount: null });
+      }
+    : undefined;
+  return { isSetHere, just, setJust, save, remove };
 }

@@ -26,41 +26,17 @@ export interface ScenarioCellProperties extends Change {
 }
 
 export function ScenarioCell({ base, overlay, applied, categoryId, month, onChange }: ScenarioCellProperties) {
-  const { target, setTarget, edited, setEdited, planned, cell, rule, own, list, add, edit } = useScenarioCell({
-    base,
-    overlay,
-    applied,
-    categoryId,
-    month,
-  });
-
+  const { edited, stopEditing, need, cell, ...details } = useScenarioCell({ base, overlay, applied, categoryId, month });
+  const scenario = { base, overlay, onChange };
   return (
     <Flex vertical gap={24}>
       <Muted>
-        Needs <strong>{money(cell ? cell.need : planned.other)}</strong> in {formatMonth(month)}.
+        Needs <strong>{money(need)}</strong> in {formatMonth(month)}.
       </Muted>
-      {cell && <CellTarget rule={rule} own={own} setTarget={setTarget} onChange={onChange} overlay={overlay} cell={cell} />}
-      <CellPayments list={list} edit={edit} add={add} month={month} base={base} onChange={onChange} overlay={overlay} />
-      {cell && (
-        <ScenarioTargetPanel
-          target={target}
-          setTarget={setTarget}
-          base={base}
-          overlay={overlay}
-          month={month}
-          onChange={onChange}
-          cell={cell}
-        />
-      )}
-      <PaymentPanel
-        edited={edited}
-        base={base}
-        overlay={overlay}
-        onChange={onChange}
-        onClose={() => {
-          setEdited(null);
-        }}
-      />
+      {cell && <CellTarget {...details} {...scenario} cell={cell} />}
+      <CellPayments {...details} {...scenario} month={month} />
+      {cell && <ScenarioTargetPanel {...details} {...scenario} month={month} cell={cell} />}
+      <PaymentPanel edited={edited} {...scenario} onClose={stopEditing} />
     </Flex>
   );
 }

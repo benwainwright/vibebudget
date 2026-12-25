@@ -1,0 +1,37 @@
+import type { RecurringSummary } from '@budget/core';
+import { Table } from 'antd';
+import { SortableList } from '../../components/Sortable/SortableList.tsx';
+import { SortableRow } from '../../components/Sortable/SortableRow/SortableRow.tsx';
+import { rowTestId } from '../../lib/row-test-id.ts';
+import { scrollBeyond } from '../../lib/scroll-sideways.ts';
+import { scheduleColumns } from './schedule-columns.tsx';
+import type { Schedules } from './useRecurringPage.ts';
+
+const NARROWEST_TABLE = 800;
+const NARROW = { size: 'small' } as const;
+const WIDE = { scroll: scrollBeyond(NARROWEST_TABLE), tableLayout: 'auto' } as const;
+
+interface ScheduleTableProperties {
+  readonly schedules: Schedules;
+}
+
+export function ScheduleTable({ schedules }: ScheduleTableProperties) {
+  const { isNarrow, list, recurring, reorder, onChange } = schedules;
+  return (
+    <SortableList ids={list.map((series) => series.id)} onReorder={reorder.mutate}>
+      <Table<RecurringSummary>
+        {...(isNarrow ? NARROW : WIDE)}
+        components={{ body: { row: SortableRow } }}
+        rowKey="id"
+        dataSource={list}
+        loading={recurring.isPending}
+        pagination={false}
+        onChange={onChange}
+        showSorterTooltip={false}
+        onRow={rowTestId((series) => `recurring-${series.name}`)}
+        locale={{ emptyText: recurring.data ? 'No scheduled transactions yet.' : ' ' }}
+        columns={scheduleColumns(schedules)}
+      />
+    </SortableList>
+  );
+}

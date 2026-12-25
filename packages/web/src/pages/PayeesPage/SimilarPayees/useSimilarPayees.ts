@@ -1,31 +1,37 @@
+import type { PayeeSummary } from '@budget/core';
 import { useState } from 'react';
-import { useOptimistic } from '../../../queries/useOptimistic.ts';
-import { type PayeeSummary } from '@budget/core';
-import { unwrap } from '../../../api/unwrap.ts';
 import { client } from '../../../api/client.ts';
+import { unwrap } from '../../../api/unwrap.ts';
 import { updateList } from '../../../cache/lists.ts';
+import { useOptimistic } from '../../../queries/useOptimistic.ts';
+
+const SIMILAR = ['payees', 'similar'];
+
+interface NotSame {
+  group: PayeeSummary[];
+  leaveOut?: string;
+}
+
+const answerOf = ({ group, leaveOut }: NotSame) => {
+  const names = group.map((payee) => payee.name);
+  return leaveOut ? { payee: leaveOut, others: names.filter((name) => name !== leaveOut) } : { payees: names };
+};
+
+const remaining = ({ group, leaveOut }: NotSame) => (leaveOut ? group.filter((payee) => payee.name !== leaveOut) : []);
 
 export function useSimilarPayees() {
   const [all, setAll] = useState(false);
   const notSame = useOptimistic({
-    mutationFn: ({ group, leaveOut }: { group: PayeeSummary[]; leaveOut?: string }) => {
-      const names = group.map((payee) => payee.name);
-      return unwrap(
-        client.payees['not-same'].$post({
-          json: leaveOut ? { payee: leaveOut, others: names.filter((name) => name !== leaveOut) } : { payees: names },
-        }),
-      );
-    },
-    affects: [['payees', 'similar']],
+    mutationFn: (input: NotSame) => unwrap(client.payees['not-same'].$post({ json: answerOf(input) })),
+    affects: [SIMILAR],
     update: (queryClient, { group, leaveOut }) => {
+      const answered = group[0]?.name;
       updateList<PayeeSummary[]>({
         queryClient,
-        queryKey: ['payees', 'similar'],
+        queryKey: SIMILAR,
         change: (list) =>
           list
-            .map((other) =>
-              other[0]?.name === group[0]?.name ? (leaveOut ? other.filter((payee) => payee.name !== leaveOut) : []) : other,
-            )
+            .map((other) => (other[0]?.name === answered ? remaining({ group: other, ...(leaveOut && { leaveOut }) }) : other))
             .filter((other) => other.length > 1),
       });
     },

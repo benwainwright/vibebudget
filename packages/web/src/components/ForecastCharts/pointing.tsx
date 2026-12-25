@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import type { TooltipContentProps } from 'recharts';
 
+type Pointed = Pick<TooltipContentProps, 'active' | 'payload'>;
+
 export const pointing =
-  <Row,>(render: (row: Row) => ReactNode) =>
-  ({ active, payload }: Pick<TooltipContentProps, 'active' | 'payload'>) => {
-    const row = payload[0]?.payload as Row | undefined;
+  (render: (row: unknown) => ReactNode) =>
+  ({ active, payload }: Pointed) => {
+    const row: unknown = payload[0]?.payload;
     return active && row ? render(row) : null;
   };

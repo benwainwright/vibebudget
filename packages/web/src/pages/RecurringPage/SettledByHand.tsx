@@ -1,9 +1,5 @@
 import type { RecurringSummary } from '@budget/core';
-import { useOptimistic } from '../../queries/useOptimistic.ts';
-import { unwrap } from '../../api/unwrap.ts';
-import { client } from '../../api/client.ts';
-import { SETTLING_AFFECTS } from '../../components/OverduePayment/settling-affects.ts';
-import { updateList } from '../../cache/lists.ts';
+import { useUndoSettled } from './useUndoSettled.ts';
 import { Flex, Typography } from 'antd';
 import { Muted } from '../../components/Muted.tsx';
 import { formatDate } from '../../lib/format.ts';
@@ -14,17 +10,7 @@ interface SettledByHandProperties {
 }
 
 export function SettledByHand({ series }: SettledByHandProperties) {
-  const undo = useOptimistic({
-    mutationFn: (date: string) => unwrap(client.recurring[':id'].payments[':date'].$delete({ param: { id: series.id, date } })),
-    affects: SETTLING_AFFECTS,
-    update: (queryClient) => {
-      updateList<RecurringSummary>({
-        queryClient,
-        queryKey: ['recurring'],
-        change: (list) => list.map((other) => (other.id === series.id ? { ...other, settledByHand: null } : other)),
-      });
-    },
-  });
+  const undo = useUndoSettled(series.id);
   const settled = series.settledByHand;
   if (!settled) return null;
   return (

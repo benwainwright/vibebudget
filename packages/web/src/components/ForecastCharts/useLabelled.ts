@@ -1,10 +1,16 @@
-import { type Month, type Forecast, type IsoDate, monthRange, monthOf } from '@budget/core';
+import { monthNumberOf, monthOf, monthRange, type Forecast, type IsoDate, type Month } from '@budget/core';
 import { Grid } from 'antd';
 
+const ROOM = { narrow: 6, wide: 14 };
+const MONTHS_IN_YEAR = 12;
+const MONTHS_APART = Array.from({ length: MONTHS_IN_YEAR }, (_item, index) => index + 1).filter(
+  (step) => step < MONTHS_IN_YEAR && MONTHS_IN_YEAR % step === 0,
+);
+
 export function useLabelled(months: readonly Month[]): Month[] {
-  const room = Grid.useBreakpoint().sm === false ? 6 : 14;
-  const apart = [1, 2, 3, 4, 6].find((step) => months.length / step <= room) ?? 12;
-  return months.filter((month) => (Number(month.slice(5)) - 1) % apart === 0);
+  const room = Grid.useBreakpoint().sm === false ? ROOM.narrow : ROOM.wide;
+  const apart = MONTHS_APART.find((step) => months.length / step <= room) ?? MONTHS_IN_YEAR;
+  return months.filter((month) => (monthNumberOf(month) - 1) % apart === 0);
 }
 
 export function useLabelledDays({ from, to }: Forecast): IsoDate[] {

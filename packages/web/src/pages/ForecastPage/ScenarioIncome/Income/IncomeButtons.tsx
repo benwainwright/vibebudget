@@ -1,42 +1,17 @@
+import { DeleteOutlined, EditOutlined, RollbackOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { RollbackOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { IncomeProperties } from './Income.tsx';
 
 type IncomeButtonsProperties = Readonly<Pick<IncomeProperties, 'onPutBack' | 'name' | 'onEdit' | 'onRemove'>>;
 
 export function IncomeButtons({ onPutBack, name, onEdit, onRemove }: IncomeButtonsProperties) {
-  return (
-    <>
-      {onPutBack && (
-        <Button
-          type="text"
-          size="small"
-          icon={<RollbackOutlined aria-hidden />}
-          aria-label={`Put ${name} back`}
-          title="Put back as in your budget"
-          onClick={onPutBack}
-        />
-      )}
-      {onEdit && (
-        <Button
-          type="text"
-          size="small"
-          icon={<EditOutlined aria-hidden />}
-          aria-label={`Change ${name}`}
-          title="Change"
-          onClick={onEdit}
-        />
-      )}
-      {onRemove && (
-        <Button
-          type="text"
-          size="small"
-          icon={<DeleteOutlined aria-hidden />}
-          aria-label={`Remove ${name}`}
-          title="Remove"
-          onClick={onRemove}
-        />
-      )}
-    </>
+  const buttons = [
+    { onClick: onPutBack, icon: <RollbackOutlined aria-hidden />, label: `Put ${name} back`, title: 'Put back as in your budget' },
+    { onClick: onEdit, icon: <EditOutlined aria-hidden />, label: `Change ${name}`, title: 'Change' },
+    { onClick: onRemove, icon: <DeleteOutlined aria-hidden />, label: `Remove ${name}`, title: 'Remove' },
+  ];
+  return buttons.map(
+    ({ onClick, icon, label, title }) =>
+      onClick && <Button key={title} type="text" size="small" icon={icon} aria-label={label} title={title} onClick={onClick} />,
   );
 }

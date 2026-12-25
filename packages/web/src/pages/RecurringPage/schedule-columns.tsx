@@ -1,0 +1,58 @@
+import type { RecurringSummary } from '@budget/core';
+import type { TableProps } from 'antd';
+import { isUnsaved } from '../../cache/temporary-id.ts';
+import { DragHandle } from '../../components/Sortable/DragHandle/DragHandle.tsx';
+import { LastSeen } from './LastSeen.tsx';
+import { NarrowDetails } from './NarrowDetails.tsx';
+import { NextDue } from './NextDue.tsx';
+import { ScheduleButtons } from './ScheduleButtons.tsx';
+import { ScheduleName } from './ScheduleName.tsx';
+import type { Schedules } from './useRecurringPage.ts';
+
+type Columns = NonNullable<TableProps<RecurringSummary>['columns']>;
+
+const WIDTHS = { order: 40, last: 130, next: 215, actions: 136 };
+
+const wideColumns = (schedules: Schedules): Columns => [
+  {
+    title: 'Last seen',
+    key: 'last',
+    width: WIDTHS.last,
+    ...schedules.sortable('last'),
+    render: (_item, series) => <LastSeen series={series} />,
+  },
+  {
+    title: 'Next due',
+    key: 'next',
+    width: WIDTHS.next,
+    ...schedules.sortable('next'),
+    render: (_item, series) => <NextDue series={series} today={schedules.today} />,
+  },
+  {
+    key: 'actions',
+    width: WIDTHS.actions,
+    align: 'right',
+    fixed: 'right',
+    render: (_item, series) => <ScheduleButtons series={series} {...schedules} />,
+  },
+];
+
+export const scheduleColumns = (schedules: Schedules): Columns => [
+  {
+    key: 'order',
+    width: WIDTHS.order,
+    render: (_item, series) => <DragHandle name={series.name} disabled={isUnsaved(series.id) || !schedules.canReorder} />,
+  },
+  {
+    title: 'Scheduled transaction',
+    key: 'name',
+    ...schedules.sortable('name'),
+    render: (_item, series) => (
+      <>
+        <ScheduleName series={series} categories={schedules.categories} />
+        {schedules.isNarrow && <NarrowDetails series={series} schedules={schedules} />}
+      </>
+    ),
+  },
+  ...(schedules.isNarrow ? [] : wideColumns(schedules)),
+];

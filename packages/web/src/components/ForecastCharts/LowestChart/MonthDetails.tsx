@@ -1,16 +1,10 @@
-import { Details } from '../Details.tsx';
-import { shortMonth, formatDate, money } from '../../../lib/format.ts';
+import { formatDate, money, shortMonth } from '../../../lib/format.ts';
 import { pounds } from '../chart-style.ts';
+import { Details } from '../Details.tsx';
+import type { LowestMonth } from './useLowestChart.ts';
 
 interface MonthDetailsProperties {
-  readonly month: {
-    readonly month: string;
-    readonly trend: number | null;
-    readonly fill: string;
-    readonly date: string;
-    readonly balance: number;
-    readonly setAside: number;
-  };
+  readonly month: LowestMonth;
 }
 
 export function MonthDetails({ month }: MonthDetailsProperties) {

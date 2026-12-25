@@ -1,14 +1,10 @@
-import type { usePayeeList } from './usePayeeList.ts';
-import { Input } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
+import { Input } from 'antd';
+import type { PayeeList } from './usePayeeList.ts';
 
-interface PayeeSearchProperties {
-  readonly search: ReturnType<typeof usePayeeList>['search'];
-  readonly setSearched: ReturnType<typeof usePayeeList>['setSearched'];
-  readonly setSearch: ReturnType<typeof usePayeeList>['setSearch'];
-}
+type PayeeSearchProperties = Readonly<Pick<PayeeList, 'search' | 'searchFor'>>;
 
-export function PayeeSearch({ search, setSearched, setSearch }: PayeeSearchProperties) {
+export function PayeeSearch({ search, searchFor }: PayeeSearchProperties) {
   return (
     <Input
       placeholder="Search payees by name or tag"
@@ -16,8 +12,7 @@ export function PayeeSearch({ search, setSearched, setSearch }: PayeeSearchPrope
       prefix={<SearchOutlined aria-hidden />}
       value={search}
       onChange={(event) => {
-        setSearched(true);
-        setSearch(event.currentTarget.value);
+        searchFor(event.currentTarget.value);
       }}
       allowClear
     />

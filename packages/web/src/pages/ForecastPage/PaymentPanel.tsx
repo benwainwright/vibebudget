@@ -1,7 +1,12 @@
 import type { Change } from './ScenarioCell/ScenarioCell.tsx';
 import { type EditedPayment, ScenarioPaymentForm } from './ScenarioPaymentForm/ScenarioPaymentForm.tsx';
 import { SlideIn } from '../../components/SlideIn/SlideIn.tsx';
-import { savePayment } from '@budget/core';
+import { savePayment, valueFor } from '@budget/core';
+
+const WHAT: Record<EditedPayment['kind'], string> = { income: 'income', 'one-off': 'one-off payment', recurring: 'recurring payment' };
+
+const titleOf = ({ kind, payment, replaces }: EditedPayment) =>
+  replaces === null && payment.name === '' ? `Add ${valueFor(WHAT, kind)}` : `Change ${payment.name}`;
 
 interface PaymentPanelProperties extends Change {
   readonly edited: EditedPayment | null;
@@ -9,10 +14,8 @@ interface PaymentPanelProperties extends Change {
 }
 
 export function PaymentPanel({ edited, base, overlay, onChange, onClose }: PaymentPanelProperties) {
-  const isNew = edited && edited.payment.name === '' && edited.replaces === null;
-  const what = edited?.kind === 'income' ? 'income' : edited?.kind === 'one-off' ? 'one-off payment' : 'recurring payment';
   return (
-    <SlideIn open={edited !== null} title={isNew ? `Add ${what}` : `Change ${String(edited?.payment.name)}`} onClose={onClose}>
+    <SlideIn open={edited !== null} title={edited && titleOf(edited)} onClose={onClose}>
       {edited && (
         <ScenarioPaymentForm
           key={edited.payment.id}
