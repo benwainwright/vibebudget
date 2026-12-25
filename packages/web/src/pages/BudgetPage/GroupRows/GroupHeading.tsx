@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import styles from '../BudgetTable/BudgetTable.module.css';
+import styles from '#src/pages/BudgetPage/BudgetTable/BudgetTable.module.css';
 import type { BudgetGroupLine, CategoryGroup } from '@budget/core';
 import { Flex } from 'antd';
 import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';

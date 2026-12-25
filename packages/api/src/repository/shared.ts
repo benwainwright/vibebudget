@@ -10,8 +10,8 @@ import {
   omit,
 } from '@budget/core';
 import { desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
-import * as schema from '../db/schema.ts';
-import { BadRequestError } from '../errors.ts';
+import * as schema from '#src/db/schema.ts';
+import { BadRequestError } from '#src/errors.ts';
 
 export type BankLink = typeof schema.bankLinks.$inferSelect;
 export type NewBankLink = typeof schema.bankLinks.$inferInsert;

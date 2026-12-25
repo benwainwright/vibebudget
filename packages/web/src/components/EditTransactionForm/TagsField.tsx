@@ -1,4 +1,4 @@
-import { Field } from '../Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Select } from 'antd';
 import { tidyTags } from './tidy-tags.ts';
 import { MAX_TAGS } from '@budget/core';

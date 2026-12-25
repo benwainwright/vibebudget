@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface NavNoteProperties {
   readonly children: ReactNode;

@@ -1,4 +1,4 @@
-import { TextField } from '../TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import type { useRecurringForm } from './useRecurringForm.ts';
 
 type PaymentDatesProperties = Readonly<

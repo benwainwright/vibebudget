@@ -2,7 +2,7 @@ import { currentMonth, DASHBOARD_SECTIONS } from '@budget/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { account, mockApi, renderApp } from './harness.tsx';
+import { account, mockApi, renderApp } from './support/harness.tsx';
 
 const dragEnd = vi.hoisted(() => ({ current: null as ((event: unknown) => void) | null }));
 vi.mock('@dnd-kit/core', async (original) => {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { idSchema } from './fields.ts';
 import { tagSchema } from './tags.ts';
-import { TRANSACTION_SORTS } from '../types.ts';
+import { TRANSACTION_SORTS } from '#src/types.ts';
 
 const MAX_SEARCH_LENGTH = 1000;
 

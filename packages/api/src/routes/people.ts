@@ -1,11 +1,11 @@
 import { changePasswordSchema, newUserSchema, monzoClientSchema, resetPasswordSchema, updateMeSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono, type MiddlewareHandler } from 'hono';
-import { createSessionToken } from '../auth.ts';
-import { BadRequestError } from '../errors.ts';
-import type { Person } from '../people.ts';
+import { createSessionToken } from '#src/auth.ts';
+import { BadRequestError } from '#src/errors.ts';
+import type { Person } from '#src/people.ts';
 import { type AppDependencies, idParameter } from './context.ts';
-import { HttpStatus } from '../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 export interface SignedIn {
   Variables: { person: Person };

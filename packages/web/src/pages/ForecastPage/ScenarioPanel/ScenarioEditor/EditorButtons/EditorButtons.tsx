@@ -1,7 +1,7 @@
 import styles from './EditorButtons.module.css';
 import { Flex, Button } from 'antd';
-import type { useScenarioEditor } from '../useScenarioEditor.ts';
-import type { ScenarioEditorProperties } from '../ScenarioEditor.tsx';
+import type { useScenarioEditor } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/useScenarioEditor.ts';
+import type { ScenarioEditorProperties } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/ScenarioEditor.tsx';
 
 type EditorButtonsProperties = Readonly<
   Pick<ReturnType<typeof useScenarioEditor>, 'setDeleting' | 'save' | 'submit'> & Pick<ScenarioEditorProperties, 'scenario' | 'onClose'>

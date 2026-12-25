@@ -3,7 +3,7 @@ import { Table, type TableColumnsType } from 'antd';
 import { Link } from 'react-router';
 import { Amount } from '#src/components/Amount.tsx';
 import { tableLabel } from '#src/lib/table-label.tsx';
-import type { AccountSection } from '../useBalances.ts';
+import type { AccountSection } from '#src/pages/DashboardPage/Balances/useBalances.ts';
 import { totalBalance } from './total-balance.ts';
 
 const accountLink = ({ id, pot }: Account) => (pot ? `/pots/${pot.accountId}/${pot.potId}` : `/transactions?accountId=${id}`);

@@ -1,4 +1,4 @@
-import { addMonths, lastDayOf, monthOf, monthRange, type IsoDate } from '../month.ts';
+import { addMonths, lastDayOf, monthOf, monthRange, type IsoDate } from '#src/month.ts';
 import { lowestOf, trendOf } from './lowest.ts';
 import { summariseMonths } from './months.ts';
 import { playForward, type PlayedForecast } from './play.ts';

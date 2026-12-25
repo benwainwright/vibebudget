@@ -1,6 +1,6 @@
 import { CaretDownOutlined, CaretUpOutlined } from '@ant-design/icons';
 import { valueFor, type SortOrder, type TransactionSort } from '@budget/core';
-import { PlainButton } from '../PlainButton.tsx';
+import { PlainButton } from '#src/components/PlainButton.tsx';
 
 export interface Sorting {
   readonly sort: TransactionSort;

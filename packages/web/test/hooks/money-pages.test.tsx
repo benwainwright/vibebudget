@@ -21,9 +21,9 @@ import { useCoverForm } from '#src/pages/CoverPage/CoverForm/useCoverForm.ts';
 import { useCoverPage } from '#src/pages/CoverPage/useCoverPage.ts';
 import { useMoveForm } from '#src/pages/MovePage/MoveForm/useMoveForm.ts';
 import { useMovePage } from '#src/pages/MovePage/useMovePage.ts';
-import { budget, month } from '../BudgetPageFixtures.tsx';
-import { account, transaction } from '../harness.tsx';
-import { runHook, submitted } from './run-hook.tsx';
+import { budget, month } from '#test/support/budget-page.tsx';
+import { account, transaction } from '#test/support/harness.tsx';
+import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
 const accounts = [account(), account({ id: 'cash', name: 'Cash' })] as never[];

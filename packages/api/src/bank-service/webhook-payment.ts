@@ -1,6 +1,6 @@
-import type { Automation } from '../automation/automation.ts';
-import type { ImportedTransaction } from '../repository/shared.ts';
-import type { Repository } from '../repository/repository.ts';
+import type { Automation } from '#src/automation/automation.ts';
+import type { ImportedTransaction } from '#src/repository/shared.ts';
+import type { Repository } from '#src/repository/repository.ts';
 import { incomeIn, incomeResult } from './income.ts';
 import { potMoves } from './pot-moves.ts';
 import type { SyncResult } from './types.ts';

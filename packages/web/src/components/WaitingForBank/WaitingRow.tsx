@@ -2,8 +2,8 @@ import { ClockCircleOutlined } from '@ant-design/icons';
 import type { Transaction } from '@budget/core';
 import { Flex } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
-import { Amount } from '../Amount.tsx';
-import { Muted } from '../Muted.tsx';
+import { Amount } from '#src/components/Amount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface WaitingRowProperties {
   readonly transaction: Transaction;

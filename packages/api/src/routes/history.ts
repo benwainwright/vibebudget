@@ -1,11 +1,11 @@
 import { historyQuerySchema, type BudgetChange, type BudgetMoveKind, type HistoryCursor, type Month } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { runRecord } from '../auto-budget/run-record.ts';
-import type { AutoBudgetRunRecord } from '../auto-budget/types.ts';
-import type { HistoryRow } from '../repository/history.ts';
+import { runRecord } from '#src/auto-budget/run-record.ts';
+import type { AutoBudgetRunRecord } from '#src/auto-budget/types.ts';
+import type { HistoryRow } from '#src/repository/history.ts';
 import type { AppContext } from './context.ts';
-import { HttpStatus } from '../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 export const HISTORY_PAGE_SIZE = 40;
 

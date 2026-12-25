@@ -16,12 +16,12 @@ import {
   TRANSFER_CATEGORY_ID,
   fitSplits,
 } from '@budget/core';
-import { BadRequestError, NotFoundError } from '../errors.ts';
-import * as schema from '../db/schema.ts';
+import { BadRequestError, NotFoundError } from '#src/errors.ts';
+import * as schema from '#src/db/schema.ts';
 import { and, eq, isNull, or, sql, lt, gt, gte, lte } from 'drizzle-orm';
 import { ON_BOOKS, STARTING_BALANCE_ID, toTransaction } from './shared.ts';
 import { wholePart } from './shared.ts';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 function goingTheSameWay(amount: Minor | null) {

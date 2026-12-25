@@ -1,7 +1,7 @@
 import { Alert, Flex } from 'antd';
 import { Loading } from '#src/components/Loading.tsx';
 import { Muted } from '#src/components/Muted.tsx';
-import { TransactionsPage } from '../TransactionsPage/TransactionsPage.tsx';
+import { TransactionsPage } from '#src/pages/TransactionsPage/TransactionsPage.tsx';
 import { PotHeader } from './PotHeader.tsx';
 import { PotNote } from './PotNote.tsx';
 import { PotSpending } from './PotSpending/PotSpending.tsx';

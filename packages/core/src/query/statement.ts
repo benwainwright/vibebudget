@@ -1,4 +1,4 @@
-import { valueIfKnown } from '../lookup.ts';
+import { valueIfKnown } from '#src/lookup.ts';
 import { atCursor, completeQuery, highlightQuery, quoteValue, type QueryCompletion, type QueryRole } from './complete.ts';
 import { isKeyword, lower, RULE_SET_FIELDS, tokenize, type QueryToken, type RuleSetField } from './language.ts';
 import { parsedOrError, ParseError, type QueryError } from './parse-error.ts';

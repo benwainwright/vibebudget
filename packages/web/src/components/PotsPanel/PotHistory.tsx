@@ -1,4 +1,4 @@
-import type { PotStatus } from '../PotSelect/PotSelect.tsx';
+import type { PotStatus } from '#src/components/PotSelect/PotSelect.tsx';
 import { HistoryRow } from './HistoryRow.tsx';
 
 const TRANSFERS_SHOWN = 5;

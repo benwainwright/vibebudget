@@ -1,7 +1,7 @@
 import { scenarioMonth, scenarioTargetIn, type ScenarioCell as Cell } from '@budget/core';
 import { useState } from 'react';
-import { cellPayments, type CellPayment } from '../scenario/scenario.ts';
-import type { EditedPayment } from '../ScenarioPaymentForm/ScenarioPaymentForm.tsx';
+import { cellPayments, type CellPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
+import type { EditedPayment } from '#src/pages/ForecastPage/ScenarioPaymentForm/ScenarioPaymentForm.tsx';
 import { addedPayment, changedPayment } from './edited-payment.ts';
 import type { ScenarioCellProperties } from './ScenarioCell.tsx';
 

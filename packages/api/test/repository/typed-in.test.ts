@@ -1,7 +1,7 @@
 import { inTextOrder, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { bankSends, inAccount, seeded, testApp, typeIn } from '../support/hand-entered-fixtures.ts';
-import { textContaining } from '../support/matchers.ts';
+import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
+import { textContaining } from '#test/support/matchers.ts';
 
 const balance = async () => {
   const accounts = await testApp.call.body('GET', '/accounts');

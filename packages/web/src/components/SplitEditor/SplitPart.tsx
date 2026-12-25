@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { fromChoice } from '../CategorySelect/category-options.tsx';
-import { PayeeField } from '../PayeeField/PayeeField.tsx';
+import { fromChoice } from '#src/components/CategorySelect/category-options.tsx';
+import { PayeeField } from '#src/components/PayeeField/PayeeField.tsx';
 import { SplitCategory } from './SplitCategory.tsx';
 import { SplitAmount } from './SplitAmount.tsx';
 import type { Line, Properties } from './types.ts';

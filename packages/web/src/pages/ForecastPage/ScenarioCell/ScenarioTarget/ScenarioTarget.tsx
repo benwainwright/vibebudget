@@ -1,7 +1,7 @@
 import { formatMonth, type Month, type ScenarioCell as Cell } from '@budget/core';
 import { SwitchField } from '#src/components/SwitchField.tsx';
 import { TargetForm } from '#src/components/TargetEditor/TargetForm/TargetForm.tsx';
-import type { Change } from '../ScenarioCell.tsx';
+import type { Change } from '#src/pages/ForecastPage/ScenarioCell/ScenarioCell.tsx';
 import { SnoozeTarget } from './SnoozeTarget.tsx';
 import { useScenarioTarget } from './useScenarioTarget.ts';
 

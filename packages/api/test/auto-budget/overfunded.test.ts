@@ -2,10 +2,10 @@ import { INCOME_CATEGORY_ID, inTextOrder } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { webhookSecret } from '#src/auth.ts';
 import { AUTO_BUDGET_LOCK } from '#src/auto-budget/auto-budgeter.ts';
-import { assigned, runs, testApp } from '../support/autobudget-fixtures.ts';
-import { linkMonzo } from '../support/link-monzo.ts';
-import { textMatching } from '../support/matchers.ts';
-import { queryOf } from '../support/query-of.ts';
+import { assigned, runs, testApp } from '#test/support/autobudget-fixtures.ts';
+import { linkMonzo } from '#test/support/link-monzo.ts';
+import { textMatching } from '#test/support/matchers.ts';
+import { queryOf } from '#test/support/query-of.ts';
 
 const spend = (name: string, amount: string) =>
   testApp.monzoMock.request('/mock/transactions', {

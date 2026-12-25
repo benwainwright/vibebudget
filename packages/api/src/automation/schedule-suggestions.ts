@@ -8,7 +8,7 @@ import {
   type ScheduleSuggestion,
   type Transaction,
 } from '@budget/core';
-import type { Repository } from '../repository/repository.ts';
+import type { Repository } from '#src/repository/repository.ts';
 import { readQueryNames } from './names.ts';
 
 const DISMISSED_KEY = 'dismissedScheduleSuggestions';

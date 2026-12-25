@@ -1,8 +1,8 @@
-import { client } from '../api/client.ts';
-import { unwrap } from '../api/unwrap.ts';
-import { inOrder } from '../cache/lists.ts';
-import { temporaryId } from '../cache/temporary-id.ts';
-import type { OptimisticOptions } from '../queries/useOptimistic.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { inOrder } from '#src/cache/lists.ts';
+import { temporaryId } from '#src/cache/temporary-id.ts';
+import type { OptimisticOptions } from '#src/queries/useOptimistic.ts';
 import { changeCategories } from './arrange-budget.ts';
 import { AFFECTED_BY_EDITS, AFFECTED_BY_REMOVALS, type Removal } from './category-edits.ts';
 

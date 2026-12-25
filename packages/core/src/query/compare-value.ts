@@ -1,7 +1,7 @@
-import { valueFor, valueIfKnown } from '../lookup.ts';
-import type { Minor } from '../money.ts';
-import type { IsoDate, Month } from '../month.ts';
-import { LONGEST_MONTH_DAYS, PENCE_DIGITS, PENCE_PER_POUND } from '../units.ts';
+import { valueFor, valueIfKnown } from '#src/lookup.ts';
+import type { Minor } from '#src/money.ts';
+import type { IsoDate, Month } from '#src/month.ts';
+import { LONGEST_MONTH_DAYS, PENCE_DIGITS, PENCE_PER_POUND } from '#src/units.ts';
 import { lower, QUERY_FIELDS, type QueryField, type QueryFieldKind, type QueryToken } from './language.ts';
 import type { QueryValue } from './nodes.ts';
 import { ParseError } from './parse-error.ts';

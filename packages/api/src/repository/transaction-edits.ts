@@ -15,11 +15,11 @@ import {
   type BulkEditInput,
   type BulkResult,
 } from '@budget/core';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { id, type TransactionRow, toTransaction, STARTING_BALANCE_ID } from './shared.ts';
-import { BadRequestError, NotFoundError } from '../errors.ts';
+import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import { eq, and, sql } from 'drizzle-orm';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 const isRecategorised = ({ categoryId, transferAccountId }: UpdateTransactionInput): boolean =>

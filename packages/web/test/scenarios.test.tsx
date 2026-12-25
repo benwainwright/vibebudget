@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closeDialog, choose } from './harness.tsx';
-import { setUp, existing } from './scenarios-fixtures.tsx';
+import { closeDialog, choose } from './support/harness.tsx';
+import { setUp, existing } from './support/scenarios.tsx';
 
 afterEach(() => vi.unstubAllGlobals());
 

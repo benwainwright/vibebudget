@@ -1,7 +1,7 @@
 import { Flex, Typography } from 'antd';
-import { Muted } from '../Muted.tsx';
-import { QueryInput } from '../QueryInput/QueryInput.tsx';
-import { MatchPreview } from '../MatchPreview/MatchPreview.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { QueryInput } from '#src/components/QueryInput/QueryInput.tsx';
+import { MatchPreview } from '#src/components/MatchPreview/MatchPreview.tsx';
 import { useQueryEditor } from './useQueryEditor.ts';
 
 export interface QueryEditorProperties {

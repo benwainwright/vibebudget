@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { byTag, UNTAGGED } from '#src/components/PayeeReport/by-tag.ts';
 import { presetRange } from '#src/lib/report-range.ts';
-import { mockApi, renderApp } from './harness.tsx';
+import { mockApi, renderApp } from './support/harness.tsx';
 
 const row = ({ payee, amounts, count = 1 }: { payee: string; amounts: number[]; count?: number }) => ({
   payee,

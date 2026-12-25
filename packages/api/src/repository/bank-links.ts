@@ -1,9 +1,9 @@
 import { type NewLinkedAccount, id, type LinkedAccount, toIso, type NewBankLink, type BankLink } from './shared.ts';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { eq, and, sql, isNull, or } from 'drizzle-orm';
 import type { Account } from '@budget/core';
-import { NotFoundError } from '../errors.ts';
-import type { Database } from '../db/client.ts';
+import { NotFoundError } from '#src/errors.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 export class BankLinksStore {

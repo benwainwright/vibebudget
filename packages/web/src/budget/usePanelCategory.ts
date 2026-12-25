@@ -1,5 +1,5 @@
 import { useParams } from 'react-router';
-import { useBudget } from '../queries/use-queries.ts';
+import { useBudget } from '#src/queries/use-queries.ts';
 import { usePanelMonth } from './usePanelMonth.ts';
 
 export function usePanelCategory() {

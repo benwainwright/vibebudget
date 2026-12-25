@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { testApp } from '../support/review-fixes-fixtures.ts';
+import { testApp } from '#test/support/review-fixes-fixtures.ts';
 
 describe('a schedule’s next payment', () => {
   it('must come after the first, whichever of them changes', async () => {

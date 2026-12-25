@@ -1,4 +1,4 @@
-import styles from '../TransactionTable/TransactionTable.module.css';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { Button } from 'antd';
 import { CheckOutlined } from '@ant-design/icons';
 import type { PendingRowProperties } from './PendingRow.tsx';

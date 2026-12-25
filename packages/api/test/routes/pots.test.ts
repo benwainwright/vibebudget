@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
-import { captureLog } from '../support/captured-log.ts';
-import { linkMonzo } from '../support/link-monzo.ts';
-import { anyText, including, listContaining, textMatching } from '../support/matchers.ts';
-import { ownersReport } from '../support/owners-report.ts';
-import { monzoApp, potBalances, setUpBudget } from '../support/pots-fixtures.ts';
+import { captureLog } from '#test/support/captured-log.ts';
+import { linkMonzo } from '#test/support/link-monzo.ts';
+import { anyText, including, listContaining, textMatching } from '#test/support/matchers.ts';
+import { ownersReport } from '#test/support/owners-report.ts';
+import { monzoApp, potBalances, setUpBudget } from '#test/support/pots-fixtures.ts';
 
 const moneyForLater = async () => {
   await linkMonzo(monzoApp);

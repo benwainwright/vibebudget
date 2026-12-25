@@ -1,8 +1,8 @@
 import { MS_PER_DAY, sum, type IsoDate, type Minor } from '@budget/core';
-import type { Automation } from '../automation/automation.ts';
-import type { PotPayments } from '../monzo/pot-payments.ts';
-import type { ImportedTransaction, LinkedAccount, PotAccountRow } from '../repository/shared.ts';
-import type { Repository } from '../repository/repository.ts';
+import type { Automation } from '#src/automation/automation.ts';
+import type { PotPayments } from '#src/monzo/pot-payments.ts';
+import type { ImportedTransaction, LinkedAccount, PotAccountRow } from '#src/repository/shared.ts';
+import type { Repository } from '#src/repository/repository.ts';
 import type { LinkedMonzo } from './linked-monzo.ts';
 import { POT_HISTORY_DAYS, quickSyncFrom } from './look-back.ts';
 

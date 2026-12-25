@@ -1,8 +1,8 @@
 import { type ReactNode } from 'react';
-import { type PersistOptions } from '../query-client.ts';
+import { type PersistOptions } from '#src/app/query-client.ts';
 import { ConfigProvider, App as AntApp } from 'antd';
 import { valueFor } from '@budget/core';
-import { THEMES } from '../theme.ts';
+import { THEMES } from '#src/app/theme.ts';
 import enGB from 'antd/locale/en_GB';
 import { NotificationHolder } from '#src/notify/NotificationHolder/NotificationHolder.tsx';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';

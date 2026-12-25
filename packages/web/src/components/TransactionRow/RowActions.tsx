@@ -1,8 +1,8 @@
-import styles from '../TransactionTable/TransactionTable.module.css';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { Flex } from 'antd';
 import { RowMenu } from './RowMenu.tsx';
 import { EditOutlined, FilterOutlined, ScheduleOutlined, SplitCellsOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import { DeleteButton } from '../DeleteButton/DeleteButton.tsx';
+import { DeleteButton } from '#src/components/DeleteButton/DeleteButton.tsx';
 import { deleteWarning } from './delete-warning.ts';
 import type { TransactionRowProperties } from './TransactionRow.tsx';
 

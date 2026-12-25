@@ -1,4 +1,4 @@
-import { Field } from '../Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Input } from 'antd';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 

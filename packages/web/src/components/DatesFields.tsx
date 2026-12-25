@@ -1,7 +1,7 @@
-import type { ReportRange } from '../lib/report-range.ts';
+import type { ReportRange } from '#src/lib/report-range.ts';
 import { type IsoDate, definedOnly } from '@budget/core';
 import { Select, DatePicker } from 'antd';
-import { CUSTOM, presetPicker } from '../lib/custom-choice.ts';
+import { CUSTOM, presetPicker } from '#src/lib/custom-choice.ts';
 import { pickedRange } from './ReportRangePicker/ReportRangePicker.tsx';
 import dayjs from 'dayjs';
 

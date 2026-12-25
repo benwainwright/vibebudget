@@ -1,7 +1,7 @@
 import { EMPTY_OVERLAY, INCOME_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { perTest } from '../support/per-test.ts';
-import { createTestApp } from '../support/test-app.ts';
+import { perTest } from '#test/support/per-test.ts';
+import { createTestApp } from '#test/support/test-app.ts';
 
 const testApp = perTest(() => createTestApp());
 

@@ -2,8 +2,8 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import type { Database } from '#src/db/client.ts';
 import { convertConditions } from '#src/db/convert-conditions.ts';
-import { perTest } from '../support/per-test.ts';
-import { createTestApp } from '../support/test-app.ts';
+import { perTest } from '#test/support/per-test.ts';
+import { createTestApp } from '#test/support/test-app.ts';
 
 const testApp = perTest(() => createTestApp());
 

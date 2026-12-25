@@ -1,7 +1,7 @@
 import { ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
-import { RecurringForm } from '../RecurringForm/RecurringForm.tsx';
-import { RuleForm } from '../RuleForm/RuleForm.tsx';
-import { WhyCategory } from '../WhyCategory/WhyCategory.tsx';
+import { RecurringForm } from '#src/components/RecurringForm/RecurringForm.tsx';
+import { RuleForm } from '#src/components/RuleForm/RuleForm.tsx';
+import { WhyCategory } from '#src/components/WhyCategory/WhyCategory.tsx';
 import { EditDialog } from './EditDialog.tsx';
 import { SplitDialog } from './SplitDialog.tsx';
 import type { DialogChoice, TransactionDialogProperties } from './TransactionDialog.tsx';

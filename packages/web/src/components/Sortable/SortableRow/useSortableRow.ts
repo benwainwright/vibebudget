@@ -1,4 +1,4 @@
-import { useItem } from '../useSortableItem.ts';
+import { useItem } from '#src/components/Sortable/useSortableItem.ts';
 import { type SortableRowProperties } from './SortableRow.tsx';
 
 export function useSortableRow(row: SortableRowProperties) {

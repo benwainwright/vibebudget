@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { tokenStore } from '#src/api/token-store.ts';
 import { WhyCategory } from '#src/components/WhyCategory/WhyCategory.tsx';
-import { account, closeDialog, mockApi, page, renderApp } from './harness.tsx';
+import { account, closeDialog, mockApi, page, renderApp } from './support/harness.tsx';
 
 const categories = [
   { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null },

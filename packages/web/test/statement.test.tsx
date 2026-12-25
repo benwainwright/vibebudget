@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fillSummary } from '#src/pages/AccountsPage/StatementForm/fill-summary.ts';
-import { account, mockApi, renderApp } from './harness.tsx';
+import { account, mockApi, renderApp } from './support/harness.tsx';
 
 const bank = {
   status: 'linked',

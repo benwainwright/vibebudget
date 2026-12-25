@@ -1,6 +1,6 @@
 import styles from './SectionRow.module.css';
 import { type DashboardSection, type DashboardLayout, valueFor, definedOnly } from '@budget/core';
-import { SECTION_NAMES } from '../section-names.ts';
+import { SECTION_NAMES } from '#src/components/DashboardCustomiser/section-names.ts';
 import { SortableItem } from '#src/components/Sortable/SortableItem/SortableItem.tsx';
 import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
 import { Typography, Switch } from 'antd';

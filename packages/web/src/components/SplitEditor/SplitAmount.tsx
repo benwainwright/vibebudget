@@ -1,4 +1,4 @@
-import { TextField } from '../TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import { Button } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
 import type { Line } from './types.ts';

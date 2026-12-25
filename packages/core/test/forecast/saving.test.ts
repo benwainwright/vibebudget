@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { forecast, INCOME_CATEGORY_ID } from '#src/index.ts';
-import { budget, category, schedule } from '../support/forecast.ts';
+import { budget, category, schedule } from '#test/support/forecast.ts';
 
 const saving = (fields: { rent?: number; saved?: boolean; bill?: number } = {}) =>
   forecast({

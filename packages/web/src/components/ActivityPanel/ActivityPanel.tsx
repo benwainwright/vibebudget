@@ -1,5 +1,5 @@
 import type { ReportActivityFilter } from '#src/queries/report-queries.ts';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { Activity } from './Activity/Activity.tsx';
 
 export interface ActivityOf extends Omit<ReportActivityFilter, 'categoryIds'> {

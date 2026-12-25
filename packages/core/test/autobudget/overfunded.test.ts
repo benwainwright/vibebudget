@@ -7,8 +7,8 @@ import {
   newlyOverfunded,
   type RecurringTransaction,
 } from '#src/index.ts';
-import { budget, schedule, spent, target } from '../support/auto-budget.ts';
-import { income, simpleBudget, simpleSchedule, today } from '../support/fixtures.ts';
+import { budget, schedule, spent, target } from '#test/support/auto-budget.ts';
+import { income, simpleBudget, simpleSchedule, today } from '#test/support/fixtures.ts';
 
 const assigned = (amount: number) => [{ month: '2026-12', categoryId: 'phone', amount }];
 

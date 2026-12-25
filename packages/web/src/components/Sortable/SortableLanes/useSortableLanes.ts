@@ -1,5 +1,5 @@
-import { steppedBy } from '../lanes.ts';
-import { useDragSensors } from '../useDragSensors.ts';
+import { steppedBy } from '#src/components/Sortable/lanes.ts';
+import { useDragSensors } from '#src/components/Sortable/useDragSensors.ts';
 import { useLaneDragging, type LanesInput } from './useLaneDragging.ts';
 
 export function useSortableLanes({ lanes, onMoveItem, onReorderLanes }: LanesInput) {

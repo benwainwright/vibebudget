@@ -1,6 +1,6 @@
 import type { Account, CategoryGroup, Category } from '@budget/core';
 import type { TransactionActions } from './useTransactionActions.ts';
-import type { DialogChoice } from '../TransactionDialog/TransactionDialog.tsx';
+import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
 
 export interface RowContext {
   showAccount: boolean;

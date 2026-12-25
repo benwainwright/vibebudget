@@ -5,8 +5,8 @@ import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
 import { money } from '#src/lib/format.ts';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { notifySuccess } from '#src/notify/notify.ts';
-import { coverSources } from '../cover-sources.tsx';
-import { shortfall } from '../shortfall.ts';
+import { coverSources } from '#src/pages/CoverPage/cover-sources.tsx';
+import { shortfall } from '#src/pages/CoverPage/shortfall.ts';
 import type { CoverFormProperties } from './CoverForm.tsx';
 
 export function useCoverForm({ month, budget, group, line, known, onClose }: CoverFormProperties) {

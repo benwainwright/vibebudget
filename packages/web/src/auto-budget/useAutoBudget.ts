@@ -1,8 +1,8 @@
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { autoBudgetRequest, reportAutoBudget } from './report-auto-budget.ts';
-import { notifyError } from '../notify/notify.ts';
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
+import { notifyError } from '#src/notify/notify.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
 
 const AUTO_BUDGET_CHANGES = [['budget'], ['pots'], ['auto-budget-runs'], ['history']];
 

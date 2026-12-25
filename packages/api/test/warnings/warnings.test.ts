@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sendNotification } from 'web-push';
 import { vapidKeys, webPushSender } from '#src/warnings/push-sender.ts';
 import { Warnings } from '#src/warnings/warnings.ts';
-import { captureLog } from '../support/captured-log.ts';
-import { NOW } from '../support/now.ts';
-import { ownersReport } from '../support/owners-report.ts';
-import { perTest } from '../support/per-test.ts';
-import { queryOf } from '../support/query-of.ts';
-import { createTestApp } from '../support/test-app.ts';
+import { captureLog } from '#test/support/captured-log.ts';
+import { NOW } from '#test/support/now.ts';
+import { ownersReport } from '#test/support/owners-report.ts';
+import { perTest } from '#test/support/per-test.ts';
+import { queryOf } from '#test/support/query-of.ts';
+import { createTestApp } from '#test/support/test-app.ts';
 
 vi.mock('web-push', () => ({ sendNotification: vi.fn() }));
 

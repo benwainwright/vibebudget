@@ -1,4 +1,4 @@
-import { NameForm } from '../NameForm.tsx';
+import { NameForm } from '#src/components/CategoryEditor/NameForm.tsx';
 import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
 import { TextField } from '#src/components/TextField.tsx';
 import { useNewForm } from './useNewForm.ts';

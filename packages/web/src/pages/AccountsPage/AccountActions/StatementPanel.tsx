@@ -1,5 +1,5 @@
 import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
-import { StatementForm } from '../StatementForm/StatementForm.tsx';
+import { StatementForm } from '#src/pages/AccountsPage/StatementForm/StatementForm.tsx';
 import type { useAccountActions } from './useAccountActions.ts';
 import type { AccountActionsProperties } from './AccountActions.tsx';
 

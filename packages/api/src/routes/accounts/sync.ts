@@ -4,8 +4,8 @@ import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { BadRequestError } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
-import { type AppContext, appAddress, idParameter } from '../context.ts';
-import { uploadedText } from '../upload.ts';
+import { type AppContext, appAddress, idParameter } from '#src/routes/context.ts';
+import { uploadedText } from '#src/routes/upload.ts';
 import { fillFromStatement } from './fill-from-statement.ts';
 
 const statementQuery = z.object({ potMoves: z.enum(['true', 'false']).optional() });

@@ -1,7 +1,7 @@
 import { inTextOrder } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonzoProvider } from '#src/monzo/provider.ts';
-import { link, monzoApp, seeded, sync } from '../support/quick-sync-fixtures.ts';
+import { link, monzoApp, seeded, sync } from '#test/support/quick-sync-fixtures.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -1,5 +1,5 @@
 import { PENCE_PER_POUND, type PotTarget, type PotSettings } from '@budget/core';
-import { NumberField } from '../NumberField/NumberField.tsx';
+import { NumberField } from '#src/components/NumberField/NumberField.tsx';
 import type { usePotsPanel } from './usePotsPanel.ts';
 
 interface MinimumFieldProperties extends Pick<ReturnType<typeof usePotsPanel>, 'save'> {

@@ -1,8 +1,8 @@
 import type { Month, BudgetCategoryLine } from '@budget/core';
 import { useCategoryActivity } from '#src/queries/use-queries.ts';
 import { Alert, Spin } from 'antd';
-import { Muted } from '../Muted.tsx';
-import { ActivityTable } from '../ActivityTable.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { ActivityTable } from '#src/components/ActivityTable.tsx';
 import { Link } from 'react-router';
 import { categoryMonthLink } from '#src/lib/search-link.ts';
 

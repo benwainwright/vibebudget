@@ -1,6 +1,6 @@
-import type { BudgetInput } from '../budget/types.ts';
-import { groupBy } from '../collections.ts';
-import { sum } from '../money.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import { groupBy } from '#src/collections.ts';
+import { sum } from '#src/money.ts';
 import { payDaysAfter } from './horizon.ts';
 import { overfunded } from './overfunded.ts';
 import { AutoBudgetPlan } from './plan.ts';

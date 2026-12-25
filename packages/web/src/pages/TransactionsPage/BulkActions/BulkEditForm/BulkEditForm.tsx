@@ -1,6 +1,6 @@
 import { Button, Flex, Typography } from 'antd';
-import { plural } from '../plural.ts';
-import type { BulkProperties } from '../types.ts';
+import { plural } from '#src/pages/TransactionsPage/BulkActions/plural.ts';
+import type { BulkProperties } from '#src/pages/TransactionsPage/BulkActions/types.ts';
 import { BulkCategory } from './BulkCategory.tsx';
 import { BulkPayee } from './BulkPayee.tsx';
 import { TagsToAdd } from './TagsToAdd.tsx';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type BudgetInput, forecast, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
-import { schedule, setup, yearly } from '../support/forecast.ts';
+import { schedule, setup, yearly } from '#test/support/forecast.ts';
 
 const paying = (
   bill: Partial<RecurringTransaction>,

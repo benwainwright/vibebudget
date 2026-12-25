@@ -1,8 +1,8 @@
 import type { DragEndEvent, DragOverEvent, DragStartEvent, UniqueIdentifier } from '@dnd-kit/core';
 import { required } from '@budget/core';
 import { useState } from 'react';
-import { draggedOver, droppedOn, type Lane } from '../lanes.ts';
-import { reordered } from '../reorder.ts';
+import { draggedOver, droppedOn, type Lane } from '#src/components/Sortable/lanes.ts';
+import { reordered } from '#src/components/Sortable/reorder.ts';
 import type { SortableLanesProperties } from './SortableLanes.tsx';
 
 export type LanesInput = Pick<SortableLanesProperties, 'lanes' | 'onMoveItem' | 'onReorderLanes'>;

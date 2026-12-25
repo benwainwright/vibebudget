@@ -1,5 +1,5 @@
 import { type ScheduleSuggestion, INCOME_CATEGORY_ID } from '@budget/core';
-import type { RecurringInput } from '../RecurringForm/recurring-input.ts';
+import type { RecurringInput } from '#src/components/RecurringForm/recurring-input.ts';
 
 export const scheduleFromSuggestion = (suggestion: ScheduleSuggestion): RecurringInput => ({
   name: suggestion.name,

@@ -1,10 +1,10 @@
 import { type AccountRow, type BankLink, toIso } from './shared.ts';
 import { type Account, type CreateAccountInput, INCOME_CATEGORY_ID, type UpdateAccountInput, TRANSFER_CATEGORY_ID } from '@budget/core';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { sql, eq, asc, and, gte } from 'drizzle-orm';
 import { ON_BOOKS, id } from './shared.ts';
-import { NotFoundError, BadRequestError } from '../errors.ts';
-import type { Database } from '../db/client.ts';
+import { NotFoundError, BadRequestError } from '#src/errors.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 type LinkedBank = NonNullable<Account['bank']>;

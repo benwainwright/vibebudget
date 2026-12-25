@@ -1,9 +1,9 @@
-import { log } from '../log.ts';
+import { log } from '#src/log.ts';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from '../errors.ts';
-import { HttpStatus } from '../http-status.ts';
-import { MonzoError } from '../monzo/monzo-error.ts';
+import { ApprovalPendingError, BadRequestError, NotFoundError, ReconnectRequiredError } from '#src/errors.ts';
+import { HttpStatus } from '#src/http-status.ts';
+import { MonzoError } from '#src/monzo/monzo-error.ts';
 
 export function answerError(error: Error, context: Context) {
   if (error instanceof HTTPException) {

@@ -1,5 +1,5 @@
 import type { PgTable } from 'drizzle-orm/pg-core';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import { EXPORT_FORMAT, EXPORT_VERSION, TABLES, type ExportFile, type Rows, type TableName } from './tables.ts';
 
 export async function exportData(database: Database, now: Date): Promise<ExportFile> {

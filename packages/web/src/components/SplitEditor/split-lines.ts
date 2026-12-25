@@ -1,5 +1,5 @@
 import { toDecimalString, type Minor, type Split, type Transaction } from '@budget/core';
-import { fromChoice, toChoice } from '../CategorySelect/category-options.tsx';
+import { fromChoice, toChoice } from '#src/components/CategorySelect/category-options.tsx';
 import type { Line } from './types.ts';
 
 const lineOf = ({ categoryId, transferAccountId, amount, payee }: Split): Line => ({

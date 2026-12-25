@@ -1,12 +1,12 @@
-import { type IsoDate, addMonths, addDays, monthOf } from '../month.ts';
-import type { CategoryTarget, TargetSnooze, Category } from '../types.ts';
+import { type IsoDate, addMonths, addDays, monthOf } from '#src/month.ts';
+import type { CategoryTarget, TargetSnooze, Category } from '#src/types.ts';
 import { type ScenarioTarget, inMonthOrder, type ScenarioPayment, scenarioId, type ScenarioBase } from './types.ts';
-import { targetIn, ruleFrom } from '../budget/target-in.ts';
-import type { ScenarioOverlay } from '../schemas/scenarios.ts';
-import type { RecurringTransaction } from '../matching.ts';
-import { boundedQuery } from '../query/bounds.ts';
-import type { ScheduleMatch } from '../scheduled.ts';
-import { isShortTarget } from '../targets.ts';
+import { targetIn, ruleFrom } from '#src/budget/target-in.ts';
+import type { ScenarioOverlay } from '#src/schemas/scenarios.ts';
+import type { RecurringTransaction } from '#src/matching.ts';
+import { boundedQuery } from '#src/query/bounds.ts';
+import type { ScheduleMatch } from '#src/scheduled.ts';
+import { isShortTarget } from '#src/targets.ts';
 
 const later = (first: IsoDate, second: IsoDate): IsoDate => (first > second ? first : second);
 

@@ -1,6 +1,6 @@
 import { useReportActivity } from '#src/queries/use-queries.ts';
 import { useDrawnRows } from '#src/components/MoreRows/useDrawnRows.ts';
-import type { ActivityOf } from '../ActivityPanel.tsx';
+import type { ActivityOf } from '#src/components/ActivityPanel/ActivityPanel.tsx';
 
 export function useActivity({ kind, from, to, title, categories }: ActivityOf) {
   const { error, data: items } = useReportActivity({ kind, from, to, categoryIds: categories.map((category) => category.id) });

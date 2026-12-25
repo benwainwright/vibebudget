@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { account, findOption, mockApi, onPhone, page, renderApp, type ApiRequest } from './harness.tsx';
-import { transactions, setup } from './TransactionsPageFixtures.tsx';
+import { account, findOption, mockApi, onPhone, page, renderApp, type ApiRequest } from './support/harness.tsx';
+import { transactions, setup } from './support/transactions-page.tsx';
 
 const shop = (shopNumber: number) => ({ ...transactions[0], id: `m${String(shopNumber)}`, payee: `Shop ${String(shopNumber)}` });
 

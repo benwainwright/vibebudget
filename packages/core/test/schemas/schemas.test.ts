@@ -26,7 +26,7 @@ import { updateRuleSchema } from '#src/schemas/rules.ts';
 import { updateRecurringSchema } from '#src/schemas/schedules.ts';
 import { targetSchema } from '#src/schemas/targets.ts';
 import { newTransactionSchema } from '#src/schemas/transactions.ts';
-import { today } from '../support/fixtures.ts';
+import { today } from '#test/support/fixtures.ts';
 
 const isAccepted = (target: Record<string, unknown>) => targetSchema.safeParse({ amount: 1000, ...target }).success;
 

@@ -5,7 +5,7 @@ import { queries } from '#src/queries/queries.ts';
 import { DEFAULT_PRESET, presetRange } from '#src/lib/report-range.ts';
 import { arrange } from '#src/pages/ReportsPage/SpendingTable/arrange.ts';
 import { shortMonth } from '#src/lib/format.ts';
-import { account, choose, closeDialog, mockApi, page, renderApp } from './harness.tsx';
+import { account, choose, closeDialog, mockApi, page, renderApp } from './support/harness.tsx';
 
 const groups = [
   { id: 'g2', name: 'Fun', sortOrder: 2, potId: null },

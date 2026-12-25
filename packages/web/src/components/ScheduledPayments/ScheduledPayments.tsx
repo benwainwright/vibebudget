@@ -4,7 +4,7 @@ import { PaymentList } from './PaymentList.tsx';
 import type { ScheduledPayment } from '@budget/core';
 import { Popover } from 'antd';
 
-import { PlainButton } from '../PlainButton.tsx';
+import { PlainButton } from '#src/components/PlainButton.tsx';
 
 export interface ScheduledPaymentsProperties {
   readonly name: string;

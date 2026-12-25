@@ -1,5 +1,5 @@
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
-import { RecurringForm } from '../RecurringForm/RecurringForm.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { RecurringForm } from '#src/components/RecurringForm/RecurringForm.tsx';
 import { scheduleFromSuggestion } from './schedule-from-suggestion.ts';
 import type { useScheduleSuggestions } from './useScheduleSuggestions.ts';
 

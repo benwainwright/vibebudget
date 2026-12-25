@@ -1,15 +1,15 @@
 import { type Minor, MS_PER_SECOND } from '@budget/core';
-import { quietly } from '../lib/quietly.ts';
+import { quietly } from '#src/lib/quietly.ts';
 import type { QueryClient } from '@tanstack/react-query';
-import { notices, notifySuccess } from '../notify/notify.ts';
-import { money } from '../lib/format.ts';
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
-import { IMPORTED_DATA } from '../queries/imported-data.ts';
-import { queries } from '../queries/queries.ts';
+import { notices, notifySuccess } from '#src/notify/notify.ts';
+import { money } from '#src/lib/format.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
+import { queries } from '#src/queries/queries.ts';
 import { syncPots } from './sync-pots.ts';
 import { createElement } from 'react';
-import { PotSyncNotice } from '../components/PotSyncNotice.tsx';
+import { PotSyncNotice } from '#src/components/PotSyncNotice.tsx';
 
 export const POT_SYNC_DELAY_MS = 10_000;
 

@@ -1,5 +1,5 @@
 import { Alert } from 'antd';
-import { SimilarPayees } from '../SimilarPayees/SimilarPayees.tsx';
+import { SimilarPayees } from '#src/pages/PayeesPage/SimilarPayees/SimilarPayees.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 
 type DuplicatesProperties = Readonly<Pick<PayeeList, 'isChecking' | 'isClear' | 'similar' | 'setMerging'>>;

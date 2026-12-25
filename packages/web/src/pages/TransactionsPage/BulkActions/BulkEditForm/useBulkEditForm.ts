@@ -3,7 +3,7 @@ import type { SubmitEvent } from 'react';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { useTags } from '#src/queries/use-queries.ts';
-import { useBulk } from '../useBulk.ts';
+import { useBulk } from '#src/pages/TransactionsPage/BulkActions/useBulk.ts';
 import { bulkChanges, isToTransfer } from './bulk-changes.ts';
 import type { BulkEditFormProperties } from './BulkEditForm.tsx';
 import { useBulkFields } from './useBulkFields.ts';

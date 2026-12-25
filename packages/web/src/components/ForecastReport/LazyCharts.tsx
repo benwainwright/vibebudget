@@ -1,10 +1,10 @@
-import { Loading } from '../Loading.tsx';
-import { ErrorBoundary } from '../ErrorBoundary.tsx';
-import { Failed } from '../Failed.tsx';
+import { Loading } from '#src/components/Loading.tsx';
+import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
+import { Failed } from '#src/components/Failed.tsx';
 import { Suspense, lazy } from 'react';
 import type { Forecast } from '@budget/core';
 
-const ForecastCharts = lazy(() => import('../ForecastCharts/ForecastCharts.tsx'));
+const ForecastCharts = lazy(() => import('#src/components/ForecastCharts/ForecastCharts.tsx'));
 
 interface LazyChartsProperties {
   readonly data: Forecast;

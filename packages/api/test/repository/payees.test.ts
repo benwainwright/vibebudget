@@ -1,8 +1,8 @@
 import { RULE_DOES_NOTHING } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { linkMonzo } from '../support/link-monzo.ts';
-import { is, monzoApp, seed } from '../support/payees-fixtures.ts';
-import { queryOf } from '../support/query-of.ts';
+import { linkMonzo } from '#test/support/link-monzo.ts';
+import { is, monzoApp, seed } from '#test/support/payees-fixtures.ts';
+import { queryOf } from '#test/support/query-of.ts';
 
 const firstMerge = async () => {
   const merged = await monzoApp.call('POST', '/payees/merge', {
@@ -28,7 +28,7 @@ const mergeIntoTheSameRule = async (
     payee: string,
     date?: string,
   ) => Promise<
-    import('../support/call-api.ts').Answer<{
+    import('#test/support/call-api.ts').Answer<{
       id: string;
       accountId: string;
       date: import('@budget/core').IsoDate;

@@ -1,10 +1,21 @@
 import { utcDateOf, type Forecast } from '@budget/core';
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { days, monthLabel } from '#src/lib/format.ts';
-import { AGE, AT_TOP, CROSSHAIR, GRID, MARGIN, POINTED_AT, SMALL_DOT, SOLID_LINE, X_AXIS, Y_AXIS } from '../chart-style.ts';
-import { Chart } from '../Chart.tsx';
-import { pointing } from '../pointing.tsx';
-import { scale } from '../scale.ts';
+import {
+  AGE,
+  AT_TOP,
+  CROSSHAIR,
+  GRID,
+  MARGIN,
+  POINTED_AT,
+  SMALL_DOT,
+  SOLID_LINE,
+  X_AXIS,
+  Y_AXIS,
+} from '#src/components/ForecastCharts/chart-style.ts';
+import { Chart } from '#src/components/ForecastCharts/Chart.tsx';
+import { pointing } from '#src/components/ForecastCharts/pointing.tsx';
+import { scale } from '#src/components/ForecastCharts/scale.ts';
 import { AgeKeys } from './AgeKeys.tsx';
 import { DayDetails } from './DayDetails.tsx';
 import { useAgeChart, type AgeDay } from './useAgeChart.ts';

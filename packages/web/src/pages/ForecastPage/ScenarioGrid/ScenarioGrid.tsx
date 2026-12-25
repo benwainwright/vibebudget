@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import styles from './ScenarioGrid.module.css';
 import type { Month, ScenarioOverlay } from '@budget/core';
-import type { Base } from '../scenario/scenario.ts';
+import type { Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { GridGroupRows } from './GridGroupRows.tsx';
 import { GridHead } from './GridHead.tsx';
 import { GridRow } from './GridRow.tsx';

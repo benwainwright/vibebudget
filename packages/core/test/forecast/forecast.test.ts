@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type CategoryTarget, forecast, type RecurringTransaction } from '#src/index.ts';
-import { income, simpleBudget, simpleSchedule, today } from '../support/fixtures.ts';
-import { budget, matches, recurring, schedule } from '../support/forecast.ts';
+import { income, simpleBudget, simpleSchedule, today } from '#test/support/fixtures.ts';
+import { budget, matches, recurring, schedule } from '#test/support/forecast.ts';
 
 const run = (fields: Partial<Parameters<typeof forecast>[0]> = {}) =>
   forecast({ today: '2026-12-17', months: 1, opening: 20_000, recurring, matches, budget, ...fields });

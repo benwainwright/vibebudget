@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { mockApi, renderApp, moveItem, onPhone } from './harness.tsx';
-import { groups, categories, londis, coffee, tesco, atm, setup } from './RulesPageFixtures.tsx';
+import { mockApi, renderApp, moveItem, onPhone } from './support/harness.tsx';
+import { groups, categories, londis, coffee, tesco, atm, setup } from './support/rules-page.tsx';
 
 describe('RulesPage', () => {
   it('puts each rule’s switch and buttons under it on a phone', async () => {

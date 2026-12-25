@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderApp } from './harness.tsx';
-import { month, budget, setup } from './BudgetPageFixtures.tsx';
+import { renderApp } from './support/harness.tsx';
+import { month, budget, setup } from './support/budget-page.tsx';
 
 describe('BudgetPage', () => {
   it('shows targets', async () => {

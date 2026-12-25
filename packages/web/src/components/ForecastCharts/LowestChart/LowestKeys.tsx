@@ -1,7 +1,7 @@
 import type { LowestTrend } from '@budget/core';
 import { Flex } from 'antd';
-import { Key } from '../Key.tsx';
-import { ON_HAND, TREND } from '../chart-style.ts';
+import { Key } from '#src/components/ForecastCharts/Key.tsx';
+import { ON_HAND, TREND } from '#src/components/ForecastCharts/chart-style.ts';
 import { whole } from '#src/lib/format.ts';
 
 const direction = ({ perMonth }: LowestTrend) => {

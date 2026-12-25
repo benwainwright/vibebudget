@@ -1,10 +1,10 @@
 import { clsx } from 'clsx';
 import styles from './Ledger.module.css';
 import type { Forecast } from '@budget/core';
-import { LedgerHead } from '../LedgerHead.tsx';
-import { OpeningRow } from '../OpeningRow.tsx';
-import { SetAsideRow } from '../SetAsideRow.tsx';
-import { EventRow } from '../EventRow.tsx';
+import { LedgerHead } from '#src/components/ForecastReport/LedgerHead.tsx';
+import { OpeningRow } from '#src/components/ForecastReport/OpeningRow.tsx';
+import { SetAsideRow } from '#src/components/ForecastReport/SetAsideRow.tsx';
+import { EventRow } from '#src/components/ForecastReport/EventRow.tsx';
 
 interface LedgerProperties {
   readonly data: Forecast;

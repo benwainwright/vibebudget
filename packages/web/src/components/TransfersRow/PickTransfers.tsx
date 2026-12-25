@@ -1,4 +1,4 @@
-import styles from '../TransactionTable/TransactionTable.module.css';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { Checkbox } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
 import type { TransfersRowProperties } from './TransfersRow.tsx';

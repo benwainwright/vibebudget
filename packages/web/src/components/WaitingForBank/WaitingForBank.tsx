@@ -1,6 +1,6 @@
 import { Card } from 'antd';
-import { CardTitle } from '../CardTitle.tsx';
-import { Muted } from '../Muted.tsx';
+import { CardTitle } from '#src/components/CardTitle.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { PairPanel } from './PairPanel.tsx';
 import { useWaitingForBank } from './useWaitingForBank.ts';
 import { WaitingRow } from './WaitingRow.tsx';

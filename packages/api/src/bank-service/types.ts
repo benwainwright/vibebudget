@@ -1,5 +1,5 @@
 import type { Pot } from '@budget/core';
-import type { WebhookChanges } from '../monzo/provider.ts';
+import type { WebhookChanges } from '#src/monzo/provider.ts';
 
 export interface SyncOptions {
   full?: boolean;

@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { TextField } from '../TextField.tsx';
-import { PayeeField } from '../PayeeField/PayeeField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
+import { PayeeField } from '#src/components/PayeeField/PayeeField.tsx';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
 type DateAndPayeeProperties = Readonly<

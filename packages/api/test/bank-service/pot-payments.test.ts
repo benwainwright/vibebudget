@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';
-import { captureLog } from '../support/captured-log.ts';
-import { accounts, at, clock, monzoApp, payment, seeded, sync } from '../support/pot-payments-fixtures.ts';
-import { databaseOf } from '../support/repository.ts';
-import { wrapTransactions } from '../support/wrap-monzo.ts';
+import { captureLog } from '#test/support/captured-log.ts';
+import { accounts, at, clock, monzoApp, payment, seeded, sync } from '#test/support/pot-payments-fixtures.ts';
+import { databaseOf } from '#test/support/repository.ts';
+import { wrapTransactions } from '#test/support/wrap-monzo.ts';
 
 interface Item {
   id: string;

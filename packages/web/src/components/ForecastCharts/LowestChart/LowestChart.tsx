@@ -1,9 +1,9 @@
 import type { Forecast, Month } from '@budget/core';
 import { Bar, CartesianGrid, ComposedChart, LabelList, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { monthLabel, whole } from '#src/lib/format.ts';
-import { GRID, MARGIN, pounds, SOLID_LINE, TREND, X_AXIS, Y_AXIS, ZERO_LINE } from '../chart-style.ts';
-import { Chart } from '../Chart.tsx';
-import { pointing } from '../pointing.tsx';
+import { GRID, MARGIN, pounds, SOLID_LINE, TREND, X_AXIS, Y_AXIS, ZERO_LINE } from '#src/components/ForecastCharts/chart-style.ts';
+import { Chart } from '#src/components/ForecastCharts/Chart.tsx';
+import { pointing } from '#src/components/ForecastCharts/pointing.tsx';
 import { LowestKeys } from './LowestKeys.tsx';
 import { MonthDetails } from './MonthDetails.tsx';
 import { useLowestChart, type LowestMonth } from './useLowestChart.ts';

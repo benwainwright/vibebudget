@@ -1,10 +1,10 @@
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
-import { linkMonzo } from '../support/link-monzo.ts';
-import { balances, monzoApp } from '../support/pots-fixtures.ts';
-import { databaseOf } from '../support/repository.ts';
-import { wrapPots, wrapTransactions } from '../support/wrap-monzo.ts';
+import { linkMonzo } from '#test/support/link-monzo.ts';
+import { balances, monzoApp } from '#test/support/pots-fixtures.ts';
+import { databaseOf } from '#test/support/repository.ts';
+import { wrapPots, wrapTransactions } from '#test/support/wrap-monzo.ts';
 
 const database = () => databaseOf(monzoApp.repository);
 

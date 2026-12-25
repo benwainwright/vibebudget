@@ -1,7 +1,7 @@
-import type { Minor } from '../money.ts';
-import type { Spent } from '../money-age.ts';
-import type { IsoDate } from '../month.ts';
-import type { BudgetCategoryLine } from '../types.ts';
+import type { Minor } from '#src/money.ts';
+import type { Spent } from '#src/money-age.ts';
+import type { IsoDate } from '#src/month.ts';
+import type { BudgetCategoryLine } from '#src/types.ts';
 import type { ForecastDay, ForecastEvent } from './types.ts';
 
 type Line = Omit<ForecastEvent, 'balance' | 'setAside' | 'age'>;

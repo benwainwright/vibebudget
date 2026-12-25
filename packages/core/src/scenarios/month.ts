@@ -1,14 +1,14 @@
-import type { RecurringTransaction } from '../matching.ts';
-import { type Month, lastDayOf, type IsoDate, monthOf } from '../month.ts';
-import { payments, startOf, shares } from '../payments.ts';
-import { type Minor, sum } from '../money.ts';
-import { addToTotal } from '../collections.ts';
-import type { BudgetCategoryLine } from '../types.ts';
+import type { RecurringTransaction } from '#src/matching.ts';
+import { type Month, lastDayOf, type IsoDate, monthOf } from '#src/month.ts';
+import { payments, startOf, shares } from '#src/payments.ts';
+import { type Minor, sum } from '#src/money.ts';
+import { addToTotal } from '#src/collections.ts';
+import type { BudgetCategoryLine } from '#src/types.ts';
 import { type ScenarioCell, type ScenarioBase, type ScenarioMonth, PREFIX, scenarioId } from './types.ts';
-import { isShortTarget } from '../targets.ts';
-import type { ScenarioOverlay } from '../schemas/scenarios.ts';
+import { isShortTarget } from '#src/targets.ts';
+import type { ScenarioOverlay } from '#src/schemas/scenarios.ts';
 import { applyScenario } from './apply.ts';
-import { linesOf, computeBudget } from '../budget/compute-budget.ts';
+import { linesOf, computeBudget } from '#src/budget/compute-budget.ts';
 
 export const paymentsIn = (schedule: RecurringTransaction, month: Month) =>
   payments({ schedule, from: `${month}-01`, to: lastDayOf(month) }).filter((payment) => payment.due >= startOf(schedule));

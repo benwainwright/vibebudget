@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { between, fuzzy, seed, testApp } from '../support/automation-fixtures.ts';
-import { queryOf } from '../support/query-of.ts';
+import { between, fuzzy, seed, testApp } from '#test/support/automation-fixtures.ts';
+import { queryOf } from '#test/support/query-of.ts';
 
 describe('explaining a category', () => {
   it('says which schedule, rule or earlier payment to the payee gave a transaction its category', async () => {

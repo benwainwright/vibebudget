@@ -2,7 +2,7 @@ import { SummaryCategories } from './SummaryCategories.tsx';
 import { SectionOrder } from './SectionOrder.tsx';
 import type { DashboardLayout } from '@budget/core';
 
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { Flex } from 'antd';
 
 import { useDashboardCustomiser } from './useDashboardCustomiser.ts';

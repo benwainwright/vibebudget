@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isoDateSchema, monthSchema, idSchema } from './fields.ts';
-import { isMonth, lastDayOf, monthRange, monthOf, addMonths, dayPartOf } from '../month.ts';
-import { MONTHS_PER_YEAR } from '../units.ts';
+import { isMonth, lastDayOf, monthRange, monthOf, addMonths, dayPartOf } from '#src/month.ts';
+import { MONTHS_PER_YEAR } from '#src/units.ts';
 
 export const MAX_REPORT_MONTHS = 60;
 

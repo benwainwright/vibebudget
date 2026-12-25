@@ -1,6 +1,6 @@
 import styles from './QueryInput.module.css';
 import { theme, Typography } from 'antd';
-import { useQueryColours } from '../QueryText/useQueryColours.ts';
+import { useQueryColours } from '#src/components/QueryText/useQueryColours.ts';
 import type { QuerySuggestion } from './types.ts';
 
 interface SuggestionItemProperties {

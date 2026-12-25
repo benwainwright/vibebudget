@@ -1,11 +1,11 @@
 import { sum } from '@budget/core';
 import { requireOnBooks } from './shared.ts';
 import { type Transaction, SPLIT_CATEGORY_ID, type Split, TRANSFER_CATEGORY_ID } from '@budget/core';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { inArray, asc, and, eq, isNotNull } from 'drizzle-orm';
-import { BadRequestError } from '../errors.ts';
+import { BadRequestError } from '#src/errors.ts';
 import { id, type TransactionRow, toTransaction } from './shared.ts';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 interface AddPartInput {

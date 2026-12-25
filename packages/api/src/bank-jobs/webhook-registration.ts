@@ -1,7 +1,7 @@
-import { webhookSecret } from '../auth.ts';
-import type { WebhookResult } from '../bank-service/types.ts';
-import { logEvent, maskWebhookUrl } from '../log.ts';
-import { WEBHOOK_PATH } from '../monzo/provider.ts';
+import { webhookSecret } from '#src/auth.ts';
+import type { WebhookResult } from '#src/bank-service/types.ts';
+import { logEvent, maskWebhookUrl } from '#src/log.ts';
+import { WEBHOOK_PATH } from '#src/monzo/provider.ts';
 import type { JobContext } from './context.ts';
 import type { WebhookStatuses } from './webhook-statuses.ts';
 

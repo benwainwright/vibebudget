@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { HandleContext } from '../contexts.ts';
+import { HandleContext } from '#src/components/Sortable/contexts.ts';
 import { useSortableBody } from './useSortableBody.ts';
 
 export interface SortableBodyProperties {

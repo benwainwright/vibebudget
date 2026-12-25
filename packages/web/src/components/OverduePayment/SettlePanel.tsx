@@ -1,4 +1,4 @@
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { Settle } from './Settle/Settle.tsx';
 import type { useOverduePayment } from './useOverduePayment.ts';
 import type { OverduePaymentProperties } from './OverduePayment.tsx';

@@ -1,6 +1,6 @@
-import { sum, type Minor } from '../money.ts';
-import type { Month } from '../month.ts';
-import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, CategoryGroup } from '../types.ts';
+import { sum, type Minor } from '#src/money.ts';
+import type { Month } from '#src/month.ts';
+import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, CategoryGroup } from '#src/types.ts';
 import { balancesIn } from './balances.ts';
 import { categoryLine, type MonthView } from './category-line.ts';
 import { Ledger } from './ledger.ts';

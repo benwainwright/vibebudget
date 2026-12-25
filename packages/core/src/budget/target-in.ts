@@ -1,6 +1,6 @@
-import type { Month } from '../month.ts';
-import { ruleOf, type TargetRule } from '../targets.ts';
-import type { CategoryTarget, TargetSnooze } from '../types.ts';
+import type { Month } from '#src/month.ts';
+import { ruleOf, type TargetRule } from '#src/targets.ts';
+import type { CategoryTarget, TargetSnooze } from '#src/types.ts';
 
 interface TargetInInput {
   targets: readonly CategoryTarget[];

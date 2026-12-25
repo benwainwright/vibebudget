@@ -1,8 +1,8 @@
-import styles from '../TransactionTable/TransactionTable.module.css';
-import { PayeeName } from '../TransactionRow/PayeeName/PayeeName.tsx';
-import { CameAs } from '../TransactionRow/CameAs.tsx';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
+import { PayeeName } from '#src/components/TransactionRow/PayeeName/PayeeName.tsx';
+import { CameAs } from '#src/components/TransactionRow/CameAs.tsx';
 import { Flex, Tag } from 'antd';
-import { ScheduleTag } from '../TransactionRow/ScheduleTag.tsx';
+import { ScheduleTag } from '#src/components/TransactionRow/ScheduleTag.tsx';
 import type { PendingRowProperties } from './PendingRow.tsx';
 
 type PendingPayeeProperties = Readonly<Pick<PendingRowProperties, 'payment' | 'context'>>;

@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { Muted } from '../Muted.tsx';
-import { DatesFields } from '../DatesFields.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { DatesFields } from '#src/components/DatesFields.tsx';
 import { FORECAST_PRESETS, lastForecastDay } from '#src/lib/forecast-range.ts';
 import { toIsoDate } from '@budget/core';
 import type { useForecastReport } from './useForecastReport.ts';

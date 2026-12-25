@@ -1,6 +1,6 @@
 import { Button } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
-import { blankPayment } from '../scenario/scenario.ts';
+import { blankPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { INCOME_CATEGORY_ID } from '@budget/core';
 import type { useScenarioIncome } from './useScenarioIncome.ts';
 

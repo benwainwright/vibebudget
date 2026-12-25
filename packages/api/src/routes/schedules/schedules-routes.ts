@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { AppContext } from '../context.ts';
+import type { AppContext } from '#src/routes/context.ts';
 import { changeRoutes } from './changes.ts';
 import { paymentRoutes } from './payments.ts';
 import { seriesEditRoutes, seriesRoutes } from './series.ts';

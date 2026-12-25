@@ -2,8 +2,8 @@ import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { Automation } from '#src/automation/automation.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
-import { queryOf } from '../support/query-of.ts';
-import { inAccount, patch, seeded, spend, testApp } from '../support/transfers-fixtures.ts';
+import { queryOf } from '#test/support/query-of.ts';
+import { inAccount, patch, seeded, spend, testApp } from '#test/support/transfers-fixtures.ts';
 
 describe('transfer rules', () => {
   const atmRule = {

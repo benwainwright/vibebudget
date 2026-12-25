@@ -1,10 +1,10 @@
 import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
-import { Snooze } from '../Snooze.tsx';
-import { ResetTarget } from '../ResetTarget.tsx';
-import { TargetForm } from '../TargetForm/TargetForm.tsx';
+import { Snooze } from '#src/components/TargetEditor/Snooze.tsx';
+import { ResetTarget } from '#src/components/TargetEditor/ResetTarget.tsx';
+import { TargetForm } from '#src/components/TargetEditor/TargetForm/TargetForm.tsx';
 import { useTargetPanel } from './useTargetPanel.ts';
-import type { useTargetEditor } from '../useTargetEditor.ts';
-import type { Properties } from '../types.ts';
+import type { useTargetEditor } from '#src/components/TargetEditor/useTargetEditor.ts';
+import type { Properties } from '#src/components/TargetEditor/types.ts';
 
 export type TargetPanelProperties = Readonly<
   Pick<ReturnType<typeof useTargetEditor>, 'opened' | 'setOpened' | 'setShown' | 'save'> &

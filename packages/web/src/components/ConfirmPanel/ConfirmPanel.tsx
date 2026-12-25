@@ -1,6 +1,6 @@
 import { ConfirmButtons } from './ConfirmButtons.tsx';
 import type { ReactNode } from 'react';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { Flex, Typography } from 'antd';
 
 export interface ConfirmPanelProperties {

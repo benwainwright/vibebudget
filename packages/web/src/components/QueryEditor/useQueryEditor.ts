@@ -1,4 +1,4 @@
-import { useQueryValues } from '../QueryInput/useQueryValues.ts';
+import { useQueryValues } from '#src/components/QueryInput/useQueryValues.ts';
 import { parseRuleStatement } from '@budget/core';
 import { type QueryEditorProperties } from './QueryEditor.tsx';
 

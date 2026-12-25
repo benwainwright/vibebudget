@@ -1,6 +1,6 @@
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 import { formatDate } from '#src/lib/format.ts';
-import { PlainButton } from '../PlainButton.tsx';
+import { PlainButton } from '#src/components/PlainButton.tsx';
 import type { TransfersRowProperties } from './TransfersRow.tsx';
 
 interface ToggleTransfersProperties extends Pick<TransfersRowProperties, 'date' | 'open' | 'onToggle'> {

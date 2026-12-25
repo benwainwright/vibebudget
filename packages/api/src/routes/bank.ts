@@ -2,7 +2,7 @@ import { completeBankLinkSchema, startBankLinkSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { type AppContext, appAddress, idParameter } from './context.ts';
-import { HttpStatus } from '../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 function linkRoutes({ deps, bank, jobs }: AppContext) {
   return new Hono()

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, periodMonth, type RecurringTransaction } from '#src/index.ts';
-import { budget, paid, run, schedule, schedules, steps, target } from '../support/auto-budget.ts';
-import { bill, december, january, takenBack } from '../support/taking-back.ts';
+import { budget, paid, run, schedule, schedules, steps, target } from '#test/support/auto-budget.ts';
+import { bill, december, january, takenBack } from '#test/support/taking-back.ts';
 
 describe('autoBudget, taking money back', () => {
   const income = { date: '2026-12-01', amount: 100_000, categoryId: INCOME_CATEGORY_ID };

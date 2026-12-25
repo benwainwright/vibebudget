@@ -1,7 +1,7 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { linkMonzo } from '../support/link-monzo.ts';
-import { balances, monzoApp, potBalances, setUpBudget } from '../support/pots-fixtures.ts';
+import { linkMonzo } from '#test/support/link-monzo.ts';
+import { balances, monzoApp, potBalances, setUpBudget } from '#test/support/pots-fixtures.ts';
 
 const pottedBudget = async () => {
   const accountId = await linkMonzo(monzoApp);

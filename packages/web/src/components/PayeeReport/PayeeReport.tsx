@@ -1,13 +1,13 @@
 import { PayeeTable } from './PayeeTable.tsx';
 
 import { PayeeFilters } from './PayeeFilters.tsx';
-import { Loading } from '../Loading.tsx';
+import { Loading } from '#src/components/Loading.tsx';
 import { Flex, Alert } from 'antd';
-import { ReportHeading } from '../ReportTable/ReportHeading/ReportHeading.tsx';
+import { ReportHeading } from '#src/components/ReportTable/ReportHeading/ReportHeading.tsx';
 
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
-import { MoreRows } from '../MoreRows/MoreRows.tsx';
+import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
 import { usePayeeReport } from './usePayeeReport.ts';
 
 export function PayeeReport() {

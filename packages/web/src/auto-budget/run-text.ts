@@ -1,4 +1,4 @@
-import { formatDate, money } from '../lib/format.ts';
+import { formatDate, money } from '#src/lib/format.ts';
 import type { AutoBudgetRunRecord } from './useAutoBudgetRuns.ts';
 import type { Outcome } from './types.ts';
 

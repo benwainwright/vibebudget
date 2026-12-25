@@ -1,7 +1,7 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { between, fuzzy, seed, testApp } from '../support/automation-fixtures.ts';
-import { queryOf } from '../support/query-of.ts';
+import { between, fuzzy, seed, testApp } from '#test/support/automation-fixtures.ts';
+import { queryOf } from '#test/support/query-of.ts';
 
 const filmRule = async ({
   spend,

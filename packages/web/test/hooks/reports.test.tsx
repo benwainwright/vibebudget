@@ -9,9 +9,9 @@ import { useForecastReport } from '#src/components/ForecastReport/useForecastRep
 import { usePayeeReport } from '#src/components/PayeeReport/usePayeeReport.ts';
 import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
 import { useReportHeading } from '#src/components/ReportTable/ReportHeading/useReportHeading.ts';
-import { day, event, short, trend } from '../forecast-fixtures.tsx';
-import { onPhone } from '../harness.tsx';
-import { runHook } from './run-hook.tsx';
+import { day, event, short, trend } from '#test/support/forecast.tsx';
+import { onPhone } from '#test/support/harness.tsx';
+import { runHook } from '#test/support/run-hook.tsx';
 
 const forecastOf = (fields: Record<string, unknown> = {}) => ({ ...short, ...fields }) as unknown as Forecast;
 const YEAR = Array.from({ length: 12 }, (_item, index) => `2027-${String(index + 1).padStart(2, '0')}`);

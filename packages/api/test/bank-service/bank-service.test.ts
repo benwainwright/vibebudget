@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BankService } from '#src/bank-service/bank-service.ts';
 import type { AccountReading, MonzoProvider, ReadInput } from '#src/monzo/provider.ts';
-import { textMatching } from '../support/matchers.ts';
-import { NOW } from '../support/now.ts';
-import { perTest } from '../support/per-test.ts';
-import { createRepository } from '../support/repository.ts';
+import { textMatching } from '#test/support/matchers.ts';
+import { NOW } from '#test/support/now.ts';
+import { perTest } from '#test/support/per-test.ts';
+import { createRepository } from '#test/support/repository.ts';
 
 function stubMonzo(reading: Partial<AccountReading> = {}) {
   const asked: (string | undefined)[] = [];

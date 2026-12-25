@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeBudget, INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '#src/index.ts';
-import { input, spend } from '../support/budget.ts';
-import { category, simpleBudget } from '../support/fixtures.ts';
+import { input, spend } from '#test/support/budget.ts';
+import { category, simpleBudget } from '#test/support/fixtures.ts';
 
 const salary = (date: string, amount: number) => ({ date, amount, categoryId: INCOME_CATEGORY_ID });
 

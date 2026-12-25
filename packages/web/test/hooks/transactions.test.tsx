@@ -31,8 +31,8 @@ import { useTransactionSearch } from '#src/pages/TransactionsPage/useTransaction
 import { useTransactionsHeader } from '#src/pages/TransactionsPage/TransactionsHeader/useTransactionsHeader.ts';
 import { useTransactionsPage } from '#src/pages/TransactionsPage/useTransactionsPage.ts';
 import { KEEP } from '#src/pages/TransactionsPage/BulkActions/BulkEditForm/bulk-choices.ts';
-import { account, page, pendingPayment, transaction } from '../harness.tsx';
-import { runHook, submitted } from './run-hook.tsx';
+import { account, page, pendingPayment, transaction } from '#test/support/harness.tsx';
+import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 function contextWith(picked: string[]) {
   const onPick = vi.fn();

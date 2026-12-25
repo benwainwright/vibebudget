@@ -7,7 +7,7 @@ import { QueryInput } from '#src/components/QueryInput/QueryInput.tsx';
 import { suggest } from '#src/components/QueryInput/suggest.ts';
 import type { ValueField } from '#src/components/QueryInput/types.ts';
 import { searchValues } from '#src/components/QueryInput/search-values.ts';
-import { account, mockApi, page, renderApp, type ApiRequest } from './harness.tsx';
+import { account, mockApi, page, renderApp, type ApiRequest } from './support/harness.tsx';
 
 const SHOWN = new Map<ValueField, string[]>([
   ['payee', ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers']],

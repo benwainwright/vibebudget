@@ -1,13 +1,13 @@
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { type PendingTransaction, withShownPayee, RESERVED_CATEGORY_IDS, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID } from '@budget/core';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { eq, desc, asc, and, isNotNull, notInArray, inArray } from 'drizzle-orm';
 import { pendingKey, type ImportedTransaction, type PendingKey } from './shared.ts';
 import { bankDetails, ofPayment, pendingRow, suggestedCategory } from './pending-rows.ts';
-import { NotFoundError, BadRequestError } from '../errors.ts';
+import { NotFoundError, BadRequestError } from '#src/errors.ts';
 import type { IsoDate, Minor } from '@budget/core';
 import type { TransactionRow } from './shared.ts';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 const isSpending = (categoryId: string | null): categoryId is string =>

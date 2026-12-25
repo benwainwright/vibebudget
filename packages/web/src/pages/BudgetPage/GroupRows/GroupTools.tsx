@@ -1,7 +1,7 @@
 import { EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { type CategoryGroup, required } from '@budget/core';
 import type { Editing } from '#src/components/CategoryEditor/types.ts';
-import { RowTool } from '../RowTool.tsx';
+import { RowTool } from '#src/pages/BudgetPage/RowTool.tsx';
 
 interface GroupToolsProperties {
   readonly name: string;

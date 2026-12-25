@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { type Location, useLocation, useNavigate } from 'react-router';
 import { notifySuccess } from '#src/notify/notify.ts';
 import { useAccounts } from '#src/queries/use-queries.ts';
-import { nextToCategorise } from '../to-categorise.ts';
-import { useCategorise } from '../useCategorise.ts';
+import { nextToCategorise } from '#src/pages/CategorisePage/to-categorise.ts';
+import { useCategorise } from '#src/pages/CategorisePage/useCategorise.ts';
 import type { CategoriseFormProperties } from './CategoriseForm.tsx';
 import { type CategoryOptionDetails, categoryOptionsFor } from './category-options.ts';
 

@@ -10,7 +10,7 @@ import { useOldAutoBudgetPage } from '#src/app/OldAutoBudgetPage/useOldAutoBudge
 import { useProviders } from '#src/app/Providers/useProviders.ts';
 import { useNotificationHolder } from '#src/notify/NotificationHolder/useNotificationHolder.ts';
 import { notifySuccess } from '#src/notify/notify.ts';
-import { runHook } from './run-hook.tsx';
+import { runHook } from '#test/support/run-hook.tsx';
 
 const announce = (event: Event) => {
   act(() => {

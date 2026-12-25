@@ -1,5 +1,5 @@
 import type { Step } from '#src/auto-budget/types.ts';
-import { Amount } from '../Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import { Typography } from 'antd';
 import { money } from '#src/lib/format.ts';
 

@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
-import type { MonzoWebhook } from '../types.ts';
+import type { MonzoWebhook } from '#src/monzo/types.ts';
 import { ACCOUNT_ID, type MockMonzo } from './mock-monzo.ts';
 
 const OPENED_DAYS_AGO = 400;

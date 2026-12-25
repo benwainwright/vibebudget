@@ -1,7 +1,7 @@
 import { addMonths, currentMonth, valueIfKnown } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
-import { quietly } from '../lib/quietly.ts';
-import { DEFAULT_PRESET, presetRange } from '../lib/report-range.ts';
+import { quietly } from '#src/lib/quietly.ts';
+import { DEFAULT_PRESET, presetRange } from '#src/lib/report-range.ts';
 import { queries } from './queries.ts';
 
 async function fetchAccountTransactions(queryClient: QueryClient) {

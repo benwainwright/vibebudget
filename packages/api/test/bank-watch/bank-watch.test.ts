@@ -4,7 +4,7 @@ import { quietMinute } from '#src/bank-watch/quiet-minute.ts';
 import { memoryStore } from '#src/bank-watch/store.ts';
 import { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
-import { MINUTE } from '../support/quick-sync-fixtures.ts';
+import { MINUTE } from '#test/support/quick-sync-fixtures.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();

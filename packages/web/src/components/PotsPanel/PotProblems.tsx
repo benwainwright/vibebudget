@@ -1,4 +1,4 @@
-import type { PotStatus } from '../PotSelect/PotSelect.tsx';
+import type { PotStatus } from '#src/components/PotSelect/PotSelect.tsx';
 import type { PotSettings } from '@budget/core';
 import { Alert } from 'antd';
 

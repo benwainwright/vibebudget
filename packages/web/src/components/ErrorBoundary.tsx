@@ -1,4 +1,4 @@
-import { logger } from '../lib/logger.ts';
+import { logger } from '#src/lib/logger.ts';
 import { type ReactNode, Component, type ErrorInfo } from 'react';
 
 interface Properties {

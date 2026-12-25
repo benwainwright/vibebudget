@@ -1,4 +1,4 @@
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 export function BalanceNote() {
   return (

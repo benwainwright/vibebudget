@@ -1,6 +1,6 @@
 import type { Section } from '#src/auto-budget/sections.ts';
 import { Typography } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { StepTable } from './StepTable.tsx';
 
 interface StepSectionProperties {

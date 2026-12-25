@@ -1,7 +1,7 @@
 import type { HistoryShow } from '@budget/core';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { queries } from './queries.ts';
-import { RUNNING_POLL_MS } from '../auto-budget/useAutoBudgetRuns.ts';
+import { RUNNING_POLL_MS } from '#src/auto-budget/useAutoBudgetRuns.ts';
 import { historyRequest } from './history-request.ts';
 
 export const useHistory = (show: HistoryShow) =>

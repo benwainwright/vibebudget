@@ -1,10 +1,10 @@
 import type { Context, MiddlewareHandler } from 'hono';
-import { readSessionToken } from '../auth.ts';
-import { HttpStatus } from '../http-status.ts';
-import type { People, Person } from '../people.ts';
-import { ACCESS_TOKEN_PREFIX, accessTokenPerson } from '../repository/access-tokens.ts';
-import { bearer } from '../routes/context.ts';
-import type { SignedIn } from '../routes/people.ts';
+import { readSessionToken } from '#src/auth.ts';
+import { HttpStatus } from '#src/http-status.ts';
+import type { People, Person } from '#src/people.ts';
+import { ACCESS_TOKEN_PREFIX, accessTokenPerson } from '#src/repository/access-tokens.ts';
+import { bearer } from '#src/routes/context.ts';
+import type { SignedIn } from '#src/routes/people.ts';
 import type { OpenBudget } from './open-budgets.ts';
 
 const FROM_THE_APP_ONLY = /^\/api\/(access-tokens|users|me)(\/|$)/;

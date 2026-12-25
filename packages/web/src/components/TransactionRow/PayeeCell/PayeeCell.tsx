@@ -1,10 +1,10 @@
 import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { TagButtons } from './TagButtons.tsx';
 import type { Transaction } from '@budget/core';
-import type { RowContext } from '../row-context.ts';
-import { PayeeName } from '../PayeeName/PayeeName.tsx';
-import { CameAs } from '../CameAs.tsx';
-import { ScheduleTag } from '../ScheduleTag.tsx';
+import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
+import { PayeeName } from '#src/components/TransactionRow/PayeeName/PayeeName.tsx';
+import { CameAs } from '#src/components/TransactionRow/CameAs.tsx';
+import { ScheduleTag } from '#src/components/TransactionRow/ScheduleTag.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { Typography } from 'antd';
 

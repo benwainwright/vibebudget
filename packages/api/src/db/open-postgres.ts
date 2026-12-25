@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
-import { log } from '../log.ts';
+import { log } from '#src/log.ts';
 import { BudgetPool, migrateBudget } from './budget-schema.ts';
 import type { Database, DatabaseHandle } from './client.ts';
 import { convertConditions } from './convert-conditions.ts';

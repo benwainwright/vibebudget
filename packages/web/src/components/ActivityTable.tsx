@@ -1,5 +1,5 @@
 import type { CategoryActivityItem } from '@budget/core';
-import { dayOf } from '../lib/format.ts';
+import { dayOf } from '#src/lib/format.ts';
 import { Tag } from 'antd';
 import { Muted } from './Muted.tsx';
 import { Amount } from './Amount.tsx';

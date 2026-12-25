@@ -2,9 +2,9 @@ import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT, EXPORT_VERSION } from '#src/data-transfer/tables.ts';
-import { linkMonzo } from '../support/link-monzo.ts';
-import { perTest } from '../support/per-test.ts';
-import { createTestApp } from '../support/test-app.ts';
+import { linkMonzo } from '#test/support/link-monzo.ts';
+import { perTest } from '#test/support/per-test.ts';
+import { createTestApp } from '#test/support/test-app.ts';
 
 const testApp = perTest(() => createTestApp());
 

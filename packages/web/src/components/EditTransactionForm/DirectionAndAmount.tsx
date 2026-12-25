@@ -1,5 +1,5 @@
 import { Flex, Segmented } from 'antd';
-import { TextField } from '../TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
 type DirectionAndAmountProperties = Readonly<

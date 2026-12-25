@@ -1,7 +1,7 @@
 import { restoreSchedule, stopSchedule } from '@budget/core';
 import { formatDate } from '#src/lib/format.ts';
 import { frequencyLabel } from '#src/lib/labels.ts';
-import { standIn } from '../scenario/scenario.ts';
+import { standIn } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { Income } from './Income/Income.tsx';
 import type { ScenarioIncomeProperties } from './ScenarioIncome.tsx';
 import type { ComingIncome, useScenarioIncome } from './useScenarioIncome.ts';

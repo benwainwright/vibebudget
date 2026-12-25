@@ -1,9 +1,9 @@
 import { definedOnly } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { anyText, textMatching } from '../support/matchers.ts';
-import { NOW } from '../support/now.ts';
-import { perTest } from '../support/per-test.ts';
-import { createTestApp } from '../support/test-app.ts';
+import { anyText, textMatching } from '#test/support/matchers.ts';
+import { NOW } from '#test/support/now.ts';
+import { perTest } from '#test/support/per-test.ts';
+import { createTestApp } from '#test/support/test-app.ts';
 
 const testApp = perTest(() => createTestApp());
 

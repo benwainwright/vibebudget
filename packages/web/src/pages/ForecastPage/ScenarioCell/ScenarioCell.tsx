@@ -3,14 +3,14 @@ import { CellPayments } from './CellPayments.tsx';
 
 import { CellTarget } from './CellTarget.tsx';
 
-import { type Base } from '../scenario/scenario.ts';
+import { type Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { type ScenarioOverlay, type RecurringTransaction, type Month, formatMonth } from '@budget/core';
 
 import { Flex } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { money } from '#src/lib/format.ts';
 
-import { PaymentPanel } from '../PaymentPanel.tsx';
+import { PaymentPanel } from '#src/pages/ForecastPage/PaymentPanel.tsx';
 import { useScenarioCell } from './useScenarioCell.ts';
 
 export interface Change {

@@ -1,6 +1,6 @@
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { category, inAccount, seeded, spend, split, testApp } from '../support/review-fixes-fixtures.ts';
+import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 describe('transfers that can’t be made', () => {
   it('leaves the transaction as it was', async () => {

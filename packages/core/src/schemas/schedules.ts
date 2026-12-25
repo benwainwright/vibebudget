@@ -1,9 +1,9 @@
 import { idSchema, nameSchema, amountSchema, isoDateSchema, MAX_SPLIT_PARTS, NEEDS_TWO_PARTS } from './fields.ts';
-import { TRANSFER_CATEGORY_ID } from '../types.ts';
+import { TRANSFER_CATEGORY_ID } from '#src/types.ts';
 import { z } from 'zod';
-import { type CustomFrequency, MAX_REPEAT, FREQUENCIES } from '../matching.ts';
-import { REPEAT_UNITS } from '../repeats.ts';
-import { isIsoDate } from '../month.ts';
+import { type CustomFrequency, MAX_REPEAT, FREQUENCIES } from '#src/matching.ts';
+import { REPEAT_UNITS } from '#src/repeats.ts';
+import { isIsoDate } from '#src/month.ts';
 import { querySchema } from './rules.ts';
 
 export const scheduleCategorySchema = idSchema

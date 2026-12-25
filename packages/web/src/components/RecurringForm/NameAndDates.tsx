@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { FrequencyField } from '../FrequencyField/FrequencyField.tsx';
-import { TextField } from '../TextField.tsx';
+import { FrequencyField } from '#src/components/FrequencyField/FrequencyField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import { PaymentDates } from './PaymentDates.tsx';
 import type { useRecurringForm } from './useRecurringForm.ts';
 

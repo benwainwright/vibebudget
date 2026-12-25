@@ -13,9 +13,9 @@ import {
   SORT_COLUMNS,
   encodeCursor,
 } from './shared.ts';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { eq, type SQL, isNull, arrayContains, sql, asc, and, gte, lte, desc, getTableColumns, inArray, like } from 'drizzle-orm';
-import { NotFoundError } from '../errors.ts';
+import { NotFoundError } from '#src/errors.ts';
 import {
   definedOnly,
   type SortOrder,
@@ -30,7 +30,7 @@ import {
   isPending,
   valueFor,
 } from '@budget/core';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 interface Sorting {

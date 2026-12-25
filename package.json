@@ -2,6 +2,11 @@
   "name": "budget",
   "private": true,
   "type": "module",
+  "imports": {
+    "#e2e/*": "./e2e/*",
+    "#packages/*": "./packages/*",
+    "#scripts/*": "./scripts/*"
+  },
   "description": "Envelope budgeting app that syncs with Monzo, deployable to Vercel",
   "workspaces": [
     "packages/*"

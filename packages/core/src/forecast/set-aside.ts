@@ -1,9 +1,9 @@
-import { computeBudget, linesOf } from '../budget/compute-budget.ts';
-import type { BudgetInput } from '../budget/types.ts';
-import { sum, type Minor } from '../money.ts';
-import { addDays, addMonths, monthOf, type IsoDate, type Month } from '../month.ts';
-import { isShortTarget, shareDate, targetDates, type TargetRule } from '../targets.ts';
-import type { BudgetCategoryLine } from '../types.ts';
+import { computeBudget, linesOf } from '#src/budget/compute-budget.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import { sum, type Minor } from '#src/money.ts';
+import { addDays, addMonths, monthOf, type IsoDate, type Month } from '#src/month.ts';
+import { isShortTarget, shareDate, targetDates, type TargetRule } from '#src/targets.ts';
+import type { BudgetCategoryLine } from '#src/types.ts';
 import type { ForecastDay, ForecastInput } from './types.ts';
 
 const longLines = (budget: BudgetInput, month: Month): BudgetCategoryLine[] =>

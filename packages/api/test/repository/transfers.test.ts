@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { Automation } from '#src/automation/automation.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { TransfersStore } from '#src/repository/transfers.ts';
-import { errorIn } from '../support/call-api.ts';
-import { queryOf } from '../support/query-of.ts';
-import { inAccount, patch, seeded, spend, testApp } from '../support/transfers-fixtures.ts';
+import { errorIn } from '#test/support/call-api.ts';
+import { queryOf } from '#test/support/query-of.ts';
+import { inAccount, patch, seeded, spend, testApp } from '#test/support/transfers-fixtures.ts';
 
 const atmTransfer = async () => {
   const atm = await spend({ accountId: seeded.current, amount: -2000 });

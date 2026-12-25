@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { account, mockApi, renderApp } from './harness.tsx';
+import { account, mockApi, renderApp } from './support/harness.tsx';
 
 const dashboard = (overrides: Record<string, unknown> = {}) => ({
   period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },

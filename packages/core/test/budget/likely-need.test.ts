@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type BudgetInput, computeBudget } from '#src/index.ts';
-import { input, spend } from '../support/budget.ts';
+import { input, spend } from '#test/support/budget.ts';
 
 const rent = ({ overrides, month, current = '2026-12' }: { overrides: Partial<BudgetInput>; month: string; current?: string }) =>
   computeBudget({ input: input(overrides), month, current })

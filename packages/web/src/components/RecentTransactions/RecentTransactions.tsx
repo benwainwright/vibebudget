@@ -4,10 +4,10 @@ import { RecentRow } from './RecentRow.tsx';
 
 import { useRecentTransactions } from './useRecentTransactions.ts';
 
-import { TransactionDialog } from '../TransactionDialog/TransactionDialog.tsx';
+import { TransactionDialog } from '#src/components/TransactionDialog/TransactionDialog.tsx';
 import { recentKey } from '@budget/core';
 import { Alert, Skeleton } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 export function RecentTransactions() {
   const { data, categories, accounts, actions, dialog, setDialog, closeDialog, pending, setPending } = useRecentTransactions();

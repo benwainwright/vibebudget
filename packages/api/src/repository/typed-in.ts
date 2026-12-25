@@ -11,11 +11,11 @@ import {
   type IsoDate,
   SPLIT_CATEGORY_ID,
 } from '@budget/core';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { eq, and, isNull, sql, lt, gte, lte } from 'drizzle-orm';
 import { NEWEST_FIRST, toTransaction, type TransactionRow, STARTING_BALANCE_ID, type ImportedTransaction } from './shared.ts';
-import { BadRequestError } from '../errors.ts';
-import type { Database } from '../db/client.ts';
+import { BadRequestError } from '#src/errors.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 const FIRST_DAY = '0000-01-01';

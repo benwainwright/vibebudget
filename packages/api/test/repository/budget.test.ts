@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seed, testApp } from '../support/splits-fixtures.ts';
+import { seed, testApp } from '#test/support/splits-fixtures.ts';
 
 describe('when budgeting starts', () => {
   it('folds history before the first budgeted month into what you started with', async () => {

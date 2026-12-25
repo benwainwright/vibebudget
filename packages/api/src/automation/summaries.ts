@@ -1,5 +1,5 @@
 import { expectedPayment, nextDue, nextPayment, type IsoDate, type RecurringSummary, type RecurringTransaction } from '@budget/core';
-import type { RecurringMatch } from '../repository/schedules.ts';
+import type { RecurringMatch } from '#src/repository/schedules.ts';
 
 const latestOf = (matches: readonly RecurringMatch[]): RecurringMatch | undefined =>
   matches.toSorted((first, second) => second.date.localeCompare(first.date))[0];

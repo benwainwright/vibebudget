@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
 import { Failed } from '#src/components/Failed.tsx';
-import { account, mockApi, renderApp } from './harness.tsx';
+import { account, mockApi, renderApp } from './support/harness.tsx';
 
 function Broken(): never {
   throw new TypeError("Cannot read properties of undefined (reading 'length')");

@@ -3,7 +3,7 @@ import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { notifySuccess } from '#src/notify/notify.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
-import { HAND_ENTRY_AFFECTS } from '../hand-entry-affects.ts';
+import { HAND_ENTRY_AFFECTS } from '#src/pages/AddTransactionPage/hand-entry-affects.ts';
 import { positiveAmount } from './positive-amount.ts';
 import { savedText } from './saved-text.ts';
 import type { Pairing, Part } from './types.ts';

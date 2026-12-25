@@ -1,6 +1,6 @@
 import type { Minor, Month, TargetRule } from '@budget/core';
-import { client } from '../api/client.ts';
-import { unwrap } from '../api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
 import { assignInBudget } from './assign-in-budget.ts';
 import { snoozeInBudget } from './snooze-in-budget.ts';
 import { resetTargetInBudget, targetInBudget } from './target-in-budget.ts';

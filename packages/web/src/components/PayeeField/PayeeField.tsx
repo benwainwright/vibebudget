@@ -1,4 +1,4 @@
-import { type FieldProperties, Field } from '../Field.tsx';
+import { type FieldProperties, Field } from '#src/components/Field.tsx';
 
 import { AutoComplete } from 'antd';
 import { TRANSFER_PAYEE } from '@budget/core';

@@ -25,9 +25,9 @@ import { useAddUserForm } from '#src/pages/settings/UsersPage/AddUserForm/useAdd
 import { useResetPasswordForm } from '#src/pages/settings/UsersPage/ResetPasswordForm/useResetPasswordForm.ts';
 import { useUsersPage } from '#src/pages/settings/UsersPage/useUsersPage.ts';
 import { useSettingsSections } from '#src/pages/settings/useSettingsSections.ts';
-import { budget } from '../BudgetPageFixtures.tsx';
-import { account, onPhone } from '../harness.tsx';
-import { runHook, submitted } from './run-hook.tsx';
+import { budget } from '#test/support/budget-page.tsx';
+import { account, onPhone } from '#test/support/harness.tsx';
+import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 afterEach(() => {
   vi.unstubAllGlobals();

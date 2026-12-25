@@ -1,6 +1,6 @@
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
-import { notifyError } from '../notify/notify.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { notifyError } from '#src/notify/notify.ts';
 
 export const browser = {
   go: (url: string) => {

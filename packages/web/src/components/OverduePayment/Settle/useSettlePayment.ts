@@ -5,7 +5,7 @@ import { updateUpcoming } from '#src/cache/home-lists.ts';
 import { formatDate } from '#src/lib/format.ts';
 import { notifySuccess } from '#src/notify/notify.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
-import { SETTLING_AFFECTS } from '../settling-affects.ts';
+import { SETTLING_AFFECTS } from '#src/components/OverduePayment/settling-affects.ts';
 
 export function useSettlePayment({ recurringId, date, name }: ScheduledPayment) {
   return useOptimistic({

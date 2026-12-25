@@ -1,5 +1,5 @@
 import { MS_PER_DAY, sum, toIsoDate } from '@budget/core';
-import type { MonzoPot, MonzoTransaction, MonzoWebhook } from '../types.ts';
+import type { MonzoPot, MonzoTransaction, MonzoWebhook } from '#src/monzo/types.ts';
 import { potAccountId, potMove } from './pot-accounts.ts';
 import { startingPots, startingTransactions } from './starting-data.ts';
 

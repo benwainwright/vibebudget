@@ -16,9 +16,9 @@ import { useShownMonths } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEd
 import { useScenarioPanel } from '#src/pages/ForecastPage/ScenarioPanel/useScenarioPanel.ts';
 import { usePaymentFields } from '#src/pages/ForecastPage/ScenarioPaymentForm/usePaymentFields.ts';
 import { useScenarioPaymentForm } from '#src/pages/ForecastPage/ScenarioPaymentForm/useScenarioPaymentForm.ts';
-import { onPhone } from '../harness.tsx';
-import { base as savedBase, existing, today } from '../scenarios-fixtures.tsx';
-import { runHook, submitted } from './run-hook.tsx';
+import { onPhone } from '#test/support/harness.tsx';
+import { base as savedBase, existing, today } from '#test/support/scenarios.tsx';
+import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 const base = savedBase as unknown as Base;
 const payment = (fields: Partial<ScenarioPayment> = {}): ScenarioPayment => ({

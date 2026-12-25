@@ -1,9 +1,9 @@
-import { useReportRange } from '../ReportRangePicker/useReportRange.ts';
+import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
 import { usePayeeSpending, usePayees } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
 import { type Line, byTag } from './by-tag.ts';
 import { clause, searchLink } from '#src/lib/search-link.ts';
-import { useDrawnRows } from '../MoreRows/useDrawnRows.ts';
+import { useDrawnRows } from '#src/components/MoreRows/useDrawnRows.ts';
 
 export function usePayeeReport() {
   const { range } = useReportRange();

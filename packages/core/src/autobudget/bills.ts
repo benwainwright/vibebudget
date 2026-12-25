@@ -1,8 +1,8 @@
-import { groupBy } from '../collections.ts';
-import { LATE_DAYS } from '../matching.ts';
-import type { Minor } from '../money.ts';
-import { addDays, type IsoDate } from '../month.ts';
-import { shares, unpaidPayments } from '../payments.ts';
+import { groupBy } from '#src/collections.ts';
+import { LATE_DAYS } from '#src/matching.ts';
+import type { Minor } from '#src/money.ts';
+import { addDays, type IsoDate } from '#src/month.ts';
+import { shares, unpaidPayments } from '#src/payments.ts';
 import { HORIZON_DAYS } from './horizon.ts';
 import type { AutoBudgetInput } from './types.ts';
 

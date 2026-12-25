@@ -1,7 +1,7 @@
-import { Field } from '../Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Button } from 'antd';
 import { splitNames } from '#src/lib/labels.ts';
-import { CategorySelect } from '../CategorySelect/CategorySelect.tsx';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 import type { EditTransactionFormProperties } from './EditTransactionForm.tsx';
 

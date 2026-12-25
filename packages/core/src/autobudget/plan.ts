@@ -1,9 +1,9 @@
-import { computeBudget, linesOf } from '../budget/compute-budget.ts';
-import type { BudgetInput } from '../budget/types.ts';
-import type { Minor } from '../money.ts';
-import { addDays, addMonths, monthOf, monthRange, type IsoDate, type Month } from '../month.ts';
-import { isShortTarget, targetMonth, type TargetFunding, type TargetRule } from '../targets.ts';
-import type { BudgetCategoryLine } from '../types.ts';
+import { computeBudget, linesOf } from '#src/budget/compute-budget.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import type { Minor } from '#src/money.ts';
+import { addDays, addMonths, monthOf, monthRange, type IsoDate, type Month } from '#src/month.ts';
+import { isShortTarget, targetMonth, type TargetFunding, type TargetRule } from '#src/targets.ts';
+import type { BudgetCategoryLine } from '#src/types.ts';
 import { unpaidBillsByDay, type Bill } from './bills.ts';
 import { CategoryMoney } from './category-money.ts';
 import { MAX_PERIODS, lastDayOfMonthWith, periodMonth } from './horizon.ts';

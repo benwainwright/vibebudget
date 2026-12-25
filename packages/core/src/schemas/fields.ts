@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { isMonth, isIsoDate } from '../month.ts';
-import { TRANSFER_CATEGORY_ID } from '../types.ts';
+import { isMonth, isIsoDate } from '#src/month.ts';
+import { TRANSFER_CATEGORY_ID } from '#src/types.ts';
 
 export const MAX_NAME_LENGTH = 100;
 

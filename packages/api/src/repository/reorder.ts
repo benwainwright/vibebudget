@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
-import type { Database } from '../db/client.ts';
-import * as schema from '../db/schema.ts';
-import { NotFoundError } from '../errors.ts';
+import type { Database } from '#src/db/client.ts';
+import * as schema from '#src/db/schema.ts';
+import { NotFoundError } from '#src/errors.ts';
 
 type OrderedTable = typeof schema.rules | typeof schema.recurringTransactions | typeof schema.categoryGroups | typeof schema.categories;
 

@@ -1,7 +1,7 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { fuzzy, seed, testApp } from '../support/automation-fixtures.ts';
-import { queryOf } from '../support/query-of.ts';
+import { fuzzy, seed, testApp } from '#test/support/automation-fixtures.ts';
+import { queryOf } from '#test/support/query-of.ts';
 
 describe('bank imports', () => {
   it('categorises and links imported transactions, with rules ahead of payee history', async () => {

@@ -2,7 +2,7 @@ import { PotMoves } from './PotMoves.tsx';
 import { StepSection } from './StepSection.tsx';
 
 import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { Alert, Flex, Typography } from 'antd';
 import { summary, periodsText } from '#src/auto-budget/run-text.ts';
 import { sections } from '#src/auto-budget/sections.ts';

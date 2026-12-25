@@ -1,9 +1,9 @@
 import { sum, type IsoDate, type Minor, valueIfKnown } from '@budget/core';
 import { type StatementRow, TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID } from '@budget/core';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { eq, and } from 'drizzle-orm';
 import { id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 const EARLIER_POTS = 'earlier-pot-moves';

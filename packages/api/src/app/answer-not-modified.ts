@@ -1,8 +1,8 @@
 import { REVALIDATE_CACHE_CONTROL, isRevalidated, toIsoDate } from '@budget/core';
 import type { MiddlewareHandler } from 'hono';
-import { HttpStatus } from '../http-status.ts';
-import type { Person } from '../people.ts';
-import type { SignedIn } from '../routes/people.ts';
+import { HttpStatus } from '#src/http-status.ts';
+import type { Person } from '#src/people.ts';
+import type { SignedIn } from '#src/routes/people.ts';
 import type { OpenBudget } from './open-budgets.ts';
 
 export interface DataVersion {

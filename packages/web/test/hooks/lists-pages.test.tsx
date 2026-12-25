@@ -15,10 +15,10 @@ import { useScheduleSorting } from '#src/pages/RecurringPage/useScheduleSorting.
 import { useUndoSettled } from '#src/pages/RecurringPage/useUndoSettled.ts';
 import { useRuleChanges } from '#src/pages/RulesPage/useRuleChanges.ts';
 import { useRulesPage } from '#src/pages/RulesPage/useRulesPage.ts';
-import { transaction } from '../harness.tsx';
-import { gym, netflix, rent } from '../RecurringPageFixtures.tsx';
-import { coffee, londis } from '../RulesPageFixtures.tsx';
-import { runHook, submitted } from './run-hook.tsx';
+import { transaction } from '#test/support/harness.tsx';
+import { gym, netflix, rent } from '#test/support/recurring-page.tsx';
+import { coffee, londis } from '#test/support/rules-page.tsx';
+import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
 const payee = (name: string, tags: string[] = []) => ({ name, tags, count: 1 }) as unknown as PayeeSummary;

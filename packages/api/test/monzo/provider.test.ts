@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApprovalPendingError, ReconnectRequiredError } from '#src/errors.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';
-import { mockMonzo } from '../support/mock-monzo.ts';
-import { memoryStore, now, tokens, tx } from '../support/monzo-fixtures.ts';
-import { NOW } from '../support/now.ts';
+import { mockMonzo } from '#test/support/mock-monzo.ts';
+import { memoryStore, now, tokens, tx } from '#test/support/monzo-fixtures.ts';
+import { NOW } from '#test/support/now.ts';
 
 describe('MonzoProvider', () => {
   it('refreshes a rejected access token once', async () => {

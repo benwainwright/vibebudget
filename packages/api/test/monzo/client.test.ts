@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
-import { tx } from '../support/monzo-fixtures.ts';
+import { tx } from '#test/support/monzo-fixtures.ts';
 
 const json = (body: unknown) => Response.json(body);
 const inJune2015 = () => Date.parse('2015-06-01T00:00:00Z');

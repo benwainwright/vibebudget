@@ -1,7 +1,7 @@
 import styles from './RecentTransactions.module.css';
 import { type CategoryGroup, type Category, type Account, isPending } from '@budget/core';
 import { CategoryPill } from './CategoryPill.tsx';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { ClockCircleOutlined } from '@ant-design/icons';
 import type { useRecentTransactions } from './useRecentTransactions.ts';
 

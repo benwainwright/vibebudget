@@ -1,10 +1,10 @@
-import { autoBudget } from '../autobudget/auto-budget.ts';
-import type { Minor } from '../money.ts';
-import { MoneyAges, type Spent } from '../money-age.ts';
-import { addDays, addMonths, monthOf, type IsoDate } from '../month.ts';
-import { isShortTarget, shareDate } from '../targets.ts';
-import { addToTotal, groupBy } from '../collections.ts';
-import { INCOME_CATEGORY_ID, type BudgetCategoryLine } from '../types.ts';
+import { autoBudget } from '#src/autobudget/auto-budget.ts';
+import type { Minor } from '#src/money.ts';
+import { MoneyAges, type Spent } from '#src/money-age.ts';
+import { addDays, addMonths, monthOf, type IsoDate } from '#src/month.ts';
+import { isShortTarget, shareDate } from '#src/targets.ts';
+import { addToTotal, groupBy } from '#src/collections.ts';
+import { INCOME_CATEGORY_ID, type BudgetCategoryLine } from '#src/types.ts';
 import { ExpectedQueue } from './expected.ts';
 import { ForecastLedger, blankLine, savingLine } from './ledger-lines.ts';
 import { planUntil, type Planned } from './planned.ts';

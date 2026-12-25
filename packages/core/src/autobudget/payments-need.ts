@@ -1,8 +1,8 @@
-import { LATE_DAYS, longestPeriod, type PaymentChange, type RecurringTransaction } from '../matching.ts';
-import type { Minor } from '../money.ts';
-import { addDays, monthOf, type IsoDate } from '../month.ts';
-import { NEXT_PAYMENT_MARGIN_DAYS, payments, shares, unpaidPayments } from '../payments.ts';
-import { LONGEST_MONTH_DAYS } from '../units.ts';
+import { LATE_DAYS, longestPeriod, type PaymentChange, type RecurringTransaction } from '#src/matching.ts';
+import type { Minor } from '#src/money.ts';
+import { addDays, monthOf, type IsoDate } from '#src/month.ts';
+import { NEXT_PAYMENT_MARGIN_DAYS, payments, shares, unpaidPayments } from '#src/payments.ts';
+import { LONGEST_MONTH_DAYS } from '#src/units.ts';
 import { HORIZON_DAYS, lastDayOfMonthWith } from './horizon.ts';
 import type { AutoBudgetInput } from './types.ts';
 

@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import styles from '../BudgetTable/BudgetTable.module.css';
+import styles from '#src/pages/BudgetPage/BudgetTable/BudgetTable.module.css';
 import { Flex } from 'antd';
 import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
 import { CategoryDetails } from './CategoryDetails.tsx';

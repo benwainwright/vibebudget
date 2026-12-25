@@ -1,7 +1,7 @@
-import type { Minor } from '../money.ts';
-import { addMonths, type Month } from '../month.ts';
-import { isShortTarget, isLeftoverCounted, targetMonth, type TargetMonth, type TargetRule } from '../targets.ts';
-import type { BudgetCategoryLine, Category, CategoryTarget } from '../types.ts';
+import type { Minor } from '#src/money.ts';
+import { addMonths, type Month } from '#src/month.ts';
+import { isShortTarget, isLeftoverCounted, targetMonth, type TargetMonth, type TargetRule } from '#src/targets.ts';
+import type { BudgetCategoryLine, Category, CategoryTarget } from '#src/types.ts';
 import type { MonthBalances } from './balances.ts';
 import type { Ledger } from './ledger.ts';
 import { likelyNeed } from './likely-need.ts';

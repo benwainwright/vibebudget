@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { account, mockApi, page, renderApp, transaction } from './harness.tsx';
+import { account, mockApi, page, renderApp, transaction } from './support/harness.tsx';
 
 const transfer = ({ id, date, amount, transferAccountId }: { id: string; date: string; amount: number; transferAccountId: string }) =>
   transaction({ id, date, amount, payee: 'Transfer', categoryId: 'transfer', transferAccountId });

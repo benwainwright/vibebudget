@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seedBudget, testApp } from '../support/app-fixtures.ts';
+import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 
 describe('categories', () => {
   it('creates, lists, renames, hides and deletes groups and categories', async () => {

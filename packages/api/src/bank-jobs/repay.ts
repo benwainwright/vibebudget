@@ -1,8 +1,8 @@
-import { messageOf } from '../errors.ts';
-import { logEvent } from '../log.ts';
-import type { PotSync } from '../pot-sync/pot-sync.ts';
-import type { PotSyncResult } from '../pot-sync/types.ts';
-import type { ImportedTransaction } from '../repository/shared.ts';
+import { messageOf } from '#src/errors.ts';
+import { logEvent } from '#src/log.ts';
+import type { PotSync } from '#src/pot-sync/pot-sync.ts';
+import type { PotSyncResult } from '#src/pot-sync/types.ts';
+import type { ImportedTransaction } from '#src/repository/shared.ts';
 
 const movesIn = ({ made }: PotSyncResult) => made.map(({ potId, amount, status, error }) => ({ pot: potId, amount, status, error }));
 

@@ -1,6 +1,6 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { awaiting, bankSends, inAccount, seeded, testApp, typeIn } from '../support/hand-entered-fixtures.ts';
+import { awaiting, bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
 
 const pending = (importId: string, fields: Record<string, unknown> = {}) => ({
   importId,

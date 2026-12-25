@@ -7,8 +7,8 @@ import { usePotsPanel } from '#src/components/PotsPanel/usePotsPanel.ts';
 import { usePotPage } from '#src/pages/PotPage/usePotPage.ts';
 import { usePotSpending } from '#src/pages/PotPage/PotSpending/usePotSpending.ts';
 import type { Account } from '@budget/core';
-import { account } from '../harness.tsx';
-import { runHook } from './run-hook.tsx';
+import { account } from '#test/support/harness.tsx';
+import { runHook } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
 const pot = account({ id: 'a2', name: 'Bills', pot: { accountId: 'acc-1', potId: 'p1', spentOn: null } });

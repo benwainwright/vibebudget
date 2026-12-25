@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { amountSchema, isoDateSchema } from './fields.ts';
-import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from '../targets.ts';
-import { MAX_REPEAT } from '../matching.ts';
+import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from '#src/targets.ts';
+import { MAX_REPEAT } from '#src/matching.ts';
 
 export const targetSchema = z
   .object({

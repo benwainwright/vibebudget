@@ -4,7 +4,7 @@ import { areSecretsEqual, webhookSecret } from '#src/auth.ts';
 import { monzoWebhookSchema } from '#src/bank-jobs/webhook-message.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { logEvent } from '#src/log.ts';
-import { type AppDependencies, appAddress } from '../context.ts';
+import { type AppDependencies, appAddress } from '#src/routes/context.ts';
 import type { JobsOf } from './jobs-of.ts';
 
 const logWebhook: MiddlewareHandler = async (request, next) => {

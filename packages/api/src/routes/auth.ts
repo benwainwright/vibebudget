@@ -1,9 +1,9 @@
 import { MS_PER_MINUTE, loginSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { createSessionToken } from '../auth.ts';
-import type { People } from '../people.ts';
-import { HttpStatus } from '../http-status.ts';
+import { createSessionToken } from '#src/auth.ts';
+import type { People } from '#src/people.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 export const SIGN_IN_ATTEMPTS = 10;
 const SIGN_IN_WINDOW_MINUTES = 15;

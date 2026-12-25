@@ -1,9 +1,9 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { vapidKeys } from '../warnings/push-sender.ts';
+import { vapidKeys } from '#src/warnings/push-sender.ts';
 import type { AppContext } from './context.ts';
-import { HttpStatus } from '../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 const MAX_ENDPOINT_LENGTH = 2000;
 const MAX_KEY_LENGTH = 200;

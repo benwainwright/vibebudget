@@ -1,6 +1,6 @@
 import type { PotPlan, PotSettings } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { MinimumField } from './MinimumField.tsx';
 import type { usePotsPanel } from './usePotsPanel.ts';
 

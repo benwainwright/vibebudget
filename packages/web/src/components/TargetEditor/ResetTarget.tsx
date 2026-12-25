@@ -1,6 +1,6 @@
 import styles from './TargetEditor.module.css';
 import { Flex, Button } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { describeTarget } from '#src/lib/describe-target.ts';
 import { formatMonth } from '@budget/core';
 import type { useTargetEditor } from './useTargetEditor.ts';

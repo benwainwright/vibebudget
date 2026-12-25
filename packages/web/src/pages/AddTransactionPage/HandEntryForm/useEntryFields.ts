@@ -1,7 +1,7 @@
 import { toDecimalString, toIsoDate, type Account } from '@budget/core';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { defaultAccount } from '../default-account.ts';
+import { defaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
 import type { HandEntryFormProperties, Pairing } from './types.ts';
 
 const blankEntry = { direction: 'out', amount: '', payee: '' } as const;

@@ -1,6 +1,6 @@
-import { valueIfKnown } from '../lookup.ts';
-import { addDays, toIsoDate, utcDateOf, type IsoDate } from '../month.ts';
-import { DAYS_PER_WEEK, MS_PER_SECOND } from '../units.ts';
+import { valueIfKnown } from '#src/lookup.ts';
+import { addDays, toIsoDate, utcDateOf, type IsoDate } from '#src/month.ts';
+import { DAYS_PER_WEEK, MS_PER_SECOND } from '#src/units.ts';
 
 type Unit = 'day' | 'week' | 'month' | 'year';
 

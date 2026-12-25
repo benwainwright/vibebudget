@@ -1,6 +1,6 @@
 import type { PendingTransaction } from '@budget/core';
 import { and, eq } from 'drizzle-orm';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import type { ImportedTransaction, PendingKey } from './shared.ts';
 
 export const ofPayment = ({ accountId, importId }: PendingKey) =>

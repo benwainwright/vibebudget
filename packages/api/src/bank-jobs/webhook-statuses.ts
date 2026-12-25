@@ -1,5 +1,5 @@
 import type { WebhookStatus } from '@budget/core';
-import type { Repository } from '../repository/repository.ts';
+import type { Repository } from '#src/repository/repository.ts';
 
 const statusKey = (accountId: string) => `webhook-status:${accountId}`;
 

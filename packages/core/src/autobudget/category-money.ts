@@ -1,11 +1,11 @@
-import { computeBudget, linesOf } from '../budget/compute-budget.ts';
-import { isSnoozed, ruleFrom, targetIn } from '../budget/target-in.ts';
-import type { BudgetInput } from '../budget/types.ts';
-import type { Minor } from '../money.ts';
-import { addMonths, type Month } from '../month.ts';
-import { isShortTarget, isLeftoverCounted, targetMonth, type TargetFunding, type TargetRule } from '../targets.ts';
-import { addToTotal } from '../collections.ts';
-import type { BudgetCategoryLine } from '../types.ts';
+import { computeBudget, linesOf } from '#src/budget/compute-budget.ts';
+import { isSnoozed, ruleFrom, targetIn } from '#src/budget/target-in.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import type { Minor } from '#src/money.ts';
+import { addMonths, type Month } from '#src/month.ts';
+import { isShortTarget, isLeftoverCounted, targetMonth, type TargetFunding, type TargetRule } from '#src/targets.ts';
+import { addToTotal } from '#src/collections.ts';
+import type { BudgetCategoryLine } from '#src/types.ts';
 
 const keyOf = (month: Month, categoryId: string) => `${month}|${categoryId}`;
 

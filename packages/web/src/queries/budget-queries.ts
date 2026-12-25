@@ -1,7 +1,7 @@
 import type { Month } from '@budget/core';
 import { queryOptions } from '@tanstack/react-query';
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
 
 export const budgetQueries = {
   categories: () => queryOptions({ queryKey: ['categories'], queryFn: () => unwrap(client.categories.$get()) }),

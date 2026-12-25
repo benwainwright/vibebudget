@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { openPassStore, takeRuns } from '../pass-store.ts';
-import { readOutput, runQuietly } from '../run-command.ts';
-import { describeSurroundings } from '../surroundings.ts';
-import type { HookTools } from '../validate-change.ts';
+import { openPassStore, takeRuns } from '#scripts/validate-change/src/pass-store.ts';
+import { readOutput, runQuietly } from '#scripts/validate-change/src/run-command.ts';
+import { describeSurroundings } from '#scripts/validate-change/src/surroundings.ts';
+import type { HookTools } from '#scripts/validate-change/src/validate-change.ts';
 
 const INSTALLED_PACKAGES = 'node_modules/.package-lock.json';
 const PASSED_TESTS = 'node_modules/.cache/passed-tests';

@@ -14,7 +14,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { TransactionFilter } from '#src/repository/shared.ts';
 import { BadRequestError } from '#src/errors.ts';
-import { type AppContext, idParameter } from '../context.ts';
+import { type AppContext, idParameter } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
 const DEFAULT_PAGE_SIZE = 100;

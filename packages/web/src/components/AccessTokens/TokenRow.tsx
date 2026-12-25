@@ -1,6 +1,6 @@
 import { type AccessToken, datePartOf } from '@budget/core';
 import { Flex, Typography, Tag, Popconfirm, Button } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { formatDate } from '#src/lib/format.ts';
 
 interface TokenRowProperties {

@@ -1,6 +1,6 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { seed, testApp } from '../support/splits-fixtures.ts';
+import { seed, testApp } from '#test/support/splits-fixtures.ts';
 
 const supermarketShop = async (account: { id: string }) => {
   const shop = await testApp.call.body('POST', '/transactions', {

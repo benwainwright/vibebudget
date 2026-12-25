@@ -1,9 +1,9 @@
-import { computeBudget } from '../budget/compute-budget.ts';
-import type { BudgetInput } from '../budget/types.ts';
-import { inTextOrder } from '../collections.ts';
-import { sum, type Minor } from '../money.ts';
-import { addMonths, monthRange, type Month } from '../month.ts';
-import type { BudgetCategoryLine } from '../types.ts';
+import { computeBudget } from '#src/budget/compute-budget.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import { inTextOrder } from '#src/collections.ts';
+import { sum, type Minor } from '#src/money.ts';
+import { addMonths, monthRange, type Month } from '#src/month.ts';
+import type { BudgetCategoryLine } from '#src/types.ts';
 
 interface ReadyToAssignOnceCoveredInput {
   budget: BudgetInput;

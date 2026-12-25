@@ -1,9 +1,9 @@
 import type { Scenario, ScenarioInput } from '@budget/core';
 import { asc, eq } from 'drizzle-orm';
-import { NotFoundError } from '../errors.ts';
+import { NotFoundError } from '#src/errors.ts';
 import { id } from './shared.ts';
-import * as schema from '../db/schema.ts';
-import type { Database } from '../db/client.ts';
+import * as schema from '#src/db/schema.ts';
+import type { Database } from '#src/db/client.ts';
 
 const { scenarios } = schema;
 

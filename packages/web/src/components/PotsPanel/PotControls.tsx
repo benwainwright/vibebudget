@@ -1,6 +1,6 @@
-import type { PotStatus } from '../PotSelect/PotSelect.tsx';
+import type { PotStatus } from '#src/components/PotSelect/PotSelect.tsx';
 import { PlanSummary } from './PlanSummary.tsx';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { Link } from 'react-router';
 import { PotProblems } from './PotProblems.tsx';
 import { PotFields } from './PotFields/PotFields.tsx';

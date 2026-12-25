@@ -1,7 +1,7 @@
 import { mergePayeesSchema, notSamePayeesSchema, payeeTagsSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import type { AppContext } from '../context.ts';
+import type { AppContext } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
 export function payeeRoutes({ repository }: AppContext) {

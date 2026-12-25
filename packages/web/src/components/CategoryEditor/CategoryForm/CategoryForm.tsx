@@ -1,9 +1,9 @@
 import { CategoryFields } from './CategoryFields.tsx';
-import type { FormProperties } from '../types.ts';
+import type { FormProperties } from '#src/components/CategoryEditor/types.ts';
 import type { Category } from '@budget/core';
 
-import { NameForm } from '../NameForm.tsx';
-import { DeleteWithMove } from '../DeleteWithMove/DeleteWithMove.tsx';
+import { NameForm } from '#src/components/CategoryEditor/NameForm.tsx';
+import { DeleteWithMove } from '#src/components/CategoryEditor/DeleteWithMove/DeleteWithMove.tsx';
 
 import { useCategoryForm } from './useCategoryForm.ts';
 

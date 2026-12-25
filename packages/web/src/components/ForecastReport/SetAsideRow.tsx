@@ -1,6 +1,6 @@
 import type { Forecast } from '@budget/core';
 import { dayMonth, money } from '#src/lib/format.ts';
-import { Amount } from '../Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import { SetAside } from './SetAside.tsx';
 
 interface SetAsideRowProperties {

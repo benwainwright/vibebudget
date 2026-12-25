@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { emptyBudget, mockApi, renderApp } from './harness.tsx';
+import { emptyBudget, mockApi, renderApp } from './support/harness.tsx';
 
 const rule = (overrides: Record<string, unknown> = {}) => ({
   kind: 'monthly',

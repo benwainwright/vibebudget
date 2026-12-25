@@ -1,10 +1,10 @@
-import { type Lane, laneCollisions } from '../lanes.ts';
+import { type Lane, laneCollisions } from '#src/components/Sortable/lanes.ts';
 import { type ReactNode } from 'react';
 
 import { DndContext, MeasuringStrategy, DragOverlay } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { ListContext, LanesContext } from '../contexts.ts';
-import { stepper } from '../stepper.ts';
+import { ListContext, LanesContext } from '#src/components/Sortable/contexts.ts';
+import { stepper } from '#src/components/Sortable/stepper.ts';
 import { useSortableLanes } from './useSortableLanes.ts';
 
 export interface SortableLanesProperties {

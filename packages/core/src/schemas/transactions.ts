@@ -11,7 +11,7 @@ import {
   TRANSFER_NEEDS_ACCOUNT,
 } from './fields.ts';
 import { tagsSchema } from './tags.ts';
-import { TRANSFER_CATEGORY_ID } from '../types.ts';
+import { TRANSFER_CATEGORY_ID } from '#src/types.ts';
 
 const MAX_BULK_TRANSACTIONS = 2000;
 

@@ -1,7 +1,7 @@
 import type { TargetMode } from '@budget/core';
-import { Field } from '../Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Select, Flex } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface ModeFieldProperties {
   readonly label: string;

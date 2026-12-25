@@ -1,5 +1,5 @@
-import type { Minor } from '../money.ts';
-import { monthOf, type IsoDate, type Month } from '../month.ts';
+import type { Minor } from '#src/money.ts';
+import { monthOf, type IsoDate, type Month } from '#src/month.ts';
 import type { Planned } from './planned.ts';
 
 export class ExpectedQueue {

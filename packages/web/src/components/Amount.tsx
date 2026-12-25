@@ -1,6 +1,6 @@
 import { type Minor, definedOnly } from '@budget/core';
 import { Typography } from 'antd';
-import { amountType, money } from '../lib/format.ts';
+import { amountType, money } from '#src/lib/format.ts';
 
 interface AmountProperties {
   readonly value: Minor;

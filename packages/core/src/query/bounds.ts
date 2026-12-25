@@ -1,5 +1,5 @@
-import { inTextOrder } from '../collections.ts';
-import { addDays, type IsoDate } from '../month.ts';
+import { inTextOrder } from '#src/collections.ts';
+import { addDays, type IsoDate } from '#src/month.ts';
 import { isRelative } from './relative.ts';
 import { parseQuery, withOrder, type QueryNode } from './parse.ts';
 

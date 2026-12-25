@@ -1,6 +1,6 @@
 import type { ForecastMonth } from '@budget/core';
 import { money } from '#src/lib/format.ts';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface NotFundedCellProperties {
   readonly month: ForecastMonth;

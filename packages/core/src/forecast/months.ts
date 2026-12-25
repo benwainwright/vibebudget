@@ -1,5 +1,5 @@
-import { sum } from '../money.ts';
-import { addMonths, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from '../month.ts';
+import { sum } from '#src/money.ts';
+import { addMonths, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from '#src/month.ts';
 import { lowestOf } from './lowest.ts';
 import type { ForecastDay, ForecastEvent, ForecastMonth } from './types.ts';
 

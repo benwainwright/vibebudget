@@ -2,7 +2,7 @@ import { Layout as AppLayout, Divider } from 'antd';
 import { OnDark } from './OnDark.tsx';
 import { MainMenu } from './MainMenu.tsx';
 import { AccountLinks } from './AccountLinks/AccountLinks.tsx';
-import { PotsNav } from '../PotsNav/PotsNav.tsx';
+import { PotsNav } from '#src/components/PotsNav/PotsNav.tsx';
 import { TAB_BAR_HEIGHT } from './tab-bar-height.ts';
 import type { useLayout } from './useLayout.ts';
 

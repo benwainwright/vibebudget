@@ -1,8 +1,8 @@
 import styles from './DayEntries.module.css';
 import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { Typography, Card } from 'antd';
-import { Entry } from '../Entry/Entry.tsx';
-import type { useHistoryPage } from '../useHistoryPage.ts';
+import { Entry } from '#src/pages/HistoryPage/Entry/Entry.tsx';
+import type { useHistoryPage } from '#src/pages/HistoryPage/useHistoryPage.ts';
 
 interface DayEntriesProperties extends Pick<ReturnType<typeof useHistoryPage>, 'isOpen' | 'toggle'> {
   readonly day: string;

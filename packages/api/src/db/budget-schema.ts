@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import type { PGlite, Transaction as PGliteTransaction } from '@electric-sql/pglite';
 import type { Pool, PoolClient } from 'pg';
-import { attempt } from '../attempt.ts';
+import { attempt } from '#src/attempt.ts';
 import type { Database } from './client.ts';
 
 const NAME = /^budget_[0-9a-f]{32}$/;

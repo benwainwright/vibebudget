@@ -1,12 +1,12 @@
 import { wholePart } from './shared.ts';
 import type { TransactionRow } from './shared.ts';
 import { claimEach } from './claim-each.ts';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { and, eq, inArray, sql, notInArray } from 'drizzle-orm';
 import { type ImportedTransaction, IMPORT_BATCH, id, ON_BOOKS, daysApart, TRANSFER_MATCH_DAYS } from './shared.ts';
 import { isPaid, fitSplits, type Transaction, originalPayee, SPLIT_CATEGORY_ID } from '@budget/core';
-import { NotFoundError } from '../errors.ts';
-import type { Database } from '../db/client.ts';
+import { NotFoundError } from '#src/errors.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 interface ArrivedPayment {

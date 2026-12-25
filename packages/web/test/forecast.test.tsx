@@ -2,8 +2,8 @@ import { addMonths, currentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockApi, renderApp } from './harness.tsx';
-import { day, event, trend, short, onPhone, target } from './forecast-fixtures.tsx';
+import { mockApi, renderApp } from './support/harness.tsx';
+import { day, event, trend, short, onPhone, target } from './support/forecast.tsx';
 
 const pick = async (user: ReturnType<typeof renderApp>['user'], label: string) => {
   await user.click(screen.getByLabelText('Dates shown'));

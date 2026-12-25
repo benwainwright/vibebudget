@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseQuery } from '../query/parse.ts';
+import { parseQuery } from '#src/query/parse.ts';
 import { payeeSchema, memoSchema, nameSchema, nullableIdSchema, hasTransferAccount, TRANSFER_NEEDS_ACCOUNT, idSchema } from './fields.ts';
 
 const MAX_QUERY_LENGTH = 2000;

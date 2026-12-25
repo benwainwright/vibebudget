@@ -1,9 +1,9 @@
 import { type Context, Hono } from 'hono';
-import { parseExport } from '../data-transfer/parse-export.ts';
-import { BadRequestError } from '../errors.ts';
+import { parseExport } from '#src/data-transfer/parse-export.ts';
+import { BadRequestError } from '#src/errors.ts';
 import type { AppContext } from './context.ts';
 import { uploadedText } from './upload.ts';
-import { HttpStatus } from '../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 async function uploadedExport(request: Context): Promise<string> {
   try {

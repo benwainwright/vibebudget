@@ -3,7 +3,7 @@ import { PotControls } from './PotControls.tsx';
 import { usePotsPanel } from './usePotsPanel.ts';
 
 import { Alert, Card, Flex, Tag } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 export function PotsPanel() {
   const { status, syncing, sync, save } = usePotsPanel();

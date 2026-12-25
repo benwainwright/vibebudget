@@ -1,5 +1,5 @@
 import { useContext, useRef, useEffect } from 'react';
-import { Settled } from '../SlideIn/useSettled.ts';
+import { Settled } from '#src/components/SlideIn/useSettled.ts';
 
 export function useFocusOnceOpen() {
   const isSettled = useContext(Settled);

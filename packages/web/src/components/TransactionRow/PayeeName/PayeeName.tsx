@@ -1,5 +1,5 @@
 import styles from './PayeeName.module.css';
-import type { RowContext } from '../row-context.ts';
+import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { PlainButton } from '#src/components/PlainButton.tsx';
 import { Link } from 'react-router';
 import { payeeLink } from '#src/lib/search-link.ts';

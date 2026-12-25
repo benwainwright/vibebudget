@@ -3,8 +3,8 @@ import { Alert, Flex, Typography } from 'antd';
 import { AmountToMove } from '#src/components/AmountToMove.tsx';
 import { CategoryChoices } from '#src/components/CategoryChoices.tsx';
 import { Muted } from '#src/components/Muted.tsx';
-import { Covered } from '../Covered.tsx';
-import { shortfallText } from '../shortfall.ts';
+import { Covered } from '#src/pages/CoverPage/Covered.tsx';
+import { shortfallText } from '#src/pages/CoverPage/shortfall.ts';
 import { useCoverForm } from './useCoverForm.ts';
 
 export interface CoverFormProperties {

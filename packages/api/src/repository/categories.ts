@@ -1,10 +1,10 @@
 import { type CategoryGroup, type UpdateGroupInput, type Category, type UpdateCategoryInput, RESERVED_CATEGORY_IDS } from '@budget/core';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq } from 'drizzle-orm';
 import { id } from './shared.ts';
-import { NotFoundError, BadRequestError } from '../errors.ts';
+import { NotFoundError, BadRequestError } from '#src/errors.ts';
 import { reorder } from './reorder.ts';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 export class CategoriesStore {

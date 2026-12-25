@@ -7,7 +7,7 @@ import { Providers } from '#src/app/Providers/Providers.tsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { queries } from '#src/queries/queries.ts';
-import { choose, mockApi, renderApp } from './harness.tsx';
+import { choose, mockApi, renderApp } from './support/harness.tsx';
 
 const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: 'pot-bills' },

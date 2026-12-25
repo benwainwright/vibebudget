@@ -1,7 +1,7 @@
 import type { Forecast } from '@budget/core';
-import { BELOW_ZERO, ON_HAND, POUND } from '../chart-style.ts';
-import { scale } from '../scale.ts';
-import { useLabelledDays } from '../useLabelled.ts';
+import { BELOW_ZERO, ON_HAND, POUND } from '#src/components/ForecastCharts/chart-style.ts';
+import { scale } from '#src/components/ForecastCharts/scale.ts';
+import { useLabelledDays } from '#src/components/ForecastCharts/useLabelled.ts';
 
 export const GRADIENT_ID = 'on-hand-line';
 

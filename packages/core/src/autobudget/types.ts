@@ -1,8 +1,8 @@
-import type { BudgetInput } from '../budget/types.ts';
-import type { RecurringTransaction } from '../matching.ts';
-import type { Minor } from '../money.ts';
-import type { IsoDate, Month } from '../month.ts';
-import type { TargetRule } from '../targets.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import type { RecurringTransaction } from '#src/matching.ts';
+import type { Minor } from '#src/money.ts';
+import type { IsoDate, Month } from '#src/month.ts';
+import type { TargetRule } from '#src/targets.ts';
 
 export interface AutoBudgetInput {
   budget: BudgetInput;

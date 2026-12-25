@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seed, testApp } from '../support/automation-fixtures.ts';
+import { seed, testApp } from '#test/support/automation-fixtures.ts';
 
 describe('rules', () => {
   it('suggests schedules for repeating payments, until one is set up or dismissed', async () => {

@@ -1,4 +1,4 @@
-import { HttpStatus } from '../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 export class MonzoError extends Error {
   public readonly code: string | undefined;

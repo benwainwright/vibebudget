@@ -1,5 +1,5 @@
-import type { Minor } from '../money.ts';
-import type { Month } from '../month.ts';
+import type { Minor } from '#src/money.ts';
+import type { Month } from '#src/month.ts';
 import type { Ledger } from './ledger.ts';
 
 interface MonthEnd {

@@ -1,11 +1,11 @@
-import type { ScenarioOverlay } from '../schemas/scenarios.ts';
+import type { ScenarioOverlay } from '#src/schemas/scenarios.ts';
 import { type ScenarioTarget, inMonthOrder, type ScenarioPayment } from './types.ts';
-import { type Month, type IsoDate, monthOf, addDays } from '../month.ts';
-import type { BudgetInput } from '../budget/types.ts';
-import { isSnoozed } from '../budget/target-in.ts';
-import { type RecurringTransaction, longestPeriod, toleranceDays } from '../matching.ts';
+import { type Month, type IsoDate, monthOf, addDays } from '#src/month.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import { isSnoozed } from '#src/budget/target-in.ts';
+import { type RecurringTransaction, longestPeriod, toleranceDays } from '#src/matching.ts';
 
-import { SHORTEST_MONTH_DAYS } from '../units.ts';
+import { SHORTEST_MONTH_DAYS } from '#src/units.ts';
 
 export function setScenarioTarget(overlay: ScenarioOverlay, target: ScenarioTarget): ScenarioOverlay {
   const others = overlay.targets.filter((each) => each.categoryId !== target.categoryId || each.month !== target.month);

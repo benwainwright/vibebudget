@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
-import { budget, run, schedule, target, transactions } from '../support/auto-budget.ts';
-import { december, takenBack } from '../support/taking-back.ts';
+import { budget, run, schedule, target, transactions } from '#test/support/auto-budget.ts';
+import { december, takenBack } from '#test/support/taking-back.ts';
 
 const takenBackBy = (overrides: Partial<BudgetInput>) => takenBack(run(overrides));
 

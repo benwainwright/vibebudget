@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { queryFor, ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
-import { account, choose, mockApi, page, placeholderOf, renderApp } from './harness.tsx';
+import { account, choose, mockApi, page, placeholderOf, renderApp } from './support/harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1, potId: null }];
 const categories = ['Groceries', 'Household', 'Fun'].map((name, index) => ({

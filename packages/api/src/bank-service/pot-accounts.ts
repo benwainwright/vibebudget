@@ -1,6 +1,6 @@
 import { toIsoDate, TRANSFER_CATEGORY_ID, type Minor } from '@budget/core';
-import type { ImportedTransaction, LinkedAccount } from '../repository/shared.ts';
-import type { Repository } from '../repository/repository.ts';
+import type { ImportedTransaction, LinkedAccount } from '#src/repository/shared.ts';
+import type { Repository } from '#src/repository/repository.ts';
 import type { PotAccount } from './pot-moves.ts';
 import type { BankPot } from './types.ts';
 

@@ -1,7 +1,7 @@
 import styles from './AddButton.module.css';
 import { PanelLink } from '#src/components/PanelLink.tsx';
 import { PlusOutlined } from '@ant-design/icons';
-import type { useLayout } from '../useLayout.ts';
+import type { useLayout } from '#src/components/Layout/useLayout.ts';
 
 type AddButtonProperties = Readonly<Pick<ReturnType<typeof useLayout>, 'shownAccount' | 'close'>>;
 

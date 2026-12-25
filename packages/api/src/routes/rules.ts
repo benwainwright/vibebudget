@@ -2,7 +2,7 @@ import { previewMatchSchema, reorderSchema, ruleSchema, updateRuleSchema } from 
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { type AppContext, idParameter } from './context.ts';
-import { HttpStatus } from '../http-status.ts';
+import { HttpStatus } from '#src/http-status.ts';
 
 function applyRuleRoutes({ automation }: AppContext) {
   return new Hono()

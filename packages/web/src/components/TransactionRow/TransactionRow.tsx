@@ -1,9 +1,9 @@
-import styles from '../TransactionTable/TransactionTable.module.css';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { RowActions } from './RowActions.tsx';
 import { PickCell } from './PickCell.tsx';
 import type { Transaction } from '@budget/core';
 import type { RowContext } from './row-context.ts';
-import type { DialogChoice } from '../TransactionDialog/TransactionDialog.tsx';
+import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { CATEGORY_CELL } from './category-cell-class.ts';
 

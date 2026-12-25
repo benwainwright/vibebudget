@@ -1,5 +1,5 @@
 import type { Account, Category, CategoryGroup, Split, Transaction } from '@budget/core';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { DialogForm } from './DialogForm.tsx';
 
 const TITLES = {

@@ -1,4 +1,4 @@
-import { FocusOnceOpen } from '../FocusOnceOpen/FocusOnceOpen.tsx';
+import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
 import { Input } from 'antd';
 import type { useCategoryPicker } from './useCategoryPicker.ts';
 

@@ -1,6 +1,6 @@
 import { Flex, Segmented } from 'antd';
-import { TextField } from '../TextField.tsx';
-import { SwitchField } from '../SwitchField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
 import type { useRecurringForm } from './useRecurringForm.ts';
 
 type RecurringAmountProperties = Readonly<

@@ -1,6 +1,6 @@
 import { toDecimalString, type Transaction } from '@budget/core';
 import { useState } from 'react';
-import { toChoice } from '../CategorySelect/category-options.tsx';
+import { toChoice } from '#src/components/CategorySelect/category-options.tsx';
 
 export function useTransactionFields(transaction: Transaction) {
   const [date, setDate] = useState(transaction.date);

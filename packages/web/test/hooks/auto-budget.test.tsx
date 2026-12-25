@@ -4,7 +4,7 @@ import { useAutoBudget, useRebudget } from '#src/auto-budget/useAutoBudget.ts';
 import { LAST_RUN_KEY, useAutoBudgetRuns } from '#src/auto-budget/useAutoBudgetRuns.ts';
 import { useMarkAutoBudgetSeen } from '#src/auto-budget/useMarkAutoBudgetSeen.ts';
 import { useAutoBudgetNotice } from '#src/components/AutoBudgetNotice/useAutoBudgetNotice.ts';
-import { runHook } from './run-hook.tsx';
+import { runHook } from '#test/support/run-hook.tsx';
 
 const DONE = { id: 'r9', assigned: 2500, freed: 0, left: 0, pots: { made: [], plan: null, busy: false } };
 const run = (id: string, fields: Record<string, unknown> = {}) => ({

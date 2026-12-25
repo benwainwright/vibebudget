@@ -1,8 +1,8 @@
-import { computeBudget, linesOf } from '../budget/compute-budget.ts';
-import type { BudgetInput } from '../budget/types.ts';
-import type { Minor } from '../money.ts';
-import { monthOf, type IsoDate, type Month } from '../month.ts';
-import type { BudgetCategoryLine } from '../types.ts';
+import { computeBudget, linesOf } from '#src/budget/compute-budget.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import type { Minor } from '#src/money.ts';
+import { monthOf, type IsoDate, type Month } from '#src/month.ts';
+import type { BudgetCategoryLine } from '#src/types.ts';
 
 export class StandingBudget {
   public readonly budget: BudgetInput;

@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import styles from '../BudgetTable/BudgetTable.module.css';
+import styles from '#src/pages/BudgetPage/BudgetTable/BudgetTable.module.css';
 import { Checkbox } from 'antd';
 import type { RowProperties } from './row-tools.ts';
 

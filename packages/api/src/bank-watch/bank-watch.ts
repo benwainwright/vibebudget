@@ -1,10 +1,10 @@
 import { valueIfKnown } from '@budget/core';
-import { messageOf } from '../errors.ts';
-import { HttpStatus } from '../http-status.ts';
-import { logEvent } from '../log.ts';
-import { MonzoError } from '../monzo/monzo-error.ts';
-import type { MonzoClient } from '../monzo/client.ts';
-import { Seal } from '../seal.ts';
+import { messageOf } from '#src/errors.ts';
+import { HttpStatus } from '#src/http-status.ts';
+import { logEvent } from '#src/log.ts';
+import { MonzoError } from '#src/monzo/monzo-error.ts';
+import type { MonzoClient } from '#src/monzo/client.ts';
+import { Seal } from '#src/seal.ts';
 import type { WatchStore } from './store.ts';
 import { SOON_MS } from './timing.ts';
 

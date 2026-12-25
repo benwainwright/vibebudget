@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { linkMonzo } from '../support/link-monzo.ts';
-import { monzoApp } from '../support/pots-fixtures.ts';
-import { queryOf } from '../support/query-of.ts';
+import { linkMonzo } from '#test/support/link-monzo.ts';
+import { monzoApp } from '#test/support/pots-fixtures.ts';
+import { queryOf } from '#test/support/query-of.ts';
 
 const COFFEE_RULE = queryOf([{ type: 'text', field: 'payee', operator: 'contains', value: 'coffee' }]);
 

@@ -2,7 +2,7 @@ import { Loading } from '#src/components/Loading.tsx';
 import { ActivitySection } from './ActivitySection.tsx';
 
 import { sum } from './sum.ts';
-import type { ActivityOf } from '../ActivityPanel.tsx';
+import type { ActivityOf } from '#src/components/ActivityPanel/ActivityPanel.tsx';
 import { useActivity } from './useActivity.ts';
 import { Alert, Flex } from 'antd';
 

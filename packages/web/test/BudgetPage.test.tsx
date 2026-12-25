@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { addMonths, currentMonth, formatMonth } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { emptyBudget, mockApi, renderApp } from './harness.tsx';
-import { month, budget, setup } from './BudgetPageFixtures.tsx';
+import { emptyBudget, mockApi, renderApp } from './support/harness.tsx';
+import { month, budget, setup } from './support/budget-page.tsx';
 
 describe('BudgetPage', () => {
   it('shows each category with what is assigned, spent and available', async () => {

@@ -1,6 +1,6 @@
 import type { Transaction } from '@budget/core';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
-import type { TransactionFilters } from '../queries/transaction-filters.ts';
+import type { TransactionFilters } from '#src/queries/transaction-filters.ts';
 
 export const TRANSACTION_LISTS = ['transactions', 'list'] as const;
 

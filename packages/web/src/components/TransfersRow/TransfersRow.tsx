@@ -1,11 +1,11 @@
 import { clsx } from 'clsx';
-import styles from '../TransactionTable/TransactionTable.module.css';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import type { Transaction } from '@budget/core';
 import { formatDate } from '#src/lib/format.ts';
 import { pressableRow } from '#src/lib/pressable-row.ts';
-import { Amount } from '../Amount.tsx';
-import type { RowContext } from '../TransactionRow/row-context.ts';
-import { TransactionRow } from '../TransactionRow/TransactionRow.tsx';
+import { Amount } from '#src/components/Amount.tsx';
+import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
+import { TransactionRow } from '#src/components/TransactionRow/TransactionRow.tsx';
 import { PickTransfers } from './PickTransfers.tsx';
 import { ToggleTransfers } from './ToggleTransfers.tsx';
 import { useTransfersRow } from './useTransfersRow.ts';

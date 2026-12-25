@@ -4,7 +4,7 @@ import { CategorySearch } from './CategorySearch.tsx';
 import { PickerButton } from './PickerButton.tsx';
 
 import { Typography } from 'antd';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 
 import { useCategoryPicker } from './useCategoryPicker.ts';
 

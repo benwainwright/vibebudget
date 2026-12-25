@@ -10,8 +10,8 @@ import { useSearchText } from '#src/components/QueryInput/useSearchText.ts';
 import { useSuggestions } from '#src/components/QueryInput/useSuggestions.ts';
 import { useQueryColours } from '#src/components/QueryText/useQueryColours.ts';
 import { useQueryText } from '#src/components/QueryText/useQueryText.ts';
-import { account, transaction } from '../harness.tsx';
-import { runHook } from './run-hook.tsx';
+import { account, transaction } from '#test/support/harness.tsx';
+import { runHook } from '#test/support/run-hook.tsx';
 
 afterEach(() => {
   vi.useRealTimers();

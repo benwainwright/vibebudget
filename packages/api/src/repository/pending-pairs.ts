@@ -1,10 +1,10 @@
 import { SHOWN_PAIR_OPTIONS, sameAccountFirst } from './pair-order.ts';
 import { type TransactionRow, pendingKey, type PendingKey } from './shared.ts';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { SPLIT_CATEGORY_ID, originalPayee, canPairByItself, pairDistance, type PendingTransaction, type Transaction } from '@budget/core';
-import { NotFoundError, BadRequestError } from '../errors.ts';
-import type { Database } from '../db/client.ts';
+import { NotFoundError, BadRequestError } from '#src/errors.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 const isSameDirection = (first: { amount: number }, second: { amount: number }) => first.amount < 0 === second.amount < 0;

@@ -1,5 +1,5 @@
-import { valueFor } from '../lookup.ts';
-import type { TransactionSort } from '../types.ts';
+import { valueFor } from '#src/lookup.ts';
+import type { TransactionSort } from '#src/types.ts';
 import { compareValue } from './compare-value.ts';
 import {
   fieldOf,

@@ -1,9 +1,9 @@
 import { INCOME_CATEGORY_ID, sum, toIsoDate, type IsoDate, type Minor, inTextOrder } from '@budget/core';
-import type { Automation } from '../automation/automation.ts';
-import { POT_TRANSFER_PAYEE } from '../monzo/mapping.ts';
-import type { AccountReading } from '../monzo/provider.ts';
-import { STARTING_BALANCE_ID, type ImportedTransaction, type LinkedAccount, type PotAccountRow } from '../repository/shared.ts';
-import type { Repository } from '../repository/repository.ts';
+import type { Automation } from '#src/automation/automation.ts';
+import { POT_TRANSFER_PAYEE } from '#src/monzo/mapping.ts';
+import type { AccountReading } from '#src/monzo/provider.ts';
+import { STARTING_BALANCE_ID, type ImportedTransaction, type LinkedAccount, type PotAccountRow } from '#src/repository/shared.ts';
+import type { Repository } from '#src/repository/repository.ts';
 import { incomeIn, incomeResult } from './income.ts';
 import type { LinkedMonzo } from './linked-monzo.ts';
 import { logDifferences } from './log-differences.ts';

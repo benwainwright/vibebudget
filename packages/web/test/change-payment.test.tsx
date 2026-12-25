@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { account, choose, mockApi, onPhone, renderApp } from './harness.tsx';
+import { account, choose, mockApi, onPhone, renderApp } from './support/harness.tsx';
 
 type Payment = Record<string, unknown>;
 const pay: Payment = {

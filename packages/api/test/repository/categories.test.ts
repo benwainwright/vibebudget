@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seed, testApp } from '../support/splits-fixtures.ts';
+import { seed, testApp } from '#test/support/splits-fixtures.ts';
 
 const ordered = async () => {
   const seeded = await seed();

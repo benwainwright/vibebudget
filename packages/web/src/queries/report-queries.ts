@@ -1,7 +1,7 @@
 import { type ReportKind, type IsoDate, NO_CATEGORY } from '@budget/core';
 import { queryOptions } from '@tanstack/react-query';
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
 
 export interface ReportActivityFilter {
   kind: ReportKind;

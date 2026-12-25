@@ -1,8 +1,8 @@
 import { valueIfKnown } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { asked, holiday, link, monzoApp, seeded, sync } from '../support/quick-sync-fixtures.ts';
-import { databaseOf } from '../support/repository.ts';
+import { asked, holiday, link, monzoApp, seeded, sync } from '#test/support/quick-sync-fixtures.ts';
+import { databaseOf } from '#test/support/repository.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();

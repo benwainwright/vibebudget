@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accountName, isBooked, isPending, isPotTransfer, mapTransaction } from '#src/monzo/mapping.ts';
-import { tx } from '../support/monzo-fixtures.ts';
+import { tx } from '#test/support/monzo-fixtures.ts';
 
 describe('Monzo mapping', () => {
   it('imports settled transactions only', () => {

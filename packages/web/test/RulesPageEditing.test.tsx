@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderApp, moveItem } from './harness.tsx';
-import { londis, coffee, setup } from './RulesPageFixtures.tsx';
+import { renderApp, moveItem } from './support/harness.tsx';
+import { londis, coffee, setup } from './support/rules-page.tsx';
 
 describe('RulesPage', () => {
   it('adds a rule written as set … where, after previewing what it matches', async () => {

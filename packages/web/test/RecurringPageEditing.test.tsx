@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { choose, renderApp } from './harness.tsx';
-import { rent, gym, waiting, setup } from './RecurringPageFixtures.tsx';
+import { choose, renderApp } from './support/harness.tsx';
+import { rent, gym, waiting, setup } from './support/recurring-page.tsx';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });

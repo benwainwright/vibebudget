@@ -2,11 +2,11 @@ import { INCOME_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import * as schema from '#src/db/schema.ts';
 import { HISTORY_PAGE_SIZE } from '#src/routes/history.ts';
-import { including } from '../support/matchers.ts';
-import { perTest } from '../support/per-test.ts';
-import { databaseOf } from '../support/repository.ts';
-import type { Method } from '../support/response-types.ts';
-import { createTestApp } from '../support/test-app.ts';
+import { including } from '#test/support/matchers.ts';
+import { perTest } from '#test/support/per-test.ts';
+import { databaseOf } from '#test/support/repository.ts';
+import type { Method } from '#test/support/response-types.ts';
+import { createTestApp } from '#test/support/test-app.ts';
 
 const testApp = perTest(() => createTestApp());
 

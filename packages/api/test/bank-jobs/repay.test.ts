@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AutoBudgeter } from '#src/auto-budget/auto-budgeter.ts';
 import type { AutoBudgetRun } from '#src/auto-budget/types.ts';
 import { POT_SYNC_LOCK, PotSync } from '#src/pot-sync/pot-sync.ts';
-import { NOW } from '../support/now.ts';
-import { queryOf } from '../support/query-of.ts';
-import { link, monzoApp, seeded, send } from '../support/webhooks-fixtures.ts';
+import { NOW } from '#test/support/now.ts';
+import { queryOf } from '#test/support/query-of.ts';
+import { link, monzoApp, seeded, send } from '#test/support/webhooks-fixtures.ts';
 
 const assign = (categoryId: string, amount: number) => monzoApp.call('PUT', `/budget/2026-12/categories/${categoryId}`, { amount });
 

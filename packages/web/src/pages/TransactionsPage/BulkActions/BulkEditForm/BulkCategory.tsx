@@ -1,7 +1,7 @@
 import { Select } from 'antd';
 import { categoryOptions } from '#src/components/CategorySelect/category-options.tsx';
 import { Field } from '#src/components/Field.tsx';
-import type { BulkProperties } from '../types.ts';
+import type { BulkProperties } from '#src/pages/TransactionsPage/BulkActions/types.ts';
 import { KEEP, NONE } from './bulk-choices.ts';
 import type { useBulkEditForm } from './useBulkEditForm.ts';
 

@@ -1,7 +1,7 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { category, inAccount, seeded, testApp } from '../support/review-fixes-fixtures.ts';
+import { category, inAccount, seeded, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const waiting = (importId: string) => ({
   importId,

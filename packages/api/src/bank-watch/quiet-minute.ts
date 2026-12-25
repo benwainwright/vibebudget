@@ -1,5 +1,5 @@
-import { areSecretsEqual } from '../auth.ts';
-import { bearer } from '../routes/context.ts';
+import { areSecretsEqual } from '#src/auth.ts';
+import { bearer } from '#src/routes/context.ts';
 import type { BankWatch } from './bank-watch.ts';
 
 export const QUICK_SYNC_PATH = '/api/cron/quick-sync';

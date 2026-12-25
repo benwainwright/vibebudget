@@ -1,4 +1,4 @@
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
 type AmountNoteProperties = Readonly<Pick<ReturnType<typeof useEditTransactionForm>, 'isSplit' | 'other'>>;

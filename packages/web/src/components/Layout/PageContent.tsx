@@ -1,7 +1,7 @@
 import { Layout as AppLayout } from 'antd';
-import { ErrorBoundary } from '../ErrorBoundary.tsx';
-import { AutoBudgetNotice } from '../AutoBudgetNotice/AutoBudgetNotice.tsx';
-import { Failed } from '../Failed.tsx';
+import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
+import { AutoBudgetNotice } from '#src/components/AutoBudgetNotice/AutoBudgetNotice.tsx';
+import { Failed } from '#src/components/Failed.tsx';
 import { Outlet } from 'react-router';
 import { TAB_BAR_HEIGHT } from './tab-bar-height.ts';
 import type { useLayout } from './useLayout.ts';

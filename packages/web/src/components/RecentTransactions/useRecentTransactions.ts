@@ -1,7 +1,7 @@
 import { useDashboard, useCategories, useAccounts } from '#src/queries/use-queries.ts';
-import { useTransactionActions } from '../TransactionRow/useTransactionActions.ts';
+import { useTransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
 import { useState } from 'react';
-import type { DialogChoice } from '../TransactionDialog/TransactionDialog.tsx';
+import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
 import type { PendingTransaction } from '@budget/core';
 
 export function useRecentTransactions() {

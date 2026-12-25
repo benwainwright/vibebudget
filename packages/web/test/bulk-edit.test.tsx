@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { POT_SYNC_DELAY_MS } from '#src/pot-sync/schedule-pot-sync.ts';
-import { account, choose, mockApi, page, renderApp } from './harness.tsx';
+import { account, choose, mockApi, page, renderApp } from './support/harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
 const categories = [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];

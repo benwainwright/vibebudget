@@ -1,7 +1,7 @@
 import { required, type Category, type CategoryGroup } from '@budget/core';
 import { sorted } from '#src/budget/arrange-budget.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { Field } from '../Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { Select } from 'antd';
 
 interface MoveToSelectProperties {

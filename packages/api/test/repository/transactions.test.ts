@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { add, category, seeded, spend, testApp } from '../support/review-fixes-fixtures.ts';
+import { add, category, seeded, spend, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const list = async (query: string) => await testApp.call.body('GET', `/transactions?${query}`);
 

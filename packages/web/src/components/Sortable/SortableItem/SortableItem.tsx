@@ -1,6 +1,6 @@
 import type { ReactNode, HTMLAttributes } from 'react';
 
-import { HandleContext } from '../contexts.ts';
+import { HandleContext } from '#src/components/Sortable/contexts.ts';
 import { useSortableItem } from './useSortableItem.ts';
 
 export interface SortableItemProperties extends HTMLAttributes<HTMLDivElement> {

@@ -1,7 +1,7 @@
-import type { Minor } from '../money.ts';
-import { monthOf, monthRange, type Month } from '../month.ts';
-import { addToTotal, inTextOrder } from '../collections.ts';
-import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '../types.ts';
+import type { Minor } from '#src/money.ts';
+import { monthOf, monthRange, type Month } from '#src/month.ts';
+import { addToTotal, inTextOrder } from '#src/collections.ts';
+import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '#src/types.ts';
 import type { BudgetInput } from './types.ts';
 
 type Entry = BudgetInput['transactions'][number];

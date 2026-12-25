@@ -1,10 +1,10 @@
 import type { RecurringTransaction, RecurringInput, UpdateRecurringInput, IsoDate } from '@budget/core';
 import { RECURRING_COLUMNS, id, ON_BOOKS } from './shared.ts';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq, isNotNull, and, notInArray, desc, isNull } from 'drizzle-orm';
-import { BadRequestError, NotFoundError } from '../errors.ts';
+import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import { reorder } from './reorder.ts';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 export interface RecurringMatch {

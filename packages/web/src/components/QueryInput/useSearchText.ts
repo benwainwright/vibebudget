@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GRAMMARS } from '../QueryText/grammars.ts';
+import { GRAMMARS } from '#src/components/QueryText/grammars.ts';
 import type { QueryInputProperties } from './types.ts';
 
 const PAUSE_MS = 400;

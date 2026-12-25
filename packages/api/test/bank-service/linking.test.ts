@@ -1,7 +1,7 @@
 import { INCOME_CATEGORY_ID, inTextOrder } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { errorIn } from '../support/call-api.ts';
-import { createTestApp, type TestApp } from '../support/test-app.ts';
+import { errorIn } from '#test/support/call-api.ts';
+import { createTestApp, type TestApp } from '#test/support/test-app.ts';
 
 describe('Monzo', () => {
   let monzoApp: TestApp;

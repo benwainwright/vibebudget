@@ -1,7 +1,7 @@
-import { sum, type Minor } from '../money.ts';
-import type { Month } from '../month.ts';
-import { addToTotal } from '../collections.ts';
-import type { BudgetCategoryLine } from '../types.ts';
+import { sum, type Minor } from '#src/money.ts';
+import type { Month } from '#src/month.ts';
+import { addToTotal } from '#src/collections.ts';
+import type { BudgetCategoryLine } from '#src/types.ts';
 
 export class PutAway {
   private readonly held: Map<string, Minor>;

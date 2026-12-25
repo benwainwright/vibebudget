@@ -1,6 +1,6 @@
 import { dayOf } from '#src/lib/format.ts';
-import { Muted } from '../Muted.tsx';
-import { Amount } from '../Amount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import { Tag } from 'antd';
 import type { ScheduledPaymentsProperties } from './ScheduledPayments.tsx';
 

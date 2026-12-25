@@ -1,5 +1,5 @@
 import { automate } from '@budget/core';
-import type { ImportedTransaction } from '../repository/shared.ts';
+import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { Automations } from './link-saved.ts';
 
 export function prepareImport<T extends ImportedTransaction>({

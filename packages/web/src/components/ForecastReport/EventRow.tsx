@@ -1,8 +1,8 @@
 import { yearOf, type Forecast, type ForecastEvent } from '@budget/core';
 import { EventTags } from './EventTags.tsx';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { days, money, dayMonth } from '#src/lib/format.ts';
-import { Amount } from '../Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import { SetAside } from './SetAside.tsx';
 
 const YEAR_ENDING = -2;

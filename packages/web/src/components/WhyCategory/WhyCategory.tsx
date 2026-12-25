@@ -6,7 +6,7 @@ import { useWhyCategory, type WhyCategoryProperties } from './useWhyCategory.ts'
 import { Alert, Spin, Flex, Typography } from 'antd';
 
 import { verdict } from './verdict.tsx';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 export function WhyCategory({ transaction, categories, accounts }: WhyCategoryProperties) {
   const { error, why, name } = useWhyCategory({ transaction, categories, accounts });

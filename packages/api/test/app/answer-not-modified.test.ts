@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { testApp } from '../support/app-fixtures.ts';
-import { createTestApp, type TestApp } from '../support/test-app.ts';
+import { testApp } from '#test/support/app-fixtures.ts';
+import { createTestApp, type TestApp } from '#test/support/test-app.ts';
 
 async function signedIn(app: TestApp) {
   const login = await app.app.request('/api/auth/login', {

@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { AppContext } from '../context.ts';
+import type { AppContext } from '#src/routes/context.ts';
 import { autoBudgetRoutes } from './auto.ts';
 import { dashboardRoutes } from './dashboard.ts';
 import { forecastRoutes } from './forecast.ts';

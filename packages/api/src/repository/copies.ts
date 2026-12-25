@@ -1,8 +1,8 @@
-import * as schema from '../db/schema.ts';
-import type { ExportFile, ImportSummary } from '../data-transfer/tables.ts';
-import { exportData } from '../data-transfer/export-data.ts';
-import { importData } from '../data-transfer/import-data.ts';
-import type { Database } from '../db/client.ts';
+import * as schema from '#src/db/schema.ts';
+import type { ExportFile, ImportSummary } from '#src/data-transfer/tables.ts';
+import { exportData } from '#src/data-transfer/export-data.ts';
+import { importData } from '#src/data-transfer/import-data.ts';
+import type { Database } from '#src/db/client.ts';
 
 export class CopiesStore {
   public constructor(private readonly database: Database) {}

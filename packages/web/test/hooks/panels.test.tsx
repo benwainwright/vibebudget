@@ -14,8 +14,8 @@ import { usePushSwitch } from '#src/components/PushSwitch/usePushSwitch.ts';
 import { useSideLink } from '#src/components/SideLink/useSideLink.ts';
 import { usePageLocation, usePanelState, useRoutePanel } from '#src/components/SlideIn/usePanelRoute.ts';
 import { useSlideIn } from '#src/components/SlideIn/useSlideIn.ts';
-import { account, onPhone, page, transaction } from '../harness.tsx';
-import { runHook, submitted } from './run-hook.tsx';
+import { account, onPhone, page, transaction } from '#test/support/harness.tsx';
+import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 describe('useAccessTokens', () => {
   const tokens = [{ id: 'k1', name: 'Laptop' }];

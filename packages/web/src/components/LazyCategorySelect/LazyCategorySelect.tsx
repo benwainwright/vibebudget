@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
 import styles from './LazyCategorySelect.module.css';
-import { CategorySelect } from '../CategorySelect/CategorySelect.tsx';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
 import { useLazyCategorySelect, type LazyCategorySelectProperties } from './useLazyCategorySelect.ts';
 
 export function LazyCategorySelect(properties: LazyCategorySelectProperties) {

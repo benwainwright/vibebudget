@@ -2,7 +2,7 @@ import { isoDateSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { type AppContext, idParameter } from '../context.ts';
+import { type AppContext, idParameter } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
 const paymentParameter = idParameter.extend({ date: isoDateSchema });

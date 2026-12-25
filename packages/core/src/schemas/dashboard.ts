@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DASHBOARD_SECTIONS } from '../types.ts';
+import { DASHBOARD_SECTIONS } from '#src/types.ts';
 import { idSchema, MAX_LISTED_IDS } from './fields.ts';
 
 const dashboardSection = z.enum(DASHBOARD_SECTIONS);

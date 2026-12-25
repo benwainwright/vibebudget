@@ -1,10 +1,10 @@
-import { QUIET_MS, RETRY_MS } from '../bank-watch/timing.ts';
-import type { BankWatch, Seen } from '../bank-watch/bank-watch.ts';
-import type { LinkedAccount } from '../repository/shared.ts';
-import type { SyncResult } from '../bank-service/types.ts';
-import { messageOf, ReconnectRequiredError } from '../errors.ts';
-import { withLock } from '../lock.ts';
-import { logEvent } from '../log.ts';
+import { QUIET_MS, RETRY_MS } from '#src/bank-watch/timing.ts';
+import type { BankWatch, Seen } from '#src/bank-watch/bank-watch.ts';
+import type { LinkedAccount } from '#src/repository/shared.ts';
+import type { SyncResult } from '#src/bank-service/types.ts';
+import { messageOf, ReconnectRequiredError } from '#src/errors.ts';
+import { withLock } from '#src/lock.ts';
+import { logEvent } from '#src/log.ts';
 import type { JobContext } from './context.ts';
 
 const QUICK_SYNC_KEY = 'quickSyncLock';

@@ -1,6 +1,6 @@
 import { CustomRepeat } from './CustomRepeat.tsx';
 import { type RepeatUnit, type Frequency, isCustom, repeatOf, FREQUENCIES, valueFor } from '@budget/core';
-import { SelectField } from '../SelectField.tsx';
+import { SelectField } from '#src/components/SelectField.tsx';
 import { FREQUENCY_LABELS } from '#src/lib/labels.ts';
 
 export const every = (count: number, unit: RepeatUnit) => `every ${String(count)} ${unit}` as Frequency;

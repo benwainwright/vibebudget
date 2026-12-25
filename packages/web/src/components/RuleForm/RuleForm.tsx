@@ -5,9 +5,9 @@ import type { RuleStart } from './types.ts';
 import { isSettingCategory } from '#src/pages/RulesPage/apply-rules.ts';
 
 import { Flex } from 'antd';
-import { TextField } from '../TextField.tsx';
-import { QueryEditor } from '../QueryEditor/QueryEditor.tsx';
-import { SwitchField } from '../SwitchField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
+import { QueryEditor } from '#src/components/QueryEditor/QueryEditor.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
 
 import { useRuleForm } from './useRuleForm.ts';
 

@@ -1,4 +1,4 @@
-import { CategorySelect } from '../CategorySelect/CategorySelect.tsx';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
 import type { Line, Properties } from './types.ts';
 import type { useSplitEditor } from './useSplitEditor.ts';
 

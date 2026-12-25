@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { Key } from '../Key.tsx';
-import { AGE } from '../chart-style.ts';
+import { Key } from '#src/components/ForecastCharts/Key.tsx';
+import { AGE } from '#src/components/ForecastCharts/chart-style.ts';
 import { AVERAGED_DAYS } from './useAgeChart.ts';
 
 export function AgeKeys() {

@@ -7,7 +7,7 @@ import { messageOf } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { logEvent } from '#src/log.ts';
 import type { People, Person } from '#src/people.ts';
-import { type AppDependencies, appAddress, bearer } from '../context.ts';
+import { type AppDependencies, appAddress, bearer } from '#src/routes/context.ts';
 import type { JobsOf } from './jobs-of.ts';
 
 const requireCronSecret =

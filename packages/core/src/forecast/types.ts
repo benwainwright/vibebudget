@@ -1,9 +1,9 @@
-import type { BudgetInput } from '../budget/types.ts';
-import type { RecurringTransaction } from '../matching.ts';
-import type { Budgeted } from '../money-age.ts';
-import type { Minor } from '../money.ts';
-import type { IsoDate, Month } from '../month.ts';
-import type { ScheduleMatch } from '../scheduled.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import type { RecurringTransaction } from '#src/matching.ts';
+import type { Budgeted } from '#src/money-age.ts';
+import type { Minor } from '#src/money.ts';
+import type { IsoDate, Month } from '#src/month.ts';
+import type { ScheduleMatch } from '#src/scheduled.ts';
 
 export interface ForecastEvent {
   date: IsoDate;

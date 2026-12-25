@@ -7,9 +7,9 @@ import {
   TRANSFER_CATEGORY_ID,
   INCOME_CATEGORY_ID,
 } from '@budget/core';
-import type { RuleStart } from '../components/RuleForm/types.ts';
-import { toChoice } from '../components/CategorySelect/category-options.tsx';
-import type { RecurringInput } from '../components/RecurringForm/recurring-input.ts';
+import type { RuleStart } from '#src/components/RuleForm/types.ts';
+import { toChoice } from '#src/components/CategorySelect/category-options.tsx';
+import type { RecurringInput } from '#src/components/RecurringForm/recurring-input.ts';
 
 export function queryFor(transaction: Transaction): string {
   return similarPayments(originalPayee(transaction), [transaction.amount]);

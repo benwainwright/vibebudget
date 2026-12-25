@@ -1,6 +1,6 @@
 import { type CategoryExplanation, originalPayee } from '@budget/core';
 import { Typography } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { useWhyCategory, WhyCategoryProperties } from './useWhyCategory.ts';
 
 interface PayeeReasonProperties extends Pick<ReturnType<typeof useWhyCategory>, 'name'>, Pick<WhyCategoryProperties, 'transaction'> {

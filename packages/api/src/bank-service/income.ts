@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import type { ImportedTransaction } from '../repository/shared.ts';
-import type { Repository } from '../repository/repository.ts';
+import type { ImportedTransaction } from '#src/repository/shared.ts';
+import type { Repository } from '#src/repository/repository.ts';
 import type { IncomeArrived } from './types.ts';
 
 interface IncomeInInput {

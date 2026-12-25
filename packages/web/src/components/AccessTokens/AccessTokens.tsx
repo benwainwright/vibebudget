@@ -2,7 +2,7 @@ import { TokenList } from './TokenList.tsx';
 import { TokenForm } from './TokenForm.tsx';
 import { NewToken } from './NewToken.tsx';
 import { Card, Flex, Typography, Alert } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 import { useAccessTokens } from './useAccessTokens.ts';
 

@@ -1,4 +1,4 @@
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 
 export const EXPORT_FORMAT = 'budget-export';
 export const EXPORT_VERSION = 1;

@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { mockApi, renderApp } from './harness.tsx';
+import { mockApi, renderApp } from './support/harness.tsx';
 
 describe('BankCallbackPage', () => {
   it('finishes linking and reports how many accounts were added', async () => {

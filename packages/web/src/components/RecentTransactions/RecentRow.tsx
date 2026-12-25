@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { searchLink, clause } from '#src/lib/search-link.ts';
 import { RecentCategory } from './RecentCategory.tsx';
 import { RecentEdit } from './RecentEdit.tsx';
-import { Amount } from '../Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import type { useRecentTransactions } from './useRecentTransactions.ts';
 
 interface RecentRowProperties extends Pick<ReturnType<typeof useRecentTransactions>, 'accounts' | 'setPending' | 'setDialog'> {

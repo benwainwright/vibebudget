@@ -1,5 +1,5 @@
-import { sum } from '../money.ts';
-import { PENCE_PER_POUND } from '../units.ts';
+import { sum } from '#src/money.ts';
+import { PENCE_PER_POUND } from '#src/units.ts';
 import type { ForecastDay, ForecastMonth, LowestTrend } from './types.ts';
 
 const HALVES = 2;

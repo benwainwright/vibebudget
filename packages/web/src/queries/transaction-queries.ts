@@ -1,9 +1,9 @@
 import type { HistoryShow, HistoryCursor } from '@budget/core';
 import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query';
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
 import { type TransactionFilters, normalise, TRANSACTION_PAGE_SIZE, sortParameters, SEARCH_PARAMETER } from './transaction-filters.ts';
-import { TRANSACTION_LISTS } from '../cache/transaction-lists.ts';
+import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { historyRequest } from './history-request.ts';
 
 export const transactionQueries = {

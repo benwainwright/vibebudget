@@ -10,7 +10,7 @@ import {
   type TargetUnit,
 } from '@budget/core';
 import { useState } from 'react';
-import { weekday } from '../target-dates.ts';
+import { weekday } from '#src/components/TargetEditor/target-dates.ts';
 import { blankTarget } from './blank-target.ts';
 
 const SATURDAY = 6;

@@ -1,4 +1,4 @@
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { ChangeForm } from './ChangeForm/ChangeForm.tsx';
 import type { useChangePayment } from './useChangePayment.ts';
 import type { ChangePaymentProperties } from './ChangePayment.tsx';

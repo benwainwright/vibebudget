@@ -61,11 +61,7 @@ export default tseslint.config(
       'id-length': ['error', { min: 2 }],
       'no-restricted-imports': [
         'error',
-        {
-          patterns: [
-            { regex: String.raw`^\.\./(?:\.\./|src/)`, message: "Import from the package's root instead, such as '#src/lib/format.ts'." },
-          ],
-        },
+        { patterns: [{ regex: String.raw`^\.\./`, message: "Import from the package's root instead, such as '#src/lib/format.ts'." }] },
       ],
       eqeqeq: ['error', 'always'],
       'unicorn/no-null': 'off',

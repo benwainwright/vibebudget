@@ -1,7 +1,7 @@
-import type { Minor } from '../money.ts';
-import { addMonths, monthRange, type Month } from '../month.ts';
-import { targetMonth } from '../targets.ts';
-import type { CategoryTarget } from '../types.ts';
+import type { Minor } from '#src/money.ts';
+import { addMonths, monthRange, type Month } from '#src/month.ts';
+import { targetMonth } from '#src/targets.ts';
+import type { CategoryTarget } from '#src/types.ts';
 import { isSnoozed, ruleFrom, targetIn } from './target-in.ts';
 import type { BudgetInput } from './types.ts';
 

@@ -9,8 +9,8 @@ import {
   dayOfMonth,
   formatMonth,
 } from '@budget/core';
-import { ordinal } from '../lib/describe-target.ts';
-import { money } from '../lib/format.ts';
+import { ordinal } from '#src/lib/describe-target.ts';
+import { money } from '#src/lib/format.ts';
 import type { Step } from './types.ts';
 
 export const isDueAgainInMonth = (rule: TargetRule) => isShortTarget(rule) && rule.unit !== 'month';

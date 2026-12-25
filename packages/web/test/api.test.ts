@@ -3,7 +3,7 @@ import { ApiError } from '#src/api/api-error.ts';
 import { SIGNED_OUT_EVENT, tokenStore } from '#src/api/token-store.ts';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
-import { mockApi } from './harness.tsx';
+import { mockApi } from './support/harness.tsx';
 
 describe('api client', () => {
   it('sends the session token', async () => {

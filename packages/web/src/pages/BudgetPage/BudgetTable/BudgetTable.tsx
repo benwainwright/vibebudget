@@ -1,10 +1,10 @@
 import { clsx } from 'clsx';
 import styles from './BudgetTable.module.css';
 import { SortableLanes } from '#src/components/Sortable/SortableLanes/SortableLanes.tsx';
-import { BudgetHead } from '../BudgetHead.tsx';
-import type { BudgetViewProperties } from '../BudgetView.tsx';
+import { BudgetHead } from '#src/pages/BudgetPage/BudgetHead.tsx';
+import type { BudgetViewProperties } from '#src/pages/BudgetPage/BudgetView.tsx';
 import { Dragged } from './Dragged/Dragged.tsx';
-import { GroupRows } from '../GroupRows/GroupRows.tsx';
+import { GroupRows } from '#src/pages/BudgetPage/GroupRows/GroupRows.tsx';
 import { useBudgetTable } from './useBudgetTable.ts';
 
 export function BudgetTable({ month, view }: BudgetViewProperties) {

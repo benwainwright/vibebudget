@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { gunzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { download, packFile } from '#src/pages/DataPage/export-file.ts';
-import { mockApi, renderApp } from './harness.tsx';
+import { mockApi, renderApp } from './support/harness.tsx';
 
 const file = { format: 'budget-export', version: 1, exportedAt: '2026-12-16T08:00:00.000Z', tables: { transactions: [{}, {}] } };
 

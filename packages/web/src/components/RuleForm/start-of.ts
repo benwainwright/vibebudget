@@ -1,5 +1,5 @@
 import type { Rule } from '@budget/core';
-import { fromChoice } from '../CategorySelect/category-options.tsx';
+import { fromChoice } from '#src/components/CategorySelect/category-options.tsx';
 import type { RuleStart } from './types.ts';
 
 export function startOf(rule: Rule | null, initial: RuleStart | undefined) {

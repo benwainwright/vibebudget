@@ -1,6 +1,6 @@
 import type { Transaction } from '@budget/core';
-import { SplitEditor } from '../SplitEditor/SplitEditor.tsx';
-import { transferTargets } from '../TransactionRow/transfer-targets.ts';
+import { SplitEditor } from '#src/components/SplitEditor/SplitEditor.tsx';
+import { transferTargets } from '#src/components/TransactionRow/transfer-targets.ts';
 import type { TransactionDialogProperties } from './TransactionDialog.tsx';
 
 interface SplitDialogProperties extends Pick<TransactionDialogProperties, 'groups' | 'categories' | 'accounts' | 'onSplit' | 'onClose'> {

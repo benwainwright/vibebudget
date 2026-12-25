@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { captureLog } from '../support/captured-log.ts';
-import { migrationsFolder } from '../support/migrations-folder.ts';
+import { captureLog } from '#test/support/captured-log.ts';
+import { migrationsFolder } from '#test/support/migrations-folder.ts';
 
 const client = { query: vi.fn((_query: unknown) => Promise.resolve({ rows: [{ last: null }] as unknown[] })), release: vi.fn() };
 const pool = { connect: () => Promise.resolve(client), end: vi.fn(() => Promise.resolve()), on: vi.fn() };

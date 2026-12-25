@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { webhookSecret } from '#src/auth.ts';
-import { NOW } from '../support/now.ts';
-import { ownersReport } from '../support/owners-report.ts';
-import { createTestApp } from '../support/test-app.ts';
-import { cron, hookPath, link, monzoApp, registered, seeded, send, SITE } from '../support/webhooks-fixtures.ts';
+import { NOW } from '#test/support/now.ts';
+import { ownersReport } from '#test/support/owners-report.ts';
+import { createTestApp } from '#test/support/test-app.ts';
+import { cron, hookPath, link, monzoApp, registered, seeded, send, SITE } from '#test/support/webhooks-fixtures.ts';
 
 describe('Monzo webhooks', () => {
   afterEach(() => {

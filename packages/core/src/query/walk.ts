@@ -1,5 +1,5 @@
-import { valueFor } from '../lookup.ts';
-import type { TransactionSort } from '../types.ts';
+import { valueFor } from '#src/lookup.ts';
+import type { TransactionSort } from '#src/types.ts';
 import { fieldOf, isKeyword, lower, ORDER_FIELDS, QUERY_FIELDS, type Keyword, type QueryField, type QueryToken } from './language.ts';
 import { LONGEST_RELATIVE_WORDS, readRelative, canStartRelative } from './relative.ts';
 

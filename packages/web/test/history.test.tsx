@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { mockApi, renderApp, type ApiRequest } from './harness.tsx';
+import { mockApi, renderApp, type ApiRequest } from './support/harness.tsx';
 
 const run = (id: string, overrides: Record<string, unknown> = {}) => ({
   id,

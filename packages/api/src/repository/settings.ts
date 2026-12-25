@@ -1,7 +1,7 @@
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { eq, sql, and } from 'drizzle-orm';
 import { type DashboardLayout, DASHBOARD_SECTIONS, type DashboardSection } from '@budget/core';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 
 export class SettingsStore {
   public constructor(private readonly database: Database) {}

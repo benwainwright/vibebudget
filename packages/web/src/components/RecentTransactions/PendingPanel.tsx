@@ -1,5 +1,5 @@
 import type { CategoryGroup, Category, Account } from '@budget/core';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { PendingForm } from './PendingForm/PendingForm.tsx';
 import type { useRecentTransactions } from './useRecentTransactions.ts';
 

@@ -4,7 +4,7 @@ import { currentMonth } from '@budget/core';
 import { SIGNED_OUT_EVENT, tokenStore } from '#src/api/token-store.ts';
 import { notices } from '#src/notify/notify.ts';
 import { POT_NOTICE_ID } from '#src/pot-sync/schedule-pot-sync.ts';
-import { account, emptyBudget, mockApi, renderApp, type ApiRequest } from './harness.tsx';
+import { account, emptyBudget, mockApi, renderApp, type ApiRequest } from './support/harness.tsx';
 
 const month = currentMonth();
 

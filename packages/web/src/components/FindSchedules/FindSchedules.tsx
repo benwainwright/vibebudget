@@ -1,7 +1,7 @@
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { Flex, Alert, Spin } from 'antd';
-import { Muted } from '../Muted.tsx';
-import { ScheduleSuggestions } from '../ScheduleSuggestions/ScheduleSuggestions.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { ScheduleSuggestions } from '#src/components/ScheduleSuggestions/ScheduleSuggestions.tsx';
 import { useFindSchedules } from './useFindSchedules.ts';
 
 interface FindSchedulesProperties {

@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { browser } from '#src/lib/sent-to-monzo.ts';
-import { mockApi, renderApp } from './harness.tsx';
+import { mockApi, renderApp } from './support/harness.tsx';
 
 describe('LinkBankPage', () => {
   it('sends you to Monzo to approve access', async () => {

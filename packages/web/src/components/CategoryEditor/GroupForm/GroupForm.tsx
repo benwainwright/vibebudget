@@ -1,10 +1,10 @@
-import type { FormProperties } from '../types.ts';
+import type { FormProperties } from '#src/components/CategoryEditor/types.ts';
 import type { CategoryGroup } from '@budget/core';
 
-import { NameForm } from '../NameForm.tsx';
-import { DeleteWithMove } from '../DeleteWithMove/DeleteWithMove.tsx';
+import { NameForm } from '#src/components/CategoryEditor/NameForm.tsx';
+import { DeleteWithMove } from '#src/components/CategoryEditor/DeleteWithMove/DeleteWithMove.tsx';
 import { TextField } from '#src/components/TextField.tsx';
-import { PotField } from '../PotField.tsx';
+import { PotField } from '#src/components/CategoryEditor/PotField.tsx';
 import { useGroupForm } from './useGroupForm.ts';
 
 export interface GroupFormProperties extends FormProperties {

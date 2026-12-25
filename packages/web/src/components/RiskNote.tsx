@@ -1,7 +1,7 @@
-import { billRisk } from '../budget/bill-risk.ts';
+import { billRisk } from '#src/budget/bill-risk.ts';
 import { Typography } from 'antd';
 import { WarningOutlined, CheckCircleOutlined } from '@ant-design/icons';
-import { formatDate, money } from '../lib/format.ts';
+import { formatDate, money } from '#src/lib/format.ts';
 
 interface RiskNoteProperties {
   readonly risk: NonNullable<ReturnType<typeof billRisk>>;

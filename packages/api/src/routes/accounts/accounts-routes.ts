@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { AppContext } from '../context.ts';
+import type { AppContext } from '#src/routes/context.ts';
 import { ledgerRoutes } from './ledger.ts';
 import { accountSyncRoutes } from './sync.ts';
 

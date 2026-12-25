@@ -1,14 +1,14 @@
-import { AutoBudgeter } from '../auto-budget/auto-budgeter.ts';
-import { Automation } from '../automation/automation.ts';
-import { bankJobs, type BankJobs } from '../bank-jobs/bank-jobs.ts';
+import { AutoBudgeter } from '#src/auto-budget/auto-budgeter.ts';
+import { Automation } from '#src/automation/automation.ts';
+import { bankJobs, type BankJobs } from '#src/bank-jobs/bank-jobs.ts';
 import { toIsoDate } from '@budget/core';
-import { attempt } from '../attempt.ts';
-import type { Person } from '../people.ts';
-import { PotSync } from '../pot-sync/pot-sync.ts';
-import type { Repository } from '../repository/repository.ts';
-import type { AppDependencies } from '../routes/context.ts';
-import { Warnings } from '../warnings/warnings.ts';
-import { webPushSender } from '../warnings/push-sender.ts';
+import { attempt } from '#src/attempt.ts';
+import type { Person } from '#src/people.ts';
+import { PotSync } from '#src/pot-sync/pot-sync.ts';
+import type { Repository } from '#src/repository/repository.ts';
+import type { AppDependencies } from '#src/routes/context.ts';
+import { Warnings } from '#src/warnings/warnings.ts';
+import { webPushSender } from '#src/warnings/push-sender.ts';
 import { answerError } from './answer-error.ts';
 import { budgetRoutesFor } from './budget-routes.ts';
 

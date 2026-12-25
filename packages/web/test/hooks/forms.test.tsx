@@ -17,10 +17,10 @@ import { useTargetFields } from '#src/components/TargetEditor/TargetForm/useTarg
 import { useTargetForm } from '#src/components/TargetEditor/TargetForm/useTargetForm.ts';
 import { useTargetPanel } from '#src/components/TargetEditor/TargetPanel/useTargetPanel.ts';
 import { useTargetEditor } from '#src/components/TargetEditor/useTargetEditor.ts';
-import { transaction } from '../harness.tsx';
-import { rent } from '../RecurringPageFixtures.tsx';
-import { categories, coffee, groups, londis } from '../RulesPageFixtures.tsx';
-import { runHook, submitted } from './run-hook.tsx';
+import { transaction } from '#test/support/harness.tsx';
+import { rent } from '#test/support/recurring-page.tsx';
+import { categories, coffee, groups, londis } from '#test/support/rules-page.tsx';
+import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
 const usual = { amount: -5000, categoryId: 'rent', isSalary: false };

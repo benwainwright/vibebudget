@@ -1,8 +1,8 @@
 import type { ForecastMonth } from '@budget/core';
 import { shortMonth, money, dayMonth } from '#src/lib/format.ts';
-import { Amount } from '../Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import { NotFundedCell } from './NotFundedCell.tsx';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface MonthRowProperties {
   readonly month: ForecastMonth;

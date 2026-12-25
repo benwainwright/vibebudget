@@ -14,9 +14,9 @@ import {
   X_AXIS,
   Y_AXIS,
   ZERO_LINE,
-} from '../chart-style.ts';
-import { Chart } from '../Chart.tsx';
-import { pointing } from '../pointing.tsx';
+} from '#src/components/ForecastCharts/chart-style.ts';
+import { Chart } from '#src/components/ForecastCharts/Chart.tsx';
+import { pointing } from '#src/components/ForecastCharts/pointing.tsx';
 import { BalanceKeys } from './BalanceKeys.tsx';
 import { DayDetails } from './DayDetails.tsx';
 import { GRADIENT_ID, useBalanceChart } from './useBalanceChart.ts';

@@ -1,7 +1,7 @@
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { errorIn } from '../support/call-api.ts';
-import { category, inAccount, seeded, spend, split, testApp } from '../support/review-fixes-fixtures.ts';
+import { errorIn } from '#test/support/call-api.ts';
+import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const splitShop = async () => {
   const food = await category('Food');

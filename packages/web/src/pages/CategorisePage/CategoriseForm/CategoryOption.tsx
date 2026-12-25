@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
 import { Amount } from '#src/components/Amount.tsx';
-import { LeftNote } from '../LeftNote.tsx';
+import { LeftNote } from '#src/pages/CategorisePage/LeftNote.tsx';
 import type { CategoryOptionDetails } from './category-options.ts';
 
 interface CategoryOptionProperties {

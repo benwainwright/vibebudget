@@ -1,7 +1,7 @@
 import type { PayeeSummary } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { closeDialog, mockApi, renderApp } from './harness.tsx';
+import { closeDialog, mockApi, renderApp } from './support/harness.tsx';
 
 describe('PayeesPage', () => {
   const payees = [

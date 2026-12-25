@@ -1,7 +1,7 @@
 import { recurringSchema, reorderSchema, upcomingPayments, upcomingQuerySchema, updateRecurringSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { type AppContext, idParameter } from '../context.ts';
+import { type AppContext, idParameter } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
 const summariesOf = ({ automation, today }: AppContext) => automation.recurringSummaries(today());

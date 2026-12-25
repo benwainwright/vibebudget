@@ -1,7 +1,7 @@
 import type { CategoryExplanation } from '@budget/core';
 import { Typography } from 'antd';
 import { SCHEDULE_OUTCOMES } from './verdict.tsx';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { useWhyCategory } from './useWhyCategory.ts';
 
 interface ScheduleReasonsProperties extends Pick<ReturnType<typeof useWhyCategory>, 'name'> {

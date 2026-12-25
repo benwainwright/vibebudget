@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { arrangeBudget } from '#src/budget/arrange-budget.ts';
 import { moveAmongShown } from '#src/budget/move-among-shown.ts';
 import { fillShown } from '#src/components/Sortable/lanes.ts';
-import { choose, clearSelect, emptyBudget, mockApi, moveItem, placeholderOf, renderApp } from './harness.tsx';
+import { choose, clearSelect, emptyBudget, mockApi, moveItem, placeholderOf, renderApp } from './support/harness.tsx';
 
 const lanes = vi.hoisted(() => ({ current: null as Record<string, (event: unknown) => void> | null }));
 vi.mock('@dnd-kit/core', async (original) => {

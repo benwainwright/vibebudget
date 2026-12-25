@@ -1,10 +1,10 @@
-import type { ScenarioOverlay } from '../schemas/scenarios.ts';
-import type { BudgetInput } from '../budget/types.ts';
-import type { RecurringTransaction } from '../matching.ts';
-import { inTextOrder } from '../collections.ts';
-import type { BudgetCategoryLine } from '../types.ts';
-import type { Minor } from '../money.ts';
-import type { Month } from '../month.ts';
+import type { ScenarioOverlay } from '#src/schemas/scenarios.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import type { RecurringTransaction } from '#src/matching.ts';
+import { inTextOrder } from '#src/collections.ts';
+import type { BudgetCategoryLine } from '#src/types.ts';
+import type { Minor } from '#src/money.ts';
+import type { Month } from '#src/month.ts';
 
 export interface Scenario {
   id: string;

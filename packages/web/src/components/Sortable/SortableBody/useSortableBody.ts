@@ -1,4 +1,4 @@
-import { useItem } from '../useSortableItem.ts';
+import { useItem } from '#src/components/Sortable/useSortableItem.ts';
 import { type SortableBodyProperties } from './SortableBody.tsx';
 
 export function useSortableBody({ id }: Pick<SortableBodyProperties, 'id'>) {

@@ -9,11 +9,11 @@ import {
   APP_TIME_ZONE,
   valueFor,
 } from '@budget/core';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { inArray, type SQL, sql } from 'drizzle-orm';
 import { id } from './shared.ts';
-import type { SavedRun } from '../auto-budget/run-record.ts';
-import type { Database } from '../db/client.ts';
+import type { SavedRun } from '#src/auto-budget/run-record.ts';
+import type { Database } from '#src/db/client.ts';
 
 export type HistoryRow = { id: string; at: string } & (
   | { kind: 'auto'; data: SavedRun }

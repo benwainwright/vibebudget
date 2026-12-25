@@ -1,6 +1,6 @@
 import { Tag } from 'antd';
 import { WarningOutlined } from '@ant-design/icons';
-import { money } from '../lib/format.ts';
+import { money } from '#src/lib/format.ts';
 
 interface BillsShortProperties {
   readonly name: string;

@@ -1,8 +1,8 @@
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { IMPORTED_DATA } from '../queries/imported-data.ts';
+import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 
 const autoBudgetRunsRequest = () => unwrap(client.budget.auto.runs.$get());
 

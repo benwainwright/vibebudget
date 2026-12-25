@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { billRisk } from '#src/budget/bill-risk.ts';
-import { emptyBudget, mockApi, renderApp } from './harness.tsx';
+import { emptyBudget, mockApi, renderApp } from './support/harness.tsx';
 
 const line = ({ id, name, available, extra = {} }: { id: string; name: string; available: number; extra?: Record<string, unknown> }) => ({
   id,

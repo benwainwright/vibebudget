@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type EditedPayment } from '../ScenarioPaymentForm/ScenarioPaymentForm.tsx';
+import { type EditedPayment } from '#src/pages/ForecastPage/ScenarioPaymentForm/ScenarioPaymentForm.tsx';
 import {
   addMonths,
   monthOf,
@@ -9,8 +9,8 @@ import {
   type RecurringTransaction,
   type ScenarioOverlay,
 } from '@budget/core';
-import { isIncome } from '../scenario/scenario.ts';
-import { nextIn } from '../scenario/next-in.ts';
+import { isIncome } from '#src/pages/ForecastPage/scenario/scenario.ts';
+import { nextIn } from '#src/pages/ForecastPage/scenario/next-in.ts';
 import { type ScenarioIncomeProperties } from './ScenarioIncome.tsx';
 
 export interface ComingIncome {

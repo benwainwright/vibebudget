@@ -13,8 +13,8 @@ import { useCategorySummary } from '#src/components/CategorySummary/useCategoryS
 import { useDashboardCustomiser } from '#src/components/DashboardCustomiser/useDashboardCustomiser.ts';
 import { useLazyCategorySelect } from '#src/components/LazyCategorySelect/useLazyCategorySelect.ts';
 import { NONE_OPTION, SPLIT_OPTION } from '#src/components/CategorySelect/category-options.tsx';
-import { budget } from '../BudgetPageFixtures.tsx';
-import { runHook } from './run-hook.tsx';
+import { budget } from '#test/support/budget-page.tsx';
+import { runHook } from '#test/support/run-hook.tsx';
 
 const category = (id: string, fields: Partial<Category> = {}) => ({
   id,

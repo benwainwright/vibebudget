@@ -2,7 +2,7 @@ import { Flex } from 'antd';
 import { Link } from 'react-router';
 import { Muted } from '#src/components/Muted.tsx';
 import { ScheduleSuggestions } from '#src/components/ScheduleSuggestions/ScheduleSuggestions.tsx';
-import { DashboardCard } from '../DashboardCard.tsx';
+import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard.tsx';
 import { usePossibleSchedules } from './usePossibleSchedules.ts';
 
 export function PossibleSchedules() {

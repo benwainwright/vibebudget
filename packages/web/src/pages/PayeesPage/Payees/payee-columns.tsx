@@ -1,7 +1,7 @@
 import { TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
 import { Checkbox, type TableProps } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
-import { PayeeTags } from '../PayeeTags/PayeeTags.tsx';
+import { PayeeTags } from '#src/pages/PayeesPage/PayeeTags/PayeeTags.tsx';
 import { PayeeNameCell } from './PayeeNameCell.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 

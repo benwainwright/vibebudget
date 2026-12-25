@@ -1,6 +1,6 @@
 import type { Transaction } from '@budget/core';
 import { money } from '#src/lib/format.ts';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { PairPicker } from './PairPicker/PairPicker.tsx';
 
 interface PairPanelProperties {

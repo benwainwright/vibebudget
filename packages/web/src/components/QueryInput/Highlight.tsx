@@ -1,7 +1,7 @@
 import { theme } from 'antd';
 import type { RefObject } from 'react';
-import { pieces } from '../QueryText/pieces.ts';
-import { useQueryColours } from '../QueryText/useQueryColours.ts';
+import { pieces } from '#src/components/QueryText/pieces.ts';
+import { useQueryColours } from '#src/components/QueryText/useQueryColours.ts';
 import { textStyle } from './shared-style.ts';
 
 interface HighlightProperties {

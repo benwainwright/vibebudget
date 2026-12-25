@@ -7,8 +7,8 @@ import {
   INCOME_CATEGORY_ID,
   type RecurringTransaction,
 } from '#src/index.ts';
-import { budget, schedule, schedules, target } from '../support/auto-budget.ts';
-import { income, simpleBudget, simpleSchedule, today } from '../support/fixtures.ts';
+import { budget, schedule, schedules, target } from '#test/support/auto-budget.ts';
+import { income, simpleBudget, simpleSchedule, today } from '#test/support/fixtures.ts';
 
 const carSpending = { date: '2026-12-05', amount: -4000, categoryId: 'car' };
 

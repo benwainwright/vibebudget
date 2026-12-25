@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { describe, expect, it } from 'vitest';
 import journal from '#drizzle/meta/_journal.json';
-import { migrationsFolder } from '../support/migrations-folder.ts';
+import { migrationsFolder } from '#test/support/migrations-folder.ts';
 
 async function run(database: PGlite, isWanted: (name: string) => boolean) {
   const wanted = readMigrationFiles({ migrationsFolder }).filter((_migration, index) =>

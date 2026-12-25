@@ -1,9 +1,9 @@
-import styles from '../TransactionTable/TransactionTable.module.css';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
-import { Muted } from '../Muted.tsx';
-import { LazyCategorySelect } from '../LazyCategorySelect/LazyCategorySelect.tsx';
-import { toChoice, fromChoice } from '../CategorySelect/category-options.tsx';
-import { transferTargets } from '../TransactionRow/transfer-targets.ts';
+import { Muted } from '#src/components/Muted.tsx';
+import { LazyCategorySelect } from '#src/components/LazyCategorySelect/LazyCategorySelect.tsx';
+import { toChoice, fromChoice } from '#src/components/CategorySelect/category-options.tsx';
+import { transferTargets } from '#src/components/TransactionRow/transfer-targets.ts';
 import type { PendingRowProperties } from './PendingRow.tsx';
 
 type PendingCategoryProperties = Readonly<Pick<PendingRowProperties, 'payment' | 'context'>>;

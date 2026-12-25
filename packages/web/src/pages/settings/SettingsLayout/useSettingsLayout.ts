@@ -1,4 +1,4 @@
-import { useSettingsSections } from '../useSettingsSections.ts';
+import { useSettingsSections } from '#src/pages/settings/useSettingsSections.ts';
 import { Grid } from 'antd';
 
 export function useSettingsLayout() {

@@ -2,7 +2,7 @@ import { Navigate, Route } from 'react-router';
 import { DashboardPage } from '#src/pages/DashboardPage/DashboardPage.tsx';
 import { BudgetPage } from '#src/pages/BudgetPage/BudgetPage.tsx';
 import { HistoryPage } from '#src/pages/HistoryPage/HistoryPage.tsx';
-import { OldAutoBudgetPage } from '../OldAutoBudgetPage/OldAutoBudgetPage.tsx';
+import { OldAutoBudgetPage } from '#src/app/OldAutoBudgetPage/OldAutoBudgetPage.tsx';
 import { AccountsPage } from '#src/pages/AccountsPage/AccountsPage.tsx';
 import { LinkBankPage } from '#src/pages/LinkBankPage/LinkBankPage.tsx';
 import { BankCallbackPage } from '#src/pages/BankCallbackPage/BankCallbackPage.tsx';
@@ -12,8 +12,8 @@ import { ForecastPage } from '#src/pages/ForecastPage/ForecastPage.tsx';
 import { ReportsPage } from '#src/pages/ReportsPage/ReportsPage.tsx';
 import { PotPage } from '#src/pages/PotPage/PotPage.tsx';
 import { SettingsPage } from '#src/pages/settings/SettingsPage/SettingsPage.tsx';
-import { MOVED } from '../Moved/moved-pages.ts';
-import { Moved } from '../Moved/Moved.tsx';
+import { MOVED } from '#src/app/Moved/moved-pages.ts';
+import { Moved } from '#src/app/Moved/Moved.tsx';
 import { SETTINGS_ROUTES } from './settings-routes.tsx';
 
 export const PAGE_ROUTES = (

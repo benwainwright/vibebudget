@@ -1,6 +1,6 @@
 import type { Line } from './by-tag.ts';
 import { Link } from 'react-router';
-import { TotalCells } from '../ReportTable/TotalCells.tsx';
+import { TotalCells } from '#src/components/ReportTable/TotalCells.tsx';
 import type { usePayeeReport } from './usePayeeReport.ts';
 
 interface PayeeLineProperties extends Pick<ReturnType<typeof usePayeeReport>, 'what' | 'transactionsOf'> {

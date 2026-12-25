@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { Key } from '../Key.tsx';
-import { ON_HAND, SET_ASIDE } from '../chart-style.ts';
+import { Key } from '#src/components/ForecastCharts/Key.tsx';
+import { ON_HAND, SET_ASIDE } from '#src/components/ForecastCharts/chart-style.ts';
 
 export function BalanceKeys() {
   return (

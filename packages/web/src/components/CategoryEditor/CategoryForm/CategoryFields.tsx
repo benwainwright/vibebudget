@@ -1,6 +1,6 @@
 import { TextField } from '#src/components/TextField.tsx';
 import { SelectField } from '#src/components/SelectField.tsx';
-import { PotField } from '../PotField.tsx';
+import { PotField } from '#src/components/CategoryEditor/PotField.tsx';
 import { SwitchField } from '#src/components/SwitchField.tsx';
 import type { useCategoryForm } from './useCategoryForm.ts';
 import type { CategoryFormProperties } from './CategoryForm.tsx';

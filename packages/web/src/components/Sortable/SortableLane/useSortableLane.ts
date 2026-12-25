@@ -1,6 +1,6 @@
 import { required } from '@budget/core';
 import { useContext } from 'react';
-import { LanesContext } from '../contexts.ts';
+import { LanesContext } from '#src/components/Sortable/contexts.ts';
 
 export function useSortableLane(id: string) {
   const { lanes, step } = required(useContext(LanesContext));

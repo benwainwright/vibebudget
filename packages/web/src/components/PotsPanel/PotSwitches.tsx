@@ -1,5 +1,5 @@
 import type { PotSettings } from '@budget/core';
-import { SwitchField } from '../SwitchField.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
 import type { usePotsPanel } from './usePotsPanel.ts';
 
 interface PotSwitchesProperties extends Pick<ReturnType<typeof usePotsPanel>, 'save'> {

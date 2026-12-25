@@ -1,8 +1,8 @@
 import type { ExpectedPayment } from '@budget/core';
-import { useCategories } from '../queries/use-queries.ts';
+import { useCategories } from '#src/queries/use-queries.ts';
 import { isChanged } from './ChangePayment/ChangeForm/is-changed.ts';
-import { formatDate, money } from '../lib/format.ts';
-import { categoryName } from '../lib/labels.ts';
+import { formatDate, money } from '#src/lib/format.ts';
+import { categoryName } from '#src/lib/labels.ts';
 import { Muted } from './Muted.tsx';
 
 interface ChangedNoteProperties {

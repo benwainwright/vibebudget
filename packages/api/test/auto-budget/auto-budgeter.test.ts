@@ -1,10 +1,10 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { assigned, pay, testApp } from '../support/autobudget-fixtures.ts';
-import { linkMonzo } from '../support/link-monzo.ts';
-import { anyText } from '../support/matchers.ts';
-import { ownersReport } from '../support/owners-report.ts';
-import { queryOf } from '../support/query-of.ts';
+import { assigned, pay, testApp } from '#test/support/autobudget-fixtures.ts';
+import { linkMonzo } from '#test/support/link-monzo.ts';
+import { anyText } from '#test/support/matchers.ts';
+import { ownersReport } from '#test/support/owners-report.ts';
+import { queryOf } from '#test/support/query-of.ts';
 
 const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
 

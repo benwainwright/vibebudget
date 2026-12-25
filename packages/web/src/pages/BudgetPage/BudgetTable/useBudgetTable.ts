@@ -4,7 +4,7 @@ import { moveAmongShown } from '#src/budget/move-among-shown.ts';
 import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { fillShown, type Lane } from '#src/components/Sortable/lanes.ts';
-import type { BudgetView } from '../useBudgetView.ts';
+import type { BudgetView } from '#src/pages/BudgetPage/useBudgetView.ts';
 
 export function useBudgetTable({ found, lines, list, edits, isSearching }: BudgetView) {
   const [collapsed, toggleGroup] = useCollapsedGroups();

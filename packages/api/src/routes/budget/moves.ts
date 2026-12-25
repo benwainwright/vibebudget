@@ -13,7 +13,7 @@ import { Hono } from 'hono';
 import type { z } from 'zod';
 import { BadRequestError } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
-import { type AppContext, monthParameter } from '../context.ts';
+import { type AppContext, monthParameter } from '#src/routes/context.ts';
 
 type BudgetWriter = Pick<AppContext, 'repository' | 'now' | 'today'>;
 type MoneyMove = z.infer<typeof moveMoneySchema>;

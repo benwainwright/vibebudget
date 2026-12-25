@@ -7,8 +7,8 @@ import { useWaitingForBank } from '#src/components/WaitingForBank/useWaitingForB
 import { useWhyCategory } from '#src/components/WhyCategory/useWhyCategory.ts';
 import { useReportsPage } from '#src/pages/ReportsPage/useReportsPage.ts';
 import { useSpendingTable } from '#src/pages/ReportsPage/SpendingTable/useSpendingTable.ts';
-import { account, pendingPayment, transaction } from '../harness.tsx';
-import { runHook } from './run-hook.tsx';
+import { account, pendingPayment, transaction } from '#test/support/harness.tsx';
+import { runHook } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
 const typed = transaction({ id: 'typed', amount: -1000 });

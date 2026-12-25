@@ -1,6 +1,6 @@
-import { addDays, lastDayOf, monthOf, type IsoDate, type Month } from '../month.ts';
-import type { RecurringTransaction } from '../matching.ts';
-import { payDays } from '../payments.ts';
+import { addDays, lastDayOf, monthOf, type IsoDate, type Month } from '#src/month.ts';
+import type { RecurringTransaction } from '#src/matching.ts';
+import { payDays } from '#src/payments.ts';
 
 export const MAX_PERIODS = 12;
 export const HORIZON_DAYS = 400;

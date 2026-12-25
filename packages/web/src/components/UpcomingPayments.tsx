@@ -1,8 +1,8 @@
 import type { ExpectedPayment } from '@budget/core';
 import { Flex, Typography, Tag } from 'antd';
-import { formatDate } from '../lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import { Link } from 'react-router';
-import { searchLink, clause } from '../lib/search-link.ts';
+import { searchLink, clause } from '#src/lib/search-link.ts';
 import { OverduePayment } from './OverduePayment/OverduePayment.tsx';
 import { ChangePayment } from './ChangePayment/ChangePayment.tsx';
 import { Muted } from './Muted.tsx';

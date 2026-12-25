@@ -1,4 +1,4 @@
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import { money } from '#src/lib/format.ts';
 
 interface SetAsideProperties {

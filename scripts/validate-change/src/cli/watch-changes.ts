@@ -1,7 +1,7 @@
 import { readFileSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
-import { runQuietly, type Command } from '../run-command.ts';
-import { watchChanges, type Ending } from '../watch-changes.ts';
+import { runQuietly, type Command } from '#scripts/validate-change/src/run-command.ts';
+import { watchChanges, type Ending } from '#scripts/validate-change/src/watch-changes.ts';
 import { tools } from './tools.ts';
 
 const ALIVE = 'node_modules/.cache/watch-tests';

@@ -1,6 +1,6 @@
 import styles from './QueryInput.module.css';
 import { theme } from 'antd';
-import { DatePanel } from '../DatePanel/DatePanel.tsx';
+import { DatePanel } from '#src/components/DatePanel/DatePanel.tsx';
 import { popupStyle } from './shared-style.ts';
 import { SuggestionList } from './SuggestionList.tsx';
 import type { useQueryInput } from './useQueryInput.ts';

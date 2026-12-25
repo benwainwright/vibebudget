@@ -1,5 +1,5 @@
 import type { Choice } from './useCategoryChoices.ts';
-import { Amount } from '../Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import type { useCategoryPicker } from './useCategoryPicker.ts';
 import type { CategoryPickerProperties } from './CategoryPicker.tsx';
 

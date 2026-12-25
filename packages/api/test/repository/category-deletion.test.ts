@@ -1,6 +1,6 @@
 import { inTextOrder, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { category, inAccount, seeded, spend, split, testApp } from '../support/review-fixes-fixtures.ts';
+import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const byHand = async (accountId: string, extra: Record<string, unknown>) => {
   const { id } = await spend({ accountId, amount: -900, extra });

@@ -14,7 +14,7 @@ import { modeLabel } from './mode-options.ts';
 
 import { TextField } from '#src/components/TextField.tsx';
 
-import { ModeField } from '../ModeField.tsx';
+import { ModeField } from '#src/components/TargetEditor/ModeField.tsx';
 
 import { useTargetForm } from './useTargetForm.ts';
 

@@ -2,14 +2,15 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { draggedOver, droppedOn, laneCollisions, laneOf, steppedBy } from '#src/components/Sortable/lanes.ts';
 import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
+import { draggedOver, droppedOn, laneCollisions, laneOf, steppedBy } from '#src/components/Sortable/lanes.ts';
 import { movedBy, reordered } from '#src/components/Sortable/reorder.ts';
 import { SortableItem } from '#src/components/Sortable/SortableItem/SortableItem.tsx';
 import { SortableLane } from '#src/components/Sortable/SortableLane/SortableLane.tsx';
 import { SortableLanes } from '#src/components/Sortable/SortableLanes/SortableLanes.tsx';
 import { SortableList } from '#src/components/Sortable/SortableList.tsx';
 import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
+import { Dragged } from '#src/pages/BudgetPage/BudgetTable/Dragged/Dragged.tsx';
 
 const dnd = vi.hoisted(() => ({ current: null as Record<string, ((event: never) => void) | undefined> | null }));
 vi.mock('@dnd-kit/core', async (original) => {
@@ -210,4 +211,9 @@ describe('sortable lanes', () => {
     expect(onMoveItem).not.toHaveBeenCalled();
     expect(within(screen.getByTestId('g1')).getByRole('button', { name: 'Move a' })).toBeInTheDocument();
   });
+});
+
+it('shows the name of what’s being dragged', () => {
+  render(<Dragged name="Groceries" />);
+  expect(screen.getByText('Groceries')).toBeVisible();
 });

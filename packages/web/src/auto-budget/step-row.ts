@@ -1,6 +1,6 @@
 import { formatMonth, type Month } from '@budget/core';
-import { describeTarget } from '../lib/describe-target.ts';
-import { money } from '../lib/format.ts';
+import { describeTarget } from '#src/lib/describe-target.ts';
+import { money } from '#src/lib/format.ts';
 import { day } from './run-text.ts';
 import type { Section } from './sections.ts';
 import { describeMonth, isDueAgainInMonth } from './target-dates.ts';

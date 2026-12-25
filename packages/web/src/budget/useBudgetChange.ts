@@ -1,5 +1,5 @@
 import type { BudgetMonth, Month } from '@budget/core';
-import { useOptimistic } from '../queries/useOptimistic.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 export interface BudgetChange<Input> {
   readonly save: (input: Input) => Promise<unknown>;

@@ -12,10 +12,10 @@ import {
   TRANSFER_CATEGORY_ID,
   SPLIT_CATEGORY_ID,
 } from '@budget/core';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { sql, eq, and, or, inArray, isNull, gte, lte, type SQL, isNotNull, notInArray, lt, gt, not } from 'drizzle-orm';
 import { ON_BOOKS, STARTING_BALANCE_ID } from './shared.ts';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 
 const NOT_SPENDING = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID];
 

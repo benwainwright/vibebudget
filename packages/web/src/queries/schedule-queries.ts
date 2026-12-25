@@ -1,9 +1,9 @@
 import type { IsoDate } from '@budget/core';
 import { queryOptions } from '@tanstack/react-query';
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
-import type { UpcomingRange } from '../lib/upcoming-range.ts';
-import { UPCOMING_LISTS } from '../cache/home-lists.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import type { UpcomingRange } from '#src/lib/upcoming-range.ts';
+import { UPCOMING_LISTS } from '#src/cache/home-lists.ts';
 
 export const scheduleQueries = {
   recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),

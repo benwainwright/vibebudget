@@ -1,5 +1,5 @@
-import { attempt } from '../attempt.ts';
-import { messageOf } from '../errors.ts';
+import { attempt } from '#src/attempt.ts';
+import { messageOf } from '#src/errors.ts';
 import type { JobContext } from './context.ts';
 import type { WebhookRegistration } from './webhook-registration.ts';
 

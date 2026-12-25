@@ -1,10 +1,10 @@
-import { isSnoozed, ruleFrom, targetIn } from '../budget/target-in.ts';
-import type { BudgetInput } from '../budget/types.ts';
-import { LATE_DAYS, longestPeriod, type PaymentChange, type RecurringTransaction } from '../matching.ts';
-import type { Minor } from '../money.ts';
-import { addDays, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from '../month.ts';
-import { payments, shares, unpaidPayments } from '../payments.ts';
-import { isShortTarget, shareDate, targetDates, type TargetRule } from '../targets.ts';
+import { isSnoozed, ruleFrom, targetIn } from '#src/budget/target-in.ts';
+import type { BudgetInput } from '#src/budget/types.ts';
+import { LATE_DAYS, longestPeriod, type PaymentChange, type RecurringTransaction } from '#src/matching.ts';
+import type { Minor } from '#src/money.ts';
+import { addDays, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from '#src/month.ts';
+import { payments, shares, unpaidPayments } from '#src/payments.ts';
+import { isShortTarget, shareDate, targetDates, type TargetRule } from '#src/targets.ts';
 import type { ForecastInput } from './types.ts';
 
 export interface Planned {

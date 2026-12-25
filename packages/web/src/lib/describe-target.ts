@@ -1,6 +1,6 @@
 import { dayOfMonth, LONGEST_MONTH_DAYS as LAST_DAY, type TargetRule, valueFor } from '@budget/core';
 import { money, formatDate } from './format.ts';
-import { WEEKDAYS, weekday } from '../components/TargetEditor/target-dates.ts';
+import { WEEKDAYS, weekday } from '#src/components/TargetEditor/target-dates.ts';
 
 const ORDINALS = new Intl.PluralRules('en-GB', { type: 'ordinal' });
 

@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { Repository } from '#src/repository/repository.ts';
-import { type AppContext, monthParameter } from '../context.ts';
+import { type AppContext, monthParameter } from '#src/routes/context.ts';
 import { readBudgetData } from './budget-data.ts';
 import { categoryMonthParameter } from './category-month.ts';
 

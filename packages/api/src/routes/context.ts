@@ -1,16 +1,16 @@
 import { monthSchema, type IsoDate } from '@budget/core';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import type { Automation } from '../automation/automation.ts';
-import type { BankJobs } from '../bank-jobs/bank-jobs.ts';
-import type { BankService } from '../bank-service/bank-service.ts';
-import type { AutoBudgeter } from '../auto-budget/auto-budgeter.ts';
-import type { BankWatch } from '../bank-watch/bank-watch.ts';
-import type { People, Person } from '../people.ts';
-import type { PotSync } from '../pot-sync/pot-sync.ts';
-import type { Repository } from '../repository/repository.ts';
-import type { PushSender } from '../warnings/types.ts';
-import type { Warnings } from '../warnings/warnings.ts';
+import type { Automation } from '#src/automation/automation.ts';
+import type { BankJobs } from '#src/bank-jobs/bank-jobs.ts';
+import type { BankService } from '#src/bank-service/bank-service.ts';
+import type { AutoBudgeter } from '#src/auto-budget/auto-budgeter.ts';
+import type { BankWatch } from '#src/bank-watch/bank-watch.ts';
+import type { People, Person } from '#src/people.ts';
+import type { PotSync } from '#src/pot-sync/pot-sync.ts';
+import type { Repository } from '#src/repository/repository.ts';
+import type { PushSender } from '#src/warnings/types.ts';
+import type { Warnings } from '#src/warnings/warnings.ts';
 
 export interface Budget {
   repository: Repository;

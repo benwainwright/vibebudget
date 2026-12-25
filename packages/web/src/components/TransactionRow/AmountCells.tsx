@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
-import styles from '../TransactionTable/TransactionTable.module.css';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import type { RowContext } from './row-context.ts';
-import { Amount } from '../Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 
 interface AmountCellsProperties {
   readonly amount: number;

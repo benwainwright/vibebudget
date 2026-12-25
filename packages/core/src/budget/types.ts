@@ -1,4 +1,4 @@
-import type { Assignment, Category, CategoryGroup, CategoryTarget, TargetSnooze, Transaction } from '../types.ts';
+import type { Assignment, Category, CategoryGroup, CategoryTarget, TargetSnooze, Transaction } from '#src/types.ts';
 
 export interface BudgetInput {
   groups: readonly CategoryGroup[];

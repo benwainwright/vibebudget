@@ -1,5 +1,5 @@
 import { addDays, groupBy, sum, type Forecast, type ForecastEvent, type IsoDate } from '@budget/core';
-import { useLabelledDays } from '../useLabelled.ts';
+import { useLabelledDays } from '#src/components/ForecastCharts/useLabelled.ts';
 
 export type Paid = ForecastEvent & { age: number };
 

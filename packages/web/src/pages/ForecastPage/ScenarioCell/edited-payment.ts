@@ -1,6 +1,6 @@
 import { isShortTarget, required, type Month, type RecurringTransaction, type TargetRule } from '@budget/core';
-import { blankPayment, standIn, type Base, type CellPayment } from '../scenario/scenario.ts';
-import type { EditedPayment } from '../ScenarioPaymentForm/ScenarioPaymentForm.tsx';
+import { blankPayment, standIn, type Base, type CellPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
+import type { EditedPayment } from '#src/pages/ForecastPage/ScenarioPaymentForm/ScenarioPaymentForm.tsx';
 
 interface CellInput {
   base: Base;

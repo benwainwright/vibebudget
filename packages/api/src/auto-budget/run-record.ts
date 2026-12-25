@@ -1,5 +1,5 @@
 import { MS_PER_MINUTE } from '@budget/core';
-import type { PotSyncResult } from '../pot-sync/types.ts';
+import type { PotSyncResult } from '#src/pot-sync/types.ts';
 import type { AutoBudgetOutcome, AutoBudgetRunRecord, AutoBudgetTrigger } from './types.ts';
 
 const RUN_TIMEOUT_MINUTES = 5;

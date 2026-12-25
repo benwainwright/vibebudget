@@ -4,7 +4,7 @@ import { type AccountType, ACCOUNT_TYPES, valueFor } from '@budget/core';
 import { Flex, Button } from 'antd';
 import { TextField } from '#src/components/TextField.tsx';
 import { SelectField } from '#src/components/SelectField.tsx';
-import { TYPE_LABELS } from '../account-types.ts';
+import { TYPE_LABELS } from '#src/pages/AccountsPage/account-types.ts';
 import { SwitchField } from '#src/components/SwitchField.tsx';
 import { useAddAccountForm } from './useAddAccountForm.ts';
 

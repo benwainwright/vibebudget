@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { Muted } from '../Muted.tsx';
-import { SortableList } from '../Sortable/SortableList.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { SortableList } from '#src/components/Sortable/SortableList.tsx';
 import { SectionRow } from './SectionRow/SectionRow.tsx';
 import type { DashboardCustomiserProperties } from './DashboardCustomiser.tsx';
 

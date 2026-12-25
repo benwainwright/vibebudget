@@ -1,5 +1,5 @@
 import { Flex, Checkbox, Button } from 'antd';
-import { TextField } from '../TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 import { KeyOutlined } from '@ant-design/icons';
 import type { useAccessTokens } from './useAccessTokens.ts';
 

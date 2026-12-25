@@ -1,7 +1,7 @@
-import { valueFor, valueIfKnown } from '../lookup.ts';
-import type { SortOrder, TransactionSort } from '../types.ts';
+import { valueFor, valueIfKnown } from '#src/lookup.ts';
+import type { SortOrder, TransactionSort } from '#src/types.ts';
 
-export { TRANSACTION_SORTS as ORDER_FIELDS } from '../types.ts';
+export { TRANSACTION_SORTS as ORDER_FIELDS } from '#src/types.ts';
 
 export type QueryFieldKind = 'text' | 'money' | 'date' | 'month' | 'day' | 'direction' | 'flag';
 

@@ -19,8 +19,8 @@ import {
   stopSchedule,
   targetIn,
 } from '#src/index.ts';
-import { simpleBudget, simpleSchedule, today } from '../support/fixtures.ts';
-import { budget, overlay, pay, payment, rent, schedule, target } from '../support/scenarios.ts';
+import { simpleBudget, simpleSchedule, today } from '#test/support/fixtures.ts';
+import { budget, overlay, pay, payment, rent, schedule, target } from '#test/support/scenarios.ts';
 
 const TODAY = '2026-12-17';
 

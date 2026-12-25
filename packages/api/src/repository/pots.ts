@@ -1,10 +1,10 @@
 import type { AccountRow } from './shared.ts';
 import { type PotAccountRow, toIso, id, ON_BOOKS, type PotTransferRecord } from './shared.ts';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { eq, and, isNotNull, asc, inArray, like, desc } from 'drizzle-orm';
-import { BadRequestError, NotFoundError } from '../errors.ts';
+import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 
 export class PotsStore {
   public constructor(private readonly database: Database) {}

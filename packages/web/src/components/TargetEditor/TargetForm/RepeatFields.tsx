@@ -2,7 +2,7 @@ import { Flex } from 'antd';
 import { NumberField } from '#src/components/NumberField/NumberField.tsx';
 import { SelectField } from '#src/components/SelectField.tsx';
 import type { TargetUnit } from '@budget/core';
-import { UNITS } from '../target-dates.ts';
+import { UNITS } from '#src/components/TargetEditor/target-dates.ts';
 import type { useTargetForm } from './useTargetForm.ts';
 
 type RepeatFieldsProperties = Readonly<Pick<ReturnType<typeof useTargetForm>, 'every' | 'setEvery' | 'unit' | 'setUnit'>>;

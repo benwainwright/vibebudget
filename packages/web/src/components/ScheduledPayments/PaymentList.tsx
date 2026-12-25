@@ -1,6 +1,6 @@
 import { Flex, Typography } from 'antd';
 import { PaymentTable } from './PaymentTable.tsx';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 import type { ScheduledPaymentsProperties } from './ScheduledPayments.tsx';
 
 interface PaymentListProperties extends Pick<ScheduledPaymentsProperties, 'name' | 'payments'> {

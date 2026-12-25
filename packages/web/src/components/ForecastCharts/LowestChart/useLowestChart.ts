@@ -1,8 +1,8 @@
 import { monthRange, type Forecast, type LowestTrend, type Month } from '@budget/core';
 import { Grid } from 'antd';
-import { BELOW_ZERO, ON_HAND, POUND } from '../chart-style.ts';
-import { scale } from '../scale.ts';
-import { useLabelled } from '../useLabelled.ts';
+import { BELOW_ZERO, ON_HAND, POUND } from '#src/components/ForecastCharts/chart-style.ts';
+import { scale } from '#src/components/ForecastCharts/scale.ts';
+import { useLabelled } from '#src/components/ForecastCharts/useLabelled.ts';
 
 const MOST_LABELS = { narrow: 5, wide: 14 };
 

@@ -1,5 +1,5 @@
 import type { Transaction } from '@budget/core';
-import { EditTransactionForm } from '../EditTransactionForm/EditTransactionForm.tsx';
+import { EditTransactionForm } from '#src/components/EditTransactionForm/EditTransactionForm.tsx';
 import type { TransactionDialogProperties } from './TransactionDialog.tsx';
 
 interface EditDialogProperties extends Pick<TransactionDialogProperties, 'accounts' | 'groups' | 'categories' | 'onDialog' | 'onClose'> {

@@ -1,7 +1,7 @@
 import { MS_PER_SECOND } from '@budget/core';
-import { BadRequestError, ReconnectRequiredError } from '../errors.ts';
-import { HttpStatus } from '../http-status.ts';
-import type { OAuthTokens, TokenStore } from '../token-store.ts';
+import { BadRequestError, ReconnectRequiredError } from '#src/errors.ts';
+import { HttpStatus } from '#src/http-status.ts';
+import type { OAuthTokens, TokenStore } from '#src/token-store.ts';
 import type { MonzoClient } from './client.ts';
 import { MonzoError } from './monzo-error.ts';
 import type { MonzoTokenResponse } from './types.ts';

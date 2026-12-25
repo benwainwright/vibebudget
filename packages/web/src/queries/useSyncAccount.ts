@@ -1,9 +1,9 @@
 import { useQueryClient, useMutation, useMutationState } from '@tanstack/react-query';
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
-import { notifySuccess, notifyError } from '../notify/notify.ts';
-import { reportAutoBudget } from '../auto-budget/report-auto-budget.ts';
-import { schedulePotSync } from '../pot-sync/schedule-pot-sync.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { notifySuccess, notifyError } from '#src/notify/notify.ts';
+import { reportAutoBudget } from '#src/auto-budget/report-auto-budget.ts';
+import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { IMPORTED_DATA } from './imported-data.ts';
 
 const SYNC_KEY = ['sync-account'];

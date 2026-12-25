@@ -1,5 +1,5 @@
 import { Alert, Button } from 'antd';
-import { reloadAfresh } from '../lib/reload-afresh.ts';
+import { reloadAfresh } from '#src/lib/reload-afresh.ts';
 
 interface FailedProperties {
   readonly title: string;

@@ -1,8 +1,8 @@
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { eq, and, isNull, sql, between } from 'drizzle-orm';
 import { TRANSFER_CATEGORY_ID, addDays, SPLIT_CATEGORY_ID } from '@budget/core';
 import { type TransactionRow, ON_BOOKS, TRANSFER_MATCH_DAYS, daysApart, id } from './shared.ts';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 interface OtherSideInput {

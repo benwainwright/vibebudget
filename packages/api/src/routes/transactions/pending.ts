@@ -2,7 +2,7 @@ import { pendingCategorySchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import type { AppContext } from '../context.ts';
+import type { AppContext } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
 const pendingParameter = z.object({ accountId: z.string().min(1), importId: z.string().min(1) });

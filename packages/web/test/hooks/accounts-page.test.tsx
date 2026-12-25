@@ -12,8 +12,8 @@ import { useStatementForm } from '#src/pages/AccountsPage/StatementForm/useState
 import { useWebhookStatusLine } from '#src/pages/AccountsPage/WebhookStatusLine/useWebhookStatusLine.ts';
 import { useBankCallbackPage } from '#src/pages/BankCallbackPage/useBankCallbackPage.ts';
 import { useLinkBankPage } from '#src/pages/LinkBankPage/useLinkBankPage.ts';
-import { account } from '../harness.tsx';
-import { runHook, submitted } from './run-hook.tsx';
+import { account } from '#test/support/harness.tsx';
+import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
 const current = account() as Account;

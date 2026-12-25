@@ -1,7 +1,7 @@
 import type { RecentTransaction } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { account, choose, closeDialog, mockApi, page, pendingPayment, renderApp, transaction } from './harness.tsx';
+import { account, choose, closeDialog, mockApi, page, pendingPayment, renderApp, transaction } from './support/harness.tsx';
 
 const categories = {
   groups: [{ id: 'g1', name: 'Everyday', sortOrder: 0, potId: null }],

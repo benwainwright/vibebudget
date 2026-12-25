@@ -3,7 +3,7 @@ import { Flex, Table } from 'antd';
 
 import { type Transaction, originalPayee } from '@budget/core';
 import { formatDate } from '#src/lib/format.ts';
-import { Amount } from '../Amount.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import { SCROLL_SIDEWAYS } from '#src/lib/scroll-sideways.ts';
 import { useMatchPreview } from './useMatchPreview.ts';
 

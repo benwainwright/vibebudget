@@ -9,8 +9,8 @@ import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
 import { usePanelCategory } from '#src/budget/usePanelCategory.ts';
 import { usePanelMonth } from '#src/budget/usePanelMonth.ts';
 import { useTicked } from '#src/budget/useTicked.ts';
-import { budget, month } from '../BudgetPageFixtures.tsx';
-import { runHook } from './run-hook.tsx';
+import { budget, month } from '#test/support/budget-page.tsx';
+import { runHook } from '#test/support/run-hook.tsx';
 
 const LINE = `/api/budget/${month}/categories/rent`;
 const RULE = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' } as const;

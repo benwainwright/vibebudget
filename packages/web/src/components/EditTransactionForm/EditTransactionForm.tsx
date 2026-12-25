@@ -6,7 +6,7 @@ import { DateAndPayee } from './DateAndPayee.tsx';
 import { type Transaction, type Account, type CategoryGroup, type Category } from '@budget/core';
 
 import { Flex, Button } from 'antd';
-import { TextField } from '../TextField.tsx';
+import { TextField } from '#src/components/TextField.tsx';
 
 import { AmountNote } from './AmountNote.tsx';
 

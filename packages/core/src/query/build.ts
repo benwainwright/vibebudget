@@ -1,4 +1,4 @@
-import { toDecimalString, type Minor } from '../money.ts';
+import { toDecimalString, type Minor } from '#src/money.ts';
 import { quoteValue } from './complete.ts';
 
 export function amountClauses({ outflow, min, max }: { outflow: boolean | null; min: Minor | null; max: Minor | null }): string[] {

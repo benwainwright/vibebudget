@@ -1,6 +1,6 @@
-import { hasSimilarText } from '../fuzzy.ts';
-import type { Minor } from '../money.ts';
-import { dayOfMonth, monthOf, type IsoDate } from '../month.ts';
+import { hasSimilarText } from '#src/fuzzy.ts';
+import type { Minor } from '#src/money.ts';
+import { dayOfMonth, monthOf, type IsoDate } from '#src/month.ts';
 import { lower, type QueryField, type QueryOperator } from './language.ts';
 import { parseQuery, type QueryNode, type QueryValue } from './parse.ts';
 import { currentDay, dateRange, isRelative } from './relative.ts';

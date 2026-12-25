@@ -1,5 +1,5 @@
 import { type Locator } from '@playwright/test';
-import { E2E_PASSWORD } from '../environment.ts';
+import { E2E_PASSWORD } from '#e2e/environment.ts';
 import { Component } from './component.ts';
 
 export class SignInPage extends Component {

@@ -2,9 +2,9 @@ import { NEWEST_FIRST, PART_PAYEE } from './shared.ts';
 import type { Minor } from '@budget/core';
 import { type IsoDate, type BudgetInput, SPLIT_CATEGORY_ID, INCOME_CATEGORY_ID, type Month, type CategoryActivityItem } from '@budget/core';
 import { and, eq, sql, gte, lt, asc } from 'drizzle-orm';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { ON_BOOKS } from './shared.ts';
-import type { Database } from '../db/client.ts';
+import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 interface MonthTotal {

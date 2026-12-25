@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';
-import { NOW } from '../support/now.ts';
-import { holiday, link, MINUTE, monzoApp, seeded } from '../support/quick-sync-fixtures.ts';
-import { databaseOf } from '../support/repository.ts';
-import { createTestApp } from '../support/test-app.ts';
+import { NOW } from '#test/support/now.ts';
+import { holiday, link, MINUTE, monzoApp, seeded } from '#test/support/quick-sync-fixtures.ts';
+import { databaseOf } from '#test/support/repository.ts';
+import { createTestApp } from '#test/support/test-app.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();

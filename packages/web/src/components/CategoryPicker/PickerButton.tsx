@@ -1,5 +1,5 @@
-import { Muted } from '../Muted.tsx';
-import { Amount } from '../Amount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
+import { Amount } from '#src/components/Amount.tsx';
 import { RightOutlined } from '@ant-design/icons';
 import type { useCategoryPicker } from './useCategoryPicker.ts';
 import type { CategoryPickerProperties } from './CategoryPicker.tsx';

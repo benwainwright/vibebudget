@@ -2,8 +2,8 @@ import { Skeleton } from 'antd';
 import { Link } from 'react-router';
 import { Muted } from '#src/components/Muted.tsx';
 import { UpcomingPayments } from '#src/components/UpcomingPayments.tsx';
-import { AllGood } from '../AllGood.tsx';
-import { DashboardCard } from '../DashboardCard.tsx';
+import { AllGood } from '#src/pages/DashboardPage/AllGood.tsx';
+import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard.tsx';
 import { useUpcomingCard } from './useUpcomingCard.ts';
 
 export function UpcomingCard() {

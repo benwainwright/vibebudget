@@ -1,6 +1,6 @@
 import type { Transaction, PendingTransaction } from '@budget/core';
 import type { RowContext } from './row-context.ts';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 interface CameAsProperties {
   readonly item: Transaction | PendingTransaction;

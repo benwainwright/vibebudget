@@ -1,8 +1,8 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closeDialog, mockApi, renderApp } from './harness.tsx';
-import { tx, base, phone, submitButton } from './hand-entry-fixtures.tsx';
+import { closeDialog, mockApi, renderApp } from './support/harness.tsx';
+import { tx, base, phone, submitButton } from './support/hand-entry.tsx';
 
 const pending = ({ payee, amount, accountId = 'bank' }: { payee: string; amount: number; accountId?: string }) => ({
   accountId,

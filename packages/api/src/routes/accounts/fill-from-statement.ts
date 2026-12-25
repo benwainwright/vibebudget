@@ -1,5 +1,5 @@
 import { MS_PER_DAY, sum, toIsoDate, type Minor, type StatementFill, type StatementRow, omit } from '@budget/core';
-import type { AppContext } from '../context.ts';
+import type { AppContext } from '#src/routes/context.ts';
 
 const RECENT_DAYS = 14;
 

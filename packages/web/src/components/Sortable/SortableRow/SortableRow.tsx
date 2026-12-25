@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from 'react';
 
-import { HandleContext } from '../contexts.ts';
+import { HandleContext } from '#src/components/Sortable/contexts.ts';
 import { useSortableRow } from './useSortableRow.ts';
 
 export interface SortableRowProperties extends HTMLAttributes<HTMLTableRowElement> {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from '#src/app.ts';
-import { NOW } from '../support/now.ts';
-import { testApp } from '../support/review-fixes-fixtures.ts';
+import { NOW } from '#test/support/now.ts';
+import { testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const login = (password: string, address?: string) =>
   testApp.app.request('/api/auth/login', {

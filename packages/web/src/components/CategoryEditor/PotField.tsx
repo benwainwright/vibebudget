@@ -1,7 +1,7 @@
 import { usePots } from '#src/queries/use-queries.ts';
-import { Field } from '../Field.tsx';
+import { Field } from '#src/components/Field.tsx';
 import { money } from '#src/lib/format.ts';
-import { PotSelect, potProblem } from '../PotSelect/PotSelect.tsx';
+import { PotSelect, potProblem } from '#src/components/PotSelect/PotSelect.tsx';
 
 interface PotFieldProperties {
   readonly name: string;

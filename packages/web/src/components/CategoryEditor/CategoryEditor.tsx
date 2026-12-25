@@ -1,6 +1,6 @@
 import type { Editing, FormProperties } from './types.ts';
 import { EditorForm } from './EditorForm.tsx';
-import { SlideIn } from '../SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 
 const title = (editing: Editing) => {
   if (editing.kind === 'category') {

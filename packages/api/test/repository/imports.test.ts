@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inAccount, seeded, testApp } from '../support/review-fixes-fixtures.ts';
+import { inAccount, seeded, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 describe('deleted bank transactions', () => {
   it('stay deleted when the bank sends them again', async () => {

@@ -1,4 +1,4 @@
-import { Loading } from '../Loading.tsx';
+import { Loading } from '#src/components/Loading.tsx';
 import { BalanceNote } from './BalanceNote.tsx';
 import { Ledger } from './Ledger/Ledger.tsx';
 
@@ -11,9 +11,9 @@ import { type Scenario } from '@budget/core';
 
 import { Flex, Alert } from 'antd';
 
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
-import { BudgetBalance } from '../BudgetBalance/BudgetBalance.tsx';
+import { BudgetBalance } from '#src/components/BudgetBalance/BudgetBalance.tsx';
 import { LowestPoint } from './LowestPoint/LowestPoint.tsx';
 
 import { useForecastReport } from './useForecastReport.ts';

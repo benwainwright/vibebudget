@@ -1,8 +1,8 @@
 import { PlainButton } from '#src/components/PlainButton.tsx';
 import { Typography } from 'antd';
 import { targetText } from './target-text.ts';
-import type { useTargetEditor } from '../useTargetEditor.ts';
-import type { Properties } from '../types.ts';
+import type { useTargetEditor } from '#src/components/TargetEditor/useTargetEditor.ts';
+import type { Properties } from '#src/components/TargetEditor/types.ts';
 
 type TargetButtonProperties = Readonly<
   Pick<ReturnType<typeof useTargetEditor>, 'setShown' | 'setOpened' | 'toGo'> & Pick<Properties, 'name' | 'disabled' | 'rule' | 'snoozed'>

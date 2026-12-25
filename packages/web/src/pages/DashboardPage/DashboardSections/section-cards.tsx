@@ -3,16 +3,16 @@ import type { ReactNode } from 'react';
 import { Muted } from '#src/components/Muted.tsx';
 import { RecentTransactions } from '#src/components/RecentTransactions/RecentTransactions.tsx';
 import { WaitingForBank } from '#src/components/WaitingForBank/WaitingForBank.tsx';
-import { Balances } from '../Balances/Balances.tsx';
-import { BillsAtRisk } from '../BillsAtRisk/BillsAtRisk.tsx';
-import type { BudgetSummaryProperties } from '../BudgetSummary/BudgetSummary.tsx';
-import { DashboardCard } from '../DashboardCard.tsx';
-import { FORECAST_MONTHS } from '../ForecastSummary/forecast-months.ts';
-import { ForecastSummary } from '../ForecastSummary/ForecastSummary.tsx';
-import { Overspent } from '../Overspent/Overspent.tsx';
-import { PossibleSchedules } from '../PossibleSchedules/PossibleSchedules.tsx';
-import { SummaryCard } from '../SummaryCard.tsx';
-import { UpcomingCard } from '../UpcomingCard/UpcomingCard.tsx';
+import { Balances } from '#src/pages/DashboardPage/Balances/Balances.tsx';
+import { BillsAtRisk } from '#src/pages/DashboardPage/BillsAtRisk/BillsAtRisk.tsx';
+import type { BudgetSummaryProperties } from '#src/pages/DashboardPage/BudgetSummary/BudgetSummary.tsx';
+import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard.tsx';
+import { FORECAST_MONTHS } from '#src/pages/DashboardPage/ForecastSummary/forecast-months.ts';
+import { ForecastSummary } from '#src/pages/DashboardPage/ForecastSummary/ForecastSummary.tsx';
+import { Overspent } from '#src/pages/DashboardPage/Overspent/Overspent.tsx';
+import { PossibleSchedules } from '#src/pages/DashboardPage/PossibleSchedules/PossibleSchedules.tsx';
+import { SummaryCard } from '#src/pages/DashboardPage/SummaryCard.tsx';
+import { UpcomingCard } from '#src/pages/DashboardPage/UpcomingCard/UpcomingCard.tsx';
 
 export const SECTION_CARDS: Record<DashboardSection, (summary: BudgetSummaryProperties) => ReactNode> = {
   accounts: () => (

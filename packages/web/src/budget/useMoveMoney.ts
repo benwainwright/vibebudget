@@ -1,6 +1,6 @@
 import type { Minor } from '@budget/core';
-import { client } from '../api/client.ts';
-import { unwrap } from '../api/unwrap.ts';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
 import { moveInBudget } from './assign-in-budget.ts';
 import { useBudgetChange } from './useBudgetChange.ts';
 

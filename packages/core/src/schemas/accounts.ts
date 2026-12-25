@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { nameSchema, amountSchema, isoDateSchema, idSchema } from './fields.ts';
-import { ACCOUNT_TYPES } from '../types.ts';
+import { ACCOUNT_TYPES } from '#src/types.ts';
 
 const CURRENCY_CODE_LENGTH = 3;
 

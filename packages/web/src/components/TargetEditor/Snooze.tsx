@@ -1,7 +1,7 @@
 import styles from './TargetEditor.module.css';
 import { type TargetRule, type Month, isShortTarget, formatMonth, addMonths, targetDates, addDays } from '@budget/core';
 import { Flex, Button } from 'antd';
-import { Muted } from '../Muted.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
 function snoozeEffect(rule: TargetRule, month: Month): string {
   if (isShortTarget(rule)) {

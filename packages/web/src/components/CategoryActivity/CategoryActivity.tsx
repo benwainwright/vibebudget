@@ -2,7 +2,7 @@ import { type Month, type BudgetCategoryLine, formatMonth } from '@budget/core';
 import { money } from '#src/lib/format.ts';
 import { Popover, Flex, Typography } from 'antd';
 import { ActivityList } from './ActivityList.tsx';
-import { PlainButton } from '../PlainButton.tsx';
+import { PlainButton } from '#src/components/PlainButton.tsx';
 
 interface CategoryActivityProperties {
   readonly month: Month;

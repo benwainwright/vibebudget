@@ -1,9 +1,9 @@
-import { unwrap } from '../api/unwrap.ts';
-import { client } from '../api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { client } from '#src/api/client.ts';
 import { LAST_RUN_KEY } from './useAutoBudgetRuns.ts';
-import { notifySuccess } from '../notify/notify.ts';
-import { money } from '../lib/format.ts';
-import { reportPotSync } from '../pot-sync/sync-pots.ts';
+import { notifySuccess } from '#src/notify/notify.ts';
+import { money } from '#src/lib/format.ts';
+import { reportPotSync } from '#src/pot-sync/sync-pots.ts';
 
 export const autoBudgetRequest = () => unwrap(client.budget.auto.$post());
 

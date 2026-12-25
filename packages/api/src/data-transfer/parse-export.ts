@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BadRequestError } from '../errors.ts';
+import { BadRequestError } from '#src/errors.ts';
 import { EXPORT_FORMAT, EXPORT_VERSION, TABLES, type ExportFile, type TableName } from './tables.ts';
 
 const rows = z.array(z.record(z.string(), z.unknown())).default([]);

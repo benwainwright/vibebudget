@@ -5,8 +5,8 @@ import { type RecurringInput } from './recurring-input.ts';
 
 import { Flex, Button } from 'antd';
 
-import { QueryEditor } from '../QueryEditor/QueryEditor.tsx';
-import { CategorySelect } from '../CategorySelect/CategorySelect.tsx';
+import { QueryEditor } from '#src/components/QueryEditor/QueryEditor.tsx';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
 import { useRecurringForm } from './useRecurringForm.ts';
 
 export interface RecurringFormProperties {

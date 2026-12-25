@@ -3,7 +3,7 @@ import type { PotSettings } from '@budget/core';
 import { Flex } from 'antd';
 import { AccountField } from './AccountField.tsx';
 import { NumberField } from '#src/components/NumberField/NumberField.tsx';
-import type { usePotsPanel } from '../usePotsPanel.ts';
+import type { usePotsPanel } from '#src/components/PotsPanel/usePotsPanel.ts';
 
 export interface PotFieldsProperties extends Pick<ReturnType<typeof usePotsPanel>, 'save'> {
   readonly data: PotStatus;

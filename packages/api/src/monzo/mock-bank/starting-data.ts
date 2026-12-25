@@ -1,4 +1,4 @@
-import type { MonzoPot } from '../types.ts';
+import type { MonzoPot } from '#src/monzo/types.ts';
 import type { NewTransaction } from './mock-monzo.ts';
 import { potMove } from './pot-accounts.ts';
 

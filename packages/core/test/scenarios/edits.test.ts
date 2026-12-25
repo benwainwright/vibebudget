@@ -12,7 +12,7 @@ import {
   setScenarioTarget,
   stopSchedule,
 } from '#src/index.ts';
-import { budget, overlay, pay, payment, rent, schedule, target } from '../support/scenarios.ts';
+import { budget, overlay, pay, payment, rent, schedule, target } from '#test/support/scenarios.ts';
 
 const from = (layer: ScenarioOverlay) => layer.stopped.map((stop) => stop.from);
 

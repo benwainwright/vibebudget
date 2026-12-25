@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mockApi, renderApp } from './harness.tsx';
+import { mockApi, renderApp } from './support/harness.tsx';
 
 const api = () =>
   mockApi({

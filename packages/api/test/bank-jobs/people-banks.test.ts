@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { webhookSecret } from '#src/auth.ts';
 import { People } from '#src/people.ts';
 import { Seal } from '#src/seal.ts';
-import { captureLog } from '../support/captured-log.ts';
-import { NOW } from '../support/now.ts';
-import { add, type Call, testApp } from '../support/people-fixtures.ts';
-import { perTest } from '../support/per-test.ts';
+import { captureLog } from '#test/support/captured-log.ts';
+import { NOW } from '#test/support/now.ts';
+import { add, type Call, testApp } from '#test/support/people-fixtures.ts';
+import { perTest } from '#test/support/per-test.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();

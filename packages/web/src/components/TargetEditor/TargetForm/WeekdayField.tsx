@@ -1,5 +1,5 @@
 import { SelectField } from '#src/components/SelectField.tsx';
-import { WEEKDAYS } from '../target-dates.ts';
+import { WEEKDAYS } from '#src/components/TargetEditor/target-dates.ts';
 import type { useTargetForm } from './useTargetForm.ts';
 
 type WeekdayFieldProperties = Readonly<Pick<ReturnType<typeof useTargetForm>, 'kind' | 'day' | 'setDay'>>;

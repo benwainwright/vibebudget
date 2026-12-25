@@ -3,9 +3,9 @@ import { Session } from 'node:inspector/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CoverageProvider, CoverageProviderModule, Vitest } from 'vitest/node';
-import { readFilesRun, startRecording, type CodeStarts } from '../functions-run.ts';
-import { describeRun, keepPassed, type TestRun } from '../run-collector.ts';
-import { RUNS_FILE } from '../unit-tests.ts';
+import { readFilesRun, startRecording, type CodeStarts } from '#scripts/validate-change/src/functions-run.ts';
+import { describeRun, keepPassed, type TestRun } from '#scripts/validate-change/src/run-collector.ts';
+import { RUNS_FILE } from '#scripts/validate-change/src/unit-tests.ts';
 
 const shared = globalThis as typeof globalThis & { testRecording?: Session };
 

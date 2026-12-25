@@ -1,11 +1,11 @@
 import type { CreateAccessTokenInput, AccessToken } from '@budget/core';
 import { randomBytes, createHash } from 'node:crypto';
-import * as schema from '../db/schema.ts';
+import * as schema from '#src/db/schema.ts';
 import { id } from './shared.ts';
 import { asc, eq } from 'drizzle-orm';
-import { OWNER_ID } from '../auth.ts';
-import { NotFoundError } from '../errors.ts';
-import type { Database } from '../db/client.ts';
+import { OWNER_ID } from '#src/auth.ts';
+import { NotFoundError } from '#src/errors.ts';
+import type { Database } from '#src/db/client.ts';
 
 export const ACCESS_TOKEN_PREFIX = 'budget_pat_';
 
