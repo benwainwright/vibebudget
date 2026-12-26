@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { type AppContext, idParameter } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
-const changeParameter = idParameter.extend({ due: isoDateSchema });
+export const changeParameter = idParameter.extend({ due: isoDateSchema });
 
 export function changeRoutes({ repository }: AppContext) {
   return new Hono()

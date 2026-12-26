@@ -1,0 +1,46 @@
+import { BadRequestError } from '#src/errors.ts';
+import type { Tool } from './tool.ts';
+import type { ToolArguments, ToolInput } from './tool-input.ts';
+
+interface ApiRequestInput {
+  tool: Tool;
+  input: ToolInput;
+  args: ToolArguments;
+  origin: string;
+  token: string;
+}
+
+const PATH_STEPS = new Set(['.', '..']);
+
+function pathPart(value: string): string {
+  if (PATH_STEPS.has(value)) {
+    throw new BadRequestError(`“${value}” isn’t an id`);
+  }
+  return encodeURIComponent(value);
+}
+
+const given = (values: ToolArguments, names: readonly string[]) => Object.entries(values).filter(([name]) => names.includes(name));
+
+function contentOf({ tool, input, args }: ApiRequestInput): { type: string; body: string } | null {
+  if (tool.upload !== undefined) {
+    const [[, text]] = given(args, [tool.upload]) as [[string, string]];
+    return { type: 'text/csv', body: text };
+  }
+  return tool.body ? { type: 'application/json', body: JSON.stringify(Object.fromEntries(given(args, input.bodyNames))) } : null;
+}
+
+export function apiRequest(call: ApiRequestInput): Request {
+  const { tool, input, args, origin, token } = call;
+  const values = new Map(Object.entries(args));
+  const path = tool.path.replaceAll(/:(\w+)/g, (_match, name: string) => pathPart(values.get(name) as string));
+  const url = new URL(`/api${path}`, origin);
+  for (const [name, value] of given(args, input.queryNames)) {
+    url.searchParams.set(name, String(value));
+  }
+  const content = contentOf(call);
+  return new Request(url, {
+    method: tool.method,
+    headers: { authorization: `Bearer ${token}`, ...(content && { 'content-type': content.type }) },
+    ...(content && { body: content.body }),
+  });
+}

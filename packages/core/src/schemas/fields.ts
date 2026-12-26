@@ -14,11 +14,11 @@ export const MAX_SPLIT_PARTS = 20;
 
 export const MAX_LISTED_IDS = 500;
 
-export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM');
+export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM').describe('A month as YYYY-MM');
 
-export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
+export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD').describe('A date as YYYY-MM-DD');
 
-export const amountSchema = z.number().int();
+export const amountSchema = z.number().int().describe('Whole pence, so £12.50 is 1250; money going out is negative');
 
 export const idSchema = z.string().min(1);
 

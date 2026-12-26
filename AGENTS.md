@@ -88,6 +88,18 @@ Do not report work as deployed until deployment is verified.
 - Use `index.ts` only as a package's public entry point
   (`packages/core/src/index.ts` and `packages/api/src/index.ts`).
   Name every other file after what it contains.
+- The MCP server (`packages/api/src/mcp`) lets Claude and other AI
+  clients use the API. Whenever you add, change or remove an API
+  route, update its tool in `packages/api/src/mcp/tools` in the same
+  commit:
+  - give a new route a tool, or a reason to have none in `LEFT_OUT`
+    in `packages/api/test/mcp/all-tools.test.ts`, which fails until
+    you do;
+  - keep the tool's description true to what the route now does;
+  - build its input from the schemas the route checks, so that the
+    two can't drift apart;
+  - leave `asks` alone unless the change can never lead to money
+    moving between Monzo pots. By default the person is asked first.
 
 ### TypeScript
 
@@ -183,8 +195,8 @@ Do not report work as deployed until deployment is verified.
 
 - `packages/core` (`@budget/core`) - shared domain logic,
   budgeting calculations and API contracts.
-- `packages/api` (`@budget/api`) - backend, persistence
-  and Monzo integration.
+- `packages/api` (`@budget/api`) - backend, persistence,
+  Monzo integration and the MCP server.
 - `packages/web` (`@budget/web`) - React frontend.
 - `e2e` - Playwright journey and end-to-end tests.
 

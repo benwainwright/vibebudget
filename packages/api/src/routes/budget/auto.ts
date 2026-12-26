@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { HttpStatus } from '#src/http-status.ts';
 import type { AppContext } from '#src/routes/context.ts';
 
-const autoBudgetSeenSchema = z.object({ startedAt: z.iso.datetime() });
+export const autoBudgetSeenSchema = z.object({ startedAt: z.iso.datetime() });
 
 export function autoBudgetRoutes({ autoBudgeter }: AppContext) {
   return new Hono()

@@ -24,7 +24,15 @@ async function personOfSession(token: string, { people, authSecret }: SignInChec
   return person?.sessionVersion === session?.version ? person : null;
 }
 
-async function personOfAccessToken(token: string, { people, budgetOf, now }: SignInCheck) {
+export interface Access {
+  person: Person;
+  canChange: boolean;
+}
+
+export async function personOfAccessToken(
+  token: string,
+  { people, budgetOf, now }: Omit<SignInCheck, 'authSecret'>,
+): Promise<Access | null> {
   const person = await people.find(accessTokenPerson(token));
   if (!person) {
     return null;

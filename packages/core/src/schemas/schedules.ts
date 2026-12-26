@@ -18,11 +18,13 @@ const customFrequency = z.custom<CustomFrequency>(
   `Choose how often it repeats, up to every ${String(MAX_REPEAT)}`,
 );
 
-export const frequencySchema = z.union([z.enum(FREQUENCIES), customFrequency]);
+export const frequencySchema = z
+  .union([z.enum(FREQUENCIES), customFrequency])
+  .describe(`${FREQUENCIES.join(', ')}, or every and a number of ${REPEAT_UNITS.join(', ')}, such as every 6 weeks`);
 
 const NEEDS_DATE = 'Choose a date, or the budget and forecast will leave it out';
 
-const scheduleDate = z.string(NEEDS_DATE).refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD');
+const scheduleDate = z.string(NEEDS_DATE).refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD').describe('A date as YYYY-MM-DD');
 
 export const recurringSchema = z
   .object({

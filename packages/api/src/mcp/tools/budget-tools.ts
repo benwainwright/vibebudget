@@ -1,0 +1,172 @@
+import {
+  assignSchema,
+  budgetMonthsQuerySchema,
+  dashboardLayoutSchema,
+  historyQuerySchema,
+  moveMoneySchema,
+  snoozeSchema,
+  targetSchema,
+} from '@budget/core';
+import { ASKS, type Tool } from '#src/mcp/tool.ts';
+import { autoBudgetSeenSchema } from '#src/routes/budget/auto.ts';
+import { categoryMonthParameter } from '#src/routes/budget/category-month.ts';
+import { monthParameter } from '#src/routes/context.ts';
+
+const MONTH_TOOLS: Tool[] = [
+  {
+    name: 'get_budget_month',
+    title: 'See a month’s budget',
+    description:
+      'A month’s Ready to Assign and, for every category, what is assigned, spent and available, its target and its scheduled payments. Category ids are here too.',
+    method: 'GET',
+    path: '/budget/:month',
+    params: monthParameter,
+  },
+  {
+    name: 'get_budget_months',
+    title: 'See several months’ budgets',
+    description:
+      'The same as get_budget_month for several months at once, up to 24. months is a list such as 2026-11,2026-12. Each month is long, so ask for only a few.',
+    method: 'GET',
+    path: '/budgets',
+    query: budgetMonthsQuerySchema,
+  },
+  {
+    name: 'get_category_activity',
+    title: 'See a category’s transactions in a month',
+    description: 'What makes up a category’s activity in a month. id is the category.',
+    method: 'GET',
+    path: '/budget/:month/categories/:id/activity',
+    params: categoryMonthParameter,
+  },
+  {
+    name: 'assign_to_category',
+    title: 'Set what a category is assigned',
+    description: 'Set the total assigned to a category in a month, in place of what it had. id is the category.',
+    method: 'PUT',
+    path: '/budget/:month/categories/:id',
+    params: categoryMonthParameter,
+    body: assignSchema,
+  },
+  {
+    name: 'move_money_between_categories',
+    title: 'Move budgeted money between categories',
+    description: 'Move available money from one category to another. Use "income" for Ready to Assign.',
+    method: 'POST',
+    path: '/budget/:month/move',
+    params: monthParameter,
+    body: moveMoneySchema,
+  },
+  {
+    name: 'reset_assigned',
+    title: 'Clear everything assigned in a month',
+    description: 'Set what every category is assigned in a month to nothing.',
+    method: 'POST',
+    path: '/budget/:month/reset',
+    params: monthParameter,
+  },
+  {
+    name: 'reset_available',
+    title: 'Empty every category in a month',
+    description: 'Send all available money back to Ready to Assign, leaving every category with nothing available.',
+    method: 'POST',
+    path: '/budget/:month/reset-available',
+    params: monthParameter,
+  },
+];
+
+const TARGET_PATH = '/budget/:month/categories/:id/target';
+
+const TARGET_TOOLS: Tool[] = [
+  {
+    name: 'set_category_target',
+    title: 'Set a category’s target',
+    description:
+      'Set what a category asks for from a month on, until a later month sets another. amount null means no target. id is the category.',
+    method: 'PUT',
+    path: TARGET_PATH,
+    params: categoryMonthParameter,
+    body: targetSchema,
+  },
+  {
+    name: 'reset_category_target',
+    title: 'Undo a month’s own target',
+    description: 'Drop the target set in this month, so the category goes back to the earlier one. id is the category.',
+    method: 'DELETE',
+    path: TARGET_PATH,
+    params: categoryMonthParameter,
+  },
+  {
+    name: 'snooze_category_target',
+    title: 'Snooze a category’s target',
+    description: 'Have a target ask for nothing in one month, or stop snoozing it. id is the category.',
+    method: 'PUT',
+    path: `${TARGET_PATH}/snooze`,
+    params: categoryMonthParameter,
+    body: snoozeSchema,
+  },
+];
+
+const AUTO_BUDGET_TOOLS: Tool[] = [
+  {
+    name: 'run_auto_budget',
+    title: 'Run auto budget',
+    description: 'Share out Ready to Assign between categories by their payments and targets, then move money between pots to match.',
+    method: 'POST',
+    path: '/budget/auto',
+    movesMoneyNow: true,
+  },
+  {
+    name: 'list_auto_budget_runs',
+    title: 'See what auto budget did',
+    description: 'The latest auto budget runs: what set each off, what it gave or took back and why, and the pots it moved.',
+    method: 'GET',
+    path: '/budget/auto/runs',
+  },
+  {
+    name: 'mark_auto_budget_runs_seen',
+    title: 'Mark auto budget runs as seen',
+    description: 'Stop the app pointing out runs up to the one that started at startedAt.',
+    method: 'POST',
+    path: '/budget/auto/runs/seen',
+    body: autoBudgetSeenSchema,
+    asks: ASKS.never,
+  },
+];
+
+const HOME_TOOLS: Tool[] = [
+  {
+    name: 'get_dashboard',
+    title: 'See the home page',
+    description: 'The pay period, bills at risk and due, payments coming up, transactions to categorise and recent ones.',
+    method: 'GET',
+    path: '/dashboard',
+  },
+  {
+    name: 'get_dashboard_layout',
+    title: 'See how the home page is laid out',
+    description: 'Which cards the home page shows, in what order, and the categories picked for it.',
+    method: 'GET',
+    path: '/settings/dashboard',
+  },
+  {
+    name: 'set_dashboard_layout',
+    title: 'Change how the home page is laid out',
+    description: 'Set which cards the home page shows, in what order, and the categories picked for it.',
+    method: 'PUT',
+    path: '/settings/dashboard',
+    body: dashboardLayoutSchema,
+    asks: ASKS.never,
+  },
+  {
+    name: 'list_history',
+    title: 'See the history of changes',
+    description:
+      'Budget moves, auto budget runs and pot moves, newest first. For the next page, pass both values of next as before and beforeId.',
+    method: 'GET',
+    path: '/history',
+    query: historyQuerySchema,
+  },
+];
+
+export const BUDGET_TOOLS: Tool[] = [...MONTH_TOOLS, ...TARGET_TOOLS, ...AUTO_BUDGET_TOOLS, ...HOME_TOOLS];

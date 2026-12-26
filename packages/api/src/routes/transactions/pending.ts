@@ -5,8 +5,8 @@ import { z } from 'zod';
 import type { AppContext } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
-const pendingParameter = z.object({ accountId: z.string().min(1), importId: z.string().min(1) });
-const pendingQuery = z.object({ accountId: z.string().min(1).optional() });
+export const pendingParameter = z.object({ accountId: z.string().min(1), importId: z.string().min(1) });
+export const pendingQuery = z.object({ accountId: z.string().min(1).optional() });
 
 export function pendingRoutes({ repository }: AppContext) {
   return new Hono()

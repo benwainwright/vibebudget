@@ -1,0 +1,23 @@
+import type { CallToolResult } from '@modelcontextprotocol/server';
+import { HttpStatus } from '#src/http-status.ts';
+
+export const LONGEST_ANSWER = 140_000;
+
+const TOO_LONG = 'That answer is too long to send. Ask for less: a shorter time, a smaller limit, or a narrower search.';
+
+export const say = (text: string): CallToolResult => ({ content: [{ type: 'text', text }] });
+
+export const refuse = (text: string): CallToolResult => ({ ...say(text), isError: true });
+
+function reasonIn(text: string): string {
+  const { error } = JSON.parse(text) as { error: string | { message: string } };
+  return typeof error === 'string' ? error : error.message;
+}
+
+export async function toolAnswer(response: Response): Promise<CallToolResult> {
+  const text = await response.text();
+  if (response.status >= HttpStatus.BadRequest) {
+    return refuse(reasonIn(text));
+  }
+  return text.length > LONGEST_ANSWER ? refuse(TOO_LONG) : say(text);
+}

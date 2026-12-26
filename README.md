@@ -81,6 +81,13 @@ runs locally with one command and no database to install.
   then). Imported history before that isn't budgeted month by month: it only
   adds up to the money you started with, so years of unbudgeted spending don't
   show as overspending.
+- **Claude and other AI clients** can use the budget through the app's MCP
+  server, at `/api/mcp`: it has a tool for each thing the API does, other than
+  passwords, users, access tokens, device notifications and whole-budget import
+  and export. It needs an access token and only reaches the budget of the person who made
+  it; a read-only one only offers tools that read. While Monzo pots follow the
+  budget, any change that could lead to money moving between them asks you
+  first, and is refused in clients that can't ask.
 - **Settings** holds the pages for scheduled transactions, rules,
   payees, Monzo pots, notifications, import and export, and access from other
   programs. Their old addresses still work.

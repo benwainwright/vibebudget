@@ -5,8 +5,8 @@ import type { AppContext } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
 const MAX_KEY_LENGTH = 500;
-const scopeQuery = z.object({ scope: z.enum(['recent', 'all']).optional() });
-const dismissSchema = z.object({ key: z.string().min(1).max(MAX_KEY_LENGTH) });
+export const scopeQuery = z.object({ scope: z.enum(['recent', 'all']).optional() });
+export const dismissSchema = z.object({ key: z.string().min(1).max(MAX_KEY_LENGTH) });
 
 export function suggestionRoutes({ today, automation }: AppContext) {
   return new Hono()

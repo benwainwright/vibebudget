@@ -8,7 +8,7 @@ import { type AppContext, appAddress, idParameter } from '#src/routes/context.ts
 import { uploadedText } from '#src/routes/upload.ts';
 import { fillFromStatement } from './fill-from-statement.ts';
 
-const statementQuery = z.object({ potMoves: z.enum(['true', 'false']).optional() });
+export const statementQuery = z.object({ potMoves: z.enum(['true', 'false']).optional() });
 
 async function uploadedStatement(request: Context): Promise<StatementRow[]> {
   try {

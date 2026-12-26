@@ -5,6 +5,7 @@ import { answerNotModified } from './app/answer-not-modified.ts';
 import type { budgetRoutesFor } from './app/budget-routes.ts';
 import { openBudgets } from './app/open-budgets.ts';
 import { requireSignIn } from './app/require-sign-in.ts';
+import { mcpRoutes } from './mcp/mcp-routes.ts';
 import { authRoutes } from './routes/auth.ts';
 import { backgroundRoutes } from './routes/background/background-routes.ts';
 import type { AppDependencies } from './routes/context.ts';
@@ -20,6 +21,7 @@ export function createApp(dependencies: AppDependencies) {
   const budgetOf = openBudgets(dependencies, now);
 
   const app = new Hono<SignedIn>().basePath('/api').onError(answerError);
+  app.route('/', mcpRoutes({ people, authSecret, now, budgetOf, callApi: (request) => app.fetch(request) }));
   const account = app
     .route('/', authRoutes({ people, authSecret, now }))
     .route(

@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { type AppContext, idParameter } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
-const paymentParameter = idParameter.extend({ date: isoDateSchema });
-const paidBySchema = z.object({ transactionId: z.string().min(1).nullable() });
+export const paymentParameter = idParameter.extend({ date: isoDateSchema });
+export const paidBySchema = z.object({ transactionId: z.string().min(1).nullable() });
 
 export function paymentRoutes({ repository, today, automation }: AppContext) {
   return new Hono()
