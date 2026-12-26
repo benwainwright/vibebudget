@@ -23,6 +23,7 @@ function standInForPushService(endpoint: string): void {
     },
   };
   Object.defineProperty(navigator.serviceWorker, 'ready', { value: Promise.resolve({ pushManager }) });
+  navigator.serviceWorker.getRegistration = () => Promise.resolve({ pushManager } as unknown as ServiceWorkerRegistration);
   Object.defineProperty(navigator, 'setAppBadge', {
     value: (count: number) => {
       document.documentElement.dataset['badge'] = String(count);

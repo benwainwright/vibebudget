@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { tokenStore } from '#src/api/token-store.ts';
 import { PushSwitch } from '#src/components/PushSwitch/PushSwitch.tsx';
-import { stopPush } from '#src/lib/push.ts';
+import { isPushOn, stopPush } from '#src/lib/push.ts';
 import { mockApi } from './support/harness.tsx';
-import { badgedBrowser, forgetBrowser, pushBrowser, SUBSCRIBED_AS } from './support/push-browser.ts';
+import { badgedBrowser, browserWithoutWorker, forgetBrowser, pushBrowser, SUBSCRIBED_AS } from './support/push-browser.ts';
 
 function show() {
   tokenStore.set('test-token');
@@ -24,6 +24,11 @@ describe('push notifications on this device', () => {
   it('says to install the app where the browser can’t take them', () => {
     show();
     expect(screen.getByText(/add the app to your home screen/)).toBeInTheDocument();
+  });
+
+  it('is off, rather than waiting for ever, where the app’s worker isn’t running', async () => {
+    browserWithoutWorker();
+    expect(await isPushOn()).toBe(false);
   });
 
   it('subscribes with the app’s key, then unsubscribes', async () => {

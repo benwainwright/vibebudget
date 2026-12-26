@@ -40,8 +40,8 @@ export async function subscribePush(): Promise<void> {
 }
 
 const currentSubscription = async () => {
-  const registration = await navigator.serviceWorker.ready;
-  return registration.pushManager.getSubscription();
+  const registration = await navigator.serviceWorker.getRegistration();
+  return registration ? registration.pushManager.getSubscription() : null;
 };
 
 export const isPushOn = async (): Promise<boolean> => (await currentSubscription()) !== null;

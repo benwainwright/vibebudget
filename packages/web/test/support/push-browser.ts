@@ -27,8 +27,20 @@ export function pushBrowser({ subscribed = false, permission = 'granted', subscr
   };
   vi.stubGlobal('PushManager', vi.fn());
   vi.stubGlobal('Notification', { requestPermission: vi.fn(() => Promise.resolve(permission)) });
-  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve({ pushManager }) } });
+  const registration = { pushManager };
+  Object.defineProperty(navigator, 'serviceWorker', {
+    configurable: true,
+    value: { ready: Promise.resolve(registration), getRegistration: () => Promise.resolve(registration) },
+  });
   return { pushManager, subscription, forget: () => (current = null) };
+}
+
+export function browserWithoutWorker() {
+  pushBrowser();
+  Object.defineProperty(navigator, 'serviceWorker', {
+    configurable: true,
+    value: { ready: new Promise(() => undefined), getRegistration: () => Promise.resolve() },
+  });
 }
 
 export function badgedBrowser() {
