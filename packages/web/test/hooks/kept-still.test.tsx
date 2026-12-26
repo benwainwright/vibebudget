@@ -21,10 +21,10 @@ afterEach(() => {
 
 describe('isAwaited', () => {
   it.each([
-    { isPending: true, failureCount: 0, expected: true },
-    { isPending: true, failureCount: 1, expected: false },
-    { isPending: false, failureCount: 0, expected: false },
-  ])('waits for a first answer, but not through retries: $isPending, $failureCount', ({ expected, ...query }) => {
+    { isPending: true, errorUpdateCount: 0, expected: true },
+    { isPending: true, errorUpdateCount: 1, expected: false },
+    { isPending: false, errorUpdateCount: 0, expected: false },
+  ])('waits for a first answer, but not again once it has failed: $isPending, $errorUpdateCount', ({ expected, ...query }) => {
     expect(isAwaited(query)).toBe(expected);
   });
 });

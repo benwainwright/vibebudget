@@ -307,6 +307,18 @@ describe('pots in the sidebar', () => {
     expect(await screen.findByText('This pot’s transactions show here after its account next syncs with the bank.')).toBeInTheDocument();
   });
 
+  it('shows a pot’s transactions even when the categories won’t load', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [account(), account({ id: 'quiet-acc', name: 'Quiet', pot: { accountId: 'acc-1', potId: 'quiet' } })],
+      'GET /api/categories': { status: 500, body: { error: 'x' } },
+      'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
+      'GET /api/transactions': { items: [], nextCursor: null },
+    });
+    renderApp('/pots/acc-1/quiet');
+    expect(await screen.findByText('No money has moved in or out of this pot yet.')).toBeInTheDocument();
+    expect(api.sent('GET', '/api/categories').length).toBeLessThan(5);
+  });
+
   it('lists a pot’s card payments that are still pending, with the balance they leave', async () => {
     mockApi({
       'GET /api/accounts': [

@@ -40,6 +40,13 @@ describe('LinkBankPage', () => {
     expect(await screen.findByText('Monzo is not set up on the server.')).toBeInTheDocument();
   });
 
+  it('says so when it can’t tell whether Monzo is set up, and doesn’t keep asking', async () => {
+    const api = mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': { status: 500, body: { error: 'x' } } });
+    renderApp('/accounts/link');
+    expect(await screen.findByText('Couldn’t check whether Monzo is set up. Try again in a moment.')).toBeInTheDocument();
+    expect(api.sent('GET', '/api/bank/status').length).toBeLessThan(4);
+  });
+
   it('really navigates the browser', () => {
     const assign = vi.fn();
     vi.stubGlobal('location', { href: location.href, assign });
