@@ -325,6 +325,7 @@ describe('BudgetPage', () => {
     setup(emptyBudget(month));
     renderApp(`/budget/${month}`);
     expect(await screen.findByText(/Start by adding a category group/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Read the getting started guide' })).toHaveAttribute('href', '/guide.html');
   });
 
   it('moves between months', async () => {

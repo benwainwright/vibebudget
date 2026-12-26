@@ -1,5 +1,6 @@
 import { Alert, Flex, Skeleton } from 'antd';
 import { Link } from 'react-router';
+import { GuideLink } from '#src/components/GuideLink.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { AccountBalances } from './AccountBalances/AccountBalances.tsx';
 import { useBalances } from './useBalances.ts';
@@ -15,7 +16,7 @@ export function Balances() {
   if (sections.length === 0) {
     return (
       <Muted>
-        No accounts yet. <Link to="/accounts">Add one</Link>
+        No accounts yet. <Link to="/accounts">Add one</Link>. <GuideLink />
       </Muted>
     );
   }

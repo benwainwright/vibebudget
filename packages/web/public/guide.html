@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#001529" />
+    <meta name="description" content="How to set up Budget with your Monzo account, and use it well from one pay day to the next." />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/guide/guide.css" />
+    <title>Getting started with Budget</title>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/">Budget</a>
+      <a href="/">Open the app</a>
+    </header>
+
+    <div class="page">
+      <nav class="contents" aria-label="On this page">
+        <ol>
+          <li><a href="#idea">How it works</a></li>
+          <li><a href="#setup">Set up your budget</a></li>
+          <li><a href="#everyday">Use it day to day</a></li>
+          <li><a href="#payday">When you’re paid</a></li>
+          <li><a href="#habits">Habits that help</a></li>
+          <li><a href="#more">When you want more</a></li>
+          <li><a href="#help">If something looks wrong</a></li>
+        </ol>
+      </nav>
+
+      <main>
+        <h1>Getting started with Budget</h1>
+        <p class="lead">Link Monzo, make your first budget, then spend a few minutes on it every few days. This page shows you how.</p>
+
+        <section aria-labelledby="idea">
+          <h2 id="idea">How it works</h2>
+          <p>
+            You only budget money you already have. It starts out in <strong>Ready to Assign</strong>, and you share it between categories
+            such as rent, groceries and holidays until nothing is left over. Then, before you spend, you look at what the category has left
+            instead of your bank balance.
+          </p>
+          <figure>
+            <img
+              src="/guide/budget.webp"
+              width="1408"
+              height="1192"
+              alt="The Budget page for a month, with Ready to Assign at the top right and a table of categories showing what each has assigned, spent and available."
+            />
+            <figcaption>The Budget page. The names and amounts in these pictures are made up.</figcaption>
+          </figure>
+          <dl>
+            <div>
+              <dt>Ready to Assign</dt>
+              <dd>Money you have that isn’t in a category yet. Aim for £0.</dd>
+            </div>
+            <div>
+              <dt>Assigned</dt>
+              <dd>What you’ve given a category this month.</dd>
+            </div>
+            <div>
+              <dt>Activity</dt>
+              <dd>What has gone out of it, or come back, this month.</dd>
+            </div>
+            <div>
+              <dt>Available</dt>
+              <dd>What it has left to spend. Anything unspent carries over to next month.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="setup">
+          <h2 id="setup">Set up your budget</h2>
+          <ol class="steps">
+            <li>
+              <h3>Sign in and choose your own password</h3>
+              <p>
+                Whoever runs the app gives you a name and a password. Change the password in
+                <a href="/settings/account">Settings, Your account</a>. Your budget is separate from everyone else’s.
+              </p>
+            </li>
+            <li>
+              <h3>Link Monzo</h3>
+              <p>
+                On <a href="/accounts">Accounts</a>, press <strong>Link Monzo</strong>. The first time, you may be asked to make a free
+                “client” on Monzo’s website. The page takes you through it.
+              </p>
+              <p>
+                Keep your phone nearby and approve access in the Monzo app as soon as it asks. Monzo only shares your full history for the
+                first five minutes. After that, you get the last 90 days.
+              </p>
+              <p>
+                For cash or an account at another bank, use <strong>Add cash</strong> or <strong>Add account</strong> and enter payments
+                yourself.
+              </p>
+            </li>
+            <li>
+              <h3>Add your categories</h3>
+              <p>
+                On <a href="/budget">Budget</a>, press <strong>Add group</strong>, then the plus beside the group to add categories to it.
+                Three groups are plenty to begin with:
+              </p>
+              <ul>
+                <li><strong>Bills:</strong> rent, council tax, energy, phone</li>
+                <li><strong>Everyday:</strong> groceries, transport, eating out, fun</li>
+                <li><strong>Longer term:</strong> car insurance, presents, holiday, emergencies</li>
+              </ul>
+              <p>Drag the most important to the top, because auto budget fills targets from the top down.</p>
+            </li>
+            <li>
+              <h3>Add your bills and your pay</h3>
+              <p>
+                In <a href="/settings/scheduled">Settings, Scheduled</a>, <strong>Find possible schedules</strong> looks through your
+                transactions for payments that repeat. Add anything it misses, and give each bill its category.
+              </p>
+              <p>
+                Add your pay too: choose <strong>Income</strong>, turn on <strong>This is my salary</strong>, and set its category to
+                <strong>Ready to Assign</strong>. The app then knows which bills have to be paid before your next pay day.
+              </p>
+            </li>
+            <li>
+              <h3>Set targets</h3>
+              <div class="beside">
+                <div>
+                  <p>
+                    A target is what a category needs, and by when. Press <strong>Set target</strong> under its name. Then choose what
+                    happens next time:
+                  </p>
+                  <ul>
+                    <li><strong>Refill up to</strong> tops the category back up. Use it for groceries, fuel and fun.</li>
+                    <li><strong>Set aside another</strong> adds the full amount every time. Use it for bills and saving.</li>
+                  </ul>
+                  <p>
+                    For something yearly, such as insurance, choose <strong>Yearly</strong> and the date. The app works out how much to put
+                    away each month.
+                  </p>
+                </div>
+                <figure>
+                  <img
+                    src="/guide/target.webp"
+                    width="780"
+                    height="1560"
+                    loading="lazy"
+                    alt="Setting a target for groceries: £320 a month by the last day of the month, refilled each month."
+                  />
+                </figure>
+              </div>
+            </li>
+            <li>
+              <h3>Give every pound a job</h3>
+              <p>
+                Press <strong>Auto budget</strong> on the Budget page. It pays for the bills due before your next pay day, then works down
+                your targets until the money runs out. You can also type amounts into <strong>Assigned</strong> yourself.
+              </p>
+              <p>If money is still left in Ready to Assign, put it somewhere, such as next month or an emergency fund.</p>
+            </li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="everyday">
+          <h2 id="everyday">Use it day to day</h2>
+          <p>Payments from Monzo appear by themselves. Most of what you need is on <a href="/">Home</a>.</p>
+
+          <div class="beside">
+            <div>
+              <h3>Categorise what’s new</h3>
+              <p>
+                Under <strong>Recent</strong>, tap anything marked <strong>Uncategorised</strong> and pick where it belongs. You see what
+                each category would have left. The app remembers, so the next payment to the same place is done for you.
+              </p>
+              <p>Money coming in, such as your pay, goes to <strong>Ready to Assign</strong>.</p>
+              <h3>Look before you spend</h3>
+              <p>
+                Check the category’s <strong>Available</strong> amount. A red “short” badge means it won’t cover the bills still to come
+                this month, so leave that money alone.
+              </p>
+            </div>
+            <figure>
+              <img
+                src="/guide/recent.webp"
+                width="780"
+                height="1560"
+                loading="lazy"
+                alt="The home page on a phone. Recent lists the latest payments with their categories, one of them uncategorised, and Coming up lists the payments due in the next week."
+              />
+            </figure>
+          </div>
+
+          <div class="beside">
+            <div>
+              <h3>Cover overspending</h3>
+              <p>
+                It happens to everyone. When a category goes below zero, press <strong>Cover</strong> on Home, or the red amount on the
+                Budget page, and choose where the money comes from.
+              </p>
+              <p>If you leave it, it comes out of next month’s Ready to Assign.</p>
+              <p>To move spare money at any time, press a category’s available amount.</p>
+            </div>
+            <figure>
+              <img
+                src="/guide/cover.webp"
+                width="780"
+                height="1560"
+                loading="lazy"
+                alt="Covering £12.70 of overspending on eating out by choosing from categories that have money left."
+              />
+            </figure>
+          </div>
+        </section>
+
+        <section aria-labelledby="payday">
+          <h2 id="payday">When you’re paid</h2>
+          <ol class="steps">
+            <li>
+              <h3>Check your pay is in Ready to Assign</h3>
+              <p>If you’ve scheduled it as income, this happens by itself.</p>
+            </li>
+            <li>
+              <h3>Press Auto budget</h3>
+              <p>
+                <a href="/history?show=auto">What auto budget did</a> explains every amount. To have it run whenever income arrives, link
+                Monzo and turn on <strong>Auto budget by itself</strong> in <a href="/settings/pots">Settings, Monzo pots</a>.
+              </p>
+            </li>
+            <li>
+              <h3>Adjust for the month ahead</h3>
+              <p>
+                If a birthday is coming up, move money to presents. If you don’t need to fund a target this month, open it and
+                <strong>snooze</strong> it.
+              </p>
+            </li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="habits">
+          <h2 id="habits">Habits that help</h2>
+          <ul>
+            <li><strong>Little and often.</strong> Categorising three payments is easy. Categorising sixty isn’t.</li>
+            <li><strong>Start with few categories.</strong> Split one up only when you want to know more about it.</li>
+            <li>
+              <strong>Guess, then correct.</strong> Your first targets will be wrong. After a month or two, you’ll know the real numbers.
+            </li>
+            <li>
+              <strong>Plan for costs that aren’t monthly.</strong> Insurance, car repairs and Christmas are easier to pay for a little at a
+              time.
+            </li>
+            <li><strong>Change the plan when life changes.</strong> Moving money between categories is how a budget is meant to work.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="more">
+          <h2 id="more">When you want more</h2>
+          <p>Leave these until the basics feel easy.</p>
+          <figure>
+            <img
+              src="/guide/forecast.webp"
+              width="1408"
+              height="1192"
+              loading="lazy"
+              alt="The Forecast page saying the budget balances, above a graph of money on hand and set aside over the next 12 months."
+            />
+            <figcaption>The Forecast page shows whether your targets and bills are affordable over the next year.</figcaption>
+          </figure>
+          <dl>
+            <div>
+              <dt><a href="/forecast">Forecast</a></dt>
+              <dd>
+                Plays your bills, pay and targets forward. Press <strong>Create scenario</strong> to try a change, such as higher rent,
+                without touching your real budget.
+              </dd>
+            </div>
+            <div>
+              <dt><a href="/settings/rules">Rules</a></dt>
+              <dd>Rename and categorise payments as they arrive. The quickest way to make one is from a transaction’s menu.</dd>
+            </div>
+            <div>
+              <dt><a href="/settings/pots">Monzo pots</a></dt>
+              <dd>
+                Keep a category’s money in a real Monzo pot. No money moves until you turn on <strong>Move money between pots</strong>, and
+                you can see what it would do first.
+              </dd>
+            </div>
+            <div>
+              <dt><a href="/settings/notifications">Notifications</a></dt>
+              <dd>Be told when a category is overspent or a bill is at risk. On an iPhone, add the app to your home screen first.</dd>
+            </div>
+            <div>
+              <dt><a href="/reports">Reports</a></dt>
+              <dd>See where your money went, by category or by payee.</dd>
+            </div>
+            <div>
+              <dt><a href="/settings/access">Claude</a></dt>
+              <dd>Connect Claude to ask questions about your budget, or let it make changes for you.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="help">
+          <h2 id="help">If something looks wrong</h2>
+          <details>
+            <summary>Ready to Assign is below zero</summary>
+            <p>You’ve assigned more than you have. Lower some assigned amounts until it’s back to £0.</p>
+          </details>
+          <details>
+            <summary>A payment isn’t in the budget yet</summary>
+            <p>
+              Card payments only count once Monzo settles them, usually within a few days. If it still isn’t there, press
+              <strong>Sync</strong> on <a href="/accounts">Accounts</a>.
+            </p>
+          </details>
+          <details>
+            <summary>Monzo has stopped updating</summary>
+            <p>
+              Monzo asks you to approve access again every 90 days. Press <strong>Reconnect</strong> on <a href="/accounts">Accounts</a> and
+              approve it in the Monzo app.
+            </p>
+          </details>
+          <details>
+            <summary>A payment went to the wrong category</summary>
+            <p>
+              Change it on <a href="/transactions">Transactions</a>. <strong>Why this category?</strong> in its menu says how it was chosen.
+            </p>
+          </details>
+          <details>
+            <summary>A bill says it’s overdue, but I’ve paid it</summary>
+            <p>
+              The app didn’t recognise the payment. Press <strong>Overdue</strong> beside it on <a href="/">Home</a> and pick the
+              transaction that paid it.
+            </p>
+          </details>
+          <details>
+            <summary>I’ve forgotten my password</summary>
+            <p>Ask whoever runs the app to set a new one for you.</p>
+          </details>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -3,7 +3,7 @@ import { Flex, Card, Typography } from 'antd';
 import { PageHeader } from '#src/components/PageHeader.tsx';
 import { Link } from 'react-router';
 import { Muted } from '#src/components/Muted.tsx';
-import { RightOutlined } from '@ant-design/icons';
+import { ReadOutlined, RightOutlined } from '@ant-design/icons';
 import { useSettingsPage } from './useSettingsPage.ts';
 
 export function SettingsPage() {
@@ -23,6 +23,14 @@ export function SettingsPage() {
               <RightOutlined aria-hidden />
             </Link>
           ))}
+          <a href="/guide.html" className={styles['settingsRow']}>
+            <ReadOutlined aria-hidden />
+            <span className={styles['settingsRowText']}>
+              <Typography.Text strong>Getting started guide</Typography.Text>
+              <Muted small>How to set up your budget and use it well</Muted>
+            </span>
+            <RightOutlined aria-hidden />
+          </a>
         </nav>
       </Card>
     </Flex>

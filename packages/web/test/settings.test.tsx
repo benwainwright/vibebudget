@@ -38,7 +38,8 @@ describe('settings', () => {
     await user.click(within(menu).getByRole('link', { name: 'Settings' }));
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     const list = screen.getByRole('navigation', { name: 'Settings' });
-    expect(within(list).getAllByRole('link')).toHaveLength(PAGES.length);
+    expect(within(list).getAllByRole('link')).toHaveLength(PAGES.length + 1);
+    expect(within(list).getByRole('link', { name: /^Getting started guide/ })).toHaveAttribute('href', '/guide.html');
     await user.click(within(list).getByRole('link', { name: /^Scheduled/ }));
     for (const page of PAGES) {
       const links = screen.getByRole('navigation', { name: 'Settings' });

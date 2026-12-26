@@ -3,6 +3,7 @@ import type { Month } from '@budget/core';
 import { Flex } from 'antd';
 import { CategoryEditor } from '#src/components/CategoryEditor/CategoryEditor.tsx';
 import { CategorySummary } from '#src/components/CategorySummary/CategorySummary.tsx';
+import { GuideLink } from '#src/components/GuideLink.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { BudgetTable } from './BudgetTable/BudgetTable.tsx';
 import { CategorySearch } from './CategorySearch.tsx';
@@ -29,7 +30,11 @@ export function BudgetView({ month, view }: BudgetViewProperties) {
         {chosen.length > 0 && <CategorySummary categories={chosen} onClear={clear} />}
       </Flex>
       {isSearching && found.length === 0 && <Muted>No categories match.</Muted>}
-      {!hasGroups && <Muted>Start by adding a category group, such as “Bills” or “Everyday spending”.</Muted>}
+      {!hasGroups && (
+        <Muted>
+          Start by adding a category group, such as “Bills” or “Everyday spending”. <GuideLink />
+        </Muted>
+      )}
       <EditButtons list={list} onEdit={setEditing} />
       {list && <CategoryEditor data={list} edits={edits} editing={editing} onClose={closeEditor} />}
     </>

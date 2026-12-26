@@ -178,6 +178,7 @@ describe('DashboardPage', () => {
     expect(document.querySelector('[data-section="bills"]')).toBeEmptyDOMElement();
     expect(screen.getByRole('heading', { name: 'Recent' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '/accounts');
+    expect(await screen.findByRole('link', { name: 'Read the getting started guide' })).toHaveAttribute('href', '/guide.html');
   });
 
   it('shows one of each, totals only one currency, and errors', async () => {

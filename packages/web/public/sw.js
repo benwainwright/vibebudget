@@ -1,4 +1,5 @@
 const CACHE = 'budget-shell-2';
+const GUIDE = '/guide.html';
 
 async function takeOver() {
   const names = await caches.keys();
@@ -67,7 +68,7 @@ addEventListener('activate', (event) => event.waitUntil(takeOver()));
 addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
-  if (request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/')) {
+  if (pathname === GUIDE || request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/')) {
     return;
   }
   if (request.mode === 'navigate') {
