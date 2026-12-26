@@ -2,6 +2,7 @@ import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+const toApi = { target: `http://localhost:${process.env['API_PORT'] ?? '3001'}`, changeOrigin: false };
 const buildId = process.env['VERCEL_GIT_COMMIT_SHA'] ?? String(Date.now());
 const isMeasuringCoverage = process.argv.includes('--coverage');
 const reactCompiler = isMeasuringCoverage ? [] : [babel({ presets: [reactCompilerPreset()] })];
@@ -30,7 +31,7 @@ export default defineConfig({
   },
   server: {
     port: Number(process.env['WEB_PORT'] ?? '5173'),
-    proxy: { '/api': `http://localhost:${process.env['API_PORT'] ?? '3001'}` },
+    proxy: { '/api': toApi, '/.well-known/oauth-': toApi },
   },
   test: {
     name: 'web',

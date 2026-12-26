@@ -14,6 +14,7 @@ import { ReportsPage } from './reports.ts';
 import { RulesPage } from './rules.ts';
 import { ScenarioEditor } from './scenario.ts';
 import { ScheduledPage } from './scheduled.ts';
+import { ConnectPage } from './connect.ts';
 import { Shell } from './shell.ts';
 import { SignInPage } from './sign-in.ts';
 import { AccountPage } from './account.ts';
@@ -102,6 +103,10 @@ export class App {
 
   public get users(): UsersPage {
     return new UsersPage(this.page);
+  }
+
+  public get connect(): ConnectPage {
+    return new ConnectPage(this.page);
   }
 
   public get account(): AccountPage {

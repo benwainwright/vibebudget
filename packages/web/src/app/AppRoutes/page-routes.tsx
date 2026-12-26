@@ -6,6 +6,7 @@ import { OldAutoBudgetPage } from '#src/app/OldAutoBudgetPage/OldAutoBudgetPage.
 import { AccountsPage } from '#src/pages/AccountsPage/AccountsPage.tsx';
 import { LinkBankPage } from '#src/pages/LinkBankPage/LinkBankPage.tsx';
 import { BankCallbackPage } from '#src/pages/BankCallbackPage/BankCallbackPage.tsx';
+import { ConnectPage } from '#src/pages/ConnectPage/ConnectPage.tsx';
 import { TransactionsPage } from '#src/pages/TransactionsPage/TransactionsPage.tsx';
 import { ComingUpPage } from '#src/pages/ComingUpPage/ComingUpPage.tsx';
 import { ForecastPage } from '#src/pages/ForecastPage/ForecastPage.tsx';
@@ -26,6 +27,7 @@ export const PAGE_ROUTES = (
     <Route path="accounts" element={<AccountsPage />} />
     <Route path="accounts/link" element={<LinkBankPage />} />
     <Route path="bank/callback" element={<BankCallbackPage />} />
+    <Route path="connect" element={<ConnectPage />} />
     <Route path="transactions" element={<TransactionsPage />} />
     <Route path="scheduled/coming-up" element={<ComingUpPage />} />
     <Route path="forecast" element={<ForecastPage />} />

@@ -6,6 +6,9 @@ import type { budgetRoutesFor } from './app/budget-routes.ts';
 import { openBudgets } from './app/open-budgets.ts';
 import { requireSignIn } from './app/require-sign-in.ts';
 import { mcpRoutes } from './mcp/mcp-routes.ts';
+import { connectionRoutes } from './oauth/connection-routes.ts';
+import { discoveryRoutes } from './oauth/discovery-routes.ts';
+import { oauthRoutes } from './oauth/oauth-routes.ts';
 import { authRoutes } from './routes/auth.ts';
 import { backgroundRoutes } from './routes/background/background-routes.ts';
 import type { AppDependencies } from './routes/context.ts';
@@ -20,10 +23,13 @@ export function createApp(dependencies: AppDependencies) {
   const buildId = dependencies.buildId ?? String(Date.now());
   const budgetOf = openBudgets(dependencies, now);
 
-  const app = new Hono<SignedIn>().basePath('/api').onError(answerError);
+  const site = new Hono<SignedIn>().route('/', discoveryRoutes());
+  const app = site.basePath('/api').onError(answerError);
+  const oauth = { people, authSecret, now, budgetOf };
   app.route('/', mcpRoutes({ people, authSecret, now, budgetOf, callApi: (request) => app.fetch(request) }));
   const account = app
     .route('/', authRoutes({ people, authSecret, now }))
+    .route('/', oauthRoutes(oauth))
     .route(
       '/',
       backgroundRoutes(dependencies, async (person) => {
@@ -32,6 +38,7 @@ export function createApp(dependencies: AppDependencies) {
       }),
     )
     .use('*', requireSignIn({ people, authSecret, now, budgetOf }))
+    .route('/', connectionRoutes(oauth))
     .route('/', peopleRoutes(dependencies, now));
   app.use('*', answerNotModified({ buildId, now, budgetOf }));
   app.all('*', async (request) => {

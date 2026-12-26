@@ -13,6 +13,7 @@
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api" },
+    { "source": "/.well-known/(oauth-.*)", "destination": "/api" },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
   "crons": [

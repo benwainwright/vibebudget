@@ -7,7 +7,7 @@ import { bearer } from '#src/routes/context.ts';
 import type { SignedIn } from '#src/routes/people.ts';
 import type { OpenBudget } from './open-budgets.ts';
 
-const FROM_THE_APP_ONLY = /^\/api\/(access-tokens|users|me)(\/|$)/;
+const FROM_THE_APP_ONLY = /^\/api\/(access-tokens|oauth|users|me)(\/|$)/;
 
 const READING = new Set(['GET', 'HEAD']);
 

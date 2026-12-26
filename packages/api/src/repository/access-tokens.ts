@@ -29,16 +29,27 @@ interface CreateAccessTokenInput2 {
   personId: string;
 }
 
+interface CreateOnceInput extends CreateAccessTokenInput2 {
+  tokenId: string;
+}
+
+type NewAccessToken = AccessToken & { token: string };
+
 export class AccessTokensStore {
   public constructor(private readonly database: Database) {}
 
-  public async createAccessToken({ input, now, personId }: CreateAccessTokenInput2): Promise<AccessToken & { token: string }> {
+  public async createAccessToken(input: CreateAccessTokenInput2): Promise<NewAccessToken> {
+    return (await this.createAccessTokenOnce({ ...input, tokenId: id() })) as NewAccessToken;
+  }
+
+  public async createAccessTokenOnce({ input, now, personId, tokenId }: CreateOnceInput): Promise<NewAccessToken | null> {
     const token = `${ACCESS_TOKEN_PREFIX}${randomBytes(TOKEN_BYTES).toString('base64url')}.${personId}`;
     const [row] = await this.database
       .insert(schema.accessTokens)
-      .values({ id: id(), name: input.name, canChange: input.canChange, hash: hashOf(token), createdAt: now.toISOString() })
+      .values({ id: tokenId, name: input.name, canChange: input.canChange, hash: hashOf(token), createdAt: now.toISOString() })
+      .onConflictDoNothing()
       .returning();
-    return { ...summary(row as NonNullable<typeof row>), token };
+    return row ? { ...summary(row), token } : null;
   }
 
   public async listAccessTokens(): Promise<AccessToken[]> {

@@ -47,6 +47,7 @@ export {
   payeeTagsSchema,
   type PayeeTagsInput,
 } from './schemas/payees.ts';
+export { connectionRequestSchema, connectionAnswerSchema, type ConnectionRequest } from './schemas/connections.ts';
 export {
   loginSchema,
   MIN_PASSWORD_LENGTH,
