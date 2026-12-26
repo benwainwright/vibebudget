@@ -1,0 +1,22 @@
+.explainedDates {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 1200px) {
+  .explainedDates > :first-child {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  .explainedDates > details {
+    min-height: 32px;
+  }
+
+  .explainedDates > details[open] > summary {
+    margin-bottom: 12px;
+  }
+}

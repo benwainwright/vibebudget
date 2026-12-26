@@ -1,0 +1,17 @@
+.budgetBalance:global(.ant-alert) {
+  align-items: flex-start;
+}
+
+.budgetBalance > :global(.ant-alert-icon) {
+  margin-top: 4px;
+}
+
+.shortList {
+  margin: 4px 0 0;
+  padding-inline-start: 20px;
+}
+
+.toggle:global(.ant-btn) {
+  height: auto;
+  padding: 0;
+}

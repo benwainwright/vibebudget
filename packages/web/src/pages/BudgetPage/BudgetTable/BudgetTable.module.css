@@ -1,5 +1,14 @@
 .budgetTable {
+  --headings: 42px;
+  --group: 35px;
+
   table-layout: fixed;
+}
+
+.budgetTable :global(.app-table-group) > td {
+  position: sticky;
+  top: calc(var(--stuck-above) + var(--headings));
+  z-index: 2;
 }
 
 .assigned {
@@ -29,6 +38,11 @@
 }
 
 @media (max-width: 575px) {
+  .budgetTable {
+    --headings: 38px;
+    --group: 39px;
+  }
+
   .assigned {
     width: 88px;
   }
@@ -39,7 +53,7 @@
 }
 
 .budgetTable input {
-  scroll-margin-top: calc(var(--top-bar) + var(--ready-to-assign) + 48px);
+  scroll-margin-top: calc(var(--top-bar) + var(--ready-to-assign) + var(--headings) + var(--group) + 8px);
 }
 
 .rowTool {

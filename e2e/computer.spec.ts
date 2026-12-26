@@ -38,6 +38,41 @@ test('keeps the menu, Ready to Assign and the headings in view down a long budge
   await expect(page.getByRole('menuitem', { name: 'Transactions' })).toBeInViewport({ ratio: 1 });
 });
 
+const bottomOf = async (locator: Locator) => {
+  const { y: top, height } = await boxOf(locator);
+  return top + height;
+};
+
+for (const width of [1440, 700, 390]) {
+  test(`keeps the group’s name under the headings down a long budget, ${String(width)}px wide`, async () => {
+    const { budget, page } = prepared().app;
+    await page.setViewportSize({ ...COMPUTER, width });
+    await budget.goto();
+    await budget.assigned('Category 12').scrollIntoViewIfNeeded();
+    await page.mouse.move(width / 2, 400);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+    const group = page.getByTestId('group-Everyday').getByRole('cell').first();
+    await expect(group).toBeInViewport({ ratio: 1 });
+    const headings = await bottomOf(page.getByRole('columnheader', { name: 'Assigned' }));
+    expect(Math.abs((await topOf(group)) - headings)).toBeLessThanOrEqual(1);
+    await page.setViewportSize(COMPUTER);
+  });
+}
+
+for (const width of [700, 390]) {
+  test(`keeps the totals of ticked categories clear of the tabs, ${String(width)}px wide`, async () => {
+    const { budget, page } = prepared().app;
+    await page.setViewportSize({ ...COMPUTER, width });
+    await budget.goto();
+    await budget.tick('Category 02');
+    await expect(budget.summary).toBeVisible();
+    const tabs = await boxOf(page.getByRole('navigation', { name: 'Tabs' }));
+    expect(await bottomOf(budget.summary)).toBeLessThanOrEqual(tabs.y);
+    await page.setViewportSize(COMPUTER);
+  });
+}
+
 test('assigns down the budget from the keyboard, and ticks a run of categories with Shift', async () => {
   const { budget, page } = prepared().app;
   await budget.goto();

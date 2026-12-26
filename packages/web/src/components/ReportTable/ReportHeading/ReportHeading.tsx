@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Flex } from 'antd';
-import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
+import { ExplainedDates } from '#src/components/ExplainedDates/ExplainedDates.tsx';
 import { ReportRangePicker } from '#src/components/ReportRangePicker/ReportRangePicker.tsx';
 import { useReportHeading } from './useReportHeading.ts';
 
@@ -11,10 +10,5 @@ interface ReportHeadingProperties {
 
 export function ReportHeading({ children }: ReportHeadingProperties) {
   const { range, change } = useReportHeading();
-  return (
-    <Flex justify="space-between" align="center" gap={12} wrap>
-      <HowThisWorks>{children}</HowThisWorks>
-      <ReportRangePicker range={range} onChange={change} />
-    </Flex>
-  );
+  return <ExplainedDates dates={<ReportRangePicker range={range} onChange={change} />}>{children}</ExplainedDates>;
 }

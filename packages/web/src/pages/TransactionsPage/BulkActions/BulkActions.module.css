@@ -8,8 +8,8 @@
   border-radius: 8px;
 }
 
-@media (max-width: 575px) {
+@media (max-width: 767.98px) {
   .bulkActions {
-    bottom: calc(56px + 8px + env(safe-area-inset-bottom));
+    bottom: calc(var(--tab-bar) + 8px);
   }
 }

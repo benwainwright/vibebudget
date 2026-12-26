@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { daysFromToday } from './days.ts';
+import { boxOf } from './pages/box.ts';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
 import { Api, MONTH } from './support.ts';
@@ -32,13 +33,30 @@ test('lists everything that falls short in the forecast, once asked', async () =
   const { reports, page } = prepared().app;
   await page.goto('/forecast');
   const short = reports.balance.getByRole('listitem');
-  await expect(short.first()).toBeVisible();
-  const listed = await short.count();
-  await reports.balance.getByRole('button', { name: /^Show all \d+$/ }).click();
-  await expect.poll(() => short.count()).toBeGreaterThan(listed);
-  await reports.balance.getByRole('button', { name: 'Show fewer' }).click();
-  await expect(short).toHaveCount(listed);
+  await expect(reports.balance).toContainText('The budget doesn’t balance');
+  await expect(short).toHaveCount(0);
+  await reports.balance.getByRole('button', { name: 'Show which' }).click();
+  await expect(short.filter({ hasText: 'Rent' })).toBeVisible();
+  await reports.balance.getByRole('button', { name: 'Hide' }).click();
+  await expect(short).toHaveCount(0);
 });
+
+for (const width of [1440, 1100, 800, 390]) {
+  test(`keeps the dates in one place as “How this works” opens, ${String(width)}px wide`, async () => {
+    const { page } = prepared().app;
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ['/forecast', '/reports', '/reports?tab=payees']) {
+      await page.goto(path);
+      const dates = page.locator('.ant-picker-range');
+      await expect(dates).toBeVisible();
+      const before = await boxOf(dates);
+      await page.getByText('How this works').click();
+      await expect(page.locator('details[open]')).toBeVisible();
+      expect(await boxOf(dates), path).toEqual(before);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+  });
+}
 
 test('says what the age of money and lowest on hand are where pointed at', async () => {
   const { reports, page } = prepared().app;

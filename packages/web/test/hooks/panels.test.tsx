@@ -66,13 +66,13 @@ describe('useActivity', () => {
 });
 
 describe('useBudgetBalance', () => {
-  it('starts with only the first few gaps', () => {
+  it('lists what’s short only once asked', () => {
     const { result } = renderHook(() => useBudgetBalance({ funding: { gaps: [] } } as never));
-    expect(result.current).toMatchObject({ all: false, short: [] });
+    expect(result.current).toMatchObject({ isListed: false, short: [] });
     act(() => {
-      result.current.setAll(true);
+      result.current.toggleList();
     });
-    expect(result.current.all).toBe(true);
+    expect(result.current.isListed).toBe(true);
   });
 });
 

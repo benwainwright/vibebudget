@@ -191,16 +191,16 @@ describe('forecast report', () => {
       within(answer)
         .getAllByRole('listitem')
         .map((item) => item.textContent);
-    expect(listed()).toHaveLength(6);
+    expect(within(answer).queryByRole('list')).not.toBeInTheDocument();
+    await user.click(within(answer).getByRole('button', { name: 'Show which' }));
+    expect(listed()).toHaveLength(7);
     expect(listed().slice(0, 3)).toEqual([
       'Holiday (saving): £40.00 short on 1 Apr 2027, and 2 more times',
       'Food: £25.00 short on 3 Apr 2027, and 1 more time',
       'Rent: £1.00 short on 2 Jun 2027',
     ]);
-    await user.click(within(answer).getByRole('button', { name: 'Show all 7' }));
-    expect(listed()).toHaveLength(7);
-    await user.click(within(answer).getByRole('button', { name: 'Show fewer' }));
-    expect(listed()).toHaveLength(6);
+    await user.click(within(answer).getByRole('button', { name: 'Hide' }));
+    expect(within(answer).queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('says when a share that was missed on its day is funded later in the month', async () => {

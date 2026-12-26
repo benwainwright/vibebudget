@@ -3,7 +3,9 @@ import { byName } from './balance-text.ts';
 import { type BudgetBalanceProperties } from './BudgetBalance.tsx';
 
 export function useBudgetBalance({ funding }: Pick<BudgetBalanceProperties, 'funding'>) {
-  const [all, setAll] = useState(false);
-  const short = byName(funding.gaps);
-  return { all, setAll, short };
+  const [isListed, setIsListed] = useState(false);
+  const toggleList = () => {
+    setIsListed(!isListed);
+  };
+  return { isListed, toggleList, short: byName(funding.gaps) };
 }

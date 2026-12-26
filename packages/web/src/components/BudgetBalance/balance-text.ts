@@ -33,5 +33,3 @@ export function balanceReason({ to, gaps, trend }: Funding): string {
 }
 
 export const firstShort = ({ name, short, date }: FundingGap) => `The first is ${name}, ${money(short)} short on ${formatDate(date)}.`;
-
-export const LISTED = 6;

@@ -40,7 +40,7 @@
 
 .categorySummary.below {
   position: sticky;
-  bottom: 8px;
+  bottom: calc(var(--tab-bar) + 8px);
   z-index: 5;
   background: #e6f4ff;
   border-color: #91caff;
@@ -63,11 +63,5 @@
   .categorySummary.below dl > div {
     flex-direction: column;
     gap: 0;
-  }
-}
-
-@media (max-width: 575px) {
-  .categorySummary.below {
-    bottom: calc(56px + 8px + env(safe-area-inset-bottom));
   }
 }
