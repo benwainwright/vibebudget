@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { Field } from '#src/components/Field.tsx';
 import type { useDataPage } from './useDataPage.ts';
 
@@ -13,7 +14,7 @@ export function ExportFile({ imports, setFile }: ExportFileProperties) {
           type="file"
           accept="application/json,.json"
           onChange={(event) => {
-            setFile((event.currentTarget.files as FileList).item(0));
+            setFile(required(event.currentTarget.files).item(0));
           }}
         />
       )}

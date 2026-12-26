@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { Alert, Flex, Typography, Button } from 'antd';
 import type { useBankCallbackPage } from './useBankCallbackPage.ts';
 
@@ -16,7 +17,7 @@ export function ApproveInApp({ complete, reference, state }: Readonly<ApproveInA
           <Button
             type="primary"
             onClick={() => {
-              void complete(reference as string);
+              void complete(required(reference));
             }}
           >
             Continue

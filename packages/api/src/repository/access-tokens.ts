@@ -1,4 +1,4 @@
-import { hasText, type CreateAccessTokenInput, type AccessToken } from '@budget/core';
+import { required, hasText, type CreateAccessTokenInput, type AccessToken } from '@budget/core';
 import { randomBytes, createHash } from 'node:crypto';
 import * as schema from '#src/db/schema.ts';
 import { id } from './shared.ts';
@@ -39,7 +39,7 @@ export class AccessTokensStore {
   public constructor(private readonly database: Database) {}
 
   public async createAccessToken(input: CreateAccessTokenInput2): Promise<NewAccessToken> {
-    return (await this.createAccessTokenOnce({ ...input, tokenId: id() })) as NewAccessToken;
+    return required(await this.createAccessTokenOnce({ ...input, tokenId: id() }));
   }
 
   public async createAccessTokenOnce({ input, now, personId, tokenId }: CreateOnceInput): Promise<NewAccessToken | null> {

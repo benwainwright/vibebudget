@@ -1,3 +1,4 @@
+import type { AutoBudgetOutcome, AutoBudgetTrigger } from '#src/auto-budget/types.ts';
 import { pgTable, text, integer, boolean, primaryKey, jsonb, timestamp } from 'drizzle-orm/pg-core';
 import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS, BUDGET_MOVE_KINDS, type BudgetChange, type ScenarioOverlay } from '@budget/core';
 
@@ -70,10 +71,10 @@ export const budgetMoves = pgTable('budget_moves', {
 
 export const autoBudgetRuns = pgTable('auto_budget_runs', {
   id: text('id').primaryKey(),
-  trigger: jsonb('trigger').notNull(),
+  trigger: jsonb('trigger').$type<AutoBudgetTrigger>().notNull(),
   startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).notNull(),
   finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
-  outcome: jsonb('outcome'),
+  outcome: jsonb('outcome').$type<AutoBudgetOutcome>(),
   error: text('error'),
 });
 

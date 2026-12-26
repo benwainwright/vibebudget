@@ -1,6 +1,7 @@
 import { sql, and, desc, eq, asc, inArray } from 'drizzle-orm';
 import * as schema from '#src/db/schema.ts';
 import {
+  required,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   type Transaction,
@@ -15,7 +16,6 @@ import {
   type NotSamePayeesInput,
   pairKey,
   parseQuery,
-  type QueryNode,
   inTextOrder,
 } from '@budget/core';
 import { SHOWN_PAYEE } from './shared.ts';
@@ -30,12 +30,13 @@ const quoted = (text: string): string => `"${escaped(text)}"`;
 const textArray = (texts: readonly string[]): string => `{${texts.map((text) => quoted(text)).join(',')}}`;
 
 function payeesIn(query: string): string[] | null {
-  const { query: node } = parseQuery(query) as { query: QueryNode | null };
+  const parsed = parseQuery(query);
+  const node = parsed.ok ? parsed.query : null;
   if (node?.type === 'compare' && node.field === 'payee' && node.operator === '=') {
-    return [node.value as string];
+    return [String(node.value)];
   }
   if (node?.type === 'in' && node.field === 'payee') {
-    return node.values as string[];
+    return node.values.map(String);
   }
   return null;
 }
@@ -66,7 +67,7 @@ export class PayeesStore {
         ),
       )
       .orderBy(sql`lower(${schema.transactions.payee})`, desc(schema.transactions.date), desc(schema.transactions.createdAt));
-    return new Map(rows.map((row) => [row.payee, row.categoryId as string]));
+    return new Map(rows.map((row) => [row.payee, required(row.categoryId)]));
   }
 
   public async previousPayeeCategory(transaction: Pick<Transaction, 'id' | 'payee' | 'date'>): Promise<string | null> {
@@ -172,7 +173,7 @@ export class PayeesStore {
     const earlier = existing ? payeesIn(existing.query) : null;
     const all = [...new Set([...(earlier ?? []), ...payees])];
     const query =
-      all.length === 1 ? `payee = ${quoteValue(all[0] as string)}` : `payee in [${all.map((payee) => quoteValue(payee)).join(', ')}]`;
+      all.length === 1 ? `payee = ${quoteValue(required(all[0]))}` : `payee in [${all.map((payee) => quoteValue(payee)).join(', ')}]`;
     return existing && earlier
       ? this.repository.rules.updateRule(existing.id, { query })
       : this.repository.rules.createRule(

@@ -20,7 +20,7 @@ export function usePushSwitch() {
       await save();
       setSubscribed(isOn);
     } catch (error) {
-      notifyError(error as Error);
+      notifyError(error);
     }
     setBusy(false);
   };

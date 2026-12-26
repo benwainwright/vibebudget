@@ -1,4 +1,4 @@
-import { hasText } from '@budget/core';
+import { required, hasText } from '@budget/core';
 import { asc, eq } from 'drizzle-orm';
 import type { Database } from '#src/db/client.ts';
 import * as schema from '#src/db/schema.ts';
@@ -24,7 +24,7 @@ export async function reorder({ database, table, ids }: ReorderInput): Promise<v
   const known = rows.map((row) => row.id);
   const unknown = ids.find((candidate) => !known.includes(candidate));
   if (hasText(unknown)) {
-    throw new NotFoundError(TABLE_NAMES.get(table) as string, unknown);
+    throw new NotFoundError(required(TABLE_NAMES.get(table)), unknown);
   }
   for (const [index, rowId] of [...new Set([...ids, ...known])].entries()) {
     await database

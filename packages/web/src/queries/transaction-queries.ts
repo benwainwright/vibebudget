@@ -1,4 +1,4 @@
-import { hasText, type HistoryShow, type HistoryCursor } from '@budget/core';
+import { hasText, type HistoryShow, type HistoryCursor, propertyOf } from '@budget/core';
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
@@ -13,7 +13,7 @@ export const transactionQueries = {
   transactions: (filters: TransactionFilters) =>
     infiniteQueryOptions({
       queryKey: [...TRANSACTION_LISTS, normalise(filters)],
-      queryFn: ({ pageParam }) =>
+      queryFn: ({ pageParam }: { pageParam: string | null }) =>
         unwrap(
           client.transactions.$get({
             query: {
@@ -25,12 +25,10 @@ export const transactionQueries = {
             },
           }),
         ),
-      initialPageParam: null as string | null,
+      initialPageParam: null,
       getNextPageParam: (last) => last.nextCursor,
       placeholderData: (previous, previousQuery) =>
-        (previousQuery?.queryKey[2] as TransactionFilters | undefined)?.accountId === filters.accountId && hasRows(previous)
-          ? previous
-          : undefined,
+        propertyOf(previousQuery?.queryKey[2], 'accountId') === filters.accountId && hasRows(previous) ? previous : undefined,
     }),
   pending: (accountId?: string) =>
     queryOptions({
@@ -69,8 +67,8 @@ export const transactionQueries = {
   history: (show: HistoryShow) =>
     infiniteQueryOptions({
       queryKey: ['history', show],
-      queryFn: ({ pageParam }) => historyRequest({ show, ...pageParam }),
-      initialPageParam: null as HistoryCursor | null,
+      queryFn: ({ pageParam }: { pageParam: HistoryCursor | null }) => historyRequest({ show, ...pageParam }),
+      initialPageParam: null,
       getNextPageParam: (last) => last.next,
       staleTime: 0,
       placeholderData: keepPreviousData,

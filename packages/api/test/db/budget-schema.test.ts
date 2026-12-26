@@ -1,7 +1,7 @@
 import { valueIfKnown, hasText } from '@budget/core';
 import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
-import { BudgetPool, budgetSchemaName, dropBudget } from '#src/db/budget-schema.ts';
+import { budgetSchemaName, dropBudget, poolIn } from '#src/db/budget-schema.ts';
 import type { Database } from '#src/db/client.ts';
 
 const NAME = `budget_${'a'.repeat(32)}`;
@@ -19,7 +19,7 @@ function fakePool(fails: Record<string, string> = {}) {
     return Promise.resolve({ rows: [text] });
   });
   const pool = { connect: () => Promise.resolve({ query, release }) } as unknown as Pool;
-  return { asked, release, pool: new BudgetPool(pool, NAME) };
+  return { asked, release, pool: poolIn(pool, NAME) };
 }
 
 describe('a budget’s connections', () => {

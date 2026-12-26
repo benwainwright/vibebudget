@@ -1,7 +1,8 @@
+import { required, messageOf } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import type { PGlite, Transaction as PGliteTransaction } from '@electric-sql/pglite';
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient, QueryConfig } from 'pg';
 import { attempt } from '#src/attempt.ts';
 import type { Database } from './client.ts';
 
@@ -18,9 +19,7 @@ export const budgetSchemaName = (userId: string) => checked(`budget_${userId.rep
 
 const lookIn = (name: string) => `set local search_path to "${checked(name)}"`;
 
-type Query = Parameters<Pool['query']>[0];
-
-export class BudgetPool {
+class BudgetPool {
   public constructor(
     private readonly pool: Pool,
     private readonly name: string,
@@ -29,22 +28,20 @@ export class BudgetPool {
   public async connect() {
     const client = await this.pool.connect();
     return {
-      query: (query: Query, values?: unknown[]) => {
-        const { text } = query as unknown as { text: string };
-        return /^begin\b/i.test(text) ? client.query(`${text}; ${lookIn(this.name)}`) : client.query(query as never, values as never);
-      },
+      query: (query: QueryConfig, values?: unknown[]) =>
+        /^begin\b/i.test(query.text) ? client.query(`${query.text}; ${lookIn(this.name)}`) : client.query(query, values),
       release: () => {
         client.release();
       },
     };
   }
 
-  public async query(query: Query, values?: unknown[]) {
+  public async query(query: QueryConfig, values?: unknown[]) {
     const client: PoolClient = await this.pool.connect();
     let broken: Error | undefined;
     try {
       await client.query(`begin; ${lookIn(this.name)}`);
-      const result = await client.query(query as never, values as never);
+      const result = await client.query(query, values);
       await client.query('commit');
       return result;
     } catch (error) {
@@ -53,7 +50,7 @@ export class BudgetPool {
           await client.query('rollback');
           return undefined;
         },
-        (problem) => problem as Error,
+        (problem) => new Error(messageOf(problem), { cause: problem }),
       );
       throw error;
     } finally {
@@ -62,16 +59,27 @@ export class BudgetPool {
   }
 }
 
-export function budgetPGlite(client: PGlite, name: string) {
+const withMethods = <Client extends object>(client: Client, methods: object): Client =>
+  new Proxy(client, { get: (original, key): unknown => Reflect.get(Object.hasOwn(methods, key) ? methods : original, key) });
+
+export function poolIn(pool: Pool, name: string): Pool {
+  const budget = new BudgetPool(pool, name);
+  return withMethods(pool, {
+    connect: () => budget.connect(),
+    query: (query: QueryConfig, values?: unknown[]) => budget.query(query, values),
+  });
+}
+
+export function pgliteIn(client: PGlite, name: string): PGlite {
   const transaction = <T>(work: (tx: PGliteTransaction) => Promise<T>) =>
     client.transaction(async (tx) => {
       await tx.exec(lookIn(name));
       return work(tx);
     });
-  return {
+  return withMethods(client, {
     transaction,
     query: (...query: Parameters<PGlite['query']>) => transaction((tx) => tx.query(...query)),
-  };
+  });
 }
 
 interface MigrateBudgetInput {
@@ -87,9 +95,8 @@ export async function migrateBudget({ database, name, migrationsFolder }: Migrat
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${name}))`);
     await tx.execute(sql`create schema if not exists ${schema}`);
     await tx.execute(sql`create table if not exists ${table} (created_at bigint primary key)`);
-    const applied: unknown = await tx.execute(sql`select max(created_at) as last from ${table}`);
-    const [{ last: lastApplied }] = (applied as { rows: [{ last: string | null }] }).rows;
-    const last = Number(lastApplied ?? 0);
+    const applied = await tx.execute<{ last: string | null }>(sql`select max(created_at) as last from ${table}`);
+    const last = Number(required(applied.rows[0]).last ?? 0);
     const migrations = readMigrationFiles({ migrationsFolder });
     for (const migration of migrations) {
       if (migration.folderMillis <= last) {

@@ -18,13 +18,11 @@ import { pointing } from '#src/components/ForecastCharts/pointing.tsx';
 import { scale } from '#src/components/ForecastCharts/scale.ts';
 import { AgeKeys } from './AgeKeys.tsx';
 import { DayDetails } from './DayDetails.tsx';
-import { useAgeChart, type AgeDay } from './useAgeChart.ts';
+import { useAgeChart } from './useAgeChart.ts';
 
 const DAY_DOTS = { stroke: 'none', dot: { ...SMALL_DOT, fill: AGE }, activeDot: { ...POINTED_AT, fill: AGE }, isAnimationActive: false };
 
 const dateLabel = (time: number) => monthLabel(utcDateOf(new Date(time)));
-
-const dayDetails = pointing((day) => <DayDetails day={day as AgeDay} />);
 
 interface AgeChartProperties {
   readonly forecast: Forecast;
@@ -45,7 +43,13 @@ export function AgeChart({ forecast }: AgeChartProperties) {
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="time" type="number" domain={domain} ticks={ticks} tickFormatter={dateLabel} {...X_AXIS} />
         <YAxis {...upright} tickFormatter={days} {...Y_AXIS} />
-        <Tooltip cursor={CROSSHAIR} position={AT_TOP} content={dayDetails} />
+        <Tooltip
+          cursor={CROSSHAIR}
+          position={AT_TOP}
+          content={pointing(ages, (day) => (
+            <DayDetails day={day} />
+          ))}
+        />
         <Line dataKey="age" {...DAY_DOTS} />
         <Line dataKey="average" type="monotone" stroke={AGE} activeDot={false} {...SOLID_LINE} />
       </LineChart>

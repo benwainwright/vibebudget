@@ -30,9 +30,7 @@ export function EditAccountForm({ account, onDone }: EditAccountFormProperties) 
           label="Type"
           options={ACCOUNT_TYPES.map((value) => ({ value, label: valueFor(TYPE_LABELS, value) }))}
           value={type}
-          onChange={(value) => {
-            setType(value as AccountType);
-          }}
+          onChange={setType}
         />
         <AccountSwitches onBudget={onBudget} setOnBudget={setOnBudget} closed={closed} setClosed={setClosed} />
         <Button type="primary" htmlType="submit">

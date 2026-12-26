@@ -1,4 +1,4 @@
-import { scenarioMonth, scenarioTargetIn, type ScenarioCell as Cell } from '@budget/core';
+import { required, scenarioMonth, scenarioTargetIn } from '@budget/core';
 import { useState } from 'react';
 import { cellPayments, type CellPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import type { EditedPayment } from '#src/pages/ForecastPage/ScenarioPaymentForm/ScenarioPaymentForm.tsx';
@@ -9,7 +9,7 @@ export function useScenarioCell({ base, overlay, applied, categoryId, month }: O
   const [target, setTarget] = useState(false);
   const [edited, setEdited] = useState<EditedPayment | null>(null);
   const planned = scenarioMonth({ base, overlay, month, today: base.today });
-  const cell = categoryId === null ? null : (planned.cells.get(categoryId) as Cell);
+  const cell = categoryId === null ? null : required(planned.cells.get(categoryId));
   const rule = cell?.line.targetRule ?? null;
   const own = categoryId === null ? null : scenarioTargetIn({ overlay, categoryId, month });
   const list = cellPayments({ base, overlay, applied, categoryId, month });

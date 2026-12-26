@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, sum, toIsoDate, type IsoDate, type Minor, inTextOrder, hasText } from '@budget/core';
+import { required, INCOME_CATEGORY_ID, sum, toIsoDate, type IsoDate, type Minor, inTextOrder, hasText } from '@budget/core';
 import type { Automation } from '#src/automation/automation.ts';
 import { POT_TRANSFER_PAYEE } from '#src/monzo/mapping.ts';
 import type { AccountReading } from '#src/monzo/provider.ts';
@@ -148,7 +148,7 @@ export class AccountSync {
       account.id,
       bills.map((bill) => fromPotId(bill.importId)),
     );
-    const billsFrom = quick ? daysBefore(dateFrom as string, -POT_PAYMENT_DAYS) : '';
+    const billsFrom = quick ? daysBefore(required(dateFrom), -POT_PAYMENT_DAYS) : '';
     return potMoves({ fetched, pots, covered, billsFrom });
   }
 
@@ -198,12 +198,12 @@ export class AccountSync {
   private async markSynced({ syncPlan: { account, pots }, potAccounts, balance, owed }: MarkSyncedInput): Promise<void> {
     await this.repository.bankLinks.markSynced({ accountId: account.id, at: this.now().toISOString(), bankBalance: balance });
     for (const pot of pots) {
-      const potBalance = pot.balance - (owed.get(pot.id) ?? 0);
-      await this.repository.bankLinks.markSynced({
-        accountId: potAccounts.get(pot.id)?.accountId as string,
-        at: this.now().toISOString(),
-        bankBalance: potBalance,
-      });
+      const accountId = potAccounts.get(pot.id)?.accountId;
+      if (accountId === undefined) {
+        continue;
+      }
+      const bankBalance = pot.balance - (owed.get(pot.id) ?? 0);
+      await this.repository.bankLinks.markSynced({ accountId, at: this.now().toISOString(), bankBalance });
     }
   }
 }

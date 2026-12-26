@@ -16,10 +16,9 @@ export const registrationSchema = z.object({
     .optional(),
 });
 
-export interface Client {
-  name: string;
-  redirects: string[];
-}
+const clientSchema = z.object({ name: z.string(), redirects: z.array(z.string()) });
+
+export type Client = z.infer<typeof clientSchema>;
 
 export class Clients {
   private readonly seal: Seal;
@@ -35,7 +34,7 @@ export class Clients {
 
   public find(clientId: string, redirect: string): Client | null {
     const opened = this.seal.open(clientId);
-    const client = hasText(opened) ? (JSON.parse(opened) as Client) : null;
+    const client = hasText(opened) ? clientSchema.parse(JSON.parse(opened)) : null;
     return client?.redirects.some((registered) => isSameRedirect(redirect, registered)) === true ? client : null;
   }
 }

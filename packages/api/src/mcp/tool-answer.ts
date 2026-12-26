@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { HttpStatus } from '#src/http-status.ts';
 
@@ -9,8 +10,12 @@ const say = (text: string): CallToolResult => ({ content: [{ type: 'text', text 
 
 export const refuse = (text: string): CallToolResult => ({ ...say(text), isError: true });
 
+const explainedSchema = z.object({ message: z.string() });
+
+const refusalSchema = z.object({ error: z.string().or(explainedSchema) });
+
 function reasonIn(text: string): string {
-  const { error } = JSON.parse(text) as { error: string | { message: string } };
+  const { error } = refusalSchema.parse(JSON.parse(text));
   return typeof error === 'string' ? error : error.message;
 }
 

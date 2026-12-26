@@ -1,9 +1,6 @@
+import { metadataSchema, named, namedOrId } from '#src/monzo/schemas.ts';
 import { hasText } from '@budget/core';
 import { z } from 'zod';
-
-const named = z.object({ name: z.string().nullish() });
-const namedOrId = named.or(z.string());
-const anything = z.record(z.string(), z.unknown());
 
 export const monzoWebhookSchema = z.object({
   type: z.string(),
@@ -20,7 +17,7 @@ export const monzoWebhookSchema = z.object({
       counterparty: named.nullable(),
       notes: z.string().nullable(),
       scheme: z.string(),
-      metadata: anything,
+      metadata: metadataSchema,
     })
     .partial()
     .optional(),
@@ -40,7 +37,9 @@ export function transactionIn({ type, data }: MonzoWebhookMessage): AccountMessa
 
 export const isLeftOut = ({ decline_reason, amount }: MessageData): boolean => Boolean(decline_reason) || amount === 0;
 
-export type CompleteMessage = AccountMessage & Required<Pick<MessageData, 'id' | 'created' | 'description' | 'amount'>>;
+type Known = 'id' | 'created' | 'description' | 'amount';
+
+export type CompleteMessage = Omit<AccountMessage, Known> & { [Name in Known]: NonNullable<MessageData[Name]> };
 
 export const isComplete = (data: AccountMessage): data is CompleteMessage =>
   hasText(data.id) && hasText(data.created) && hasText(data.description) && data.amount !== undefined;

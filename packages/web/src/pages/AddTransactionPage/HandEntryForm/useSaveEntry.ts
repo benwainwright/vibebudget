@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { Minor } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -18,17 +19,17 @@ const signOf = ({ direction }: Entry) => (direction === 'out' ? -1 : 1);
 
 const splitsOf = (entry: Entry) =>
   entry.parts.map(({ categoryId, amount, payee }) => ({
-    categoryId: categoryId as string,
-    amount: signOf(entry) * (positiveAmount(amount) as Minor),
+    categoryId: required(categoryId),
+    amount: signOf(entry) * required(positiveAmount(amount)),
     payee: payee.trim(),
   }));
 
 const addEntry = (entry: Entry) => {
   const { accountId, date, total, payee, note, categoryId, parts } = entry;
   const json = {
-    accountId: accountId as string,
+    accountId: required(accountId),
     date,
-    amount: signOf(entry) * (total as Minor),
+    amount: signOf(entry) * required(total),
     payee: payee.trim(),
     note: note.trim(),
     categoryId: parts.length > 0 ? null : categoryId,

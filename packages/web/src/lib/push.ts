@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 
@@ -16,9 +17,10 @@ export function stopPush(): void {
 }
 
 const register = async (subscription: PushSubscription) => {
-  const { endpoint, keys } = subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
   try {
-    await unwrap(client.push.subscriptions.$post({ json: { endpoint, keys } }));
+    const given = required(subscription.toJSON().keys);
+    const keys = { p256dh: required(given['p256dh']), auth: required(given['auth']) };
+    await unwrap(client.push.subscriptions.$post({ json: { endpoint: subscription.endpoint, keys } }));
   } catch (error) {
     await subscription.unsubscribe();
     throw error;

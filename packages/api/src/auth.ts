@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { MS_PER_SECOND, SECONDS_PER_DAY } from '@budget/core';
 import { timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { sign, verify } from 'hono/jwt';
@@ -23,6 +24,8 @@ export interface Session {
   version: number;
 }
 
+const sessionSchema = z.object({ sub: z.string(), ver: z.number().default(0) });
+
 interface CreateSessionTokenInput {
   session: Session;
   secret: string;
@@ -36,8 +39,8 @@ export async function createSessionToken({ session: { personId, version }, secre
 
 export async function readSessionToken(token: string, secret: string): Promise<Session | null> {
   try {
-    const { sub, ver } = await verify(token, secret, 'HS256');
-    return { personId: sub as string, version: (ver as number | undefined) ?? 0 };
+    const { sub, ver } = sessionSchema.parse(await verify(token, secret, 'HS256'));
+    return { personId: sub, version: ver };
   } catch {
     return null;
   }

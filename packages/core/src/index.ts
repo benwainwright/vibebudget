@@ -1,5 +1,6 @@
 export * from './units.ts';
 export * from './collections.ts';
+export * from './errors.ts';
 export * from './lookup.ts';
 export * from './defined.ts';
 export * from './text.ts';
@@ -89,6 +90,7 @@ export {
   type RecurringInput,
   type PaymentChangeInput,
   type UpdateRecurringInput,
+  frequencySchema,
 } from './schemas/schedules.ts';
 export { handEntrySchema, type HandEntryInput, pairSchema, pairPendingSchema, splitsSchema } from './schemas/splits.ts';
 export { MAX_TAGS, normaliseTag, tagSchema, tagsSchema } from './schemas/tags.ts';

@@ -1,6 +1,6 @@
 import type { Kind, Step } from './types.ts';
 import { datesIn, joinWeeks } from './target-dates.ts';
-import { formatMonth, groupBy, inTextOrder, type Month, valueFor } from '@budget/core';
+import { formatMonth, groupBy, inTextOrder, type Month, valueFor, required } from '@budget/core';
 import { row } from './step-row.ts';
 
 export interface Section {
@@ -55,7 +55,7 @@ function titleOf(group: Group, month: Month): string {
 export function sections(steps: Step[]): Section[] {
   const ranked = joinWeeks(steps).toSorted((first, second) => inTextOrder(rankOf(first), rankOf(second)));
   return [...groupBy(ranked, rankOf)].map(([key, own]) => {
-    const [first] = own as [Step, ...Step[]];
+    const first = required(own[0]);
     const group = groupOf(first);
     return {
       key,

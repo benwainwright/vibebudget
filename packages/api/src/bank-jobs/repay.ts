@@ -1,4 +1,4 @@
-import { messageOf } from '#src/errors.ts';
+import { messageOf } from '@budget/core';
 import { logEvent } from '#src/log.ts';
 import type { PotSync } from '#src/pot-sync/pot-sync.ts';
 import type { PotSyncResult } from '#src/pot-sync/types.ts';

@@ -1,3 +1,4 @@
+import { narrowed } from '@budget/core';
 import { fromJsonSchema, type JsonSchemaType } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { Tool } from './tool.ts';
@@ -11,16 +12,19 @@ interface Fields {
 
 const NO_FIELDS: Fields = { properties: {}, required: [] };
 
-const TEXT: JsonSchemaType = { type: 'string', minLength: 1 };
+const TEXT = { type: 'string', minLength: 1 } as const;
 
 const together = (parts: readonly Fields[]): Fields => ({
-  properties: Object.assign({}, ...parts.map((part) => part.properties)) as Fields['properties'],
+  properties: Object.fromEntries(parts.flatMap((part) => Object.entries(part.properties))),
   required: parts.flatMap((part) => part.required),
 });
 
+const areFields = (properties: Record<string, unknown>): properties is Fields['properties'] =>
+  Object.values(properties).every((field) => typeof field === 'object');
+
 function fieldsOf(schema: z.ZodType | undefined): Fields {
-  const written: unknown = schema && z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' });
-  return { ...NO_FIELDS, ...(written as Partial<Fields> | undefined) };
+  const written = schema && z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' });
+  return { properties: narrowed(written?.properties ?? {}, areFields), required: written?.required ?? [] };
 }
 
 const uploadFields = (upload: string | undefined): Fields =>

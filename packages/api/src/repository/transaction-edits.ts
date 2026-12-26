@@ -15,6 +15,7 @@ import {
   type BulkEditInput,
   type BulkResult,
   hasText,
+  required,
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { id, type TransactionRow, toTransaction, STARTING_BALANCE_ID } from './shared.ts';
@@ -64,7 +65,7 @@ export class TransactionEditsStore {
     if (hasText(transferAccountId)) {
       await this.repository.accounts.requireTransferAccount(fields.accountId, transferAccountId);
     }
-    const [row] = (await this.database
+    const [created] = await this.database
       .insert(schema.transactions)
       .values({
         id: id(),
@@ -73,7 +74,8 @@ export class TransactionEditsStore {
         memoByHand: fields.memo !== '',
         source: 'manual',
       })
-      .returning()) as [TransactionRow];
+      .returning();
+    const row = required(created);
     if (!hasText(transferAccountId)) {
       return toTransaction(row);
     }

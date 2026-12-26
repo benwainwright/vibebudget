@@ -26,7 +26,7 @@ export function FrequencyField({ value, onChange, once = false }: FrequencyField
         ]}
         value={isCustomRepeat ? 'custom' : value}
         onChange={(next) => {
-          onChange(next === 'custom' ? every(repeat.count, repeat.unit) : (next as Frequency));
+          onChange(next === 'custom' ? every(repeat.count, repeat.unit) : next);
         }}
         style={{ flex: 1, minWidth: 160 }}
       />

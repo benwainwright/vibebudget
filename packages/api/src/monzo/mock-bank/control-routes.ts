@@ -1,7 +1,6 @@
-import { hasText } from '@budget/core';
+import { required, hasText } from '@budget/core';
 import { Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
-import type { MonzoPot } from '#src/monzo/types.ts';
 import { ACCOUNT_ID, inPence, type MockMonzo } from './mock-monzo.ts';
 import type { MockSignIn } from './mock-sign-in.ts';
 
@@ -57,7 +56,7 @@ const potRoutes = (monzo: MockMonzo) =>
 
     .post('/mock/pots/:id/payments', async (context) => {
       const { amount, name, created = monzo.now(), pending = false } = await context.req.json<PotPaymentRequest>();
-      const pot = monzo.potWith(context.req.param('id')) as MonzoPot;
+      const pot = required(monzo.potWith(context.req.param('id')));
       monzo.addPotPayment({ pot, amount: inPence(amount), name, created, pending });
       return context.json({ ok: true }, HttpStatus.Created);
     });

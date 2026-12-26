@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { usePots } from '#src/queries/use-queries.ts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -7,7 +8,6 @@ import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { syncPots } from '#src/pot-sync/sync-pots.ts';
 import { queries } from '#src/queries/queries.ts';
-import type { PotStatus } from '#src/components/PotSelect/PotSelect.tsx';
 
 export function usePotsPanel() {
   const status = usePots();
@@ -19,7 +19,7 @@ export function usePotsPanel() {
     affects: [['pots'], ['budget']],
     update: (cache, changes) =>
       cache.setQueryData(queries.pots().queryKey, (data) => {
-        const current = data as PotStatus;
+        const current = required(data);
         return { ...current, settings: { ...current.settings, ...changes } };
       }),
   });

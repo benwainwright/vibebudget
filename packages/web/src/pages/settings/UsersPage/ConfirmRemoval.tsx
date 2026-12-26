@@ -1,5 +1,5 @@
+import { required } from '@budget/core';
 import { ConfirmPanel } from '#src/components/ConfirmPanel/ConfirmPanel.tsx';
-import type { User } from '@budget/core';
 import type { useUsersPage } from './useUsersPage.ts';
 
 type ConfirmRemovalProperties = Readonly<Pick<ReturnType<typeof useUsersPage>, 'asked' | 'close' | 'remove'>>;
@@ -14,7 +14,7 @@ export function ConfirmRemoval({ asked, close, remove }: ConfirmRemovalPropertie
       danger
       onClose={close}
       onConfirm={() => {
-        remove.mutate((asked as { about: User }).about);
+        remove.mutate(required(asked).about);
       }}
     >
       This deletes their whole budget as well, and can’t be undone. If they want to keep it, they can export it first, in Settings under

@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { CategoryTarget, Month, TargetSnooze } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { and, eq } from 'drizzle-orm';
@@ -27,7 +28,7 @@ export class TargetsStore {
       .values({ ...target, categoryId, month })
       .onConflictDoUpdate({ target: [schema.categoryTargets.categoryId, schema.categoryTargets.month], set: target })
       .returning();
-    return saved as CategoryTarget;
+    return required(saved);
   }
 
   public async resetTarget(month: Month, categoryId: string): Promise<void> {

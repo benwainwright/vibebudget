@@ -1,4 +1,4 @@
-import { parseMonzoExport, type StatementRow } from '@budget/core';
+import { parseMonzoExport, type StatementRow, messageOf } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
@@ -14,7 +14,7 @@ async function uploadedStatement(request: Context): Promise<StatementRow[]> {
   try {
     return parseMonzoExport(await uploadedText(request));
   } catch (error) {
-    throw new BadRequestError((error as Error).message);
+    throw new BadRequestError(messageOf(error));
   }
 }
 

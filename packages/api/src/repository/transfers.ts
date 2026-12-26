@@ -1,6 +1,6 @@
 import * as schema from '#src/db/schema.ts';
 import { eq, and, isNull, sql, between } from 'drizzle-orm';
-import { TRANSFER_CATEGORY_ID, addDays, SPLIT_CATEGORY_ID } from '@budget/core';
+import { TRANSFER_CATEGORY_ID, addDays, SPLIT_CATEGORY_ID, required } from '@budget/core';
 import { type TransactionRow, ON_BOOKS, TRANSFER_MATCH_DAYS, daysApart, id } from './shared.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
@@ -55,7 +55,8 @@ export class TransfersStore {
   }
 
   public async dropSide(sideId: string): Promise<void> {
-    const [side] = (await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, sideId))) as [TransactionRow];
+    const [found] = await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, sideId));
+    const side = required(found);
     if (side.madeForTransfer) {
       await this.database.delete(schema.transactions).where(eq(schema.transactions.id, side.id));
     } else {
@@ -70,9 +71,8 @@ export class TransfersStore {
     if (row.transferId === null) {
       return;
     }
-    const [other] = (await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId))) as [
-      TransactionRow,
-    ];
+    const [found] = await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId));
+    const other = required(found);
     await this.database
       .update(schema.transactions)
       .set({ transferAccountId: null, transferId: null })

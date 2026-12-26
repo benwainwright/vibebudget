@@ -1,4 +1,4 @@
-import { type IsoDate, upcomingQuerySchema, toIsoDate, inTextOrder, addPeriod } from '@budget/core';
+import { required, type IsoDate, upcomingQuerySchema, toIsoDate, inTextOrder, addPeriod } from '@budget/core';
 
 export interface UpcomingRange {
   from: IsoDate;
@@ -29,7 +29,7 @@ export function rangeProblem({ from, to }: UpcomingRange, today: IsoDate): strin
 
 export function upcomingRange(parameters: URLSearchParams, now = new Date()): UpcomingRange & { preset: UpcomingPreset | null } {
   const today = toIsoDate(now);
-  const own = { from: [parameters.get('from') ?? '', today].toSorted(inTextOrder).pop() as IsoDate, to: parameters.get('to') ?? '' };
+  const own = { from: required([parameters.get('from') ?? '', today].toSorted(inTextOrder).pop()), to: parameters.get('to') ?? '' };
   if (rangeProblem(own, today) === null) {
     return { ...own, preset: null };
   }

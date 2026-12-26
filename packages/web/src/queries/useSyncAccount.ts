@@ -28,4 +28,4 @@ export function useSyncAccount() {
 }
 
 export const useSyncingAccounts = () =>
-  useMutationState({ filters: { mutationKey: SYNC_KEY, status: 'pending' }, select: (mutation) => mutation.state.variables as string });
+  useMutationState({ filters: { mutationKey: SYNC_KEY, status: 'pending' }, select: (mutation) => String(mutation.state.variables) });

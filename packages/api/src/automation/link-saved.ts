@@ -1,4 +1,5 @@
 import {
+  required,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   automate,
@@ -67,7 +68,7 @@ export function changesToPending(payments: readonly PendingTransaction[], { rule
     .map(({ payment: { accountId, importId, recurringId }, result }) => ({
       accountId,
       importId,
-      categoryId: result.categoryId as string,
+      categoryId: required(result.categoryId),
       recurringId: recurringId ?? result.recurringId,
       transferAccountId: result.transferAccountId,
     }));

@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
@@ -9,7 +10,7 @@ export function useMarkAutoBudgetSeen() {
   return useMutation({
     mutationFn: (startedAt: string) => unwrap(client.budget.auto.runs.seen.$post({ json: { startedAt } })),
     onMutate: (startedAt) => {
-      const current = queryClient.getQueryData<AutoBudgetRuns>(['auto-budget-runs']) as AutoBudgetRuns;
+      const current = required(queryClient.getQueryData<AutoBudgetRuns>(['auto-budget-runs']));
       const unseen = current.runs.filter((run) => run.trigger.kind !== 'manual' && run.startedAt > startedAt).length;
       queryClient.setQueryData<AutoBudgetRuns>(['auto-budget-runs'], { ...current, unseen });
     },

@@ -1,3 +1,4 @@
+import type { AutoBudgetOutcome, AutoBudgetTrigger } from '#src/auto-budget/types.ts';
 import * as schema from '#src/db/schema.ts';
 import { desc, notInArray, eq } from 'drizzle-orm';
 import type { Database } from '#src/db/client.ts';
@@ -5,7 +6,7 @@ import type { Database } from '#src/db/client.ts';
 export class AutoBudgetRunsStore {
   public constructor(private readonly database: Database) {}
 
-  public async startAutoBudgetRun(run: { id: string; trigger: unknown; startedAt: string }, keep: number): Promise<void> {
+  public async startAutoBudgetRun(run: { id: string; trigger: AutoBudgetTrigger; startedAt: string }, keep: number): Promise<void> {
     await this.database.insert(schema.autoBudgetRuns).values(run);
     const kept = this.database
       .select({ id: schema.autoBudgetRuns.id })
@@ -15,7 +16,10 @@ export class AutoBudgetRunsStore {
     await this.database.delete(schema.autoBudgetRuns).where(notInArray(schema.autoBudgetRuns.id, kept));
   }
 
-  public async finishAutoBudgetRun(id: string, finish: { finishedAt: string; outcome: unknown; error: string | null }): Promise<void> {
+  public async finishAutoBudgetRun(
+    id: string,
+    finish: { finishedAt: string; outcome: AutoBudgetOutcome | null; error: string | null },
+  ): Promise<void> {
     await this.database.update(schema.autoBudgetRuns).set(finish).where(eq(schema.autoBudgetRuns.id, id));
   }
 

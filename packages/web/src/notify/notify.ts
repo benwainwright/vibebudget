@@ -1,3 +1,4 @@
+import { messageOf } from '@budget/core';
 import type { NotificationInstance } from 'antd/es/notification/interface';
 import type { ReactNode } from 'react';
 
@@ -7,8 +8,8 @@ export const holdNotification = (notification: NotificationInstance) => {
   holder.notification = notification;
 };
 
-export function notifyError(error: Error) {
-  holder.notification?.error({ title: 'Something went wrong', description: error.message, placement: 'topRight' });
+export function notifyError(error: unknown) {
+  holder.notification?.error({ title: 'Something went wrong', description: messageOf(error), placement: 'topRight' });
 }
 
 export function notifySuccess(message: string) {

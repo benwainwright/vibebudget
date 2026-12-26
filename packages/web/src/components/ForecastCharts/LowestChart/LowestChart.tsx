@@ -6,11 +6,11 @@ import { Chart } from '#src/components/ForecastCharts/Chart.tsx';
 import { pointing } from '#src/components/ForecastCharts/pointing.tsx';
 import { LowestKeys } from './LowestKeys.tsx';
 import { MonthDetails } from './MonthDetails.tsx';
-import { useLowestChart, type LowestMonth } from './useLowestChart.ts';
+import { useLowestChart } from './useLowestChart.ts';
 
 const LABELS = {
   position: 'top',
-  formatter: (value: unknown) => pounds(value as number),
+  formatter: (value: unknown) => pounds(Number(value)),
   fontSize: 12,
   fill: 'rgba(0,0,0,0.75)',
   stroke: '#fff',
@@ -25,8 +25,6 @@ const ROUNDED_TOP: [number, number, number, number] = [CORNER, CORNER, 0, 0];
 const TREND_LINE = { ...SOLID_LINE, stroke: TREND, strokeDasharray: '6 4', activeDot: false };
 
 const labelOf = (month: Month) => monthLabel(`${month}-01`);
-
-const monthDetails = pointing((month) => <MonthDetails month={month as LowestMonth} />);
 
 interface LowestChartProperties {
   readonly forecast: Forecast;
@@ -46,7 +44,12 @@ export function LowestChart({ forecast }: LowestChartProperties) {
         <XAxis dataKey="month" ticks={ticks} tickFormatter={labelOf} {...X_AXIS} />
         <YAxis {...upright} tickFormatter={whole} {...Y_AXIS} />
         {isEverBelow && <ReferenceLine {...ZERO_LINE} />}
-        <Tooltip cursor={{ fill: 'rgba(0,0,0,0.04)' }} content={monthDetails} />
+        <Tooltip
+          cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+          content={pointing(months, (month) => (
+            <MonthDetails month={month} />
+          ))}
+        />
         <Bar dataKey="balance" maxBarSize={40} radius={ROUNDED_TOP} isAnimationActive={false}>
           {isLabelled && <LabelList dataKey="balance" {...LABELS} />}
         </Bar>

@@ -1,7 +1,7 @@
 import { type FieldProperties, Field } from '#src/components/Field.tsx';
 
 import { AutoComplete } from 'antd';
-import { TRANSFER_PAYEE } from '@budget/core';
+import { required, TRANSFER_PAYEE } from '@budget/core';
 import { usePayeeField } from './usePayeeField.ts';
 
 interface PayeeFieldProperties extends FieldProperties {
@@ -22,7 +22,7 @@ export function PayeeField({ value, onChange, placeholder, ...field }: PayeeFiel
           onChange={onChange}
           options={(payees.data ?? []).filter((payee) => payee.name !== TRANSFER_PAYEE).map((payee) => ({ value: payee.name }))}
           showSearch={{
-            filterOption: (typed, option) => (option?.value as string).toLowerCase().includes(typed.trim().toLowerCase()),
+            filterOption: (typed, option) => required(option?.value).toLowerCase().includes(typed.trim().toLowerCase()),
           }}
           style={{ width: '100%' }}
         />

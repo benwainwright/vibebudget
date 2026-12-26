@@ -1,4 +1,4 @@
-import { type Minor, toDecimalString } from '@budget/core';
+import { required, toDecimalString } from '@budget/core';
 import { useState } from 'react';
 import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
 import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
@@ -16,7 +16,7 @@ export function useCoverForm({ month, budget, group, line, known, onClose }: Cov
   const amount = text === null ? need.short : parseMoneyInput(text);
   const isWrong = amount === null || amount <= 0;
   const take = (source: CategoryChoice) => {
-    const moved = Math.min(amount as Minor, source.available);
+    const moved = Math.min(required(amount), source.available);
     move.mutate({ fromCategoryId: source.id, toCategoryId: line.id, amount: moved });
     notifySuccess(`Moved ${money(moved)} from ${source.name} to ${line.name}`);
     setText(null);

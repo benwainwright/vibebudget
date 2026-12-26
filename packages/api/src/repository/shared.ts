@@ -113,6 +113,7 @@ export interface NewLinkedAccount {
 
 export const id = () => crypto.randomUUID();
 
+export function toIso<Time extends string | null>(value: Time): string | Extract<Time, null>;
 export function toIso(value: string | null): string | null {
   return value === null ? null : new Date(value.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString();
 }
@@ -162,11 +163,11 @@ const isNewestFirstCursor = (parts: unknown[]): parts is NewestFirstCursor =>
   parts.length === CURSOR_COLUMNS && parts.every((part) => typeof part === 'string');
 
 const isOffsetCursor = (parts: unknown[]): parts is OffsetCursor =>
-  parts.length === 1 && Number.isSafeInteger(parts[0]) && (parts[0] as number) > 0;
+  parts.length === 1 && Number.isSafeInteger(parts[0]) && Number(parts[0]) > 0;
 
 function cursorParts(cursor: string): unknown[] {
   try {
-    const parts = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as unknown;
+    const parts: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString());
     return Array.isArray(parts) ? parts : [];
   } catch {
     return [];

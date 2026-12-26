@@ -3,8 +3,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { log } from '#src/log.ts';
-import { BudgetPool, migrateBudget } from './budget-schema.ts';
-import type { Database, DatabaseHandle } from './client.ts';
+import { poolIn, migrateBudget } from './budget-schema.ts';
+import type { DatabaseHandle } from './client.ts';
 import { convertConditions } from './convert-conditions.ts';
 import { databaseProblem, hasLostRace, isPassingProblem, reasonOf } from './problems.ts';
 import * as schema from './schema.ts';
@@ -65,9 +65,9 @@ export async function openPostgres(url: string, migrationsFolder: string): Promi
   }
   await convertConditions(database);
   const openBudget = async (name: string) => {
-    const budget = drizzle(new BudgetPool(pool, name) as never, { schema }) as unknown as Database;
+    const budget = drizzle(poolIn(pool, name), { schema });
     await migrateBudget({ database: budget, name, migrationsFolder });
     return budget;
   };
-  return { db: database as unknown as Database, openBudget, close: () => pool.end() };
+  return { db: database, openBudget, close: () => pool.end() };
 }

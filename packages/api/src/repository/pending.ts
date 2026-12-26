@@ -1,5 +1,6 @@
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
+  required,
   type IsoDate,
   type PendingTransaction,
   RESERVED_CATEGORY_IDS,
@@ -7,6 +8,7 @@ import {
   TRANSFER_CATEGORY_ID,
   SPLIT_CATEGORY_ID,
   hasText,
+  isAnyOf,
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { eq, desc, asc, and, isNotNull, notInArray, inArray } from 'drizzle-orm';
@@ -78,7 +80,7 @@ export class PendingStore {
       if (categoryId === null || !row.chosen) {
         continue;
       }
-      const isKnown = categoryIds.has(categoryId) || (RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId);
+      const isKnown = categoryIds.has(categoryId) || isAnyOf(RESERVED_CATEGORY_IDS, categoryId);
       if (!isKnown || (categoryId === TRANSFER_CATEGORY_ID && !hasText(transferAccountId))) {
         continue;
       }
@@ -140,7 +142,7 @@ export class PendingStore {
         categoryId === SPLIT_CATEGORY_ID ? splitParts.filter((part) => part.transactionId === typedId) : [{ categoryId, amount }];
       return parts
         .filter((part) => isSpending(part.categoryId))
-        .map((part) => ({ accountId, importId, date, amount: part.amount, categoryId: part.categoryId as string }));
+        .map((part) => ({ accountId, importId, date, amount: part.amount, categoryId: required(part.categoryId) }));
     });
   }
 
@@ -194,7 +196,7 @@ export class PendingStore {
       .set({ categoryId: choice.categoryId, transferAccountId: choice.transferAccountId, chosen: true })
       .where(ofPayment(payment))
       .returning();
-    return withShownPayee(updated as PendingTransaction);
+    return withShownPayee(required(updated));
   }
 
   private async waitAgainUnlessAmong(accountId: string, pending: readonly ImportedTransaction[]): Promise<void> {
@@ -233,7 +235,7 @@ export class PendingStore {
 
   private async partsOfSplits(payments: readonly PendingTransaction[]) {
     const { transactionSplits } = schema;
-    const split = payments.filter((payment) => payment.categoryId === SPLIT_CATEGORY_ID).map((payment) => payment.typedId as string);
+    const split = payments.filter((payment) => payment.categoryId === SPLIT_CATEGORY_ID).map((payment) => required(payment.typedId));
     return split.length === 0 ? [] : this.database.select().from(transactionSplits).where(inArray(transactionSplits.transactionId, split));
   }
 
@@ -263,6 +265,6 @@ export class PendingStore {
       .set({ categoryId, categoryByHand: categoryId !== null })
       .where(eq(schema.transactions.id, typed.id));
     const pending = await this.listPending(accountId);
-    return pending.find((payment) => payment.importId === importId) as PendingTransaction;
+    return required(pending.find((payment) => payment.importId === importId));
   }
 }

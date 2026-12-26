@@ -127,9 +127,6 @@ Do not report work as deployed until deployment is verified.
     there but that the compiler can't tell is, such as a map entry
     that was just set. It throws if the value is missing;
   - otherwise correct the type where the value comes from.
-- `eslint-suppressions.json` lists the type assertions from before
-  that rule. Never add to it. When you remove one, run
-  `npm exec -- eslint <files> --prune-suppressions`.
 - Import from the same directory or below with a relative path, and
   from anywhere else in the package from its root, such as
   `#src/lib/format.ts` or `#test/support/harness.tsx`. Never use

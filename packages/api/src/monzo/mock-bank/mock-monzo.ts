@@ -1,4 +1,4 @@
-import { MS_PER_DAY, sum, toIsoDate, hasText } from '@budget/core';
+import { required, MS_PER_DAY, sum, toIsoDate, hasText } from '@budget/core';
 import type { MonzoPot, MonzoTransaction, MonzoWebhook } from '#src/monzo/types.ts';
 import { potAccountId, potMove } from './pot-accounts.ts';
 import { startingPots, startingTransactions } from './starting-data.ts';
@@ -132,7 +132,7 @@ export class MockMonzo {
   }
 
   private changePotBalance(potId: string, amount: number): void {
-    const pot = this.potWith(potId) as MonzoPot;
+    const pot = required(this.potWith(potId));
     pot.balance += amount;
   }
 }

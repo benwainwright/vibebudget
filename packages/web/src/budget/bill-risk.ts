@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { Minor, BillsDue } from '@budget/core';
 
 export function billsLeft(left: Minor, due: BillsDue | undefined) {
@@ -6,7 +7,7 @@ export function billsLeft(left: Minor, due: BillsDue | undefined) {
   }
   const short = due.needed - Math.max(left, 0);
   let paid = Math.max(left, 0);
-  const atRisk = due.payments.find((payment) => (paid -= -(payment.amount as Minor)) < 0);
+  const atRisk = due.payments.find((payment) => (paid -= -required(payment.amount)) < 0);
   return { needed: due.needed, spare: left - due.needed, short, atRisk };
 }
 

@@ -1,6 +1,7 @@
 import type { HTMLAttributes } from 'react';
 
+type RowAttributes = HTMLAttributes<HTMLElement> & { 'data-testid': string };
+
 export const rowTestId =
   <T>(id: (record: T) => string) =>
-  (record: T) =>
-    ({ 'data-testid': id(record) }) as HTMLAttributes<HTMLElement>;
+  (record: T): RowAttributes => ({ 'data-testid': id(record) });

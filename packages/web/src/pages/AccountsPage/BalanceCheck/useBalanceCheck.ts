@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
@@ -15,7 +16,7 @@ export function useBalanceCheck({ account }: UseBalanceCheckInput) {
       updateList<Account>({
         queryClient,
         queryKey: ['accounts'],
-        change: (accounts) => accounts.map((item) => (item.id === id ? { ...item, balance: account.bankBalance as number } : item)),
+        change: (accounts) => accounts.map((item) => (item.id === id ? { ...item, balance: required(account.bankBalance) } : item)),
       });
     },
   });

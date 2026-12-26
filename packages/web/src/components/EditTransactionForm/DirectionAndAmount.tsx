@@ -9,12 +9,12 @@ type DirectionAndAmountProperties = Readonly<
 export function DirectionAndAmount({ direction, isSplit, setDirection, amount, setAmount }: DirectionAndAmountProperties) {
   return (
     <Flex gap={12} align="flex-end">
-      <Segmented
+      <Segmented<'outflow' | 'inflow'>
         aria-label="Direction"
         value={direction}
         disabled={isSplit}
         onChange={(value) => {
-          setDirection(value as 'outflow' | 'inflow');
+          setDirection(value);
         }}
         options={[
           { value: 'outflow', label: 'Outflow' },

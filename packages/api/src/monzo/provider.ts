@@ -1,6 +1,6 @@
 import { isForbidden, MonzoAccess } from './access.ts';
 import { potPaymentsIn, type PotPayments } from './pot-payments.ts';
-import { MS_PER_DAY, sum, type Minor, type Pot, hasText } from '@budget/core';
+import { required, MS_PER_DAY, sum, type Minor, type Pot, hasText } from '@budget/core';
 import { log, logEvent } from '#src/log.ts';
 import { ApprovalPendingError } from '#src/errors.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
@@ -112,7 +112,7 @@ export class MonzoProvider {
     const waiting = listed.filter((transaction) => isPending(transaction) && Date.parse(transaction.created) >= stuckBefore);
     const owed = waiting.filter((transaction) => transaction.amount < 0);
     const arriving = listed.filter(
-      (transaction) => isBooked(transaction) && Date.parse(transaction.settled as string) > this.now() && transaction.amount > 0,
+      (transaction) => isBooked(transaction) && Date.parse(required(transaction.settled)) > this.now() && transaction.amount > 0,
     );
     return {
       transactions: listed
@@ -165,9 +165,7 @@ export class MonzoProvider {
         pot: pot.id,
         since,
         cardPayments: cards.length,
-        leftOut: transactions
-          .filter((transaction) => !isCardPayment(transaction))
-          .map(({ scheme, amount }) => ({ scheme: scheme ?? null, amount })),
+        leftOut: transactions.filter((transaction) => !isCardPayment(transaction)).map(({ scheme = null, amount }) => ({ scheme, amount })),
       },
     });
     return potPaymentsIn({ cards, potId: pot.id, stuckBefore: this.now() - PENDING_DAYS * MS_PER_DAY });

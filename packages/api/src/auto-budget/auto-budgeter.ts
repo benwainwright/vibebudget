@@ -1,8 +1,18 @@
 import { attempt } from '#src/attempt.ts';
-import { autoBudget, groupBy, newlyOverfunded, toIsoDate, type AutoBudgetInput, type AutoBudgetResult, type Category } from '@budget/core';
+import {
+  required,
+  autoBudget,
+  groupBy,
+  newlyOverfunded,
+  toIsoDate,
+  type AutoBudgetInput,
+  type AutoBudgetResult,
+  type Category,
+  messageOf,
+} from '@budget/core';
 import { randomUUID } from 'node:crypto';
 import type { IncomeArrived, SyncResult } from '#src/bank-service/types.ts';
-import { BadRequestError, messageOf } from '#src/errors.ts';
+import { BadRequestError } from '#src/errors.ts';
 import { withLock } from '#src/lock.ts';
 import { logEvent } from '#src/log.ts';
 import type { PotSync } from '#src/pot-sync/pot-sync.ts';
@@ -33,8 +43,7 @@ interface SyncRun {
   categories: OverfundedCategory[];
 }
 
-const nameOf = (categories: readonly Category[], id: string): string =>
-  (categories.find((category) => category.id === id) as Category).name;
+const nameOf = (categories: readonly Category[], id: string): string => required(categories.find((category) => category.id === id)).name;
 
 interface OutcomeOfInput {
   autoBudgetResult: AutoBudgetResult;
@@ -150,7 +159,7 @@ export class AutoBudgeter {
       this.repository.schedules.listRecurring(),
       this.repository.schedules.recurringMatches(),
     ]);
-    const bySchedule = groupBy(matches, (match) => match.recurringId as string);
+    const bySchedule = groupBy(matches, (match) => required(match.recurringId));
     const paid = new Map([...bySchedule].map(([id, paidBy]) => [id, paidBy.map((match) => match.date)]));
     return { budget, schedules, paid, today };
   }

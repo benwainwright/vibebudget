@@ -1,9 +1,9 @@
+import { required } from '@budget/core';
 import { ShowAllShort } from './ShowAllShort.tsx';
 import { ShortItem } from './ShortItem.tsx';
 import { type Funding, balanceTitle, balanceReason, LISTED } from './balance-text.ts';
 
 import { Alert, Flex } from 'antd';
-import type { FundingGap } from '@budget/core';
 
 import { useBudgetBalance } from './useBudgetBalance.ts';
 
@@ -26,7 +26,7 @@ export function BudgetBalance({ funding, subject }: BudgetBalanceProperties) {
           {short.length > 0 && (
             <ul style={{ margin: 0, paddingInlineStart: 20 }} aria-label="Not fully funded">
               {(all ? short : short.slice(0, LISTED)).map((gaps) => {
-                const { kind, name, short: missing, date } = gaps[0] as FundingGap;
+                const { kind, name, short: missing, date } = required(gaps[0]);
                 return <ShortItem key={`${kind} ${name}`} kind={kind} name={name} missing={missing} date={date} gaps={gaps} />;
               })}
             </ul>

@@ -1,4 +1,4 @@
-import { sum } from '@budget/core';
+import { required, sum } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { splitOf, startingLines } from './split-lines.ts';
@@ -15,7 +15,8 @@ export function useSplitEditor({ transaction, onSave }: Pick<Properties, 'transa
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     const sign = transaction.amount < 0 ? -1 : 1;
-    onSave(lines.map((line, index) => splitOf({ line, amount: sign * Math.abs(parsed.at(index) as number) })));
+    const amounts = parsed.map((amount) => sign * Math.abs(required(amount)));
+    onSave(lines.map((line, index) => splitOf({ line, amount: required(amounts.at(index)) })));
   };
   return { lines, setLines, parsed, left, isValid, change, submit };
 }

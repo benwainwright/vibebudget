@@ -1,4 +1,4 @@
-import { connectionRequestSchema, type ConnectionRequest } from '@budget/core';
+import { required, connectionRequestSchema } from '@budget/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -13,13 +13,13 @@ export function useConnectPage() {
   const [canChange, setCanChange] = useState(true);
   const app = useQuery({
     queryKey: ['connection', asked],
-    queryFn: () => unwrap(client.oauth.request.$get({ query: asked as ConnectionRequest })),
+    queryFn: () => unwrap(client.oauth.request.$get({ query: required(asked) })),
     enabled: asked !== undefined,
     retry: false,
   });
   const answer = useMutation({
     mutationFn: (isAllowed: boolean) =>
-      unwrap(client.oauth.answer.$post({ json: { request: asked as ConnectionRequest, allow: isAllowed, canChange } })),
+      unwrap(client.oauth.answer.$post({ json: { request: required(asked), allow: isAllowed, canChange } })),
     onSuccess: ({ address }) => {
       browser.go(address);
     },

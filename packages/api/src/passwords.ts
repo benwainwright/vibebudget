@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 import { promisify } from 'node:util';
 
@@ -12,6 +13,8 @@ export const SALT_BYTES = 16;
 const scryptKey = promisify<string, Buffer, number, ScryptOptions, Buffer>(scrypt);
 const derive = (password: string, salt: Buffer) => scryptKey(password.normalize('NFKC'), salt, KEY_BYTES, COST);
 
+const HASH_PARTS = 3;
+
 export const savedPassword = (salt: Buffer, key: Buffer) => `scrypt.${salt.toString('base64url')}.${key.toString('base64url')}`;
 
 export async function hashPassword(password: string): Promise<string> {
@@ -20,6 +23,6 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 export async function isPasswordCorrect(password: string, hash: string): Promise<boolean> {
-  const [, salt, key] = hash.split('.') as [string, string, string];
-  return timingSafeEqual(await derive(password, Buffer.from(salt, 'base64url')), Buffer.from(key, 'base64url'));
+  const [, salt, key] = hash.split('.', HASH_PARTS).map((part) => Buffer.from(part, 'base64url'));
+  return timingSafeEqual(await derive(password, required(salt)), required(key));
 }

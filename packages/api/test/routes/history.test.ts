@@ -88,7 +88,14 @@ describe('history', () => {
 
   it('lists auto budget’s runs, and the pot moves none of them made', async () => {
     await setUp();
-    const outcome = { pots: { moves: [{ name: 'Bills', amount: 2000, error: null }], error: null } };
+    const outcome = {
+      available: 0,
+      assigned: 0,
+      left: 0,
+      periods: [],
+      steps: [],
+      pots: { moves: [{ name: 'Bills', amount: 2000, error: null }], error: null },
+    };
     const startedAt = '2026-12-14T09:00:00.000Z';
     await testApp.repository.autoBudgetRuns.startAutoBudgetRun({ id: 'run-1', trigger: { kind: 'manual' }, startedAt }, 30);
     await testApp.repository.autoBudgetRuns.finishAutoBudgetRun('run-1', { finishedAt: '2026-12-14T09:00:10.000Z', outcome, error: null });

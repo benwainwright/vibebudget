@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { ConfirmPanel } from '#src/components/ConfirmPanel/ConfirmPanel.tsx';
 import type { useDataPage } from './useDataPage.ts';
 
@@ -12,7 +13,7 @@ export function ConfirmImport({ confirming, importData, file, setConfirming }: C
       cancelText="Keep what’s here"
       danger
       onConfirm={() => {
-        importData.mutate(file as File);
+        importData.mutate(required(file));
       }}
       onClose={() => {
         setConfirming(false);

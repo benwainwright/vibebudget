@@ -1,4 +1,4 @@
-import { sum, type Minor, type PaymentChangeInput } from '@budget/core';
+import { required, sum, type Minor, type PaymentChangeInput } from '@budget/core';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import type { useChangeFields } from './useChangeFields.ts';
 
@@ -33,6 +33,6 @@ export function changeOf(fields: ChangeFields, { size, sizes, rest, isSplit }: C
   if (!isSplit) {
     return date === due && amount === usual.amount ? null : { date, amount, splits: [] };
   }
-  const parts = lines.map((line, index) => ({ categoryId: line.categoryId as string, amount: sign * (sizes.at(index) as number) }));
-  return { date, amount, splits: [{ categoryId: restTo as string, amount: sign * rest }, ...parts] };
+  const parts = lines.map((line, index) => ({ categoryId: required(line.categoryId), amount: sign * required(sizes.at(index)) }));
+  return { date, amount, splits: [{ categoryId: required(restTo), amount: sign * rest }, ...parts] };
 }

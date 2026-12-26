@@ -1,4 +1,5 @@
 import {
+  required,
   DEFAULT_POT_SETTINGS,
   formatMoney,
   MS_PER_HOUR,
@@ -12,9 +13,10 @@ import {
   type PotSettings,
   type PotSettingsInput,
   type PotTransfer,
+  messageOf,
 } from '@budget/core';
 import type { BankService } from '#src/bank-service/bank-service.ts';
-import { BadRequestError, messageOf } from '#src/errors.ts';
+import { BadRequestError } from '#src/errors.ts';
 import { log } from '#src/log.ts';
 import { withLock } from '#src/lock.ts';
 import type { PotTransferRecord } from '#src/repository/shared.ts';
@@ -166,7 +168,7 @@ export class PotSync {
   }
 
   private async plan(settings: PotSettings, include?: OnlyFor['include']): Promise<{ pots: Pot[]; plan: PotPlan }> {
-    const accountId = settings.accountId as string;
+    const accountId = required(settings.accountId);
     const today = toIsoDate(this.now());
     const [pots, mainBalance, settled, pending] = await Promise.all([
       this.bank.pots(accountId),
@@ -185,7 +187,7 @@ export class PotSync {
     if (times === 0) {
       return move;
     }
-    const last = done[0] as string;
+    const last = required(done[0]);
     return isSame(last) ? last : `${move}#${String(times + 1)}`;
   }
 
@@ -218,7 +220,7 @@ export class PotSync {
 
     const made: PotTransferRecord[] = [];
     for (const transfer of plan.transfers) {
-      const pot = plan.pots.find((candidate) => candidate.potId === transfer.potId) as PotPlan['pots'][number];
+      const pot = required(plan.pots.find((candidate) => candidate.potId === transfer.potId));
       const record = await this.makeTransfer({ transfer, pot, accountId: settings.accountId, only });
       made.push(record);
       if (record.status === 'failed') {

@@ -10,7 +10,9 @@ export const isInactive = (series: RecurringSummary, today: string) => {
 
 export const endedToday = (query: string) => boundedQuery({ query, from: null, to: toIsoDate(new Date()) });
 
-export type SortKey = 'order' | 'name' | 'last' | 'next';
+export const SORT_KEYS = ['order', 'name', 'last', 'next'] as const;
+
+export type SortKey = (typeof SORT_KEYS)[number];
 
 export interface Sorted {
   key: SortKey;

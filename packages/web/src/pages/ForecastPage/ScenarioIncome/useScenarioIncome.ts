@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { type EditedPayment } from '#src/pages/ForecastPage/ScenarioPaymentForm/ScenarioPaymentForm.tsx';
 import {
+  required,
   addMonths,
   monthOf,
   monthRange,
@@ -29,7 +30,7 @@ export function useScenarioIncome({ base, overlay, applied }: Pick<ScenarioIncom
   const edit = (fields: Pick<EditedPayment, 'payment' | 'replaces'>) => {
     setEdited({ kind: 'income', month: null, target: null, ...fields });
   };
-  const comingFrom = (id: string) => nextIn({ schedule: applied.find((each) => each.id === id) as RecurringTransaction, months, today });
+  const comingFrom = (id: string) => nextIn({ schedule: required(applied.find((each) => each.id === id)), months, today });
   const real = base.recurring.filter(isIncome).flatMap((schedule): ComingIncome[] => {
     const next = nextIn({ schedule, months, today });
     if (!next) {

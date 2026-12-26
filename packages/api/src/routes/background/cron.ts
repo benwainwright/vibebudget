@@ -1,10 +1,9 @@
-import { hasText } from '@budget/core';
+import { hasText, messageOf } from '@budget/core';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { areSecretsEqual } from '#src/auth.ts';
 import type { BankJobs } from '#src/bank-jobs/bank-jobs.ts';
 import { RETRY_MS } from '#src/bank-watch/timing.ts';
 import type { BankWatch } from '#src/bank-watch/bank-watch.ts';
-import { messageOf } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { logEvent } from '#src/log.ts';
 import type { People, Person } from '#src/people.ts';

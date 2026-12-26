@@ -10,7 +10,7 @@ export const potQueries = {
       queryKey: ['pots'],
       queryFn: async ({ client: cache }) => {
         const next = await unwrap(client.pots.$get());
-        const previous = lastPots(cache, ['pots']) as typeof next | undefined;
+        const previous = lastPots({ cache, queryKey: ['pots'], next });
         const isSameAccount = previous?.settings.accountId === next.settings.accountId;
         if (previous !== undefined && isSameAccount && next.pots.length === 0 && previous.pots.length > 0) {
           return { ...next, pots: previous.pots, plan: hasText(next.error) ? next.plan : previous.plan };
@@ -27,7 +27,7 @@ export const potQueries = {
       queryKey: ['pots', 'all'],
       queryFn: async ({ client: cache }) => {
         const next = await unwrap(client.pots.all.$get());
-        const previous = lastPots(cache, ['pots', 'all']) as typeof next | undefined;
+        const previous = lastPots({ cache, queryKey: ['pots', 'all'], next });
         const accounts = next.accounts.map((group) => {
           const before = previous?.accounts.find((candidate) => candidate.accountId === group.accountId);
           return before !== undefined && group.pots.length === 0 && before.pots.length > 0 ? { ...group, pots: before.pots } : group;

@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { type CategoriesData, sorted } from './arrange-budget.ts';
 import { type Lane, laneOf, fillShown } from '#src/components/Sortable/lanes.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
@@ -9,7 +10,7 @@ interface MoveAmongShownInput {
 }
 
 export function moveAmongShown({ categoriesData: { groups, categories }, id, shown }: MoveAmongShownInput) {
-  const to = laneOf(shown, id) as Lane;
+  const to = required(laneOf(shown, id));
   const ids = sorted(groups).flatMap((group) => {
     const rest = sorted(categories.filter((category) => category.groupId === group.id && category.id !== id)).map(
       (category) => category.id,

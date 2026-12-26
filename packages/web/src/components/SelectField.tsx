@@ -10,7 +10,7 @@ export interface Option<T extends string = string> {
 
 interface SelectFieldProperties<T extends string> extends FieldProperties {
   readonly value: T | null;
-  readonly onChange: (value: T | null) => void;
+  readonly onChange: (value: T) => void;
   readonly options: (Option<T> | { label: ReactNode; options: Option<T>[] })[];
   readonly placeholder?: string;
   readonly disabled?: boolean;

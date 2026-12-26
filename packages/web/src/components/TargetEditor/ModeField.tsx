@@ -3,18 +3,24 @@ import { Field } from '#src/components/Field.tsx';
 import { Select, Flex } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 
+interface ModeOption {
+  readonly value: TargetMode;
+  readonly label: string;
+  readonly help: string;
+}
+
 interface ModeFieldProperties {
   readonly label: string;
   readonly value: TargetMode;
   readonly onChange: (mode: TargetMode) => void;
-  readonly options: { readonly value: 'add' | 'refill'; readonly label: string; readonly help: string }[];
+  readonly options: ModeOption[];
 }
 
 export function ModeField({ label, value, onChange, options }: ModeFieldProperties) {
   return (
     <Field label={label}>
       {(id) => (
-        <Select<TargetMode>
+        <Select<TargetMode, ModeOption>
           id={id}
           value={value}
           onChange={onChange}
@@ -22,7 +28,7 @@ export function ModeField({ label, value, onChange, options }: ModeFieldProperti
           optionRender={(option) => (
             <Flex vertical style={{ whiteSpace: 'normal' }}>
               <span>{option.label}</span>
-              <Muted small>{(option.data as { help: string }).help}</Muted>
+              <Muted small>{option.data.help}</Muted>
             </Flex>
           )}
           style={{ width: '100%' }}

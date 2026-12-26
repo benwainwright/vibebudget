@@ -1,5 +1,5 @@
-import { valueIfKnown } from '@budget/core';
-import { messageOf } from '#src/errors.ts';
+import { z } from 'zod';
+import { valueIfKnown, messageOf } from '@budget/core';
 import { HttpStatus } from '#src/http-status.ts';
 import { logEvent } from '#src/log.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
@@ -8,23 +8,24 @@ import { Seal } from '#src/seal.ts';
 import type { WatchStore } from './store.ts';
 import { SOON_MS } from './timing.ts';
 
-export interface WatchedAccount {
-  externalId: string;
-  accessToken: string;
-}
+const watchedSchema = z.object({ externalId: z.string(), accessToken: z.string() });
 
-export interface Seen {
-  accounts: WatchedAccount[];
-  holding: string;
-}
+const seenSchema = z.object({
+  accounts: z.array(watchedSchema),
+  holding: z.string(),
+});
 
-interface KeptFor extends Seen {
-  syncBy: number;
-}
+const keptForSchema = seenSchema.extend({ syncBy: z.number() });
 
-interface Kept {
-  people: Record<string, KeptFor>;
-}
+const keptSchema = z.object({ people: z.record(z.string(), keptForSchema) });
+
+export type Seen = z.infer<typeof seenSchema>;
+
+export type WatchedAccount = z.infer<typeof watchedSchema>;
+
+type KeptFor = z.infer<typeof keptForSchema>;
+
+type Kept = z.infer<typeof keptSchema>;
 
 const NOTHING_KEPT = 'nothing to compare with';
 
@@ -95,7 +96,7 @@ export class BankWatch {
   private async kept(): Promise<Kept['people'] | null> {
     const stored = await this.store.get();
     const opened = stored === null ? null : this.seal.open(stored);
-    return opened === null ? null : (JSON.parse(opened) as Kept).people;
+    return opened === null ? null : keptSchema.parse(JSON.parse(opened)).people;
   }
 
   private async why({ accounts, holding, syncBy }: KeptFor): Promise<string | null> {

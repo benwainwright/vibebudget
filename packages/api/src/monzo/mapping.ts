@@ -1,4 +1,4 @@
-import { toIsoDate, hasText } from '@budget/core';
+import { toIsoDate, hasText, valueIfKnown } from '@budget/core';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { MonzoAccount, MonzoTransaction } from './types.ts';
 
@@ -31,17 +31,23 @@ function payee(transaction: MonzoTransaction): string {
   return [merchantName, counterparty?.name].find((name) => hasText(name)) ?? description;
 }
 
+const textIn = (transaction: MonzoTransaction, key: string): string | null => {
+  const value = valueIfKnown(transaction.metadata ?? {}, key);
+  return typeof value === 'string' && value !== '' ? value : null;
+};
+
 export function mapTransaction(transaction: MonzoTransaction): ImportedTransaction {
+  const potId = textIn(transaction, 'pot_id');
+  const potAccountId = textIn(transaction, 'pot_account_id');
   return {
     importId: transaction.id,
     date: toIsoDate(new Date(transaction.created)),
     amount: transaction.amount,
     payee: payee(transaction),
     memo: transaction.notes ?? '',
-    ...(hasText(transaction.metadata?.['pot_id']) && { potId: transaction.metadata['pot_id'] }),
+    ...(potId !== null && { potId }),
     ...(isPotTransfer(transaction) && { potTransfer: true }),
-    ...(isPotTransfer(transaction) &&
-      hasText(transaction.metadata?.['pot_account_id']) && { potAccountId: transaction.metadata['pot_account_id'] }),
+    ...(isPotTransfer(transaction) && potAccountId !== null && { potAccountId }),
   };
 }
 

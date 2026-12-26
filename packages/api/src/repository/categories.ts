@@ -5,6 +5,8 @@ import {
   type UpdateCategoryInput,
   RESERVED_CATEGORY_IDS,
   hasText,
+  required,
+  isAnyOf,
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq } from 'drizzle-orm';
@@ -25,10 +27,10 @@ export class CategoriesStore {
   }
 
   public async createGroup(name: string): Promise<CategoryGroup> {
-    const [{ next }] = (await this.database
+    const [last] = await this.database
       .select({ next: sql<number>`coalesce(max(${schema.categoryGroups.sortOrder}), 0) + 1` })
-      .from(schema.categoryGroups)) as [{ next: number }];
-    const group = { id: id(), name, sortOrder: next, potId: null };
+      .from(schema.categoryGroups);
+    const group = { id: id(), name, sortOrder: required(last).next, potId: null };
     await this.database.insert(schema.categoryGroups).values(group);
     return group;
   }
@@ -68,11 +70,11 @@ export class CategoriesStore {
 
   public async createCategory(groupId: string, name: string): Promise<Category> {
     await this.requireGroup(groupId);
-    const [{ next }] = (await this.database
+    const [last] = await this.database
       .select({ next: sql<number>`coalesce(max(${schema.categories.sortOrder}), 0) + 1` })
       .from(schema.categories)
-      .where(eq(schema.categories.groupId, groupId))) as [{ next: number }];
-    const category = { id: id(), groupId, name, sortOrder: next, hidden: false, potId: null };
+      .where(eq(schema.categories.groupId, groupId));
+    const category = { id: id(), groupId, name, sortOrder: required(last).next, hidden: false, potId: null };
     await this.database.insert(schema.categories).values(category);
     return category;
   }
@@ -93,7 +95,7 @@ export class CategoriesStore {
     if (categoryId === null || categoryId === undefined) {
       return;
     }
-    if ((RESERVED_CATEGORY_IDS as readonly string[]).includes(categoryId)) {
+    if (isAnyOf(RESERVED_CATEGORY_IDS, categoryId)) {
       if (canUseReserved) {
         return;
       }

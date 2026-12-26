@@ -1,8 +1,6 @@
-import { hasText } from '@budget/core';
-import { messageOf } from '#src/errors.ts';
+import { hasText, messageOf } from '@budget/core';
 import { logEvent } from '#src/log.ts';
 import { mapTransaction } from '#src/monzo/mapping.ts';
-import type { MonzoTransaction } from '#src/monzo/types.ts';
 import type { ImportedTransaction, LinkedAccount } from '#src/repository/shared.ts';
 import type { SyncResult } from '#src/bank-service/types.ts';
 import type { JobContext } from './context.ts';
@@ -128,7 +126,7 @@ export class WebhookRecorder {
     const { bank, autoBudgeter } = this.context;
     const isSettled = Boolean(data.settled);
     const before = isSettled ? await autoBudgeter.beforeSync() : null;
-    const payment = mapTransaction(data as unknown as MonzoTransaction);
+    const payment = mapTransaction(data);
     const result = await bank.recordFromBank({ accountId: account.id, payment, settled: isSettled });
     if (!result) {
       const why = 'Ignored: money moved to or from a pot the app doesn’t have yet; the next sync will bring it in';

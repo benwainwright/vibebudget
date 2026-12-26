@@ -33,7 +33,7 @@ export async function syncPots(queryClient: QueryClient) {
     reportPotSync(result);
     return result;
   } catch (error) {
-    notifyError(error as Error);
+    notifyError(error);
     return null;
   } finally {
     await Promise.all([queries.pots().queryKey, ['history']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));

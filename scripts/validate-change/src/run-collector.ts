@@ -1,6 +1,7 @@
+import { isListOf } from './shapes.ts';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hasRunOwnFunction, type FileRun } from './functions-run.ts';
+import { hasRunOwnFunction, isFileRun } from './functions-run.ts';
 
 export interface TestRun {
   test: string;
@@ -41,11 +42,11 @@ const findCode = ({ vite }: Project, file: string) =>
 
 export const describeRun = ({ config, projects }: TestSession, { testFiles, projectName, coverage }: FinishedTest): TestRun[] => {
   const project = projects.find(({ name }) => name === projectName);
-  if (!project || !Array.isArray(coverage)) {
+  if (!project || !isListOf(coverage, isFileRun)) {
     return [];
   }
   const relative = (file: string) => path.relative(config.root, file);
-  const files = (coverage as FileRun[]).map((run) => ({ file: fileURLToPath(run.url), run }));
+  const files = coverage.map((run) => ({ file: fileURLToPath(run.url), run }));
   const filesRun = files.filter(({ file, run }) => hasRunOwnFunction(run, findCode(project, file)));
   return testFiles.map((test) => ({
     test: relative(path.resolve(project.config.root, test)),

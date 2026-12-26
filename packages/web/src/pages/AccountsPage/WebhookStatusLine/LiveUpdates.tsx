@@ -1,4 +1,4 @@
-import { hasText } from '@budget/core';
+import { required, hasText } from '@budget/core';
 import { Tag } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { formatTime } from './format-time.ts';
@@ -21,7 +21,7 @@ export function LiveUpdates({ status }: LiveUpdatesProperties) {
   }
   return (
     <Muted small>
-      Live updates to {new URL(status.address).host}, checked {formatTime(status.checkedAt as string)}
+      Live updates to {new URL(status.address).host}, checked {formatTime(required(status.checkedAt))}
     </Muted>
   );
 }

@@ -1,4 +1,4 @@
-import { groupBy, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { required, groupBy, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
 
 export type Entry = { kind: 'transaction'; transaction: Transaction } | { kind: 'transfers'; date: string; transfers: Transaction[] };
 
@@ -8,7 +8,7 @@ export function collapseTransfers(transactions: Transaction[]): Entry[] {
   const transfersOnly = transactions.filter((transaction) => isTransfer(transaction));
   const byDate = groupBy(transfersOnly, (transfer) => transfer.date);
   return transactions.flatMap((transaction): Entry[] => {
-    const transfers = isTransfer(transaction) ? (byDate.get(transaction.date) as Transaction[]) : [];
+    const transfers = isTransfer(transaction) ? required(byDate.get(transaction.date)) : [];
     if (transfers.length < 2) {
       return [{ kind: 'transaction', transaction }];
     }

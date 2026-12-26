@@ -1,4 +1,4 @@
-import { type Minor, toDecimalString } from '@budget/core';
+import { required, toDecimalString } from '@budget/core';
 import { useState } from 'react';
 import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
 import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
@@ -15,7 +15,7 @@ export function useMoveForm({ month, budget, line, onGiven }: MoveFormProperties
   const amount = text === null ? line.available : parseMoneyInput(text);
   const isTooMuch = amount !== null && amount > line.available;
   const give = (place: CategoryChoice) => {
-    const moved = amount as Minor;
+    const moved = required(amount);
     move.mutate({ fromCategoryId: line.id, toCategoryId: place.id, amount: moved });
     notifySuccess(`Moved ${money(moved)} from ${line.name} to ${place.name}`);
     onGiven();

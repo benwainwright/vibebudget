@@ -1,4 +1,5 @@
 import {
+  required,
   type Month,
   type BudgetMoveKind,
   INCOME_CATEGORY_ID,
@@ -105,7 +106,7 @@ export class HistoryStore {
       .from(categories)
       .where(inArray(categories.id, ids));
     const names = new Map(rows.map((row) => [row.id, row.name]));
-    const changes = moved.map(([categoryId, amount]): BudgetChange => ({ name: names.get(categoryId) as string, amount }));
+    const changes = moved.map(([categoryId, amount]): BudgetChange => ({ name: required(names.get(categoryId)), amount }));
     await this.database.insert(schema.budgetMoves).values({ id: id(), month, how, changes, createdAt: now.toISOString() });
   }
 
@@ -118,18 +119,18 @@ export class HistoryStore {
             newestOf({ historySource: SOURCES.pots, where: MOVED_BY_NO_RUN, limit, after }),
           ]
         : [newestOf({ historySource: valueFor(SOURCES, show), where: EVERYTHING, limit, after })];
-    const result = await this.database.execute(sql`
+    const result = await this.database.execute<HistoryRow>(sql`
       select kind, id, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at, data
       from (${sql.join(shown, sql` union all `)}) as history
       order by history.at desc, history.id desc
       limit ${limit}
     `);
-    return (result as { rows: HistoryRow[] }).rows;
+    return result.rows;
   }
 
   public async budgetedSince(from: Month): Promise<Budgeted[]> {
     const { categories } = schema;
-    const result = await this.database.execute(sql`
+    const result = await this.database.execute<Pick<Budgeted, keyof Budgeted>>(sql`
       select to_char(at at time zone ${APP_TIME_ZONE}, 'YYYY-MM-DD') as date, month, category_id as "categoryId", sum(amount)::int as amount
       from (
         select ${runs.startedAt} as at, step ->> 'month' as month, step ->> 'categoryId' as category_id, (step ->> 'amount')::int as amount
@@ -144,6 +145,6 @@ export class HistoryStore {
       having sum(amount) <> 0
       order by 1
     `);
-    return (result as { rows: Budgeted[] }).rows;
+    return result.rows;
   }
 }

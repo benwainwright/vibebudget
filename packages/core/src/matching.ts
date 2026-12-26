@@ -54,7 +54,7 @@ const NAMED_REPEATS: Record<Exclude<NamedFrequency, 'once'>, Repeat> = {
 
 const EVERY = 'every ';
 
-export const isCustom = (frequency: Frequency): frequency is CustomFrequency => frequency.startsWith(EVERY);
+export const isCustom = (frequency: string): frequency is CustomFrequency => frequency.startsWith(EVERY);
 
 export function repeatOf(frequency: RepeatingFrequency): Repeat {
   if (!isCustom(frequency)) {

@@ -31,3 +31,11 @@ export const isKeyOf = <Values extends object>(values: Values, key: PropertyKey)
 
 export const keysOf = <Values extends object>(values: Values): Extract<keyof Values, string>[] =>
   Object.keys(values).filter((key) => isKeyOf(values, key));
+
+export const propertyOf = (value: unknown, key: string): unknown =>
+  typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
+
+export const recordOf = <const Key extends string, Value>(keys: readonly Key[], valueOf: (key: Key) => Value): Record<Key, Value> =>
+  narrowed(Object.fromEntries(keys.map((key) => [key, valueOf(key)])), (values): values is Record<Key, Value> =>
+    keys.every((key) => Object.hasOwn(values, key)),
+  );

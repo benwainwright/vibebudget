@@ -1,14 +1,17 @@
 import * as schema from '#src/db/schema.ts';
 import { eq, sql, and } from 'drizzle-orm';
-import { type DashboardLayout, DASHBOARD_SECTIONS, type DashboardSection } from '@budget/core';
+import { type DashboardLayout, DASHBOARD_SECTIONS, isAnyOf } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
 
 export class SettingsStore {
   public constructor(private readonly database: Database) {}
 
   public async getSetting<T>(key: string): Promise<T | null> {
-    const [row] = await this.database.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, key));
-    return (row?.value as T | undefined) ?? null;
+    const [row] = await this.database
+      .select({ value: sql<T>`${schema.settings.value}` })
+      .from(schema.settings)
+      .where(eq(schema.settings.key, key));
+    return row?.value ?? null;
   }
 
   public async setSetting(key: string, value: unknown): Promise<void> {
@@ -20,8 +23,7 @@ export class SettingsStore {
     if (!saved) {
       return { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
     }
-    const known = (list: readonly string[]) =>
-      list.filter((id): id is DashboardSection => DASHBOARD_SECTIONS.includes(id as DashboardSection));
+    const known = (list: readonly string[]) => list.filter((id) => isAnyOf(DASHBOARD_SECTIONS, id));
     const order = known(saved.order);
     return {
       order: [...order, ...DASHBOARD_SECTIONS.filter((id) => !order.includes(id))],

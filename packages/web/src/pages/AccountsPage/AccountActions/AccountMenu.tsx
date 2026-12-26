@@ -14,7 +14,7 @@ export function AccountMenu({ choose, account }: AccountMenuProperties) {
       menu={{
         items: menuItems(account),
         onClick: ({ key }) => {
-          choose(key as Parameters<typeof choose>[0]);
+          choose(key);
         },
       }}
     >

@@ -24,12 +24,12 @@ export function useCategoriseForm({ dashboard, budget, list, item, onClose }: Ca
   const [find, setFind] = useState('');
   const account = useAccounts().data?.find((candidate) => candidate.id === item.accountId);
   const navigate = useNavigate();
-  const { state } = useLocation() as Location<unknown>;
+  const location: Location<unknown> = useLocation();
   const categorise = useCategorise();
   const next = nextToCategorise(list, item);
   const isOnBudget = account?.onBudget !== false;
   const open = (other: ToCategorise) => {
-    void navigate(`/categorise/${encodeURIComponent(other.key)}`, { replace: true, state });
+    void navigate(`/categorise/${encodeURIComponent(other.key)}`, { replace: true, state: location.state });
   };
   const choose = (option: CategoryOptionDetails) => {
     categorise.mutate({ item, categoryId: option.id, isOnBudget });

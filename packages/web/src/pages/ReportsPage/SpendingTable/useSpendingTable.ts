@@ -4,7 +4,7 @@ import { useSpending, useCategories } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
 import { type ActivityOf } from '#src/components/ActivityPanel/ActivityPanel.tsx';
 import { incomeRows, arrange, add, type Section } from './arrange.ts';
-import { formatMonth, lastDayOf, type Month, type ReportKind } from '@budget/core';
+import { required, formatMonth, lastDayOf, type Month, type ReportKind } from '@budget/core';
 import { formatDate } from '#src/lib/format.ts';
 
 interface Drilled {
@@ -39,7 +39,7 @@ export function useSpendingTable() {
   const sections = arrange({ rows: data.rows, groups: categories.data?.groups ?? [], categories: categories.data?.categories ?? [] });
   const isAny = income.length + sections.length > 0;
   const spent = add(data.rows, months.length);
-  const left = add(data.income, months.length).map((amount, index) => amount - (spent.at(index) as number));
+  const left = add(data.income, months.length).map((amount, index) => amount - required(spent.at(index)));
   const drill = ({ kind, name, items }: Drilled) => ({
     name,
     months,

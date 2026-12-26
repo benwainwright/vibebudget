@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { type NewLinkedAccount, id, type LinkedAccount, toIso, type NewBankLink, type BankLink } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { eq, and, sql, isNull, or } from 'drizzle-orm';
@@ -54,7 +55,7 @@ export class BankLinksStore {
       .from(schema.accounts)
       .innerJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
       .where(and(eq(schema.accounts.closed, false), sql`${schema.accounts.externalId} is not null`, isNull(schema.accounts.potOf)));
-    return rows.map((row) => ({ ...row, lastSyncedAt: toIso(row.lastSyncedAt) })) as LinkedAccount[];
+    return rows.map((row) => ({ ...row, externalId: required(row.externalId), lastSyncedAt: toIso(row.lastSyncedAt) }));
   }
 
   public async unlinkAccount(accountId: string): Promise<Account> {
@@ -94,8 +95,8 @@ export class BankLinksStore {
   }
 
   public async createBankLink(link: NewBankLink): Promise<BankLink> {
-    const [row] = (await this.database.insert(schema.bankLinks).values(link).returning()) as [BankLink];
-    return row;
+    const [row] = await this.database.insert(schema.bankLinks).values(link).returning();
+    return required(row);
   }
 
   public async getBankLink(linkId: string): Promise<BankLink> {

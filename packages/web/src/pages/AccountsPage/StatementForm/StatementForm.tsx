@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { PotMovesChoice } from './PotMovesChoice.tsx';
 import { ExportField } from './ExportField.tsx';
 import { FilledIn } from './FilledIn.tsx';
@@ -33,7 +34,7 @@ export function StatementForm({ account, onDone }: StatementFormProperties) {
         disabled={file === null}
         loading={fill.isPending}
         onClick={() => {
-          fill.mutate(file as File);
+          fill.mutate(required(file));
         }}
       >
         Add what’s missing

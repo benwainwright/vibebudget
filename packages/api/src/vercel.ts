@@ -10,7 +10,10 @@ import { startOnce } from './start-once.ts';
 const config = loadConfig(process.env);
 const WATCH_KEY = 'bank-watch-2';
 const watch = createWatch(config, {
-  get: async () => ((await getCache().get(WATCH_KEY)) as string | null | undefined) ?? null,
+  get: async () => {
+    const kept = await getCache().get(WATCH_KEY);
+    return typeof kept === 'string' ? kept : null;
+  },
   set: (value) => getCache().set(WATCH_KEY, value, { ttl: SECONDS_PER_DAY }),
 });
 

@@ -1,4 +1,5 @@
 import {
+  required,
   addDays,
   findSchedules,
   isQueryTextMatch,
@@ -38,8 +39,8 @@ interface ScanInput {
 function scan({ transactions, recurring, today, names }: ScanInput): FoundSuggestion[] {
   const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
   return findSchedules({ transactions, schedules: recurring, today, dismissed: [], names }).map((suggestion) => {
-    const newest = suggestion.examples[0]?.id as string;
-    return { suggestion, latest: byId.get(newest) as Transaction };
+    const newest = required(suggestion.examples[0]?.id);
+    return { suggestion, latest: required(byId.get(newest)) };
   });
 }
 

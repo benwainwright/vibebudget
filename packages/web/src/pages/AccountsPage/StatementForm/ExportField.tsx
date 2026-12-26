@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { Field } from '#src/components/Field.tsx';
 import type { useStatementForm } from './useStatementForm.ts';
 
@@ -12,7 +13,7 @@ export function ExportField({ setFile }: ExportFieldProperties) {
           type="file"
           accept="text/csv,.csv"
           onChange={(event) => {
-            setFile((event.currentTarget.files as FileList).item(0));
+            setFile(required(event.currentTarget.files).item(0));
           }}
         />
       )}

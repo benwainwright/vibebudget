@@ -1,8 +1,8 @@
+import { messageOf } from '@budget/core';
 import { attempt } from '#src/attempt.ts';
 import type { Minor, Pot } from '@budget/core';
 import { Automation } from '#src/automation/automation.ts';
 import type { WatchedAccount } from '#src/bank-watch/bank-watch.ts';
-import { messageOf } from '#src/errors.ts';
 import type { MonzoProvider } from '#src/monzo/provider.ts';
 import type { ImportedTransaction, LinkedAccount } from '#src/repository/shared.ts';
 import type { Repository } from '#src/repository/repository.ts';

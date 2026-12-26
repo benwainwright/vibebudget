@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import type { ExportFile, ImportSummary } from '#src/data-transfer/tables.ts';
 import { exportData } from '#src/data-transfer/export-data.ts';
@@ -8,8 +9,8 @@ export class CopiesStore {
   public constructor(private readonly database: Database) {}
 
   public async dataVersion(): Promise<number> {
-    const [row] = (await this.database.select({ version: schema.dataVersion.version }).from(schema.dataVersion)) as [{ version: number }];
-    return row.version;
+    const [row] = await this.database.select({ version: schema.dataVersion.version }).from(schema.dataVersion);
+    return required(row).version;
   }
 
   public exportAll(now: Date): Promise<ExportFile> {

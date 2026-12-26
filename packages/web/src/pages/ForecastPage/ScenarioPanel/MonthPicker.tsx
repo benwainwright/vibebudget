@@ -18,15 +18,7 @@ export function MonthPicker({ first, value, onChange }: MonthPickerProperties) {
   return (
     <Flex gap={8} align="flex-end">
       <Button icon={<LeftOutlined aria-hidden />} aria-label="Month before" disabled={value === first} onClick={step(-1)} />
-      <SelectField
-        label="Month"
-        value={value}
-        onChange={(next) => {
-          onChange(next as Month);
-        }}
-        options={options}
-        style={{ flex: 1 }}
-      />
+      <SelectField label="Month" value={value} onChange={onChange} options={options} style={{ flex: 1 }} />
       <Button icon={<RightOutlined aria-hidden />} aria-label="Month after" disabled={value === last} onClick={step(1)} />
     </Flex>
   );

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { hasText, MS_PER_MINUTE } from '@budget/core';
 import { createHash, randomUUID } from 'node:crypto';
 import { areSecretsEqual } from '#src/auth.ts';
@@ -5,19 +6,20 @@ import { Seal } from '#src/seal.ts';
 
 export const CODE_LASTS_MS = MS_PER_MINUTE;
 
-export interface Grant {
-  personId: string;
-  clientId: string;
-  clientName: string;
-  redirect: string;
-  challenge: string;
-  canChange: boolean;
-}
+const grantSchema = z.object({
+  personId: z.string(),
+  clientId: z.string(),
+  clientName: z.string(),
+  redirect: z.string(),
+  challenge: z.string(),
+  canChange: z.boolean(),
+});
 
-interface IssuedGrant extends Grant {
-  tokenId: string;
-  until: number;
-}
+const issuedSchema = grantSchema.extend({ tokenId: z.string(), until: z.number() });
+
+export type Grant = z.infer<typeof grantSchema>;
+
+type IssuedGrant = z.infer<typeof issuedSchema>;
 
 export interface CodeExchange {
   code: string;
@@ -49,7 +51,7 @@ export class Codes {
 
   public open(exchange: CodeExchange): IssuedGrant | null {
     const opened = this.seal.open(exchange.code);
-    const grant = hasText(opened) ? (JSON.parse(opened) as IssuedGrant) : null;
+    const grant = hasText(opened) ? issuedSchema.parse(JSON.parse(opened)) : null;
     return grant && this.now().getTime() <= grant.until && isFor(grant, exchange) ? grant : null;
   }
 }

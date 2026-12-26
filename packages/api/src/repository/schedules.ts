@@ -1,4 +1,4 @@
-import { hasText, type RecurringTransaction, type RecurringInput, type UpdateRecurringInput, type IsoDate } from '@budget/core';
+import { hasText, type RecurringTransaction, type RecurringInput, type UpdateRecurringInput, type IsoDate, required } from '@budget/core';
 import { RECURRING_COLUMNS, id, ON_BOOKS } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq, isNotNull, and, notInArray, desc, isNull } from 'drizzle-orm';
@@ -39,14 +39,14 @@ export class SchedulesStore {
 
   public async createRecurring(input: RecurringInput): Promise<RecurringTransaction> {
     await this.repository.categories.requireCategory(input.categoryId, true);
-    const [{ next }] = (await this.database
+    const [last] = await this.database
       .select({ next: sql<number>`coalesce(max(${schema.recurringTransactions.sortOrder}), 0) + 1` })
-      .from(schema.recurringTransactions)) as [{ next: number }];
-    const [row] = (await this.database
+      .from(schema.recurringTransactions);
+    const [row] = await this.database
       .insert(schema.recurringTransactions)
-      .values({ id: id(), ...input, sortOrder: next })
-      .returning(RECURRING_COLUMNS)) as [RecurringTransaction];
-    return row;
+      .values({ id: id(), ...input, sortOrder: required(last).next })
+      .returning(RECURRING_COLUMNS);
+    return required(row);
   }
 
   public async updateRecurring(recurringId: string, changes: UpdateRecurringInput): Promise<RecurringTransaction> {

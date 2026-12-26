@@ -1,4 +1,4 @@
-import { MS_PER_DAY, sum, type IsoDate, type Minor, hasText } from '@budget/core';
+import { required, MS_PER_DAY, sum, type IsoDate, type Minor, hasText, valueIfKnown } from '@budget/core';
 import type { Automation } from '#src/automation/automation.ts';
 import type { PotPayments } from '#src/monzo/pot-payments.ts';
 import type { ImportedTransaction, LinkedAccount, PotAccountRow } from '#src/repository/shared.ts';
@@ -52,7 +52,7 @@ export class PotPaymentsImport {
     const known = await this.bankAccounts();
     const found = Object.fromEntries(
       fetched.flatMap(({ potId, potAccountId }) =>
-        hasText(potAccountId) && known[potId as string] !== potAccountId ? [[potId as string, potAccountId]] : [],
+        hasText(potId) && hasText(potAccountId) && valueIfKnown(known, potId) !== potAccountId ? [[potId, potAccountId]] : [],
       ),
     );
     if (Object.keys(found).length > 0) {
@@ -86,7 +86,7 @@ export class PotPaymentsImport {
 
   private async read({ potPaymentsRequest: { account, oldestPending, quick }, pot, potAccountId }: ReadInput) {
     const oldest = this.now().getTime() - POT_HISTORY_DAYS * MS_PER_DAY;
-    const from = quick ? Date.parse(quickSyncFrom(account.lastSyncedAt as string, oldestPending.get(pot.id))) : 0;
+    const from = quick ? Date.parse(quickSyncFrom(required(account.lastSyncedAt), oldestPending.get(pot.id))) : 0;
     const since = new Date(Math.max(oldest, Date.parse(pot.createdAt), from)).toISOString();
     const monzo = this.linked.require();
     const payments = await this.linked.ask(account.bankLinkId, () =>

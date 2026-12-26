@@ -1,4 +1,7 @@
+import { z } from 'zod';
 import { HttpStatus } from '#src/http-status.ts';
+
+const errorSchema = z.object({ code: z.string().optional() });
 
 export class MonzoError extends Error {
   public readonly code: string | undefined;
@@ -14,7 +17,7 @@ export class MonzoError extends Error {
     );
     this.name = 'MonzoError';
     try {
-      this.code = (JSON.parse(body) as { code?: string }).code;
+      this.code = errorSchema.parse(JSON.parse(body)).code;
     } catch {
       this.code = undefined;
     }

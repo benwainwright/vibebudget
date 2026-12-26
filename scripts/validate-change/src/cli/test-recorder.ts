@@ -3,11 +3,23 @@ import { Session } from 'node:inspector/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CoverageProvider, CoverageProviderModule, Vitest } from 'vitest/node';
-import { readFilesRun, startRecording, type CodeStarts } from '#scripts/validate-change/src/functions-run.ts';
+import { readFilesRun, startRecording } from '#scripts/validate-change/src/functions-run.ts';
 import { describeRun, keepPassed, type TestRun } from '#scripts/validate-change/src/run-collector.ts';
 import { RUNS_FILE } from '#scripts/validate-change/src/unit-tests.ts';
 
-const shared = globalThis as typeof globalThis & { testRecording?: Session };
+const RECORDING = 'testRecording';
+
+const recording = (): Session | null => {
+  const session: unknown = Reflect.get(globalThis, RECORDING);
+  return session instanceof Session ? session : null;
+};
+
+const optionsFor = (session: Vitest | undefined): ReturnType<CoverageProvider['resolveOptions']> => {
+  if (!session) {
+    throw new Error('Vitest hasn’t started the test recorder yet');
+  }
+  return { ...session.config.coverage, provider: 'custom', enabled: true, reporter: [], reportOnFailure: true };
+};
 
 const createProvider = (): CoverageProvider => {
   const runs: TestRun[] = [];
@@ -17,8 +29,7 @@ const createProvider = (): CoverageProvider => {
     initialize: (context) => {
       session = context;
     },
-    resolveOptions: () =>
-      ({ ...session?.config.coverage, provider: 'custom', enabled: true, reporter: [], reportOnFailure: true }) as never,
+    resolveOptions: () => optionsFor(session),
     clean: () => {},
     onAfterSuiteRun: (finished) => {
       if (session) {
@@ -40,15 +51,17 @@ const createProvider = (): CoverageProvider => {
 
 const recorder: CoverageProviderModule = {
   startCoverage: async () => {
-    shared.testRecording = new Session();
-    shared.testRecording.connect();
-    await startRecording(shared.testRecording);
+    const session = new Session();
+    session.connect();
+    Reflect.set(globalThis, RECORDING, session);
+    await startRecording(session);
   },
   takeCoverage: async (options) => {
-    const starts = (options as { moduleExecutionInfo?: CodeStarts } | undefined)?.moduleExecutionInfo;
-    return shared.testRecording && readFilesRun(shared.testRecording, (url) => starts?.get(fileURLToPath(url))?.startOffset ?? 0);
+    const session = recording();
+    const starts = options?.moduleExecutionInfo;
+    return session && readFilesRun(session, (url) => starts?.get(fileURLToPath(url))?.startOffset ?? 0);
   },
-  stopCoverage: () => shared.testRecording?.disconnect(),
+  stopCoverage: () => recording()?.disconnect(),
   getProvider: () => createProvider(),
 };
 

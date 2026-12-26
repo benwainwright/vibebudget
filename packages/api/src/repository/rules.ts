@@ -7,6 +7,7 @@ import {
   type UpdateRuleInput,
   RULE_DOES_NOTHING,
   hasText,
+  required,
 } from '@budget/core';
 import { RULE_COLUMNS, id, type TransactionLinks, type PendingKey } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
@@ -29,18 +30,18 @@ export class RulesStore {
   public async createRule(input: RuleInput, { first = false } = {}): Promise<Rule> {
     await this.repository.categories.requireCategory(input.categoryId, true);
     const transferAccountId = await this.ruleTransfer(input.categoryId, input.transferAccountId);
-    const [{ next }] = (await this.database
+    const [last] = await this.database
       .select({
         next: first
           ? sql<number>`coalesce(min(${schema.rules.sortOrder}), 1) - 1`
           : sql<number>`coalesce(max(${schema.rules.sortOrder}), 0) + 1`,
       })
-      .from(schema.rules)) as [{ next: number }];
-    const [rule] = (await this.database
+      .from(schema.rules);
+    const [rule] = await this.database
       .insert(schema.rules)
-      .values({ id: id(), ...input, transferAccountId, sortOrder: next })
-      .returning(RULE_COLUMNS)) as [Rule];
-    return rule;
+      .values({ id: id(), ...input, transferAccountId, sortOrder: required(last).next })
+      .returning(RULE_COLUMNS);
+    return required(rule);
   }
 
   public async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
@@ -57,10 +58,8 @@ export class RulesStore {
     if (next.categoryId === null && next.payee === null && next.memo === null) {
       throw new BadRequestError(RULE_DOES_NOTHING);
     }
-    const [rule] = (await this.database.update(schema.rules).set(saved).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS)) as [
-      Rule,
-    ];
-    return rule;
+    const [rule] = await this.database.update(schema.rules).set(saved).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS);
+    return required(rule);
   }
 
   public async deleteRule(ruleId: string): Promise<void> {
@@ -77,7 +76,7 @@ export class RulesStore {
 
   public async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
     for (const { id: transactionId, categoryId, recurringId, transferAccountId, payee, memo } of links) {
-      const [row] = (await this.database
+      const [row] = await this.database
         .update(schema.transactions)
         .set({
           categoryId: sql`case when ${schema.transactions.transferId} is null then ${categoryId} else ${schema.transactions.categoryId} end`,
@@ -86,8 +85,8 @@ export class RulesStore {
           memo,
         })
         .where(eq(schema.transactions.id, transactionId))
-        .returning({ transferId: schema.transactions.transferId })) as [{ transferId: string | null }];
-      if (hasText(transferAccountId) && row.transferId === null) {
+        .returning({ transferId: schema.transactions.transferId });
+      if (hasText(transferAccountId) && required(row).transferId === null) {
         await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
       }
     }

@@ -1,4 +1,5 @@
 import {
+  required,
   type IsoDate,
   type BudgetInput,
   type RecurringTransaction,
@@ -66,7 +67,7 @@ interface CellPaymentsInput {
 export function cellPayments({ base, overlay, applied, categoryId, month }: CellPaymentsInput): CellPayment[] {
   const known = new Set(base.budget.categories.map((category) => category.id));
   const isHere = (id: string | null) => (id !== null && known.has(id) ? id : null) === categoryId;
-  const now = (id: string) => paymentsIn(applied.find((schedule) => schedule.id === id) as RecurringTransaction, month);
+  const now = (id: string) => paymentsIn(required(applied.find((schedule) => schedule.id === id)), month);
   const own = overlay.payments
     .filter((payment) => payment.amount < 0 && isHere(payment.categoryId))
     .map((payment) => ({ kind: 'own' as const, payment, payments: now(scenarioId(payment)) }))

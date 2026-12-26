@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import 'antd/dist/reset.css';
 import './styles/page.css';
 import './styles/tables.css';
@@ -14,7 +15,7 @@ import { watchForUpdates } from './lib/updates.ts';
 
 const CACHE_ID = import.meta.env.DEV ? `dev-${String(Date.now())}` : __BUILD_ID__;
 
-createRoot(document.querySelector('#root') as HTMLElement).render(
+createRoot(required(document.querySelector('#root'))).render(
   <StrictMode>
     <Providers persist={browserCache(localStorage, CACHE_ID)}>
       <BrowserRouter useTransitions={false}>

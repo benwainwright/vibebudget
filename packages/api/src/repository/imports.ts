@@ -4,7 +4,7 @@ import { claimEach } from './claim-each.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, inArray, sql, notInArray } from 'drizzle-orm';
 import { type ImportedTransaction, IMPORT_BATCH, id, ON_BOOKS, daysApart, TRANSFER_MATCH_DAYS } from './shared.ts';
-import { isPaid, fitSplits, type Transaction, originalPayee, SPLIT_CATEGORY_ID, hasText } from '@budget/core';
+import { required, isPaid, fitSplits, type Transaction, originalPayee, SPLIT_CATEGORY_ID, hasText } from '@budget/core';
 import { NotFoundError } from '#src/errors.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
@@ -24,8 +24,8 @@ function arrivedPayments(
   return imported
     .filter(({ importId, recurringId, categoryByHand }) => idByImport.has(importId) && hasText(recurringId) && categoryByHand !== true)
     .map(({ importId, recurringId, date, amount }) => ({
-      id: idByImport.get(importId) as string,
-      recurringId: recurringId as string,
+      id: required(idByImport.get(importId)),
+      recurringId: required(recurringId),
       date,
       amount,
     }));
@@ -52,7 +52,7 @@ export class ImportsStore {
       .select({ importId: schema.transactions.importId })
       .from(schema.transactions)
       .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
-    return new Set(rows.map((row) => row.importId as string));
+    return new Set(rows.map((row) => required(row.importId)));
   }
 
   public async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
@@ -87,7 +87,7 @@ export class ImportsStore {
       )
       .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
       .returning({ id: schema.transactions.id, importId: schema.transactions.importId });
-    return inserted as { id: string; importId: string }[];
+    return inserted.map((row) => ({ id: row.id, importId: required(row.importId) }));
   }
 
   public async settlePending(accountId: string, importId: string): Promise<Transaction> {
@@ -105,7 +105,7 @@ export class ImportsStore {
       .set({ settledByHand: true })
       .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, importId)))
       .returning({ id: schema.transactions.id });
-    return this.repository.transactions.getTransaction((row as { id: string }).id);
+    return this.repository.transactions.getTransaction(required(row).id);
   }
 
   private async withoutDeleted(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
@@ -124,7 +124,7 @@ export class ImportsStore {
         const inserted = await repository.imports.insertFromBank(accountId, [transfer]);
         for (const row of inserted) {
           added.push(row.importId);
-          await repository.transfers.makeTransfer(row.id, transfer.transferAccountId as string);
+          await repository.transfers.makeTransfer(row.id, required(transfer.transferAccountId));
         }
       });
     }
@@ -195,7 +195,7 @@ export class ImportsStore {
       .from(transactions)
       .where(and(eq(transactions.accountId, accountId), eq(transactions.settledByHand, true), inArray(transactions.importId, importIds)));
     for (const row of byHand) {
-      const settled = imported.find((transaction) => transaction.importId === row.importId) as ImportedTransaction;
+      const settled = required(imported.find((transaction) => transaction.importId === row.importId));
       await this.settleAs(row, settled);
     }
   }

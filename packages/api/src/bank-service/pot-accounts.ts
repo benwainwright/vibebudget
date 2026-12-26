@@ -1,4 +1,4 @@
-import { toIsoDate, TRANSFER_CATEGORY_ID, type Minor } from '@budget/core';
+import { required, toIsoDate, TRANSFER_CATEGORY_ID, type Minor } from '@budget/core';
 import type { ImportedTransaction, LinkedAccount } from '#src/repository/shared.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import type { PotAccount } from './pot-moves.ts';
@@ -53,8 +53,8 @@ export class PotAccounts {
     const date = await this.repository.accounts.firstDate(accountId, toIsoDate(this.now()));
     let total = 0;
     for (const pot of fresh) {
-      const potAccountId = (potAccounts.get(pot.id) as PotAccount).accountId;
-      const opening = pot.balance - (balances.get(potAccountId) as Minor);
+      const potAccountId = required(potAccounts.get(pot.id)).accountId;
+      const opening = pot.balance - required(balances.get(potAccountId));
       if (opening !== 0) {
         await this.repository.imports.importNew(accountId, [openingMove({ potId: pot.id, potAccountId, amount: opening, date })]);
       }

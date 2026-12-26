@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { PotSettings } from '@budget/core';
 import { useState } from 'react';
 import { useLocation } from 'react-router';
@@ -16,8 +17,7 @@ export function usePotsNav() {
     mutationFn: (hiddenPotIds: PotSettings['hiddenPotIds']) => unwrap(client.pots.settings.$patch({ json: { hiddenPotIds } })),
     scope: 'pot-settings',
     affects: [['pots']],
-    update: (cache, hiddenPotIds) =>
-      cache.setQueryData(queries.potList().queryKey, (old) => ({ ...(old as NonNullable<typeof old>), hiddenPotIds })),
+    update: (cache, hiddenPotIds) => cache.setQueryData(queries.potList().queryKey, (old) => ({ ...required(old), hiddenPotIds })),
   });
   const shownAccounts = new Set(data?.filter((account) => !account.closed && !account.hidden).map((account) => account.id));
   const accounts = (list.data?.accounts ?? []).filter((account) => shownAccounts.has(account.accountId));

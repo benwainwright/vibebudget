@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 
 export function useCursor(start: number) {
@@ -15,9 +16,9 @@ export function useCursor(start: number) {
   }, [moveTo]);
 
   const track = () => {
-    const box = input.current as HTMLInputElement;
-    setCursor(box.selectionStart as number);
-    (mirror.current as HTMLDivElement).scrollLeft = box.scrollLeft;
+    const box = required(input.current);
+    setCursor(required(box.selectionStart));
+    required(mirror.current).scrollLeft = box.scrollLeft;
   };
   const moveCursor = (position: number) => {
     setCursor(position);

@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { ForecastEvent } from '@budget/core';
 import { Tag } from 'antd';
 import { money } from '#src/lib/format.ts';
@@ -9,9 +10,9 @@ interface FundingTagProperties {
 export function FundingTag({ event }: FundingTagProperties) {
   return (
     event.target !== null &&
-    (event.funded as number) < -event.target && (
+    required(event.funded) < -event.target && (
       <Tag color="orange">
-        {money(event.funded as number)} of {money(-event.target)} funded
+        {money(required(event.funded))} of {money(-event.target)} funded
       </Tag>
     )
   );

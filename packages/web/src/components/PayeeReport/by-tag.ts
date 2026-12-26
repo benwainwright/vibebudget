@@ -1,4 +1,4 @@
-import { inTextOrder, type PayeeSpendingRow, hasText, firstDifference } from '@budget/core';
+import { required, inTextOrder, type PayeeSpendingRow, hasText, firstDifference } from '@budget/core';
 import { clause } from '#src/lib/search-link.ts';
 
 export interface Line extends Omit<PayeeSpendingRow, 'payee'> {
@@ -18,7 +18,7 @@ const emptyLine = (tag: string | null, months: number): Line => ({
 
 const withRow = (line: Line, { amounts, total, count }: PayeeSpendingRow): Line => ({
   ...line,
-  amounts: line.amounts.map((amount, index) => amount + (amounts.at(index) as number)),
+  amounts: line.amounts.map((amount, index) => amount + required(amounts.at(index))),
   total: line.total + total,
   count: line.count + count,
 });

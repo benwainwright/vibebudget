@@ -1,3 +1,4 @@
+import { accountsSchema, balanceSchema, potsSchema, tokenSchema, transactionsSchema, webhooksSchema } from './schemas.ts';
 import { MS_PER_DAY } from '@budget/core';
 import type { MonzoConfig, MonzoTokenResponse, MonzoAccount, MonzoBalance, MonzoPot, MonzoWebhook, MonzoTransaction } from './types.ts';
 import { MonzoError } from './monzo-error.ts';
@@ -11,10 +12,6 @@ const PAGE_SIZE = 100;
 const WINDOW_DAYS = 360;
 
 const WINDOW_MS = WINDOW_DAYS * MS_PER_DAY;
-
-interface TransactionsPage {
-  transactions: MonzoTransaction[];
-}
 
 interface TransactionsInput {
   accessToken: string;
@@ -53,31 +50,28 @@ export class MonzoClient {
   }
 
   public async accounts(accessToken: string): Promise<MonzoAccount[]> {
-    const { accounts } = await this.get<{ accounts: MonzoAccount[] }>({ accessToken, path: '/accounts', query: new URLSearchParams() });
-    return accounts;
+    const answer = await this.get({ accessToken, path: '/accounts', query: new URLSearchParams() });
+    return accountsSchema.parse(answer).accounts;
   }
 
-  public balance(accessToken: string, accountId: string): Promise<MonzoBalance> {
-    return this.get({ accessToken, path: '/balance', query: new URLSearchParams({ account_id: accountId }) });
+  public async balance(accessToken: string, accountId: string): Promise<MonzoBalance> {
+    const query = new URLSearchParams({ account_id: accountId });
+    return balanceSchema.parse(await this.get({ accessToken, path: '/balance', query }));
   }
 
   public async pots(accessToken: string, accountId: string): Promise<MonzoPot[]> {
     const query = new URLSearchParams({ current_account_id: accountId });
-    const { pots } = await this.get<{ pots: MonzoPot[] }>({ accessToken, path: '/pots', query });
-    return pots;
+    return potsSchema.parse(await this.get({ accessToken, path: '/pots', query })).pots;
   }
 
-  public async movePot(
-    accessToken: string,
-    input: { potId: string; accountId: string; amount: number; dedupeId: string },
-  ): Promise<MonzoPot> {
+  public async movePot(accessToken: string, input: { potId: string; accountId: string; amount: number; dedupeId: string }): Promise<void> {
     const isDeposit = input.amount > 0;
     const form = new URLSearchParams({
       [isDeposit ? 'source_account_id' : 'destination_account_id']: input.accountId,
       amount: String(Math.abs(input.amount)),
       dedupe_id: input.dedupeId,
     });
-    return this.send(`/pots/${encodeURIComponent(input.potId)}/${isDeposit ? 'deposit' : 'withdraw'}`, {
+    await this.send(`/pots/${encodeURIComponent(input.potId)}/${isDeposit ? 'deposit' : 'withdraw'}`, {
       method: 'PUT',
       headers: {
         authorization: `Bearer ${accessToken}`,
@@ -90,20 +84,11 @@ export class MonzoClient {
 
   public async webhooks(accessToken: string, accountId: string): Promise<MonzoWebhook[]> {
     const query = new URLSearchParams({ account_id: accountId });
-    const { webhooks } = await this.get<{ webhooks: MonzoWebhook[] }>({ accessToken, path: '/webhooks', query });
-    return webhooks;
+    return webhooksSchema.parse(await this.get({ accessToken, path: '/webhooks', query })).webhooks;
   }
 
-  public async registerWebhook({
-    accessToken,
-    accountId,
-    url,
-  }: {
-    accessToken: string;
-    accountId: string;
-    url: string;
-  }): Promise<MonzoWebhook> {
-    const { webhook } = await this.send<{ webhook: MonzoWebhook }>('/webhooks', {
+  public async registerWebhook({ accessToken, accountId, url }: { accessToken: string; accountId: string; url: string }): Promise<void> {
+    await this.send('/webhooks', {
       method: 'POST',
       headers: {
         authorization: `Bearer ${accessToken}`,
@@ -112,7 +97,6 @@ export class MonzoClient {
       },
       body: new URLSearchParams({ account_id: accountId, url }).toString(),
     });
-    return webhook;
   }
 
   public async deleteWebhook(accessToken: string, webhookId: string): Promise<void> {
@@ -132,23 +116,24 @@ export class MonzoClient {
     return transactions;
   }
 
-  private async send<T>(path: string, init: RequestInit): Promise<T> {
+  private async send(path: string, init: RequestInit): Promise<unknown> {
     const response = await this.fetch(`${this.apiUrl}${path}`, init);
     if (!response.ok) {
       throw new MonzoError(response.status, await response.text());
     }
-    return (await response.json()) as T;
+    return response.json();
   }
 
-  private token(form: Record<string, string>): Promise<MonzoTokenResponse> {
-    return this.send('/oauth2/token', {
+  private async token(form: Record<string, string>): Promise<MonzoTokenResponse> {
+    const answer = await this.send('/oauth2/token', {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
       body: new URLSearchParams({ client_id: this.config.clientId, client_secret: this.config.clientSecret, ...form }).toString(),
     });
+    return tokenSchema.parse(answer);
   }
 
-  private get<T>({ accessToken, path, query }: { accessToken: string; path: string; query: URLSearchParams }): Promise<T> {
+  private get({ accessToken, path, query }: { accessToken: string; path: string; query: URLSearchParams }): Promise<unknown> {
     return this.send(`${path}?${String(query)}`, {
       method: 'GET',
       headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
@@ -161,7 +146,8 @@ export class MonzoClient {
     while (cursor !== undefined) {
       const query: URLSearchParams = new URLSearchParams({ account_id: accountId, since: cursor, before, limit: String(PAGE_SIZE) });
       query.append('expand[]', 'merchant');
-      const { transactions: page }: TransactionsPage = await this.get<TransactionsPage>({ accessToken, path: '/transactions', query });
+      const answer = await this.get({ accessToken, path: '/transactions', query });
+      const { transactions: page } = transactionsSchema.parse(answer);
       transactions.push(...page);
       cursor = page.length < PAGE_SIZE ? undefined : page.at(-1)?.id;
     }

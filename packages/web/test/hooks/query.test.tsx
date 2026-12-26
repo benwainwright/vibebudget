@@ -7,6 +7,7 @@ import { useCursor } from '#src/components/QueryInput/useCursor.ts';
 import { useQueryInput } from '#src/components/QueryInput/useQueryInput.ts';
 import { useQueryValues } from '#src/components/QueryInput/useQueryValues.ts';
 import { useSearchText } from '#src/components/QueryInput/useSearchText.ts';
+import { suggestValues } from '#src/components/QueryInput/suggest-values.ts';
 import { useSuggestions } from '#src/components/QueryInput/useSuggestions.ts';
 import { useQueryColours } from '#src/components/QueryText/useQueryColours.ts';
 import { useQueryText } from '#src/components/QueryText/useQueryText.ts';
@@ -194,5 +195,12 @@ describe('useQueryColours', () => {
 describe('useQueryText', () => {
   it('gives the theme too', () => {
     expect(renderHook(useQueryText).result.current.token).toHaveProperty('colorError');
+  });
+});
+
+describe('suggestValues', () => {
+  it('suggests nothing where the query names no field', () => {
+    expect(suggestValues(completeQuery('', 0), () => ['Cafe'])).toEqual([]);
+    expect(suggestValues(completeQuery('payee = ', 8), () => ['Cafe'])).toEqual([{ kind: 'value', label: 'Cafe', insert: 'Cafe ' }]);
   });
 });

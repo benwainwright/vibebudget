@@ -23,8 +23,7 @@ const given = (values: ToolArguments, names: readonly string[]) => Object.entrie
 
 function contentOf({ tool, input, args }: ApiRequestInput): { type: string; body: string } | null {
   if (tool.upload !== undefined) {
-    const [[, text]] = given(args, [tool.upload]) as [[string, string]];
-    return { type: 'text/csv', body: text };
+    return { type: 'text/csv', body: String(args[tool.upload]) };
   }
   return tool.body ? { type: 'application/json', body: JSON.stringify(Object.fromEntries(given(args, input.bodyNames))) } : null;
 }
@@ -32,7 +31,7 @@ function contentOf({ tool, input, args }: ApiRequestInput): { type: string; body
 export function apiRequest(call: ApiRequestInput): Request {
   const { tool, input, args, origin, token } = call;
   const values = new Map(Object.entries(args));
-  const path = tool.path.replaceAll(/:(\w+)/g, (_match, name: string) => pathPart(values.get(name) as string));
+  const path = tool.path.replaceAll(/:(\w+)/g, (_match, name: string) => pathPart(String(values.get(name))));
   const url = new URL(`/api${path}`, origin);
   for (const [name, value] of given(args, input.queryNames)) {
     url.searchParams.set(name, String(value));

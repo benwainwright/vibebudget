@@ -1,4 +1,4 @@
-import { sum, hasText } from '@budget/core';
+import { required, sum, hasText } from '@budget/core';
 import { requireOnBooks } from './shared.ts';
 import { type Transaction, SPLIT_CATEGORY_ID, type Split, TRANSFER_CATEGORY_ID } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
@@ -68,13 +68,13 @@ export class SplitsStore {
       await this.addPart({ transaction: existing, split, sortOrder: index });
     }
     const isSplit = splits.length > 0;
-    const [row] = (await this.database
+    const [row] = await this.database
       .update(schema.transactions)
       .set({ categoryId: isSplit ? SPLIT_CATEGORY_ID : null, categoryByHand: isSplit })
       .where(eq(schema.transactions.id, transactionId))
-      .returning()) as [TransactionRow];
-    const [first] = await this.withSplits([toTransaction(row)]);
-    return first as Transaction;
+      .returning();
+    const [first] = await this.withSplits([toTransaction(required(row))]);
+    return required(first);
   }
 
   public async clearSplits(transactionId: string): Promise<void> {
@@ -95,7 +95,7 @@ export class SplitsStore {
         continue;
       }
       requireOnBooks(transaction);
-      await this.repository.accounts.requireTransferAccount(transaction.accountId, split.transferAccountId as string);
+      await this.repository.accounts.requireTransferAccount(transaction.accountId, required(split.transferAccountId));
     }
   }
 

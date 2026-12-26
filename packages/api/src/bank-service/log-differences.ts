@@ -11,12 +11,12 @@ interface BankReading {
 type LedgerRow = Awaited<ReturnType<Repository['transactions']['ledgerSince']>>[number];
 
 function differencesBetween(ledger: readonly LedgerRow[], booked: readonly ImportedTransaction[]) {
-  const bank = new Map(booked.map((transaction) => [transaction.importId, transaction]));
+  const bank = new Map<string | null, ImportedTransaction>(booked.map((transaction) => [transaction.importId, transaction]));
   const kept = new Set(ledger.map((row) => row.importId));
   const inLedger = ledger
     .filter((row) => row.importId === null || bank.get(row.importId)?.amount !== row.amount)
     .map(({ importId, date, amount, payee }) => {
-      return { in: 'ledger', importId, date, amount, payee, bank: bank.get(importId as string)?.amount ?? null };
+      return { in: 'ledger', importId, date, amount, payee, bank: bank.get(importId)?.amount ?? null };
     });
   const inBank = [...bank]
     .map(([, transaction]) => transaction)

@@ -1,4 +1,5 @@
-import { hasText, type Me, type User } from '@budget/core';
+import { z } from 'zod';
+import { required, hasText, type Me, type User } from '@budget/core';
 import { asc, eq, sql } from 'drizzle-orm';
 import { OWNER_ID, areSecretsEqual } from './auth.ts';
 import { budgetSchemaName, dropBudget } from './db/budget-schema.ts';
@@ -11,10 +12,9 @@ import { Seal } from './seal.ts';
 
 export type Person = typeof users.$inferSelect;
 
-export interface MonzoCredentials {
-  clientId: string;
-  clientSecret: string;
-}
+const credentialsSchema = z.object({ clientId: z.string(), clientSecret: z.string() });
+
+export type MonzoCredentials = z.infer<typeof credentialsSchema>;
 
 const NOBODY = savedPassword(Buffer.alloc(SALT_BYTES), Buffer.alloc(KEY_BYTES));
 
@@ -77,13 +77,13 @@ export class People {
       .insert(users)
       .values({ id: crypto.randomUUID(), name, passwordHash: await hashPassword(password), createdAt: now.toISOString() })
       .returning();
-    return person as Person;
+    return required(person);
   }
 
   public async rename(id: string, name: string): Promise<Person> {
     await this.nameIsFree(name, id);
     const [person] = await this.db.update(users).set({ name }).where(eq(users.id, id)).returning();
-    return person as Person;
+    return required(person);
   }
 
   public async setPassword(id: string, password: string): Promise<Person> {
@@ -116,12 +116,12 @@ export class People {
   public async setMonzoClient(id: string, credentials: MonzoCredentials): Promise<Person> {
     const monzoClient = this.seal.close(JSON.stringify(credentials));
     const [person] = await this.db.update(users).set({ monzoClient }).where(eq(users.id, id)).returning();
-    return person as Person;
+    return required(person);
   }
 
   public monzoClientOf(person: Person): MonzoCredentials | null {
     const opened = hasText(person.monzoClient) ? this.seal.open(person.monzoClient) : null;
-    return hasText(opened) ? (JSON.parse(opened) as MonzoCredentials) : null;
+    return hasText(opened) ? credentialsSchema.parse(JSON.parse(opened)) : null;
   }
 
   public budgetOf(person: Person): string | null {
@@ -129,7 +129,7 @@ export class People {
   }
 
   public summary(person: Person): User {
-    return { id: person.id, name: person.name, isAdmin: person.isAdmin, createdAt: toIso(person.createdAt) as string };
+    return { id: person.id, name: person.name, isAdmin: person.isAdmin, createdAt: toIso(person.createdAt) };
   }
 
   public async summaries(): Promise<User[]> {

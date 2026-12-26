@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { Automation } from '#src/automation/automation.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { Repository } from '#src/repository/repository.ts';
@@ -40,7 +41,7 @@ export class WebhookPayments {
       return automated;
     }
     const potAccounts = await this.repository.pots.potAccounts(accountId);
-    const pot = potAccounts.get(payment.potId as string);
+    const pot = potAccounts.get(required(payment.potId));
     const pots = new Map(pot ? [[pot.potId, { accountId: pot.id, name: pot.name }]] : []);
     return potMoves({ fetched: [payment], pots })[0];
   }

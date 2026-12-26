@@ -278,7 +278,8 @@ describe('categorising from the home page', () => {
       'GET /api/budget/2026-12': { status: 500, body: { error: 'Budget broke' } },
     });
     renderApp('/categorise');
-    expect(await screen.findByText('Budget broke', {}, { timeout: 5000 })).toBeInTheDocument();
+    const panel = await screen.findByRole('dialog', {}, { timeout: 5000 });
+    expect(await within(panel).findByText('Budget broke', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });
 

@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { PayeeSummary } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
 import { client } from '#src/api/client.ts';
@@ -22,7 +23,7 @@ async function mergePayees({ names, name, shouldAddRules }: MergeRequest) {
 }
 
 export function useMergeForm({ payees, onDone }: MergeFormProperties) {
-  const [name, setName] = useState((payees[0] as PayeeSummary).name);
+  const [name, setName] = useState(required(payees[0]).name);
   const [shouldAddRules, setAddRules] = useState(true);
   const merge = useOptimistic({
     mutationFn: mergePayees,

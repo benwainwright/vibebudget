@@ -1,9 +1,10 @@
+import { required, keysOf, recordOf } from '@budget/core';
 import { z } from 'zod';
 import { BadRequestError } from '#src/errors.ts';
-import { EXPORT_FORMAT, EXPORT_VERSION, TABLES, type ExportFile, type TableName } from './tables.ts';
+import { EXPORT_FORMAT, EXPORT_VERSION, TABLES, type ExportFile } from './tables.ts';
 
 const rows = z.array(z.record(z.string(), z.unknown())).default([]);
-const tables = Object.fromEntries(Object.keys(TABLES).map((name) => [name, rows])) as Record<TableName, typeof rows>;
+const tables = recordOf(keysOf(TABLES), () => rows);
 const exportFileSchema = z.object({
   format: z.literal(EXPORT_FORMAT, { error: 'This isn’t a Budget export file' }),
   version: z.number().int().max(EXPORT_VERSION, 'This file is from a newer version of the app. Update this copy first.'),
@@ -20,7 +21,7 @@ export function parseExport(text: string): ExportFile {
   }
   const parsed = exportFileSchema.safeParse(json);
   if (!parsed.success) {
-    throw new BadRequestError(parsed.error.issues[0]?.message as string);
+    throw new BadRequestError(required(parsed.error.issues[0]?.message));
   }
   return parsed.data;
 }

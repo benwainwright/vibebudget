@@ -26,7 +26,7 @@ export function SortableList<T extends string>({ ids, onReorder, children }: Sor
       }}
     >
       <SortableContext items={[...ids]} strategy={verticalListSortingStrategy}>
-        <ListContext.Provider value={{ step: stepper(ids, onReorder as (ids: string[]) => void) }}>{children}</ListContext.Provider>
+        <ListContext.Provider value={{ step: stepper(ids, onReorder) }}>{children}</ListContext.Provider>
       </SortableContext>
     </DndContext>
   );

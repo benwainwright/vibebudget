@@ -26,7 +26,7 @@ export function useQueryInput({ valuesFor, ...properties }: QueryInputProperties
   const type = (event: ChangeEvent<HTMLInputElement>) => {
     setText(event.target.value);
     setPaused(false);
-    setCursor(event.target.selectionStart as number);
+    setCursor(required(event.target.selectionStart));
     choices.restart();
   };
   const searchNow = () => {

@@ -30,7 +30,7 @@ export function CustomRepeat({ onChange, isCustomRepeat, repeat }: CustomRepeatP
           options={REPEAT_UNITS.map((unit) => ({ value: unit, label: `${unit.charAt(0).toUpperCase()}${unit.slice(1)}` }))}
           value={repeat.unit}
           onChange={(unit) => {
-            onChange(every(repeat.count, unit as RepeatUnit));
+            onChange(every(repeat.count, unit));
           }}
           style={{ flex: 1 }}
         />

@@ -11,7 +11,7 @@ export interface Lane {
 export function fillShown(all: readonly string[], shown: readonly string[]): string[] {
   const wanted = new Set(shown);
   const next = shown.values();
-  return all.map((id) => (wanted.has(id) ? (next.next().value as string) : id));
+  return all.map((id) => (wanted.has(id) ? required(next.next().value) : id));
 }
 
 export function laneOf(lanes: readonly Lane[], item: UniqueIdentifier): Lane | undefined {

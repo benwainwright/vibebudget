@@ -1,3 +1,4 @@
+import { isListOf, isRecord, isText } from './shapes.ts';
 export interface CodeRange {
   startOffset: number;
   endOffset: number;
@@ -13,8 +14,12 @@ interface ScriptCoverage {
   functions: { ranges: (CodeRange & { count: number })[] }[];
 }
 
-export interface Profiler {
+interface Recorder {
   post: (method: string, options?: object) => Promise<unknown>;
+}
+
+interface Recording {
+  post: (method: 'Profiler.takePreciseCoverage') => Promise<{ result: ScriptCoverage[] }>;
 }
 
 export type CodeStarts = Map<string, { startOffset?: number }>;
@@ -31,17 +36,23 @@ const findFunctionsRun = ({ functions }: ScriptCoverage, codeStart: number): Cod
     .filter(({ count }) => count > 0)
     .map(({ startOffset, endOffset }) => ({ startOffset: startOffset - codeStart, endOffset: endOffset - codeStart }));
 
-export const startRecording = async (profiler: Profiler): Promise<void> => {
+export const startRecording = async (profiler: Recorder): Promise<void> => {
   await profiler.post('Profiler.enable');
   await profiler.post('Profiler.startPreciseCoverage', { callCount: false, detailed: false });
 };
 
-export const readFilesRun = async (profiler: Profiler, findCodeStart: (url: string) => number): Promise<FileRun[]> => {
-  const { result } = (await profiler.post('Profiler.takePreciseCoverage')) as { result: ScriptCoverage[] };
+export const readFilesRun = async (profiler: Recording, findCodeStart: (url: string) => number): Promise<FileRun[]> => {
+  const { result } = await profiler.post('Profiler.takePreciseCoverage');
   return result
     .filter((script) => isProjectFile(script))
     .map((script) => ({ url: script.url, functions: findFunctionsRun(script, findCodeStart(script.url)) }));
 };
+
+const isCodeRange = (value: unknown): value is CodeRange =>
+  isRecord(value) && typeof value['startOffset'] === 'number' && typeof value['endOffset'] === 'number';
+
+export const isFileRun = (value: unknown): value is FileRun =>
+  isRecord(value) && isText(value['url']) && isListOf(value['functions'], isCodeRange);
 
 export const hasRunOwnFunction = ({ functions }: FileRun, code: string | undefined): boolean =>
   functions.some(({ startOffset, endOffset }) => code === undefined || !EXPORT_GETTER.test(code.slice(startOffset, endOffset)));

@@ -1,7 +1,10 @@
+import { eq } from 'drizzle-orm';
 import { RULE_DOES_NOTHING } from '@budget/core';
 import { describe, expect, it } from 'vitest';
+import * as schema from '#src/db/schema.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { is, monzoApp, seed } from '#test/support/payees-fixtures.ts';
+import { databaseOf } from '#test/support/repository.ts';
 import { queryOf } from '#test/support/query-of.ts';
 
 type Spend = Awaited<ReturnType<typeof seed>>['spend'];
@@ -61,6 +64,18 @@ describe('payees', () => {
     });
     expect(await monzoApp.call.status('POST', '/payees/merge', { payees: [], name: 'Tesco' })).toBe(400);
     expect(await monzoApp.call.status('POST', '/payees/merge', { payees: ['Tesco'], name: '  ' })).toBe(400);
+  });
+
+  it('leaves a rule alone when its query can’t be read', async () => {
+    const { spend } = await seed();
+    await spend('LIDL 1');
+    await monzoApp.call('POST', '/payees/merge', { payees: ['LIDL 1'], name: 'Lidl' });
+    const [rule] = await monzoApp.call.body('GET', '/rules');
+    await databaseOf(monzoApp.repository).update(schema.rules).set({ query: 'payee in [' }).where(eq(schema.rules.id, rule!.id));
+    expect(await monzoApp.call.body('POST', '/payees/merge', { payees: ['LIDL 2'], name: 'Lidl' })).toHaveProperty('rules', [
+      expect.objectContaining({ name: 'Rename to Lidl', query: 'payee = "LIDL 2"' }),
+    ]);
+    expect(await monzoApp.call.body('GET', '/rules')).toHaveLength(2);
   });
 
   it('keeps renaming payees merged earlier when the name they got is merged away', async () => {

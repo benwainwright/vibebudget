@@ -10,11 +10,11 @@ type RecurringAmountProperties = Readonly<
 export function RecurringAmount({ direction, setDirection, amountText, setAmountText, isSalary, setIsSalary }: RecurringAmountProperties) {
   return (
     <Flex gap={12} align="flex-end" wrap>
-      <Segmented
+      <Segmented<'outflow' | 'inflow'>
         aria-label="Direction"
         value={direction}
         onChange={(value) => {
-          setDirection(value as 'outflow' | 'inflow');
+          setDirection(value);
         }}
         options={[
           { value: 'outflow', label: 'Payment' },

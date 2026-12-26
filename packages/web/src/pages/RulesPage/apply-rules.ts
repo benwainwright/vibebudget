@@ -26,7 +26,7 @@ export async function applyRules({ queryClient, recategorise = false, ruleId = '
         (linked > 0 ? ` and linked ${String(linked)} to recurring transactions` : ''),
     );
   } catch (error) {
-    notifyError(error as Error);
+    notifyError(error);
   } finally {
     schedulePotSync(queryClient);
     await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));

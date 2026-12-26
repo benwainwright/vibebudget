@@ -5,12 +5,12 @@ type DirectionChoiceProperties = Readonly<Pick<HandEntry, 'direction' | 'setDire
 
 export function DirectionChoice({ direction, setDirection }: DirectionChoiceProperties) {
   return (
-    <Segmented
+    <Segmented<'out' | 'in'>
       block
       aria-label="Money in or out"
       value={direction}
       onChange={(value) => {
-        setDirection(value as 'out' | 'in');
+        setDirection(value);
       }}
       options={[
         { value: 'out', label: 'Paid out' },

@@ -1,6 +1,6 @@
+import { messageOf } from '@budget/core';
 import { McpServer, type CallToolResult } from '@modelcontextprotocol/server';
 import type { Access } from '#src/app/require-sign-in.ts';
-import { messageOf } from '#src/errors.ts';
 import { apiRequest } from './api-request.ts';
 import { instructionsFor } from './instructions.ts';
 import { type Tool, isReading } from './tool.ts';

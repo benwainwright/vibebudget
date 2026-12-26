@@ -1,12 +1,10 @@
+import { z } from 'zod';
 import { hasText } from '@budget/core';
 import { Seal } from './seal.ts';
 
-export interface OAuthTokens {
-  accessToken: string;
-  refreshToken: string;
-  expiresAt: number;
-  userId: string;
-}
+const tokensSchema = z.object({ accessToken: z.string(), refreshToken: z.string(), expiresAt: z.number(), userId: z.string() });
+
+export type OAuthTokens = z.infer<typeof tokensSchema>;
 
 export interface TokenStore {
   load(linkId: string): Promise<OAuthTokens | null>;
@@ -31,7 +29,7 @@ export class EncryptedTokenStore implements TokenStore {
   public async load(linkId: string): Promise<OAuthTokens | null> {
     const stored = await this.repository.getBankToken(linkId);
     const opened = hasText(stored) ? this.seal.open(stored) : null;
-    return opened === null ? null : (JSON.parse(opened) as OAuthTokens);
+    return opened === null ? null : tokensSchema.parse(JSON.parse(opened));
   }
 
   public async save(linkId: string, tokens: OAuthTokens): Promise<void> {

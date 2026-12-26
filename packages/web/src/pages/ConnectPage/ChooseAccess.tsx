@@ -9,7 +9,7 @@ export function ChooseAccess({ canChange, setCanChange }: ChooseAccessProperties
       aria-label="What it can do"
       value={canChange}
       onChange={(event) => {
-        setCanChange(event.target.value as boolean);
+        setCanChange(event.target.value === true);
       }}
     >
       <Flex vertical gap={8}>

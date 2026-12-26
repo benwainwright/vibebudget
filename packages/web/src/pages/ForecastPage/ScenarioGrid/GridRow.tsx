@@ -37,7 +37,7 @@ export function GridRow({ id, name, title, real, planned, onOpen }: GridRowPrope
           key={plan.month}
           name={name}
           month={plan.month}
-          was={usual.at(index) as Minor}
+          was={required(usual.at(index))}
           {...neededIn(plan, id)}
           onOpen={() => {
             onOpen(id, plan.month);

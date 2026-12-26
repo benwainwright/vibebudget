@@ -1,4 +1,12 @@
-import { type CategoryGroup, type Category, type BudgetMonth, type BudgetGroupLine, type BudgetCategoryLine, valueFor } from '@budget/core';
+import {
+  required,
+  type CategoryGroup,
+  type Category,
+  type BudgetMonth,
+  type BudgetGroupLine,
+  type BudgetCategoryLine,
+  valueFor,
+} from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 
 export interface CategoriesData {
@@ -48,7 +56,7 @@ export function arrangeBudget(budget: BudgetMonth, { groups, categories }: Categ
 }
 
 export function changeCategories(queryClient: QueryClient, change: (data: CategoriesData) => CategoriesData) {
-  const data = change(queryClient.getQueryData<CategoriesData>(['categories']) as CategoriesData);
+  const data = change(required(queryClient.getQueryData<CategoriesData>(['categories'])));
   queryClient.setQueryData<CategoriesData>(['categories'], data);
   queryClient.setQueriesData<BudgetMonth>({ queryKey: ['budget'] }, (budget) => budget && arrangeBudget(budget, data));
 }

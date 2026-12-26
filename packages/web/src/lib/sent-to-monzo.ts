@@ -14,7 +14,7 @@ export async function wasSentToMonzo(): Promise<boolean> {
     browser.go(link);
     return true;
   } catch (error) {
-    notifyError(error as Error);
+    notifyError(error);
     return false;
   }
 }

@@ -1,4 +1,4 @@
-import { inTextOrder, TRANSFER_CATEGORY_ID, type PayeeSummary, type Transaction } from '@budget/core';
+import { required, inTextOrder, TRANSFER_CATEGORY_ID, type PayeeSummary, type Transaction } from '@budget/core';
 
 export interface Merge {
   readonly names: readonly string[];
@@ -11,10 +11,12 @@ export function mergedPayees(payees: readonly PayeeSummary[], { names, name }: M
   const total: PayeeSummary = {
     name,
     count: merged.reduce((count, payee) => count + payee.count, 0),
-    lastDate: merged
-      .map((payee) => payee.lastDate)
-      .toSorted(inTextOrder)
-      .at(-1) as string,
+    lastDate: required(
+      merged
+        .map((payee) => payee.lastDate)
+        .toSorted(inTextOrder)
+        .at(-1),
+    ),
     renamedFrom: merged.reduce((count, payee) => count + payee.renamedFrom, 0),
     tags: [...new Set(merged.flatMap((payee) => payee.tags))].toSorted(inTextOrder),
   };

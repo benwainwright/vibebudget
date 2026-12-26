@@ -21,10 +21,10 @@ export function potMoves(result: PotSyncResult | { error: string }): AutoBudgetO
 
 export interface SavedRun {
   id: string;
-  trigger: unknown;
+  trigger: AutoBudgetTrigger;
   startedAt: string;
   finishedAt: string | null;
-  outcome: unknown;
+  outcome: AutoBudgetOutcome | null;
   error: string | null;
 }
 
@@ -44,11 +44,11 @@ function statusOf(run: SavedRun, now: Date): AutoBudgetRunRecord['status'] {
 export function runRecord(run: SavedRun, now: Date): AutoBudgetRunRecord {
   return {
     id: run.id,
-    trigger: run.trigger as AutoBudgetTrigger,
+    trigger: run.trigger,
     status: statusOf(run, now),
     startedAt: isoTime(run.startedAt),
     finishedAt: run.finishedAt === null ? null : isoTime(run.finishedAt),
-    outcome: run.outcome as AutoBudgetOutcome | null,
+    outcome: run.outcome,
     error: hasStopped(run, now) ? 'It stopped before it finished' : run.error,
   };
 }

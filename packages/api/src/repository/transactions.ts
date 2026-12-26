@@ -17,6 +17,7 @@ import * as schema from '#src/db/schema.ts';
 import { eq, type SQL, isNull, arrayContains, sql, asc, and, gte, lte, desc, getTableColumns, inArray, like } from 'drizzle-orm';
 import { NotFoundError } from '#src/errors.ts';
 import {
+  required,
   definedOnly,
   type SortOrder,
   type TransactionSort,
@@ -157,13 +158,12 @@ export class TransactionsStore {
     const items = rows.slice(0, limit);
     const last = rows.length > limit ? items.at(-1) : undefined;
     const nextPage: Cursor = keyed && last ? [last.date, last.createdAt, last.id] : [offset + limit];
-    const nextCursor = last ? encodeCursor(nextPage) : null;
-    return { items: await this.withBalances(items), nextCursor };
+    return { items: await this.withBalances(items), nextCursor: last ? encodeCursor(nextPage) : null };
   }
 
   public async getTransaction(transactionId: string): Promise<Transaction> {
     const [first] = await this.repository.splits.withSplits([toTransaction(await this.transactionRow(transactionId))]);
-    return first as Transaction;
+    return required(first);
   }
 
   public async ledgerSince(

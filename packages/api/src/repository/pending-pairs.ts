@@ -3,6 +3,7 @@ import { type TransactionRow, pendingKey, type PendingKey } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import {
+  required,
   SPLIT_CATEGORY_ID,
   originalPayee,
   canPairByItself,
@@ -28,7 +29,7 @@ export class PendingPairsStore {
       .select()
       .from(schema.transactions)
       .where(and(eq(schema.transactions.awaitingBank, true), isNotNull(schema.transactions.pendingImportId)));
-    return new Map(rows.map((row) => [pendingKey({ accountId: row.accountId, importId: row.pendingImportId as string }), row]));
+    return new Map(rows.map((row) => [pendingKey({ accountId: row.accountId, importId: required(row.pendingImportId) }), row]));
   }
 
   public async pairPendingByItself(accountId: string): Promise<void> {

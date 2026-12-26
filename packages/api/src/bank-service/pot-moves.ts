@@ -1,4 +1,4 @@
-import { MS_PER_DAY, TRANSFER_CATEGORY_ID, type IsoDate } from '@budget/core';
+import { required, MS_PER_DAY, TRANSFER_CATEGORY_ID, type IsoDate, hasText } from '@budget/core';
 import { claimEach } from '#src/repository/claim-each.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 
@@ -47,7 +47,7 @@ const isPaidBy = (bill: ImportedTransaction, move: ImportedTransaction): boolean
   move.potId === bill.potId && move.amount === -bill.amount && daysBetween(move.date, bill.date) <= POT_PAYMENT_DAYS;
 
 export function potMoves({ fetched, pots, covered = new Set(), billsFrom = '' }: PotMovesInput): ImportedTransaction[] {
-  const throughPots = fetched.filter((transaction) => pots.has(transaction.potId as string));
+  const throughPots = fetched.filter(({ potId }) => hasText(potId) && pots.has(potId));
   const moves = throughPots.filter((transaction) => transaction.potTransfer === true);
   const bills = throughPots.filter((transaction) => transaction.potTransfer !== true && !covered.has(fromPotId(transaction.importId)));
   const { rest: unpaid } = claimEach({
@@ -56,5 +56,8 @@ export function potMoves({ fetched, pots, covered = new Set(), billsFrom = '' }:
     findMatch: (bill, left) => left.find((move) => isPaidBy(bill, move)),
   });
   const made = unpaid.filter((bill) => bill.date >= billsFrom).map((item) => moveFor(item));
-  return [...moves, ...made].map((move) => asTransfer(move, pots.get(move.potId as string) as PotAccount));
+  return [...moves, ...made].map((move) => {
+    const potId = required(move.potId);
+    return asTransfer(move, required(pots.get(potId)));
+  });
 }

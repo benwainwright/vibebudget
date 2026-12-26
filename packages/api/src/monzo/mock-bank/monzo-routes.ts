@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { Hono, type Context } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { MonzoWebhook } from '#src/monzo/types.ts';
@@ -31,7 +32,7 @@ const accountsOf = (monzo: MockMonzo) => [
 function pageOfTransactions(monzo: MockMonzo, { req: request }: Context) {
   const since = request.query('since') ?? '';
   const before = request.query('before') ?? LATEST;
-  const listed = monzo.transactionsOf(request.query('account_id') as string);
+  const listed = monzo.transactionsOf(required(request.query('account_id')));
   const position = listed.findIndex((transaction) => transaction.id === since);
   const after = position === -1 ? listed.filter((transaction) => transaction.created > since) : listed.slice(position + 1);
   return after.filter((transaction) => transaction.created < before).slice(0, Number(request.query('limit') ?? DEFAULT_PAGE));

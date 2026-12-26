@@ -1,4 +1,4 @@
-import { hasText } from '@budget/core';
+import { hasText, messageOf } from '@budget/core';
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -24,9 +24,8 @@ function initialState({ reference, error, description }: InitialStateInput): Sta
 }
 
 const failureState = (error: unknown): State => {
-  const { message } = error as Error;
   const isWaiting = error instanceof ApiError && error.code === 'approval_pending';
-  return { status: isWaiting ? 'approve' : 'failed', message };
+  return { status: isWaiting ? 'approve' : 'failed', message: messageOf(error) };
 };
 
 function useCompleteLink(code: string | undefined, setState: (state: State) => void) {

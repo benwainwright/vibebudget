@@ -3,7 +3,7 @@ import { type PotAccountRow, toIso, id, ON_BOOKS, type PotTransferRecord } from 
 import * as schema from '#src/db/schema.ts';
 import { eq, and, isNotNull, asc, inArray, like, desc } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
-import { TRANSFER_CATEGORY_ID } from '@budget/core';
+import { required, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
 
 export class PotsStore {
@@ -20,7 +20,12 @@ export class PotsStore {
       })
       .from(schema.accounts)
       .where(eq(schema.accounts.potOf, accountId));
-    return new Map(rows.map((row) => [row.potId as string, { ...row, createdAt: toIso(row.createdAt) } as PotAccountRow]));
+    return new Map(
+      rows.map((row) => {
+        const potId = required(row.potId);
+        return [potId, { ...row, potId, createdAt: toIso(row.createdAt) }];
+      }),
+    );
   }
 
   public async savePotAccount(
@@ -79,7 +84,7 @@ export class PotsStore {
       .insert(schema.potTransfers)
       .values({ id: id(), ...transfer })
       .returning();
-    return row as PotTransferRecord;
+    return required(row);
   }
 
   public async donePotMoves(potId: string, start: string): Promise<string[]> {
@@ -124,7 +129,7 @@ export class PotsStore {
 
   private async requireHoldsNothing(pot: AccountRow): Promise<void> {
     const { categories, categoryGroups } = schema;
-    const potId = pot.externalId as string;
+    const potId = required(pot.externalId);
     const holding = [
       ...(await this.database.select({ name: categoryGroups.name }).from(categoryGroups).where(eq(categoryGroups.potId, potId))),
       ...(await this.database.select({ name: categories.name }).from(categories).where(eq(categories.potId, potId))),

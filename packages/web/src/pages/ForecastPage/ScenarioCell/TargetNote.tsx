@@ -1,6 +1,6 @@
 import type { ScenarioCell as Cell } from '@budget/core';
 import { Muted } from '#src/components/Muted.tsx';
-import { formatMonth, isShortTarget, hasText } from '@budget/core';
+import { required, formatMonth, isShortTarget, hasText } from '@budget/core';
 import { money } from '#src/lib/format.ts';
 import type { useScenarioCell } from './useScenarioCell.ts';
 
@@ -20,7 +20,7 @@ const stateOf = ({ rule, cell }: Pick<TargetNoteProperties, 'rule' | 'cell'>) =>
   if (cell.line.targetSnoozed) {
     return ' · snoozed this month';
   }
-  return rule && !isShortTarget(rule) ? ` · ${money(cell.target as number)} this month` : '';
+  return rule && !isShortTarget(rule) ? ` · ${money(required(cell.target))} this month` : '';
 };
 
 export function TargetNote({ own, rule, cell }: Readonly<TargetNoteProperties>) {

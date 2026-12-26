@@ -1,4 +1,4 @@
-import { linesOf, onHand } from '@budget/core';
+import { linesOf, onHand, messageOf, propertyOf } from '@budget/core';
 import type { Repository } from '#src/repository/repository.ts';
 import { type PushSender, type PushSubscriptionRecord, type PushMessage, type WarningCard, WARNING_CARDS, type Warning } from './types.ts';
 import { HttpStatus } from '#src/http-status.ts';
@@ -97,7 +97,7 @@ export class Warnings {
         busy: () => [],
       });
     } catch (error) {
-      logEvent({ area: 'push', message: 'Couldn’t check the warnings', details: { error: (error as Error).message } });
+      logEvent({ area: 'push', message: 'Couldn’t check the warnings', details: { error: messageOf(error) } });
       return [];
     }
   }
@@ -110,7 +110,7 @@ export class Warnings {
         await this.send({ subscription, payload, origin });
         kept.push(subscription);
       } catch (error) {
-        const status = (error as { statusCode?: number }).statusCode;
+        const status = propertyOf(error, 'statusCode');
         if (status === HttpStatus.NotFound || status === HttpStatus.Gone) {
           await this.unsubscribe(subscription.endpoint);
         } else {
@@ -118,7 +118,7 @@ export class Warnings {
           logEvent({
             area: 'push',
             message: 'Couldn’t send a notification',
-            details: { card: message.card, error: (error as Error).message },
+            details: { card: message.card, error: messageOf(error) },
           });
         }
       }

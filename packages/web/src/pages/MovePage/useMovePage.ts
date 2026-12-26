@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { BudgetCategoryLine } from '@budget/core';
 import { useState } from 'react';
 import { usePanelCategory } from '#src/budget/usePanelCategory.ts';
@@ -9,7 +10,7 @@ export function useMovePage() {
   const [given, setGiven] = useState<BudgetCategoryLine | null>(null);
   const line = given ?? current;
   const give = () => {
-    setGiven(line as BudgetCategoryLine);
+    setGiven(required(line));
     panel.onClose();
   };
   return {

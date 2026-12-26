@@ -1,4 +1,4 @@
-import { type TransactionSort, type SortOrder, TRANSACTION_SORTS, parseQuery, valueFor, withOrder } from '@budget/core';
+import { type TransactionSort, type SortOrder, TRANSACTION_SORTS, parseQuery, valueFor, withOrder, isAnyOf } from '@budget/core';
 
 export const FIRST_ORDER: Record<TransactionSort, SortOrder> = {
   date: 'desc',
@@ -8,7 +8,7 @@ export const FIRST_ORDER: Record<TransactionSort, SortOrder> = {
   amount: 'asc',
 };
 
-const isSort = (value: string | null): value is TransactionSort => TRANSACTION_SORTS.includes(value as TransactionSort);
+const isSort = (value: string | null): value is TransactionSort => isAnyOf(TRANSACTION_SORTS, value);
 
 const isOrder = (value: string | null): value is SortOrder => value === 'asc' || value === 'desc';
 

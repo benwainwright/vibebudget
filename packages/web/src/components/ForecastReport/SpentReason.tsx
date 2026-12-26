@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { ForecastEvent } from '@budget/core';
 import { Typography } from 'antd';
 import { money } from '#src/lib/format.ts';
@@ -10,7 +11,7 @@ export function SpentReason({ event }: SpentReasonProperties) {
   if (event.alreadySpent <= 0) {
     return null;
   }
-  const missing = -(event.target as number) - (event.funded as number);
+  const missing = -required(event.target) - required(event.funded);
   return (
     <div>
       <Typography.Text style={{ fontSize: 12 }}>

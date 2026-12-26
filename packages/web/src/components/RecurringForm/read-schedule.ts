@@ -1,4 +1,4 @@
-import { recurringSchema } from '@budget/core';
+import { required, recurringSchema } from '@budget/core';
 import { firstProblem } from '#src/lib/first-problem.ts';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import type { useRecurringFields } from './useRecurringFields.ts';
@@ -32,5 +32,5 @@ export function readSchedule(fields: RecurringFields) {
     nextDate: nextShown && nextShown !== followsOn ? nextShown : null,
     isSalary: direction === 'inflow' && isSalary,
   });
-  return checked.success ? { schedule: checked.data } : { problem: firstProblem(checked) as string };
+  return checked.success ? { schedule: checked.data } : { problem: required(firstProblem(checked)) };
 }

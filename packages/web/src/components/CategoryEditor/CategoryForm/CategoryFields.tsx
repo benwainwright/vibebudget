@@ -18,9 +18,7 @@ export function CategoryFields({ fields, category }: CategoryFieldsProperties) {
         label="Group"
         value={groupId}
         options={groups.map((group) => ({ value: group.id, label: group.name }))}
-        onChange={(next) => {
-          setGroupId(next as string);
-        }}
+        onChange={setGroupId}
       />
       <PotField name={category.name} value={potId} groupPotId={groups.find((group) => group.id === groupId)?.potId} onChange={setPotId} />
       <SwitchField

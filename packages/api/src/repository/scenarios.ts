@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import type { Scenario, ScenarioInput } from '@budget/core';
 import { asc, eq } from 'drizzle-orm';
 import { NotFoundError } from '#src/errors.ts';
@@ -29,7 +30,7 @@ export class ScenariosStore {
       .insert(scenarios)
       .values({ id: id(), ...input })
       .returning(COLUMNS);
-    return row as Scenario;
+    return required(row);
   }
 
   public async updateScenario(scenarioId: string, input: ScenarioInput): Promise<Scenario> {

@@ -1,5 +1,6 @@
 import { type AccountRow, type BankLink, toIso } from './shared.ts';
 import {
+  required,
   type Account,
   type CreateAccountInput,
   INCOME_CATEGORY_ID,
@@ -33,7 +34,7 @@ const toAccount = ({ row, link, balance }: { row: AccountRow; link: BankLink | n
   balance,
   bankBalance: row.bankBalance,
   lastSyncedAt: toIso(row.lastSyncedAt),
-  pot: hasText(row.potOf) ? { accountId: row.potOf, potId: row.externalId as string, spentOn: row.spentOn } : null,
+  pot: hasText(row.potOf) ? { accountId: row.potOf, potId: required(row.externalId), spentOn: row.spentOn } : null,
   bank: link && toLinkedBank(row, link),
 });
 

@@ -1,9 +1,9 @@
-import { hasText } from '@budget/core';
+import { hasText, messageOf } from '@budget/core';
 import { QUIET_MS, RETRY_MS } from '#src/bank-watch/timing.ts';
 import type { BankWatch, Seen } from '#src/bank-watch/bank-watch.ts';
 import type { LinkedAccount } from '#src/repository/shared.ts';
 import type { SyncResult } from '#src/bank-service/types.ts';
-import { messageOf, ReconnectRequiredError } from '#src/errors.ts';
+import { ReconnectRequiredError } from '#src/errors.ts';
 import { withLock } from '#src/lock.ts';
 import { logEvent } from '#src/log.ts';
 import type { JobContext } from './context.ts';
