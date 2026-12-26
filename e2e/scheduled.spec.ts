@@ -115,7 +115,7 @@ test('shows what’s coming up this week, and what’s overdue, on the home page
   await expect(home.upcoming).toContainText('Window cleaner');
   await expect(home.upcoming.getByText('Overdue')).toBeVisible();
   await scheduled.goto();
-  await expect(scheduled.schedule('Window cleaner').getByText('Late')).toBeVisible();
+  await expect(scheduled.schedule('Window cleaner').getByText('Overdue')).toBeVisible();
 });
 
 test('sorts the schedules by any column', async () => {

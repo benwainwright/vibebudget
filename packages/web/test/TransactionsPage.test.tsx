@@ -206,7 +206,7 @@ describe('TransactionsPage', () => {
   it('shows errors loading transactions', async () => {
     setup({ 'GET /api/transactions': { status: 500, body: { error: 'Boom' } } });
     renderApp('/transactions');
-    expect(await screen.findByText('Boom')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your transactions')).toBeInTheDocument();
   });
 
   it('adds transactions in a panel over the list, starting in the account shown', async () => {

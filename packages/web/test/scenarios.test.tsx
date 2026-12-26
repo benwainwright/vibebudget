@@ -30,7 +30,7 @@ describe('scenarios', () => {
 
   it('says when scenarios can’t be read, and still forecasts the budget', async () => {
     const { create, fill, press } = setUp({ saved: [], routes: { 'GET /api/scenarios': { status: 500, body: { error: 'Oh no' } } } });
-    expect(await screen.findByText('Scenarios couldn’t be read: Oh no')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your scenarios')).toBeInTheDocument();
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
     await create();
     fill('Name', 'New job');

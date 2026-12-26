@@ -55,10 +55,10 @@ describe('the Notifications page', () => {
     });
   });
 
-  it('keeps the switches off limits and says why when the choices can’t be read', async () => {
+  it('shows no switches and says so when the choices can’t be read', async () => {
     mockApi({ 'GET /api/settings/notifications': { status: 500, body: { error: 'Down' } } });
     renderApp('/settings/notifications');
-    expect(await screen.findByText('Down')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Badge: Auto budget' })).toBeDisabled();
+    expect(await screen.findByText('Couldn’t load your notification choices')).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Badge: Auto budget' })).not.toBeInTheDocument();
   });
 });

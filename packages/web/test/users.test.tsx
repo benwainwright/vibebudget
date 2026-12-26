@@ -169,7 +169,7 @@ describe('your account', () => {
   it('says when it can’t load, and lets others change their Monzo client', async () => {
     mockApi({ 'GET /api/me': { status: 500, body: { error: 'Broken' } } });
     const { unmount } = renderApp('/settings/account');
-    expect(await screen.findByText('Broken')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your sign-in details')).toBeInTheDocument();
     unmount();
     for (const [ownMonzoClient, title] of [
       [true, 'Change your Monzo client'],

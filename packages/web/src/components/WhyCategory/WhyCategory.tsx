@@ -9,7 +9,7 @@ import { WhyStep } from './WhyStep.tsx';
 export function WhyCategory(properties: WhyCategoryProperties) {
   const { error, shown } = useWhyCategory(properties);
   if (error) {
-    return <LoadFailed what="the reason for this category" />;
+    return <LoadFailed what="the reason for this category" error={error} />;
   }
   if (!shown) {
     return <Loading />;

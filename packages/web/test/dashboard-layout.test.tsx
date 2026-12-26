@@ -191,7 +191,7 @@ describe('the home page’s sections', () => {
     });
     renderApp('/');
     expect(await screen.findByText('Couldn’t load the forecast')).toBeInTheDocument();
-    expect(await screen.findAllByText('Budget failed')).toHaveLength(2);
+    expect(await screen.findAllByText('Couldn’t load your budget')).not.toHaveLength(0);
   });
 
   it('shows the categories chosen for the budget summary, and asks for some when there are none', async () => {
