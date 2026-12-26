@@ -1,7 +1,7 @@
 import { hasText } from '@budget/core';
-import { expect, type APIRequestContext, type PlaywrightWorkerArgs } from '@playwright/test';
+import { expect, type APIRequestContext, type APIResponse, type PlaywrightWorkerArgs } from '@playwright/test';
 import { webhookSecret } from '#packages/api/src/auth.ts';
-import { API_URL, E2E_AUTH_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from './environment.ts';
+import { API_URL, E2E_AUTH_SECRET, E2E_CRON_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from './environment.ts';
 
 export const MONTH = new Date().toISOString().slice(0, 7);
 export const TODAY = new Date().toISOString().slice(0, 10);
@@ -202,6 +202,10 @@ export class Api {
 
   public async sync(accountId: string) {
     return this.call<{ imported: number }>({ method: 'POST', path: `/accounts/${accountId}/sync` });
+  }
+
+  public async schedulerCalls(job: 'sync' | 'quick-sync' | 'midnight', secret = E2E_CRON_SECRET): Promise<APIResponse> {
+    return this.request.get(`${API_URL}/cron/${job}`, { headers: { authorization: `Bearer ${secret}` } });
   }
 
   public async dispose() {

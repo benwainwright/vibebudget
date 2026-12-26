@@ -42,13 +42,43 @@ test('the friend changes their password, and can’t add users', async () => {
   await expect(admin.signIn.wrongPassword).toBeVisible();
 });
 
+test('the friend sets up their own Monzo client, and signs in with a new name', async () => {
+  const { app: friend } = prepared();
+  await friend.signIn.signIn('second password', 'Sam');
+  await friend.shell.goToSetting('Your account');
+  await expect(friend.page.getByText('Set up Monzo')).toBeVisible();
+  await friend.account.setUpMonzo('sams-client', 'sams-secret');
+  await expect(friend.page.getByText('Change your Monzo client')).toBeVisible();
+
+  await friend.account.changeName('Samuel');
+  await friend.shell.signOut();
+  await friend.signIn.signIn('second password', 'Sam');
+  await expect(friend.signIn.wrongPassword).toBeVisible();
+  await friend.signIn.signIn('second password', 'samuel');
+  await expect(friend.shell.mainMenu).toBeVisible();
+  await friend.shell.signOut();
+});
+
+test('the admin resets the friend’s password, and the old one stops working', async () => {
+  const { app: admin } = prepared();
+  await admin.signIn.signIn();
+  await admin.shell.goToSetting('Users');
+  await admin.users.resetPassword('Samuel', 'third password');
+  await admin.shell.signOut();
+  await admin.signIn.signIn('second password', 'Samuel');
+  await expect(admin.signIn.wrongPassword).toBeVisible();
+  await admin.signIn.signIn('third password', 'Samuel');
+  await expect(admin.shell.mainMenu).toBeVisible();
+  await admin.shell.signOut();
+});
+
 test('the admin removes the friend, who can’t sign in again', async () => {
   const { app: admin } = prepared();
   await admin.signIn.signIn();
   await expect(admin.shell.account('Admin’s savings')).toBeVisible();
   await admin.shell.goToSetting('Users');
-  await admin.users.remove('Sam');
+  await admin.users.remove('Samuel');
   await admin.shell.signOut();
-  await admin.signIn.signIn('second password', 'Sam');
+  await admin.signIn.signIn('third password', 'Samuel');
   await expect(admin.signIn.wrongPassword).toBeVisible();
 });

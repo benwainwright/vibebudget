@@ -8,6 +8,7 @@ import { CategorisePage } from './categorise.ts';
 import { ComingUpPage } from './coming-up.ts';
 import { CoverPage } from './cover.ts';
 import { HomePage } from './home.ts';
+import { NotificationsPage } from './notifications.ts';
 import { PayeesPage } from './payees.ts';
 import { PotPage } from './pot.ts';
 import { PotSettingsPage } from './pot-settings.ts';
@@ -88,6 +89,10 @@ export class App {
 
   public get data(): DataPage {
     return new DataPage(this.page);
+  }
+
+  public get notifications(): NotificationsPage {
+    return new NotificationsPage(this.page);
   }
 
   public get payees(): PayeesPage {

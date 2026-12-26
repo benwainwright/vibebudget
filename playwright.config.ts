@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API_PORT, BANK_PORT, E2E_AUTH_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from './e2e/environment.ts';
+import { API_PORT, BANK_PORT, E2E_AUTH_SECRET, E2E_CRON_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from './e2e/environment.ts';
 import { API_COVERAGE_FOLDER, IS_MEASURING, START_RECORDED_API } from './scripts/e2e-coverage/src/recordings.ts';
 
 const API_CLOSING_MS = 30_000;
@@ -50,6 +50,7 @@ export default defineConfig({
         DATABASE_URL: 'memory://',
         APP_PASSWORD: E2E_PASSWORD,
         AUTH_SECRET: E2E_AUTH_SECRET,
+        CRON_SECRET: E2E_CRON_SECRET,
         MONZO_API_URL: `${MOCK_BANK_URL}/monzo`,
         MONZO_AUTH_URL: `${MOCK_BANK_URL}/monzo/auth`,
         MONZO_CLIENT_ID: 'mock',

@@ -58,6 +58,29 @@ test('leaves the budget as it was, and keeps the scenario', async () => {
   await expect(reports.balance).toContainText('“Bigger flat” doesn’t balance');
   await scenario.edit();
   await expect(scenario.amount('Rent', 2)).toHaveText('£5,000');
+  await scenario.press('Cancel');
+});
+
+test('changes a saved scenario, which then balances', async () => {
+  const { app } = prepared();
+  const { scenario, reports } = app;
+  await scenario.edit();
+  await scenario.amount('Rent', 2).click();
+  await scenario.press('Change Landlord');
+  await scenario.fill({ Amount: '700' });
+  await scenario.press('Save payment');
+  await scenario.press('Close');
+  await scenario.save('Slightly bigger flat');
+  await expect(reports.balance).toContainText('“Slightly bigger flat” balances');
+  await app.reload();
+  await expect(reports.balance).toContainText('“Slightly bigger flat” balances');
+});
+
+test('deletes a scenario, going back to the budget', async () => {
+  const { app } = prepared();
+  const { scenario, reports } = app;
+  await scenario.edit();
+  await expect(scenario.amount('Rent', 2)).toHaveText('£700');
   await scenario.press('Delete');
   await scenario.press('Delete');
   await expect(reports.balance).toContainText('The budget balances');
