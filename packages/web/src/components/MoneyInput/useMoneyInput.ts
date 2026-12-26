@@ -5,9 +5,28 @@ import type { Properties } from './MoneyInput.tsx';
 
 type UseMoneyInputInput = Readonly<Pick<Properties, 'value' | 'onCommit'>>;
 
+const STEPS = new Map([
+  ['Enter', 1],
+  ['ArrowDown', 1],
+  ['ArrowUp', -1],
+]);
+
+function goToOther(from: HTMLInputElement, step: number) {
+  const inputs = from.closest('table')?.querySelectorAll<HTMLInputElement>('input[data-money]:enabled') ?? [];
+  const all = [...inputs];
+  const to = all[all.indexOf(from) + step];
+  if (to) {
+    to.focus();
+  } else {
+    from.blur();
+  }
+}
+
 function handleKey(event: KeyboardEvent<HTMLInputElement>, reset: () => void) {
-  if (event.key === 'Enter') {
-    event.currentTarget.blur();
+  const step = STEPS.get(event.key);
+  if (step !== undefined) {
+    event.preventDefault();
+    goToOther(event.currentTarget, step);
   } else if (event.key === 'Escape') {
     reset();
   }

@@ -20,7 +20,7 @@ export function HandEntryForm({ accounts, pairing, onDone }: HandEntryFormProper
         <PaidTo {...entry} />
         {entry.isSplitting ? <SplitParts {...entry} /> : <WholeCategory {...entry} />}
         {!pairing && <WhereAndWhen {...entry} />}
-        <SaveEntry {...entry} />
+        <SaveEntry {...entry} onDone={onDone} />
       </Flex>
     </form>
   );

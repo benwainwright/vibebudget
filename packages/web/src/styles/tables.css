@@ -5,6 +5,25 @@
   background: #fff;
 }
 
+.app-table-page {
+  --stuck-above: var(--top-bar);
+
+  overflow: visible;
+}
+
+.app-table-page .app-table th {
+  top: var(--stuck-above);
+  z-index: 3;
+}
+
+.app-table-page .app-table thead tr:first-child > th:first-child {
+  border-top-left-radius: 7px;
+}
+
+.app-table-page .app-table thead tr:first-child > th:last-child {
+  border-top-right-radius: 7px;
+}
+
 .app-table {
   width: 100%;
   border-collapse: separate;
@@ -69,6 +88,12 @@
 
 .app-table tr.app-table-group > td.sticky-left {
   background: #f5f5f5;
+}
+
+.page-table .ant-table-thead > tr > th {
+  position: sticky;
+  top: var(--top-bar);
+  z-index: 3;
 }
 
 .report-names {

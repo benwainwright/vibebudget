@@ -17,6 +17,7 @@ export function RuleTable({ page }: RuleTableProperties) {
     <SortableList ids={list.map((rule) => rule.id)} onReorder={reorder.mutate}>
       <Table<Rule>
         components={{ body: { row: SortableRow } }}
+        className="page-table"
         rowKey="id"
         dataSource={shown}
         tableLayout="fixed"

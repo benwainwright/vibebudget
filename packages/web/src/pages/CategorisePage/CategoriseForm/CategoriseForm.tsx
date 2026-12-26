@@ -21,7 +21,7 @@ export function CategoriseForm(properties: CategoriseFormProperties) {
     <Flex vertical gap={16}>
       <ItemDetails item={item} position={list.indexOf(item) + 1} count={list.length} accountName={accountName} />
       <FindCategory id="categorise-find" value={find} onChange={setFind}>
-        Tap the category it belongs in. Each says what it would have left
+        Choose the category it belongs in. Each says what it would have left
         {item.importId === null ? '' : ' once this settles'}, and whether its bills due before your next pay would still be paid.
       </FindCategory>
       {options.length === 0 ? (

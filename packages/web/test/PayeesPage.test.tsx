@@ -1,4 +1,4 @@
-import type { PayeeSummary } from '@budget/core';
+import { type PayeeSummary, required } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { closeDialog, mockApi, renderApp } from './support/harness.tsx';
@@ -193,6 +193,24 @@ describe('PayeesPage', () => {
     await user.clear(screen.getByLabelText('Search payees'));
     await user.type(screen.getByLabelText('Search payees'), 'nothing');
     expect(screen.getByText('No payees match.')).toBeInTheDocument();
+  });
+
+  it('chooses every payee between two with Shift', async () => {
+    mockApi({ 'GET /api/payees': payees });
+    const { user } = renderApp('/settings/payees');
+    const boxes = await screen.findAllByRole('checkbox');
+    await user.click(required(boxes[0]));
+    await user.keyboard('{Shift>}');
+    await user.click(required(boxes[2]));
+    await user.keyboard('{/Shift}');
+    expect(boxes[1]).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Merge 3 payees' }));
+    const form = await screen.findByRole('form');
+    await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    });
+    expect(boxes[1]).toBeChecked();
   });
 
   it('merges without rules, to a new name, and reports errors', async () => {

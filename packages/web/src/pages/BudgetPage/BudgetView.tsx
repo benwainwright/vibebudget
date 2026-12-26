@@ -31,7 +31,7 @@ export function BudgetView({ month, budget, view }: BudgetViewWithWarnings) {
     <>
       <BudgetToolbar month={month} budget={budget} view={view} />
       <Flex gap={16} align="flex-start" wrap={false} className={styles['budgetWithSummary']}>
-        <div className={clsx('app-table-wrap', toolbar['table'])}>
+        <div className={clsx('app-table-wrap app-table-page', toolbar['table'])}>
           <BudgetTable month={month} view={view} />
         </div>
         <CategorySummary budget={budget} categories={chosen} onClear={clear} />

@@ -100,11 +100,10 @@ describe('useDuplicates', () => {
 describe('useMerging', () => {
   it('ticks and unticks payees', () => {
     const { result } = renderHook(() => useMerging([tesco, express, cafe]));
-    for (const name of ['Tesco', 'Cafe', 'Tesco']) {
-      act(() => {
-        result.current.toggle(name);
-      });
-    }
+    act(() => {
+      result.current.pick(['Tesco', 'Cafe'], true);
+      result.current.pick(['Tesco'], false);
+    });
     expect(names(result.current.chosen)).toEqual(['Cafe']);
   });
 });

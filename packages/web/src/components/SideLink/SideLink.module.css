@@ -1,0 +1,3 @@
+.sideLink[aria-current] :global(.ant-typography.ant-typography) {
+  color: inherit;
+}

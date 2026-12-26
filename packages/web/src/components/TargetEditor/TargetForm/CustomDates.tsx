@@ -1,4 +1,4 @@
-import { TextField } from '#src/components/TextField.tsx';
+import { DateField } from '#src/components/DateField/DateField.tsx';
 import { SwitchField } from '#src/components/SwitchField.tsx';
 import { RepeatFields } from './RepeatFields.tsx';
 import type { useTargetForm } from './useTargetForm.ts';
@@ -11,7 +11,7 @@ export function CustomDates({ kind, date, setDate, repeat, setRepeat, every, set
   return (
     kind === 'custom' && (
       <>
-        <TextField label="Due on" type="date" value={date} onChange={setDate} />
+        <DateField label="Due on" value={date} onChange={setDate} />
         <SwitchField label="Repeat" checked={repeat} onChange={setRepeat} />
         {repeat && <RepeatFields every={every} setEvery={setEvery} unit={unit} setUnit={setUnit} />}
       </>

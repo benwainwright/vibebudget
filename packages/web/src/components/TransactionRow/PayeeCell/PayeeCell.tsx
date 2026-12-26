@@ -1,12 +1,10 @@
-import styles from '#src/components/TransactionTable/TransactionTable.module.css';
-import { TagButtons } from './TagButtons.tsx';
 import { hasText, type Transaction } from '@budget/core';
-import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
+import { cameAs } from '#src/components/TransactionRow/came-as.ts';
+import { PayeeLine } from '#src/components/TransactionRow/PayeeLine/PayeeLine.tsx';
 import { PayeeName } from '#src/components/TransactionRow/PayeeName/PayeeName.tsx';
-import { CameAs } from '#src/components/TransactionRow/CameAs.tsx';
+import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { ScheduleTag } from '#src/components/TransactionRow/ScheduleTag.tsx';
-import { Muted } from '#src/components/Muted.tsx';
-import { Typography } from 'antd';
+import { TagButtons } from './TagButtons.tsx';
 
 export interface PayeeCellProperties {
   readonly transaction: Transaction;
@@ -14,26 +12,21 @@ export interface PayeeCellProperties {
 }
 
 export function PayeeCell({ transaction, context }: PayeeCellProperties) {
+  const { recurringId, memo, note } = transaction;
   return (
-    <td className={styles['cPayee']}>
-      <PayeeName payee={transaction.payee} listed context={context} />
-      <CameAs item={transaction} context={context} />
-      {hasText(transaction.recurringId) && (
-        <div>
-          <ScheduleTag id={transaction.recurringId} name={context.scheduleName.get(transaction.recurringId)} />
-        </div>
-      )}
-      {transaction.memo && (
-        <div>
-          <Muted small>{transaction.memo}</Muted>
-        </div>
-      )}
-      {transaction.note && (
-        <Typography.Text italic style={{ display: 'block', fontSize: 12, whiteSpace: 'pre-line' }} data-testid="note">
-          {transaction.note}
-        </Typography.Text>
-      )}
-      <TagButtons transaction={transaction} context={context} />
-    </td>
+    <PayeeLine
+      name={<PayeeName payee={transaction.payee} listed context={context} />}
+      tags={
+        <>
+          {hasText(recurringId) && <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />}
+          <TagButtons transaction={transaction} context={context} />
+        </>
+      }
+      details={[
+        { kind: 'came-as', text: cameAs(transaction, context) },
+        { kind: 'memo', text: memo },
+        { kind: 'note', text: note },
+      ]}
+    />
   );
 }

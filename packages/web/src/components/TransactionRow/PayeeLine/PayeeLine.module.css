@@ -1,0 +1,48 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  white-space: nowrap;
+}
+
+.name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tags {
+  display: flex;
+  flex: 0 10 auto;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tags:empty {
+  display: none;
+}
+
+.tags :global(.ant-tag) {
+  max-width: 160px;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.details {
+  flex: 0 1000 auto;
+  min-width: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.details span + span::before {
+  content: ' · ';
+}
+
+.note {
+  font-style: italic;
+}

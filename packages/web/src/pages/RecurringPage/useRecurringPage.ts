@@ -11,7 +11,8 @@ import { useScheduleSorting } from './useScheduleSorting.ts';
 const ROWS_ON_SCREEN = 10;
 
 export function useRecurringPage() {
-  const isNarrow = !useIsAtLeast('sm');
+  const isNarrow = !useIsAtLeast('laptop');
+  const isPhone = !useIsAtLeast('sm');
   const recurring = useRecurring();
   const categories = useCategories().data?.categories ?? [];
   const all = recurring.data ?? [];
@@ -24,7 +25,7 @@ export function useRecurringPage() {
   const drawn = useFirstRows({ items: list, count: ROWS_ON_SCREEN });
   const canReorder = sorted.key === 'order' && shown.length === all.length;
   const showing = { isFinding, setIsFinding, isShowingInactive, setIsShowingInactive };
-  const table = { isNarrow, recurring, categories, today, list, drawn, canReorder, ...sorting, ...useScheduleChanges() };
+  const table = { isNarrow, isPhone, recurring, categories, today, list, drawn, canReorder, ...sorting, ...useScheduleChanges() };
   return { ...showing, ...useEditedSchedule(all), ...table };
 }
 

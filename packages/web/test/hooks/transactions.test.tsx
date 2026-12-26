@@ -91,13 +91,13 @@ describe('useTransfersRow', () => {
     const some = contextWith(['one']);
     renderHook(() => useTransfersRow({ transfers, context: some.context })).result.current.toggleAll();
     expect(some.onPick.mock.calls).toEqual([
-      ['one', true],
-      ['two', true],
-      ['three', true],
+      ['one', { isOn: true }],
+      ['two', { isOn: true }],
+      ['three', { isOn: true }],
     ]);
     const all = contextWith(['one', 'two', 'three']);
     renderHook(() => useTransfersRow({ transfers, context: all.context })).result.current.toggleAll();
-    expect(all.onPick).toHaveBeenCalledWith('two', false);
+    expect(all.onPick).toHaveBeenCalledWith('two', { isOn: false });
   });
 });
 
@@ -405,7 +405,7 @@ describe('usePicked', () => {
 
 describe('useRowContext', () => {
   it('searches for a payee or tag, but not for the search already made', () => {
-    const [search, pick] = [vi.fn(), vi.fn()];
+    const [search, onPick] = [vi.fn(), vi.fn()];
     const known = {
       accounts: [],
       groups: [],
@@ -414,7 +414,7 @@ describe('useRowContext', () => {
     };
     const list = { queryText: 'payee = Cafe', search };
     const row = runHook(() =>
-      useRowContext({ accountId: undefined, isReady: true, known, list, picked: new Set(), pick, showBalance: false, onDialog: vi.fn() }),
+      useRowContext({ accountId: undefined, isReady: true, known, list, picked: new Set(), onPick, showBalance: false, onDialog: vi.fn() }),
     ).current();
     expect(row.showAccount).toBe(true);
     row.onPayee('Cafe');
@@ -422,8 +422,8 @@ describe('useRowContext', () => {
     row.onPayee('Pub');
     row.onTag('fun');
     expect(search.mock.calls).toEqual([['payee = Pub'], ['tag = fun']]);
-    row.onPick('t1', true);
-    expect(pick).toHaveBeenCalledWith(['t1'], true);
+    row.onPick('t1', { isOn: true });
+    expect(onPick).toHaveBeenCalledWith('t1', { isOn: true });
   });
 });
 
@@ -572,7 +572,7 @@ describe('useTransactionsPage', () => {
     });
     expect(hook.current().context.showBalance).toBe(true);
     await hook.act(({ context }) => {
-      context.onPick('t2', true);
+      context.onPick('t2', { isOn: true });
     });
     expect(hook.current().selected.map(({ id }) => id)).toEqual(['t2']);
     await hook.act(({ sortBy }) => {

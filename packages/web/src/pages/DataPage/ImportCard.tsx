@@ -15,7 +15,7 @@ export function ImportCard({ imports, setFile, file, importData, setConfirming }
           title="Importing replaces everything"
           description="Whatever is in this copy now, including its link to Monzo, is replaced by what’s in the file."
         />
-        <ExportFile imports={imports} setFile={setFile} />
+        <ExportFile imports={imports} file={file} setFile={setFile} />
         <Button
           danger
           icon={<UploadOutlined aria-hidden />}

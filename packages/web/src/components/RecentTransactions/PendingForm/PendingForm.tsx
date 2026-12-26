@@ -1,7 +1,8 @@
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import type { PendingTransaction, CategoryGroup, Category, Account } from '@budget/core';
 import type { TransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
 
-import { Flex, Typography, Button } from 'antd';
+import { Flex, Typography } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
 import { Amount } from '#src/components/Amount.tsx';
 import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
@@ -38,11 +39,7 @@ export function PendingForm({ payment, groups, categories, accounts, actions, on
           offerNone
         />
         <Muted small>The bank hasn’t settled this yet. Once it has, you can change everything else about it here too.</Muted>
-        <Flex justify="end">
-          <Button type="primary" htmlType="submit">
-            Save
-          </Button>
-        </Flex>
+        <FormButtons save="Save" onCancel={onDone} />
       </Flex>
     </form>
   );

@@ -59,8 +59,8 @@ export const payeeColumns = (input: ColumnsInput): Columns => [
         <Checkbox
           aria-label={`Choose ${name}`}
           checked={input.selected.includes(name)}
-          onChange={() => {
-            input.toggle(name);
+          onChange={(event) => {
+            input.toggle(name, event.nativeEvent.shiftKey);
           }}
         />
       ),

@@ -1,4 +1,5 @@
-import { Button, Flex, Typography } from 'antd';
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
+import { Flex, Typography } from 'antd';
 import { plural } from '#src/pages/TransactionsPage/BulkActions/plural.ts';
 import type { BulkProperties } from '#src/pages/TransactionsPage/BulkActions/types.ts';
 import { BulkCategory } from './BulkCategory.tsx';
@@ -9,9 +10,10 @@ import { useBulkEditForm } from './useBulkEditForm.ts';
 
 export interface BulkEditFormProperties extends Omit<BulkProperties, 'onClear'> {
   readonly onDone: () => void;
+  readonly onCancel: () => void;
 }
 
-export function BulkEditForm({ selected, context, onDone }: BulkEditFormProperties) {
+export function BulkEditForm({ selected, context, onDone, onCancel }: BulkEditFormProperties) {
   const { submit, isUnchanged, ...form } = useBulkEditForm({ selected, onDone });
   return (
     <form onSubmit={submit} aria-label="Edit transactions">
@@ -21,9 +23,7 @@ export function BulkEditForm({ selected, context, onDone }: BulkEditFormProperti
         <BulkPayee {...form} />
         <TagsToAdd {...form} />
         <TagsToRemove {...form} />
-        <Button type="primary" htmlType="submit" disabled={isUnchanged}>
-          Change {plural(selected.length)}
-        </Button>
+        <FormButtons save={`Change ${plural(selected.length)}`} onCancel={onCancel} isDisabled={isUnchanged} />
       </Flex>
     </form>
   );

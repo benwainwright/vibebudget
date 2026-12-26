@@ -14,6 +14,20 @@
   width: 160px;
 }
 
+@media (max-width: 991px) {
+  .assigned {
+    width: 100px;
+  }
+
+  .available {
+    width: 120px;
+  }
+
+  .budgetTable :global(.hide-narrow) {
+    display: none;
+  }
+}
+
 @media (max-width: 575px) {
   .assigned {
     width: 88px;
@@ -22,6 +36,10 @@
   .available {
     width: 100px;
   }
+}
+
+.budgetTable input {
+  scroll-margin-top: calc(var(--top-bar) + var(--ready-to-assign) + 48px);
 }
 
 .rowTool {
@@ -54,6 +72,22 @@
   }
 }
 
+@media (min-width: 576px) {
+  .budgetTable tbody td {
+    padding-block: 6px;
+  }
+
+  .asked {
+    line-height: 18px;
+  }
+}
+
+.asked {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
 .categoryTick {
   padding: 8px;
   margin: -8px;
@@ -65,24 +99,12 @@
 }
 
 @media (max-width: 575px) {
+  .asked {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .budgetTable:not([data-arranging='true']) .rowTool {
     display: none;
-  }
-
-  .budgetTable thead th {
-    top: calc(var(--top-bar) + var(--ready-to-assign));
-    z-index: 3;
-  }
-
-  .budgetTable thead th:first-child {
-    border-top-left-radius: 8px;
-  }
-
-  .budgetTable thead th:last-child {
-    border-top-right-radius: 8px;
-  }
-
-  .budgetTable input {
-    scroll-margin-top: calc(var(--top-bar) + var(--ready-to-assign) + 48px);
   }
 }

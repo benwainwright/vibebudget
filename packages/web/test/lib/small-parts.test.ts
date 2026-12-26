@@ -13,7 +13,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const presses = ({ target, except }: { target: string; except?: string }) => {
+const presses = ({ target, except, isShift = false }: { target: string; except?: string; isShift?: boolean }) => {
   document.body.innerHTML = `
     <div id="row"><span id="text">Text</span><button><i id="icon"></i></button><em class="menu"><b id="choice"></b></em></div>
     <div id="elsewhere"></div>`;
@@ -22,6 +22,7 @@ const presses = ({ target, except }: { target: string; except?: string }) => {
   row.onClick({
     target: document.querySelector(target),
     currentTarget: document.querySelector('#row'),
+    shiftKey: isShift,
   } as unknown as MouseEvent<HTMLElement>);
   return onPress.mock.calls.length;
 };
@@ -41,6 +42,23 @@ describe('pressing a row', () => {
     expect(presses({ target: '#missing' })).toBe(0);
     vi.stubGlobal('getSelection', () => 'some text');
     expect(presses({ target: '#text' })).toBe(0);
+    expect(presses({ target: '#text', isShift: true })).toBe(1);
+  });
+
+  it('keeps Shift from selecting text, except where you type', () => {
+    document.body.innerHTML = '<div id="row"><span></span><input /></div>';
+    const mouseDown = (selector: string, isShift: boolean) => {
+      const preventDefault = vi.fn();
+      pressableRow(vi.fn()).onMouseDown({
+        target: document.querySelector(selector),
+        shiftKey: isShift,
+        preventDefault,
+      } as unknown as MouseEvent<HTMLElement>);
+      return preventDefault.mock.calls.length;
+    };
+    expect(mouseDown('span', true)).toBe(1);
+    expect(mouseDown('span', false)).toBe(0);
+    expect(mouseDown('input', true)).toBe(0);
   });
 
   it('is marked for its styles', () => {

@@ -27,11 +27,11 @@ export function TransfersRow({ date, transfers, open, onToggle, context }: Trans
         <td className={styles['cDate']} style={{ whiteSpace: 'nowrap' }}>
           {formatDate(date)}
         </td>
-        {context.showAccount && <td className="hide-narrow" />}
+        {context.showAccount && <td className={styles['cAccount']} />}
         <td className={styles['cPayee']}>
           <ToggleTransfers date={date} open={open} onToggle={onToggle} label={picking.label} />
         </td>
-        <td className={clsx(styles['cCat'], 'hide-narrow')}>{others}</td>
+        <td className={clsx(styles['cCat'], styles['cOthers'])}>{others}</td>
         <td className={clsx('num', styles['cAmt'])}>
           <Amount value={total} />
         </td>

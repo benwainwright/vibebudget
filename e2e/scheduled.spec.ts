@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { asPicked } from './days.ts';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
 import { Api, TODAY } from './support.ts';
@@ -92,7 +93,7 @@ test('repeats a schedule every four weeks', async () => {
   const form = await scheduled.edit('Netflix');
   await form.date.fill(days(-2));
   await form.repeatEvery('4', 'Weeks');
-  await expect(form.next).toHaveValue(days(26));
+  await expect(form.next).toHaveValue(asPicked(days(26)));
   await form.save();
   await expect(scheduled.schedule('Netflix')).toContainText('Every 4 weeks');
   await app.page.reload();

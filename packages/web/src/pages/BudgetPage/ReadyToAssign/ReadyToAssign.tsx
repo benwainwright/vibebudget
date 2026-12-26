@@ -7,7 +7,7 @@ import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { money } from '#src/lib/format.ts';
 
 const LEFT = { type: 'success', background: '#f6ffed', caption: 'Give these pounds a job' } as const;
-const TOO_MUCH = { type: 'danger', background: '#fff5f5', caption: 'You have assigned more than you have' } as const;
+const TOO_MUCH = { type: 'danger', background: '#fff5f5', caption: 'Assigned too much' } as const;
 const NOTHING_LEFT = { type: 'secondary', background: '#f5f5f5', caption: 'All money assigned' } as const;
 const LOADING = { type: 'secondary', background: '#f5f5f5', caption: 'Working it out' } as const;
 

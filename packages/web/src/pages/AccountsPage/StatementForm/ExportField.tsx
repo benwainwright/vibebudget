@@ -1,22 +1,8 @@
-import { required } from '@budget/core';
-import { Field } from '#src/components/Field.tsx';
+import { FileField } from '#src/components/FileField/FileField.tsx';
 import type { useStatementForm } from './useStatementForm.ts';
 
-type ExportFieldProperties = Readonly<Pick<ReturnType<typeof useStatementForm>, 'setFile'>>;
+type ExportFieldProperties = Readonly<Pick<ReturnType<typeof useStatementForm>, 'file' | 'setFile'>>;
 
-export function ExportField({ setFile }: ExportFieldProperties) {
-  return (
-    <Field label="Monzo export" description="Choose the .csv file">
-      {(id) => (
-        <input
-          id={id}
-          type="file"
-          accept="text/csv,.csv"
-          onChange={(event) => {
-            setFile(required(event.currentTarget.files).item(0));
-          }}
-        />
-      )}
-    </Field>
-  );
+export function ExportField({ file, setFile }: ExportFieldProperties) {
+  return <FileField label="Monzo export" description="Choose the .csv file" accept="text/csv,.csv" file={file} onChoose={setFile} />;
 }

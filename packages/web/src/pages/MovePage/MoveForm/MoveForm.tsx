@@ -33,7 +33,7 @@ export function MoveForm(properties: MoveFormProperties) {
         )}
       </AmountToMove>
       <FindCategory id="move-find" value={find} onChange={setFind}>
-        Tap where it goes.
+        Choose where it goes.
       </FindCategory>
       {places.length === 0 ? (
         <Alert type="info" title={`No category is called “${find.trim()}”.`} />

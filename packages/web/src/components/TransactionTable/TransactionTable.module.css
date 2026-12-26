@@ -1,9 +1,25 @@
+.around {
+  container-type: inline-size;
+}
+
 :global(.app-table).txTable {
   table-layout: fixed;
 }
 
 .txTable td {
-  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  height: 45px;
+  padding-block: 0;
+}
+
+.txTable .txNote > td {
+  padding-block: 8px;
+}
+
+.txTable :is(.cAccount, .cOthers) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .txTable tr:not(.txTransfers) > .cCat {
@@ -11,7 +27,6 @@
 }
 
 .txTable .txTransfers > td {
-  padding-block: 4px;
   font-size: 12px;
   color: rgba(0, 0, 0, 0.6);
 }
@@ -28,10 +43,7 @@
   padding-left: 28px;
 }
 
-@media (max-width: 575px) {
-  :global(.app-table).txTable {
-    min-width: 0 !important;
-  }
+@container (max-width: 860px) {
   :global(.app-table).txTable {
     table-layout: auto;
   }
@@ -69,8 +81,9 @@
   }
   .txTable tbody td {
     display: block;
-    width: auto !important;
-    min-width: 0 !important;
+    width: auto;
+    height: auto;
+    min-width: 0;
     padding: 0;
     border: none;
     background: none !important;
@@ -84,6 +97,9 @@
   }
   .txTable tbody tr.txNote {
     display: block;
+  }
+  .txTable .txNote > td {
+    padding: 0;
   }
   .txTable tbody .cPick {
     grid-area: pick;
@@ -102,6 +118,7 @@
   }
   .txTable .cBal {
     grid-area: bal;
+    justify-self: end;
     font-size: 12px;
   }
   .txTable .cCat {
@@ -109,8 +126,10 @@
   }
   .txTable .cAct {
     grid-area: act;
+    justify-self: end;
+    margin-right: -8px;
   }
-  .txTable tbody td:global(.hide-narrow) {
+  .txTable tr > :is(.cAccount, .cOthers) {
     display: none;
   }
   .txTable tbody tr.txTransfers {
@@ -133,5 +152,26 @@
   }
   .txTable .txInGroup .cPayee {
     padding-left: 0;
+  }
+}
+
+@container (min-width: 440px) and (max-width: 860px) {
+  .txTable tbody tr:not(.txTransfers) {
+    grid-template-columns: auto 100px minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'pick payee payee amt act'
+      'pick date cat bal act';
+    padding-block: 6px;
+  }
+}
+
+@media (min-width: 768px) {
+  @container (max-width: 860px) {
+    .txTable thead {
+      position: sticky;
+      top: var(--stuck-above);
+      z-index: 3;
+      display: block;
+    }
   }
 }

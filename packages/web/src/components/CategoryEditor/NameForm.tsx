@@ -1,6 +1,6 @@
-import { hasContent } from '#src/lib/has-content.ts';
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import type { ReactNode } from 'react';
-import { Flex, Button } from 'antd';
+import { Flex } from 'antd';
 
 interface NameFormProperties {
   readonly name: string;
@@ -22,13 +22,7 @@ export function NameForm({ name, submit, onSubmit, onClose, remove, children }: 
     >
       <Flex vertical gap={16}>
         {children}
-        <Flex gap={8} justify="end">
-          {hasContent(remove) && <div style={{ marginInlineEnd: 'auto' }}>{remove}</div>}
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="primary" htmlType="submit" disabled={name.trim() === ''}>
-            {submit}
-          </Button>
-        </Flex>
+        <FormButtons save={submit} onCancel={onClose} isDisabled={name.trim() === ''} extra={remove} />
       </Flex>
     </form>
   );

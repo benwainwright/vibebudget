@@ -63,7 +63,7 @@ describe('what the Budget page shows', () => {
     expect(shown(undefined)).toContain('Working it out');
     expect(shown(0)).toContain('All money assigned');
     expect(shown(1)).toContain('Give these pounds a job');
-    expect(shown(-1)).toContain('You have assigned more than you have');
+    expect(shown(-1)).toContain('Assigned too much');
   });
 
   it('ticks a group fully, partly or not at all', () => {

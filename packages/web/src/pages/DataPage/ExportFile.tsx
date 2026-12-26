@@ -1,23 +1,17 @@
-import { required } from '@budget/core';
-import { Field } from '#src/components/Field.tsx';
+import { FileField } from '#src/components/FileField/FileField.tsx';
 import type { useDataPage } from './useDataPage.ts';
 
-type ExportFileProperties = Readonly<Pick<ReturnType<typeof useDataPage>, 'imports' | 'setFile'>>;
+type ExportFileProperties = Readonly<Pick<ReturnType<typeof useDataPage>, 'imports' | 'file' | 'setFile'>>;
 
-export function ExportFile({ imports, setFile }: ExportFileProperties) {
+export function ExportFile({ imports, file, setFile }: ExportFileProperties) {
   return (
-    <Field label="Export file" description="Choose a budget-….json file">
-      {(id) => (
-        <input
-          key={imports}
-          id={id}
-          type="file"
-          accept="application/json,.json"
-          onChange={(event) => {
-            setFile(required(event.currentTarget.files).item(0));
-          }}
-        />
-      )}
-    </Field>
+    <FileField
+      key={imports}
+      label="Export file"
+      description="Choose a budget-….json file"
+      accept="application/json,.json"
+      file={file}
+      onChoose={setFile}
+    />
   );
 }

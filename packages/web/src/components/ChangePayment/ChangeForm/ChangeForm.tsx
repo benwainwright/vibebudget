@@ -2,10 +2,10 @@ import { Flex } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import type { ChangeFormProperties } from './change-form-types.ts';
 import { DateAndAmount } from './DateAndAmount.tsx';
-import { FormButtons } from './FormButtons.tsx';
 import { OnTopButton } from './OnTopButton.tsx';
 import { PaymentPart } from './PaymentPart.tsx';
 import { RestOfPayment } from './RestOfPayment.tsx';
+import { SaveChange } from './SaveChange.tsx';
 import { useChangeForm } from './useChangeForm.ts';
 
 export function ChangeForm({ payment, onDone }: ChangeFormProperties) {
@@ -20,7 +20,7 @@ export function ChangeForm({ payment, onDone }: ChangeFormProperties) {
         ))}
         <OnTopButton {...form} />
         <RestOfPayment {...form} />
-        <FormButtons {...form} payment={payment} />
+        <SaveChange {...form} payment={payment} onDone={onDone} />
       </Flex>
     </form>
   );

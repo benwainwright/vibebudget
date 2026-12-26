@@ -1,9 +1,10 @@
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import { RecurringAmount } from './RecurringAmount.tsx';
 import { NameAndDates } from './NameAndDates.tsx';
 import { type RecurringSummary } from '@budget/core';
 import { type RecurringInput } from './recurring-input.ts';
 
-import { Flex, Button } from 'antd';
+import { Flex } from 'antd';
 
 import { QueryEditor } from '#src/components/QueryEditor/QueryEditor.tsx';
 import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
@@ -31,9 +32,7 @@ export function RecurringForm({ series, initial, onDone }: RecurringFormProperti
           categories={categories.data?.categories ?? []}
           onChange={form.setCategoryId}
         />
-        <Button type="primary" htmlType="submit">
-          Save scheduled transaction
-        </Button>
+        <FormButtons save="Save scheduled transaction" onCancel={onDone} />
       </Flex>
     </form>
   );

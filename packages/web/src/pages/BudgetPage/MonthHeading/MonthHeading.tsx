@@ -1,6 +1,8 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { type BudgetMonth, formatMonth, type Month } from '@budget/core';
 import { Button, Typography } from 'antd';
+import type { ReactNode } from 'react';
+import { hasContent } from '#src/lib/has-content.ts';
 import { ReadyToAssign } from '#src/pages/BudgetPage/ReadyToAssign/ReadyToAssign.tsx';
 import styles from './MonthHeading.module.css';
 import { useMonthHeading } from './useMonthHeading.ts';
@@ -9,9 +11,10 @@ interface MonthHeadingProperties {
   readonly month: Month;
   readonly budget: BudgetMonth | undefined;
   readonly isOutdated: boolean;
+  readonly children?: ReactNode;
 }
 
-export function MonthHeading({ month, budget, isOutdated }: MonthHeadingProperties) {
+export function MonthHeading({ month, budget, isOutdated, children }: MonthHeadingProperties) {
   const { goBack, goOn } = useMonthHeading(month);
   return (
     <div className={styles['monthHeading']}>
@@ -20,6 +23,7 @@ export function MonthHeading({ month, budget, isOutdated }: MonthHeadingProperti
         <Typography.Title level={2}>{formatMonth(month)}</Typography.Title>
         <Button icon={<RightOutlined aria-hidden />} aria-label="Next month" onClick={goOn} />
       </div>
+      {hasContent(children) && <div className={styles['actions']}>{children}</div>}
       <ReadyToAssign amount={budget?.readyToAssign} isOutdated={isOutdated} />
     </div>
   );

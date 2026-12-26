@@ -14,6 +14,7 @@ export function SplitDialog({ transaction, groups, categories, accounts, onSplit
       groups={groups}
       categories={categories}
       transferAccounts={transferTargets(accounts, transaction.accountId)}
+      onCancel={onClose}
       onSave={(splits) => {
         onSplit(transaction.id, splits);
         onClose();

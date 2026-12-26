@@ -1,4 +1,5 @@
 import type { Forecast } from '@budget/core';
+import { PageTable } from '#src/components/PageTable/PageTable.tsx';
 import { MonthRow } from './MonthRow.tsx';
 
 interface MonthTableProperties {
@@ -7,7 +8,7 @@ interface MonthTableProperties {
 
 export function MonthTable({ data }: MonthTableProperties) {
   return (
-    <div className="app-table-wrap">
+    <PageTable>
       <table className="app-table" style={{ minWidth: 720 }} aria-label="Forecast by month">
         <thead>
           <tr>
@@ -28,6 +29,6 @@ export function MonthTable({ data }: MonthTableProperties) {
           ))}
         </tbody>
       </table>
-    </div>
+    </PageTable>
   );
 }

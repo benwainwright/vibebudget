@@ -11,11 +11,15 @@ import type { useAccountsPage } from './useAccountsPage.ts';
 type Columns = NonNullable<TableProps<Account>['columns']>;
 type ColumnsInput = Pick<ReturnType<typeof useAccountsPage>, 'isNarrow' | 'sync' | 'syncing'>;
 
-const WIDTHS = { bank: 280, balance: 160, narrowBalance: 130, sync: 150, actions: 48 };
+const WIDTHS = { bank: '31%', balance: 120, narrowBalance: 130, sync: 130, actions: 48 };
 
 const describingColumns = (isNarrow: boolean): Columns => [
   { title: 'Account', key: 'account', render: (_item, account) => <AccountName isNarrow={isNarrow} account={account} /> },
-  { title: 'Bank', key: 'bank', width: WIDTHS.bank, responsive: ['sm'], render: (_item, account) => <BankStatus account={account} /> },
+  ...(isNarrow
+    ? []
+    : ([
+        { title: 'Bank', key: 'bank', width: WIDTHS.bank, render: (_item, account) => <BankStatus account={account} /> },
+      ] satisfies Columns)),
 ];
 
 export const accountColumns = ({ isNarrow, sync, syncing }: ColumnsInput): Columns => {
@@ -29,7 +33,9 @@ export const accountColumns = ({ isNarrow, sync, syncing }: ColumnsInput): Colum
       align: 'right',
       render: (_item, account) => <AccountBalance account={account}>{isNarrow && syncButtons(account)}</AccountBalance>,
     },
-    { key: 'sync', width: WIDTHS.sync, align: 'right', responsive: ['sm'], render: (_item, account) => syncButtons(account) },
+    ...(isNarrow
+      ? []
+      : ([{ key: 'sync', width: WIDTHS.sync, align: 'right', render: (_item, account) => syncButtons(account) }] satisfies Columns)),
     { key: 'actions', width: WIDTHS.actions, render: (_item, account) => !isUnsaved(account.id) && <AccountActions account={account} /> },
   ];
 };

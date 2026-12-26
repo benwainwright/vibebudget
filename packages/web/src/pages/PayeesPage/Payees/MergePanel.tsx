@@ -16,6 +16,9 @@ export function MergePanel({ merging, setMerging, setSelected }: MergePanelPrope
       {merging && (
         <MergeForm
           payees={merging}
+          onCancel={() => {
+            setMerging(null);
+          }}
           onDone={() => {
             setMerging(null);
             setSelected([]);

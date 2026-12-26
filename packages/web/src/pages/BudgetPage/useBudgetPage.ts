@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useParams } from 'react-router';
 import { fetchMonthsNear } from '#src/queries/months-near.ts';
 import { queries } from '#src/queries/queries.ts';
+import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { useBudgetView } from './useBudgetView.ts';
 
 export function useBudgetPage() {
@@ -14,5 +15,5 @@ export function useBudgetPage() {
     void fetchMonthsNear(queryClient, month);
   }, [month, queryClient]);
   const view = useBudgetView(budget.data?.groups ?? []);
-  return { month, shownMonth: budget.data?.month ?? month, budget, view };
+  return { isRoomy: useIsAtLeast('xl'), month, shownMonth: budget.data?.month ?? month, budget, view };
 }

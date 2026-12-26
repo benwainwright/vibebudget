@@ -1,4 +1,4 @@
-import { Flex } from 'antd';
+import styles from '#src/pages/BudgetPage/BudgetTable/BudgetTable.module.css';
 import { ScheduledPayments } from '#src/components/ScheduledPayments/ScheduledPayments.tsx';
 import { TargetProgressBar } from '#src/components/TargetProgressBar/TargetProgressBar.tsx';
 import { CategoryLink } from './CategoryLink.tsx';
@@ -12,10 +12,10 @@ export function CategoryDetails({ category, tools }: RowProperties) {
       {category.targetRule && category.targetProgress && (
         <TargetProgressBar name={category.name} rule={category.targetRule} progress={category.targetProgress} />
       )}
-      <Flex vertical align="flex-start">
+      <div className={styles['asked']}>
         <CategoryTarget category={category} tools={tools} />
         <ScheduledPayments name={category.name} payments={category.scheduled} />
-      </Flex>
+      </div>
     </div>
   );
 }

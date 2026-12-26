@@ -21,7 +21,7 @@ describe('BudgetPage', () => {
   it('warns when more is assigned than available, and about overspending and uncategorised transactions', async () => {
     setup(budget({ readyToAssign: -100, overspentLastMonth: 2500, uncategorised: 1 }));
     renderApp(`/budget/${month}`);
-    expect(await screen.findByText('You have assigned more than you have')).toBeInTheDocument();
+    expect(await screen.findByText('Assigned too much')).toBeInTheDocument();
     expect(screen.getByText('£25.00 overspent last month')).toBeInTheDocument();
     expect(screen.getByText('1 needs a category')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '1 needs a category' })).toHaveAttribute(
@@ -198,6 +198,39 @@ describe('BudgetPage', () => {
     expect(await screen.findByText('No transactions this month.')).toBeInTheDocument();
     await open('Rent');
     expect(await screen.findByText('Nope')).toBeInTheDocument();
+  });
+
+  it('moves between the Assigned boxes with Enter and the arrow keys', async () => {
+    setup(budget());
+    const { user } = renderApp(`/budget/${month}`);
+    const [rent, power, phone] = [
+      await screen.findByLabelText('Assigned to Rent'),
+      screen.getByLabelText('Assigned to Power'),
+      screen.getByLabelText('Assigned to Phone'),
+    ];
+    await user.click(rent);
+    await user.keyboard('{Enter}');
+    expect(power).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(phone).toHaveFocus();
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(rent).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(rent).not.toHaveFocus();
+  });
+
+  it('ticks everything between two rows with Shift, by the box or the row', async () => {
+    setup(budget());
+    const { user } = renderApp(`/budget/${month}`);
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Rent' }));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('checkbox', { name: 'Select Phone' }));
+    expect(screen.getByRole('checkbox', { name: 'Select Power' })).toBeChecked();
+    await user.click(screen.getByTestId('category-Rent'));
+    await user.keyboard('{/Shift}');
+    for (const name of ['Rent', 'Power', 'Phone']) {
+      expect(screen.getByRole('checkbox', { name: `Select ${name}` })).not.toBeChecked();
+    }
   });
 
   it('totals up the categories ticked, one at a time or a group at once', async () => {

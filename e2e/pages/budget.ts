@@ -195,6 +195,7 @@ export class BudgetPage extends Component {
     }
     if (hasText(due)) {
       await dialog.getByLabel('Due on').fill(due);
+      await dialog.getByLabel('Due on').press('Enter');
     }
     if (once === true) {
       await dialog.getByRole('switch', { name: 'Repeat' }).click();

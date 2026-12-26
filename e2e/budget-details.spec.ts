@@ -73,7 +73,7 @@ test('chooses which day a weekly or monthly target is due by', async () => {
   await budget.pick({ within: monthly, label: 'By', name: 'The 27th' });
   await monthly.getByRole('button', { name: 'Save target' }).click();
   await expect(monthly).toBeHidden();
-  await expect(budget.category('Food')).toContainText('27th');
+  await expect(budget.category('Food').getByTitle(/27th/)).toBeVisible();
   await budget.autoBudget();
   await page.goto('/history?show=auto');
   await expect(page.getByText(/by the 1st of each month, due (on|\d)/).first()).toBeVisible();

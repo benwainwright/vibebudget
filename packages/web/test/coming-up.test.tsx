@@ -70,7 +70,7 @@ describe('everything coming up', () => {
     await screen.findByRole('heading', { name: 'January 2027' });
     await choose({ user, container, label: 'Show', option: 'Next 3 months' });
     expect(await screen.findByRole('heading', { name: 'February 2027' })).toBeInTheDocument();
-    expect(screen.getByLabelText('To')).toHaveValue('2027-03-22');
+    expect(screen.getByLabelText('To')).toHaveValue('22 Mar 2027');
 
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2027-02-01' } });
     await waitFor(() => {
@@ -78,7 +78,7 @@ describe('everything coming up', () => {
     });
     expect(screen.getByTitle('Your own dates')).toBeInTheDocument();
     await choose({ user, container, label: 'Show', option: 'Your own dates' });
-    expect(screen.getByLabelText('From')).toHaveValue('2027-02-01');
+    expect(screen.getByLabelText('From')).toHaveValue('1 Feb 2027');
     await choose({ user, container, label: 'Show', option: 'Next week' });
     await waitFor(() => {
       expect(asked(api).at(-1)).toEqual(['2026-12-22', '2026-12-29']);
@@ -92,7 +92,7 @@ describe('everything coming up', () => {
     const typeInto = (label: string, value: string) => {
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     };
-    typeInto('To', '');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear To' }));
     expect(screen.getByText('Pick both dates')).toBeInTheDocument();
     typeInto('To', '2026-12-01');
     expect(screen.getByText('The first day must come before the last')).toBeInTheDocument();

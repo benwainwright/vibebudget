@@ -11,7 +11,7 @@ export function KeepOutside({ save, settings }: Readonly<KeepOutsideProperties>)
     <NumberField
       label="Always keep this much outside the pots"
       description="For card payments and direct debits. Pots are only topped up while the account keeps this much."
-      width={300}
+      style={{ maxWidth: 360 }}
       min={0}
       precision={2}
       prefix="£"

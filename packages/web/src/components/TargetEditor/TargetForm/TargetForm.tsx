@@ -12,7 +12,7 @@ import { Flex, Typography } from 'antd';
 import { StartNote } from './StartNote.tsx';
 import { modeLabel } from './mode-options.ts';
 
-import { TextField } from '#src/components/TextField.tsx';
+import { DateField } from '#src/components/DateField/DateField.tsx';
 
 import { ModeField } from '#src/components/TargetEditor/ModeField.tsx';
 
@@ -38,7 +38,7 @@ export function TargetForm({ month, rule, setHere, extra, onCancel, onDelete, on
         <TargetAmount {...form} />
         <WeekdayField {...form} />
         <MonthDayField {...form} />
-        {form.kind === 'yearly' && <TextField label="By" type="date" value={form.date} onChange={form.setDate} />}
+        {form.kind === 'yearly' && <DateField label="By" value={form.date} onChange={form.setDate} />}
         <ModeField label={modeLabel(form.kind)} value={form.mode} onChange={form.setMode} options={modes} />
         <CustomDates {...form} />
         {extra?.(isShort)}

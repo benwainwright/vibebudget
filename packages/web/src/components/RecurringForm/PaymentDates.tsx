@@ -1,4 +1,4 @@
-import { TextField } from '#src/components/TextField.tsx';
+import { DateField } from '#src/components/DateField/DateField.tsx';
 import type { useRecurringForm } from './useRecurringForm.ts';
 
 type PaymentDatesProperties = Readonly<
@@ -11,20 +11,20 @@ export function PaymentDates({ frequency, tried, anchorDate, setAnchorDate, next
   const isOnce = frequency === 'once';
   return (
     <>
-      <TextField
+      <DateField
         label={isOnce ? 'Date' : 'Date of one payment'}
         description={isOnce ? undefined : 'Such as the last one'}
         error={tried && !anchorDate ? 'Needed for the budget and forecast to include it' : undefined}
-        type="date"
+        canClear
         value={anchorDate}
         onChange={setAnchorDate}
         style={DATE_STYLE}
       />
       {!isOnce && (
-        <TextField
+        <DateField
           label="Next payment"
           description="The rest follow on from it. Change it if that payment was late"
-          type="date"
+          canClear
           value={nextShown}
           onChange={setNextText}
           style={DATE_STYLE}

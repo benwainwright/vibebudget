@@ -14,7 +14,7 @@ export function DateCells({ date, accountId, context }: DateCellsProperties) {
       <td className={styles['cDate']} style={{ whiteSpace: 'nowrap' }}>
         {formatDate(date)}
       </td>
-      {context.showAccount && <td className="hide-narrow">{context.accountName.get(accountId)}</td>}
+      {context.showAccount && <td className={styles['cAccount']}>{context.accountName.get(accountId)}</td>}
     </>
   );
 }

@@ -11,14 +11,14 @@ import { useShownRow } from './useShownRow.ts';
 export function CategoryRow(properties: RowProperties) {
   const { watch, shown } = useShownRow(properties);
   const { category, tools } = shown;
-  const { month, ticked, onTick } = tools;
+  const { month, ticked, onPick } = tools;
   return (
     <SortableRow
       watch={watch}
       data-row-key={category.id}
       data-testid={`category-${category.name}`}
-      {...pressableRow(() => {
-        onTick([category.id], !ticked.has(category.id));
+      {...pressableRow((isRange) => {
+        onPick(category.id, { isOn: !ticked.has(category.id), isRange });
       })}
     >
       <CategoryNameCell category={category} tools={tools} />

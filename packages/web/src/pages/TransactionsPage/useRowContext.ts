@@ -6,14 +6,14 @@ import type { usePicked } from './usePicked.ts';
 import type { useTransactionNames } from './useTransactionNames.ts';
 import type { useTransactionSearch } from './useTransactionSearch.ts';
 
-interface RowContextInput extends Pick<ReturnType<typeof usePicked>, 'picked' | 'pick'>, Pick<RowContext, 'onDialog' | 'showBalance'> {
+interface RowContextInput extends Pick<ReturnType<typeof usePicked>, 'picked'>, Pick<RowContext, 'onDialog' | 'showBalance' | 'onPick'> {
   readonly accountId: string | undefined;
   readonly isReady: boolean;
   readonly known: ReturnType<typeof useTransactionNames>;
   readonly list: Pick<ReturnType<typeof useTransactionSearch>, 'queryText' | 'search'>;
 }
 
-export function useRowContext({ accountId, isReady, known, list, picked, pick, showBalance, onDialog }: RowContextInput): RowContext {
+export function useRowContext({ accountId, isReady, known, list, picked, onPick, showBalance, onDialog }: RowContextInput): RowContext {
   const actions = useTransactionActions();
   const { names, ...lists } = known;
   return {
@@ -35,8 +35,6 @@ export function useRowContext({ accountId, isReady, known, list, picked, pick, s
         list.search(query);
       }
     },
-    onPick: (id, isOn) => {
-      pick([id], isOn);
-    },
+    onPick,
   };
 }

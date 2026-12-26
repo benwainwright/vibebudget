@@ -1,5 +1,6 @@
 import { hasText } from '@budget/core';
-import { Button, Flex, Typography } from 'antd';
+import { Typography } from 'antd';
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import type { ScenarioPaymentFormProperties } from './ScenarioPaymentForm.tsx';
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 
@@ -15,12 +16,7 @@ export function SavePayment({ kind, problem, onCancel }: SavePaymentProperties) 
           {problem}
         </Typography.Text>
       )}
-      <Flex gap={8} justify="end">
-        <Button onClick={onCancel}>Cancel</Button>
-        <Button type="primary" htmlType="submit">
-          {kind === 'income' ? 'Save income' : 'Save payment'}
-        </Button>
-      </Flex>
+      <FormButtons save={kind === 'income' ? 'Save income' : 'Save payment'} onCancel={onCancel} />
     </>
   );
 }

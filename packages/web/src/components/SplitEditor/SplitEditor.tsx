@@ -6,7 +6,7 @@ import { SplitPart } from './SplitPart.tsx';
 import type { Properties } from './types.ts';
 import { useSplitEditor } from './useSplitEditor.ts';
 
-export function SplitEditor({ onSave, ...properties }: Properties) {
+export function SplitEditor({ onSave, onCancel, ...properties }: Properties) {
   const { transaction } = properties;
   const { submit, ...editor } = useSplitEditor({ transaction, onSave });
   return (
@@ -19,7 +19,7 @@ export function SplitEditor({ onSave, ...properties }: Properties) {
           <SplitPart key={index} {...properties} {...editor} index={index} line={line} />
         ))}
         <LeftToSplit {...editor} />
-        <SplitButtons {...editor} transaction={transaction} onSave={onSave} />
+        <SplitButtons {...editor} transaction={transaction} onSave={onSave} onCancel={onCancel} />
       </Flex>
     </form>
   );

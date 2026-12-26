@@ -1,26 +1,47 @@
-.settingsTabs {
+.stacked {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 24px;
-  border-bottom: 1px solid #f0f0f0;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.settingsTabs a,
-.reserved {
-  padding: 8px 0;
+.beside {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.page {
+  min-width: 0;
+}
+
+.nav {
+  position: sticky;
+  top: calc(var(--top-bar) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group {
+  padding: 0 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.nav a {
+  display: block;
+  padding: 6px 12px;
   color: inherit;
-  border-bottom: 2px solid transparent;
+  border-radius: 6px;
 }
 
-.reserved {
-  visibility: hidden;
+.nav a:hover {
+  background: rgba(0, 0, 0, 0.04);
 }
 
-.settingsTabs a:hover,
-.settingsTabs a[aria-current='page'] {
-  color: #1677ff;
-}
-
-.settingsTabs a[aria-current='page'] {
-  border-bottom-color: #1677ff;
+.nav a[aria-current='page'] {
+  color: #0958d9;
+  background: #e6f4ff;
 }

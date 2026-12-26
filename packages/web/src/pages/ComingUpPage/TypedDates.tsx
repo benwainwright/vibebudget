@@ -1,5 +1,5 @@
 import { Flex } from 'antd';
-import { TextField } from '#src/components/TextField.tsx';
+import { DateField } from '#src/components/DateField/DateField.tsx';
 import type { useComingUpPage } from './useComingUpPage.ts';
 
 type TypedDatesProperties = Readonly<Pick<ReturnType<typeof useComingUpPage>, 'shown' | 'pickDates'>>;
@@ -7,18 +7,18 @@ type TypedDatesProperties = Readonly<Pick<ReturnType<typeof useComingUpPage>, 's
 export function TypedDates({ shown, pickDates }: TypedDatesProperties) {
   return (
     <Flex gap={12} style={{ flex: '1 1 280px', maxWidth: 400 }}>
-      <TextField
+      <DateField
         label="From"
-        type="date"
+        canClear
         value={shown.from}
         onChange={(from) => {
           pickDates({ from });
         }}
         style={{ flex: 1, minWidth: 0 }}
       />
-      <TextField
+      <DateField
         label="To"
-        type="date"
+        canClear
         value={shown.to}
         onChange={(to) => {
           pickDates({ to });

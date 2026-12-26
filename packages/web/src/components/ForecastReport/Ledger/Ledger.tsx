@@ -5,6 +5,7 @@ import { LedgerHead } from '#src/components/ForecastReport/LedgerHead.tsx';
 import { OpeningRow } from '#src/components/ForecastReport/OpeningRow.tsx';
 import { SetAsideRow } from '#src/components/ForecastReport/SetAsideRow.tsx';
 import { EventRow } from '#src/components/ForecastReport/EventRow.tsx';
+import { PageTable } from '#src/components/PageTable/PageTable.tsx';
 import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
 import { useLedger } from './useLedger.ts';
 
@@ -17,7 +18,7 @@ export function Ledger({ isNarrow, data }: LedgerProperties) {
   const { events, hasMore, showMore } = useLedger(data);
   return (
     <>
-      <div className="app-table-wrap">
+      <PageTable>
         <table className={clsx('app-table', styles['ledger'])} aria-label="Ledger">
           <LedgerHead isNarrow={isNarrow} />
           <tbody>
@@ -28,7 +29,7 @@ export function Ledger({ isNarrow, data }: LedgerProperties) {
             ))}
           </tbody>
         </table>
-      </div>
+      </PageTable>
       <MoreRows more={hasMore} onMore={showMore} />
     </>
   );

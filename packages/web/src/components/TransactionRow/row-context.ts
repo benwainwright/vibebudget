@@ -1,3 +1,4 @@
+import type { Picking } from '#src/lib/useRangePick.ts';
 import type { Account, CategoryGroup, Category } from '@budget/core';
 import type { TransactionActions } from './useTransactionActions.ts';
 import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
@@ -16,5 +17,5 @@ export interface RowContext {
   onPayee: (payee: string) => void;
   onDialog: (dialog: DialogChoice) => void;
   picked: ReadonlySet<string>;
-  onPick: (id: string, isOn: boolean) => void;
+  onPick: (id: string, picking: Picking) => void;
 }

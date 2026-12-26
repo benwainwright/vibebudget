@@ -84,7 +84,7 @@ describe('useMoneyInput', () => {
     const blur = vi.fn();
     const press = (key: string) => {
       act(() => {
-        result.current.onKeyDown({ key, currentTarget: { blur } } as never);
+        result.current.onKeyDown({ key, currentTarget: { blur, closest: () => null }, preventDefault: vi.fn() } as never);
       });
     };
     act(() => {

@@ -303,7 +303,7 @@ describe('usePasswordForm', () => {
 describe.each([
   { name: 'useSettingsSections', useIt: useSettingsSections },
   { name: 'useSettingsPage', useIt: () => Object.values(useSettingsPage()).flat() },
-  { name: 'useSettingsLayout', useIt: () => useSettingsLayout().sections },
+  { name: 'useSettingsLayout', useIt: () => useSettingsLayout().groups.flatMap(({ sections }) => sections) },
 ])('$name', ({ useIt }) => {
   it('has users only for an admin', async () => {
     const hook = runHook(useIt, { routes: { 'GET /api/me': me } });
@@ -315,12 +315,14 @@ describe.each([
 });
 
 describe('useSettingsLayout', () => {
-  it('keeps room for the admin’s section until it’s there', async () => {
-    const hook = runHook(useSettingsLayout, { routes: { 'GET /api/me': me } });
-    expect(hook.current().reserved).toBe('Users');
-    await waitFor(() => {
-      expect(hook.current().reserved).toBeNull();
-    });
+  it('sorts the sections into groups', () => {
+    const { groups, isNarrow } = runHook(useSettingsLayout).current();
+    expect(groups.map(({ name, sections }) => [name, sections.map(({ label }) => label)])).toEqual([
+      ['Money', ['Accounts', 'Scheduled', 'Monzo pots']],
+      ['Automation', ['Rules', 'Payees', 'Notifications', 'Access from other programs']],
+      ['Account', ['Import and export', 'Your account']],
+    ]);
+    expect(isNarrow).toBe(false);
   });
 });
 

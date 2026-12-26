@@ -1,4 +1,5 @@
 import { Flex } from 'antd';
+import { DateField } from '#src/components/DateField/DateField.tsx';
 import { TextField } from '#src/components/TextField.tsx';
 import { formatDate } from '#src/lib/format.ts';
 import type { useChangeForm } from './useChangeForm.ts';
@@ -10,9 +11,8 @@ type DateAndAmountProperties = Readonly<
 export function DateAndAmount({ date, setDate, due, isComesIn, amountText, setAmountText, isBlank, size }: DateAndAmountProperties) {
   return (
     <Flex gap={12}>
-      <TextField
+      <DateField
         label="Date"
-        type="date"
         value={date}
         onChange={setDate}
         style={{ flex: 1, minWidth: 0 }}

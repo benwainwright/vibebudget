@@ -75,8 +75,8 @@ describe('DashboardPage', () => {
     await user.click(within(netflix).getByRole('button', { name: 'Schedule it' }));
     const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Netflix');
-    expect(within(form).getByLabelText('Date of one payment')).toHaveValue('2026-12-03');
-    expect(within(form).getByLabelText('Next payment')).toHaveValue('2027-01-03');
+    expect(within(form).getByLabelText('Date of one payment')).toHaveValue('3 Dec 2026');
+    expect(within(form).getByLabelText('Next payment')).toHaveValue('3 Jan 2027');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ name: 'Netflix', amount: -1099 });

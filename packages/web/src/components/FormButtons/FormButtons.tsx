@@ -1,0 +1,32 @@
+import { Button } from 'antd';
+import type { ReactNode } from 'react';
+import { hasContent } from '#src/lib/has-content.ts';
+import styles from './FormButtons.module.css';
+
+interface FormButtonsProperties {
+  readonly save: string;
+  readonly onCancel: () => void;
+  readonly onSave?: () => void;
+  readonly isDisabled?: boolean;
+  readonly isSaving?: boolean;
+  readonly extra?: ReactNode;
+}
+
+export function FormButtons({ save, onCancel, onSave, isDisabled = false, isSaving = false, extra }: FormButtonsProperties) {
+  return (
+    <div className={styles['buttons']}>
+      {hasContent(extra) && <div className={styles['extra']}>{extra}</div>}
+      <Button onClick={onCancel}>Cancel</Button>
+      <Button
+        type="primary"
+        htmlType={onSave ? 'button' : 'submit'}
+        disabled={isDisabled}
+        loading={isSaving}
+        className={String(styles['save'])}
+        onClick={onSave}
+      >
+        {save}
+      </Button>
+    </div>
+  );
+}

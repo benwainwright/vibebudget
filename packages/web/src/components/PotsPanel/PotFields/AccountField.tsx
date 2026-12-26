@@ -5,7 +5,6 @@ export function AccountField({ save, data, settings }: Readonly<PotFieldsPropert
   return (
     <SelectField
       label="Account"
-      width={200}
       options={data.accounts.map((account) => ({ value: account.id, label: account.name }))}
       value={settings.accountId}
       onChange={(accountId) => {

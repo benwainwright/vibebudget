@@ -12,4 +12,5 @@ export interface Properties {
   readonly categories: Category[];
   readonly transferAccounts: Account[];
   readonly onSave: (splits: Split[]) => void;
+  readonly onCancel: () => void;
 }

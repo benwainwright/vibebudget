@@ -37,7 +37,7 @@ describe('RecurringPage', () => {
     await user.clear(every);
     await user.type(every, '4');
     await choose({ user, container: dialog, label: 'Unit', option: 'Weeks' });
-    expect(within(dialog).getByLabelText('Next payment')).toHaveValue('2026-11-29');
+    expect(within(dialog).getByLabelText('Next payment')).toHaveValue('29 Nov 2026');
     await user.click(within(dialog).getByRole('button', { name: 'Save scheduled transaction' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1);
@@ -133,7 +133,7 @@ describe('RecurringPage', () => {
     await user.type(within(form).getByLabelText('Name'), 'Rent');
     await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~ landlord');
     await user.type(within(form).getByLabelText('Date of one payment'), '2026-11-20');
-    expect(within(form).getByLabelText('Next payment')).toHaveValue('2026-12-20');
+    expect(within(form).getByLabelText('Next payment')).toHaveValue('20 Dec 2026');
     await user.clear(within(form).getByLabelText('Next payment'));
     await user.type(within(form).getByLabelText('Next payment'), '2026-12-15');
     await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));

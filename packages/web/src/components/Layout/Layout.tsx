@@ -17,7 +17,7 @@ export interface LayoutProperties {
 
 export function Layout({ onSignOut }: LayoutProperties) {
   const { opened, setOpened, shownAccount, titleSlot, setTitleSlot, canAdd, ...layout } = useLayout();
-  const { isNarrow, close, pathname, page } = layout;
+  const { isNarrow, close, pathname, page, isFullWidth } = layout;
 
   return (
     <TitleSlot.Provider value={titleSlot}>
@@ -26,7 +26,7 @@ export function Layout({ onSignOut }: LayoutProperties) {
         <AppLayout>
           <Sidebar {...layout} opened={opened} shownAccount={shownAccount} onSignOut={onSignOut} />
           {isNarrow && opened && <button type="button" aria-label="Close menu" className={styles['navBackdrop']} onClick={close} />}
-          <PageContent isNarrow={isNarrow} canAdd={canAdd} pathname={pathname} />
+          <PageContent isNarrow={isNarrow} canAdd={canAdd} pathname={pathname} isFullWidth={isFullWidth} />
         </AppLayout>
         {canAdd && <AddButton shownAccount={shownAccount} close={close} />}
         {isNarrow && <TabBar close={close} opened={opened} page={page} setOpened={setOpened} />}

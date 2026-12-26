@@ -1,0 +1,102 @@
+import { expect, test, type Locator } from '@playwright/test';
+import { boxOf } from './pages/box.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
+import { Api } from './support.ts';
+
+test.describe.configure({ mode: 'serial' });
+
+const NAMES = Array.from({ length: 24 }, (...[, index]) => `Category ${String(index + 1).padStart(2, '0')}`);
+const LONG = 'A long memo that says far more about this payment than could ever fit beside the name of who it was paid to';
+const COMPUTER = { width: 1440, height: 700 };
+
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const { id: current } = await api.account({ name: 'Current', startingBalance: 200 });
+  await api.categories({ Everyday: NAMES });
+  for (const index of NAMES.keys()) {
+    await api.transaction({ accountId: current, payee: `Shop ${String(index + 1)}`, amount: -1 });
+  }
+  await api.transaction({ accountId: current, payee: 'Bakery', amount: -1234.56, fields: { memo: LONG } });
+  const app = await signedIn({ browser, api, options: { viewport: COMPUTER } });
+  return { app, api };
+});
+
+const topOf = async (locator: Locator) => {
+  const box = await boxOf(locator);
+  return Math.round(box.y);
+};
+
+test('keeps the menu, Ready to Assign and the headings in view down a long budget', async () => {
+  const { budget, page } = prepared().app;
+  await budget.goto();
+  await budget.assigned('Category 24').scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 2000);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  await expect(budget.readyToAssign).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('columnheader', { name: 'Assigned' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('menuitem', { name: 'Transactions' })).toBeInViewport({ ratio: 1 });
+});
+
+test('assigns down the budget from the keyboard, and ticks a run of categories with Shift', async () => {
+  const { budget, page } = prepared().app;
+  await budget.goto();
+  await budget.assign('Category 01', '10');
+  await expect(budget.assigned('Category 02')).toBeFocused();
+  await page.keyboard.type('5');
+  await page.keyboard.press('ArrowDown');
+  await expect(budget.assigned('Category 03')).toBeFocused();
+  await expect(budget.available('Category 01')).toHaveText('£10.00');
+  await expect(budget.available('Category 02')).toHaveText('£5.00');
+
+  await budget.tick('Category 02');
+  await page.keyboard.down('Shift');
+  await budget.pressRow(budget.category('Category 06'));
+  await page.keyboard.up('Shift');
+  await expect(page.getByRole('checkbox', { name: /^Select Category/, checked: true })).toHaveCount(5);
+});
+
+for (const width of [1440, 1100, 800, 390]) {
+  test(`shows every transaction at the same height with its menu in the same place, ${String(width)}px wide`, async () => {
+    const { transactions, page } = prepared().app;
+    await page.setViewportSize({ ...COMPUTER, width });
+    await transactions.goto();
+    const rows = page.getByTestId(/^transaction-/);
+    await expect(rows.first()).toBeVisible();
+    await expect(page.getByTestId('memo')).toHaveText(LONG);
+    const shapes = await rows.evaluateAll((all) =>
+      all.map((row) => {
+        const menu = row.querySelector('button[aria-label^="More for"]')?.getBoundingClientRect();
+        return `${String(Math.round(row.getBoundingClientRect().height))}, ${String(Math.round(menu?.x ?? 0))}`;
+      }),
+    );
+    expect(new Set(shapes).size, shapes.join(' | ')).toBe(1);
+    await page.setViewportSize(COMPUTER);
+  });
+}
+
+test('keeps the headings of a long list of transactions in view', async () => {
+  const { transactions, page } = prepared().app;
+  await transactions.goto();
+  await expect(page.getByTestId('transaction-Bakery')).toBeVisible();
+  const heading = page.getByRole('columnheader', { name: 'Payee' });
+  const before = await topOf(heading);
+  await page.mouse.move(700, 500);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  expect(await topOf(heading)).toBeLessThanOrEqual(before);
+});
+
+test('lists the settings in groups down the side, and names the tab after the page', async () => {
+  const { page } = prepared().app;
+  await page.goto('/settings/rules');
+  const nav = page.getByRole('navigation', { name: 'Settings' });
+  await expect(nav).toContainText('Money');
+  await expect(nav).toContainText('Automation');
+  await expect(page).toHaveTitle('Rules · Budget');
+  const payees = nav.getByRole('link', { name: 'Payees' });
+  expect(await topOf(payees)).toBeGreaterThan(await topOf(nav.getByRole('link', { name: 'Rules' })));
+  await payees.click();
+  await expect(page).toHaveTitle('Payees · Budget');
+});

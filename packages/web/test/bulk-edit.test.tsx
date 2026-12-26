@@ -133,6 +133,23 @@ describe('bulk editing transactions', () => {
     timers.mockRestore();
   });
 
+  it('chooses every row between two with Shift, and keeps them when you cancel', async () => {
+    setup();
+    const { user } = renderApp('/transactions?accountId=all');
+    await user.click(await screen.findByLabelText('Choose Landlord'));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByLabelText('Choose Cafe'));
+    await user.keyboard('{/Shift}');
+    expect(screen.getByLabelText('Choose Shop')).toBeChecked();
+    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
+    const form = await screen.findByRole('form', { name: 'Edit transactions' });
+    await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Edit transactions' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByLabelText('Choose Shop')).toBeChecked();
+  });
+
   it('chooses every row shown, and none again', async () => {
     setup();
     const { user } = renderApp('/transactions?accountId=all');

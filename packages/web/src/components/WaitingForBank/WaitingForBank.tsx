@@ -13,7 +13,7 @@ export function WaitingForBank() {
   return (
     <Card
       title={<CardTitle>Waiting for the bank</CardTitle>}
-      extra={<Muted small>Tap one to pair it yourself</Muted>}
+      extra={<Muted small>Choose one to pair it yourself</Muted>}
       data-testid="waiting-for-bank"
     >
       <div role="list" aria-label="Waiting for the bank">

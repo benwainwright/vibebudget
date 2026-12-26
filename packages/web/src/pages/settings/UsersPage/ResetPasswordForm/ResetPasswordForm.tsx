@@ -1,6 +1,7 @@
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import type { User } from '@budget/core';
 
-import { Flex, Button } from 'antd';
+import { Flex } from 'antd';
 import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
 import { PasswordField } from '#src/components/PasswordField.tsx';
 import { Muted } from '#src/components/Muted.tsx';
@@ -20,9 +21,7 @@ export function ResetPasswordForm({ user, onDone }: ResetPasswordFormProperties)
           <PasswordField label="New password" value={password} onChange={setPassword} isNew />
         </FocusOnceOpen>
         <Muted small>It signs them out everywhere, so tell them what it is.</Muted>
-        <Button type="primary" htmlType="submit" loading={reset.isPending}>
-          Set password
-        </Button>
+        <FormButtons save="Set password" onCancel={onDone} isSaving={reset.isPending} />
       </Flex>
     </form>
   );

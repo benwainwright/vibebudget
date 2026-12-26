@@ -3,10 +3,9 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { prefetchEverything, prefetchPage } from '#src/queries/route-data.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
-import { useStartAtTop } from './useStartAtTop.ts';
-import { PAGES } from './menu-pages.tsx';
-
-const isPageAt = (to: string, pathname: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
+import { usePageArrival } from './usePageArrival.ts';
+import { isPageAt } from './is-page-at.ts';
+import { FULL_WIDTH, PAGES } from './menu-pages.tsx';
 
 export function useLayout() {
   const isNarrow = !useIsAtLeast('md');
@@ -14,7 +13,8 @@ export function useLayout() {
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const queryClient = useQueryClient();
   const { pathname, search } = useLocation();
-  useStartAtTop(pathname);
+  const page = PAGES.find((item) => isPageAt(item.to, pathname));
+  usePageArrival(pathname);
   useEffect(() => {
     void prefetchEverything(queryClient);
   }, [queryClient]);
@@ -30,7 +30,8 @@ export function useLayout() {
     canAdd: isNarrow && !isPageAt('/settings', pathname),
     pathname,
     shownAccount: pathname === '/transactions' ? new URLSearchParams(search).get('accountId') : null,
-    page: PAGES.find((item) => isPageAt(item.to, pathname)),
+    page,
+    isFullWidth: page !== undefined && FULL_WIDTH.has(page.to),
     warm: (to: string) => () => {
       void prefetchPage(queryClient, to);
     },

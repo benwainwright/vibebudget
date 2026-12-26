@@ -29,7 +29,7 @@ export function CoverForm(properties: CoverFormProperties) {
       <Typography.Text data-testid="cover-need">{shortfallText(line, need)}</Typography.Text>
       <AmountToMove id="cover-amount" value={text} wrong={isWrong} onChange={setText}>
         <Muted small>
-          Tap where it comes from. If that has less, it gives what it has.
+          Choose where it comes from. If that has less, it gives what it has.
           {isNow && ' Each says whether its own bills due before your next pay would still be covered.'}
         </Muted>
       </AmountToMove>

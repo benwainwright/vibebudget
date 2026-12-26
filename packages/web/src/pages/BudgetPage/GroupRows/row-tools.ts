@@ -1,3 +1,4 @@
+import type { Picking } from '#src/lib/useRangePick.ts';
 import type { BudgetCategoryLine, Category, Month } from '@budget/core';
 import type { LineEdits } from '#src/budget/useLineEdits.ts';
 import type { Editing } from '#src/components/CategoryEditor/types.ts';
@@ -8,6 +9,7 @@ export interface RowTools {
   readonly lineEdits: LineEdits;
   readonly ticked: ReadonlySet<string>;
   readonly onTick: (ids: readonly string[], isOn: boolean) => void;
+  readonly onPick: (id: string, picking: Picking) => void;
   readonly onEdit: (editing: Editing) => void;
   readonly savedCategory: (id: string) => Category | undefined;
 }

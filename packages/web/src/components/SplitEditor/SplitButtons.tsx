@@ -1,25 +1,30 @@
-import { Flex, Button } from 'antd';
-import type { useSplitEditor } from './useSplitEditor.ts';
+import { Button } from 'antd';
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import type { Properties } from './types.ts';
+import type { useSplitEditor } from './useSplitEditor.ts';
 
-type SplitButtonsProperties = Readonly<Pick<ReturnType<typeof useSplitEditor>, 'isValid'> & Pick<Properties, 'transaction' | 'onSave'>>;
+type SplitButtonsProperties = Readonly<
+  Pick<ReturnType<typeof useSplitEditor>, 'isValid'> & Pick<Properties, 'transaction' | 'onSave' | 'onCancel'>
+>;
 
-export function SplitButtons({ isValid, transaction, onSave }: SplitButtonsProperties) {
+export function SplitButtons({ isValid, transaction, onSave, onCancel }: SplitButtonsProperties) {
   return (
-    <Flex justify="end" gap={8}>
-      {transaction.splits.length > 0 && (
-        <Button
-          type="text"
-          onClick={() => {
-            onSave([]);
-          }}
-        >
-          Undo split
-        </Button>
-      )}
-      <Button type="primary" htmlType="submit" disabled={!isValid}>
-        Save split
-      </Button>
-    </Flex>
+    <FormButtons
+      save="Save split"
+      onCancel={onCancel}
+      isDisabled={!isValid}
+      extra={
+        transaction.splits.length > 0 && (
+          <Button
+            type="text"
+            onClick={() => {
+              onSave([]);
+            }}
+          >
+            Undo split
+          </Button>
+        )
+      }
+    />
   );
 }

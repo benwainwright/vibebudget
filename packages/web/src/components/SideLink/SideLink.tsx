@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import styles from './SideLink.module.css';
 import { Link } from 'react-router';
 import { useSideLink } from './useSideLink.ts';
 
@@ -17,6 +18,7 @@ export function SideLink({ to, active, label, right, onClick, onMouseEnter }: Si
   return (
     <Link
       to={to}
+      className={styles['sideLink']}
       aria-current={active ? 'page' : undefined}
       onClick={onClick}
       onMouseEnter={onMouseEnter}

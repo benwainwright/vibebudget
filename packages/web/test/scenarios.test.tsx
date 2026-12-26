@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { closeDialog, choose } from './support/harness.tsx';
 import { setUp, existing } from './support/scenarios.tsx';
@@ -151,7 +151,7 @@ describe('scenarios', () => {
     await press('Save payment');
     expect(dialog()).toHaveTextContent('Enter an amount');
     fill('Amount', '40');
-    fill('First payment', '');
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Clear First payment' }));
     await press('Save payment');
     expect(dialog()).toHaveTextContent('Choose a date');
     fill('First payment', '2027-02-10');

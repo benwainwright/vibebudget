@@ -5,7 +5,7 @@ import { useSyncAccount, useSyncingAccounts } from '#src/queries/useSyncAccount.
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 
 export function useAccountsPage() {
-  const isNarrow = !useIsAtLeast('sm');
+  const isNarrow = !useIsAtLeast('laptop');
   const accounts = useAccounts();
   const isMonzoEnabled = useBankStatus().data?.enabled;
   const ownMonzoClient = useMe().data?.ownMonzoClient;

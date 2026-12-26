@@ -15,12 +15,14 @@
   display: none;
 }
 
-.table {
+.table.table {
+  --stuck-above: calc(var(--top-bar) + var(--ready-to-assign));
+
   flex: 1;
   min-width: 0;
 }
 
-@media (max-width: 991px) {
+@media (max-width: 1199px) {
   .toolbar {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
@@ -31,9 +33,5 @@
   .arrange:global(.ant-btn) {
     display: inline-flex;
     flex: none;
-  }
-
-  .table {
-    overflow: visible;
   }
 }

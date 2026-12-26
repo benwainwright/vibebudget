@@ -1,4 +1,5 @@
-import { Flex, Button } from 'antd';
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
+import { Flex } from 'antd';
 import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
 import { TextField } from '#src/components/TextField.tsx';
 import { PasswordField } from '#src/components/PasswordField.tsx';
@@ -19,9 +20,7 @@ export function AddUserForm({ onDone }: AddUserFormProperties) {
         </FocusOnceOpen>
         <PasswordField label="Password" value={password} onChange={setPassword} isNew />
         <Muted small>Tell them both. They can change them in Settings, under Your account.</Muted>
-        <Button type="primary" htmlType="submit" loading={add.isPending}>
-          Add user
-        </Button>
+        <FormButtons save="Add user" onCancel={onDone} isSaving={add.isPending} />
       </Flex>
     </form>
   );

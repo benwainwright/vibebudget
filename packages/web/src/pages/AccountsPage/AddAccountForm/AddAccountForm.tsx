@@ -1,7 +1,8 @@
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import { StartingBalance } from './StartingBalance.tsx';
 import { type AccountType, ACCOUNT_TYPES, valueFor } from '@budget/core';
 
-import { Flex, Button } from 'antd';
+import { Flex } from 'antd';
 import { TextField } from '#src/components/TextField.tsx';
 import { SelectField } from '#src/components/SelectField.tsx';
 import { TYPE_LABELS } from '#src/pages/AccountsPage/account-types.ts';
@@ -40,9 +41,7 @@ export function AddAccountForm({ onDone, preset }: AddAccountFormProperties) {
           checked={onBudget}
           onChange={setOnBudget}
         />
-        <Button type="primary" htmlType="submit">
-          Add account
-        </Button>
+        <FormButtons save="Add account" onCancel={onDone} />
       </Flex>
     </form>
   );

@@ -22,7 +22,7 @@ async function mergePayees({ names, name, shouldAddRules }: MergeRequest) {
   );
 }
 
-export function useMergeForm({ payees, onDone }: MergeFormProperties) {
+export function useMergeForm({ payees, onDone }: Omit<MergeFormProperties, 'onCancel'>) {
   const [name, setName] = useState(required(payees[0]).name);
   const [shouldAddRules, setAddRules] = useState(true);
   const merge = useOptimistic({

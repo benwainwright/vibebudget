@@ -1,3 +1,4 @@
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import { TagsField } from './TagsField.tsx';
 import { NoteField } from './NoteField.tsx';
 import { EditCategory } from './EditCategory.tsx';
@@ -6,7 +7,7 @@ import { EditDate } from './EditDate.tsx';
 import { EditPayee } from './EditPayee.tsx';
 import { type Transaction, type Account, type CategoryGroup, type Category } from '@budget/core';
 
-import { Flex, Button } from 'antd';
+import { Flex } from 'antd';
 import { TextField } from '#src/components/TextField.tsx';
 
 import { AmountNote } from './AmountNote.tsx';
@@ -35,9 +36,7 @@ export function EditTransactionForm({ transaction, accounts, groups, categories,
         <TextField label="Memo" value={form.memo} onChange={form.setMemo} />
         <NoteField {...form} />
         <TagsField {...form} />
-        <Button type="primary" htmlType="submit" size="large" block>
-          Save
-        </Button>
+        <FormButtons save="Save" onCancel={onDone} />
       </Flex>
     </form>
   );

@@ -7,3 +7,9 @@
 .payeeLink:hover {
   color: #1677ff;
 }
+
+@media (hover: hover) {
+  tr:not(:hover) .payeeLink:not(:focus-visible) {
+    opacity: 0;
+  }
+}

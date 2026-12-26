@@ -55,9 +55,9 @@ test('sets a weekly target, then removes it', async () => {
   const { app } = prepared();
   const { budget } = app;
   await budget.setTarget({ name: 'Fun', amount: '20', kind: 'Weekly' });
-  await expect(budget.category('Fun')).toContainText('Target £20.00 every Saturday');
+  await expect(budget.category('Fun').getByTitle('Target £20.00 every Saturday')).toBeVisible();
   await budget.deleteTarget('Fun');
-  await expect(budget.category('Fun')).not.toContainText('Target £20.00');
+  await expect(budget.category('Fun')).toContainText('Set target');
 });
 
 test('doesn’t ask a target for money moved out of it, until told to', async () => {
@@ -65,10 +65,10 @@ test('doesn’t ask a target for money moved out of it, until told to', async ()
   const { budget } = app;
   await budget.setTarget({ name: 'Fun', amount: '50' });
   await budget.moveMoney({ name: 'Fun', amount: '20', other: { to: 'Rent' } });
-  await expect(budget.category('Fun')).toContainText('£20.00 given up this month');
+  await expect(budget.category('Fun')).toContainText('£20 given up');
   await expect(budget.category('Fun')).not.toContainText('to go');
   await budget.askAgain('Fun');
-  await expect(budget.category('Fun')).toContainText('£20.00 to go');
+  await expect(budget.category('Fun')).toContainText('£20 to go');
   await budget.moveMoney({ name: 'Rent', amount: '20', other: { to: 'Fun' } });
   await expect(budget.category('Fun')).not.toContainText('to go');
   await budget.deleteTarget('Fun');
@@ -79,7 +79,7 @@ test('sets a target for a date, saving up for it', async () => {
   const due = new Date();
   due.setUTCMonth(due.getUTCMonth() + 3);
   await app.budget.setTarget({ name: 'Rent', amount: '1200', kind: 'Custom', due: due.toISOString().slice(0, 10), once: true });
-  await expect(app.budget.category('Rent')).toContainText('£1,200.00');
+  await expect(app.budget.category('Rent')).toContainText('£1,200 by');
   await expect(app.budget.targetProgress('Rent').getByTestId('target-step')).toHaveCount(3);
   await expect(app.budget.targetProgress('Rent')).toHaveAttribute('aria-valuetext', /^£400\.00 of £1,200\.00 found\./);
 });
@@ -90,9 +90,9 @@ test('snoozes a target for one month, leaving the later ones to make it up', asy
   await budget.nextMonth();
   await expect(budget.category('Rent')).toContainText('£266.67 to add this month');
   await budget.snoozeTarget('Rent');
-  await expect(budget.category('Rent')).toContainText('snoozed this month');
+  await expect(budget.category('Rent').getByTitle('snoozed this month')).toBeVisible();
   await budget.nextMonth();
-  await expect(budget.category('Rent')).toContainText('£400.00 to add this month');
+  await expect(budget.category('Rent').getByTitle('£400.00 to add this month')).toBeVisible();
   await budget.previousMonth();
   await budget.snoozeTarget('Rent', false);
   await expect(budget.category('Rent')).toContainText('£266.67 to add this month');
@@ -109,9 +109,9 @@ test('changes a target from a later month, then resets it to what it was', async
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   await budget.setTarget({ name: 'Fun', amount: '35' });
-  await expect(budget.category('Fun')).toContainText('Target £35.00');
+  await expect(budget.category('Fun').getByTitle('Target £35.00')).toBeVisible();
   await budget.resetTarget('Fun');
-  await expect(budget.category('Fun')).toContainText('Target £20.00');
+  await expect(budget.category('Fun').getByTitle('Target £20.00')).toBeVisible();
   await budget.previousMonth();
   await budget.deleteTarget('Fun');
 });
@@ -120,11 +120,11 @@ test('refills a target up to its amount, asking for all of it again next month',
   const { app } = prepared();
   const { budget } = app;
   await budget.setTarget({ name: 'Fun', amount: '80', refill: true });
-  await expect(budget.category('Fun')).toContainText('£30.00 to go');
+  await expect(budget.category('Fun')).toContainText('£30 to go');
   await budget.assign('Fun', '80');
   await expect(budget.category('Fun')).not.toContainText('to go');
   await budget.nextMonth();
-  await expect(budget.category('Fun')).toContainText('£80.00 to go');
+  await expect(budget.category('Fun')).toContainText('£80 to go');
   await budget.previousMonth();
   await budget.assign('Fun', '50');
   await budget.deleteTarget('Fun');
@@ -142,8 +142,8 @@ test('saves up for a target due once a year, asking when it’s due first', asyn
   await dialog.getByLabel('By').fill(due);
   await dialog.getByRole('button', { name: 'Save target' }).click();
   await expect(dialog).toBeHidden();
-  await expect(budget.category('Fun')).toContainText('each year');
-  await expect(budget.category('Fun')).toContainText('£10.00 to add this month');
+  await expect(budget.category('Fun').getByTitle('each year')).toBeVisible();
+  await expect(budget.category('Fun').getByTitle('£10.00 to add this month')).toBeVisible();
   await budget.deleteTarget('Fun');
 });
 

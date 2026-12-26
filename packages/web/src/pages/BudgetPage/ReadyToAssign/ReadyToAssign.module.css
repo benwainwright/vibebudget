@@ -1,5 +1,51 @@
 .readyToAssign {
-  width: 252px;
+  width: 268px;
+}
+
+@media (min-width: 576px) {
+  .readyToAssign:global(.ant-card) {
+    flex: none;
+    box-sizing: border-box;
+    height: 52px;
+  }
+
+  .readyToAssign > :global(.ant-card-body) {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    justify-content: space-between;
+    column-gap: 16px;
+    height: 100%;
+    padding-block: 0;
+    line-height: 18px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .readyToAssign > :global(.ant-card-body) > :first-child {
+    grid-row: span 2;
+    align-self: center;
+  }
+}
+
+@media (min-width: 576px) and (max-width: 1399px) {
+  .readyToAssign:global(.ant-card) {
+    width: 150px;
+  }
+
+  .readyToAssign > :global(.ant-card-body) {
+    grid-template-columns: auto;
+    justify-content: end;
+  }
+
+  .readyToAssign > :global(.ant-card-body) > :first-child {
+    grid-row: auto;
+    line-height: 22px;
+  }
+
+  .readyToAssign .caption {
+    display: none;
+  }
 }
 
 @media (max-width: 575px) {

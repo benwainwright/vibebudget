@@ -1,6 +1,6 @@
 import { PlainButton } from '#src/components/PlainButton.tsx';
 import { Typography } from 'antd';
-import { TargetText } from './TargetText.tsx';
+import { shortTargetText, targetText } from './target-text.ts';
 import type { useTargetEditor } from '#src/components/TargetEditor/useTargetEditor.ts';
 import type { Properties } from '#src/components/TargetEditor/types.ts';
 
@@ -10,8 +10,10 @@ type TargetButtonProperties = Readonly<
 >;
 
 export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, snoozed, givenUp }: TargetButtonProperties) {
+  const said = rule && { rule, snoozed, toGo, givenUp };
   return (
     <PlainButton
+      title={said ? targetText(said) : undefined}
       aria-label={`Target for ${name}`}
       disabled={disabled}
       onClick={() => {
@@ -23,7 +25,7 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
         type={rule && toGo === 0 && !snoozed ? 'success' : 'secondary'}
         style={{ fontSize: 12, textDecoration: rule === null ? undefined : 'underline dotted' }}
       >
-        {rule === null ? 'Set target' : <TargetText rule={rule} snoozed={snoozed} toGo={toGo} givenUp={givenUp} />}
+        {said ? shortTargetText(said) : 'Set target'}
       </Typography.Text>
     </PlainButton>
   );

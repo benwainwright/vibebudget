@@ -27,8 +27,8 @@ export function TransactionRow({ transaction, context, inGroup = false }: Transa
     <tr
       data-testid={`transaction-${transaction.payee}`}
       className={inGroup ? styles['txInGroup'] : undefined}
-      {...pressableRow(() => {
-        context.onPick(transaction.id, !isPicked);
+      {...pressableRow((isRange) => {
+        context.onPick(transaction.id, { isOn: !isPicked, isRange });
       }, CATEGORY_CELL)}
     >
       <PickCell transaction={transaction} context={context} isPicked={isPicked} />

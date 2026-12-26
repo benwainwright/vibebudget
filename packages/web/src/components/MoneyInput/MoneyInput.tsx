@@ -16,6 +16,7 @@ export function MoneyInput({ label, value, onCommit, disabled }: Properties) {
   return (
     <Input
       aria-label={label}
+      data-money
       value={text}
       {...definedOnly({ disabled })}
       size="small"

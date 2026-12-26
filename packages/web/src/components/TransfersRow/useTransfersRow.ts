@@ -6,7 +6,7 @@ export function useTransfersRow({ transfers, context }: Pick<TransfersRowPropert
   const isAllChosen = chosen === transfers.length;
   const choose = (isOn: boolean) => {
     for (const transfer of transfers) {
-      context.onPick(transfer.id, isOn);
+      context.onPick(transfer.id, { isOn });
     }
   };
   const others = new Set(

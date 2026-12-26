@@ -13,7 +13,7 @@ export function PickCell({ transaction, context, isPicked }: PickCellProperties)
         aria-label={`Choose ${transaction.payee}`}
         checked={isPicked}
         onChange={(event) => {
-          context.onPick(transaction.id, event.target.checked);
+          context.onPick(transaction.id, { isOn: event.target.checked, isRange: event.nativeEvent.shiftKey });
         }}
       />
     </td>

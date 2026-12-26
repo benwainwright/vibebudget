@@ -18,4 +18,6 @@ export const PAGES = [
   { to: '/settings', label: 'Settings', icon: <SettingOutlined aria-hidden /> },
 ];
 
+export const FULL_WIDTH = new Set(['/forecast', '/reports']);
+
 export const TABS = new Set(['/', '/budget', '/transactions', '/forecast']);

@@ -20,6 +20,14 @@ const OVER_PAGE = {
   overscrollBehavior: 'contain',
 } as const;
 
+const BESIDE_PAGE = {
+  position: 'sticky',
+  top: 'var(--top-bar)',
+  alignSelf: 'flex-start',
+  height: 'calc(100vh - var(--top-bar))',
+  overscrollBehavior: 'contain',
+} as const;
+
 export function Sidebar({ isNarrow, opened, page, close, warm, shownAccount, onSignOut }: SidebarProperties) {
   return (
     <AppLayout.Sider
@@ -27,7 +35,7 @@ export function Sidebar({ isNarrow, opened, page, close, warm, shownAccount, onS
       collapsedWidth={0}
       collapsed={isNarrow && !opened}
       trigger={null}
-      style={{ overflowY: 'auto', ...(isNarrow && OVER_PAGE) }}
+      style={{ overflowY: 'auto', ...(isNarrow ? OVER_PAGE : BESIDE_PAGE) }}
     >
       <OnDark>
         <div style={{ padding: 8 }}>

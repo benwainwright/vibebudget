@@ -1,0 +1,20 @@
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.extra {
+  margin-inline-end: auto;
+}
+
+@media (max-width: 575px) {
+  .buttons :global(.ant-btn) {
+    height: 40px;
+  }
+
+  .save:global(.ant-btn) {
+    flex: 1;
+  }
+}

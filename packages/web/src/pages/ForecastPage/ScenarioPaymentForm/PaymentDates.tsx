@@ -1,5 +1,5 @@
 import { Flex } from 'antd';
-import { TextField } from '#src/components/TextField.tsx';
+import { DateField } from '#src/components/DateField/DateField.tsx';
 import { formatDate } from '#src/lib/format.ts';
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 import type { ScenarioPaymentFormProperties } from './ScenarioPaymentForm.tsx';
@@ -12,15 +12,15 @@ type PaymentDatesProperties = Readonly<
 export function PaymentDates({ isOnce, date, setDate, payment, until, setUntil, today }: PaymentDatesProperties) {
   return (
     <Flex gap={12}>
-      <TextField
+      <DateField
         label={isOnce ? 'Date' : 'First payment'}
-        type="date"
+        canClear
         value={date}
         onChange={setDate}
         style={{ flex: 1, minWidth: 0 }}
         description={!isOnce && payment.date < today ? `Only counts from today, ${formatDate(today)}` : undefined}
       />
-      {!isOnce && <TextField label="Ends (optional)" type="date" value={until} onChange={setUntil} style={{ flex: 1, minWidth: 0 }} />}
+      {!isOnce && <DateField label="Ends (optional)" canClear value={until} onChange={setUntil} style={{ flex: 1, minWidth: 0 }} />}
     </Flex>
   );
 }

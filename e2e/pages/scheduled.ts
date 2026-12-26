@@ -39,8 +39,8 @@ export class ScheduledPage extends Component {
       dialog,
       name: dialog.getByLabel('Name'),
       amount: dialog.getByLabel('Amount', { exact: true }),
-      date: dialog.getByLabel('Date of one payment'),
-      next: dialog.getByLabel('Next payment'),
+      date: dialog.getByLabel('Date of one payment', { exact: true }),
+      next: dialog.getByLabel('Next payment', { exact: true }),
       query: queryBox(dialog),
       repeatEvery: async (count: string, unit: string) => {
         await this.pick({ within: dialog, label: 'How often', name: 'Custom' });

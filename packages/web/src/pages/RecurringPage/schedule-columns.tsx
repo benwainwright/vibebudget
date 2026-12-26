@@ -11,7 +11,7 @@ import type { Schedules } from './useRecurringPage.ts';
 
 type Columns = NonNullable<TableProps<RecurringSummary>['columns']>;
 
-const WIDTHS = { order: 40, last: 130, next: 215, actions: 136 };
+const WIDTHS = { order: 40, last: 125, next: 200, actions: 136 };
 
 const wideColumns = (schedules: Schedules): Columns => [
   {
@@ -32,7 +32,6 @@ const wideColumns = (schedules: Schedules): Columns => [
     key: 'actions',
     width: WIDTHS.actions,
     align: 'right',
-    fixed: 'right',
     render: (_item, series) => <ScheduleButtons series={series} {...schedules} />,
   },
 ];
@@ -49,7 +48,7 @@ export const scheduleColumns = (schedules: Schedules): Columns => [
     ...schedules.sortable('name'),
     render: (_item, series) => (
       <>
-        <ScheduleName series={series} categories={schedules.categories} isNarrow={schedules.isNarrow} />
+        <ScheduleName series={series} categories={schedules.categories} isPhone={schedules.isPhone} />
         {schedules.isNarrow && <NarrowDetails series={series} schedules={schedules} />}
       </>
     ),

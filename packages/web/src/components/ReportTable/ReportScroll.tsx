@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PageTable } from '#src/components/PageTable/PageTable.tsx';
 import { useNewestInView } from './useNewestInView.ts';
 
 interface ReportScrollProperties {
@@ -7,10 +8,10 @@ interface ReportScrollProperties {
 }
 
 export function ReportScroll({ months, children }: ReportScrollProperties) {
-  const wrap = useNewestInView(months);
+  const within = useNewestInView(months);
   return (
-    <div ref={wrap} className="app-table-wrap">
-      {children}
+    <div ref={within}>
+      <PageTable>{children}</PageTable>
     </div>
   );
 }

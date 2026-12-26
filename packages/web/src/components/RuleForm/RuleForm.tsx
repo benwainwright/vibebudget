@@ -38,7 +38,7 @@ export function RuleForm({ rule, initial, onDone }: RuleFormProperties) {
             onChange={setOverwrite}
           />
         )}
-        <SaveButtons />
+        <SaveButtons onCancel={onDone} />
       </Flex>
     </form>
   );
