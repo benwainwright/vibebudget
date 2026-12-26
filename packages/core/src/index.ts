@@ -112,6 +112,7 @@ export {
   type UpdateTransactionInput,
   pendingCategorySchema,
 } from './schemas/transactions.ts';
+export * from './kept-changes.ts';
 export * from './transfers.ts';
 export * from './types.ts';
 export * from './pots.ts';

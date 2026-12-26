@@ -3,6 +3,7 @@ import type { BlankEnv, ExtractSchema } from 'hono/types';
 import { answerError } from './app/answer-error.ts';
 import { answerNotModified } from './app/answer-not-modified.ts';
 import type { budgetRoutesFor } from './app/budget-routes.ts';
+import { changeOnce } from './app/change-once.ts';
 import { openBudgets } from './app/open-budgets.ts';
 import { requireSignIn } from './app/require-sign-in.ts';
 import { mcpRoutes } from './mcp/mcp-routes.ts';
@@ -41,6 +42,7 @@ export function createApp(dependencies: AppDependencies) {
     .route('/', connectionRoutes(oauth))
     .route('/', peopleRoutes(dependencies, now));
   app.use('*', answerNotModified({ buildId, now, budgetOf }));
+  app.use('*', changeOnce({ now, budgetOf }));
   app.all('*', async (request) => {
     const { routes } = await budgetOf(request.get('person'));
     return routes.fetch(request.req.raw);

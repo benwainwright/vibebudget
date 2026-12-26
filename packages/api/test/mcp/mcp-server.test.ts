@@ -52,6 +52,7 @@ describe('the MCP server', () => {
         month: { type: 'string', description: 'A month as YYYY-MM' },
         id: { type: 'string', minLength: 1 },
         amount: expect.objectContaining({ type: 'integer', description: textContaining('Whole pence') }) as unknown,
+        was: expect.objectContaining({ type: 'integer', description: textContaining('when last seen') }) as unknown,
       },
       required: ['month', 'id', 'amount'],
       additionalProperties: false,

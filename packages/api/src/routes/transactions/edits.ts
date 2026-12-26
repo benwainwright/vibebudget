@@ -16,6 +16,7 @@ import type { TransactionFilter } from '#src/repository/shared.ts';
 import { BadRequestError } from '#src/errors.ts';
 import { type AppContext, idParameter } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
+import { requireAsSeen } from './require-as-seen.ts';
 
 const DEFAULT_PAGE_SIZE = 100;
 
@@ -87,12 +88,14 @@ export function changeRoutes({ repository }: AppContext) {
       request.json(await repository.transactionEdits.bulkDelete(request.req.valid('json').ids), HttpStatus.Ok),
     )
 
-    .patch('/transactions/:id', zValidator('param', idParameter), zValidator('json', updateTransactionSchema), async (request) =>
-      request.json(
-        await repository.transactionEdits.updateTransaction(request.req.valid('param').id, request.req.valid('json')),
-        HttpStatus.Ok,
-      ),
-    )
+    .patch('/transactions/:id', zValidator('param', idParameter), zValidator('json', updateTransactionSchema), async (request) => {
+      const { id } = request.req.valid('param');
+      const { was, ...changes } = request.req.valid('json');
+      if (was) {
+        requireAsSeen(await repository.transactions.getTransaction(id), { was, ...changes });
+      }
+      return request.json(await repository.transactionEdits.updateTransaction(id, changes), HttpStatus.Ok);
+    })
 
     .delete('/transactions/:id', zValidator('param', idParameter), async (request) => {
       await repository.transactionEdits.deleteTransaction(request.req.valid('param').id);

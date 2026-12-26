@@ -103,6 +103,15 @@ describe('settling a pending payment by hand', () => {
     expect(await inAccount(seeded.cash)).toEqual([expect.objectContaining({ amount: 2100, date: '2026-12-17' })]);
   });
 
+  it('takes a category, or settling, that arrives once the bank has settled it', async () => {
+    await testApp.repository.pending.replacePending(seeded.bank, [pending('p1')]);
+    const { body: settled } = await settle('p1');
+    expect(await settle('p1')).toMatchObject({ status: 200, body: { id: settled.id } });
+    const chosen = await testApp.call('PUT', `/pending/${seeded.bank}/p1`, { categoryId: seeded.food, transferAccountId: null });
+    expect(chosen).toMatchObject({ status: 200, body: { id: settled.id, categoryId: seeded.food, categoryByHand: true } });
+    expect(await inAccount()).toHaveLength(1);
+  });
+
   it('becomes the one typed in it was paired with', async () => {
     const typed = await testApp.call.body('POST', '/transactions/by-hand', {
       accountId: seeded.bank,

@@ -26,6 +26,7 @@ import { CopiesStore } from './copies.ts';
 import { AutoBudgetRunsStore } from './auto-budget-runs.ts';
 import { AccessTokensStore } from './access-tokens.ts';
 import { HistoryStore } from './history.ts';
+import { ReceivedChangesStore } from './received-changes.ts';
 import { ScenariosStore } from './scenarios.ts';
 
 export class Repository extends OnDatabase {
@@ -57,6 +58,7 @@ export class Repository extends OnDatabase {
   public readonly accessTokens = new AccessTokensStore(this.database);
   public readonly history = new HistoryStore(this.database);
   public readonly scenarios = new ScenariosStore(this.database);
+  public readonly receivedChanges = new ReceivedChangesStore(this.database);
 
   public atOnce<T>(work: (repository: Repository) => Promise<T>): Promise<T> {
     return this.database.transaction((tx) => work(new Repository(tx)));

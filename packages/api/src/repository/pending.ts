@@ -3,6 +3,7 @@ import {
   required,
   type IsoDate,
   type PendingTransaction,
+  type Transaction,
   RESERVED_CATEGORY_IDS,
   withShownPayee,
   TRANSFER_CATEGORY_ID,
@@ -12,10 +13,9 @@ import {
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { eq, desc, asc, and, isNotNull, notInArray, inArray } from 'drizzle-orm';
-import { pendingKey, type ImportedTransaction, type PendingKey } from './shared.ts';
+import { pendingKey, type ImportedTransaction, type PendingKey, type TransactionRow } from './shared.ts';
 import { bankDetails, isSpending, ofPayment, pendingRow, suggestedCategory, type PendingSpending } from './pending-rows.ts';
-import { NotFoundError, BadRequestError } from '#src/errors.ts';
-import type { TransactionRow } from './shared.ts';
+import { BadRequestError } from '#src/errors.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -178,14 +178,14 @@ export class PendingStore {
       .where(and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, importId)));
   }
 
-  public async categorisePending({ accountId, importId, choice }: CategorisePendingInput): Promise<PendingTransaction> {
+  public async categorisePending({ choice, ...payment }: CategorisePendingInput): Promise<PendingTransaction | Transaction> {
     const { pendingTransactions } = schema;
-    const payment = { accountId, importId };
     const [row] = await this.database.select().from(pendingTransactions).where(ofPayment(payment));
     if (!row) {
-      throw new NotFoundError('Pending payment', importId);
+      const settled = await this.repository.pendingPairs.settledPayment(payment.accountId, payment.importId);
+      return this.repository.transactionEdits.updateTransaction(settled.id, choice);
     }
-    await this.requireCanChoose(accountId, choice);
+    await this.requireCanChoose(payment.accountId, choice);
     const takenPayments = await this.repository.pendingPairs.pendingTaken();
     const typed = takenPayments.get(pendingKey(payment));
     if (typed) {

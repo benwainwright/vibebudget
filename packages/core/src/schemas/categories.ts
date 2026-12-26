@@ -19,7 +19,10 @@ export const updateCategorySchema = z.object({
   potId: nullableIdSchema.optional(),
 });
 
-export const assignSchema = z.object({ amount: amountSchema });
+export const assignSchema = z.object({
+  amount: amountSchema,
+  was: amountSchema.optional().describe('What it was assigned when last seen. If that has changed since, nothing is saved.'),
+});
 
 export const moveMoneySchema = z
   .object({

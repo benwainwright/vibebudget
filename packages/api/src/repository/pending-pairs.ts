@@ -24,6 +24,17 @@ export class PendingPairsStore {
     private readonly repository: Repository,
   ) {}
 
+  public async settledPayment(accountId: string, importId: string): Promise<Transaction> {
+    const [row] = await this.database
+      .select({ id: schema.transactions.id })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, importId)));
+    if (!row) {
+      throw new NotFoundError('Pending payment', importId);
+    }
+    return this.repository.transactions.getTransaction(row.id);
+  }
+
   public async pendingTaken(): Promise<Map<string, TransactionRow>> {
     const rows = await this.database
       .select()

@@ -31,7 +31,7 @@ export const newTransactionSchema = z
   })
   .refine(hasTransferAccount, { error: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] });
 
-export const updateTransactionSchema = z.object({
+const changeableSchema = z.object({
   date: isoDateSchema.optional(),
   amount: amountSchema.optional(),
   payee: payeeSchema.optional(),
@@ -41,6 +41,10 @@ export const updateTransactionSchema = z.object({
   categoryId: nullableIdSchema.optional(),
 
   transferAccountId: nullableIdSchema.optional(),
+});
+
+export const updateTransactionSchema = changeableSchema.extend({
+  was: changeableSchema.optional().describe('What the changed details were when last seen. If any has changed since, nothing is saved.'),
 });
 
 const idsSchema = z.array(idSchema).min(1, 'Choose some transactions').max(MAX_BULK_TRANSACTIONS);
@@ -65,7 +69,7 @@ export interface BulkResult {
 
 export type CreateTransactionInput = z.infer<typeof newTransactionSchema>;
 
-export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
+export type UpdateTransactionInput = z.infer<typeof changeableSchema>;
 
 export const pendingCategorySchema = z
   .object({ categoryId: nullableIdSchema, transferAccountId: nullableIdSchema })

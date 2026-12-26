@@ -5,7 +5,6 @@ import * as schema from '#src/db/schema.ts';
 import { and, eq, inArray, sql, notInArray } from 'drizzle-orm';
 import { type ImportedTransaction, IMPORT_BATCH, id, ON_BOOKS, daysApart, TRANSFER_MATCH_DAYS } from './shared.ts';
 import { required, isPaid, fitSplits, type Transaction, originalPayee, SPLIT_CATEGORY_ID, hasText } from '@budget/core';
-import { NotFoundError } from '#src/errors.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -94,7 +93,7 @@ export class ImportsStore {
     const pending = await this.repository.pending.listPending(accountId);
     const payment = pending.find((candidate) => candidate.importId === importId);
     if (!payment) {
-      throw new NotFoundError('Pending payment', importId);
+      return this.repository.pendingPairs.settledPayment(accountId, importId);
     }
     const { date, amount, bankPayee, memo, recurringId, categoryId, transferAccountId, chosen } = payment;
     const own = payment.typedId === undefined ? { categoryId, transferAccountId, categoryByHand: chosen } : {};

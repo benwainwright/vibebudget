@@ -14,6 +14,13 @@ export const settings = pgTable('settings', {
   value: jsonb('value').notNull(),
 });
 
+export const receivedChanges = pgTable('received_changes', {
+  key: text('key').primaryKey(),
+  receivedAt: timestamp('received_at', { withTimezone: true, mode: 'string' }).notNull(),
+  status: integer('status'),
+  answer: text('answer'),
+});
+
 export const dataVersion = pgTable('data_version', {
   id: integer('id').primaryKey(),
   version: integer('version').notNull(),
