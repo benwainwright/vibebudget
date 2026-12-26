@@ -263,6 +263,13 @@ Run commands from the repository root unless otherwise specified.
 - `npm install <package> -w <workspace>` - install a workspace dependency.
 - `npm install -D <package> -w <workspace>` - install a workspace dev dependency.
 
+Always pin dependencies. Every version in a `package.json` is exact
+(`4.6.7`), never a range (`^4.6.7`, `~4.6.7`, `>=4`) or a tag such as
+`latest`. `.npmrc` sets `save-exact`, so `npm install <package>` pins
+by itself; check any version you type by hand. The only exceptions
+are this repository's own packages (`@budget/*`), which stay as `*`.
+Commit `package-lock.json` with every change to a dependency.
+
 ### Development
 
 - `npm run dev` - start the application.
