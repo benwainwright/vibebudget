@@ -89,6 +89,17 @@ describe('budget', () => {
     expect(errorIn(later)).toBe('Only this month’s overfunding can be reset');
   });
 
+  it('takes back overfunding everywhere when no categories are named, but not from a target yet to start', async () => {
+    const { rent, power } = await seedBudget();
+    const target = { kind: 'monthly', mode: 'refill', amount: 3000, dueDate: null, repeat: true, every: 1, unit: 'month' };
+    await testApp.call('PUT', `/budget/2027-02/categories/${power.id}/target`, target);
+    await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 5000 });
+    await testApp.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 1000 });
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-overfunded', {})).toBe(200);
+    const after = await testApp.call.body('GET', '/budget/2026-12');
+    expect(after.groups[0]!.categories.map(({ assigned }) => assigned)).toEqual([0, 1000]);
+  });
+
   it('moves money to and from Ready to Assign', async () => {
     const { rent } = await seedBudget();
     await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: INCOME_CATEGORY_ID, toCategoryId: rent.id, amount: 5000 });

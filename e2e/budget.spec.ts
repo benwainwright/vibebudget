@@ -146,6 +146,7 @@ test('puts unspent money back in Ready to Assign', async () => {
 test('resets only the ticked categories', async () => {
   const { app } = prepared();
   const { budget } = app;
+  await budget.assign('Rent', '500');
   await budget.assign('Fun', '40');
   await budget.tick('Rent');
   await budget.resetTicked('available');
