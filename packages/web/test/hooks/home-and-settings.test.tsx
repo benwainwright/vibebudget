@@ -319,7 +319,7 @@ describe('useSettingsLayout', () => {
     const { groups, isNarrow } = runHook(useSettingsLayout).current();
     expect(groups.map(({ name, sections }) => [name, sections.map(({ label }) => label)])).toEqual([
       ['Money', ['Accounts', 'Scheduled', 'Monzo pots']],
-      ['Automation', ['Rules', 'Payees', 'Notifications', 'Access from other programs']],
+      ['Automation', ['Rules', 'Payees', 'Auto budget', 'Notifications', 'Access from other programs']],
       ['Account', ['Import and export', 'Your account']],
     ]);
     expect(isNarrow).toBe(false);
