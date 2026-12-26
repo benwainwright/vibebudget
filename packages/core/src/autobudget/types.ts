@@ -23,7 +23,7 @@ export type AutoBudgetReason =
   | { kind: 'overfunded'; rule: TargetRule | null; goal: Minor; had: Minor }
   | { kind: 'overspend'; overspent: Minor; ahead?: true }
   | { kind: 'payment'; name: string; date: IsoDate; cost: Minor; had: Minor }
-  | { kind: 'target'; date?: IsoDate; rule: TargetRule; goal: Minor; had: Minor; snoozed?: true };
+  | { kind: 'target'; date?: IsoDate; rule: TargetRule; goal: Minor; had: Minor; snoozed?: true; givenUp?: Minor };
 
 export interface AutoBudgetPeriod {
   start: IsoDate;

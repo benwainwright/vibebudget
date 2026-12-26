@@ -20,6 +20,12 @@ export function targetRoutes({ repository }: AppContext) {
       return request.json({ ok: true }, HttpStatus.Ok);
     })
 
+    .delete(`${TARGET_PATH}/given-up` as const, zValidator('param', categoryMonthParameter), async (request) => {
+      const { month, id } = request.req.valid('param');
+      await repository.targets.setGivenUp({ month, categoryId: id, amount: 0 });
+      return request.json({ ok: true }, HttpStatus.Ok);
+    })
+
     .put(
       `${TARGET_PATH}/snooze` as const,
       zValidator('param', categoryMonthParameter),

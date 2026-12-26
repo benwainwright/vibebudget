@@ -5,10 +5,11 @@ import type { useTargetEditor } from '#src/components/TargetEditor/useTargetEdit
 import type { Properties } from '#src/components/TargetEditor/types.ts';
 
 type TargetButtonProperties = Readonly<
-  Pick<ReturnType<typeof useTargetEditor>, 'setShown' | 'setOpened' | 'toGo'> & Pick<Properties, 'name' | 'disabled' | 'rule' | 'snoozed'>
+  Pick<ReturnType<typeof useTargetEditor>, 'setShown' | 'setOpened' | 'toGo'> &
+    Pick<Properties, 'name' | 'disabled' | 'rule' | 'snoozed' | 'givenUp'>
 >;
 
-export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, snoozed }: TargetButtonProperties) {
+export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, snoozed, givenUp }: TargetButtonProperties) {
   return (
     <PlainButton
       aria-label={`Target for ${name}`}
@@ -22,7 +23,7 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
         type={rule && toGo === 0 && !snoozed ? 'success' : 'secondary'}
         style={{ fontSize: 12, textDecoration: rule === null ? undefined : 'underline dotted' }}
       >
-        {targetText({ rule, snoozed, toGo })}
+        {targetText({ rule, snoozed, toGo, givenUp })}
       </Typography.Text>
     </PlainButton>
   );

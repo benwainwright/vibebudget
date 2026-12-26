@@ -21,7 +21,12 @@ function overspentDetail({ ahead, overspent }: ReasonOf<'overspend'>, month: Mon
   return ahead ? `Had ${money(overspent)} less than nothing in ${formatMonth(month)}` : `Overspent by ${money(overspent)}`;
 }
 
-function targetDetail({ rule, snoozed, goal, date }: ReasonOf<'target'>, month: Month): string {
+function targetDetail(reason: ReasonOf<'target'>, month: Month): string {
+  const detail = fullTargetDetail(reason, month);
+  return reason.givenUp === undefined ? detail : `${detail}. Asks for ${money(reason.givenUp)} less, as you moved that out.`;
+}
+
+function fullTargetDetail({ rule, snoozed, goal, date }: ReasonOf<'target'>, month: Month): string {
   const target = describeTarget(rule);
   if (snoozed) {
     return `${target}, snoozed. Got back what it already had.`;

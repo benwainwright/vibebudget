@@ -40,7 +40,7 @@ export function joinWeeks(steps: Step[]): Step[] {
     }
     const key = `${month}|${categoryId}`;
     const first = joined.get(key);
-    const goal = reason.rule.amount * datesIn(reason.rule, month).length;
+    const goal = reason.rule.amount * datesIn(reason.rule, month).length - (reason.givenUp ?? 0);
     joined.set(key, first ? { ...first, amount: first.amount + amount } : { ...step, reason: { ...reason, goal } });
   }
   return Array.from(joined, ([, step]) => step);

@@ -2,7 +2,7 @@ import { required } from '#src/lookup.ts';
 import { autoBudget } from '#src/autobudget/auto-budget.ts';
 import type { Minor } from '#src/money.ts';
 import { MoneyAges, type Spent } from '#src/money-age.ts';
-import { addDays, addMonths, monthOf, type IsoDate } from '#src/month.ts';
+import { addDays, addMonths, monthOf, type IsoDate, type Month } from '#src/month.ts';
 import { isShortTarget, shareDate } from '#src/targets.ts';
 import { addToTotal, groupBy } from '#src/collections.ts';
 import { INCOME_CATEGORY_ID, type BudgetCategoryLine } from '#src/types.ts';
@@ -29,6 +29,7 @@ class ForecastPlay {
   private readonly ages: MoneyAges;
   private readonly paid: Map<string, IsoDate[]>;
   private readonly spentEarly: Map<string, Minor>;
+  private readonly givenUpAlready = new Map<string, Minor>();
   private readonly missed = new Map<string, Minor>();
 
   public constructor(
@@ -170,10 +171,12 @@ class ForecastPlay {
   }
 
   private settleTarget(item: Planned): void {
-    const { date, name, amount: target } = item;
+    const { date, name } = item;
     const line = this.lineOf(item);
     const available = Math.max(line.available, 0);
-    const funded = Math.min(-target, available);
+    const funded = Math.min(-item.amount, available);
+    const givenUp = this.takeGivenUp(line, { month: monthOf(date), missing: -item.amount - funded });
+    const target = item.amount + givenUp;
     const missing = -target - funded;
     const alreadySpent = this.takeSpentEarly({ date, categoryId: line.id, missing });
     const fromSetAside = this.putAway.neededFor({ amount: funded, categoryId: line.id, available });
@@ -185,6 +188,14 @@ class ForecastPlay {
     this.ledger.enter({ ...blankLine, date, name, kind: 'target', categoryId: line.id, amount: 0 - amount, target, funded, ...gap }, [
       spent,
     ]);
+  }
+
+  private takeGivenUp({ id, targetGivenUp = 0 }: BudgetCategoryLine, { month, missing }: { month: Month; missing: Minor }): Minor {
+    const key = `${month}|${id}`;
+    const already = this.givenUpAlready.get(key) ?? 0;
+    const givenUp = Math.min(missing, targetGivenUp - already);
+    this.givenUpAlready.set(key, already + givenUp);
+    return givenUp;
   }
 
   private takeSpentEarly({ date, categoryId, missing }: { date: IsoDate; categoryId: string; missing: Minor }): Minor {

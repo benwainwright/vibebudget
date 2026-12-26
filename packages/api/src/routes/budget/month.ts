@@ -23,6 +23,7 @@ export function monthRoutes({ repository, now, today }: AppContext) {
         const { amount } = request.req.valid('json');
         const before = await repository.assignments.getAssigned(month, id);
         const assignment = await repository.assignments.assign({ month, categoryId: id, amount });
+        await repository.targets.giveBackAdded({ month, categoryId: id, amount: amount - before });
         await repository.history.recordBudgetMove({ month, how: 'assign', sides: [[id, amount - before]], now: now() });
         return request.json(assignment, HttpStatus.Ok);
       },

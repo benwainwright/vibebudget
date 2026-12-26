@@ -1,6 +1,6 @@
 import { required } from '#src/lookup.ts';
 import { monthBalances } from '#src/budget/balances.ts';
-import { isSnoozed, ruleFrom, targetIn } from '#src/budget/target-in.ts';
+import { askedLessIn, ruleFrom, targetIn } from '#src/budget/target-in.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import type { Minor } from '#src/money.ts';
 import { addMonths, type Month } from '#src/month.ts';
@@ -55,15 +55,11 @@ export class CategoryMoney {
     return set === null || rule === null ? null : { rule, setIn: set.month };
   }
 
-  public isSnoozedIn(categoryId: string, month: Month): boolean {
-    return isSnoozed({ snoozes: this.budget.snoozes, categoryId, month });
-  }
-
   public fundingOf(month: Month, categoryId: string): Required<TargetFunding> {
     return {
       assignedIn: (earlier) => this.assignedIn(earlier, categoryId),
       leftover: required(this.opened.get(keyOf(month, categoryId))),
-      snoozedIn: (other) => this.isSnoozedIn(categoryId, other),
+      ...askedLessIn(this.budget, categoryId),
     };
   }
 

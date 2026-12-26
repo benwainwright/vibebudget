@@ -94,6 +94,7 @@ export interface TargetFunding {
   assignedIn: (month: Month) => Minor;
   leftover: Minor;
   snoozedIn?: (month: Month) => boolean;
+  givenUpIn?: (month: Month) => Minor;
 }
 
 function longDue(rule: TargetRule, month: Month): IsoDate {
@@ -119,6 +120,12 @@ export function shareDate(rule: TargetRule, month: Month): IsoDate | null {
 }
 
 const isSnoozedByDefault = () => false;
+const givenUpByDefault = () => 0;
+
+export function lessGivenUp({ need, funded }: Pick<TargetMonth, 'need' | 'funded'>, givenUp: Minor): Pick<TargetMonth, 'need' | 'funded'> {
+  const beyondNeed = Math.max(givenUp - need, 0);
+  return { need: need - givenUp + beyondNeed, funded: funded + beyondNeed };
+}
 
 interface TargetMonthInput {
   rule: TargetRule;
@@ -128,13 +135,21 @@ interface TargetMonthInput {
 }
 
 export function targetMonth({ rule, setIn, month, funding }: TargetMonthInput): TargetMonth {
+  const givenUp = (funding.givenUpIn ?? givenUpByDefault)(month);
   if (isShortTarget(rule)) {
-    return shortTargetMonth({ rule, month, targetFunding: funding });
+    return shortTargetLessGivenUp(shortTargetMonth({ rule, month, targetFunding: funding }), givenUp);
   }
   const due = longDue(rule, month);
-  return monthOf(due) < month
-    ? { need: 0, funded: funding.assignedIn(month), dates: [], progress: null }
-    : longTargetMonth({ rule, savingRun: { start: firstSavingMonth({ rule, due, setIn }), month, due }, funding });
+  const asked =
+    monthOf(due) < month
+      ? { need: 0, funded: funding.assignedIn(month), dates: [], progress: null }
+      : longTargetMonth({ rule, savingRun: { start: firstSavingMonth({ rule, due, setIn }), month, due }, funding });
+  return { ...asked, ...lessGivenUp(asked, givenUp) };
+}
+
+function shortTargetLessGivenUp(asked: TargetMonth, givenUp: Minor): TargetMonth {
+  const { need, funded } = lessGivenUp(asked, givenUp);
+  return { ...asked, need, funded, progress: asked.progress && { ...asked.progress, saved: funded, total: need, due: need } };
 }
 
 interface ShortTargetMonthInput {
@@ -180,7 +195,7 @@ interface LongTargetMonthInput {
 }
 
 function longTargetMonth({ rule, savingRun: { start, month, due }, funding }: LongTargetMonthInput): TargetMonth {
-  const { assignedIn, leftover, snoozedIn = isSnoozedByDefault } = funding;
+  const { assignedIn, leftover, snoozedIn = isSnoozedByDefault, givenUpIn = givenUpByDefault } = funding;
   const assigned = assignedIn(month);
   const end = monthOf(due);
   const awake = (from: Month, to: Month) => monthRange(from, to).filter((each) => !snoozedIn(each)).length;
@@ -195,7 +210,7 @@ function longTargetMonth({ rule, savingRun: { start, month, due }, funding }: Lo
 
       steps: Math.max(awake(start, end), 1),
       step: awake(start, month),
-      due: dueBy({ amount: rule.amount, start, month, end, snoozedIn }),
+      due: dueBy({ amount: rule.amount, start, month, end, snoozedIn, givenUpIn }),
     },
   };
 }
@@ -206,16 +221,17 @@ interface DueByInput {
   month: Month;
   end: Month;
   snoozedIn: (month: Month) => boolean;
+  givenUpIn: (month: Month) => Minor;
 }
 
-function dueBy({ amount, start, month, end, snoozedIn }: DueByInput): Minor {
+function dueBy({ amount, start, month, end, snoozedIn, givenUpIn }: DueByInput): Minor {
   let found = 0;
   for (const each of monthRange(start, month)) {
     if (snoozedIn(each)) {
       continue;
     }
     const left = monthRange(each, end).filter((later) => each !== month || !snoozedIn(later)).length;
-    found += (amount - found) / left;
+    found = Math.max(found + (amount - found) / left - givenUpIn(each), 0);
   }
   return Math.round(found);
 }

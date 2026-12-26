@@ -53,19 +53,20 @@ export class BudgetStore {
   public async budgetInput(today: IsoDate): Promise<BudgetInput> {
     const start = await this.repository.assignments.budgetStart(today);
     const from = `${start}-01`;
-    const [groups, categories, assignments, targets, snoozes, whole, parts, opening] = await Promise.all([
+    const [groups, categories, assignments, targets, snoozes, givenUp, whole, parts, opening] = await Promise.all([
       this.repository.categories.listGroups(),
       this.repository.categories.listCategories(),
       this.repository.assignments.listAssignments(),
       this.repository.targets.listTargets(),
       this.repository.targets.listSnoozes(),
+      this.repository.targets.listGivenUp(),
       this.monthTotals(from),
       this.splitMonthTotals(from),
       this.totalBefore(from),
     ]);
     const openingRows = opening === 0 ? [] : [{ month: start, categoryId: INCOME_CATEGORY_ID, amount: String(opening), count: '1' }];
     const transactions = [...whole, ...parts, ...openingRows].map((row) => toBudgetTransaction(row));
-    return { groups, categories, assignments, targets, snoozes, transactions };
+    return { groups, categories, assignments, targets, snoozes, givenUp, transactions };
   }
 
   public async categoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {

@@ -2,7 +2,7 @@ import { required } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { addMonths, monthRange, type Month } from '#src/month.ts';
 import { targetMonth } from '#src/targets.ts';
-import { isSnoozed, ruleFrom, targetIn } from './target-in.ts';
+import { askedLessIn, ruleFrom, targetIn } from './target-in.ts';
 import type { BudgetInput } from './types.ts';
 
 export interface CategoryHistory {
@@ -19,12 +19,12 @@ interface AskOfInput {
   leftover: Minor;
 }
 
-function askOf({ budgetInput: { targets, snoozes }, categoryId, month, assignedIn, leftover }: AskOfInput): {
+function askOf({ budgetInput, categoryId, month, assignedIn, leftover }: AskOfInput): {
   need: Minor;
   funded: Minor;
   due: Minor;
 } {
-  const set = targetIn({ targets, categoryId, month });
+  const set = targetIn({ targets: budgetInput.targets, categoryId, month });
   const rule = ruleFrom(set);
   if (rule === null) {
     return { need: 0, funded: 0, due: 0 };
@@ -36,7 +36,7 @@ function askOf({ budgetInput: { targets, snoozes }, categoryId, month, assignedI
     funding: {
       assignedIn,
       leftover,
-      snoozedIn: (other) => isSnoozed({ snoozes, categoryId, month: other }),
+      ...askedLessIn(budgetInput, categoryId),
     },
   });
   return { need, funded, due: rule.amount * dates.length };

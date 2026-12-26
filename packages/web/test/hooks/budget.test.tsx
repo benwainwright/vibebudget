@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { currentMonth, type BudgetMonth } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
+import { assignedReset } from '#src/budget/reset-changes.ts';
 import { useBudgetChange } from '#src/budget/useBudgetChange.ts';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
@@ -119,6 +120,76 @@ describe('useMoveMoney', () => {
     await hook.act(({ mutateAsync }) => mutateAsync(move));
     expect(rentIn(hook)).toMatchObject({ available: 9500 });
     expect(hook.api.bodies('POST', `/api/budget/${month}/move`)).toEqual([move]);
+  });
+});
+
+describe('money moved out of a target', () => {
+  const ok = { ok: true };
+  const routes = {
+    [`POST /api/budget/${month}/move`]: ok,
+    [`PUT ${LINE}`]: ok,
+    [`PUT /api/budget/${month}/categories/gone`]: ok,
+    [`PUT ${LINE}/target`]: ok,
+    [`DELETE ${LINE}/target`]: ok,
+    [`DELETE ${LINE}/target/given-up`]: ok,
+    [`POST /api/budget/${month}/reset`]: ok,
+  };
+  const start = () => {
+    const hook = runHook(
+      () => ({ move: useMoveMoney(month), edits: useLineEdits(month), reset: useBudgetChange(month, assignedReset(month)) }),
+      { routes },
+    );
+    const shown = budget();
+    const groups = shown.groups.map((group) => ({
+      ...group,
+      categories: group.categories.map((line) =>
+        line.id === 'rent' ? { ...line, target: 100_000, targetFunded: 100_000, targetRule: { ...RULE, amount: 100_000 } } : line,
+      ),
+    }));
+    hook.queryClient.setQueryData(['budget', month], { ...shown, groups });
+    return hook;
+  };
+  const lower = (hook: ReturnType<typeof start>) =>
+    hook.act(({ move }) => move.mutateAsync({ fromCategoryId: 'rent', toCategoryId: 'power', amount: 3000 }));
+
+  it('is taken off what the target asks for at once, until it’s moved back', async () => {
+    const hook = start();
+    await lower(hook);
+    expect(rentIn(hook)).toMatchObject({ assigned: 97_000, target: 97_000, targetFunded: 97_000, targetGivenUp: 3000 });
+    await hook.act(({ move }) => move.mutateAsync({ fromCategoryId: 'income', toCategoryId: 'rent', amount: 1000 }));
+    expect(rentIn(hook)).toMatchObject({ assigned: 98_000, target: 98_000, targetGivenUp: 2000 });
+    await hook.act(({ move }) => move.mutateAsync({ fromCategoryId: 'rent', toCategoryId: 'income', amount: 500 }));
+    expect(rentIn(hook)).toMatchObject({ assigned: 97_500, target: 97_500, targetGivenUp: 2500 });
+  });
+
+  it('is asked for again once typed back in, asked for or started over', async () => {
+    const hook = start();
+    await lower(hook);
+    await hook.act(({ edits }) => edits.assign.mutateAsync({ categoryId: 'rent', amount: 100_000 }));
+    expect(rentIn(hook)).toMatchObject({ target: 100_000, targetFunded: 100_000, targetGivenUp: 0 });
+    await lower(hook);
+    await hook.act(({ edits }) => edits.askAgain.mutateAsync({ categoryId: 'rent' }));
+    expect(rentIn(hook)).toMatchObject({ assigned: 97_000, target: 100_000, targetFunded: 97_000, targetGivenUp: 0 });
+    expect(hook.api.sent('DELETE', `${LINE}/target/given-up`)).toHaveLength(1);
+    await lower(hook);
+    await hook.act(({ reset }) => reset.mutateAsync());
+    expect(rentIn(hook)).toMatchObject({ assigned: 0, target: 100_000, targetGivenUp: 0 });
+  });
+
+  it('is forgotten when the target changes', async () => {
+    const hook = start();
+    await lower(hook);
+    await hook.act(({ edits }) => edits.setTarget.mutateAsync({ categoryId: 'rent', rule: RULE }));
+    expect(rentIn(hook)).toMatchObject({ target: 5000, targetGivenUp: 0 });
+    await lower(hook);
+    await hook.act(({ edits }) => edits.resetTarget.mutateAsync({ categoryId: 'rent', before: RULE }));
+    expect(rentIn(hook)).toMatchObject({ target: 5000, targetGivenUp: 0 });
+  });
+
+  it('changes nothing for a category that isn’t shown', async () => {
+    const hook = start();
+    await hook.act(({ edits }) => edits.assign.mutateAsync({ categoryId: 'gone', amount: 5 }));
+    expect(rentIn(hook)).toMatchObject({ target: 100_000 });
   });
 });
 

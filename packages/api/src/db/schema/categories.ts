@@ -61,6 +61,18 @@ export const targetSnoozes = pgTable(
   (table) => [primaryKey({ columns: [table.categoryId, table.month] })],
 );
 
+export const givenUp = pgTable(
+  'given_up',
+  {
+    categoryId: text('category_id')
+      .notNull()
+      .references(() => categories.id, { onDelete: 'cascade' }),
+    month: text('month').notNull(),
+    amount: integer('amount').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.categoryId, table.month] })],
+);
+
 export const budgetMoves = pgTable('budget_moves', {
   id: text('id').primaryKey(),
   month: text('month').notNull(),

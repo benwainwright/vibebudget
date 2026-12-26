@@ -327,6 +327,31 @@ describe('what auto budget did', () => {
     ]);
   });
 
+  it('says when a target asks for less because money was moved out', async () => {
+    const food = weekly({
+      id: 'food',
+      categoryName: 'Food',
+      target: { dueDate: '2026-12-05' },
+      date: '2026-12-26',
+      amount: 500,
+      goal: 3500,
+      had: 3000,
+    });
+    const steps = [{ ...food, reason: { ...food.reason, givenUp: 500 } }];
+    setUp({ runs: [run('less', { outcome: { ...full.outcome, steps } })], running: false, unseen: 0 });
+    renderApp('/auto-budget');
+    const table = await screen.findByRole('table', { name: 'Targets for December 2026' });
+    expect(
+      within(table)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'Food',
+      '£40.00 by the 1st of each month, due on 5th, 12th, 19th, 26th of December. Asks for £5.00 less, as you moved that out.',
+      '£5.00',
+    ]);
+  });
+
   const yearly = ({ id, categoryName, dueDate }: { id: string; categoryName: string; dueDate: string }) => ({
     month: '2026-12',
     categoryId: id,

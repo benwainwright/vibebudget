@@ -15,6 +15,7 @@ export function CategoryTarget({ category, tools: { month, lineEdits } }: RowPro
       setHere={category.targetSetHere}
       before={category.targetBefore ?? null}
       snoozed={category.targetSnoozed}
+      givenUp={category.targetGivenUp ?? 0}
       disabled={isUnsaved(categoryId)}
       onSave={(rule) => {
         lineEdits.setTarget.mutate({ categoryId, rule });
@@ -24,6 +25,9 @@ export function CategoryTarget({ category, tools: { month, lineEdits } }: RowPro
       }}
       onSnooze={(snoozed) => {
         lineEdits.snooze.mutate({ categoryId, snoozed });
+      }}
+      onAskAgain={() => {
+        lineEdits.askAgain.mutate({ categoryId });
       }}
     />
   );

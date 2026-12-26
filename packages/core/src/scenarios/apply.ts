@@ -1,5 +1,5 @@
 import { type IsoDate, addMonths, addDays, monthOf } from '#src/month.ts';
-import type { CategoryTarget, TargetSnooze, Category } from '#src/types.ts';
+import type { CategoryTarget, GivenUp, TargetSnooze, Category } from '#src/types.ts';
 import { type ScenarioTarget, inMonthOrder, type ScenarioPayment, scenarioId, type ScenarioBase } from './types.ts';
 import { targetIn, ruleFrom } from '#src/budget/target-in.ts';
 import type { ScenarioOverlay } from '#src/schemas/scenarios.ts';
@@ -34,6 +34,9 @@ function layoverSnoozes(snoozes: readonly TargetSnooze[], laid: ScenarioOverlay[
   const isLaidOver = ({ categoryId, month }: TargetSnooze) => laid.some((each) => each.categoryId === categoryId && each.month === month);
   return [...snoozes.filter((snooze) => !isLaidOver(snooze)), ...laid.filter((snooze) => snooze.snoozed)];
 }
+
+const isTargetReplaced = ({ categoryId, month }: GivenUp, overlaid: readonly ScenarioTarget[]): boolean =>
+  overlaid.some((target) => target.categoryId === categoryId && target.month === month);
 
 interface WithStopsInput {
   recurring: readonly RecurringTransaction[];
@@ -100,6 +103,7 @@ export function applyScenario<T extends ScenarioBase & { matches: readonly Sched
       ...budget,
       categories: [...budget.categories, ...ownCategories],
       targets,
+      ...(budget.givenUp && { givenUp: budget.givenUp.filter((each) => !isTargetReplaced(each, overlay.targets)) }),
       snoozes: layoverSnoozes(budget.snoozes ?? [], overlay.snoozes),
     },
     recurring: [...withStops({ recurring, stopped: overlay.stopped, today }), ...added.map(({ schedule }) => schedule)],

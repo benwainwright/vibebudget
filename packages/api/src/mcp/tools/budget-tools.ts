@@ -52,7 +52,8 @@ const MONTH_TOOLS: Tool[] = [
   {
     name: 'move_money_between_categories',
     title: 'Move budgeted money between categories',
-    description: 'Move available money from one category to another. Use "income" for Ready to Assign.',
+    description:
+      'Move available money from one category to another. Use "income" for Ready to Assign. If that leaves the first one short of its target, the target asks for that much less this month (targetGivenUp), so auto budget doesn’t refill it.',
     method: 'POST',
     path: '/budget/:month/move',
     params: monthParameter,
@@ -117,6 +118,15 @@ const TARGET_TOOLS: Tool[] = [
     path: `${TARGET_PATH}/snooze`,
     params: categoryMonthParameter,
     body: snoozeSchema,
+  },
+  {
+    name: 'ask_again_for_given_up_money',
+    title: 'Ask again for money moved out of a category',
+    description:
+      'Have a target ask again for what was moved out of its category in a month (targetGivenUp), so auto budget refills it. id is the category.',
+    method: 'DELETE',
+    path: `${TARGET_PATH}/given-up`,
+    params: categoryMonthParameter,
   },
 ];
 

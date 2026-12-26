@@ -350,7 +350,7 @@ describe('useTargetForm', () => {
 });
 
 const opening = (rule: TargetRule | null) => {
-  const given = { setOpened: vi.fn(), setShown: vi.fn(), save: vi.fn(), onSnooze: vi.fn() };
+  const given = { setOpened: vi.fn(), setShown: vi.fn(), save: vi.fn(), onSnooze: vi.fn(), onAskAgain: vi.fn() };
   return { ...given, panel: renderHook(() => useTargetPanel({ ...given, rule })).result.current };
 };
 
@@ -362,6 +362,13 @@ describe('useTargetPanel', () => {
     expect(onSnooze).toHaveBeenCalledWith(true);
     panel.closed();
     expect(setShown).toHaveBeenCalledWith(false);
+  });
+
+  it('closes before asking again for what was given up', () => {
+    const { panel, setOpened, onAskAgain } = opening(null);
+    panel.askAgain();
+    expect(setOpened).toHaveBeenCalledWith(false);
+    expect(onAskAgain).toHaveBeenCalledOnce();
   });
 
   it('can only remove a target there is', () => {

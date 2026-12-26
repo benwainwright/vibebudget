@@ -6,9 +6,10 @@ interface TargetTextInput {
   readonly rule: TargetRule | null;
   readonly snoozed: boolean;
   readonly toGo: Minor;
+  readonly givenUp: Minor;
 }
 
-export function targetText({ rule, snoozed, toGo }: TargetTextInput): string {
+export function targetText({ rule, snoozed, toGo, givenUp }: TargetTextInput): string {
   if (rule === null) {
     return 'Set target';
   }
@@ -16,8 +17,7 @@ export function targetText({ rule, snoozed, toGo }: TargetTextInput): string {
   if (snoozed) {
     return `${target} · snoozed this month`;
   }
-  if (toGo === 0) {
-    return target;
-  }
-  return `${target} · ${money(toGo)} ${isShortTarget(rule) ? 'to go' : 'to add this month'}`;
+  const stillAsked = toGo === 0 ? [] : [`${money(toGo)} ${isShortTarget(rule) ? 'to go' : 'to add this month'}`];
+  const notAsked = givenUp === 0 ? [] : [`${money(givenUp)} given up this month`];
+  return [target, ...stillAsked, ...notAsked].join(' · ');
 }

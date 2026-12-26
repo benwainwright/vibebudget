@@ -10,6 +10,7 @@ export const TABLES = {
   assignments: schema.assignments,
   categoryTargets: schema.categoryTargets,
   targetSnoozes: schema.targetSnoozes,
+  givenUp: schema.givenUp,
   rules: schema.rules,
   recurringTransactions: schema.recurringTransactions,
   paymentChanges: schema.paymentChanges,

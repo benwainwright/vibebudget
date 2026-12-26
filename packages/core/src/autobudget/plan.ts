@@ -25,6 +25,11 @@ interface GiveInput {
   reason: AutoBudgetStep['reason'];
 }
 
+function givenUpReason({ givenUpIn }: FundedTarget['funding'], month: Month): { givenUp?: Minor } {
+  const givenUp = givenUpIn(month);
+  return givenUp > 0 ? { givenUp } : {};
+}
+
 export class AutoBudgetPlan {
   public readonly steps: AutoBudgetStep[] = [];
   public readonly periods: AutoBudgetPeriod[] = [];
@@ -137,19 +142,27 @@ export class AutoBudgetPlan {
       }
       const rule = this.categories.targetFor(id, month)?.rule;
       if (rule) {
-        const isSnoozed = this.categories.isSnoozedIn(id, month);
-        this.give({
-          month,
-          categoryId: id,
-          want: -had,
-          reason: { kind: 'target', rule, goal: 0, had, ...(isSnoozed && { snoozed: isSnoozed }) },
-        });
+        this.putBackForTarget({ month, categoryId: id, rule, had });
         continue;
       }
       const overspent = -this.categories.balanceOf(id);
       if (overspent > 0) {
         this.give({ month, categoryId: id, want: overspent, reason: { kind: 'overspend', overspent, ahead: true } });
       }
+    }
+  }
+
+  private putBackForTarget({ month, categoryId, rule, had }: { month: Month; categoryId: string; rule: TargetRule; had: Minor }): void {
+    const { snoozedIn, givenUpIn } = this.categories.fundingOf(month, categoryId);
+    const isSnoozed = snoozedIn(month);
+    const stillWanted = had + givenUpIn(month);
+    if (stillWanted < 0) {
+      this.give({
+        month,
+        categoryId,
+        want: -stillWanted,
+        reason: { kind: 'target', rule, goal: 0, had: stillWanted, ...(isSnoozed && { snoozed: isSnoozed }) },
+      });
     }
   }
 
@@ -192,11 +205,13 @@ export class AutoBudgetPlan {
       }
       const { categoryId, rule, setIn, funding } = target;
 
-      const { funded } = targetMonth({ rule, setIn, month, funding });
-      const goal = rule.amount * count;
-      if (goal > funded) {
-        this.give({ month, categoryId, want: goal - funded, reason: { kind: 'target', date, rule, goal, had: funded } });
+      const { need, funded } = targetMonth({ rule, setIn, month, funding });
+      const goal = Math.min(rule.amount * count, need);
+      if (goal <= funded) {
+        continue;
       }
+      const reason = { kind: 'target', date, rule, goal, had: funded, ...givenUpReason(funding, month) } as const;
+      this.give({ month, categoryId, want: goal - funded, reason });
     }
   }
 
@@ -213,7 +228,14 @@ export class AutoBudgetPlan {
         month,
         categoryId,
         want,
-        reason: { kind: 'target', rule, goal: need, had: funded, ...(isSnoozed && { snoozed: isSnoozed }) },
+        reason: {
+          kind: 'target',
+          rule,
+          goal: need,
+          had: funded,
+          ...(isSnoozed && { snoozed: isSnoozed }),
+          ...givenUpReason(funding, month),
+        },
       });
     }
   }

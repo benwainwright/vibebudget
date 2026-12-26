@@ -102,6 +102,12 @@ export interface TargetSnooze {
   month: Month;
 }
 
+export interface GivenUp {
+  categoryId: string;
+  month: Month;
+  amount: Minor;
+}
+
 export interface Assignment {
   month: Month;
   categoryId: string;
@@ -120,6 +126,7 @@ export interface BudgetCategoryLine {
   targetSetHere: boolean;
   targetBefore?: TargetRule | null | undefined;
   targetSnoozed: boolean;
+  targetGivenUp?: Minor;
   assigned: Minor;
   activity: Minor;
   available: Minor;

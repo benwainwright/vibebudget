@@ -60,6 +60,20 @@ test('sets a weekly target, then removes it', async () => {
   await expect(budget.category('Fun')).not.toContainText('Target £20.00');
 });
 
+test('doesn’t ask a target for money moved out of it, until told to', async () => {
+  const { app } = prepared();
+  const { budget } = app;
+  await budget.setTarget({ name: 'Fun', amount: '50' });
+  await budget.moveMoney({ name: 'Fun', amount: '20', other: { to: 'Rent' } });
+  await expect(budget.category('Fun')).toContainText('£20.00 given up this month');
+  await expect(budget.category('Fun')).not.toContainText('to go');
+  await budget.askAgain('Fun');
+  await expect(budget.category('Fun')).toContainText('£20.00 to go');
+  await budget.moveMoney({ name: 'Rent', amount: '20', other: { to: 'Fun' } });
+  await expect(budget.category('Fun')).not.toContainText('to go');
+  await budget.deleteTarget('Fun');
+});
+
 test('sets a target for a date, saving up for it', async () => {
   const { app } = prepared();
   const due = new Date();

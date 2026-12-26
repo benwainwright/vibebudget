@@ -350,6 +350,37 @@ describe('BudgetPage', () => {
     expect(await within(screen.getByTestId('category-Phone')).findByText(/£600\.00 to add this month$/)).toBeInTheDocument();
   });
 
+  it('says what was moved out of a target, and asks for it again', async () => {
+    const [bills] = budget().groups;
+    const targetRule = { kind: 'monthly', mode: 'add', amount: 10_000, dueDate: null, repeat: true, every: 1, unit: 'month' };
+    let line: Record<string, unknown> = { target: 7000, targetFunded: 5000, targetGivenUp: 3000, targetRule };
+    const api = setup(
+      () =>
+        budget({
+          groups: [
+            { ...bills, categories: bills!.categories.map((category) => (category.id === 'rent' ? { ...category, ...line } : category)) },
+          ],
+        }),
+      {
+        [`DELETE /api/budget/${month}/categories/rent/target/given-up`]: () => {
+          line = { ...line, target: 10_000, targetGivenUp: 0 };
+          return { ok: true };
+        },
+      },
+    );
+    const { user } = renderApp(`/budget/${month}`);
+    const rent = within(await screen.findByTestId('category-Rent'));
+    const target = 'Target £100.00 by the last day of each month';
+    expect(rent.getByText(`${target} · £20.00 to go · £30.00 given up this month`)).toBeInTheDocument();
+
+    await user.click(rent.getByRole('button', { name: 'Target for Rent' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText(/^You moved this money out, so the target asks for £30\.00 less in December 2026/)).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Ask for £30.00 again' }));
+    expect(await rent.findByText(`${target} · £50.00 to go`)).toBeInTheDocument();
+    expect(api.sent('DELETE', `/api/budget/${month}/categories/rent/target/given-up`)).toHaveLength(1);
+  });
+
   it('shows what a longer target will likely ask of a month still to come', async () => {
     const targetRule = { kind: 'yearly', mode: 'refill', amount: 10_000, dueDate: '2027-04-01', repeat: true, every: 1, unit: 'year' };
     const [bills] = budget().groups;

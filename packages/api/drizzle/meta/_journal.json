@@ -274,6 +274,13 @@
       "when": 1798196364382,
       "tag": "0038_monzo_only",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798287140978,
+      "tag": "0039_given_up",
+      "breakpoints": true
     }
   ]
 }

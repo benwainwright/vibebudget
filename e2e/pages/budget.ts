@@ -209,6 +209,12 @@ export class BudgetPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
+  public async askAgain(name: string) {
+    const dialog = await this.openTarget(name);
+    await dialog.getByRole('button', { name: /^Ask for .* again$/ }).click();
+    await expect(dialog).toBeHidden();
+  }
+
   public async resetTarget(name: string) {
     const dialog = await this.openTarget(name);
     await dialog.getByRole('button', { name: 'Reset to earlier target' }).click();

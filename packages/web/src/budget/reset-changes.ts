@@ -2,11 +2,12 @@ import { type BudgetCategoryLine, type Minor, type Month } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { assignEach } from './assign-in-budget.ts';
+import { withNothingGivenUp } from './given-up-in-budget.ts';
 import type { BudgetChange } from './useBudgetChange.ts';
 
 export const assignedReset = (month: Month): BudgetChange<void> => ({
   save: () => unwrap(client.budget[':month'].reset.$post({ param: { month } })),
-  show: (budget) => assignEach(budget, () => 0),
+  show: (budget) => withNothingGivenUp(assignEach(budget, () => 0)),
 });
 
 export const availableReset = (month: Month): BudgetChange<void> => ({

@@ -6,7 +6,7 @@ import type { BudgetCategoryLine, Category, CategoryTarget } from '#src/types.ts
 import type { MonthBalances } from './balances.ts';
 import type { Ledger } from './ledger.ts';
 import { likelyNeed } from './likely-need.ts';
-import { isSnoozed, ruleFrom, targetIn } from './target-in.ts';
+import { amountGivenUp, askedLessIn, isSnoozed, ruleFrom, targetIn } from './target-in.ts';
 import type { BudgetInput } from './types.ts';
 
 export interface MonthView {
@@ -58,14 +58,22 @@ function targetNeed({ monthView: { input, month, ledger }, set, leftover }: Targ
     funding: {
       assignedIn: (earlier) => ledger.assignedIn(earlier, set.categoryId),
       leftover,
-      snoozedIn: (other) => isSnoozed({ snoozes: input.snoozes, categoryId: set.categoryId, month: other }),
+      ...askedLessIn(input, set.categoryId),
     },
   });
 }
 
 type TargetFields = Pick<
   BudgetCategoryLine,
-  'target' | 'targetFunded' | 'targetLikely' | 'targetProgress' | 'targetRule' | 'targetSetHere' | 'targetBefore' | 'targetSnoozed'
+  | 'target'
+  | 'targetFunded'
+  | 'targetLikely'
+  | 'targetProgress'
+  | 'targetRule'
+  | 'targetSetHere'
+  | 'targetBefore'
+  | 'targetSnoozed'
+  | 'targetGivenUp'
 >;
 
 interface TargetFieldsInput {
@@ -74,6 +82,11 @@ interface TargetFieldsInput {
   set: CategoryTarget | null;
   leftover: Minor;
 }
+
+const askedLess = ({ input, month }: MonthView, categoryId: string): Pick<BudgetCategoryLine, 'targetSnoozed' | 'targetGivenUp'> => ({
+  targetSnoozed: isSnoozed({ snoozes: input.snoozes, categoryId, month }),
+  targetGivenUp: amountGivenUp({ givenUp: input.givenUp, categoryId, month }),
+});
 
 function targetFields({ view, categoryId, set, leftover }: TargetFieldsInput): TargetFields {
   const { input, month } = view;
@@ -88,7 +101,7 @@ function targetFields({ view, categoryId, set, leftover }: TargetFieldsInput): T
     targetRule: rule,
     targetSetHere: isSetHere,
     targetBefore: isSetHere ? ruleFrom(targetIn({ targets: input.targets, categoryId, month: addMonths(month, -1) })) : null,
-    targetSnoozed: rule !== null && isSnoozed({ snoozes: input.snoozes, categoryId, month }),
+    ...(rule === null ? { targetSnoozed: false, targetGivenUp: 0 } : askedLess(view, categoryId)),
   };
 }
 
