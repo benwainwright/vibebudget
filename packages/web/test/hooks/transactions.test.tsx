@@ -471,7 +471,8 @@ const transferRows = [
   transaction({ id: 'two', transferAccountId: 'savings', categoryId: TRANSFER_CATEGORY_ID }),
 ];
 
-const showing = (queryText: string) => renderHook(() => useShownEntries({ rows: transferRows, sort: 'date', queryText })).result.current;
+const showing = (queryText: string) =>
+  renderHook(() => useShownEntries({ rows: transferRows, sort: 'date', order: 'desc', queryText })).result.current;
 
 describe('useShownEntries', () => {
   it('collapses a day’s transfers, but not among search results', () => {

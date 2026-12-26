@@ -23,6 +23,7 @@ export function TransactionEntries({ pendingRows, context, shownEntries, openDay
             key={`transfers-${entry.date}`}
             date={entry.date}
             transfers={entry.transfers}
+            balance={entry.balance}
             open={openDays.has(entry.date)}
             onToggle={() => {
               toggleDay(entry.date);

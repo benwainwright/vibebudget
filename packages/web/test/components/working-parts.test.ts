@@ -98,9 +98,18 @@ describe('a list of transactions', () => {
       transfer('c', '2026-12-02'),
       transfer('d', '2026-12-01'),
     ];
-    const entries = collapseTransfers(list);
+    const entries = collapseTransfers(list, 'desc');
     expect(entries.map(({ kind }) => kind)).toEqual(['transfers', 'transaction', 'transaction']);
     expect(entries.map((entry) => entryTransactions(entry).map(({ id }) => id))).toEqual([['a', 'c'], ['b'], ['d']]);
+  });
+
+  it('gives a day’s transfers the balance after the latest of them, whichever way round they are', () => {
+    const list = [
+      { ...transfer('a', '2026-12-02'), balance: 1 },
+      { ...transfer('b', '2026-12-02'), balance: 2 },
+    ];
+    expect(collapseTransfers(list, 'desc')).toMatchObject([{ balance: 1 }]);
+    expect(collapseTransfers(list, 'asc')).toMatchObject([{ balance: 2 }]);
   });
 
   it('is sorted by the search, then the address, then newest first', () => {

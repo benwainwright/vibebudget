@@ -174,17 +174,3 @@
 .onPhone tbody .cDate {
   text-align: right;
 }
-
-.onPhone tbody tr.txTransfers {
-  grid-template-areas:
-    'pick payee amt act'
-    'pick payee date act';
-}
-
-.onPhone tbody .txTransfers > .cPayee {
-  align-self: center;
-}
-
-.onPhone tbody .txTransfers > .cCat {
-  display: none;
-}
