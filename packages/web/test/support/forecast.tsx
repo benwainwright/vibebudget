@@ -11,6 +11,7 @@ export const event = (fields: Record<string, unknown>) => ({
   funded: null,
   alreadySpent: 0,
   catchUp: 0,
+  madeUp: null,
   fromSetAside: 0,
   setAside: 0,
   age: null,

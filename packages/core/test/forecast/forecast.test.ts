@@ -361,6 +361,21 @@ describe('the forecast, at its edges', () => {
     ]);
   });
 
+  it('says when a missed share is made up later in the month, adding up what each pay day brings', () => {
+    const targets: CategoryTarget[] = [
+      { categoryId: 'fun', month: '2027-01', amount: 9000, kind: 'custom', mode: 'add', dueDate: '2027-03-05', repeat: false },
+    ];
+    const shareInJanuary = (...pay: [string, number][]) => {
+      const pays = pay.map(([anchorDate, amount]) => once({ id: `Pay ${anchorDate}`, anchorDate, amount }));
+      const { events, months } = forecastWith(pays, { budget: simpleBudget({ targets }), months: 1 });
+      const share = events.find(({ kind, date }) => kind === 'saving' && date === '2027-01-05');
+      return [share?.funded, share?.short, share?.madeUp, months.find(({ month }) => month === '2027-01')?.unfunded];
+    };
+    expect(shareInJanuary()).toEqual([0, 3000, null, 3000]);
+    expect(shareInJanuary(['2027-01-08', 1000])).toEqual([0, 2000, { amount: 1000, by: '2027-01-08' }, 2000]);
+    expect(shareInJanuary(['2027-01-08', 1000], ['2027-01-15', 2000])).toEqual([0, 0, { amount: 3000, by: '2027-01-15' }, 0]);
+  });
+
   it('counts what was spent early once, from the first date still to come, today included', () => {
     const targets: CategoryTarget[] = [
       { categoryId: 'fun', month: '2026-12', amount: 1000, kind: 'weekly', mode: 'add', dueDate: '2026-12-17', unit: 'week' },

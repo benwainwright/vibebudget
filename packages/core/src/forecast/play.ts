@@ -104,7 +104,7 @@ class ForecastPlay {
     const catchUp = Math.min(this.missed.get(line.id) ?? 0, Math.max(amount, 0));
     addToTotal({ totals: this.missed, key: line.id, amount: -catchUp });
     if (catchUp > 0) {
-      this.ledger.makeUpShare(line.id, catchUp);
+      this.ledger.makeUpShare({ categoryId: line.id, amount: catchUp, date });
     }
     const spent = this.takeOnHand({ date, categoryId: line.id, amount });
     this.putAway.add(line.id, amount);

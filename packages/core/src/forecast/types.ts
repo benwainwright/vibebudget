@@ -5,6 +5,11 @@ import type { Minor } from '#src/money.ts';
 import type { IsoDate, Month } from '#src/month.ts';
 import type { ScheduleMatch } from '#src/scheduled.ts';
 
+export interface MadeUp {
+  amount: Minor;
+  by: IsoDate;
+}
+
 export interface ForecastEvent {
   date: IsoDate;
   name: string;
@@ -17,6 +22,7 @@ export interface ForecastEvent {
   funded: Minor | null;
   alreadySpent: Minor;
   catchUp: Minor;
+  madeUp: MadeUp | null;
   fromSetAside: Minor;
   short: Minor;
   balance: Minor;

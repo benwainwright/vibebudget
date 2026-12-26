@@ -20,6 +20,9 @@ const gap = ({ date, name, short, kind = 'target' }: { date: string; name: strin
 const saving = (fields: Record<string, unknown>) =>
   event({ date: '2026-12-30', name: 'Holiday', kind: 'saving', recurringId: null, ...fields });
 
+const missedShare = (name: string, fields: Record<string, unknown>) =>
+  event({ date: '2027-01-01', name, amount: 0, kind: 'saving', target: -4000, funded: 0, balance: 1000, ...fields });
+
 describe('forecast report', () => {
   beforeEach(() => {
     const room = (side: number) =>
@@ -198,6 +201,26 @@ describe('forecast report', () => {
     expect(listed()).toHaveLength(7);
     await user.click(within(answer).getByRole('button', { name: 'Show fewer' }));
     expect(listed()).toHaveLength(6);
+  });
+
+  it('says when a share that was missed on its day is funded later in the month', async () => {
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/reports/forecast': {
+        ...short,
+        events: [
+          missedShare('Rent', { madeUp: { amount: 4000, by: '2027-01-08' } }),
+          missedShare('Gifts', { madeUp: { amount: 1500, by: '2027-01-08' }, short: 2500 }),
+          missedShare('Trips', { short: 4000 }),
+        ],
+      },
+    });
+    renderApp('/forecast');
+    const row = await screen.findByTestId('event-Rent-2027-01-01');
+    expect(row).toHaveTextContent('Funded by 8 Jan');
+    expect(row).not.toHaveTextContent('£0.00 of');
+    expect(screen.getByTestId('event-Gifts-2027-01-01')).toHaveTextContent('£15.00 of £40.00 funded by 8 Jan');
+    expect(screen.getByTestId('event-Trips-2027-01-01')).toHaveTextContent(/£0\.00 of £40\.00 funded(?! by)/);
   });
 
   it('says when a target is short because of spending, and how much of it that explains', async () => {

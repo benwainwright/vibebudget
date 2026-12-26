@@ -14,6 +14,7 @@ export const blankLine = {
   funded: null,
   alreadySpent: 0,
   catchUp: 0,
+  madeUp: null,
   fromSetAside: 0,
   short: 0,
 };
@@ -47,10 +48,11 @@ export class ForecastLedger {
     this.events.push({ ...line, short, balance: this.onHand, setAside: this.setAside(), age: averageAge(spent) });
   }
 
-  public makeUpShare(categoryId: string, amount: Minor): void {
+  public makeUpShare({ categoryId, amount, date }: { categoryId: string; amount: Minor; date: IsoDate }): void {
     const isShortShare = (event: ForecastEvent) => event.kind === 'saving' && event.categoryId === categoryId && event.short > 0;
     const share = required(this.events.findLast((event) => isShortShare(event)));
     share.short -= amount;
+    share.madeUp = { amount: (share.madeUp?.amount ?? 0) + amount, by: date };
   }
 
   public closeDay(date: IsoDate): void {
