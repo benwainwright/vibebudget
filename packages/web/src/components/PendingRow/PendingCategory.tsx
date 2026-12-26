@@ -10,7 +10,7 @@ type PendingCategoryProperties = Readonly<Pick<PendingRowProperties, 'payment' |
 
 export function PendingCategory({ payment, context }: PendingCategoryProperties) {
   return (
-    <td className={styles['cCat']}>
+    <td className={styles['cCat']} data-category-cell>
       {payment.categoryId === SPLIT_CATEGORY_ID ? (
         <Muted small>Split</Muted>
       ) : (

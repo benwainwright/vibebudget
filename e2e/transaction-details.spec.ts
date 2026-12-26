@@ -34,7 +34,7 @@ test('splits a transaction into three from its category, then changes its parts'
   await form.getByLabel('Amount 2').fill('4');
   await form.getByRole('button', { name: 'Save split' }).click();
   await expect(form).toBeHidden();
-  await expect(transactions.category('Bakery')).toHaveValue('Split: Groceries, Fun (Butcher)');
+  await expect(transactions.category('Bakery')).toHaveText('Split: Groceries, Fun (Butcher)');
 });
 
 test('explains a split, and opens it from the edit form', async () => {

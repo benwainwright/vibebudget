@@ -1,11 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { currentMonth, INCOME_CATEGORY_ID, type Category } from '@budget/core';
+import { currentMonth, INCOME_CATEGORY_ID, type Account, type Category } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { useCategoryForm } from '#src/components/CategoryEditor/CategoryForm/useCategoryForm.ts';
 import { useDeleteWithMove } from '#src/components/CategoryEditor/DeleteWithMove/useDeleteWithMove.ts';
 import { useGroupForm } from '#src/components/CategoryEditor/GroupForm/useGroupForm.ts';
 import { useNewForm } from '#src/components/CategoryEditor/NewForm/useNewForm.ts';
+import { useCategoryField } from '#src/components/CategoryField/useCategoryField.ts';
+import { useCategorySheet } from '#src/components/CategorySheet/useCategorySheet.ts';
 import { useCategoryChoices } from '#src/components/CategoryPicker/useCategoryChoices.ts';
 import { useCategoryPicker } from '#src/components/CategoryPicker/useCategoryPicker.ts';
 import { useCategorySelect } from '#src/components/CategorySelect/useCategorySelect.ts';
@@ -15,6 +17,7 @@ import { useDashboardCustomiser } from '#src/components/DashboardCustomiser/useD
 import { useLazyCategorySelect } from '#src/components/LazyCategorySelect/useLazyCategorySelect.ts';
 import { NONE_OPTION, SPLIT_OPTION } from '#src/components/CategorySelect/category-options.tsx';
 import { budget } from '#test/support/budget-page.tsx';
+import { account, onPhone } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
 
 const category = (id: string, fields: Partial<Category> = {}) => ({
@@ -197,12 +200,18 @@ const lazily = (properties: { value: string | null; onSplit?: () => void }) => {
 describe('useLazyCategorySelect', () => {
   it('closes once a category is chosen', () => {
     const { result, onChange } = lazily({ value: 'rent' });
-    expect(result.current).toMatchObject({ active: true, name: 'Rent', split: undefined });
+    expect(result.current).toMatchObject({ isListOpen: true, isSheetOpen: false, name: 'Rent', split: undefined });
     act(() => {
       result.current.change('food');
     });
     expect(onChange).toHaveBeenCalledWith('food');
-    expect(result.current.active).toBe(false);
+    expect(result.current.isListOpen).toBe(false);
+  });
+
+  it('opens a sheet instead on a phone', () => {
+    onPhone();
+    const { result } = lazily({ value: 'transfer:gone' });
+    expect(result.current).toMatchObject({ isListOpen: false, isSheetOpen: true, isTransfer: true });
   });
 
   it('closes on the way to splitting', () => {
@@ -213,7 +222,59 @@ describe('useLazyCategorySelect', () => {
       result.current.split?.();
     });
     expect(onSplit).toHaveBeenCalledOnce();
-    expect(result.current.active).toBe(false);
+    expect(result.current.isListOpen).toBe(false);
+  });
+});
+
+describe('useCategoryField', () => {
+  it('knows a phone from anything wider', () => {
+    expect(renderHook(useCategoryField).result.current.isPhone).toBe(false);
+    onPhone();
+    expect(renderHook(useCategoryField).result.current.isPhone).toBe(true);
+  });
+});
+
+describe('useCategorySheet', () => {
+  const savings = { ...account({ id: 'acc-2', name: 'Savings' }), type: 'savings' } as Account;
+
+  const sheet = async (properties: { value: string | null; transferAccounts?: Account[]; onSplit?: () => void }) => {
+    const onChange = vi.fn();
+    const hook = runHook(() => useCategorySheet({ transferAccounts: undefined, onSplit: undefined, onChange, ...properties }), { routes });
+    await waitFor(() => {
+      expect(hook.current().shown.map(({ id }) => id)).toContain('rent');
+    });
+    return { hook, onChange, names: () => hook.current().shown.map(({ name }) => name) };
+  };
+
+  it('offers all that the dropdown does, and only where it makes sense', async () => {
+    const all = await sheet({ value: 'rent', transferAccounts: [savings], onSplit: vi.fn() });
+    expect(all.names()).toEqual([
+      'Uncategorised',
+      'Ready to Assign',
+      'Food',
+      'Power',
+      'Rent',
+      'Transfer: Savings',
+      'Split across categories…',
+    ]);
+    const least = await sheet({ value: null });
+    expect(least.names()).toEqual(['Ready to Assign', 'Food', 'Power', 'Rent']);
+  });
+
+  it('searches, and tells choosing, clearing, transferring and splitting apart', async () => {
+    const onSplit = vi.fn();
+    const { hook, onChange, names } = await sheet({ value: 'rent', transferAccounts: [savings], onSplit });
+    await hook.act(({ shown, pick }) => {
+      for (const choice of shown) {
+        pick(choice);
+      }
+    });
+    expect(onChange.mock.calls).toEqual([[null], [INCOME_CATEGORY_ID], ['food'], ['power'], ['rent'], ['transfer:acc-2']]);
+    expect(onSplit).toHaveBeenCalledOnce();
+    await hook.act(({ setSearch }) => {
+      setSearch(' SAV ');
+    });
+    expect(names()).toEqual(['Transfer: Savings']);
   });
 });
 

@@ -123,7 +123,11 @@ test('splits a transaction, then undoes the split', async () => {
   const { app, current } = prepared();
   const { transactions, budget } = app;
   await transactions.split('Cinema', [{ amount: '7.00' }, { amount: '5.00', category: 'Groceries' }]);
-  await expect(transactions.category('Cinema')).toHaveValue('Split: Fun, Groceries');
+  await expect(transactions.category('Cinema')).toHaveText('Split: Fun, Groceries');
+  await transactions.category('Cinema').click();
+  await transactions.closePanel('Split across categories');
+  await transactions.settled();
+  await expect(transactions.dialog('Split across categories')).toHaveCount(0);
   await budget.goto();
   await expect(budget.available('Fun')).toHaveText('-£7.00');
   await expect(budget.available('Groceries')).toHaveText('-£9.20');

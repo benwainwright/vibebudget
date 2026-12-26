@@ -5,7 +5,7 @@ import type { Transaction } from '@budget/core';
 import type { RowContext } from './row-context.ts';
 import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
 import { pressableRow } from '#src/lib/pressable-row.ts';
-import { CATEGORY_CELL } from './category-cell-class.ts';
+import { CATEGORY_CELL } from './category-cell-selector.ts';
 
 import { DateCells } from './DateCells.tsx';
 import { PayeeCell } from './PayeeCell/PayeeCell.tsx';

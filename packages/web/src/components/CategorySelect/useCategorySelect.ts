@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { categoryOptions, NONE_OPTION, SPLIT_OPTION } from './category-options.tsx';
+import { categoryOptions, followChoice, NONE_OPTION, SPLIT_OPTION } from './category-options.tsx';
 import type { CategorySelectProperties } from './types.ts';
 
 export interface FullCategorySelectProperties extends CategorySelectProperties {
@@ -28,11 +28,7 @@ export function useCategorySelect(properties: FullCategorySelectProperties) {
       }
     },
     choose: (next: string | undefined) => {
-      if (next === SPLIT_OPTION) {
-        onSplit?.();
-      } else {
-        onChange(next === undefined || next === NONE_OPTION ? null : next);
-      }
+      followChoice(next, { onChange, onSplit });
     },
   };
 }

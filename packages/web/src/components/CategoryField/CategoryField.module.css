@@ -1,0 +1,103 @@
+.field,
+.tap {
+  position: relative;
+  display: block;
+  margin-left: -8px;
+}
+
+.text {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 24px;
+  padding: 0 7px;
+  overflow: hidden;
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  color: rgba(0, 0, 0, 0.88);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+@media (min-width: 576px) {
+  .text {
+    padding-right: 24px;
+    transition: border-color 0.2s;
+  }
+
+  .tap:hover .text {
+    border-color: #d9d9d9;
+  }
+}
+
+.field .text {
+  cursor: pointer;
+  outline: none;
+}
+
+.field .text:hover,
+.field .text:focus {
+  border-color: #d9d9d9;
+}
+
+.arrow {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  font-size: 10px;
+  color: rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.field:hover .arrow,
+.field:focus-within .arrow,
+.tap:hover .arrow,
+.tap:focus-visible .arrow {
+  opacity: 1;
+}
+
+.quiet {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.missing,
+.missing::placeholder {
+  color: #b85300;
+  opacity: 1;
+}
+
+.tap {
+  width: calc(100% + 8px);
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+@media (max-width: 575px) {
+  .tap::after {
+    position: absolute;
+    inset: -10px 0;
+    content: '';
+  }
+}
+
+.tap:active .text {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.tap:focus-visible {
+  outline: none;
+}
+
+.tap:focus-visible .text {
+  border-color: #1677ff;
+}

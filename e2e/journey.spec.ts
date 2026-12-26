@@ -207,7 +207,7 @@ test('splits a transaction and schedules another from the transaction list', asy
   const { app } = prepared();
   const { transactions, scheduled, shell } = app;
   await transactions.split('Coffee Shop', [{ amount: '3.00' }, { amount: '1.20', category: 'Subscriptions' }]);
-  await expect(transactions.category('Coffee Shop')).toHaveValue('Split: Groceries, Subscriptions');
+  await expect(transactions.category('Coffee Shop')).toHaveText('Split: Groceries, Subscriptions');
 
   const form = await transactions.schedule('PureGym Ltd', 'PureGym');
   await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('35.00');

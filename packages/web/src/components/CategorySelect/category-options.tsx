@@ -12,6 +12,8 @@ export function fromChoice(choice: string | null): { categoryId: string | null; 
     : { categoryId: choice, transferAccountId: null };
 }
 
+export const isTransferChoice = (choice: string | null) => fromChoice(choice).categoryId === TRANSFER_CATEGORY_ID;
+
 interface CategoryOptionsInput {
   groups: CategoryGroup[];
   categories: Category[];
@@ -45,3 +47,16 @@ export function categoryOptions({ groups, categories, transferAccounts = [] }: C
 export const SPLIT_OPTION = '__split__';
 
 export const NONE_OPTION = '__none__';
+
+interface ChoiceFollowers {
+  readonly onChange: (categoryId: string | null) => void;
+  readonly onSplit: (() => void) | undefined;
+}
+
+export function followChoice(choice: string | undefined, { onChange, onSplit }: ChoiceFollowers) {
+  if (choice === SPLIT_OPTION) {
+    onSplit?.();
+  } else {
+    onChange(choice === undefined || choice === NONE_OPTION ? null : choice);
+  }
+}

@@ -175,3 +175,24 @@ test('keeps the search suggestions as wide as the search box', async () => {
   expect(Math.max(...lists)).toBeLessThanOrEqual(required(box).x + required(box).width);
   await app.page.screenshot({ path: 'test-results/suggestions-phone.png' });
 });
+
+test('changes a transaction’s category from the list that slides up', async () => {
+  const { app } = prepared();
+  const { transactions, page } = app;
+  await transactions.goto();
+  await expect(transactions.category('Bakery')).toHaveText('Groceries');
+  await transactions.category('Bakery').tap();
+  const list = app.shell.dialog('Category for Bakery');
+  await expect(list.getByRole('option', { name: 'Split across categories…' })).toBeAttached();
+  await transactions.settled();
+  await page.screenshot({ path: 'test-results/category-list-phone.png' });
+  await list.getByRole('option', { name: 'Uncategorised' }).tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(transactions.category('Bakery')).toHaveText('Choose category');
+  await page.screenshot({ path: 'test-results/categories-phone.png' });
+  await transactions.category('Bakery').tap();
+  await list.getByRole('option', { name: /^Groceries/ }).tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await app.reload();
+  await expect(transactions.category('Bakery')).toHaveText('Groceries');
+});

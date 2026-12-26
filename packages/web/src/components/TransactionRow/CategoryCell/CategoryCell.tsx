@@ -16,7 +16,7 @@ export function CategoryCell({ transaction, context }: CategoryCellProperties) {
     context.onDialog({ kind: 'split', transaction });
   };
   return (
-    <td className={styles['cCat']}>
+    <td className={styles['cCat']} data-category-cell>
       {transaction.categoryId === SPLIT_CATEGORY_ID ? (
         <SplitCell transaction={transaction} context={context} onOpen={openSplit} />
       ) : (

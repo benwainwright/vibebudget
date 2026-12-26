@@ -5,7 +5,7 @@ import { PendingPayee } from './PendingPayee.tsx';
 import { type PendingTransaction } from '@budget/core';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { pressableRow } from '#src/lib/pressable-row.ts';
-import { CATEGORY_CELL } from '#src/components/TransactionRow/category-cell-class.ts';
+import { CATEGORY_CELL } from '#src/components/TransactionRow/category-cell-selector.ts';
 import { DateCells } from '#src/components/TransactionRow/DateCells.tsx';
 
 import { AmountCells } from '#src/components/TransactionRow/AmountCells.tsx';

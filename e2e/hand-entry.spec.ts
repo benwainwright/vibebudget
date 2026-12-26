@@ -115,7 +115,7 @@ test('pairs a split by hand, changing its parts to the bank’s amount first', a
 
   await transactions.goto(monzo);
   await expect(transactions.transaction('Tesco')).toContainText('-£32.00');
-  await expect(transactions.category('Tesco')).toHaveValue('Split: Groceries, Fun money (Toy shop)');
+  await expect(transactions.category('Tesco')).toHaveText('Split: Groceries, Fun money (Toy shop)');
   await home.goto();
 });
 

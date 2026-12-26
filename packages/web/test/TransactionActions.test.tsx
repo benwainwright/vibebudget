@@ -139,7 +139,7 @@ describe('split transactions', () => {
         ],
       });
     });
-    const field = await screen.findByDisplayValue('Split: Groceries, Household, Fun (Cinema)');
+    const field = await screen.findByText('Split: Groceries, Household, Fun (Cinema)');
 
     await user.click(field);
     const again = await screen.findByRole('form', { name: 'Split' });
