@@ -5,6 +5,8 @@ export const FIRST_ORDER: Record<TransactionSort, SortOrder> = {
   account: 'asc',
   payee: 'asc',
   category: 'asc',
+  memo: 'asc',
+  note: 'asc',
   amount: 'asc',
 };
 

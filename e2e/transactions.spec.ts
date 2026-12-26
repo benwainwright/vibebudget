@@ -228,11 +228,13 @@ test('shows a day’s transfers as one entry, opened by pressing its name, unles
   await transactions.collapsedTransfers.getByRole('button', { name: /^2 transfers on/ }).click();
   await expect(transactions.transaction('Transfer')).toHaveCount(2);
 
+  await transactions.openOptions();
   await transactions.collapseTransfers.click();
   await expect(transactions.collapsedTransfers).toHaveCount(0);
   await app.reload();
   await expect(transactions.transaction('Transfer')).toHaveCount(2);
   await expect(transactions.collapsedTransfers).toHaveCount(0);
+  await transactions.openOptions();
   await transactions.collapseTransfers.click();
   await expect(transactions.collapsedTransfers).toHaveCount(1);
 });

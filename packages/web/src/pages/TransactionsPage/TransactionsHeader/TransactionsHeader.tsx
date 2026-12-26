@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Flex } from 'antd';
+import { Button } from 'antd';
 import type { ReactNode } from 'react';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import type { useShownAccount } from '#src/pages/TransactionsPage/useShownAccount.ts';
@@ -7,24 +7,21 @@ import { useTransactionsHeader } from './useTransactionsHeader.ts';
 
 interface TransactionsHeaderProperties {
   readonly shown: ReturnType<typeof useShownAccount>;
-  readonly children: ReactNode;
+  readonly beside: ReactNode;
 }
 
-export function TransactionsHeader({ shown, children }: TransactionsHeaderProperties) {
+export function TransactionsHeader({ shown, beside }: TransactionsHeaderProperties) {
   const { title, isWide, canAdd, add } = useTransactionsHeader(shown);
   return (
     <PageHeader
       title={title}
-      hasExtraBelow={!isWide}
+      beside={beside}
       extra={
-        <Flex gap={16} align="center">
-          {children}
-          {isWide && (
-            <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={!canAdd} onClick={add}>
-              Add transaction
-            </Button>
-          )}
-        </Flex>
+        isWide && (
+          <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={!canAdd} onClick={add}>
+            Add transaction
+          </Button>
+        )
       }
     />
   );

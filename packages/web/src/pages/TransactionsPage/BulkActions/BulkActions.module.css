@@ -1,6 +1,6 @@
 .bulkActions {
   position: sticky;
-  bottom: 0;
+  bottom: 16px;
   z-index: 5;
   padding: 8px 12px;
   background: #e6f4ff;
@@ -10,6 +10,6 @@
 
 @media (max-width: 767.98px) {
   .bulkActions {
-    bottom: calc(var(--tab-bar) + 8px);
+    bottom: calc(var(--tab-bar) + 12px);
   }
 }

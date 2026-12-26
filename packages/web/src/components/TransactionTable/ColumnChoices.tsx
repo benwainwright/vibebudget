@@ -1,14 +1,15 @@
 import { valueFor } from '@budget/core';
-import { TableOutlined } from '@ant-design/icons';
-import { Button, Checkbox, Flex, Popover } from 'antd';
+import { Button, Checkbox, Flex } from 'antd';
+import { Muted } from '#src/components/Muted.tsx';
 import { COLUMN_LABELS, HIDEABLE_COLUMNS } from './columns.ts';
 import type { useColumnChoice } from './useColumnChoice.ts';
 
-type ColumnsButtonProperties = Readonly<Pick<ReturnType<typeof useColumnChoice>, 'hidden' | 'show' | 'reset'>>;
+type ColumnChoicesProperties = Readonly<Pick<ReturnType<typeof useColumnChoice>, 'hidden' | 'show' | 'reset'>>;
 
-export function ColumnsButton({ hidden, show, reset }: ColumnsButtonProperties) {
-  const choices = (
-    <Flex vertical gap={8}>
+export function ColumnChoices({ hidden, show, reset }: ColumnChoicesProperties) {
+  return (
+    <Flex vertical gap={8} role="group" aria-label="Columns">
+      <Muted small>Columns</Muted>
       {HIDEABLE_COLUMNS.map((column) => (
         <Checkbox
           key={column}
@@ -24,12 +25,5 @@ export function ColumnsButton({ hidden, show, reset }: ColumnsButtonProperties) 
         Reset columns
       </Button>
     </Flex>
-  );
-  return (
-    <Popover trigger="click" placement="bottomRight" content={choices}>
-      <Button icon={<TableOutlined aria-hidden />} style={{ marginLeft: 'auto' }}>
-        Columns
-      </Button>
-    </Popover>
   );
 }

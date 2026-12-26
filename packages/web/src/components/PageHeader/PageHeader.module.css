@@ -9,3 +9,10 @@
 .pageHeader:empty {
   display: none;
 }
+
+.title {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}

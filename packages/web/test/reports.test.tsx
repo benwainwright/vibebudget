@@ -286,7 +286,6 @@ describe('pots in the sidebar', () => {
     await user.click(await within(sidebar).findByText('Holiday'));
     expect(await screen.findByRole('heading', { name: 'Holiday' })).toBeInTheDocument();
     expect(screen.getByTestId('pot-balance')).toHaveTextContent('£475.00');
-    expect(await screen.findByText(/Holds the money budgeted for Fun, Games\./)).toBeInTheDocument();
     expect(await screen.findByTestId('transaction-Holiday')).toBeInTheDocument();
     expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('accountId')).toBe('pot-acc');
     expect(screen.queryByText('Money moved in and out')).not.toBeInTheDocument();
@@ -300,7 +299,6 @@ describe('pots in the sidebar', () => {
       'GET /api/transactions': { items: [], nextCursor: null },
     });
     const { unmount } = renderApp('/pots/acc-1/quiet');
-    expect(await screen.findByText(/No part of the budget is kept in this pot\./)).toBeInTheDocument();
     expect(await screen.findByText('No money has moved in or out of this pot yet.')).toBeInTheDocument();
     unmount();
     renderApp('/pots/acc-1/new');

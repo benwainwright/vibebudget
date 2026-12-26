@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { arrangeBudget } from '#src/budget/arrange-budget.ts';
-import { account, choose, emptyBudget, findOption, mockApi, renderApp } from './support/harness.tsx';
+import { account, choose, emptyBudget, findOption, mockApi, openListOptions, renderApp } from './support/harness.tsx';
 
 const groups = [{ id: 'g', name: 'Savings', sortOrder: 0, potId: null }];
 const categories = [{ id: 'invest', groupId: 'g', name: 'Investments', sortOrder: 0, hidden: false, potId: null }];
@@ -70,6 +70,7 @@ describe('a pot whose money counts as spent', () => {
     const api = setup(null);
     const { user } = renderApp('/pots/acc-1/p1');
     const sent = () => api.bodies('PUT', '/api/accounts/round-ups/spent-on');
+    await openListOptions(user);
     const on = await screen.findByLabelText('Money put in here is spent');
     await user.click(on);
     expect(await screen.findByLabelText('Spent on')).toBeInTheDocument();
@@ -82,12 +83,11 @@ describe('a pot whose money counts as spent', () => {
     await waitFor(() => {
       expect(sent()).toEqual([{ categoryId: 'invest' }]);
     });
-    expect(await screen.findByText(/^This pot is outside the budget/)).toBeInTheDocument();
     await user.click(on);
     await waitFor(() => {
       expect(sent()).toEqual([{ categoryId: 'invest' }, { categoryId: null }]);
     });
-    expect(await screen.findByText(/^No part of the budget is kept in this pot/)).toBeInTheDocument();
+    expect(on).not.toBeChecked();
   }, 20_000);
 
   it('shows its moves under the category, and says why', async () => {

@@ -131,8 +131,8 @@ describe('lists, order and the newer fields', () => {
     expect(parseQuery('order by Payee')).toEqual({ ok: true, query: null, order: { field: 'payee', direction: 'asc' } });
 
     expect(query('order')).toEqual({ type: 'text', value: 'order' });
-    expect(error('order by memo')?.message).toBe('Expected date, account, payee, category, amount to order by');
-    expect(error('order by')?.message).toBe('Expected date, account, payee, category, amount to order by');
+    expect(error('order by tag')?.message).toBe('Expected date, account, payee, category, memo, note, amount to order by');
+    expect(error('order by')?.message).toBe('Expected date, account, payee, category, memo, note, amount to order by');
     expect(error('order by date up')?.message).toBe('Didn’t expect up');
     expect(withOrder('payee ~ x order by date', { field: 'amount', direction: 'desc' })).toBe('payee ~ x order by amount desc');
     expect(withOrder('', { field: 'date', direction: 'asc' })).toBe('order by date asc');
@@ -155,7 +155,7 @@ describe('lists, order and the newer fields', () => {
       'desc:keyword',
       'x:error',
     ]);
-    expect(roles('order by memo up')).toEqual(['order:keyword', 'by:keyword', 'memo:error', 'up:error']);
+    expect(roles('order by tag up')).toEqual(['order:keyword', 'by:keyword', 'tag:error', 'up:error']);
     expect(roles('order bye')).toEqual(['order:text', 'bye:text']);
     expect(roles('payee = "x')).toEqual(['payee:field', '=:operator', '"x:error']);
     expect(roles('category in ["x')).toEqual(['category:field', 'in:operator', '[:bracket', '"x:error']);

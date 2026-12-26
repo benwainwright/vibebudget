@@ -170,6 +170,10 @@ export async function openMenu(user: UserEvent, payee: string) {
   await user.pointer({ keys: '[MouseRight]', target: row });
 }
 
+export async function openListOptions(user: UserEvent) {
+  await user.click(await screen.findByRole('button', { name: 'List options' }));
+}
+
 export const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
 
 export const placeholderOf = (input: HTMLElement) => input.closest('.ant-select')?.querySelector('.ant-select-placeholder')?.textContent;

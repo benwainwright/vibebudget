@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { account, mockApi, page, renderApp, transaction } from './support/harness.tsx';
+import { account, mockApi, openListOptions, page, renderApp, transaction } from './support/harness.tsx';
 
 const transfer = ({ id, date, amount, transferAccountId }: { id: string; date: string; amount: number; transferAccountId: string }) =>
   transaction({ id, date, amount, payee: 'Transfer', categoryId: 'transfer', transferAccountId });
@@ -22,7 +22,7 @@ const setup = (path = '/transactions?accountId=acc-1') => {
 };
 
 const shown = () => screen.getAllByTestId(/^trans(action|fers)-/).map((row) => row.dataset['testid']);
-const toggle = () => screen.queryByRole('switch', { name: 'Collapse transfers' });
+const toggle = async () => screen.findByRole('switch', { name: 'Collapse transfers' });
 const GROUP = 'transfers-2026-12-05';
 const APART = ['transaction-Transfer', 'transaction-Shop', 'transaction-Transfer', 'transaction-Transfer'];
 
@@ -47,6 +47,24 @@ describe('a day’s transfers', () => {
     expect(shown()).toHaveLength(3);
   });
 
+  it('have a menu of their own with the right mouse button, to show, hide and choose them', async () => {
+    const { user } = setup();
+    const choose = async (name: string) => {
+      fireEvent.contextMenu(await screen.findByTestId(GROUP));
+      await user.click(await screen.findByRole('menuitem', { name }));
+    };
+    await choose('Show these transfers');
+    expect(shown()).toHaveLength(5);
+    await choose('Hide these transfers');
+    expect(shown()).toHaveLength(3);
+    await choose('Choose all 2');
+    expect(await screen.findByText('2 transactions chosen')).toBeInTheDocument();
+    await choose('Choose none of them');
+    await waitFor(() => {
+      expect(screen.queryByText('2 transactions chosen')).toBeNull();
+    });
+  });
+
   it('are chosen together', async () => {
     const { user } = setup();
     const group = await screen.findByTestId(GROUP);
@@ -63,13 +81,15 @@ describe('a day’s transfers', () => {
   it('show apart when turned off, and stay so until turned on again', async () => {
     const { user, unmount } = setup();
     await screen.findByTestId(GROUP);
-    await user.click(toggle() as HTMLElement);
+    await openListOptions(user);
+    await user.click(await toggle());
     expect(shown()).toEqual(APART);
     unmount();
     setup();
     await screen.findByTestId('transaction-Shop');
     expect(shown()).toEqual(APART);
-    await user.click(toggle() as HTMLElement);
+    await openListOptions(user);
+    await user.click(await toggle());
     expect(shown()).toContain(GROUP);
   });
 
@@ -84,7 +104,8 @@ describe('a day’s transfers', () => {
     });
     const { user } = renderApp('/pots/acc-1/pot-1');
     expect(await screen.findByTestId(GROUP)).toBeInTheDocument();
-    await user.click(toggle() as HTMLElement);
+    await openListOptions(user);
+    await user.click(await toggle());
     expect(shown()).toEqual(APART);
   });
 
@@ -93,10 +114,12 @@ describe('a day’s transfers', () => {
     expect(await screen.findByTestId(GROUP)).toBeInTheDocument();
   });
 
-  it.each(['payee = Transfer', 'order by amount'])('show apart, with nothing to turn on, for “%s”', async (query) => {
-    setup(`/transactions?accountId=acc-1&q=${query}`);
+  it.each(['payee = Transfer', 'order by amount'])('show apart, and can’t be collapsed, for “%s”', async (query) => {
+    const { user } = setup(`/transactions?accountId=acc-1&q=${query}`);
     await screen.findByTestId('transaction-Shop');
     expect(shown()).toEqual(APART);
-    expect(toggle()).toBeNull();
+    await openListOptions(user);
+    expect(await toggle()).toBeDisabled();
+    expect(screen.getByText('Only when sorted by date, with no search.')).toBeInTheDocument();
   });
 });

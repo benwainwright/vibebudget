@@ -43,7 +43,7 @@ describe('suggest', () => {
     expect(labels('(a ').slice(0, 4)).toEqual(['and', 'or', ')', 'order by']);
     expect(labels('(a o')).toEqual(['or', 'order by']);
     expect(labels('a order ')).toEqual(['by']);
-    expect(labels('a order by ')).toEqual(['date', 'account', 'payee', 'category', 'amount']);
+    expect(labels('a order by ')).toEqual(['date', 'account', 'payee', 'category', 'memo', 'note', 'amount']);
     expect(labels('a order by amount ')).toEqual(['asc', 'desc']);
     expect(labels('a order by amount desc ')).toEqual([]);
   });

@@ -576,7 +576,7 @@ describe('useTransactionList', () => {
 
 describe('useTransactionsPage', () => {
   it('shows balances for one account in date order, and gives the rows picked', async () => {
-    const hook = runHook(() => useTransactionsPage({}), {
+    const hook = runHook(() => useTransactionsPage(undefined), {
       path: '/transactions?accountId=acc-1',
       routes: { 'GET /api/accounts': [account()], 'GET /api/transactions': page([first, second]) },
     });

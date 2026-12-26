@@ -43,6 +43,10 @@ export class TransactionsPage extends Component {
     return this.suggestions.filter({ has: this.page.getByText(label, { exact: true }) });
   }
 
+  public async openOptions() {
+    await this.page.getByRole('button', { name: 'List options' }).click();
+  }
+
   public async goto(accountId?: string) {
     await this.page.goto(hasText(accountId) ? `/transactions?accountId=${accountId}` : '/transactions');
   }

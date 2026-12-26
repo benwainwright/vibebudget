@@ -192,6 +192,8 @@ export const SORT_COLUMNS: Record<Exclude<TransactionSort, 'date'>, SQL | typeof
   payee: sql`lower(${SHOWN_PAYEE})`,
   category: sql`lower(${schema.categories.name})`,
   account: sql`lower(${schema.accounts.name})`,
+  memo: sql`lower(nullif(${schema.transactions.memo}, ''))`,
+  note: sql`lower(nullif(${schema.transactions.note}, ''))`,
 };
 
 export interface TransactionOrder {

@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import { DownOutlined } from '@ant-design/icons';
+import { CategoryInput } from './CategoryInput.tsx';
 import styles from './CategoryField.module.css';
 import { useCategoryField } from './useCategoryField.ts';
 
@@ -32,7 +33,7 @@ export function CategoryField({ label, name, quiet, opensPanel = false, onOpen }
   }
   return (
     <span className={styles['field']}>
-      <input aria-label={label} placeholder={PLACEHOLDER} value={name} readOnly className={look} onFocus={onOpen} />
+      <CategoryInput aria-label={label} placeholder={PLACEHOLDER} value={name} className={look} onFocus={onOpen} />
       <DownOutlined aria-hidden className={styles['arrow']} />
     </span>
   );

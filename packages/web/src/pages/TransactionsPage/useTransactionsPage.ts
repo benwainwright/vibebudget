@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useQueryValues } from '#src/components/QueryInput/useQueryValues.ts';
 import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
-import { useTransactionMenu } from '#src/components/TransactionRow/TransactionMenu/useTransactionMenu.ts';
+import { useRowMenu } from '#src/components/RowMenu/useRowMenu.ts';
 import { useColumnChoice } from '#src/components/TransactionTable/useColumnChoice.ts';
 import { useListLayout } from '#src/components/TransactionTable/useListLayout.ts';
 import { useHasMouse } from '#src/lib/useHasMouse.ts';
 import { useRangePick } from '#src/lib/useRangePick.ts';
-import type { TransactionsPageProperties } from './TransactionsPage.tsx';
 import { usePicked } from './usePicked.ts';
 import { useRowContext } from './useRowContext.ts';
 import { useShownAccount } from './useShownAccount.ts';
@@ -14,14 +13,14 @@ import { useTransactionList } from './useTransactionList.ts';
 import { useTransactionNames } from './useTransactionNames.ts';
 import { useTransactionSearch } from './useTransactionSearch.ts';
 
-export function useTransactionsPage({ pot }: TransactionsPageProperties) {
+export function useTransactionsPage(pot: string | undefined) {
   const shown = useShownAccount(pot);
   const search = useTransactionSearch();
   const known = useTransactionNames();
   const list = useTransactionList({ shown, list: search, known });
   const valuesFor = useQueryValues({ rows: list.rows });
   const [dialog, setDialog] = useState<DialogChoice>(null);
-  const { menu, openMenu, closeMenu } = useTransactionMenu();
+  const { menu, openMenu, closeMenu } = useRowMenu();
   const { picked, pick, pickNone } = usePicked();
   const columnChoice = useColumnChoice();
   const context = useRowContext({

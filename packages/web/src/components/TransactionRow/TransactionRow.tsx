@@ -1,4 +1,5 @@
 import type { Transaction } from '@budget/core';
+import { opensMenu } from '#src/components/RowMenu/opens-menu.ts';
 import { ColumnCells } from '#src/components/TransactionTable/ColumnCells.tsx';
 import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { pressableRow } from '#src/lib/pressable-row.ts';
@@ -9,8 +10,8 @@ import { PayeeCell } from './PayeeCell/PayeeCell.tsx';
 import { PickCell } from './PickCell/PickCell.tsx';
 import { QuietText } from './QuietText.tsx';
 import type { RowContext } from './row-context.ts';
-import { rowMenu } from './row-menu.ts';
 import { sharedCells } from './shared-cells.tsx';
+import { transactionMenu } from './transaction-menu.tsx';
 
 export interface TransactionRowProperties {
   readonly transaction: Transaction;
@@ -34,7 +35,7 @@ export function TransactionRow({ transaction, context, inGroup = false }: Transa
       data-testid={`transaction-${transaction.payee}`}
       className={inGroup ? styles['txInGroup'] : undefined}
       {...pressableRow(pick, CATEGORY_CELL)}
-      {...rowMenu(transaction, context)}
+      {...opensMenu({ items: transactionMenu(transaction, context), context })}
     >
       <PickCell transaction={transaction} context={context} isPicked={isPicked} />
       <ColumnCells columns={context.columns} cells={cells} />

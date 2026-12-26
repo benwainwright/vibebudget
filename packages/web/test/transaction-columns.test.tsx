@@ -1,6 +1,7 @@
+import { required } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { account, mockApi, onPhone, openMenu, page, pendingPayment, renderApp, transaction } from './support/harness.tsx';
+import { account, mockApi, onPhone, openListOptions, openMenu, page, pendingPayment, renderApp, transaction } from './support/harness.tsx';
 
 const cafe = transaction({ memo: 'CAFE 123', note: 'With Sam', tags: ['fun'], recurringId: 's1', originalPayee: 'CAFE LTD' });
 const plain = transaction({ id: 't2', payee: 'Shop', date: '2026-12-02' });
@@ -33,12 +34,21 @@ describe('the columns of transactions on a computer', () => {
     expect(within(row).getByRole('cell', { name: 'CAFE 123' })).toBeInTheDocument();
     expect(within(row).getByRole('cell', { name: 'With Sam' })).toBeInTheDocument();
     expect(headings()).toEqual(['date', 'payee', 'category', 'memo', 'note', 'amount', 'balance']);
-    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    await openListOptions(user);
     await user.click(await screen.findByRole('checkbox', { name: 'Memo' }));
     expect(headings()).not.toContain('memo');
     expect(within(row).queryByText('CAFE 123')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reset columns' }));
     expect(headings()).toContain('memo');
+  });
+
+  it('sort by the memo and note too', async () => {
+    const { user } = setup();
+    const box = await screen.findByRole('combobox', { name: 'Search transactions' });
+    await user.click(await screen.findByRole('button', { name: 'Sort by memo' }));
+    expect(box).toHaveValue('order by memo asc');
+    await user.click(screen.getByRole('button', { name: 'Sort by note' }));
+    expect(box).toHaveValue('order by note asc');
   });
 
   it('can be resized', async () => {
@@ -62,11 +72,50 @@ describe('a transaction’s menu', () => {
     });
   });
 
-  it('leaves links with the browser’s own menu', async () => {
-    setup();
+  it('opens from anywhere in the row, links and the category included', async () => {
+    const { user } = setup();
     const row = await screen.findByTestId('transaction-Cafe');
-    expect(fireEvent.contextMenu(within(row).getByRole('link', { name: 'Open Cafe in Payees' }))).toBe(true);
-    expect(fireEvent.contextMenu(row)).toBe(false);
+    const category = within(row).getByLabelText('Category for Cafe');
+    expect(fireEvent.mouseDown(category, { button: 2 })).toBe(false);
+    expect(fireEvent.mouseDown(category, { button: 0, ctrlKey: true })).toBe(false);
+    expect(fireEvent.mouseDown(category, { button: 0 })).toBe(true);
+    for (const part of [
+      within(row).getByRole('link', { name: 'Open Cafe in Payees' }),
+      within(row).getByTitle('Edit this schedule'),
+      category,
+    ]) {
+      expect(fireEvent.contextMenu(part)).toBe(false);
+    }
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(await screen.findByRole('form', { name: 'Edit transaction' })).toBeInTheDocument();
+  });
+
+  it('leaves what a row opens elsewhere on the page alone', async () => {
+    const { user } = setup();
+    const row = await screen.findByTestId('transaction-Cafe');
+    await user.click(within(row).getByLabelText('Category for Cafe'));
+    const list = await waitFor(() => required(document.querySelector('.ant-select-dropdown')));
+    expect(row).not.toContainElement(list as HTMLElement);
+    expect(fireEvent.contextMenu(list)).toBe(true);
+  });
+
+  it('settles a pending payment, or shows only its payee', async () => {
+    const { api, user } = setup({
+      'GET /api/pending': [pendingPayment(), pendingPayment({ importId: 'p2', payee: '' })],
+      'POST /api/pending/acc-1/p1/settle': { ok: true },
+    });
+    fireEvent.contextMenu(await screen.findByTestId('pending-'));
+    expect(await screen.findByRole('menuitem', { name: 'Settle now' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /^Show only/ })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    fireEvent.contextMenu(screen.getByTestId('pending-Card shop'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Settle now' }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
+    });
+    fireEvent.contextMenu(screen.getByTestId('pending-Card shop'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Show only Card shop' }));
+    expect(await screen.findByDisplayValue('payee = "Card shop"')).toBeInTheDocument();
   });
 
   it('opens from the keyboard', async () => {
@@ -90,11 +139,12 @@ describe('a transaction’s menu', () => {
 
 it('keeps the menu’s button in a table on a screen without a mouse', async () => {
   onScreenWhere((query) => !query.includes('pointer'));
-  setup();
+  const { user } = setup();
   const row = await screen.findByTestId('transaction-Cafe');
   expect(within(row).getAllByRole('cell')).toHaveLength(document.querySelectorAll('col').length);
   expect(within(row).getByRole('button', { name: 'More for Cafe' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument();
+  await openListOptions(user);
+  expect(await screen.findByRole('group', { name: 'Columns' })).toBeInTheDocument();
 });
 
 describe('transactions on a phone', () => {
@@ -141,10 +191,12 @@ describe('transactions on a phone', () => {
 
 it('puts a memo and note beside the payee where there’s no room for columns', async () => {
   onScreenWhere((query) => ['(min-width: 768px)', '(min-width: 576px)'].includes(query));
-  setup();
+  const { user } = setup();
   const row = await screen.findByTestId('transaction-Cafe');
   expect(within(row).getByTestId('memo')).toHaveTextContent('CAFE 123');
   expect(within(row).getByTestId('note')).toHaveTextContent('With Sam');
-  expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
+  await openListOptions(user);
+  expect(await screen.findByRole('switch', { name: 'Collapse transfers' })).toBeInTheDocument();
+  expect(screen.queryByRole('group', { name: 'Columns' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^Resize/ })).not.toBeInTheDocument();
 });

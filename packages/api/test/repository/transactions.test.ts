@@ -79,6 +79,18 @@ describe('sorting and running balances', () => {
     expect(await payees('sort=account&order=asc')).toEqual(['Apple', 'cherry', 'banana']);
   });
 
+  it.each(['memo', 'note'])('sorts by %s, with those that have none last', async (column) => {
+    for (const [payee, text] of [
+      ['blank', ''],
+      ['second', 'Beta'],
+      ['first', 'alpha'],
+    ] as const) {
+      await add({ accountId: seeded.current, date: '2026-12-01', amount: -1, payee, extra: { [column]: text } });
+    }
+    expect(await payees(`sort=${column}&order=asc`)).toEqual(['first', 'second', 'blank']);
+    expect(await payees(`sort=${column}&order=desc`)).toEqual(['second', 'first', 'blank']);
+  });
+
   it('goes on from where a sorted page ended', async () => {
     await threePayees();
     const first = await list('sort=payee&order=asc&limit=2');

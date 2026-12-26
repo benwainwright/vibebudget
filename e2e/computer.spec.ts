@@ -118,7 +118,7 @@ test('hides and resizes the columns of transactions, and remembers', async () =>
   const { transactions, page } = prepared().app;
   await transactions.goto();
   await expect(transactions.transaction('Bakery').getByTestId('memo')).toHaveText(LONG);
-  await page.getByRole('button', { name: 'Columns' }).click();
+  await transactions.openOptions();
   await page.getByRole('checkbox', { name: 'Note' }).uncheck();
   await page.keyboard.press('Escape');
   const [payee, category] = ['Payee', 'Category'].map((name) => page.getByRole('columnheader', { name }));
@@ -156,6 +156,33 @@ test('opens a transaction’s menu where it’s right-clicked, or from the keybo
   await expect(edit).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
   await expect(button).toBeFocused();
+});
+
+test('opens the row’s menu wherever in a row it’s right-clicked, transfers included', async () => {
+  const { transactions, page } = prepared().app;
+  await transactions.goto();
+  const edit = page.getByRole('menuitem', { name: 'Edit' });
+  const bakery = transactions.transaction('Bakery');
+  await bakery.hover();
+  for (const part of [transactions.category('Bakery'), bakery.getByRole('link', { name: 'Open Bakery in Payees' })]) {
+    await part.click({ button: 'right' });
+    await expect(edit).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(edit).toBeHidden();
+  }
+  await transactions.collapsedTransfers.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Show these transfers' }).click();
+  await expect(transactions.transaction('Transfer')).toHaveCount(2);
+});
+
+test('keeps the bar for ticked transactions clear of the bottom', async () => {
+  const { transactions, page } = prepared().app;
+  await transactions.goto();
+  await transactions.choose('Bakery');
+  await expect(transactions.chosen).toBeVisible();
+  expect(COMPUTER.height - (await bottomOf(transactions.chosen))).toBeGreaterThanOrEqual(16);
+  await expect(page.getByRole('button', { name: 'Choose none' })).toBeInViewport({ ratio: 1 });
 });
 
 test('keeps the headings of a long list of transactions in view', async () => {

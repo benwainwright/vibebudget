@@ -6,16 +6,14 @@ import styles from './PageHeader.module.css';
 interface PageHeaderProperties {
   readonly title: ReactNode;
   readonly extra?: ReactNode;
-  readonly hasExtraBelow?: boolean;
+  readonly beside?: ReactNode;
 }
 
-export function PageHeader({ title, extra, hasExtraBelow = false }: PageHeaderProperties) {
+export function PageHeader({ title, extra, beside }: PageHeaderProperties) {
   return (
     <div className={styles['pageHeader']}>
-      <PageTitle>{title}</PageTitle>
-      {hasContent(extra) && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', ...(hasExtraBelow && { width: '100%' }) }}>{extra}</div>
-      )}
+      <PageTitle beside={beside}>{title}</PageTitle>
+      {hasContent(extra) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{extra}</div>}
     </div>
   );
 }

@@ -140,7 +140,6 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
   await shell.pot('Holiday').click();
   await expect(shell.heading('Holiday')).toBeVisible();
   await expect(pot.balance).toHaveText('£100.00');
-  await expect(app.page.getByText('No part of the budget is kept in this pot.')).toBeVisible();
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
   await expect(pot.transaction('Transfer').getByLabel('Category for Transfer')).toHaveValue('Transfer: Monzo Current Account ••1234');
 });
@@ -156,6 +155,7 @@ test('shows a day’s moves in and out of a pot as one entry, unless that’s tu
   );
   await app.reload();
   await expect(app.transactions.collapsedTransfers).toContainText('transfers');
+  await app.transactions.openOptions();
   await app.transactions.collapseTransfers.click();
   await expect(app.transactions.collapsedTransfers).toHaveCount(0);
   await expect(pot.transaction('Transfer').first()).toBeVisible();
@@ -174,10 +174,10 @@ test('counts money put in a pot as spent, once you choose what on', async () => 
   const { Investments: invest } = await api.categories({ Saving: ['Investments'] });
   await page.reload();
   await shell.pot('Holiday').click();
+  await app.transactions.openOptions();
   await page.getByLabel('Money put in here is spent').click();
   await page.getByLabel('Spent on').click();
   await page.getByTitle('Investments', { exact: true }).last().click();
-  await expect(page.getByText('This pot is outside the budget')).toBeVisible();
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
   const spent = async () => {
     const { groups } = await api.call<{ groups: { categories: { id: string; activity: number }[] }[] }>({
@@ -188,7 +188,6 @@ test('counts money put in a pot as spent, once you choose what on', async () => 
   };
   await expect.poll(spent).toBe(pounds(-100));
   await page.getByLabel('Money put in here is spent').click();
-  await expect(page.getByText('No part of the budget is kept in this pot.')).toBeVisible();
   await expect.poll(spent).toBe(0);
 });
 
