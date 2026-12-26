@@ -1,6 +1,6 @@
 import { DeleteWarning } from './DeleteWarning.tsx';
 import { type ReactNode, useState, cloneElement } from 'react';
-import { Button, Popover } from 'antd';
+import { Button, type ButtonProps, Popover } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 import { definedOnly } from '@budget/core';
 
@@ -9,13 +9,17 @@ export interface Properties {
   readonly warning: ReactNode;
   readonly onConfirm: () => void;
   readonly disabled?: boolean;
+  readonly hasLabel?: boolean;
   readonly children?: ReactNode;
 }
 
-export function DeleteButton({ label, warning, onConfirm, disabled, children }: Properties) {
+const appearance = (hasLabel: boolean): ButtonProps =>
+  hasLabel ? { danger: true, children: 'Delete' } : { type: 'text', icon: <DeleteOutlined aria-hidden /> };
+
+export function DeleteButton({ label, warning, onConfirm, disabled, hasLabel = false, children }: Properties) {
   const [opened, setOpened] = useState(false);
   const [used, setUsed] = useState(false);
-  const button = <Button type="text" icon={<DeleteOutlined aria-hidden />} aria-label={label} {...definedOnly({ disabled })} />;
+  const button = <Button {...appearance(hasLabel)} aria-label={label} {...definedOnly({ disabled })} />;
   if (!used) {
     return cloneElement(button, {
       onClick: () => {
@@ -30,7 +34,7 @@ export function DeleteButton({ label, warning, onConfirm, disabled, children }: 
       onOpenChange={setOpened}
       trigger="click"
       destroyOnHidden
-      placement="bottomRight"
+      placement={hasLabel ? 'topLeft' : 'bottomRight'}
       content={<DeleteWarning warning={warning} children={children} onConfirm={onConfirm} setOpened={setOpened} />}
     >
       {button}

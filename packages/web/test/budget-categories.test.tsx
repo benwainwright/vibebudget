@@ -319,6 +319,7 @@ describe('categories on the budget', () => {
     const moveTo = () => screen.findByLabelText('Move its transactions and money to', { selector: 'input' });
 
     let panel = await open({ user, button: 'Edit Power', dialog: 'Edit Power' });
+    expect(within(panel).getByRole('button', { name: 'Delete Power' })).toHaveTextContent('Delete');
     await user.click(within(panel).getByRole('button', { name: 'Delete Power' }));
     await user.click(await moveTo());
     expect(screen.queryByRole('option', { name: 'Power' })).not.toBeInTheDocument();
@@ -340,6 +341,7 @@ describe('categories on the budget', () => {
     });
 
     panel = await open({ user, button: 'Edit Bills', dialog: 'Edit Bills' });
+    expect(within(panel).getByRole('button', { name: 'Delete Bills' })).toHaveTextContent('Delete');
     await user.click(within(panel).getByRole('button', { name: 'Delete Bills' }));
     expect(await screen.findByText('Delete Bills and its 2 categories? That includes 1 hidden.')).toBeInTheDocument();
     await user.click(await moveTo());

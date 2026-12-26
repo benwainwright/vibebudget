@@ -17,6 +17,7 @@ export function DeleteWithMove({ label, warning, exclude, groups, categories, on
   const { moveTo, setMoveTo } = useDeleteWithMove();
   return (
     <DeleteButton
+      hasLabel
       label={label}
       warning={warning}
       onConfirm={() => {
