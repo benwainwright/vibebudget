@@ -1,6 +1,7 @@
 import { isPending, SPLIT_CATEGORY_ID } from '@budget/core';
 import { Button } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
+import { isSettling } from '#src/cache/settling.ts';
 import { formatDate } from '#src/lib/format.ts';
 import type { useRecentTransactions } from './useRecentTransactions.ts';
 
@@ -53,6 +54,7 @@ export function RecentEdit({ setPending, setDialog, item }: Readonly<RecentEditP
       className="row-action"
       icon={<EditOutlined aria-hidden />}
       title="Edit"
+      disabled={isSettling(item)}
       aria-label={`Edit ${item.payee}, ${formatDate(item.date)}`}
       onClick={() => {
         if (isPending(item)) {

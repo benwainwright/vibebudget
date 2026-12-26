@@ -63,6 +63,7 @@
 
 .edit {
   grid-area: edit;
+  display: flex;
   justify-self: end;
 }
 
@@ -83,6 +84,12 @@
   }
 }
 
+@container (max-width: 369.98px) {
+  .category:has(.pendingWord) .pill {
+    max-width: 21cqi;
+  }
+}
+
 @container (min-width: 370px) {
   .row {
     grid-template-columns: 40px minmax(0, 1fr) fit-content(40%) auto minmax(64px, auto);
@@ -96,9 +103,6 @@
   }
   .pendingWord {
     display: inline;
-  }
-  .pendingIcon {
-    display: none;
   }
 }
 

@@ -22,11 +22,12 @@ export function RecentTransactions() {
     return <Muted>No transactions yet.</Muted>;
   }
   const lists = { groups: categories.data.groups, categories: categories.data.categories, accounts };
+  const row = { accounts, actions, setPending, setDialog, lists };
   return (
     <>
       <SlimList testId="recent">
         {data.recent.map((item) => (
-          <RecentRow key={recentKey(item)} accounts={accounts} setPending={setPending} setDialog={setDialog} item={item} lists={lists} />
+          <RecentRow key={recentKey(item)} item={item} {...row} />
         ))}
       </SlimList>
       <TransactionDialog dialog={dialog} {...lists} onSplit={actions.split} onDialog={setDialog} onClose={closeDialog} />

@@ -138,3 +138,18 @@ async function holidayBalance(): Promise<number> {
   const { accounts } = await api.call<{ accounts: { pots: { name: string; balance: number }[] }[] }>({ method: 'GET', path: '/pots/all' });
   return accounts.flatMap((account) => account.pots).find((pot) => pot.name === 'Holiday')!.balance;
 }
+
+test('settles a pending payment from the home page, ready to edit, without waiting for the bank', async () => {
+  const { app, api, monzo } = prepared();
+  const { home, transactions } = app;
+  await api.monzoPayment({ amount: '-3.20', name: 'Juice Bar', options: { pending: true } });
+  await home.goto();
+  await app.reload();
+  await expect(home.recentOne('Juice Bar').getByText('Pending')).toBeVisible();
+  await home.settleRecent('Juice Bar');
+  await expect(home.recentOne('Juice Bar').getByText('Pending')).toHaveCount(0);
+  await expect(home.recentOne('Juice Bar').getByRole('button', { name: /^Edit/ })).toBeEnabled();
+  await transactions.goto(monzo);
+  await expect(transactions.transaction('Juice Bar')).toContainText('-£3.20');
+  await expect(transactions.pending('Juice Bar')).toHaveCount(0);
+});

@@ -1,7 +1,7 @@
 import { isPending, withShownPayee, type PendingTransaction } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
-import { updateRecent } from '#src/cache/home-lists.ts';
+import { settleRecent, updateRecent } from '#src/cache/home-lists.ts';
 import { isSamePayment, updatePending } from '#src/cache/pending.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { CategoryChange } from './category-change.ts';
@@ -25,10 +25,11 @@ export function useCategorisePending() {
 export function useSettlePending() {
   return useOptimistic({
     mutationFn: (payment: PendingTransaction) => unwrap(client.pending[':accountId'][':importId'].settle.$post(parametersOf(payment))),
-    affects: [['pending'], ['transactions'], ['accounts'], ['budget']],
+    affects: [['pending'], ['transactions'], ['accounts'], ['budget'], ['dashboard']],
     scope: 'pending',
     update: (queryClient, settled) => {
       updatePending(queryClient, (list) => list.filter((item) => !isSamePayment(item, settled)));
+      settleRecent(queryClient, settled);
     },
   });
 }

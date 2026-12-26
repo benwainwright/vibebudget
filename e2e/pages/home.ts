@@ -112,6 +112,12 @@ export class HomePage extends Component {
     await panel.getByRole('button', { name: 'Save' }).click();
   }
 
+  public async settleRecent(payee: string) {
+    await this.recentOne(payee)
+      .getByRole('button', { name: `Settle ${payee} now` })
+      .click();
+  }
+
   public async categorise(payee: string) {
     await this.recent.getByRole('link', { name: `Categorise ${payee}` }).click();
   }

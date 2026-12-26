@@ -1,4 +1,5 @@
 import { type RecentTransaction, type Category, type Account, recentKey, SPLIT_CATEGORY_ID, isPending } from '@budget/core';
+import { isSettling } from '#src/cache/settling.ts';
 import { PanelLink } from '#src/components/PanelLink.tsx';
 import { SlimPill } from '#src/components/SlimRow/SlimPill.tsx';
 import { splitNames, categoryName } from '#src/lib/labels.ts';
@@ -11,9 +12,12 @@ interface CategoryPillProperties {
 
 export function CategoryPill({ item, categories, accounts }: CategoryPillProperties) {
   if (item.categoryId === null) {
-    return (
+    const pill = <SlimPill color="orange">Uncategorised</SlimPill>;
+    return isSettling(item) ? (
+      pill
+    ) : (
       <PanelLink to={`/categorise/${encodeURIComponent(recentKey(item))}`} aria-label={`Categorise ${item.payee}`}>
-        <SlimPill color="orange">Uncategorised</SlimPill>
+        {pill}
       </PanelLink>
     );
   }
