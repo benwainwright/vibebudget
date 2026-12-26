@@ -38,6 +38,12 @@ const mergeIntoTheSameRule = async (spend: Spend) => {
   return rule;
 };
 
+const renameOf = async (payee: string) => {
+  const { items } = await monzoApp.call.body('GET', '/transactions');
+  const transaction = items.find((item) => item.payee === payee);
+  return await monzoApp.call.body('GET', `/transactions/${transaction!.id}/category-explanation`);
+};
+
 describe('payees', () => {
   it('merges payees into one name, with rules for those to come', async () => {
     const { spend } = await seed();
@@ -132,6 +138,45 @@ describe('payees', () => {
 
     await monzoApp.call('POST', '/payees/merge', { payees: ['Coffee'], name: 'Coffee Shop', addRules: false });
     expect(await monzoApp.call.body('GET', '/pending')).toEqual([expect.objectContaining({ payee: 'Coffee Shop' })]);
+  });
+
+  describe('the name that the bank sent', () => {
+    it('is kept as a payment comes in, so the rule that renamed it can be named', async () => {
+      const { food } = await seed();
+      await monzoApp.call('POST', '/rules', { name: 'Grocer', query: queryOf([is('Grocer & Co')]), payee: 'The Grocer' });
+      await monzoApp.call('POST', '/rules', { name: 'Coffee', query: queryOf([is('Coffee Cart')]), payee: 'Coffee' });
+      const byBankName = await monzoApp.call.body('POST', '/rules', {
+        name: 'Food',
+        query: queryOf([is('Grocer & Co')]),
+        categoryId: null,
+        memo: 'x',
+      });
+      const accountId = await linkMonzo(monzoApp);
+      await monzoApp.call('POST', `/accounts/${accountId}/sync`);
+      expect(await renameOf('The Grocer')).toMatchObject({ rename: { from: 'Grocer & Co', ruleName: 'Grocer' } });
+
+      await monzoApp.call('PATCH', `/rules/${byBankName.id}`, { categoryId: food });
+      await monzoApp.call('POST', '/rules/apply');
+      expect(await renameOf('The Grocer')).toMatchObject({ categoryId: food, source: 'rule' });
+
+      const [pending] = await monzoApp.call.body('GET', '/pending');
+      await monzoApp.call('POST', `/pending/${accountId}/${pending!.importId}/settle`);
+      expect(await renameOf('Coffee')).toMatchObject({ rename: { from: 'Coffee Cart', ruleName: 'Coffee' } });
+    });
+
+    it('is noted when a merge or applying rules changes it later, and stays the first one', async () => {
+      const { spend } = await seed();
+      await spend('LIDL 1');
+      await spend('ALDI 1');
+      await monzoApp.call('POST', '/payees/merge', { payees: ['LIDL 1'], name: 'Lidl' });
+      expect(await renameOf('Lidl')).toMatchObject({ rename: { from: 'LIDL 1', ruleName: 'Rename to Lidl' } });
+      await monzoApp.call('POST', '/payees/merge', { payees: ['Lidl'], name: 'Discounter', addRules: false });
+      expect(await renameOf('Discounter')).toMatchObject({ rename: { from: 'LIDL 1', ruleName: null } });
+
+      await monzoApp.call('POST', '/rules', { name: 'Aldi', query: queryOf([is('ALDI 1')]), payee: 'Aldi' });
+      await monzoApp.call('POST', '/rules/apply');
+      expect(await renameOf('Aldi')).toMatchObject({ rename: { from: 'ALDI 1', ruleName: 'Aldi' } });
+    });
   });
 
   it('needs a rule to rename or categorise', async () => {

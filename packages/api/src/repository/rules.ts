@@ -9,7 +9,7 @@ import {
   hasText,
   required,
 } from '@budget/core';
-import { RULE_COLUMNS, id, type TransactionLinks, type PendingKey } from './shared.ts';
+import { FIRST_KNOWN_PAYEE, RULE_COLUMNS, id, type TransactionLinks, type PendingKey } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq, and } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
@@ -82,6 +82,7 @@ export class RulesStore {
           categoryId: sql`case when ${schema.transactions.transferId} is null then ${categoryId} else ${schema.transactions.categoryId} end`,
           recurringId,
           payee,
+          ...(payee !== undefined && { bankPayee: FIRST_KNOWN_PAYEE }),
           memo,
         })
         .where(eq(schema.transactions.id, transactionId))

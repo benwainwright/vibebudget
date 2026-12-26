@@ -57,16 +57,14 @@ test('explains where a transaction’s category came from', async () => {
   const { rules, transactions, page } = app;
   await transactions.goto(current);
   const why = await transactions.whyCategory('Shell');
-  await expect(why).toContainText('The rule “Fuel” gave it Fuel.');
-  await expect(why).toContainText('none match.');
+  await expect(why).toContainText('From the rule “Fuel”.');
+  await expect(why).toContainText('None match');
   await page.keyboard.press('Escape');
   await expect(why).toHaveCount(0);
 
   await transactions.categorise('Shell', 'Eating out');
   await expect(transactions.category('Shell')).toHaveValue('Eating out');
-  await expect(await transactions.whyCategory('Shell')).toContainText(
-    'You chose Eating out yourself, so rules and schedules leave it alone.',
-  );
+  await expect(await transactions.whyCategory('Shell')).toContainText('You chose this yourself, so schedules and rules leave it alone.');
   await page.keyboard.press('Escape');
   await rules.goto();
   await rules.applyRules();

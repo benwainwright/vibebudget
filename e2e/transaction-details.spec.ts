@@ -40,7 +40,7 @@ test('splits a transaction into three from its category, then changes its parts'
 test('explains a split, and opens it from the edit form', async () => {
   const { transactions, page } = prepared().app;
   const why = await transactions.whyCategory('Bakery');
-  await expect(why).toContainText('It was split across categories by hand.');
+  await expect(why).toContainText('You split it yourself, so schedules and rules leave it alone.');
   await page.keyboard.press('Escape');
   await expect(why).toBeHidden();
   await transactions.menu('Bakery', 'Edit');
@@ -71,12 +71,12 @@ test('explains categories from schedules, and says when there’s none', async (
   await api.call({ method: 'POST', path: '/rules/apply' });
   await app.reload();
   const gym = await transactions.whyCategory('Gym');
-  await expect(gym).toContainText('The schedule “Gym club” gave it Fun.');
-  await expect(gym).toContainText('matches too, but an earlier schedule claimed it');
+  await expect(gym).toContainText('From the schedule “Gym club”.');
+  await expect(gym).toContainText('“Gym again” matches too, but comes later in the list');
   await page.keyboard.press('Escape');
   await expect(gym).toBeHidden();
   const mystery = await transactions.whyCategory('Mystery');
-  await expect(mystery).toContainText('It has no category: no schedule or rule matches');
+  await expect(mystery).toContainText('No schedule or rule matches');
   await page.keyboard.press('Escape');
   await expect(mystery).toBeHidden();
 });
@@ -90,7 +90,7 @@ test('explains a category whose schedule has since gone', async () => {
   }
   await app.reload();
   const why = await transactions.whyCategory('Gym');
-  await expect(why).toContainText('No rule or schedule gives it Fun now.');
+  await expect(why).toContainText('No schedule or rule gives it this now.');
   await page.keyboard.press('Escape');
 });
 

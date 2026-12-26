@@ -41,6 +41,7 @@ function setup(spentOn: string | null, more: Record<string, unknown> = {}) {
     'GET /api/transactions': { items: [move], nextCursor: null },
     'GET /api/transactions/t1/category-explanation': {
       categoryId: 'invest',
+      rename: null,
       otherLinkedSchedule: null,
       schedules: [],
       rules: [],
@@ -96,7 +97,7 @@ describe('a pot whose money counts as spent', () => {
     const [menu] = await screen.findAllByRole('button', { name: /^(More|Actions)/ });
     await user.click(menu as HTMLElement);
     await user.click(await screen.findByText('Why this category?'));
-    expect(await screen.findByText(/^Money put in Round-ups counts as spent on Investments\./)).toBeInTheDocument();
+    expect(await screen.findByText(/^Money put in Round-ups counts as spent on this\./)).toBeInTheDocument();
   }, 20_000);
 
   it('isn’t offered to hold the budget’s money', async () => {

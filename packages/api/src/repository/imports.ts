@@ -96,9 +96,9 @@ export class ImportsStore {
     if (!payment) {
       throw new NotFoundError('Pending payment', importId);
     }
-    const { date, amount, memo, recurringId, categoryId, transferAccountId, chosen } = payment;
+    const { date, amount, bankPayee, memo, recurringId, categoryId, transferAccountId, chosen } = payment;
     const own = payment.typedId === undefined ? { categoryId, transferAccountId, categoryByHand: chosen } : {};
-    await this.importNew(accountId, [{ importId, date, amount, payee: originalPayee(payment), memo, recurringId, ...own }]);
+    await this.importNew(accountId, [{ importId, date, amount, payee: originalPayee(payment), bankPayee, memo, recurringId, ...own }]);
     await this.repository.pending.removePending(accountId, importId);
     const [row] = await this.database
       .update(schema.transactions)
@@ -232,10 +232,10 @@ export class ImportsStore {
       findMatch: (transaction, left) => (known.has(transaction.importId) ? undefined : closestSide(transaction, left)),
     });
     for (const { transaction, row } of claimed) {
-      const { importId, date, payee } = transaction;
+      const { importId, date, payee, bankPayee } = transaction;
       await this.database
         .update(transactions)
-        .set({ source: 'bank', madeForTransfer: false, importId, date, payee })
+        .set({ source: 'bank', madeForTransfer: false, importId, date, payee, bankPayee })
         .where(eq(transactions.id, row.id));
     }
     return rest;

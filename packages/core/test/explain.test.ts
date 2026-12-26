@@ -47,6 +47,9 @@ const schedule = (id: string, overrides: Partial<RecurringTransaction> = {}): Re
   ...overrides,
 });
 
+const renameOf = (transaction: Partial<Explainable>, rules: Rule[]) =>
+  explainCategory({ transaction: tx(transaction), rules, recurring: [], payeeCategoryId: null }).rename;
+
 describe('explaining a category', () => {
   it('puts a schedule with a category before every rule', () => {
     const why = explainCategory({
@@ -57,12 +60,13 @@ describe('explaining a category', () => {
     });
     expect(why).toEqual({
       categoryId: 'subs',
+      rename: null,
       otherLinkedSchedule: null,
       schedules: [
         { id: 's1', name: 's1', categoryId: 'subs', outcome: 'sets-category' },
         { id: 's2', name: 's2', categoryId: 'subs', outcome: 'earlier-schedule' },
       ],
-      rules: [{ id: 'r1', name: 'r1', categoryId: 'fun', transferAccountId: null, payee: null, renamed: false, outcome: 'schedule-first' }],
+      rules: [{ id: 'r1', name: 'r1', categoryId: 'fun', transferAccountId: null, outcome: 'schedule-first' }],
       payeeCategoryId: 'other',
       automaticCategoryId: 'subs',
       source: 'schedule',
@@ -84,15 +88,52 @@ describe('explaining a category', () => {
       payeeCategoryId: null,
     });
     expect(why.schedules).toEqual([{ id: 's1', name: 's1', categoryId: null, outcome: 'links-only' }]);
-    expect(why.rules.map(({ id, renamed, outcome }) => [id, renamed, outcome])).toEqual([
-      ['off', false, 'disabled'],
-      ['rename', true, 'no-category'],
-      ['rename-later', false, 'no-category'],
-      ['to-self', false, 'same-account'],
-      ['first', false, 'sets-category'],
-      ['second', false, 'earlier-rule'],
+    expect(why.rules.map(({ id, outcome }) => [id, outcome])).toEqual([
+      ['off', 'disabled'],
+      ['rename', 'no-category'],
+      ['rename-later', 'no-category'],
+      ['to-self', 'same-account'],
+      ['first', 'sets-category'],
+      ['second', 'earlier-rule'],
     ]);
     expect(why).toMatchObject({ automaticCategoryId: 'fun', source: 'rule' });
+  });
+
+  describe('the payee’s name', () => {
+    const tidy = rule('tidy', { categoryId: null, payee: 'Netflix', query: 'payee = "NFLX 123"' });
+
+    it('names the rule that changed the bank’s name, though it no longer matches the new one', () => {
+      const others = [rule('off', { ...tidy, id: 'off', name: 'off', enabled: false }), rule('other', { payee: 'Something else' })];
+      expect(renameOf({ bankPayee: 'NFLX 123' }, [...others, tidy])).toEqual({ from: 'NFLX 123', ruleName: 'tidy' });
+      expect(renameOf({ bankPayee: 'NFLX 123', payee: 'Transfer', originalPayee: 'Netflix' }, [tidy])).toEqual({
+        from: 'NFLX 123',
+        ruleName: 'tidy',
+      });
+    });
+
+    it('blames no rule for a name that none gives, or that the bank sent', () => {
+      expect(renameOf({ bankPayee: 'NFLX 999' }, [tidy])).toEqual({ from: 'NFLX 999', ruleName: null });
+      expect(renameOf({ bankPayee: 'Netflix' }, [tidy])).toBeNull();
+    });
+
+    it('offers the rule that gives this name when the bank’s was never kept', () => {
+      expect(renameOf({}, [tidy])).toEqual({ from: null, ruleName: 'tidy' });
+      expect(renameOf({}, [rule('r1')])).toBeNull();
+    });
+
+    it('finds the rules and schedules that matched the bank’s name', () => {
+      const why = explainCategory({
+        transaction: tx({ bankPayee: 'NFLX 123', categoryId: 'fun' }),
+        rules: [rule('by-bank-name', { query: 'payee ~ nflx' })],
+        recurring: [schedule('s1', { categoryId: null, query: 'payee ~ nflx' })],
+        payeeCategoryId: null,
+      });
+      expect(why).toMatchObject({
+        source: 'rule',
+        rules: [{ id: 'by-bank-name', outcome: 'sets-category' }],
+        schedules: [{ id: 's1', outcome: 'links-only' }],
+      });
+    });
   });
 
   it('falls back on the payee’s last category only when nothing else gives one', () => {

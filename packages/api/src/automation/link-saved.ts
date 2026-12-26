@@ -4,6 +4,7 @@ import {
   TRANSFER_CATEGORY_ID,
   automate,
   isQueryTextMatch,
+  underEachName,
   type Automation,
   type PendingTransaction,
   type QueryNames,
@@ -103,6 +104,10 @@ interface RecategorisedByInput {
 
 export function recategorisedBy({ rule, transactions, names }: RecategorisedByInput): TransactionLinks[] {
   return transactions
-    .filter((transaction) => canRecategorise(transaction, rule) && isQueryTextMatch({ text: rule.query, item: transaction, names }))
+    .filter(
+      (transaction) =>
+        canRecategorise(transaction, rule) &&
+        underEachName(transaction).some((item) => isQueryTextMatch({ text: rule.query, item, names })),
+    )
     .map(({ id, recurringId }) => ({ id, categoryId: rule.categoryId, recurringId, transferAccountId: rule.transferAccountId }));
 }

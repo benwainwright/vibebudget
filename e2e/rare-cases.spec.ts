@@ -135,6 +135,16 @@ test('names the other account when a transfer is edited, and explains a payee’
   await transactions.search.press('Enter');
   await expect.poll(() => transactions.payees()).toEqual(['Bakehouse']);
   await expect(await transactions.whyCategory('Bakehouse')).toContainText('the category last used for “Bakehouse”');
+  await page.keyboard.press('Escape');
+
+  await api.call({ method: 'POST', path: '/rules', data: { name: 'Tidy tailor', query: 'payee = "SQ *TAILOR 77"', payee: 'Tailor' } });
+  await api.bankSends({ amount: '-9.00', name: 'SQ *TAILOR 77' });
+  await api.sync(monzo);
+  await transactions.goto(monzo);
+  await transactions.search.fill('amount = 9');
+  await transactions.search.press('Enter');
+  await expect.poll(() => transactions.payees()).toEqual(['Tailor']);
+  await expect(await transactions.whyCategory('Tailor')).toContainText('From “SQ *TAILOR 77” by “Tidy tailor”');
 });
 
 test('closes a suggested schedule without adding it', async () => {

@@ -22,6 +22,7 @@ export interface ImportedTransaction {
   date: string;
   amount: number;
   payee: string;
+  bankPayee?: string | null | undefined;
   memo: string;
   categoryId?: string | null;
   recurringId?: string | null;
@@ -129,6 +130,7 @@ export function toTransaction(row: TransactionRow): Transaction {
     date: row.date,
     amount: row.amount,
     payee: row.payee,
+    ...(row.bankPayee !== null && { bankPayee: row.bankPayee }),
     memo: row.memo,
     memoByHand: row.memoByHand,
     note: row.note,
@@ -204,6 +206,8 @@ export function requireOnBooks(transaction: TransactionRow): void {
     throw new BadRequestError('A transaction waiting for the bank’s can’t be a transfer yet');
   }
 }
+
+export const FIRST_KNOWN_PAYEE = sql<string>`coalesce(${schema.transactions.bankPayee}, ${schema.transactions.payee})`;
 
 export const PART_PAYEE = sql<string>`coalesce(nullif(${schema.transactionSplits.payee}, ''), ${schema.transactions.payee})`;
 

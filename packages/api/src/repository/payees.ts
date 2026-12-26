@@ -18,7 +18,7 @@ import {
   parseQuery,
   inTextOrder,
 } from '@budget/core';
-import { SHOWN_PAYEE } from './shared.ts';
+import { FIRST_KNOWN_PAYEE, SHOWN_PAYEE } from './shared.ts';
 import { BadRequestError } from '#src/errors.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
@@ -197,7 +197,7 @@ export class PayeesStore {
     const { transactions, pendingTransactions } = schema;
     const renamed = await this.database
       .update(transactions)
-      .set({ payee: name })
+      .set({ payee: name, bankPayee: FIRST_KNOWN_PAYEE })
       .where(inArray(transactions.payee, payees))
       .returning({ id: transactions.id });
     await this.database.update(pendingTransactions).set({ payee: name }).where(inArray(pendingTransactions.payee, payees));

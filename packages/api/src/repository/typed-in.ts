@@ -48,6 +48,7 @@ function asTheBanks(typed: TransactionRow, bank: BankTransaction) {
     importId: bank.importId,
     date: bank.date,
     amount: bank.amount,
+    bankPayee: bank.bankPayee ?? bank.payee,
     memo: typed.memo || bank.memo,
     recurringId: typed.recurringId ?? bank.recurringId ?? null,
     potId: bank.potId ?? null,

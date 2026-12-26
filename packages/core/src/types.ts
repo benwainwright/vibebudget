@@ -52,6 +52,7 @@ export interface Transaction {
   amount: Minor;
   payee: string;
   originalPayee?: string;
+  bankPayee?: string | null;
   memo: string;
   memoByHand: boolean;
   note: string;
@@ -221,6 +222,7 @@ export interface PendingTransaction {
   amount: Minor;
   payee: string;
   originalPayee?: string;
+  bankPayee?: string | null;
   memo: string;
   categoryId: string | null;
   transferAccountId: string | null;

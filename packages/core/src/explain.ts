@@ -1,6 +1,7 @@
 import { hasText } from '#src/text.ts';
-import { isRecognised, type Matchable, type RecurringTransaction, type Rule } from './matching.ts';
+import { isRecognised, underEachName, type Matchable, type RecurringTransaction, type Rule } from './matching.ts';
 import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/match.ts';
+import { originalPayee } from './transfers.ts';
 import { SPLIT_CATEGORY_ID } from './types.ts';
 
 export type ScheduleOutcome = 'sets-category' | 'links-only' | 'earlier-schedule';
@@ -19,15 +20,19 @@ export interface RuleStep {
   name: string;
   categoryId: string | null;
   transferAccountId: string | null;
-  payee: string | null;
-  renamed: boolean;
   outcome: RuleOutcome;
+}
+
+export interface PayeeRename {
+  from: string | null;
+  ruleName: string | null;
 }
 
 export type CategorySource = 'schedule' | 'rule' | 'payee' | 'hand' | 'split' | 'none' | 'other';
 
 export interface CategoryExplanation {
   categoryId: string | null;
+  rename: PayeeRename | null;
   otherLinkedSchedule: string | null;
   schedules: ScheduleStep[];
   rules: RuleStep[];
@@ -40,6 +45,7 @@ export interface Explainable extends Matchable {
   categoryId: string | null;
   categoryByHand: boolean;
   recurringId: string | null;
+  originalPayee?: string;
 }
 
 function scheduleOutcome(index: number, categoryId: string | null): ScheduleOutcome {
@@ -58,7 +64,29 @@ function scheduleSteps(matching: readonly RecurringTransaction[]): ScheduleStep[
   }));
 }
 
-const ruleDetails = ({ id, name, categoryId, transferAccountId, payee }: Rule) => ({ id, name, categoryId, transferAccountId, payee });
+const ruleDetails = ({ id, name, categoryId, transferAccountId }: Rule) => ({ id, name, categoryId, transferAccountId });
+
+interface RenameOfInput {
+  transaction: Explainable;
+  rules: readonly Rule[];
+  names: QueryNames;
+}
+
+function renameOf({ transaction, rules, names }: RenameOfInput): PayeeRename | null {
+  const current = originalPayee(transaction);
+  const from = transaction.bankPayee ?? null;
+  const givingThisName = rules.filter((rule) => rule.enabled && rule.payee === current);
+  if (from === null) {
+    const [possible] = givingThisName;
+    return possible ? { from, ruleName: possible.name } : null;
+  }
+  if (from === current) {
+    return null;
+  }
+  const asItCame = { ...transaction, payee: from, originalPayee: from };
+  const renamer = givingThisName.find((rule) => isQueryTextMatch({ text: rule.query, item: asItCame, names }));
+  return { from, ruleName: renamer?.name ?? null };
+}
 
 const canSetCategory = (rule: Rule, transaction: Explainable): boolean =>
   rule.enabled && rule.categoryId !== null && rule.transferAccountId !== transaction.accountId;
@@ -94,10 +122,8 @@ interface RuleStepsInput {
 }
 
 function ruleSteps({ matchingRules, transaction, scheduleCategory, setter }: RuleStepsInput): RuleStep[] {
-  const renamer = matchingRules.find((rule) => rule.enabled && rule.payee !== null);
   return matchingRules.map((rule) => ({
     ...ruleDetails(rule),
-    renamed: rule === renamer,
     outcome: ruleOutcome({ rule, transaction, scheduleCategory, setter }),
   }));
 }
@@ -150,6 +176,18 @@ interface ExplainCategoryInput {
   names?: QueryNames;
 }
 
+interface MatchesOfInput extends Pick<ExplainCategoryInput, 'transaction' | 'rules' | 'recurring'> {
+  names: QueryNames;
+}
+
+function matchesOf({ transaction, rules, recurring, names }: MatchesOfInput) {
+  const versions = underEachName(transaction);
+  return {
+    matchingRules: rules.filter((rule) => versions.some((item) => isQueryTextMatch({ text: rule.query, item, names }))),
+    matchingSchedules: recurring.filter((schedule) => versions.some((version) => isRecognised({ schedule, transaction: version, names }))),
+  };
+}
+
 export function explainCategory({
   transaction,
   rules,
@@ -157,14 +195,14 @@ export function explainCategory({
   payeeCategoryId,
   names = NO_NAMES,
 }: ExplainCategoryInput): CategoryExplanation {
-  const matchingSchedules = recurring.filter((schedule) => isRecognised({ schedule, transaction, names }));
+  const { matchingRules, matchingSchedules } = matchesOf({ transaction, rules, recurring, names });
   const first = matchingSchedules[0];
   const scheduleCategory = first?.categoryId ?? null;
-  const matchingRules = rules.filter((rule) => isQueryTextMatch({ text: rule.query, item: transaction, names }));
   const setter = hasText(scheduleCategory) ? undefined : matchingRules.find((rule) => canSetCategory(rule, transaction));
   const automaticCategoryId = scheduleCategory ?? setter?.categoryId ?? null;
   return {
     categoryId: transaction.categoryId,
+    rename: renameOf({ transaction, rules, names }),
     otherLinkedSchedule: nameOfOtherLinked({ recurring, recurringId: transaction.recurringId, first }),
     schedules: scheduleSteps(matchingSchedules),
     rules: ruleSteps({ matchingRules, transaction, scheduleCategory, setter }),

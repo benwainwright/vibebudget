@@ -6,10 +6,11 @@ import type { ImportedTransaction, PendingKey } from './shared.ts';
 export const ofPayment = ({ accountId, importId }: PendingKey) =>
   and(eq(schema.pendingTransactions.accountId, accountId), eq(schema.pendingTransactions.importId, importId));
 
-export const bankDetails = ({ date, amount, payee, memo, recurringId = null }: ImportedTransaction) => ({
+export const bankDetails = ({ date, amount, payee, bankPayee = null, memo, recurringId = null }: ImportedTransaction) => ({
   date,
   amount,
   payee,
+  bankPayee,
   memo,
   recurringId,
 });

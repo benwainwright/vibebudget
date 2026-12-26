@@ -27,7 +27,8 @@ const READING_TOOLS: Tool[] = [
   {
     name: 'explain_transaction_category',
     title: 'Explain a transaction’s category',
-    description: 'Why a transaction has the category it has: by hand, a schedule, a rule or its payee. id is the transaction.',
+    description:
+      'Why a transaction has the category it has: by hand, a schedule, a rule or its payee. rename says what the bank called the payee and which rule renamed it. id is the transaction.',
     method: 'GET',
     path: '/transactions/:id/category-explanation',
     params: idParameter,

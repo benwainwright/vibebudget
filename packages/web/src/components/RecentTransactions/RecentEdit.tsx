@@ -1,4 +1,4 @@
-import { isPending, SPLIT_CATEGORY_ID } from '@budget/core';
+import { isPending, SPLIT_CATEGORY_ID, type PendingTransaction, type Transaction } from '@budget/core';
 import { Button } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
 import { isSettling } from '#src/cache/settling.ts';
@@ -6,42 +6,7 @@ import { formatDate } from '#src/lib/format.ts';
 import type { useRecentTransactions } from './useRecentTransactions.ts';
 
 interface RecentEditProperties extends Pick<ReturnType<typeof useRecentTransactions>, 'setPending' | 'setDialog'> {
-  readonly item:
-    | {
-        id: string;
-        accountId: string;
-        date: string;
-        amount: number;
-        payee: string;
-        originalPayee?: string;
-        memo: string;
-        memoByHand: boolean;
-        note: string;
-        tags: string[];
-        categoryId: string | null;
-        categoryByHand: boolean;
-        source: 'bank' | 'manual';
-        recurringId: string | null;
-        splits: { categoryId: string; amount: number; payee: string; transferAccountId: string | null }[];
-        transferAccountId: string | null;
-        balance?: number;
-        awaitingBank?: boolean;
-        pendingImportId?: string;
-      }
-    | {
-        accountId: string;
-        importId: string;
-        date: string;
-        amount: number;
-        payee: string;
-        originalPayee?: string;
-        memo: string;
-        categoryId: string | null;
-        transferAccountId: string | null;
-        chosen: boolean;
-        recurringId: string | null;
-        typedId?: string;
-      };
+  readonly item: Transaction | PendingTransaction;
 }
 
 export function RecentEdit({ setPending, setDialog, item }: Readonly<RecentEditProperties>) {

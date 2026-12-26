@@ -1,0 +1,43 @@
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid rgba(5, 5, 5, 0.1);
+  border-radius: 8px;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 16px 68px minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 10px 12px;
+  line-height: 1.5;
+}
+
+.step + .step {
+  border-top: 1px solid rgba(5, 5, 5, 0.06);
+}
+
+.decided {
+  background: #e6f4ff;
+}
+
+.mark {
+  color: #1677ff;
+}
+
+.label {
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.unused {
+  color: rgba(0, 0, 0, 0.6);
+}

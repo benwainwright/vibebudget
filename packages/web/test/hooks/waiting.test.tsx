@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category } from '@budget/core';
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category, type CategoryExplanation } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { usePairing } from '#src/components/WaitingForBank/PairPicker/usePairing.ts';
 import { usePairPicker } from '#src/components/WaitingForBank/PairPicker/usePairPicker.ts';
@@ -108,14 +108,36 @@ describe('useWaitingForBank', () => {
 describe('useWhyCategory', () => {
   it('names categories, and the account a transfer goes to', async () => {
     const accounts = [account({ id: 'a2', name: 'Savings' }) as Account];
+    const why: CategoryExplanation = {
+      categoryId: 'food',
+      rename: null,
+      otherLinkedSchedule: null,
+      schedules: [],
+      rules: [
+        { id: 'r1', name: 'Eat', categoryId: 'food', transferAccountId: null, outcome: 'sets-category' },
+        { id: 'r2', name: 'Save', categoryId: TRANSFER_CATEGORY_ID, transferAccountId: 'a2', outcome: 'earlier-rule' },
+      ],
+      payeeCategoryId: null,
+      automaticCategoryId: 'food',
+      source: 'rule',
+    };
     const hook = runHook(() => useWhyCategory({ transaction: typed, categories: [food], accounts }), {
-      routes: { 'GET /api/transactions/typed/category-explanation': { kind: 'rule' } },
+      routes: { 'GET /api/transactions/typed/category-explanation': why },
     });
     await waitFor(() => {
-      expect(hook.current().why).toEqual({ kind: 'rule' });
+      expect(hook.current().shown?.category).toBe('Food');
     });
-    expect(hook.current().name('food')).toBe('Food');
-    expect(hook.current().name(TRANSFER_CATEGORY_ID, 'a2')).toContain('Savings');
+    expect(hook.current().shown?.reason).toBe('From the rule “Eat”.');
+    expect(hook.current().shown?.steps.map(({ label, isDecider }) => [label, isDecider])).toEqual([
+      ['Renamed', false],
+      ['Schedule', false],
+      ['Rule', true],
+      ['Last used', false],
+    ]);
+    expect(hook.current().shown?.steps[2]?.findings.map(({ text }) => text)).toEqual([
+      '“Eat” gives Food',
+      '“Save” would give Transfer: Savings, but comes later in the list',
+    ]);
   });
 });
 

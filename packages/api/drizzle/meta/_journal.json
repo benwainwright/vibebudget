@@ -281,6 +281,13 @@
       "when": 1798287140978,
       "tag": "0039_given_up",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798318194081,
+      "tag": "0040_bank_payee",
+      "breakpoints": true
     }
   ]
 }

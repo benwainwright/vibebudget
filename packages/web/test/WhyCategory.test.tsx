@@ -30,6 +30,7 @@ const transaction = {
 
 const nothing: CategoryExplanation = {
   categoryId: null,
+  rename: null,
   otherLinkedSchedule: null,
   schedules: [],
   rules: [],
@@ -51,22 +52,24 @@ const rule = ({
   name: id,
   categoryId: 'fun',
   transferAccountId: null,
-  payee: null,
-  renamed: false,
   outcome,
   ...overrides,
 });
 
-async function explain(why: Partial<CategoryExplanation> | { status: number; body: unknown }, shown: Partial<Transaction> = {}) {
-  mockApi({ 'GET /api/transactions/t1/category-explanation': 'status' in why ? why : { ...nothing, ...why } });
+function show(why: unknown, shown: Partial<Transaction> = {}) {
+  mockApi({ 'GET /api/transactions/t1/category-explanation': why });
   tokenStore.set('test-token');
   render(
     <Providers env="test">
       <WhyCategory transaction={{ ...transaction, ...shown }} categories={categories as never} accounts={accounts as never} />
     </Providers>,
   );
-  const alert = await screen.findByRole('alert');
-  return alert.textContent;
+}
+
+async function explain(why: Partial<CategoryExplanation>, shown: Partial<Transaction> = {}) {
+  show({ ...nothing, ...why }, shown);
+  const heading = await screen.findByRole('heading', { level: 4 });
+  return heading.parentElement?.textContent;
 }
 
 describe('Why this category?', () => {
@@ -77,13 +80,14 @@ describe('Why this category?', () => {
       'GET /api/transactions': page([transaction]),
       'GET /api/transactions/t1/category-explanation': {
         categoryId: 'rent',
+        rename: { from: 'LANDLORD LTD 123', ruleName: 'Tidy name' },
         otherLinkedSchedule: 'Old rent',
         schedules: [
           { id: 's1', name: 'Rent', categoryId: 'rent', outcome: 'sets-category' },
           { id: 's2', name: 'Spare', categoryId: null, outcome: 'earlier-schedule' },
         ],
         rules: [
-          rule({ id: 'Tidy name', outcome: 'no-category', overrides: { categoryId: null, payee: 'Landlord', renamed: true } }),
+          rule({ id: 'Tidy name', outcome: 'no-category', overrides: { categoryId: null } }),
           rule({ id: 'Fun stuff', outcome: 'schedule-first' }),
           rule({ id: 'To savings', outcome: 'disabled', overrides: { categoryId: 'transfer', transferAccountId: 'acc-2' } }),
         ],
@@ -96,21 +100,18 @@ describe('Why this category?', () => {
     await user.click(await screen.findByRole('button', { name: 'More for Landlord' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Why this category?' }));
     const dialog = await screen.findByRole('dialog', { name: 'Why this category?' });
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'The schedule “Rent” gave it Rent. A schedule’s category comes before any rule’s.',
+    expect(await within(dialog).findByRole('heading', { name: 'Rent' })).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('From the schedule “Rent”.');
+    const [renamed, schedule, ruled, lastUsed] = within(dialog).getAllByRole('listitem');
+    expect(renamed).toHaveTextContent('RenamedFrom “LANDLORD LTD 123” by “Tidy name”');
+    expect(schedule).toHaveTextContent(
+      'Schedule“Rent” gives Rent“Spare” matches too, but comes later in the listStill linked to “Old rent”, from before',
     );
-    const steps = within(dialog).getAllByRole('listitem');
-    expect(steps.map((step) => step.textContent)).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining('“Tidy name” renamed it to “Landlord”.'),
-        '“Rent” (Rent) matches first and gives the category, so rules’ categories are ignored.',
-        '“Spare” (No category) matches too, but an earlier schedule claimed it.',
-        '“Fun stuff” (Fun) matches, but the schedule’s category comes first.',
-        '“To savings” (Transfer: Savings) matches, but is turned off.',
-        expect.stringContaining('Fun, from the last earlier payment to “Landlord”.'),
-      ]),
-    );
-    expect(dialog).toHaveTextContent('It’s linked to “Old rent”, which doesn’t come first now.');
+    expect(ruled).toHaveTextContent('Rule“Fun stuff” would give Fun, but the schedule comes first“To savings” matches, but is turned off');
+    expect(ruled).not.toHaveTextContent('Tidy name');
+    expect(lastUsed).toHaveTextContent('Last usedFun, for “Landlord”');
+    expect(within(dialog).getAllByLabelText('This decided it')).toHaveLength(1);
+    expect(within(schedule as HTMLElement).getByLabelText('This decided it')).toBeInTheDocument();
   });
 
   it('leaves the category free to change afterwards', async () => {
@@ -125,7 +126,7 @@ describe('Why this category?', () => {
     const { user } = renderApp('/transactions');
     await user.click(await screen.findByLabelText('More for Landlord'));
     await user.click(await screen.findByText('Why this category?'));
-    await screen.findByText(/No rule or schedule gives it Rent now/);
+    await screen.findByText(/No schedule or rule gives it this now/);
     await closeDialog(user);
 
     await user.click(screen.getByLabelText('Category for Landlord'));
@@ -141,41 +142,65 @@ describe('Why this category?', () => {
 
   it('says when nothing matches', async () => {
     await explain({});
-    expect(screen.getByText(/none renamed it/)).toBeInTheDocument();
-    expect(screen.getAllByText(/none match/)).toHaveLength(2);
-    expect(screen.getByText(/no earlier payment to “Landlord” has one/)).toBeInTheDocument();
+    expect(screen.getByText('No rule renamed it')).toBeInTheDocument();
+    expect(screen.getAllByText('None match')).toHaveLength(2);
+    expect(screen.getByText('Nothing earlier for “Landlord”')).toBeInTheDocument();
+    expect(screen.queryByLabelText('This decided it')).not.toBeInTheDocument();
   });
 
   it.each([
-    [{ source: 'rule', rules: [rule({ id: 'Fun stuff', outcome: 'sets-category' })] }, {}, 'The rule “Fun stuff” gave it Rent.'],
-    [{ source: 'payee' }, {}, 'No schedule or rule gives it a category, so it took Rent, the category last used for “Landlord”.'],
-    [{ source: 'split' }, {}, 'It was split across categories by hand.'],
+    [{ from: 'LL', ruleName: null }, 'From “LL”, but not by a current rule'],
+    [{ from: '', ruleName: 'Tidy name' }, 'From a blank name by “Tidy name”'],
+    [{ from: null, ruleName: 'Tidy name' }, 'Perhaps by “Tidy name”, but the bank’s name wasn’t kept'],
+  ])('says how it got its name from %o', async (...[rename, text]) => {
+    await explain({ rename });
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ schedules: [{ id: 's1', name: 'Rent', categoryId: null, outcome: 'links-only' }] }, '“Rent” matches, but has no category to give'],
+    [{ rules: [rule({ id: 'Second', outcome: 'earlier-rule' })] }, '“Second” would give Fun, but comes later in the list'],
+    [{ rules: [rule({ id: 'Self', outcome: 'same-account' })] }, '“Self” is skipped, as it would be a transfer to this same account'],
+  ] as const)('says what else matched: %o', async (...[why, text]) => {
+    await explain(why as never);
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ source: 'rule', rules: [rule({ id: 'Fun stuff', outcome: 'sets-category' })] }, {}, 'RentFrom the rule “Fun stuff”.'],
+    [{ source: 'payee' }, {}, 'RentNo schedule or rule gives it one, so it took the category last used for “Landlord”.'],
     [
-      { source: 'none' },
-      { categoryId: null },
-      'It has no category: no schedule or rule matches, and its payee had no earlier category when it came in.',
+      { source: 'split' },
+      { splits: [{ categoryId: 'rent', amount: -1, payee: '', transferAccountId: null }] },
+      'Split: RentYou split it yourself, so schedules and rules leave it alone.',
     ],
+    [{ source: 'none', categoryId: null }, {}, 'No categoryNo schedule or rule matches, and its payee had no category when it came in.'],
     [
-      { source: 'none', automaticCategoryId: 'fun' },
-      { categoryId: null },
-      'It has no category. The rules and schedules would now give it Fun: Apply rules on the Rules page fills it in.',
+      { source: 'none', categoryId: null, automaticCategoryId: 'fun' },
+      {},
+      'No categoryThe schedules and rules would now give it Fun. Apply rules on the Rules page fills it in.',
     ],
     [
       { source: 'other', categoryId: 'transfer' },
       { categoryId: 'transfer', transferAccountId: 'acc-2' },
-      'No rule or schedule gives it Transfer: Savings now.',
+      'Transfer: SavingsNo schedule or rule gives it this now.',
     ],
     [
       { source: 'other', automaticCategoryId: 'fun' },
       {},
-      'Rent isn’t what the rules and schedules give it now (Fun): they have changed since it got it. Apply rules on the Rules page changes it.',
+      'RentThe schedules and rules have changed since, and would now give it Fun. Apply rules on the Rules page changes it.',
     ],
-    [{ source: 'hand' }, {}, 'You chose Rent yourself, so rules and schedules leave it alone. Choose no category to hand it back to them.'],
+    [
+      { source: 'hand' },
+      {},
+      'RentYou chose this yourself, so schedules and rules leave it alone. Choose no category to hand it back to them.',
+    ],
   ] as const)('explains a category from %o', async (...[why, shown, text]) => {
-    expect(await explain({ categoryId: 'rent', ...why } as never, shown)).toContain(text);
+    expect(await explain({ categoryId: 'rent', ...why } as never, shown as never)).toContain(text);
   });
 
   it('says when it can’t explain', async () => {
-    expect(await explain({ status: 404, body: { error: 'Transaction not found' } })).toBe('Transaction not found');
+    show({ status: 404, body: { error: 'Transaction not found' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Transaction not found');
   });
 });

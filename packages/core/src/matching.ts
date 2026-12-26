@@ -15,7 +15,13 @@ export interface Matchable {
   date: IsoDate;
   amount: Minor;
   payee: string;
+  bankPayee?: string | null | undefined;
   memo: string;
+}
+
+export function underEachName<T extends Matchable>(transaction: T): T[] {
+  const { payee, bankPayee } = transaction;
+  return bankPayee !== payee && hasText(bankPayee) ? [transaction, { ...transaction, payee: bankPayee }] : [transaction];
 }
 
 export interface Rule {
@@ -212,7 +218,8 @@ interface AutomateInput {
 export function automate({ transaction, rules, recurring, names = NO_NAMES }: AutomateInput): Automation {
   const enabled = rules.filter((candidate) => candidate.enabled);
   const payee = payeeFrom({ rules: enabled, versions: [transaction], names });
-  const named = payee === null ? [transaction] : [{ ...transaction, payee }, transaction];
+  const known = underEachName(transaction);
+  const named = payee === null ? known : [{ ...transaction, payee }, ...known];
   const memo = memoFrom({ rules: enabled, versions: named, names });
   const versions = memo === null ? named : [{ ...required(named[0]), memo }, ...named];
   const series = recurring.find((schedule) => versions.some((version) => isRecognised({ schedule, transaction: version, names })));

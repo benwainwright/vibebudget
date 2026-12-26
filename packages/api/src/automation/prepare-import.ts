@@ -17,6 +17,7 @@ export function prepareImport<T extends ImportedTransaction>({
   return {
     ...original,
     payee: result.payee ?? original.payee,
+    bankPayee: original.payee,
     memo: result.memo ?? original.memo,
     categoryId: categoryId ?? result.categoryId,
     recurringId: result.recurringId,

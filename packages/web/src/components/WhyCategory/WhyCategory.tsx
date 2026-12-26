@@ -1,41 +1,36 @@
-import { PayeeReason } from './PayeeReason.tsx';
-import { RuleReasons } from './RuleReasons.tsx';
-import { ScheduleReasons } from './ScheduleReasons.tsx';
+import { Alert, Flex, Typography } from 'antd';
+import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
+import { Loading } from '#src/components/Loading.tsx';
 import { useWhyCategory, type WhyCategoryProperties } from './useWhyCategory.ts';
+import styles from './WhyCategory.module.css';
+import { WhyStep } from './WhyStep.tsx';
 
-import { Alert, Spin, Flex, Typography } from 'antd';
-
-import { verdict } from './verdict.tsx';
-import { Muted } from '#src/components/Muted.tsx';
-
-export function WhyCategory({ transaction, categories, accounts }: WhyCategoryProperties) {
-  const { error, why, name } = useWhyCategory({ transaction, categories, accounts });
+export function WhyCategory(properties: WhyCategoryProperties) {
+  const { error, shown } = useWhyCategory(properties);
   if (error) {
     return <Alert type="error" title={error.message} />;
   }
-  if (!why) {
-    return <Spin />;
+  if (!shown) {
+    return <Loading />;
   }
-  const renamer = why.rules.find((rule) => rule.renamed);
-  const setters = why.rules.filter((rule) => rule.outcome !== 'no-category');
-
   return (
-    <Flex vertical gap={12}>
-      <Alert type="info" title={verdict({ why, transaction, name, accounts })} />
-      <ol style={{ margin: 0, paddingInlineStart: 20 }}>
-        <li>
-          <Typography.Text strong>Rules that rename the payee: </Typography.Text>
-          {renamer ? `“${renamer.name}” renamed it to “${String(renamer.payee)}”.` : 'none renamed it.'}
-        </li>
-        <ScheduleReasons name={name} why={why} />
-        <RuleReasons name={name} setters={setters} />
-        <PayeeReason name={name} transaction={transaction} why={why} />
+    <Flex vertical gap={16}>
+      <div>
+        <Typography.Title level={4} style={{ margin: 0 }}>
+          {shown.category}
+        </Typography.Title>
+        <Typography.Text>{shown.reason}</Typography.Text>
+      </div>
+      <ol className={styles['steps']} aria-label="What was checked">
+        {shown.steps.map((step) => (
+          <WhyStep key={step.label} step={step} />
+        ))}
       </ol>
-      <Muted small>
-        This uses the rules and schedules as they are now. Applying rules gives a transaction what they say, replacing its category, unless
-        you chose that category yourself (here or while the payment was pending), or it’s a split or a transfer. Choosing no category hands
-        it back to them.
-      </Muted>
+      <HowThisWorks>
+        A transaction takes the first category it finds, going down this list. The last category used for the payee counts only as a payment
+        comes in from the bank. A category you choose yourself always stays, as do splits and transfers. This shows the rules and schedules
+        as they are now.
+      </HowThisWorks>
     </Flex>
   );
 }
