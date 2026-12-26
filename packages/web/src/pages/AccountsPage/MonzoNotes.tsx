@@ -1,12 +1,12 @@
 import { Alert } from 'antd';
 import type { useAccountsPage } from './useAccountsPage.ts';
 
-type MonzoNotesProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'bank' | 'isExpired'>>;
+type MonzoNotesProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'isServerWithoutMonzo' | 'isExpired'>>;
 
-export function MonzoNotes({ bank, isExpired }: MonzoNotesProperties) {
+export function MonzoNotes({ isServerWithoutMonzo, isExpired }: MonzoNotesProperties) {
   return (
     <>
-      {bank.data && !bank.data.enabled && (
+      {isServerWithoutMonzo && (
         <Alert type="info" title="Syncing with Monzo is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET on the server to link it." />
       )}
       {isExpired && (

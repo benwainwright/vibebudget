@@ -26,7 +26,7 @@ test('the admin adds a friend, who has a budget nobody else sees', async () => {
   await expect(admin.page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
   await expect(admin.shell.account('Admin’s savings')).toHaveCount(0);
 
-  await admin.page.goto('/accounts/link');
+  await admin.page.getByRole('button', { name: 'Link Monzo' }).click();
   await expect(admin.page.getByText('developers.monzo.com')).toBeVisible();
 });
 

@@ -157,6 +157,19 @@ describe('useAccountsPage', () => {
     });
     expect(hook.current().adding).toBeNull();
   });
+
+  it.each([
+    { enabled: true, ownMonzoClient: null, isLinkable: true, isServerWithoutMonzo: false },
+    { enabled: false, ownMonzoClient: null, isLinkable: false, isServerWithoutMonzo: true },
+    { enabled: false, ownMonzoClient: false, isLinkable: true, isServerWithoutMonzo: false },
+    { enabled: true, ownMonzoClient: true, isLinkable: true, isServerWithoutMonzo: false },
+  ])('lets people link Monzo unless the server needs setting up: %o', async ({ enabled, ownMonzoClient, ...expected }) => {
+    const hook = runHook(useAccountsPage, { routes: { 'GET /api/bank/status': { enabled }, 'GET /api/me': { ownMonzoClient } } });
+    expect(hook.current()).toMatchObject({ isLinkable: false, isServerWithoutMonzo: false });
+    await waitFor(() => {
+      expect(hook.current()).toMatchObject(expected);
+    });
+  });
 });
 
 describe('useBankCallbackPage', () => {

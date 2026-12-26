@@ -198,7 +198,12 @@ describe('linking Monzo with a client of your own', () => {
         return { ...sam, ownMonzoClient: true };
       },
     });
-    const { user } = renderApp('/accounts/link');
+    const { user } = renderApp('/accounts');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Link Monzo' })).toBeEnabled();
+    });
+    expect(screen.queryByText(/Syncing with Monzo is off/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Link Monzo' }));
     expect(await screen.findByText('Set up Monzo')).toBeInTheDocument();
     expect(screen.getByText(`${location.origin}/bank/callback`)).toBeInTheDocument();
     expect(screen.queryByText(/not set up on the server/)).not.toBeInTheDocument();

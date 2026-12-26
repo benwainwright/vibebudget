@@ -1,4 +1,4 @@
-import { useAccounts, useBankStatus } from '#src/queries/use-queries.ts';
+import { useAccounts, useBankStatus, useMe } from '#src/queries/use-queries.ts';
 import { useNavigate } from 'react-router';
 import { useState } from 'react';
 import { useSyncAccount, useSyncingAccounts } from '#src/queries/useSyncAccount.ts';
@@ -7,7 +7,10 @@ import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 export function useAccountsPage() {
   const isNarrow = !useIsAtLeast('sm');
   const accounts = useAccounts();
-  const bank = useBankStatus();
+  const isMonzoEnabled = useBankStatus().data?.enabled;
+  const ownMonzoClient = useMe().data?.ownMonzoClient;
+  const isLinkable = isMonzoEnabled === true || ownMonzoClient === false;
+  const isServerWithoutMonzo = isMonzoEnabled === false && ownMonzoClient === null;
   const navigate = useNavigate();
   const [adding, setAdding] = useState<'account' | 'cash' | null>(null);
   const close = () => {
@@ -16,5 +19,5 @@ export function useAccountsPage() {
   const sync = useSyncAccount();
   const syncing = useSyncingAccounts();
   const isExpired = (accounts.data ?? []).some((account) => account.bank?.status === 'expired');
-  return { isNarrow, accounts, bank, navigate, adding, setAdding, close, sync, syncing, isExpired };
+  return { isNarrow, accounts, isLinkable, isServerWithoutMonzo, navigate, adding, setAdding, close, sync, syncing, isExpired };
 }

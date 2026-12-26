@@ -2,9 +2,9 @@ import { Button } from 'antd';
 import { WalletOutlined, PlusOutlined, BankOutlined } from '@ant-design/icons';
 import type { useAccountsPage } from './useAccountsPage.ts';
 
-type AddButtonsProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'setAdding' | 'navigate' | 'bank'>>;
+type AddButtonsProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'setAdding' | 'navigate' | 'isLinkable'>>;
 
-export function AddButtons({ setAdding, navigate, bank }: AddButtonsProperties) {
+export function AddButtons({ setAdding, navigate, isLinkable }: AddButtonsProperties) {
   return (
     <>
       <Button
@@ -23,12 +23,7 @@ export function AddButtons({ setAdding, navigate, bank }: AddButtonsProperties) 
       >
         Add account
       </Button>
-      <Button
-        type="primary"
-        icon={<BankOutlined aria-hidden />}
-        onClick={() => void navigate('/accounts/link')}
-        disabled={bank.data?.enabled !== true}
-      >
+      <Button type="primary" icon={<BankOutlined aria-hidden />} onClick={() => void navigate('/accounts/link')} disabled={!isLinkable}>
         Link Monzo
       </Button>
     </>

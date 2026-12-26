@@ -230,6 +230,7 @@ describe('AccountsPage', () => {
     const api = mockApi({
       'GET /api/accounts': [],
       'GET /api/bank/status': { enabled: false },
+      'GET /api/me': { ownMonzoClient: null },
       'POST /api/accounts': { status: 201, body: account() },
     });
     const { user } = renderApp('/accounts');

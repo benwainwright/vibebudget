@@ -7,11 +7,11 @@ import { MonzoNotes } from './MonzoNotes.tsx';
 import { useAccountsPage } from './useAccountsPage.ts';
 
 export function AccountsPage() {
-  const { accounts, bank, navigate, adding, setAdding, close, isExpired, ...table } = useAccountsPage();
+  const { accounts, isLinkable, isServerWithoutMonzo, navigate, adding, setAdding, close, isExpired, ...table } = useAccountsPage();
   return (
     <Flex vertical gap={16}>
-      <PageHeader title="Accounts" extra={<AddButtons setAdding={setAdding} navigate={navigate} bank={bank} />} />
-      <MonzoNotes bank={bank} isExpired={isExpired} />
+      <PageHeader title="Accounts" extra={<AddButtons setAdding={setAdding} navigate={navigate} isLinkable={isLinkable} />} />
+      <MonzoNotes isServerWithoutMonzo={isServerWithoutMonzo} isExpired={isExpired} />
       {accounts.error && <Alert type="error" title={accounts.error.message} />}
       <AccountsTable accounts={accounts} {...table} />
       <AddPanel adding={adding} close={close} />
