@@ -5,10 +5,15 @@
   border-bottom: 1px solid #f0f0f0;
 }
 
-.settingsTabs a {
+.settingsTabs a,
+.reserved {
   padding: 8px 0;
   color: inherit;
   border-bottom: 2px solid transparent;
+}
+
+.reserved {
+  visibility: hidden;
 }
 
 .settingsTabs a:hover,

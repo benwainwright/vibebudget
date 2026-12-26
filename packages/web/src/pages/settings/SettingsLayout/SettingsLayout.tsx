@@ -2,10 +2,11 @@ import styles from './SettingsLayout.module.css';
 import { Flex } from 'antd';
 import { Link, NavLink, Outlet } from 'react-router';
 import { LeftOutlined } from '@ant-design/icons';
+import { hasContent } from '#src/lib/has-content.ts';
 import { useSettingsLayout } from './useSettingsLayout.ts';
 
 export function SettingsLayout() {
-  const { sections, isNarrow } = useSettingsLayout();
+  const { sections, isNarrow, reserved } = useSettingsLayout();
   return (
     <Flex vertical gap={16}>
       {isNarrow ? (
@@ -19,6 +20,11 @@ export function SettingsLayout() {
               {section.label}
             </NavLink>
           ))}
+          {hasContent(reserved) && (
+            <span aria-hidden className={styles['reserved']}>
+              {reserved}
+            </span>
+          )}
         </nav>
       )}
       <Outlet />

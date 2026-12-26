@@ -314,6 +314,16 @@ describe.each([
   });
 });
 
+describe('useSettingsLayout', () => {
+  it('keeps room for the admin’s section until it’s there', async () => {
+    const hook = runHook(useSettingsLayout, { routes: { 'GET /api/me': me } });
+    expect(hook.current().reserved).toBe('Users');
+    await waitFor(() => {
+      expect(hook.current().reserved).toBeNull();
+    });
+  });
+});
+
 describe('useAddUserForm', () => {
   it('says who can sign in', async () => {
     const onDone = vi.fn();

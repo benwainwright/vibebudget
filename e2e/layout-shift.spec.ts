@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page, type Request } from '@playwright/test';
+import { devices, expect, test, type Page, type Request, type Route } from '@playwright/test';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
@@ -102,3 +102,29 @@ for (const { screen, options } of [
     }
   });
 }
+
+test('keeps settings still when the admin’s section arrives, however wide the window', async ({ browser, playwright }) => {
+  const { page } = await signedIn({ browser, api: await Api.fresh(playwright) });
+  const held: Route[] = [];
+  await page.route('**/api/me', (route) => {
+    held.push(route);
+  });
+  await page.goto('/settings/rules');
+  const heading = page.getByRole('heading', { name: 'Rules', exact: true });
+  await expect(heading).toBeVisible();
+  const heights = async () => {
+    const found: (number | undefined)[] = [];
+    for (let width = 1000; width <= 1600; width += 40) {
+      await page.setViewportSize({ width, height: 800 });
+      const box = await heading.boundingBox();
+      found.push(box?.y);
+    }
+    return found;
+  };
+  const users = page.getByRole('link', { name: 'Users' });
+  await expect(users).toHaveCount(0);
+  const before = await heights();
+  await Promise.all(held.map((route) => route.continue()));
+  await expect(users).toBeVisible();
+  expect(await heights()).toEqual(before);
+});
