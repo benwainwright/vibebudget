@@ -35,6 +35,10 @@ export class TransactionsPage extends Component {
     return this.page.getByRole('toolbar', { name: 'Chosen transactions' });
   }
 
+  public suggestion(label: string): Locator {
+    return this.suggestions.filter({ has: this.page.getByText(label, { exact: true }) });
+  }
+
   public async goto(accountId?: string) {
     await this.page.goto(hasText(accountId) ? `/transactions?accountId=${accountId}` : '/transactions');
   }
@@ -44,7 +48,7 @@ export class TransactionsPage extends Component {
   }
 
   public async pickSuggestion(label: string) {
-    await this.suggestions.filter({ has: this.page.getByText(label, { exact: true }) }).click();
+    await this.suggestion(label).click();
   }
 
   public transaction(payee: string): Locator {

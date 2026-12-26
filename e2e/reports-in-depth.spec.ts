@@ -1,0 +1,108 @@
+import { expect, test } from '@playwright/test';
+import { daysFromToday } from './days.ts';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
+import { Api, MONTH } from './support.ts';
+
+const BILLS = ['Rent', 'Gas', 'Water', 'Phone', 'Council', 'Broadband', 'Insurance'];
+
+const prepared = prepare(async ({ browser, playwright }) => {
+  const api = await Api.fresh(playwright);
+  const { id: current } = await api.account({ name: 'Current', startingBalance: 900 });
+  const ids = await api.categories({ Everyday: ['Food', 'Fun'], Bills: BILLS });
+  await api.assign({ categoryId: ids['Food'] as string, amount: 60 });
+  await api.assign({ categoryId: ids['Fun'] as string, amount: 60 });
+  for (const [index, payee] of ['Bakery', 'Deli', 'Cinema', 'Zoo', 'Grocer', 'Butcher', 'Florist', 'Kiosk'].entries()) {
+    await api.transaction({ accountId: current, payee, amount: -(index + 1), fields: { categoryId: ids['Food'], date: daysFromToday(0) } });
+  }
+  await api.payeeTags('Bakery', ['shops']);
+  await api.payeeTags('Zoo', ['days out']);
+  await Promise.all(
+    Object.entries(ids)
+      .filter(([name]) => BILLS.includes(name))
+      .map(([name, categoryId]) =>
+        api.schedule({ name, amount: -70_000, anchorDate: `${MONTH}-28`, categoryId, query: `payee = ${name}` }),
+      ),
+  );
+  const app = await signedIn({ browser, api });
+  return { app, api, current, ids };
+});
+
+test('lists everything that falls short in the forecast, once asked', async () => {
+  const { reports, page } = prepared().app;
+  await page.goto('/forecast');
+  const short = reports.balance.getByRole('listitem');
+  await expect(short.first()).toBeVisible();
+  const listed = await short.count();
+  await reports.balance.getByRole('button', { name: /^Show all \d+$/ }).click();
+  await expect.poll(() => short.count()).toBeGreaterThan(listed);
+  await reports.balance.getByRole('button', { name: 'Show fewer' }).click();
+  await expect(short).toHaveCount(listed);
+});
+
+test('says what the age of money and lowest on hand are where pointed at', async () => {
+  const { reports, page } = prepared().app;
+  await page.goto('/forecast');
+  const lowest = reports.chart('Lowest on hand each month');
+  await lowest.locator('svg').first().hover();
+  await expect(lowest).toContainText(/20\d\d/);
+  const age = reports.chart('Age of money');
+  await age.locator('svg').first().hover();
+  await expect(age).toContainText(/ old/);
+});
+
+test('steps a report later, and takes dates chosen from the calendar', async () => {
+  const { reports, page } = prepared().app;
+  await page.goto('/reports');
+  await expect(reports.spending).toBeVisible();
+  await reports.earlier();
+  await expect(page).toHaveURL(/from=/);
+  const before = page.url();
+  await page.getByRole('button', { name: 'Later' }).click();
+  await expect(page).not.toHaveURL(before);
+  const [from, to] = [page.getByLabel('From and to').first(), page.locator('.ant-picker-range input').nth(1)];
+  await from.click();
+  await from.fill('1 Mar 2026');
+  await from.press('Enter');
+  await to.fill('30 Apr 2026');
+  await to.press('Enter');
+  await expect(page).toHaveURL(/from=2026-03-01&to=2026-04-30/);
+});
+
+test('finds a payee in the report, and adds up by tag', async () => {
+  const { reports, page } = prepared().app;
+  await page.goto('/reports?tab=payees');
+  await expect(reports.spendingWith('Bakery')).toBeVisible();
+  await page.getByLabel('Find a payee').fill('zoo');
+  await expect(reports.spendingWith('Bakery')).toHaveCount(0);
+  await expect(reports.spendingWith('Zoo')).toBeVisible();
+  await page.getByLabel('Find a payee').fill('');
+  await reports.addUpBy('Payee tag');
+  await expect(reports.spendingTagged('shops')).toContainText('£1');
+  await expect(reports.spendingTagged('No tag')).toBeVisible();
+});
+
+test('shows the budget’s history by kind, with what a reset put back, and earlier entries', async () => {
+  const { app, api, ids } = prepared();
+  const { budget, page } = app;
+  const amounts = Array.from({ length: 60 }, (_item, index) => 61 + index);
+  for (const amount of amounts) {
+    await api.assign({ categoryId: ids['Fun'] as string, amount });
+  }
+  await budget.goto();
+  await budget.reset('assigned');
+  await page.goto('/history');
+  const reset = page.getByRole('button', { name: /^Reset what’s assigned/ });
+  await reset.click();
+  await expect(page.getByRole('table', { name: 'Put back in Ready to Assign' })).toContainText('Fun');
+  await reset.click();
+  await expect(page.getByRole('table', { name: 'Put back in Ready to Assign' })).toHaveCount(0);
+  const entries = page.getByRole('main').getByRole('listitem');
+  const shown = await entries.count();
+  await page.getByRole('button', { name: 'Show earlier' }).click();
+  await expect.poll(() => entries.count()).toBeGreaterThan(shown);
+  await page.getByRole('radiogroup', { name: 'Show' }).getByText('Budget', { exact: true }).click();
+  await expect(page).toHaveURL(/show=budget/);
+  await page.getByRole('radiogroup', { name: 'Show' }).getByText('All', { exact: true }).click();
+  await expect(page).toHaveURL(/\/history$/);
+});

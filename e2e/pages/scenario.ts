@@ -14,6 +14,22 @@ export class ScenarioEditor extends Component {
       .nth(month);
   }
 
+  public income(name: string): Locator {
+    return this.page.getByTestId(`income-${name}`);
+  }
+
+  public async goto() {
+    await this.page.goto('/forecast');
+  }
+
+  public async toggleGroup(name: string) {
+    await this.grid.getByRole('button', { name, exact: true }).click();
+  }
+
+  public async justThisMonth() {
+    await this.page.getByRole('switch', { name: /^Just / }).click();
+  }
+
   public async create() {
     await this.page.getByRole('button', { name: 'Create scenario' }).click();
     await expect(this.grid).toBeVisible();
@@ -33,7 +49,7 @@ export class ScenarioEditor extends Component {
     }
   }
 
-  public async press(name: string) {
+  public async press(name: string | RegExp) {
     await this.settled();
     await this.page.getByRole('dialog').last().getByRole('button', { name, exact: true }).click();
     await this.settled();

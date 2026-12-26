@@ -21,6 +21,10 @@ export class AccountsPage extends Component {
     return this.account(name).getByTestId('balance-check');
   }
 
+  public liveUpdates(accountId: string): Locator {
+    return this.page.getByTestId(`webhook-${accountId}`);
+  }
+
   public async menu(name: string, item: string | RegExp) {
     await this.account(name)
       .getByRole('button', { name: `More for ${name}` })

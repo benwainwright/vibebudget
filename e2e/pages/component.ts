@@ -56,6 +56,14 @@ export class Component {
     return this.page.getByRole('dialog', { name });
   }
 
+  public async closePanel(name: string) {
+    const panel = this.dialog(name);
+    await expect(panel).toBeVisible();
+    await this.settled();
+    await panel.getByRole('button', { name: 'Close' }).first().click();
+    await expect(panel).toBeHidden();
+  }
+
   public popover(text: string): Locator {
     return this.page.locator('.ant-popover').filter({ hasText: text });
   }

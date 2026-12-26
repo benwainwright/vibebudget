@@ -36,7 +36,7 @@ async function addresses(origin: string): Promise<SignInAddresses> {
   return (await signIn.json()) as SignInAddresses;
 }
 
-async function connect(origin: string): Promise<string> {
+async function askToConnect(origin: string) {
   const { api, app } = prepared();
   const found = await addresses(origin);
   const registered = await api.request.post(found.registration_endpoint, { data: { client_name: 'Claude', redirect_uris: [CALLBACK] } });
@@ -50,6 +50,13 @@ async function connect(origin: string): Promise<string> {
   });
   await app.page.goto(`${found.authorization_endpoint}?${asked.toString()}`);
   await expect(app.connect.asking).toContainText('Claude');
+  return { clientId, tokens: found.token_endpoint };
+}
+
+async function connect(origin: string, choose?: () => Promise<void>): Promise<string> {
+  const { api, app } = prepared();
+  const { clientId, tokens } = await askToConnect(origin);
+  await choose?.();
   await app.connect.allow();
   await app.page.waitForURL(`${CALLBACK}?**`);
   const form = {
@@ -59,18 +66,23 @@ async function connect(origin: string): Promise<string> {
     redirect_uri: CALLBACK,
     code_verifier: VERIFIER,
   };
-  const answer = await api.request.post(found.token_endpoint, { form });
+  const answer = await api.request.post(tokens, { form });
   return ((await answer.json()) as { access_token: string }).access_token;
+}
+
+async function clientWith(origin: string, token: string): Promise<Client> {
+  const client = new Client({ name: 'e2e', version: '1' }, { versionNegotiation: { mode: 'auto' } });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(`${origin}/api/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }),
+  );
+  return client;
 }
 
 test('an AI app connects by signing in, and budgets until its access is revoked', async ({ baseURL }) => {
   const { api, app, ids } = prepared();
   const origin = String(baseURL);
   const token = await connect(origin);
-  const client = new Client({ name: 'e2e', version: '1' }, { versionNegotiation: { mode: 'auto' } });
-  await client.connect(
-    new StreamableHTTPClientTransport(new URL(`${origin}/api/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }),
-  );
+  const client = await clientWith(origin, token);
   const assign = (amount: number) =>
     client.callTool({ name: 'assign_to_category', arguments: { month: MONTH, id: ids['Groceries'], amount: pounds(amount) } });
 
@@ -85,4 +97,36 @@ test('an AI app connects by signing in, and budgets until its access is revoked'
   await expect(app.data.token('Claude')).toHaveCount(0);
   await expect(assign(35)).rejects.toThrow();
   await client.close();
+});
+
+test('an AI app allowed only to look can’t change anything', async ({ baseURL }) => {
+  const { app, ids } = prepared();
+  const origin = String(baseURL);
+  const client = await clientWith(origin, await connect(origin, () => app.connect.onlyLook()));
+  const { tools } = await client.listTools();
+  expect(tools.map(({ name }) => name)).not.toContain('assign_to_category');
+  await expect(
+    client.callTool({ name: 'assign_to_category', arguments: { month: MONTH, id: ids['Groceries'], amount: 100 } }),
+  ).rejects.toThrow();
+  await client.close();
+});
+
+test('an AI app is told when it asks for something that isn’t there', async ({ baseURL }) => {
+  const origin = String(baseURL);
+  const client = await clientWith(origin, await connect(origin));
+  const answer = await client.callTool({ name: 'assign_to_category', arguments: { month: MONTH, id: 'nothing', amount: 100 } });
+  expect(answer.isError).toBe(true);
+  expect(JSON.stringify(answer.content)).toContain('nothing');
+  await client.close();
+});
+
+test('an AI app that’s refused is sent back without access', async ({ baseURL }) => {
+  const { api, app } = prepared();
+  const { clientId, tokens } = await askToConnect(String(baseURL));
+  await app.connect.refuse();
+  await app.page.waitForURL(`${CALLBACK}?**`);
+  expect(new URL(app.page.url()).searchParams.get('error')).toBe('access_denied');
+  const form = { grant_type: 'authorization_code', code: 'made-up', client_id: clientId, redirect_uri: CALLBACK, code_verifier: VERIFIER };
+  const answer = await api.request.post(tokens, { form });
+  expect(answer.status()).toBe(400);
 });
