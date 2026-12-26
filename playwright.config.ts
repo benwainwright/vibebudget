@@ -5,6 +5,8 @@ import { API_COVERAGE_FOLDER, IS_MEASURING, START_RECORDED_API } from './scripts
 const API_CLOSING_MS = 30_000;
 const TEST_LIMIT_MS = 30_000;
 const RECORDED_TEST_LIMIT_MS = 240_000;
+const WAIT_MS = 5000;
+const RECORDED_WAIT_MS = 20_000;
 const WEB_PORT = 5174;
 const DATE_PARTS = 3;
 const FIRST_DAY_WITH_PAYMENTS = 5;
@@ -18,6 +20,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   timeout: IS_MEASURING ? RECORDED_TEST_LIMIT_MS : TEST_LIMIT_MS,
+  expect: { timeout: IS_MEASURING ? RECORDED_WAIT_MS : WAIT_MS },
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
   reporter: isCi ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
