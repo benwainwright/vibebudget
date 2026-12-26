@@ -16,9 +16,9 @@ export function ForecastDates({ range, show }: ForecastDatesProperties) {
         </Flex>
       }
     >
-      What you’d have on hand each day if every scheduled payment in and out happens on time, each income is shared out with auto budget
-      when it comes in, and each target spends as much as it has by the day it’s due. Longer targets put away their share each month, which
-      counts as spent, so the target itself falling due isn’t listed.
+      What you’d have on hand each day if every scheduled payment in and out happens on time, auto budget runs when each income comes in and
+      on the 1st of each month, and each target spends as much as it has by the day it’s due. Longer targets put away their share each
+      month, which counts as spent, so the target itself falling due isn’t listed.
     </ExplainedDates>
   );
 }

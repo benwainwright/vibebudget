@@ -1,4 +1,4 @@
-import type { AutoBudgetInput, AutoBudgetPeriod, AutoBudgetResult, AutoBudgetStep, Minor } from '@budget/core';
+import type { AutoBudgetInput, AutoBudgetPeriod, AutoBudgetResult, AutoBudgetStep, Minor, Month } from '@budget/core';
 import type { IncomeArrived } from '#src/bank-service/types.ts';
 import type { PotSyncResult } from '#src/pot-sync/types.ts';
 
@@ -17,7 +17,8 @@ export interface OverfundedCategory {
 export type AutoBudgetTrigger =
   | { kind: 'manual' }
   | { kind: 'income'; via: SyncSource; income: IncomeArrived[] }
-  | { kind: 'overfunded'; via: SyncSource; categories: OverfundedCategory[] };
+  | { kind: 'overfunded'; via: SyncSource; categories: OverfundedCategory[] }
+  | { kind: 'month'; month: Month };
 
 export type BeforeSync = Pick<AutoBudgetInput['budget'], 'transactions'> & Pick<AutoBudgetInput, 'paid'>;
 

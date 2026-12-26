@@ -1,3 +1,4 @@
+import { formatMonth } from '@budget/core';
 import { formatDate, money } from '#src/lib/format.ts';
 import type { AutoBudgetRunRecord } from './useAutoBudgetRuns.ts';
 import type { Outcome } from './types.ts';
@@ -19,6 +20,9 @@ const VIA = {
 export function triggerText(trigger: AutoBudgetRunRecord['trigger']): string {
   if (trigger.kind === 'manual') {
     return 'You pressed Auto budget';
+  }
+  if (trigger.kind === 'month') {
+    return `${formatMonth(trigger.month)} started`;
   }
   if (trigger.kind === 'overfunded') {
     const { categories } = trigger;

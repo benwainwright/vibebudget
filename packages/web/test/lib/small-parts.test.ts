@@ -129,6 +129,7 @@ describe('what an auto budget run says', () => {
 
   it('is what started it', () => {
     expect(triggerText({ kind: 'manual' })).toBe('You pressed Auto budget');
+    expect(triggerText({ kind: 'month', month: '2027-01' })).toBe('January 2027 started');
   });
 });
 

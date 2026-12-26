@@ -2,12 +2,15 @@ import { attempt } from '#src/attempt.ts';
 import {
   required,
   autoBudget,
+  dayPartOf,
+  monthOf,
   newlyOverfunded,
   paidDates,
   toIsoDate,
   type AutoBudgetInput,
   type AutoBudgetResult,
   type Category,
+  type Month,
   messageOf,
 } from '@budget/core';
 import { randomUUID } from 'node:crypto';
@@ -36,11 +39,21 @@ export const SHOWN_RUNS = 10;
 export const AUTO_BUDGET_LOCK = { holdMs: RUN_TIMEOUT_MS, waitMs: 60_000, pollMs: 500 };
 const LOCK_KEY = 'autoBudgetLock';
 
+const FIRST_DAY = '01';
+
 const SEEN_KEY = 'autoBudgetSeen';
 
-interface SyncRun {
-  run: AutoBudgetRun;
+interface ReasonToRun {
+  trigger: AutoBudgetTrigger;
   categories: OverfundedCategory[];
+}
+
+interface SyncRun extends ReasonToRun {
+  run: AutoBudgetRun;
+}
+
+function isWorthTelling({ run, trigger, categories }: SyncRun, via: SyncSource): boolean {
+  return trigger.kind === 'month' ? run.assigned > 0 || run.freed > 0 : via !== 'sync' || categories.length > 0;
 }
 
 const nameOf = (categories: readonly Category[], id: string): string => required(categories.find((category) => category.id === id)).name;
@@ -116,8 +129,7 @@ export class AutoBudgeter {
       return null;
     }
     const income = results.flatMap((result) => result.income ?? []);
-    const overfunded = income.length === 0 ? await this.overfundedSince(before) : [];
-    if (income.length === 0 && overfunded.length === 0) {
+    if (income.length === 0 && !(await this.reasonToRun({ income, via, before }))) {
       return null;
     }
     const done = await this.runForSync({ income, via, before });
@@ -125,10 +137,19 @@ export class AutoBudgeter {
       return null;
     }
     const { run, categories } = done;
-    if (via !== 'sync' || categories.length > 0) {
+    if (isWorthTelling(done, via)) {
       await this.warnings.notify(runNotice({ run, income, categories }), origin);
     }
     return run;
+  }
+
+  public async newMonthDue(): Promise<boolean> {
+    const today = toIsoDate(this.now());
+    if (dayPartOf(today) !== FIRST_DAY) {
+      return false;
+    }
+    const { autoBudgetOnIncome } = await this.pots.settings();
+    return autoBudgetOnIncome && !(await this.hasSharedOutIn(monthOf(today)));
   }
 
   public async recent(): Promise<{ runs: AutoBudgetRunRecord[]; running: boolean; unseen: number }> {
@@ -146,6 +167,23 @@ export class AutoBudgeter {
     if (seen === null || startedAt > seen) {
       await this.repository.settings.setSetting(SEEN_KEY, startedAt);
     }
+  }
+
+  private async hasSharedOutIn(month: Month): Promise<boolean> {
+    const lastStarted = await this.repository.autoBudgetRuns.lastCompletedRunStart();
+    return lastStarted !== null && monthOf(toIsoDate(new Date(lastStarted))) === month;
+  }
+
+  private async reasonToRun({ income, via, before }: RunForSyncInput): Promise<ReasonToRun | null> {
+    const categories = await this.overfundedSince(before);
+    if (income.length > 0) {
+      return { trigger: { kind: 'income', via, income }, categories };
+    }
+    if (categories.length > 0) {
+      return { trigger: { kind: 'overfunded', via, categories }, categories };
+    }
+    const isStartingMonth = via === 'daily sync' && (await this.newMonthDue());
+    return isStartingMonth ? { trigger: { kind: 'month', month: monthOf(toIsoDate(this.now())) }, categories } : null;
   }
 
   private inTurn<T>(work: () => Promise<T>, busy: () => T): Promise<T> {
@@ -200,12 +238,8 @@ export class AutoBudgeter {
   private async runForSync({ income, via, before }: RunForSyncInput): Promise<SyncRun | null> {
     return this.inTurn<SyncRun | null>(
       async () => {
-        const categories = await this.overfundedSince(before);
-        if (income.length === 0 && categories.length === 0) {
-          return null;
-        }
-        const run = await this.runNow(income.length > 0 ? { kind: 'income', via, income } : { kind: 'overfunded', via, categories });
-        return { run, categories };
+        const reason = await this.reasonToRun({ income, via, before });
+        return reason && { ...reason, run: await this.runNow(reason.trigger) };
       },
       () => {
         logEvent({ area: 'auto-budget', message: 'Skipped: another run was still going', details: { via } });

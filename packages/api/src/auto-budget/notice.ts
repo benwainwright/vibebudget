@@ -37,7 +37,7 @@ interface RunNoticeInput {
 }
 
 export function runNotice({ run, income, categories }: RunNoticeInput): PushMessage {
-  const why = [...whatCameIn(income), ...whatWasOverfunded(categories)].join(' ');
+  const why = [...whatCameIn(income), ...whatWasOverfunded(categories)].join(' ') || 'A new month has started.';
   return {
     card: 'autoBudget',
     title: whatItDid(run),

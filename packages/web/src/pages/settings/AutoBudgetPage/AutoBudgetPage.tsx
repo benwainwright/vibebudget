@@ -11,7 +11,7 @@ export function AutoBudgetPage() {
       <Card>
         <SwitchField
           label="Auto budget by itself"
-          description="When income arrives, or a synced transaction leaves a category overfunded. Changes you make don’t set it off."
+          description="When income arrives, on the 1st of each month, or when a synced transaction leaves a category overfunded. Changes you make don’t set it off."
           checked={isOn}
           disabled={!isReady}
           onChange={switchTo}

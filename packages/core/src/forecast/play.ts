@@ -54,11 +54,18 @@ class ForecastPlay {
     for (let date = today; date <= to; date = addDays(date, 1)) {
       if (date.endsWith('-01')) {
         this.missed.clear();
+        this.shareOutNewMonth(date);
       }
       for (let item = this.expected.takeDueOn(date); item; item = this.expected.takeDueOn(date)) {
         this.settle(item);
       }
       this.ledger.closeDay(date);
+    }
+  }
+
+  private shareOutNewMonth(date: IsoDate): void {
+    if (date > this.input.today) {
+      this.shareOut(date);
     }
   }
 

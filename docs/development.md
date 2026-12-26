@@ -94,8 +94,9 @@ New transactions reach the deployed app in four ways:
   Neon's free plan.
 - Card payments from pots are read from a part of Monzo's API that it doesn't
   document. If that stops working, syncing carries on without them.
-- At midnight in London, another job moves a new month's money between pots when
-  it's due.
+- At midnight in London, another job runs auto budget on the 1st, if it's switched on,
+  and moves a new month's money between pots when it's due. The daily sync does
+  both if that job was missed.
 - Monzo can't reach `localhost`, so there are no webhooks while developing.
 
 The code is in [`packages/api/src/monzo`](../packages/api/src/monzo).

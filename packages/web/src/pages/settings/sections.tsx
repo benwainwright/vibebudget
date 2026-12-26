@@ -54,7 +54,7 @@ export const SETTINGS = [
     to: '/settings/auto-budget',
     group: 'Automation',
     label: 'Auto budget',
-    about: 'Let it run by itself when income arrives',
+    about: 'Let it run by itself when income arrives or a month starts',
     icon: <ThunderboltOutlined aria-hidden />,
   },
   {

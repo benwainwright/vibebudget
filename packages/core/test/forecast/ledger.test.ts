@@ -55,12 +55,34 @@ const example = (fields: Partial<Parameters<typeof forecast>[0]> & { toAssign?: 
   });
 };
 
+const weekly = (categoryId: string, amount: number) =>
+  ({ categoryId, month: '2027-01', amount, kind: 'weekly', dueDate: '2027-01-02', unit: 'week', mode: 'refill' }) as const;
+
 const ledger = (result: ReturnType<typeof forecast>) => result.events.map((event) => [event.date, event.name, event.amount, event.balance]);
 
 const lines = (result: ReturnType<typeof forecast>) =>
   result.events.map((event) => [event.date, event.name, event.amount, event.fromSetAside, event.balance]);
 
 describe('forecast, playing the budget forward', () => {
+  it('shares out last month’s leftovers on the 1st, before the next pay day', () => {
+    const { events, funding } = forecast({
+      today: '2026-12-26',
+      months: 1,
+      opening: 25_000,
+      recurring: [schedule({ id: 'Pay', isSalary: true, amount: 100_000, anchorDate: '2027-01-22', categoryId: INCOME_CATEGORY_ID })],
+      matches: [],
+      budget: setup({
+        categories: ['food', 'hobbies'],
+        targets: [weekly('food', 3000), weekly('hobbies', 1500)],
+        assigned: { 'food 2026-12': 5000, 'food 2027-01': 15_000, 'hobbies 2027-01': 5000 },
+        income: 25_000,
+      }),
+    });
+    const hobbies = events.filter((event) => event.name === 'hobbies').map(({ date, funded, short }) => [date, funded, short]);
+    expect(hobbies).toEqual(['2027-01-02', '2027-01-09', '2027-01-16', '2027-01-23', '2027-01-30'].map((date) => [date, 1500, 0]));
+    expect(funding.gaps.filter((gap) => gap.date < '2027-02')).toEqual([]);
+  });
+
   it('doesn’t set money aside again for a payment already made', () => {
     const rent = schedule({ id: 'Rent', categoryId: 'rent', amount: -10_000, anchorDate: '2026-12-17' });
     const events = (matches: Parameters<typeof forecast>[0]['matches']) =>
