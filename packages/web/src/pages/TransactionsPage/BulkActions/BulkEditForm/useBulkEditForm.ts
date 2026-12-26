@@ -1,3 +1,5 @@
+import { sentOnce } from '#src/offline/sent-once.ts';
+import { plural } from '#src/pages/TransactionsPage/BulkActions/plural.ts';
 import { inTextOrder, isPending, type BulkEditInput } from '@budget/core';
 import type { SubmitEvent } from 'react';
 import { client } from '#src/api/client.ts';
@@ -15,7 +17,8 @@ export function useBulkEditForm({ selected, onDone }: Pick<BulkEditFormPropertie
   const fields = useBulkFields();
   const { data: known = [] } = useTags();
   const save = useBulk({
-    mutationFn: (json: BulkEditInput) => unwrap(client.transactions.bulk.$post({ json })),
+    mutationFn: (json: BulkEditInput) => unwrap(client.transactions.bulk.$post({ json }, sentOnce())),
+    kept: ({ ids }) => ({ label: `Change ${plural(ids.length)}` }),
     done: 'Changed',
     update: (queryClient, input) => {
       updateTransactions(queryClient, (transaction) => withBulkChanges(transaction, input));

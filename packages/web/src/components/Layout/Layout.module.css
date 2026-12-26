@@ -3,6 +3,7 @@
   top: 0;
   z-index: 10;
   display: flex;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
   height: var(--top-bar);

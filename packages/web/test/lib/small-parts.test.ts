@@ -2,7 +2,8 @@ import { inTextOrder, type Category, INCOME_CATEGORY_ID, type Account, type Tran
 import type { MouseEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { headline, triggerText } from '#src/auto-budget/run-text.ts';
-import { isTokenChange, forgetEverything } from '#src/api/token-store.ts';
+import { forgetEverything } from '#src/api/forget-everything.ts';
+import { isTokenChange } from '#src/api/token-store.ts';
 import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
 import { ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
 import { categoryName } from '#src/lib/labels.ts';
@@ -137,15 +138,7 @@ const isChange = (key: string | null) => isTokenChange(new StorageEvent('storage
 
 describe('what the browser keeps', () => {
   it('is forgotten on signing out, but not what belongs to this device', () => {
-    for (const key of [
-      'budget.token',
-      'budget.cache',
-      'budget.last.pots',
-      'budget.lastAutoBudgetRun',
-      'budget.theme',
-      'budget.cached',
-      'other',
-    ]) {
+    for (const key of ['budget.token', 'budget.last.pots', 'budget.lastAutoBudgetRun', 'budget.theme', 'budget.cached', 'other']) {
       localStorage.setItem(key, 'x');
     }
     forgetEverything();

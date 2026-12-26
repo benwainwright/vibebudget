@@ -1,3 +1,5 @@
+import { sentOnce } from '#src/offline/sent-once.ts';
+import { editNote } from '#src/offline/describe-change.ts';
 import { isPending, withShownPayee, type Transaction } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -20,7 +22,8 @@ export interface TransactionChanges {
 export function useSaveTransaction(transaction: Transaction) {
   return useOptimistic({
     mutationFn: (changes: TransactionChanges) =>
-      unwrap(client.transactions[':id'].$patch({ param: { id: transaction.id }, json: changes })),
+      unwrap(client.transactions[':id'].$patch({ param: { id: transaction.id }, json: changes }, sentOnce())),
+    kept: (changes, queryClient) => editNote({ queryClient, id: transaction.id, changes }),
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags'], ['dashboard']],
     update: (queryClient, changes) => {
       const change = (row: Transaction) => (row.id === transaction.id ? withShownPayee({ ...row, ...changes }) : row);

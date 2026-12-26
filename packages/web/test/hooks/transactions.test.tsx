@@ -282,7 +282,7 @@ describe('useBulk', () => {
     const update = vi.fn();
     const skipped = [{ reason: 'Splits stay split.' }, { reason: 'Splits stay split.' }];
     const mutationFunction = () => Promise.resolve({ changed: 1, skipped } as never);
-    const hook = runHook(() => useBulk({ mutationFn: mutationFunction, done: 'Changed', update }));
+    const hook = runHook(() => useBulk({ mutationFn: mutationFunction, done: 'Changed', kept: () => ({ label: 'Change' }), update }));
     await hook.act(({ mutateAsync }) => mutateAsync(null));
     expect(update).toHaveBeenCalledWith(hook.queryClient, null);
     expect(document.body).toHaveTextContent('Changed 1 transaction; left 2 as they were: Splits stay split.');

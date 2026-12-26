@@ -9,6 +9,7 @@ import { ComingUpPage } from './coming-up.ts';
 import { CoverPage } from './cover.ts';
 import { HomePage } from './home.ts';
 import { NotificationsPage } from './notifications.ts';
+import { Offline } from './offline.ts';
 import { PayeesPage } from './payees.ts';
 import { PotPage } from './pot.ts';
 import { PotSettingsPage } from './pot-settings.ts';
@@ -93,6 +94,10 @@ export class App {
 
   public get notifications(): NotificationsPage {
     return new NotificationsPage(this.page);
+  }
+
+  public get offline(): Offline {
+    return new Offline(this.page);
   }
 
   public get payees(): PayeesPage {

@@ -34,7 +34,6 @@ describe('signing in', () => {
 
   it('signs out from the header', async () => {
     mockApi({ [`GET /api/budget/${month}`]: emptyBudget(month), 'GET /api/accounts': [] });
-    localStorage.setItem('budget.cache', '{}');
     localStorage.setItem('budget.last.pots.all', '{}');
     localStorage.setItem('budget.lastAutoBudgetRun', 'r1');
     localStorage.setItem('budget.collapsedGroups', 'g1');

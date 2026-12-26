@@ -18,7 +18,7 @@ const CACHE_ID = import.meta.env.DEV ? `dev-${String(Date.now())}` : __BUILD_ID_
 
 createRoot(required(document.querySelector('#root'))).render(
   <StrictMode>
-    <Providers persist={browserCache(localStorage, CACHE_ID)}>
+    <Providers persist={browserCache(CACHE_ID)}>
       <BrowserRouter useTransitions={false}>
         <ErrorBoundary fallback={<Failed title="Budget couldn’t be shown" />}>
           <AppRoutes />

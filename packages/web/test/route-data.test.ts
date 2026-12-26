@@ -2,7 +2,7 @@ import { currentMonth } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { prefetchPage } from '#src/queries/route-data.ts';
-import { mockApi } from './support/harness.tsx';
+import { account, mockApi, pendingPayment } from './support/harness.tsx';
 
 describe('fetching a page’s data before it opens', () => {
   it('fetches what the page shows', async () => {
@@ -34,6 +34,24 @@ describe('fetching a page’s data before it opens', () => {
     await prefetchPage(new QueryClient(), '/budget');
     expect(api.sent('GET', `/api/budget/${currentMonth()}`)).toHaveLength(1);
     expect(api.sent('GET', '/api/budgets')).toHaveLength(1);
+  });
+
+  it('knows each account’s pending payments, without asking for them one account at a time', async () => {
+    const payment = pendingPayment();
+    const api = mockApi({
+      'GET /api/accounts': [account(), account({ id: 'acc-2' })],
+      'GET /api/pending': [payment],
+      'GET /api/transactions': { items: [], nextCursor: null },
+      'GET /api/tags': [],
+      'GET /api/categories': { groups: [], categories: [] },
+      'GET /api/recurring': [],
+    });
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['pending', 'acc-2'], ['already known']);
+    await prefetchPage(queryClient, '/transactions');
+    expect(queryClient.getQueryData(['pending', 'acc-1'])).toEqual([payment]);
+    expect(queryClient.getQueryData(['pending', 'acc-2'])).toEqual(['already known']);
+    expect(api.sent('GET', '/api/pending')).toHaveLength(1);
   });
 
   it('fetches nothing for a page with no data to fetch ahead', async () => {

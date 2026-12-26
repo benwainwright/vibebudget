@@ -1,3 +1,4 @@
+import { sentOnce } from '#src/offline/sent-once.ts';
 import { DEFAULT_NOTIFICATION_SETTINGS, required, valueFor, type NotificationChoice, type NotificationKind } from '@budget/core';
 import { useQuery } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
@@ -16,7 +17,9 @@ export function useNotificationChoices() {
   const { data, error } = useQuery(queries.notificationSettings());
   const settings = data ?? DEFAULT_NOTIFICATION_SETTINGS;
   const save = useOptimistic({
-    mutationFn: ({ kind, choice }: ChangedChoice) => unwrap(client.settings.notifications[':kind'].$put({ param: { kind }, json: choice })),
+    mutationFn: ({ kind, choice }: ChangedChoice) =>
+      unwrap(client.settings.notifications[':kind'].$put({ param: { kind }, json: choice }, sentOnce())),
+    kept: () => ({ label: 'Change which notifications you get' }),
     scope: 'notification-settings',
     affects: [queryKey],
     update: (queryClient, { kind, choice }) => queryClient.setQueryData(queryKey, (current) => ({ ...required(current), [kind]: choice })),

@@ -1,3 +1,5 @@
+import { sentOnce } from '#src/offline/sent-once.ts';
+import { categorising } from '#src/offline/describe-change.ts';
 import { type BudgetMonth, currentMonth, type Dashboard, recentKey, type ToCategorise } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
@@ -15,8 +17,10 @@ interface Categorising {
 function saveCategory({ item, categoryId }: Categorising): Promise<unknown> {
   const json = { categoryId, transferAccountId: null };
   return item.importId === null
-    ? unwrap(client.transactions[':id'].$patch({ param: { id: item.key }, json }))
-    : unwrap(client.pending[':accountId'][':importId'].$put({ param: { accountId: item.accountId, importId: item.importId }, json }));
+    ? unwrap(client.transactions[':id'].$patch({ param: { id: item.key }, json }, sentOnce()))
+    : unwrap(
+        client.pending[':accountId'][':importId'].$put({ param: { accountId: item.accountId, importId: item.importId }, json }, sentOnce()),
+      );
 }
 
 function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget }: Categorising) {
@@ -39,5 +43,9 @@ export function useCategorise() {
     mutationFn: saveCategory,
     affects: [['dashboard'], ['budget'], ['transactions'], ['pending']],
     update: showCategory,
+    kept: ({ item, categoryId }, queryClient) => ({
+      label: categorising({ queryClient, item, choice: { categoryId, transferAccountId: null } }),
+      ...(item.importId === null && { was: { categoryId: null } }),
+    }),
   });
 }

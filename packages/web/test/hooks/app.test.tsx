@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { App as AntApp } from 'antd';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { keptPages } from '#src/offline/kept-pages.ts';
 import { SIGNED_OUT_EVENT, tokenStore } from '#src/api/token-store.ts';
 import { useSession } from '#src/app/AppRoutes/useSession.ts';
 import { useSessionEvents } from '#src/app/AppRoutes/useSessionEvents.ts';
@@ -29,7 +30,7 @@ describe('useSession', () => {
 
   it('forgets everything on signing out', async () => {
     tokenStore.set('mine');
-    localStorage.setItem('budget.cache', '{}');
+    await keptPages.setItem('cache', '{}');
     const session = runHook(useSession);
     session.queryClient.setQueryData(['accounts'], []);
     await session.act(({ signOut }) => {
@@ -37,7 +38,7 @@ describe('useSession', () => {
     });
     expect(session.current().signedIn).toBe(false);
     expect(session.queryClient.getQueryData(['accounts'])).toBeUndefined();
-    expect([tokenStore.get(), localStorage.getItem('budget.cache')]).toEqual([null, null]);
+    expect([tokenStore.get(), await keptPages.getItem('cache')]).toEqual([null, null]);
   });
 
   it('follows another tab as it signs in', () => {

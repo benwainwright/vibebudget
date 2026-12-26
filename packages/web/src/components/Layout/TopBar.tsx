@@ -1,4 +1,5 @@
 import { Layout as AppLayout } from 'antd';
+import { OfflineStatus } from '#src/offline/OfflineStatus/OfflineStatus.tsx';
 import styles from './Layout.module.css';
 import type { LayoutProperties } from './Layout.tsx';
 import { OnDark } from './OnDark.tsx';
@@ -10,14 +11,11 @@ type TopBarProperties = LayoutProperties & Readonly<Pick<ReturnType<typeof useLa
 export function TopBar({ isNarrow, page, setTitleSlot, onSignOut }: TopBarProperties) {
   return (
     <AppLayout.Header className={styles['topBar']}>
-      {isNarrow ? (
-        <>
-          <div ref={setTitleSlot} className={styles['titleSlot']} />
-          <span className={styles['barTitle']}>{page?.label}</span>
-        </>
-      ) : (
+      {isNarrow && <div ref={setTitleSlot} className={styles['titleSlot']} />}
+      <span className={styles['barTitle']}>{isNarrow ? page?.label : 'Budget'}</span>
+      <OfflineStatus />
+      {!isNarrow && (
         <OnDark>
-          <span className={styles['barTitle']}>Budget</span>
           <SignOut onSignOut={onSignOut} />
         </OnDark>
       )}

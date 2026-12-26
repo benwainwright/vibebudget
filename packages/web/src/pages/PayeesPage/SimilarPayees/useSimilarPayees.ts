@@ -1,3 +1,4 @@
+import { sentOnce } from '#src/offline/sent-once.ts';
 import { hasText, type PayeeSummary } from '@budget/core';
 import { useState } from 'react';
 import { client } from '#src/api/client.ts';
@@ -22,7 +23,8 @@ const remaining = ({ group, leaveOut }: NotSame) => (hasText(leaveOut) ? group.f
 export function useSimilarPayees() {
   const [all, setAll] = useState(false);
   const notSame = useOptimistic({
-    mutationFn: (input: NotSame) => unwrap(client.payees['not-same'].$post({ json: answerOf(input) })),
+    mutationFn: (input: NotSame) => unwrap(client.payees['not-same'].$post({ json: answerOf(input) }, sentOnce())),
+    kept: () => ({ label: 'Keep some payees apart' }),
     affects: [SIMILAR],
     update: (queryClient, { group, leaveOut }) => {
       const answered = group[0]?.name;

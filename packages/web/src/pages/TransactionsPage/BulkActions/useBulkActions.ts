@@ -1,3 +1,5 @@
+import { sentOnce } from '#src/offline/sent-once.ts';
+import { plural } from './plural.ts';
 import type { Transaction } from '@budget/core';
 import { useState } from 'react';
 import { client } from '#src/api/client.ts';
@@ -11,7 +13,8 @@ const idsOf = (transactions: readonly Transaction[]) => transactions.map(({ id }
 export function useBulkActions() {
   const [editing, setEditing] = useState(false);
   const remove = useBulk({
-    mutationFn: (removed: Transaction[]) => unwrap(client.transactions['bulk-delete'].$post({ json: { ids: idsOf(removed) } })),
+    mutationFn: (removed: Transaction[]) => unwrap(client.transactions['bulk-delete'].$post({ json: { ids: idsOf(removed) } }, sentOnce())),
+    kept: (removed) => ({ label: `Delete ${plural(removed.length)}` }),
     done: 'Deleted',
     update: (queryClient, removed) => {
       const ids = new Set(idsOf(removed));

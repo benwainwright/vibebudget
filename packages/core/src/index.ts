@@ -40,6 +40,7 @@ export {
 } from './schemas/categories.ts';
 export { dashboardLayoutSchema } from './schemas/dashboard.ts';
 export { notificationChoiceSchema, notificationKindParameterSchema } from './schemas/notifications.ts';
+export { heardTimesSchema, keptChangeSchema, keptChangesSchema, type KeptChange } from './schemas/kept-changes.ts';
 export { sessionOwnerSchema } from './schemas/session.ts';
 export { columnChoiceSchema } from './schemas/transaction-columns.ts';
 export { monthSchema, isoDateSchema, amountSchema, TRANSFER_NEEDS_ACCOUNT } from './schemas/fields.ts';

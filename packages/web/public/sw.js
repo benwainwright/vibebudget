@@ -1,5 +1,6 @@
-const CACHE = 'budget-shell-2';
+const CACHE = 'budget-shell-3';
 const GUIDE = '/guide.html';
+const LONGEST_WAIT_MS = 4000;
 
 async function takeOver() {
   const names = await caches.keys();
@@ -9,47 +10,86 @@ async function takeOver() {
 
 const isBuiltFile = (response) => response.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
 
-async function remember(response) {
-  const cache = await caches.open(CACHE);
-  const kept = await cache.match('/');
-  const [before, now] = await Promise.all([kept ? kept.text() : '', response.clone().text()]);
-  await cache.put('/', response);
-  if (before !== now) {
-    await forgetUnused(cache, now);
-  }
-}
+const filesIn = (text) => (text.match(/\bassets\/[\w.-]+\.(?:js|css)\b/g) ?? []).map((file) => `/${file}`);
 
-async function forgetUnused(cache, page) {
-  const used = new Set(page.match(/\/assets\/[^"' )]+/g));
-  const requests = await cache.keys();
-  const unused = requests.filter(({ url }) => {
-    const { pathname } = new URL(url);
-    return pathname.startsWith('/assets/') && !used.has(pathname);
-  });
-  await Promise.all(unused.map((request) => cache.delete(request)));
-}
+const findKept = (request) => caches.match(request, { cacheName: CACHE, ignoreVary: true });
 
 async function keepFile(request, response) {
   const cache = await caches.open(CACHE);
   await cache.put(request, response);
 }
 
-async function pageFor(event) {
-  try {
-    const response = await fetch(event.request);
-    if (response.ok) {
-      event.waitUntil(remember(response.clone()));
-    }
-    return response;
-  } catch {
-    const kept = await caches.match('/');
-    return kept ?? Response.error();
+async function keepFiles(cache, files) {
+  const texts = await Promise.all(
+    files.map(async (file) => {
+      const kept = await findKept(file);
+      const response = kept ?? (await fetch(file));
+      if (!isBuiltFile(response)) {
+        throw new Error(`${file} couldn’t be kept`);
+      }
+      if (!kept) {
+        await cache.put(file, response.clone());
+      }
+      return response.text();
+    }),
+  );
+  return texts.flatMap((text) => filesIn(text));
+}
+
+async function forgetUnused(cache, used) {
+  const requests = await cache.keys();
+  const unused = requests.filter(({ url }) => {
+    const { pathname } = new URL(url);
+    return pathname.startsWith('/assets/') && !used.includes(pathname);
+  });
+  await Promise.all(unused.map((request) => cache.delete(request)));
+}
+
+async function rememberOnceComplete(response) {
+  const page = await response.clone().text();
+  const files = filesIn(page);
+  const kept = await findKept('/');
+  if (!response.ok || files.length === 0 || (await kept?.text()) === page) {
+    return;
   }
+  const cache = await caches.open(CACHE);
+  const loadedLater = await keepFiles(cache, files);
+  await keepFiles(cache, loadedLater);
+  await cache.put('/', response);
+  await forgetUnused(cache, [...files, ...loadedLater]);
+}
+
+async function rememberQuietly(fetching) {
+  try {
+    const response = await fetching;
+    await rememberOnceComplete(response.clone());
+  } catch {
+    return;
+  }
+}
+
+async function orNothing(fetching) {
+  try {
+    return await fetching;
+  } catch {
+    return;
+  }
+}
+
+const nothingAfter = (delay) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, delay);
+  });
+
+async function pageFor(fetching) {
+  const kept = await findKept('/');
+  const page = await (kept ? Promise.race([orNothing(fetching), nothingAfter(LONGEST_WAIT_MS)]) : orNothing(fetching));
+  return page ?? kept ?? Response.error();
 }
 
 async function builtFileFor(event) {
   const { request } = event;
-  const kept = await caches.match(request);
+  const kept = await findKept(request);
   if (kept && isBuiltFile(kept)) {
     return kept;
   }
@@ -61,7 +101,10 @@ async function builtFileFor(event) {
   return response;
 }
 
-addEventListener('install', () => globalThis.skipWaiting());
+addEventListener('install', (event) => {
+  event.waitUntil(rememberQuietly(fetch('/', { cache: 'no-store' })));
+  globalThis.skipWaiting();
+});
 
 addEventListener('activate', (event) => event.waitUntil(takeOver()));
 
@@ -72,7 +115,9 @@ addEventListener('fetch', (event) => {
     return;
   }
   if (request.mode === 'navigate') {
-    event.respondWith(pageFor(event));
+    const fetching = fetch(request);
+    event.waitUntil(rememberQuietly(fetching));
+    event.respondWith(pageFor(fetching));
   } else if (pathname.startsWith('/assets/')) {
     event.respondWith(builtFileFor(event));
   }

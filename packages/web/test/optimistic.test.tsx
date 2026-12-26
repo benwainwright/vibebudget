@@ -410,7 +410,7 @@ describe('saved cache', () => {
   it('keeps the cache in browser storage between visits', async () => {
     mockApi({ 'GET /api/health': { ok: true } });
     render(
-      <Providers env="test" persist={browserCache(localStorage, 'build-1')}>
+      <Providers env="test" persist={browserCache('build-1')}>
         <p>Ready</p>
       </Providers>,
     );

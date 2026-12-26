@@ -78,6 +78,23 @@ by leaving out a condition.
 After changing the tables, run `npm run db:generate`. The new migration is
 applied to each budget when it's next opened.
 
+## Working offline
+
+The app opens from files kept by `packages/web/public/sw.js`, shows the data kept
+in IndexedDB, and keeps changes in `localStorage` until they can be sent. All of
+it is kept per person. The code is in
+[`packages/web/src/offline`](../packages/web/src/offline).
+
+- A change is only kept if its request is sent with `sentOnce()` and its
+  `useOptimistic` has a `kept` label. Otherwise it's refused while offline.
+- Leave out anything that moves real money, or whose result only the server can
+  work out.
+- `sentOnce()` gives a request a key, so the server makes a change once however
+  often it's sent. `was` says what was changed from, so the server can refuse to
+  overwrite a change made elsewhere.
+- The service worker only runs in a production build. To try one, run
+  `npm run build -w @budget/web`, then `npx vite preview` in `packages/web`.
+
 ## How syncing works
 
 New transactions reach the deployed app in four ways:

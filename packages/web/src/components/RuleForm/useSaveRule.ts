@@ -1,3 +1,4 @@
+import { sentOnce } from '#src/offline/sent-once.ts';
 import type { Rule } from '@budget/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
@@ -19,14 +20,15 @@ export function useSaveRule(rule: Rule | null) {
   return useOptimistic({
     mutationFn: async ({ fields, isApplied, isOverwriting }: SaveRuleInput) => {
       const saved = rule
-        ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: fields }))
-        : await unwrap(client.rules.$post({ json: fields }));
+        ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: fields }, sentOnce()))
+        : await unwrap(client.rules.$post({ json: fields }, sentOnce()));
       if (isApplied) {
         await applyRules({ queryClient, recategorise: isOverwriting, ruleId: saved.id });
       }
       return saved;
     },
     affects: [['rules']],
+    kept: ({ fields, isApplied }) => (isApplied ? undefined : { label: `Save the rule ${fields.name}` }),
     update: (cache, { fields }) => {
       updateList<Rule>({
         queryClient: cache,

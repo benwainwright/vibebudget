@@ -1,3 +1,4 @@
+import { sentOnce } from '#src/offline/sent-once.ts';
 import type { RecurringInput as SavedSchedule, RecurringSummary } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -21,8 +22,9 @@ export function useSaveRecurring(series: RecurringSummary | null) {
   return useOptimistic({
     mutationFn: (input: SavedSchedule) =>
       series
-        ? unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: input }))
-        : unwrap(client.recurring.$post({ json: input })),
+        ? unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: input }, sentOnce()))
+        : unwrap(client.recurring.$post({ json: input }, sentOnce())),
+    kept: ({ name }) => ({ label: `Save the schedule ${name}` }),
     affects: [['recurring'], ['transactions'], ['budget']],
     update: (queryClient, input) => {
       updateList<RecurringSummary>({

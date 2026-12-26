@@ -123,7 +123,15 @@ describe('useSaveEntry', () => {
   it('pairs what was typed with the bank’s transaction', async () => {
     const hook = runHook(() => useSaveEntry(pairing), { routes: { 'POST /api/transactions/typed/pair': ok } });
     const parts = [{ categoryId: 'food', amount: '11.00', payee: ' Ann ' }];
-    const entry = { accountId: 'acc-1', date: '2026-12-01', payee: 'Pub', note: '', categoryId: null, direction: 'out' as const };
+    const entry = {
+      id: 'new',
+      accountId: 'acc-1',
+      date: '2026-12-01',
+      payee: 'Pub',
+      note: '',
+      categoryId: null,
+      direction: 'out' as const,
+    };
     await hook.act(({ mutateAsync }) => mutateAsync({ ...entry, total: 1100, parts }));
     expect(hook.api.bodies('POST', '/api/transactions/typed/pair')).toEqual([
       { bankTransactionId: 'bank', splits: [{ categoryId: 'food', amount: -1100, payee: 'Ann' }] },

@@ -44,7 +44,8 @@ describe('forecast report', () => {
     const forecast = Promise.withResolvers();
     mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': () => forecast.promise });
     renderApp('/forecast');
-    expect(await screen.findByRole('status')).toHaveTextContent('Working out the forecast…');
+    const working = await screen.findByText('Working out the forecast…');
+    expect(working.closest('[role=status]')).toBeInTheDocument();
     forecast.resolve(short);
     expect(await screen.findByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
     expect(screen.queryByText('Working out the forecast…')).not.toBeInTheDocument();

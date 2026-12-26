@@ -1,6 +1,6 @@
 import { type Minor, MS_PER_SECOND } from '@budget/core';
 import { quietly } from '#src/lib/quietly.ts';
-import type { QueryClient } from '@tanstack/react-query';
+import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { notices, notifySuccess } from '#src/notify/notify.ts';
 import { money } from '#src/lib/format.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -74,7 +74,7 @@ function askBeforeMoving(queryClient: QueryClient, moves: PotTransfer[]) {
 }
 
 async function syncPotsIfOn(queryClient: QueryClient) {
-  if (queryClient.isMutating() > 0) {
+  if (queryClient.isMutating() > 0 || !onlineManager.isOnline()) {
     schedulePotSync(queryClient);
     return;
   }

@@ -31,7 +31,7 @@ export function frequencyLabel(frequency: Frequency): string {
 
 interface CategoryNameInput {
   categoryId: string | null;
-  categories: Category[];
+  categories: readonly Pick<Category, 'id' | 'name'>[];
   accounts?: Account[] | undefined;
 }
 

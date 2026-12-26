@@ -1,9 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
 import { Failed } from '#src/components/Failed.tsx';
+import { keptPages } from '#src/offline/kept-pages.ts';
 import { account, mockApi, renderApp } from './support/harness.tsx';
+import { signInAs } from './support/offline.ts';
 
 function Broken(): never {
   throw new TypeError("Cannot read properties of undefined (reading 'length')");
@@ -42,11 +44,14 @@ describe('something that fails to draw', () => {
   it('offers to reload without the data kept from before', async () => {
     const reload = vi.fn();
     vi.stubGlobal('location', { href: location.href, reload });
-    localStorage.setItem('budget.cache', '{}');
+    signInAs('ben');
+    await keptPages.setItem('cache', '{}');
     render(<Failed title="This card couldn’t be shown" />);
     await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
-    expect(localStorage.getItem('budget.cache')).toBeNull();
-    expect(reload).toHaveBeenCalledOnce();
+    await waitFor(() => {
+      expect(reload).toHaveBeenCalledOnce();
+    });
+    expect(await keptPages.getItem('cache')).toBeNull();
   });
 
   it('keeps one home page card that can’t be drawn from blanking the page', async () => {

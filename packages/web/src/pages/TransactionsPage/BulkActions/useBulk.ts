@@ -1,3 +1,4 @@
+import type { KeptNote } from '#src/offline/keep-for-later.ts';
 import type { BulkResult } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { notifySuccess } from '#src/notify/notify.ts';
@@ -15,10 +16,11 @@ function report(done: string, { changed, skipped }: BulkResult) {
 interface BulkInput<TInput> {
   readonly mutationFn: (input: TInput) => Promise<BulkResult>;
   readonly done: string;
+  readonly kept: (input: TInput) => KeptNote;
   readonly update: (queryClient: QueryClient, input: TInput) => void;
 }
 
-export function useBulk<TInput>({ mutationFn, done, update }: BulkInput<TInput>) {
+export function useBulk<TInput>({ mutationFn, done, kept, update }: BulkInput<TInput>) {
   return useOptimistic({
     mutationFn: async (input: TInput) => {
       const result = await mutationFn(input);
@@ -26,6 +28,7 @@ export function useBulk<TInput>({ mutationFn, done, update }: BulkInput<TInput>)
       return result;
     },
     affects: [...IMPORTED_DATA, ['tags']],
+    kept,
     update,
   });
 }

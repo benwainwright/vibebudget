@@ -13,6 +13,13 @@ async function fetchAccountTransactions(queryClient: QueryClient) {
   await Promise.all(shown.map(({ id }) => quietly(queryClient.infiniteQuery(queries.transactions({ accountId: id })))));
 }
 
+async function fetchPending(queryClient: QueryClient) {
+  const [accounts, pending] = await Promise.all([queryClient.query(queries.accounts()), queryClient.query(queries.pending())]);
+  for (const { id } of accounts) {
+    queryClient.setQueryData(queries.pending(id).queryKey, (known) => known ?? pending.filter(({ accountId }) => accountId === id));
+  }
+}
+
 const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
   '/': (queryClient) => [queryClient.query(queries.dashboard()), queryClient.query(queries.accounts())],
   '/budget': (queryClient) => [
@@ -27,7 +34,7 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
   ],
   '/transactions': (queryClient) => [
     fetchAccountTransactions(queryClient),
-    queryClient.query(queries.pending()),
+    fetchPending(queryClient),
     queryClient.query(queries.tags()),
     queryClient.query(queries.categories()),
     queryClient.query(queries.recurring()),

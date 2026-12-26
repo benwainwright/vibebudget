@@ -327,8 +327,9 @@ describe('pots in the sidebar', () => {
       'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
       'GET /api/transactions': { items: [], nextCursor: null },
       'GET /api/pending': (request: { query: URLSearchParams }) =>
-        request.query.get('accountId') === 'fun-acc'
-          ? [
+        request.query.get('accountId') === 'acc-1'
+          ? []
+          : [
               {
                 accountId: 'fun-acc',
                 importId: 'tx-1',
@@ -341,8 +342,7 @@ describe('pots in the sidebar', () => {
                 chosen: false,
                 recurringId: null,
               },
-            ]
-          : [],
+            ],
     });
     renderApp('/pots/acc-1/fun');
     const pending = await screen.findByTestId('pending-Tea Room');

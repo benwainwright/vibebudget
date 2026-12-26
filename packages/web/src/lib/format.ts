@@ -13,6 +13,9 @@ const MONTH_AND_YEAR = inUtc({ month: 'short', year: 'numeric' });
 const WEEKDAY = inUtc({ weekday: 'short', day: 'numeric', month: 'short' });
 const SHORT_MONTH = inUtc({ month: 'short', year: '2-digit' });
 
+const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const DAY_AND_TIME = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
 const midnight = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
 
 export const formatDate = (isoDate: string) => DATE.format(midnight(isoDate));
@@ -40,3 +43,6 @@ export function amountType(amount: Minor): 'danger' | 'success' | 'secondary' {
 }
 
 export const shortMonth = (month: string) => SHORT_MONTH.format(midnight(`${month}-01`));
+
+export const timeOrDay = (at: number) =>
+  (new Date(at).toDateString() === new Date().toDateString() ? TIME : DAY_AND_TIME).format(new Date(at));

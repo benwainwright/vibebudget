@@ -1,3 +1,4 @@
+import { sentOnce } from '#src/offline/sent-once.ts';
 import type { RecurringSummary } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
@@ -16,7 +17,8 @@ const updateSchedules = (queryClient: QueryClient, change: (list: RecurringSumma
 const useCancelSchedule = () =>
   useOptimistic({
     mutationFn: ({ id, query }: RecurringSummary) =>
-      unwrap(client.recurring[':id'].$patch({ param: { id }, json: { query: endedToday(query) } })),
+      unwrap(client.recurring[':id'].$patch({ param: { id }, json: { query: endedToday(query) } }, sentOnce())),
+    kept: ({ name }) => ({ label: `Cancel the schedule ${name}` }),
     affects: [RECURRING, ['budget'], ['dashboard'], ['transactions']],
     update: (queryClient, { id }) => {
       updateSchedules(queryClient, (list) =>
@@ -27,7 +29,8 @@ const useCancelSchedule = () =>
 
 const useRemoveSchedule = () =>
   useOptimistic({
-    mutationFn: (id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } })),
+    mutationFn: (id: string) => unwrap(client.recurring[':id'].$delete({ param: { id } }, sentOnce())),
+    kept: () => ({ label: 'Delete a schedule' }),
     affects: [RECURRING, ['transactions'], ['budget']],
     update: (queryClient, id) => {
       updateSchedules(queryClient, (list) => list.filter((series) => series.id !== id));
@@ -39,7 +42,8 @@ const useRemoveSchedule = () =>
 
 const useReorderSchedules = () =>
   useOptimistic({
-    mutationFn: (ids: string[]) => unwrap(client.recurring.order.$put({ json: { ids } })),
+    mutationFn: (ids: string[]) => unwrap(client.recurring.order.$put({ json: { ids } }, sentOnce())),
+    kept: () => ({ label: 'Reorder the schedules' }),
     affects: [RECURRING],
     update: (queryClient, ids) => {
       updateSchedules(queryClient, (list) => inOrder(list, ids));

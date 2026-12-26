@@ -1,3 +1,5 @@
+import { temporaryId } from '#src/cache/temporary-id.ts';
+import { isKeptForLater } from '#src/offline/keep-for-later.ts';
 import { useState, type SubmitEvent } from 'react';
 import { findProblems, isWithoutProblems, leftToSplit } from './find-problems.ts';
 import { positiveAmount } from './positive-amount.ts';
@@ -14,12 +16,18 @@ export function useHandEntryForm({ accounts, pairing, onDone }: HandEntryFormPro
   const [isTried, setIsTried] = useState(false);
   const problems = findProblems({ ...fields, total, parts });
   const save = useSaveEntry(pairing);
+  const onSettled = (_saved: unknown, failure: Error | null) => {
+    if (failure === null || isKeptForLater(failure)) {
+      onDone();
+    }
+  };
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     setIsTried(true);
-    if (isWithoutProblems(problems)) {
-      save.mutate({ ...fields, total, parts }, { onSuccess: onDone });
+    if (!isWithoutProblems(problems)) {
+      return;
     }
+    save.mutate({ ...fields, total, parts, id: temporaryId() }, { onSettled });
   };
   const show = (problem: string | undefined) => (isTried ? problem : undefined);
   return { ...fields, ...split, left: leftToSplit({ total, parts }), problems, isSaving: save.isPending, submit, show, pairing, accounts };

@@ -13,7 +13,7 @@ export function Failed({ title }: FailedProperties) {
       title={title}
       description="Reloading usually fixes this."
       action={
-        <Button size="small" onClick={reloadAfresh}>
+        <Button size="small" onClick={() => void reloadAfresh()}>
           Reload
         </Button>
       }
