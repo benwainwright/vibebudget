@@ -7,6 +7,8 @@ import { payeeColumns } from './payee-columns.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 
 const NARROWEST_TABLE = 600;
+const NARROW = { size: 'small' } as const;
+const WIDE = { scroll: scrollBeyond(NARROWEST_TABLE) } as const;
 
 const payeeTestId = rowTestId<PayeeSummary>(({ name }) => `payee-${name}`);
 
@@ -22,10 +24,10 @@ interface PayeeTableProperties {
 }
 
 export function PayeeTable({ list }: PayeeTableProperties) {
-  const { payees, shown, toggle } = list;
+  const { isNarrow, payees, shown, toggle } = list;
   return (
     <Table<PayeeSummary>
-      scroll={scrollBeyond(NARROWEST_TABLE)}
+      {...(isNarrow ? NARROW : WIDE)}
       tableLayout="fixed"
       rowKey="name"
       dataSource={shown}

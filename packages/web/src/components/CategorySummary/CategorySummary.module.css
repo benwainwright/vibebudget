@@ -28,7 +28,7 @@
 
 .categorySummary.beside {
   position: sticky;
-  top: 80px;
+  top: calc(var(--top-bar) + 16px);
   flex: none;
   width: 260px;
 }
@@ -69,6 +69,5 @@
 @media (max-width: 575px) {
   .categorySummary.below {
     bottom: calc(56px + 8px + env(safe-area-inset-bottom));
-    padding-right: 80px;
   }
 }

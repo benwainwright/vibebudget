@@ -197,15 +197,18 @@ describe('RecurringPage', () => {
 
   it('folds the dates and buttons under each schedule on a phone', async () => {
     onPhone();
-    setup({ 'GET /api/recurring': [rent, { ...netflix, query: '' }] });
+    setup({ 'GET /api/recurring': [rent, { ...rent, id: 's9', name: 'Dearer', amount: -90_000 }, { ...netflix, query: '' }] });
     renderApp('/settings/scheduled');
     const row = await screen.findByTestId('recurring-Rent');
     expect(screen.queryByRole('columnheader', { name: /Next due/ })).not.toBeInTheDocument();
-    expect(row).toHaveTextContent('Next due');
+    expect(row).toHaveTextContent(/Next\d+ [A-Z]/);
     expect(row).toHaveTextContent('3 matches');
     expect(screen.getByTestId('recurring-Netflix')).toHaveTextContent('Not seen yet');
-    expect(screen.getByTestId('recurring-Netflix')).not.toHaveTextContent('Next due');
+    expect(screen.getByTestId('recurring-Netflix')).not.toHaveTextContent('Next');
     expect(within(row).getByRole('button', { name: 'Edit Rent' })).toBeInTheDocument();
+    expect(row).toHaveTextContent('Last 1 Nov 2026');
+    expect(row).not.toHaveTextContent('2026 for');
+    expect(screen.getByTestId('recurring-Dearer')).toHaveTextContent('Last 1 Nov 2026 for -£950.00');
     vi.unstubAllGlobals();
   });
 });

@@ -6,7 +6,7 @@ import { WaitingForBank } from '#src/components/WaitingForBank/WaitingForBank.ts
 import { Balances } from '#src/pages/DashboardPage/Balances/Balances.tsx';
 import { BillsAtRisk } from '#src/pages/DashboardPage/BillsAtRisk/BillsAtRisk.tsx';
 import type { BudgetSummaryProperties } from '#src/pages/DashboardPage/BudgetSummary/BudgetSummary.tsx';
-import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard.tsx';
+import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard/DashboardCard.tsx';
 import { FORECAST_MONTHS } from '#src/pages/DashboardPage/ForecastSummary/forecast-months.ts';
 import { ForecastSummary } from '#src/pages/DashboardPage/ForecastSummary/ForecastSummary.tsx';
 import { Overspent } from '#src/pages/DashboardPage/Overspent/Overspent.tsx';

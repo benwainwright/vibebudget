@@ -19,7 +19,7 @@ export function CategorySummary({ budget, categories, onClear }: CategorySummary
     return isBeside ? <BudgetOverview budget={budget} /> : null;
   }
   return (
-    <section aria-label="Summary" className={clsx(styles['categorySummary'], isBeside ? styles['beside'] : styles['below'])}>
+    <section data-hides-add aria-label="Summary" className={clsx(styles['categorySummary'], isBeside ? styles['beside'] : styles['below'])}>
       <SummaryHeading categories={categories} onClear={onClear} />
       <SummaryLines totals={totals} />
       <div className={styles['footer']}>

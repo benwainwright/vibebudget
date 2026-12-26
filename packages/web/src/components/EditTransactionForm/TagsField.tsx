@@ -8,7 +8,7 @@ type TagsFieldProperties = Readonly<Pick<ReturnType<typeof useEditTransactionFor
 
 export function TagsField({ known, tags, setTags }: TagsFieldProperties) {
   return (
-    <Field label="Tags" description="Press Enter or comma after each tag. Find tagged transactions with the Tag filter.">
+    <Field label="Tags" description="Press Enter or comma after each tag. To find tagged transactions, search for tag = holiday.">
       {(id) => (
         <Select
           id={id}

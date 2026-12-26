@@ -80,13 +80,15 @@ describe('TransactionsPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Delete Employer' }));
+    await user.click(screen.getByRole('button', { name: 'More for Employer' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(api.sent('DELETE', '/api/transactions/t2')).toHaveLength(1);
     });
-    await user.click(screen.getByRole('button', { name: 'Delete Landlord' }));
+    await user.click(screen.getByRole('button', { name: 'More for Landlord' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Could not delete')).toBeInTheDocument();
   });

@@ -177,7 +177,7 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('heading', { name: 'Bills at risk' })).not.toBeInTheDocument();
     expect(document.querySelector('[data-section="bills"]')).toBeEmptyDOMElement();
     expect(screen.getByRole('heading', { name: 'Recent' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '/accounts');
+    expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '/settings/accounts');
     expect(await screen.findByRole('link', { name: 'Read the getting started guide' })).toHaveAttribute('href', '/guide.html');
   });
 

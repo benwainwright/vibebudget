@@ -1,5 +1,5 @@
 import { Alert, Flex } from 'antd';
-import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { AccountsTable } from './AccountsTable.tsx';
 import { AddButtons } from './AddButtons.tsx';
 import { AddPanel } from './AddPanel.tsx';

@@ -22,9 +22,9 @@ describe('BudgetPage', () => {
     setup(budget({ readyToAssign: -100, overspentLastMonth: 2500, uncategorised: 1 }));
     renderApp(`/budget/${month}`);
     expect(await screen.findByText('You have assigned more than you have')).toBeInTheDocument();
-    expect(screen.getByText(/Overspent by £25.00 last month/)).toBeInTheDocument();
-    expect(screen.getByText('1 transaction needs a category')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '1 transaction needs a category' })).toHaveAttribute(
+    expect(screen.getByText('£25.00 overspent last month')).toBeInTheDocument();
+    expect(screen.getByText('1 needs a category')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '1 needs a category' })).toHaveAttribute(
       'href',
       `/transactions?q=${encodeURIComponent('category = none and month = 2026-12')}`,
     );
@@ -39,7 +39,7 @@ describe('BudgetPage', () => {
       'GET /api/accounts': [],
     });
     const { user } = renderApp(`/budget/${now}`);
-    const warning = /Overspent by £5.00 this month/;
+    const warning = '£5.00 overspent';
     await user.click(await screen.findByText(warning));
     const next = formatMonth(addMonths(now, 1));
     const explanation = `Cover it from another category, or it comes out of Ready to Assign in ${next}.`;
@@ -72,7 +72,7 @@ describe('BudgetPage', () => {
   it('pluralises the uncategorised warning', async () => {
     setup(budget({ uncategorised: 3 }));
     renderApp(`/budget/${month}`);
-    expect(await screen.findByText('3 transactions need a category')).toBeInTheDocument();
+    expect(await screen.findByText('3 need a category')).toBeInTheDocument();
   });
 
   it('assigns money when you press Enter or leave the field', async () => {

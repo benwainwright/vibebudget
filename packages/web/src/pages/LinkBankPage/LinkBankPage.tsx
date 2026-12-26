@@ -1,6 +1,6 @@
 import { Flex, Card, Button } from 'antd';
 import { Loading } from '#src/components/Loading.tsx';
-import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { MonzoClientForm } from '#src/components/MonzoClientForm/MonzoClientForm.tsx';
 import { SignIn } from './SignIn.tsx';
 import { useLinkBankPage } from './useLinkBankPage.ts';
@@ -25,7 +25,7 @@ export function LinkBankPage() {
       )}
       <SignIn quiet={isNeedsMonzoClient} />
       <div>
-        <Button type="text" href="/accounts">
+        <Button type="text" href="/settings/accounts">
           Cancel
         </Button>
       </div>

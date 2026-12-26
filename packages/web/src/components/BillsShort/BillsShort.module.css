@@ -1,0 +1,17 @@
+@media (max-width: 575px) {
+  .billsShort:global(.ant-tag) {
+    max-width: 100%;
+    margin: 0;
+    padding-inline: 4px;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .billsShort :global(.anticon) {
+    display: none;
+  }
+
+  .billsShort :global(.anticon + span) {
+    margin: 0;
+  }
+}

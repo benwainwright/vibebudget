@@ -207,7 +207,8 @@ describe('AccountsPage', () => {
     const { user } = renderApp('/accounts');
     await user.click(await screen.findByRole('button', { name: 'Sync' }));
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
-    await user.click(screen.getByRole('link', { name: 'Accounts' }));
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+    await user.click(await screen.findByRole('link', { name: /^Accounts/ }));
     const row = await screen.findByTestId('account-Monzo Current');
     expect(within(row).getByRole('button', { name: 'Sync' })).toHaveAttribute('data-loading', 'true');
     await user.click(screen.getByRole('link', { name: 'Transactions' }));

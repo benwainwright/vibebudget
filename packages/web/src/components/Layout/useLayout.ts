@@ -11,6 +11,7 @@ const isPageAt = (to: string, pathname: string) => (to === '/' ? pathname === '/
 export function useLayout() {
   const isNarrow = !useIsAtLeast('md');
   const [opened, setOpened] = useState(false);
+  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const queryClient = useQueryClient();
   const { pathname, search } = useLocation();
   useStartAtTop(pathname);
@@ -24,6 +25,9 @@ export function useLayout() {
     close: () => {
       setOpened(false);
     },
+    titleSlot,
+    setTitleSlot,
+    canAdd: isNarrow && !isPageAt('/settings', pathname),
     pathname,
     shownAccount: pathname === '/transactions' ? new URLSearchParams(search).get('accountId') : null,
     page: PAGES.find((item) => isPageAt(item.to, pathname)),

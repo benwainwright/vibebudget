@@ -22,7 +22,7 @@ export function GroupToggle({ group, expanded, disabled, onToggle }: GroupToggle
       }}
     >
       <RightOutlined aria-hidden rotate={expanded ? QUARTER_TURN : 0} />
-      {group.name}
+      <span>{group.name}</span>
     </button>
   );
 }

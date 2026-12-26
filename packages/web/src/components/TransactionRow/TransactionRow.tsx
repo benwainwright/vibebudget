@@ -36,7 +36,7 @@ export function TransactionRow({ transaction, context, inGroup = false }: Transa
       <PayeeCell transaction={transaction} context={context} />
       <CategoryCell transaction={transaction} context={context} />
       <AmountCells amount={transaction.amount} balance={transaction.balance} context={context} />
-      <RowActions transaction={transaction} context={context} open={open} />
+      <RowActions transaction={transaction} open={open} />
     </tr>
   );
 }

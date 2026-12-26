@@ -20,7 +20,7 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
     fetchMonthsNear(queryClient, currentMonth()),
     queryClient.query(queries.categories()),
   ],
-  '/accounts': (queryClient) => [
+  '/settings/accounts': (queryClient) => [
     queryClient.query(queries.accounts()),
     queryClient.query(queries.bankStatus()),
     queryClient.query(queries.me()),

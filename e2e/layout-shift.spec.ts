@@ -9,7 +9,7 @@ const QUIET_MS = 700;
 const PAGES = [
   { path: '/', title: 'Home' },
   { path: '/transactions', title: 'Current' },
-  { path: '/accounts', title: 'Accounts' },
+  { path: '/settings/accounts', title: 'Accounts' },
   { path: '/settings/rules', title: 'Rules' },
 ];
 

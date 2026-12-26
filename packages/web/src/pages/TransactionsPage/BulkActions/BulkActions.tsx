@@ -17,7 +17,7 @@ export function BulkActions({ selected, context, onClear }: BulkProperties) {
     onClear();
   };
   return (
-    <Flex gap={8} align="center" wrap className={styles['bulkActions']} role="toolbar" aria-label="Chosen transactions">
+    <Flex gap={8} align="center" wrap className={styles['bulkActions']} data-hides-add role="toolbar" aria-label="Chosen transactions">
       <Typography.Text strong>{plural(selected.length)} chosen</Typography.Text>
       <Button icon={<EditOutlined aria-hidden />} onClick={openEditor}>
         Edit

@@ -4,20 +4,23 @@ import { MainMenu } from './MainMenu.tsx';
 import { AccountLinks } from './AccountLinks/AccountLinks.tsx';
 import { PotsNav } from '#src/components/PotsNav/PotsNav.tsx';
 import { TAB_BAR_HEIGHT } from './tab-bar-height.ts';
+import type { LayoutProperties } from './Layout.tsx';
+import { SignOut } from './SignOut.tsx';
 import type { useLayout } from './useLayout.ts';
 
-type SidebarProperties = Readonly<Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'opened' | 'page' | 'close' | 'warm' | 'shownAccount'>>;
+type SidebarProperties = LayoutProperties &
+  Readonly<Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'opened' | 'page' | 'close' | 'warm' | 'shownAccount'>>;
 
 const OVER_PAGE = {
   position: 'fixed',
-  top: 'calc(64px + env(safe-area-inset-top))',
+  top: 'var(--top-bar)',
   bottom: `calc(${String(TAB_BAR_HEIGHT)}px + env(safe-area-inset-bottom))`,
   left: 0,
   zIndex: 20,
   overscrollBehavior: 'contain',
 } as const;
 
-export function Sidebar({ isNarrow, opened, page, close, warm, shownAccount }: SidebarProperties) {
+export function Sidebar({ isNarrow, opened, page, close, warm, shownAccount, onSignOut }: SidebarProperties) {
   return (
     <AppLayout.Sider
       width={260}
@@ -34,6 +37,12 @@ export function Sidebar({ isNarrow, opened, page, close, warm, shownAccount }: S
           </Divider>
           <AccountLinks shownAccount={shownAccount} close={close} />
           <PotsNav onNavigate={close} />
+          {isNarrow && (
+            <>
+              <Divider style={{ margin: '12px 0 8px' }} />
+              <SignOut onSignOut={onSignOut} />
+            </>
+          )}
         </div>
       </OnDark>
     </AppLayout.Sider>

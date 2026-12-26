@@ -7,6 +7,7 @@ const api = () =>
     'GET /api/accounts': [],
     'GET /api/categories': { groups: [], categories: [] },
     'GET /api/me': { id: 'u1', name: 'Sam', isAdmin: false, createdAt: '2026-12-25T09:00:00.000Z', ownMonzoClient: true },
+    'GET /api/bank/status': { enabled: true },
     'GET /api/rules': [],
     'GET /api/recurring': [],
     'GET /api/payees': [
@@ -16,6 +17,7 @@ const api = () =>
   });
 
 const PAGES = [
+  'Accounts',
   'Scheduled',
   'Rules',
   'Payees',
@@ -67,6 +69,7 @@ describe('settings', () => {
   });
 
   it.each([
+    ['/accounts', 'Accounts'],
     ['/rules', 'Rules'],
     ['/scheduled', 'Scheduled'],
     ['/recurring', 'Scheduled'],

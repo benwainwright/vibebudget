@@ -1,0 +1,32 @@
+.monthHeading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.month > :global(h2.ant-typography) {
+  min-width: 250px;
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 575px) {
+  .monthHeading {
+    display: contents;
+  }
+
+  .month > :global(h2.ant-typography) {
+    flex: 1;
+    min-width: 0;
+    font-size: 24px;
+    white-space: nowrap;
+  }
+}

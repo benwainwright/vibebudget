@@ -53,9 +53,9 @@ describe('what the Budget page shows', () => {
   it('warns only of what needs doing', () => {
     expect(warnings(NOW)).toBe('');
     expect(warnings(NOW, { available: 500 })).toBe('');
-    expect(warnings(NOW, { available: -500 })).toContain('Overspent by £5.00 this month');
+    expect(warnings(NOW, { available: -500 })).toContain('£5.00 overspent');
     expect(warnings(addMonths(NOW, -1), { available: -500 })).toBe('');
-    expect(warnings(NOW, { overspentLastMonth: 700 })).toContain('Overspent by £7.00 last month');
+    expect(warnings(NOW, { overspentLastMonth: 700 })).toContain('£7.00 overspent last month');
     expect(warnings(NOW, { uncategorised: 1 })).not.toBe('');
   });
 

@@ -35,13 +35,13 @@ describe('RulesPage', () => {
     const statement = within(form).getByRole('combobox', { name: 'Rule' });
     const save = () => user.click(within(form).getByRole('button', { name: 'Save rule' }));
 
+    await user.click(statement);
+    expect(within(form).queryByRole('alert')).not.toBeInTheDocument();
     await save();
     expect(await screen.findByText(/Too small|expected string to have >=1/i)).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Name'), 'Londis');
     await save();
-    expect(
-      await within(form).findByText('Start with what the rule does, like set category = Groceries where payee ~ tesco'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Start with what the rule does, like set category = Groceries where payee ~ tesco')).toBeInTheDocument();
     expect(within(form).getByRole('button', { name: 'Preview matches' })).toBeDisabled();
 
     await user.click(statement);

@@ -5,18 +5,52 @@ import { PayeeTags } from '#src/pages/PayeesPage/PayeeTags/PayeeTags.tsx';
 import { PayeeNameCell } from './PayeeNameCell.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 
-type ColumnsInput = Pick<PayeeList, 'toggle' | 'selected' | 'knownTags' | 'linked' | 'isSearched'>;
+type ColumnsInput = Pick<PayeeList, 'toggle' | 'selected' | 'knownTags' | 'linked' | 'isSearched' | 'isNarrow'>;
 
 type Columns = NonNullable<TableProps<PayeeSummary>['columns']>;
 
-const WIDTHS = { choice: 48, tags: 200, count: 130, last: 140 };
+const TAGS_INSET = 12;
 
-const USE_COLUMNS: Columns = [
-  { title: 'Transactions', dataIndex: 'count', key: 'count', width: WIDTHS.count, align: 'right' },
-  { title: 'Last seen', key: 'lastDate', width: WIDTHS.last, responsive: ['sm'], render: (_item, payee) => formatDate(payee.lastDate) },
-];
+const WIDTHS = { choice: 48, tags: 200, count: 130, narrowCount: 56, last: 140 };
 
-export const payeeColumns = ({ toggle, selected, knownTags, linked, isSearched }: ColumnsInput): Columns => [
+const countColumn = (isNarrow: boolean): Columns[number] => ({
+  title: isNarrow ? 'Used' : 'Transactions',
+  dataIndex: 'count',
+  key: 'count',
+  width: isNarrow ? WIDTHS.narrowCount : WIDTHS.count,
+  align: 'right',
+});
+
+const LAST_SEEN: Columns[number] = {
+  title: 'Last seen',
+  key: 'lastDate',
+  width: WIDTHS.last,
+  render: (_item, payee) => formatDate(payee.lastDate),
+};
+
+const nameColumns = ({ knownTags, linked, isSearched, isNarrow }: ColumnsInput): Columns => {
+  const tags = (payee: PayeeSummary) => <PayeeTags payee={payee} known={knownTags} autoFocus={payee.name === linked && !isSearched} />;
+  if (isNarrow) {
+    return [
+      {
+        title: 'Payee and tags',
+        key: 'name',
+        render: (_item, payee) => (
+          <>
+            <PayeeNameCell payee={payee} />
+            <div style={{ marginInlineStart: -TAGS_INSET }}>{tags(payee)}</div>
+          </>
+        ),
+      },
+    ];
+  }
+  return [
+    { title: 'Payee', key: 'name', render: (_item, payee) => <PayeeNameCell payee={payee} /> },
+    { title: 'Tags', key: 'tags', width: WIDTHS.tags, render: (_item, payee) => tags(payee) },
+  ];
+};
+
+export const payeeColumns = (input: ColumnsInput): Columns => [
   {
     key: 'choose',
     width: WIDTHS.choice,
@@ -24,19 +58,14 @@ export const payeeColumns = ({ toggle, selected, knownTags, linked, isSearched }
       name !== TRANSFER_PAYEE && (
         <Checkbox
           aria-label={`Choose ${name}`}
-          checked={selected.includes(name)}
+          checked={input.selected.includes(name)}
           onChange={() => {
-            toggle(name);
+            input.toggle(name);
           }}
         />
       ),
   },
-  { title: 'Payee', key: 'name', render: (_item, payee) => <PayeeNameCell payee={payee} /> },
-  {
-    title: 'Tags',
-    key: 'tags',
-    width: WIDTHS.tags,
-    render: (_item, payee) => <PayeeTags payee={payee} known={knownTags} autoFocus={payee.name === linked && !isSearched} />,
-  },
-  ...USE_COLUMNS,
+  ...nameColumns(input),
+  countColumn(input.isNarrow),
+  ...(input.isNarrow ? [] : [LAST_SEEN]),
 ];

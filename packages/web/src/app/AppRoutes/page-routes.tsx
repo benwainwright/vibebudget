@@ -3,8 +3,6 @@ import { DashboardPage } from '#src/pages/DashboardPage/DashboardPage.tsx';
 import { BudgetPage } from '#src/pages/BudgetPage/BudgetPage.tsx';
 import { HistoryPage } from '#src/pages/HistoryPage/HistoryPage.tsx';
 import { OldAutoBudgetPage } from '#src/app/OldAutoBudgetPage/OldAutoBudgetPage.tsx';
-import { AccountsPage } from '#src/pages/AccountsPage/AccountsPage.tsx';
-import { LinkBankPage } from '#src/pages/LinkBankPage/LinkBankPage.tsx';
 import { BankCallbackPage } from '#src/pages/BankCallbackPage/BankCallbackPage.tsx';
 import { ConnectPage } from '#src/pages/ConnectPage/ConnectPage.tsx';
 import { TransactionsPage } from '#src/pages/TransactionsPage/TransactionsPage.tsx';
@@ -24,8 +22,6 @@ export const PAGE_ROUTES = (
     <Route path="budget/:month" element={<BudgetPage />} />
     <Route path="history" element={<HistoryPage />} />
     <Route path="auto-budget" element={<OldAutoBudgetPage />} />
-    <Route path="accounts" element={<AccountsPage />} />
-    <Route path="accounts/link" element={<LinkBankPage />} />
     <Route path="bank/callback" element={<BankCallbackPage />} />
     <Route path="connect" element={<ConnectPage />} />
     <Route path="transactions" element={<TransactionsPage />} />

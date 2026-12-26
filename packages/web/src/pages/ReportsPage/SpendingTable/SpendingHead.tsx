@@ -1,5 +1,5 @@
 import type { Month } from '@budget/core';
-import { shortMonth } from '#src/lib/format.ts';
+import { MonthHeads } from '#src/components/ReportTable/MonthHeads.tsx';
 
 interface SpendingHeadProperties {
   readonly months: readonly Month[];
@@ -9,14 +9,8 @@ export function SpendingHead({ months }: SpendingHeadProperties) {
   return (
     <thead>
       <tr>
-        <th className="sticky-left" style={{ minWidth: 180 }}>
-          Category
-        </th>
-        {months.map((month) => (
-          <th key={month} className="num">
-            {shortMonth(month)}
-          </th>
-        ))}
+        <th className="sticky-left report-names">Category</th>
+        <MonthHeads months={months} />
         <th className="num">Total</th>
         <th className="num">Average</th>
       </tr>

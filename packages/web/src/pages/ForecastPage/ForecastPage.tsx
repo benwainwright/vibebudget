@@ -3,7 +3,7 @@ import { ScenarioButtons } from './ScenarioButtons.tsx';
 import { ScenarioChoice } from './ScenarioChoice.tsx';
 import { ForecastLoading } from '#src/components/ForecastReport/ForecastLoading.tsx';
 import { Flex, Alert } from 'antd';
-import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 
 import { Muted } from '#src/components/Muted.tsx';
 import { ForecastReport } from '#src/components/ForecastReport/ForecastReport.tsx';

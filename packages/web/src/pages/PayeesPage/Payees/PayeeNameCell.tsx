@@ -7,7 +7,7 @@ interface PayeeNameCellProperties {
 
 export function PayeeNameCell({ payee }: PayeeNameCellProperties) {
   return (
-    <Flex gap={8} align="center">
+    <Flex gap="0 8px" align="center" wrap>
       <Typography.Text>{payee.name}</Typography.Text>
       {payee.renamedFrom > 0 && (
         <Tag color="purple">{payee.renamedFrom === 1 ? 'A rule renames' : `${String(payee.renamedFrom)} rules rename`} to this</Tag>

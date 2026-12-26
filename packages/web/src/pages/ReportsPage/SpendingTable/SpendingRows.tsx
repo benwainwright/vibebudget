@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { ReportScroll } from '#src/components/ReportTable/ReportScroll.tsx';
 import { DrawnAfter } from '#src/components/FirstRows/DrawnAfter.tsx';
 import { SpendingFoot } from './SpendingFoot.tsx';
 import { SpendingHead } from './SpendingHead.tsx';
@@ -12,7 +13,7 @@ type SpendingRowsProperties = Readonly<
 
 export function SpendingRows({ months, income, sections, spent, left, drill }: SpendingRowsProperties) {
   return (
-    <div className="app-table-wrap">
+    <ReportScroll months={months}>
       <table className={clsx('app-table', styles['spendingRows'])} aria-label="Spending by category and month">
         <SpendingHead months={months} />
         <tbody>
@@ -25,6 +26,6 @@ export function SpendingRows({ months, income, sections, spent, left, drill }: S
           <SpendingFoot spent={spent} left={left} />
         </DrawnAfter>
       </table>
-    </div>
+    </ReportScroll>
   );
 }

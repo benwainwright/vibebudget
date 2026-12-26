@@ -1,6 +1,6 @@
 import { Muted } from '#src/components/Muted.tsx';
 import { BudgetSummary, type BudgetSummaryProperties } from './BudgetSummary/BudgetSummary.tsx';
-import { DashboardCard } from './DashboardCard.tsx';
+import { DashboardCard } from './DashboardCard/DashboardCard.tsx';
 
 export function SummaryCard({ categories, onChoose }: BudgetSummaryProperties) {
   return (

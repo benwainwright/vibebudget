@@ -1,7 +1,7 @@
 import type { BudgetCategoryLine, Month } from '@budget/core';
 import { Flex } from 'antd';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { BillsShort } from '#src/components/BillsShort.tsx';
+import { BillsShort } from '#src/components/BillsShort/BillsShort.tsx';
 import { PlainButton } from '#src/components/PlainButton.tsx';
 import { AvailableTag } from '#src/pages/BudgetPage/AvailableTag.tsx';
 import { useAvailableCell } from './useAvailableCell.ts';

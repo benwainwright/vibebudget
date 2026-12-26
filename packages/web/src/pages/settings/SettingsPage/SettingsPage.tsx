@@ -1,6 +1,6 @@
 import styles from './SettingsPage.module.css';
 import { Flex, Card, Typography } from 'antd';
-import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { ReadOutlined, RightOutlined } from '@ant-design/icons';
 import { SettingsRow } from './SettingsRow.tsx';

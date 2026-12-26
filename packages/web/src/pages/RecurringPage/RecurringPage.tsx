@@ -1,6 +1,6 @@
 import { Alert, Flex } from 'antd';
 import { FindSchedules } from '#src/components/FindSchedules/FindSchedules.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 import { SwitchField } from '#src/components/SwitchField.tsx';
 import { ScheduleEditor } from './ScheduleEditor.tsx';
 import { ScheduleHeader } from './ScheduleHeader.tsx';
@@ -13,11 +13,11 @@ export function RecurringPage() {
   return (
     <Flex vertical gap={16}>
       <ScheduleHeader {...schedules} />
-      <Muted>
+      <HowThisWorks>
         Bills, subscriptions, wages and one-off payments you expect. Transactions that match are linked to them, past ones included, and
         given their category if they have none. If two could match, the higher one wins. Auto budget funds the payments due before your next
         pay day.
-      </Muted>
+      </HowThisWorks>
       {recurring.error && <Alert type="error" title={recurring.error.message} />}
       <SwitchField
         label="Show inactive"

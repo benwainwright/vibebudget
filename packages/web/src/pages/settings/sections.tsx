@@ -1,4 +1,5 @@
 import {
+  BankOutlined,
   ScheduleOutlined,
   FilterOutlined,
   TeamOutlined,
@@ -11,6 +12,12 @@ import {
 } from '@ant-design/icons';
 
 export const SETTINGS = [
+  {
+    to: '/settings/accounts',
+    label: 'Accounts',
+    about: 'Link Monzo, add accounts, and check their balances',
+    icon: <BankOutlined aria-hidden />,
+  },
   {
     to: '/settings/scheduled',
     label: 'Scheduled',

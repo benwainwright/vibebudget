@@ -134,7 +134,8 @@ describe('layout', () => {
     expect(within(nav.parentElement as HTMLElement).getByText('£100.00')).toBeInTheDocument();
     expect(screen.queryByText('Old')).not.toBeInTheDocument();
 
-    await user.click(nav.querySelector('a[href="/accounts"]') as HTMLElement);
+    await user.click(nav.querySelector('a[href="/settings"]') as HTMLElement);
+    await user.click(await screen.findByRole('link', { name: /^Accounts/ }));
     expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
     const sidebar = () => document.querySelector('a[href="/transactions?accountId=acc-1"]') as HTMLElement;
     expect(sidebar()).not.toHaveAttribute('aria-current');
@@ -191,7 +192,8 @@ describe('layout', () => {
     await user.click(screen.getByRole('button', { name: 'Close menu' }));
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     await user.click(screen.getByRole('button', { name: 'More' }));
-    await user.click(nav.querySelector('a[href="/accounts"]') as HTMLElement);
+    await user.click(nav.querySelector('a[href="/settings"]') as HTMLElement);
+    await user.click(await screen.findByRole('link', { name: /^Accounts/ }));
     expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     const row = await screen.findByTestId('account-Current');

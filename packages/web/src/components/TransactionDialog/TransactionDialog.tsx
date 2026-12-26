@@ -8,6 +8,7 @@ const TITLES = {
   schedule: 'Schedule this',
   edit: 'Edit transaction',
   why: 'Why this category?',
+  delete: 'Delete transaction',
 } as const;
 
 export type DialogChoice = { kind: keyof typeof TITLES; transaction: Transaction } | null;
@@ -24,7 +25,13 @@ export interface TransactionDialogProperties {
 
 export function TransactionDialog({ dialog, ...properties }: TransactionDialogProperties) {
   return (
-    <SlideIn open={dialog !== null} onClose={properties.onClose} title={dialog ? TITLES[dialog.kind] : ''} width={560}>
+    <SlideIn
+      open={dialog !== null}
+      onClose={properties.onClose}
+      title={dialog ? TITLES[dialog.kind] : ''}
+      width={560}
+      short={dialog?.kind === 'delete'}
+    >
       {dialog && <DialogForm {...properties} dialog={dialog} />}
     </SlideIn>
   );

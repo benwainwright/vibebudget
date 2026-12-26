@@ -1,5 +1,5 @@
 import { Flex } from 'antd';
-import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { ConnectClaude } from '#src/components/ConnectClaude.tsx';
 import { AccessTokens } from '#src/components/AccessTokens/AccessTokens.tsx';
 

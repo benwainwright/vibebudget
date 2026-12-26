@@ -4,13 +4,12 @@ import { searchGroups } from '#src/budget/budget-groups.ts';
 import { shownGroups } from '#src/budget/shown-groups.ts';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { useTicked } from '#src/budget/useTicked.ts';
-import type { Editing } from '#src/components/CategoryEditor/types.ts';
 import { useCategories } from '#src/queries/use-queries.ts';
+import { useEditing } from './useEditing.ts';
 
 export function useBudgetView(groups: BudgetGroupLine[]) {
   const [search, setSearch] = useState('');
   const sought = useDeferredValue(search);
-  const [editing, setEditing] = useState<Editing | null>(null);
   const { ticked, tick, clear } = useTicked();
   const edits = useCategoryEdits();
   const list = useCategories().data;
@@ -21,8 +20,7 @@ export function useBudgetView(groups: BudgetGroupLine[]) {
   return {
     search,
     setSearch,
-    editing,
-    setEditing,
+    ...useEditing(),
     ticked,
     tick,
     clear,

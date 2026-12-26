@@ -1,4 +1,6 @@
 export const MOVED = {
+  accounts: '/settings/accounts',
+  'accounts/link': '/settings/accounts/link',
   rules: '/settings/rules',
   payees: '/settings/payees',
   scheduled: '/settings/scheduled',

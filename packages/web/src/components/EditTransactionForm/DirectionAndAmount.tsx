@@ -8,20 +8,21 @@ type DirectionAndAmountProperties = Readonly<
 
 export function DirectionAndAmount({ direction, isSplit, setDirection, amount, setAmount }: DirectionAndAmountProperties) {
   return (
-    <Flex gap={12} align="flex-end">
+    <Flex vertical gap={16}>
       <Segmented<'outflow' | 'inflow'>
-        aria-label="Direction"
+        block
+        aria-label="Money in or out"
         value={direction}
         disabled={isSplit}
         onChange={(value) => {
           setDirection(value);
         }}
         options={[
-          { value: 'outflow', label: 'Outflow' },
-          { value: 'inflow', label: 'Inflow' },
+          { value: 'outflow', label: 'Paid out' },
+          { value: 'inflow', label: 'Paid in' },
         ]}
       />
-      <TextField label="Amount" value={amount} disabled={isSplit} onChange={setAmount} width={140} />
+      <TextField label="Amount" value={amount} disabled={isSplit} onChange={setAmount} inputMode="decimal" />
     </Flex>
   );
 }

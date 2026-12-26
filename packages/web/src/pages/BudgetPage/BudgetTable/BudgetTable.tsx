@@ -12,7 +12,7 @@ export function BudgetTable({ month, view }: BudgetViewProperties) {
   return (
     <SortableLanes lanes={lanes} onReorderLanes={reorderGroups} onMoveItem={moveCategory} overlay={(id) => <Dragged name={nameOf(id)} />}>
       {(shown) => (
-        <table className={clsx('app-table', styles['budgetTable'])}>
+        <table className={clsx('app-table', styles['budgetTable'])} data-arranging={view.isArranging}>
           <BudgetHead />
           {drawn.map((group) => (
             <GroupRows

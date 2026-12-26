@@ -22,7 +22,7 @@ test('the admin adds a friend, who has a budget nobody else sees', async () => {
   await admin.shell.signOut();
   await admin.signIn.signIn('first password', 'sam');
   await expect(admin.shell.mainMenu).toBeVisible();
-  await admin.shell.go('Accounts');
+  await admin.shell.goToSetting('Accounts');
   await expect(admin.page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
   await expect(admin.shell.account('Admin’s savings')).toHaveCount(0);
 

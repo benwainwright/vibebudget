@@ -54,7 +54,7 @@ test('sets up category groups and categories', async () => {
 test('links Monzo, which asks for approval in the Monzo app, and imports its transactions', async () => {
   const { app } = prepared();
   const { accounts, shell } = app;
-  await shell.go('Accounts');
+  await shell.goToSetting('Accounts');
   await accounts.linkMonzo();
   await expect(app.page).toHaveURL(/\/bank\/callback\?.*code=/);
   await accounts.continueInMonzo();
@@ -68,7 +68,7 @@ test('categorises imported transactions', async () => {
   const { app } = prepared();
   const { budget, transactions } = app;
   await budget.goto();
-  await expect(app.page.getByText('3 transactions need a category')).toBeVisible();
+  await expect(app.page.getByText('3 need a category')).toBeVisible();
   await budget.uncategorisedLink.click();
 
   await categorise('ACME Payroll', 'Ready to Assign');
@@ -117,7 +117,7 @@ test('syncs new transactions from the bank', async () => {
   const { app, api } = prepared();
   const { accounts, budget, shell } = app;
   await api.bankSends({ amount: '-20.00', name: 'Grocer & Co', date: null });
-  await shell.go('Accounts');
+  await shell.goToSetting('Accounts');
   await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 1 new transaction')).toBeVisible();
   await expect(accounts.account(MONZO)).toContainText('£1,187.90');
@@ -129,7 +129,7 @@ test('syncs new transactions from the bank', async () => {
 test('keeps cash on hand, adding and deleting transactions by hand', async () => {
   const { app } = prepared();
   const { accounts, newTransaction, transactions, shell } = app;
-  await shell.go('Accounts');
+  await shell.goToSetting('Accounts');
   const dialog = await accounts.addCash();
   await expect(dialog).toBeHidden();
   await expect(accounts.account('Cash')).toBeVisible();
@@ -150,7 +150,7 @@ test('keeps cash on hand, adding and deleting transactions by hand', async () =>
 test('reconnects Monzo after its 90-day approval runs out', async () => {
   const { app, api } = prepared();
   const { accounts, shell } = app;
-  await shell.go('Accounts');
+  await shell.goToSetting('Accounts');
   await api.expireAccess();
   await accounts.sync(MONZO);
   await expect(app.page.getByText(/re-approve access every 90 days/)).toBeVisible();
@@ -189,7 +189,7 @@ test('puts them in the right category as they arrive', async () => {
   const { scheduled, accounts, transactions, shell } = app;
   await api.bankSends({ amount: '-4.20', name: 'Coffee Shop', date: null });
   await api.bankSends({ amount: '-35.00', name: 'PureGym Ltd', date: null });
-  await shell.go('Accounts');
+  await shell.goToSetting('Accounts');
   await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
 
@@ -240,7 +240,7 @@ test('auto budget covers overspending first, which here takes Rent past its targ
   const { app, api } = prepared();
   const { accounts, budget, shell } = app;
   await api.bankSends({ amount: '-600.00', name: 'Landlord Ltd' });
-  await shell.go('Accounts');
+  await shell.goToSetting('Accounts');
   await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
   await shell.go('Budget');

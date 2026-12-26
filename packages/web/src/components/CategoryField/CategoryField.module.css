@@ -50,7 +50,7 @@
   top: 7px;
   right: 8px;
   font-size: 10px;
-  color: rgba(0, 0, 0, 0.45);
+  color: rgba(0, 0, 0, 0.6);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s;
@@ -64,7 +64,7 @@
 }
 
 .quiet {
-  color: rgba(0, 0, 0, 0.45);
+  color: rgba(0, 0, 0, 0.6);
 }
 
 .missing,

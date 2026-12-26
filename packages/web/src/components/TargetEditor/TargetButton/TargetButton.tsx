@@ -1,6 +1,6 @@
 import { PlainButton } from '#src/components/PlainButton.tsx';
 import { Typography } from 'antd';
-import { targetText } from './target-text.ts';
+import { TargetText } from './TargetText.tsx';
 import type { useTargetEditor } from '#src/components/TargetEditor/useTargetEditor.ts';
 import type { Properties } from '#src/components/TargetEditor/types.ts';
 
@@ -23,7 +23,7 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
         type={rule && toGo === 0 && !snoozed ? 'success' : 'secondary'}
         style={{ fontSize: 12, textDecoration: rule === null ? undefined : 'underline dotted' }}
       >
-        {targetText({ rule, snoozed, toGo, givenUp })}
+        {rule === null ? 'Set target' : <TargetText rule={rule} snoozed={snoozed} toGo={toGo} givenUp={givenUp} />}
       </Typography.Text>
     </PlainButton>
   );

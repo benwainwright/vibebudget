@@ -47,7 +47,7 @@
 }
 
 .app-table tr.app-table-muted > td {
-  opacity: 0.6;
+  opacity: 0.75;
 }
 
 .app-table .num {
@@ -71,7 +71,21 @@
   background: #f5f5f5;
 }
 
+.report-names {
+  min-width: 180px;
+}
+
+.only-narrow {
+  display: none;
+}
+
 @media (max-width: 575px) {
+  .report-names {
+    min-width: 130px;
+  }
+  .only-narrow {
+    display: inline;
+  }
   .hide-narrow {
     display: none;
   }
@@ -95,6 +109,11 @@
 
 .group-toggle:disabled {
   cursor: default;
+}
+
+.group-toggle > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .group-toggle .anticon {

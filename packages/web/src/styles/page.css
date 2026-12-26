@@ -1,3 +1,14 @@
+:root {
+  --top-bar: calc(64px + env(safe-area-inset-top));
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --top-bar: calc(48px + env(safe-area-inset-top));
+    --ready-to-assign: 44px;
+  }
+}
+
 html {
   scrollbar-gutter: stable;
 }

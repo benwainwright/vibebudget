@@ -6,7 +6,7 @@ export function useQueryColours(): Record<QueryRole, string> {
   return {
     keyword: token.purple6,
     field: token.colorPrimary,
-    operator: token.orange6,
+    operator: token.orange7,
     value: token.green7,
     text: token.colorText,
     bracket: token.colorTextSecondary,

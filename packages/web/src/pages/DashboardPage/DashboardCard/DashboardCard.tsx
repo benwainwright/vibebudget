@@ -1,5 +1,6 @@
 import { Card } from 'antd';
 import type { ReactNode } from 'react';
+import styles from './DashboardCard.module.css';
 import { CardTitle } from '#src/components/CardTitle.tsx';
 
 interface DashboardCardProperties {
@@ -10,7 +11,7 @@ interface DashboardCardProperties {
 
 export function DashboardCard({ title, extra, children }: DashboardCardProperties) {
   return (
-    <Card title={<CardTitle>{title}</CardTitle>} extra={extra}>
+    <Card className={String(styles['dashboardCard'])} title={<CardTitle>{title}</CardTitle>} extra={extra}>
       {children}
     </Card>
   );

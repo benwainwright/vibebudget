@@ -2,7 +2,8 @@ import { TagsField } from './TagsField.tsx';
 import { NoteField } from './NoteField.tsx';
 import { EditCategory } from './EditCategory.tsx';
 import { DirectionAndAmount } from './DirectionAndAmount.tsx';
-import { DateAndPayee } from './DateAndPayee.tsx';
+import { EditDate } from './EditDate.tsx';
+import { EditPayee } from './EditPayee.tsx';
 import { type Transaction, type Account, type CategoryGroup, type Category } from '@budget/core';
 
 import { Flex, Button } from 'antd';
@@ -26,18 +27,17 @@ export function EditTransactionForm({ transaction, accounts, groups, categories,
   return (
     <form onSubmit={submit} aria-label="Edit transaction">
       <Flex vertical gap={16}>
-        <DateAndPayee {...form} />
         <DirectionAndAmount {...form} />
         <AmountNote {...form} />
+        <EditPayee {...form} />
         <EditCategory {...form} onSplit={onSplit} transaction={transaction} categories={categories} accounts={accounts} groups={groups} />
+        <EditDate {...form} />
         <TextField label="Memo" value={form.memo} onChange={form.setMemo} />
         <NoteField {...form} />
         <TagsField {...form} />
-        <Flex justify="end">
-          <Button type="primary" htmlType="submit">
-            Save
-          </Button>
-        </Flex>
+        <Button type="primary" htmlType="submit" size="large" block>
+          Save
+        </Button>
       </Flex>
     </form>
   );

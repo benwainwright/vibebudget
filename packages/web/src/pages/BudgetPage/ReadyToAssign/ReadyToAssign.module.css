@@ -3,7 +3,25 @@
 }
 
 @media (max-width: 575px) {
-  .readyToAssign {
+  .readyToAssign:global(.ant-card) {
+    position: sticky;
+    top: var(--top-bar);
+    z-index: 4;
+    box-sizing: border-box;
     width: 100%;
+    height: var(--ready-to-assign);
+  }
+
+  .readyToAssign > :global(.ant-card-body) {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    height: 100%;
+    padding-block: 0;
+  }
+
+  .readyToAssign .caption {
+    display: none;
   }
 }

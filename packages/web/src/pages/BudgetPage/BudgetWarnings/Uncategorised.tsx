@@ -12,9 +12,9 @@ interface UncategorisedProperties {
 
 export function Uncategorised({ month, count }: UncategorisedProperties) {
   return (
-    <Link to={searchLink(`category = none and month = ${month}`)} title="Categorise them">
+    <Link to={searchLink(`category = none and month = ${month}`)} title="Categorise these transactions">
       <Tag color="blue" className={clsx(styles['warning'])}>
-        {count} {count === 1 ? 'transaction needs' : 'transactions need'} a category
+        {count} {count === 1 ? 'needs' : 'need'} a category
       </Tag>
     </Link>
   );

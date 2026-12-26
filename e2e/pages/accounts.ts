@@ -6,7 +6,7 @@ type NewAccount = { name: string; balance?: string; type?: string; onBudget?: bo
 
 export class AccountsPage extends Component {
   public async goto() {
-    await this.page.goto('/accounts');
+    await this.page.goto('/settings/accounts');
   }
 
   public account(name: string): Locator {

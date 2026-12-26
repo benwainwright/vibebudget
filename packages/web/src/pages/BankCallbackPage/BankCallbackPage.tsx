@@ -3,7 +3,7 @@ import { ApproveInApp } from './ApproveInApp.tsx';
 import { Link } from 'react-router';
 
 import { Flex, Spin, Typography, Alert } from 'antd';
-import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { useBankCallbackPage } from './useBankCallbackPage.ts';
 
 export interface InitialStateInput {
@@ -29,7 +29,7 @@ export function BankCallbackPage() {
       {state.status === 'failed' && <Alert type="error" title="Linking failed" description={state.message} />}
       {(state.status === 'done' || state.status === 'failed') && (
         <div>
-          <Link to="/accounts">Go to accounts</Link>
+          <Link to="/settings/accounts">Go to accounts</Link>
         </div>
       )}
     </Flex>

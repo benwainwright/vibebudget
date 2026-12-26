@@ -1,7 +1,7 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
 import type { ReactNode } from 'react';
-import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import type { useShownAccount } from '#src/pages/TransactionsPage/useShownAccount.ts';
 import { useTransactionsHeader } from './useTransactionsHeader.ts';
 

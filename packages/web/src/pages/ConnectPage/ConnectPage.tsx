@@ -1,7 +1,7 @@
 import { hasText } from '@budget/core';
 import { Alert, Flex } from 'antd';
 import { Loading } from '#src/components/Loading.tsx';
-import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { AllowApp } from './AllowApp.tsx';
 import { useConnectPage } from './useConnectPage.ts';
 

@@ -54,7 +54,7 @@ test('changes a transaction from money out to money in', async () => {
   const { transactions, page } = prepared().app;
   await transactions.menu('Cinema', 'Edit');
   const form = page.getByRole('form', { name: 'Edit transaction' });
-  await form.getByRole('radiogroup', { name: 'Direction' }).getByText('Inflow').click();
+  await form.getByRole('radiogroup', { name: 'Money in or out' }).getByText('Paid in').click();
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form).toBeHidden();
   await expect(transactions.transaction('Cinema')).toContainText('£12.00');

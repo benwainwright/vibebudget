@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { Flex } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 import { ReportRangePicker } from '#src/components/ReportRangePicker/ReportRangePicker.tsx';
 import { useReportHeading } from './useReportHeading.ts';
 
@@ -13,7 +13,7 @@ export function ReportHeading({ children }: ReportHeadingProperties) {
   const { range, change } = useReportHeading();
   return (
     <Flex justify="space-between" align="center" gap={12} wrap>
-      <Muted>{children}</Muted>
+      <HowThisWorks>{children}</HowThisWorks>
       <ReportRangePicker range={range} onChange={change} />
     </Flex>
   );

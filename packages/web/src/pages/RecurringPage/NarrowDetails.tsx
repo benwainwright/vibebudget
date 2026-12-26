@@ -1,7 +1,7 @@
 import { hasText, type RecurringSummary } from '@budget/core';
 import { Flex } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
-import { LastSeen } from './LastSeen.tsx';
+import { NarrowLastSeen } from './NarrowLastSeen.tsx';
 import { NextDue } from './NextDue.tsx';
 import { ScheduleButtons } from './ScheduleButtons.tsx';
 import type { Schedules } from './useRecurringPage.ts';
@@ -13,17 +13,19 @@ interface NarrowDetailsProperties {
 
 export function NarrowDetails({ series, schedules }: NarrowDetailsProperties) {
   return (
-    <Flex gap={16} wrap align="end" style={{ marginTop: 6 }}>
-      <LastSeen series={series} />
-      {hasText(series.nextDue) && (
-        <div>
-          <Muted small>Next due</Muted>
-          <NextDue series={series} today={schedules.today} />
-        </div>
-      )}
-      <div style={{ marginLeft: 'auto' }}>
-        <ScheduleButtons series={series} {...schedules} />
+    <Flex gap={8} align="end" justify="space-between">
+      <div style={{ minWidth: 0 }}>
+        {hasText(series.nextDue) && (
+          <Flex gap={6} align="baseline">
+            <span style={{ flexShrink: 0 }}>
+              <Muted small>Next</Muted>
+            </span>
+            <NextDue series={series} today={schedules.today} />
+          </Flex>
+        )}
+        <NarrowLastSeen series={series} />
       </div>
+      <ScheduleButtons series={series} {...schedules} />
     </Flex>
   );
 }

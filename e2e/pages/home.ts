@@ -107,7 +107,7 @@ export class HomePage extends Component {
       .getByRole('button', { name: `Edit ${payee}` })
       .click();
     const panel = this.dialog('Edit transaction');
-    await panel.getByLabel('Payee').fill(name);
+    await panel.getByLabel('Paid to').fill(name);
     await this.pick({ within: panel, label: 'Category', name: category });
     await panel.getByRole('button', { name: 'Save' }).click();
   }

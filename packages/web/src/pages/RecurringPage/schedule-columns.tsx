@@ -49,7 +49,7 @@ export const scheduleColumns = (schedules: Schedules): Columns => [
     ...schedules.sortable('name'),
     render: (_item, series) => (
       <>
-        <ScheduleName series={series} categories={schedules.categories} />
+        <ScheduleName series={series} categories={schedules.categories} isNarrow={schedules.isNarrow} />
         {schedules.isNarrow && <NarrowDetails series={series} schedules={schedules} />}
       </>
     ),

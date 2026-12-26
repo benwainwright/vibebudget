@@ -1,0 +1,15 @@
+import type { RecurringSummary } from '@budget/core';
+import { Link } from 'react-router';
+import { clause, searchLink } from '#src/lib/search-link.ts';
+
+interface MatchesProperties {
+  readonly series: RecurringSummary;
+}
+
+export function Matches({ series }: MatchesProperties) {
+  return (
+    <Link to={searchLink(clause('schedule', series.name))} style={{ fontSize: 12 }}>
+      {series.matched} match{series.matched === 1 ? '' : 'es'}
+    </Link>
+  );
+}

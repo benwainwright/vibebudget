@@ -1,0 +1,10 @@
+.howThisWorks > summary {
+  width: fit-content;
+  padding-block: 4px;
+  color: #1677ff;
+  cursor: pointer;
+}
+
+.howThisWorks[open] > summary {
+  margin-bottom: 4px;
+}

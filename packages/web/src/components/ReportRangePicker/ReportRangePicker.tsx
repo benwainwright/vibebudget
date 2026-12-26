@@ -2,6 +2,7 @@ import { type rangeFromParameters, stepRange, RANGE_PRESETS } from '#src/lib/rep
 import type { useReportRange } from './useReportRange.ts';
 import { Flex, Button } from 'antd';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import styles from './ReportRangePicker.module.css';
 import { DatesFields } from '#src/components/DatesFields.tsx';
 
 interface ReportRangePickerProperties {
@@ -11,7 +12,7 @@ interface ReportRangePickerProperties {
 
 export function ReportRangePicker({ range, onChange }: ReportRangePickerProperties) {
   return (
-    <Flex gap={8} align="center" wrap>
+    <Flex gap={8} align="center" wrap className={String(styles['rangePicker'])}>
       <Button
         icon={<LeftOutlined aria-hidden />}
         aria-label="Earlier"

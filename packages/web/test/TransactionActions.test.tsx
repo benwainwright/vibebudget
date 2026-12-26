@@ -314,8 +314,8 @@ describe('transfers', () => {
     await user.click(await screen.findByRole('button', { name: 'More for Transfer' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     const form = await screen.findByRole('form', { name: 'Edit transaction' });
-    expect(within(form).getByLabelText('Payee')).toHaveValue('Transfer');
-    expect(within(form).getByLabelText('Payee')).toBeDisabled();
+    expect(within(form).getByLabelText('Paid to')).toHaveValue('Transfer');
+    expect(within(form).getByLabelText('Paid to')).toBeDisabled();
     await user.type(within(form).getByLabelText('Memo'), 'Market');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {

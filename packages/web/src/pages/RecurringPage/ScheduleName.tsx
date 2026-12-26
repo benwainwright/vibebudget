@@ -7,9 +7,10 @@ import { categoryName, frequencyLabel } from '#src/lib/labels.ts';
 interface ScheduleNameProperties {
   readonly series: RecurringSummary;
   readonly categories: Category[];
+  readonly isNarrow: boolean;
 }
 
-export function ScheduleName({ series, categories }: ScheduleNameProperties) {
+export function ScheduleName({ series, categories, isNarrow }: ScheduleNameProperties) {
   const { categoryId } = series;
   return (
     <>
@@ -20,9 +21,11 @@ export function ScheduleName({ series, categories }: ScheduleNameProperties) {
         {series.amount !== null && <Amount value={series.amount} />}
         {hasText(categoryId) && <Tag color="blue">{categoryName({ categoryId, categories })}</Tag>}
       </Flex>
-      <div>
-        <QueryText query={series.query} />
-      </div>
+      {!isNarrow && (
+        <div>
+          <QueryText query={series.query} />
+        </div>
+      )}
     </>
   );
 }

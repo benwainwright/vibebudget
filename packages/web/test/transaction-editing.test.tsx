@@ -90,12 +90,12 @@ describe('transactions', () => {
 
     await user.clear(amount);
     await user.type(amount, '1250');
-    await user.click(within(form).getByRole('radio', { name: 'Inflow' }).closest('label')!);
+    await user.click(within(form).getByRole('radio', { name: 'Paid in' }).closest('label')!);
     const date = within(form).getByLabelText(/^Date/);
     await user.clear(date);
     await user.type(date, '2026-12-03');
-    await user.clear(within(form).getByLabelText('Payee'));
-    await user.type(within(form).getByLabelText('Payee'), ' Refund ');
+    await user.clear(within(form).getByLabelText('Paid to'));
+    await user.type(within(form).getByLabelText('Paid to'), ' Refund ');
     await user.type(within(form).getByLabelText('Memo'), ' Deposit back ');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {

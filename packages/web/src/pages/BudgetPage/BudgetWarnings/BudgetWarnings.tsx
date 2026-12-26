@@ -21,13 +21,13 @@ export function BudgetWarnings({ month, budget }: BudgetWarningsProperties) {
       {budget.uncategorised > 0 && <Uncategorised month={month} count={budget.uncategorised} />}
       {overspent > 0 && month >= currentMonth() && (
         <Warning
-          text={`Overspent by ${money(overspent)} this month`}
+          text={`${money(overspent)} overspent`}
           explanation={`Cover it from another category, or it comes out of Ready to Assign in ${formatMonth(addMonths(month, 1))}.`}
         />
       )}
       {budget.overspentLastMonth > 0 && (
         <Warning
-          text={`Overspent by ${money(budget.overspentLastMonth)} last month`}
+          text={`${money(budget.overspentLastMonth)} overspent last month`}
           explanation="It has been taken out of this month’s Ready to Assign."
         />
       )}

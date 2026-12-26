@@ -4,8 +4,7 @@ import { Muted } from '#src/components/Muted.tsx';
 import { SettledByHand } from './SettledByHand.tsx';
 import { formatDate } from '#src/lib/format.ts';
 import { Amount } from '#src/components/Amount.tsx';
-import { Link } from 'react-router';
-import { searchLink, clause } from '#src/lib/search-link.ts';
+import { Matches } from './Matches.tsx';
 
 interface LastSeenProperties {
   readonly series: RecurringSummary;
@@ -24,9 +23,7 @@ export function LastSeen({ series }: LastSeenProperties) {
     <Flex vertical>
       <Typography.Text>{formatDate(series.lastDate)}</Typography.Text>
       <Amount value={series.lastAmount} />
-      <Link to={searchLink(clause('schedule', series.name))} style={{ fontSize: 12 }}>
-        {series.matched} match{series.matched === 1 ? '' : 'es'}
-      </Link>
+      <Matches series={series} />
       <SettledByHand series={series} />
     </Flex>
   );

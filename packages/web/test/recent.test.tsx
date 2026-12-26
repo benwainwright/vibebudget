@@ -70,7 +70,7 @@ describe('the Recent card', () => {
     renderApp('/');
     const list = await screen.findByTestId('recent');
     expect(screen.getByRole('heading', { name: 'Recent' })).toBeInTheDocument();
-    expect(list).toHaveTextContent('13 Dec 2026Card shopUncategorisedPending-£4.50');
+    expect(list).toHaveTextContent('13 Dec 2026Card shopChoosePending-£4.50');
     expect(list).toHaveTextContent('3 Dec 2026AcmeReady to Assign£2,500.00');
     expect(list).toHaveTextContent('3 Dec 2026CafeFood-£4.50');
     expect(within(await row('Big shop')).getByText('Split')).toHaveAttribute('title', 'Food, Fun (Toys), Transfer: Savings');
@@ -103,8 +103,8 @@ describe('the Recent card', () => {
     const { user } = renderApp('/');
     await user.click(await screen.findByRole('button', { name: 'Edit Cafe, 3 Dec 2026' }));
     const form = await screen.findByRole('form', { name: 'Edit transaction' });
-    await user.clear(within(form).getByLabelText('Payee'));
-    await user.type(within(form).getByLabelText('Payee'), 'Corner cafe');
+    await user.clear(within(form).getByLabelText('Paid to'));
+    await user.type(within(form).getByLabelText('Paid to'), 'Corner cafe');
     await choose({ user, container: form, label: 'Category', option: 'Fun' });
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await closed();
@@ -154,7 +154,7 @@ describe('the Recent card', () => {
     const panel = await screen.findByRole('dialog', { name: 'Split across categories' });
     await user.click(within(panel).getByRole('button', { name: 'Undo split' }));
     await closed();
-    await pill('Big shop', 'Uncategorised');
+    await pill('Big shop', 'Choose');
     expect(api.sent('PUT', '/api/transactions/big/splits')[0]?.body).toEqual({ splits: [] });
   });
 
@@ -178,7 +178,7 @@ describe('the Recent card', () => {
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await closed();
     await pill('Card shop', 'Fun');
-    await pill('Other', 'Uncategorised');
+    await pill('Other', 'Choose');
     expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'fun', transferAccountId: null });
   });
 
@@ -205,7 +205,7 @@ describe('the Recent card', () => {
     const settling = within(await row('Card shop'));
     expect(settling.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
     expect(settling.getByRole('button', { name: /^Edit/ })).toBeDisabled();
-    expect(settling.getByText('Uncategorised')).toBeInTheDocument();
+    expect(settling.getByText('Choose')).toBeInTheDocument();
     expect(settling.queryByRole('link', { name: 'Categorise Card shop' })).not.toBeInTheDocument();
     expect(within(await row('Other')).getByText('Pending')).toBeInTheDocument();
     expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);

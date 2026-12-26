@@ -21,7 +21,7 @@ test('adds an account kept by hand, on the budget', async () => {
   await expect(accounts.account('Joint')).toContainText('£250.00');
   await shell.go('Budget');
   await expect(budget.readyToAssign).toContainText('£250.00');
-  await shell.go('Accounts');
+  await shell.goToSetting('Accounts');
 });
 
 test('adds a tracking account, which stays off the budget', async () => {
@@ -31,7 +31,7 @@ test('adds a tracking account, which stays off the budget', async () => {
   await expect(accounts.account('Pension')).toContainText('£10,000.00');
   await shell.go('Budget');
   await expect(budget.readyToAssign).toContainText('£250.00');
-  await shell.go('Accounts');
+  await shell.goToSetting('Accounts');
 });
 
 test('renames an account', async () => {

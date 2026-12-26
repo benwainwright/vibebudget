@@ -1,5 +1,5 @@
 import { Flex, Spin, Alert, Card } from 'antd';
-import { PageHeader } from '#src/components/PageHeader.tsx';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { NameForm } from './NameForm/NameForm.tsx';
 import { PasswordForm } from './PasswordForm/PasswordForm.tsx';
 import { MonzoClientForm } from '#src/components/MonzoClientForm/MonzoClientForm.tsx';

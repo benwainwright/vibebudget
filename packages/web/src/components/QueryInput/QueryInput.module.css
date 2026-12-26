@@ -42,6 +42,16 @@
   color: transparent;
 }
 
+.queryBox::placeholder {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: rgba(0, 0, 0, 0.6);
+}
+
 .queryPopups {
   position: absolute;
   z-index: 1050;

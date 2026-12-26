@@ -8,9 +8,7 @@ import { Suggestions } from './Suggestions.tsx';
 import type { QueryInputProperties } from './types.ts';
 import { useQueryInput } from './useQueryInput.ts';
 
-const EXAMPLE = 'Search, e.g. payee ~ tesco and amount > 20';
-
-export function QueryInput({ label = 'Search transactions', placeholder = EXAMPLE, ...properties }: QueryInputProperties) {
+export function QueryInput({ label = 'Search transactions', placeholder = label, ...properties }: QueryInputProperties) {
   const { token } = theme.useToken();
   const query = useQueryInput(properties);
   const { text, problem, mirror, listId, choices, accept, completion } = query;

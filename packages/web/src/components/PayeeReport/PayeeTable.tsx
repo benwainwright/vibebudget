@@ -1,4 +1,5 @@
-import { shortMonth } from '#src/lib/format.ts';
+import { MonthHeads } from '#src/components/ReportTable/MonthHeads.tsx';
+import { ReportScroll } from '#src/components/ReportTable/ReportScroll.tsx';
 import { PayeeLine } from './PayeeLine.tsx';
 import type { usePayeeReport } from './usePayeeReport.ts';
 
@@ -9,18 +10,12 @@ type PayeeTableProperties = Readonly<
 export function PayeeTable({ shown, what, grouping, months, drawn, transactionsOf }: PayeeTableProperties) {
   return (
     shown.length > 0 && (
-      <div className="app-table-wrap">
+      <ReportScroll months={months}>
         <table className="app-table" style={{ minWidth: 600 }} aria-label={`Spending by ${what} and month`}>
           <thead>
             <tr>
-              <th className="sticky-left" style={{ minWidth: 180 }}>
-                {grouping === 'tag' ? 'Payee tag' : 'Payee'}
-              </th>
-              {months.map((month) => (
-                <th key={month} className="num">
-                  {shortMonth(month)}
-                </th>
-              ))}
+              <th className="sticky-left report-names">{grouping === 'tag' ? 'Payee tag' : 'Payee'}</th>
+              <MonthHeads months={months} />
               <th className="num">Total</th>
               <th className="num">Average</th>
               <th className="num">Payments</th>
@@ -32,7 +27,7 @@ export function PayeeTable({ shown, what, grouping, months, drawn, transactionsO
             ))}
           </tbody>
         </table>
-      </div>
+      </ReportScroll>
     )
   );
 }

@@ -130,10 +130,8 @@ export class TransactionsPage extends Component {
   }
 
   public async delete(payee: string) {
-    await this.transaction(payee)
-      .getByRole('button', { name: `Delete ${payee}` })
-      .click();
-    await this.page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await this.menu(payee, 'Delete');
+    await this.dialog('Delete transaction').getByRole('button', { name: 'Delete', exact: true }).click();
   }
 
   public async choose(payee: string) {
@@ -167,7 +165,7 @@ export class TransactionsPage extends Component {
     await this.menu(payee, 'Edit');
     const form = this.page.getByRole('form', { name: 'Edit transaction' });
     if (hasText(change.payee)) {
-      await form.getByLabel('Payee').fill(change.payee);
+      await form.getByLabel('Paid to').fill(change.payee);
     }
     if (hasText(change.amount)) {
       await form.getByLabel('Amount').fill(change.amount);

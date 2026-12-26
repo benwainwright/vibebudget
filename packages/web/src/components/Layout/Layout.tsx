@@ -5,7 +5,8 @@ import { AddButton } from './AddButton/AddButton.tsx';
 import { PageContent } from './PageContent.tsx';
 import { Sidebar } from './Sidebar.tsx';
 
-import { PageHeader } from './PageHeader.tsx';
+import { TitleSlot } from '#src/components/PageHeader/title-slot.ts';
+import { TopBar } from './TopBar.tsx';
 import { Layout as AppLayout } from 'antd';
 
 import { useLayout } from './useLayout.ts';
@@ -15,18 +16,21 @@ export interface LayoutProperties {
 }
 
 export function Layout({ onSignOut }: LayoutProperties) {
-  const { isNarrow, opened, setOpened, close, pathname, shownAccount, page, warm } = useLayout();
+  const { opened, setOpened, shownAccount, titleSlot, setTitleSlot, canAdd, ...layout } = useLayout();
+  const { isNarrow, close, pathname, page } = layout;
 
   return (
-    <AppLayout style={{ minHeight: '100vh' }}>
-      <PageHeader onSignOut={onSignOut} />
-      <AppLayout>
-        <Sidebar isNarrow={isNarrow} opened={opened} page={page} close={close} warm={warm} shownAccount={shownAccount} />
-        {isNarrow && opened && <button type="button" aria-label="Close menu" className={styles['navBackdrop']} onClick={close} />}
-        <PageContent isNarrow={isNarrow} pathname={pathname} />
+    <TitleSlot.Provider value={titleSlot}>
+      <AppLayout style={{ minHeight: '100vh' }}>
+        <TopBar isNarrow={isNarrow} page={page} setTitleSlot={setTitleSlot} onSignOut={onSignOut} />
+        <AppLayout>
+          <Sidebar {...layout} opened={opened} shownAccount={shownAccount} onSignOut={onSignOut} />
+          {isNarrow && opened && <button type="button" aria-label="Close menu" className={styles['navBackdrop']} onClick={close} />}
+          <PageContent isNarrow={isNarrow} canAdd={canAdd} pathname={pathname} />
+        </AppLayout>
+        {canAdd && <AddButton shownAccount={shownAccount} close={close} />}
+        {isNarrow && <TabBar close={close} opened={opened} page={page} setOpened={setOpened} />}
       </AppLayout>
-      {isNarrow && <AddButton shownAccount={shownAccount} close={close} />}
-      {isNarrow && <TabBar close={close} opened={opened} page={page} setOpened={setOpened} />}
-    </AppLayout>
+    </TitleSlot.Provider>
   );
 }

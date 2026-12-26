@@ -36,7 +36,9 @@ export function ReadyToAssign({ amount, isOutdated }: ReadyToAssignProperties) {
       <Typography.Text strong style={{ display: 'block' }}>
         Ready to Assign
       </Typography.Text>
-      <Muted small>{caption}</Muted>
+      <span className={styles['caption']}>
+        <Muted small>{caption}</Muted>
+      </span>
     </Card>
   );
 }

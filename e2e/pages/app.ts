@@ -121,7 +121,7 @@ export class App {
 
   public async sidewaysOverflow(path: string): Promise<number> {
     await this.page.goto(path);
-    await expect(this.page.getByRole('heading').nth(1)).toBeVisible();
+    await expect(this.page.getByRole('heading').first()).toBeVisible();
     await expect(this.page.locator('.ant-spin-spinning, .ant-skeleton')).toHaveCount(0);
     return this.page.evaluate<number>('document.documentElement.scrollWidth - document.documentElement.clientWidth');
   }

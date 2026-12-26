@@ -63,3 +63,26 @@
   opacity: 0.4;
   box-shadow: none;
 }
+
+@media (max-width: 575px) {
+  .budgetTable:not([data-arranging='true']) .rowTool {
+    display: none;
+  }
+
+  .budgetTable thead th {
+    top: calc(var(--top-bar) + var(--ready-to-assign));
+    z-index: 3;
+  }
+
+  .budgetTable thead th:first-child {
+    border-top-left-radius: 8px;
+  }
+
+  .budgetTable thead th:last-child {
+    border-top-right-radius: 8px;
+  }
+
+  .budgetTable input {
+    scroll-margin-top: calc(var(--top-bar) + var(--ready-to-assign) + 48px);
+  }
+}

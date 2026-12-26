@@ -13,7 +13,7 @@ interface AmountCellProperties {
 export function AmountCell({ amount, strong = false, press }: AmountCellProperties) {
   if (amount === 0) {
     return (
-      <td className="num" style={{ fontWeight: strong ? STRONG_WEIGHT : undefined, color: 'rgba(0,0,0,0.45)' }}>
+      <td className="num" style={{ fontWeight: strong ? STRONG_WEIGHT : undefined, color: 'rgba(0,0,0,0.6)' }}>
         –
       </td>
     );

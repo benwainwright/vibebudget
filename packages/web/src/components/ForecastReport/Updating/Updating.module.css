@@ -1,6 +1,6 @@
 .notice {
   position: sticky;
-  top: 80px;
+  top: calc(var(--top-bar) + 16px);
   z-index: 2;
   display: flex;
   justify-content: center;

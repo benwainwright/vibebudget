@@ -1,0 +1,14 @@
+@media (max-width: 575px) {
+  .rangePicker {
+    width: 100%;
+  }
+
+  .rangePicker > :global(.ant-select) {
+    flex: 1;
+  }
+
+  .rangePicker > :global(.ant-picker) {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}

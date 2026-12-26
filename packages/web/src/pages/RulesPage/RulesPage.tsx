@@ -1,5 +1,5 @@
 import { Alert, Flex } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 import { RuleEditor } from './RuleEditor.tsx';
 import { RulesHeader } from './RulesHeader.tsx';
 import { RuleTable } from './RuleTable.tsx';
@@ -10,11 +10,11 @@ export function RulesPage() {
   return (
     <Flex vertical gap={16}>
       <RulesHeader {...page} />
-      <Muted>
+      <HowThisWorks>
         New bank transactions are checked against each rule from the top down. The first rule that matches and renames the payee renames it.
         Then, going by the new name, the first that matches and sets a memo sets it, and the first that matches and sets a category sets it.
         Rules beat the category you last used for a payee. They never change a category you chose, or a memo you typed, yourself.
-      </Muted>
+      </HowThisWorks>
       {page.rules.error && <Alert type="error" title={page.rules.error.message} />}
       <RuleTable page={page} />
       <RuleEditor {...page} />

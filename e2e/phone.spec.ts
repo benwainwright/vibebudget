@@ -126,7 +126,7 @@ test('fits every page across the screen', async () => {
     '/',
     '/budget',
     '/transactions',
-    '/accounts',
+    '/settings/accounts',
     '/settings',
     '/settings/scheduled',
     '/scheduled/coming-up',
@@ -195,4 +195,84 @@ test('changes a transaction’s category from the list that slides up', async ()
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await app.reload();
   await expect(transactions.category('Bakery')).toHaveText('Groceries');
+});
+
+test('leaves nothing under the add button at the end of a page, and hides it while rows are ticked', async () => {
+  const { app } = prepared();
+  const { transactions, budget, page } = app;
+  const add = page.getByRole('link', { name: 'Add a transaction' });
+  await transactions.goto();
+  await expect(transactions.transaction('Bakery')).toBeVisible();
+  await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  const more = await page
+    .getByRole('button', { name: /^More for / })
+    .last()
+    .boundingBox();
+  const button = await add.boundingBox();
+  expect(required(more).y + required(more).height).toBeLessThanOrEqual(required(button).y);
+  await transactions.choose('Bakery');
+  await expect(add).toBeHidden();
+  await budget.goto();
+  await expect(add).toBeVisible();
+  await budget.tick('Fun');
+  await expect(add).toBeHidden();
+  await app.accounts.goto();
+  await expect(app.shell.heading('Accounts')).toBeVisible();
+  await expect(add).toHaveCount(0);
+});
+
+test('keeps Ready to Assign and the column headings in view down the budget', async () => {
+  const { app } = prepared();
+  const { budget, page } = app;
+  const phone = page.viewportSize() as { width: number; height: number };
+  await page.setViewportSize({ ...phone, height: 400 });
+  await budget.goto();
+  await expect(budget.available('Fun')).toBeVisible();
+  await page.evaluate(() => {
+    window.scrollTo(0, 250);
+  });
+  await expect(budget.readyToAssign).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('columnheader', { name: 'Available' })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize(phone);
+});
+
+test('shows the tools that move and edit categories only when asked', async () => {
+  const { app } = prepared();
+  const { budget, page } = app;
+  await budget.goto();
+  await expect(budget.category('Fun')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit Fun' })).toBeHidden();
+  await page.getByRole('button', { name: 'Move and edit categories' }).tap();
+  await expect(page.getByRole('button', { name: 'Move Fun' })).toBeVisible();
+  await budget.rename('Fun', 'Treats');
+  await budget.rename('Treats', 'Fun');
+  await page.getByRole('button', { name: 'Move and edit categories' }).tap();
+  await expect(page.getByRole('button', { name: 'Edit Fun' })).toBeHidden();
+});
+
+test('fits the budget’s month and arrows on the narrowest phones', async () => {
+  const { app } = prepared();
+  const { page } = app;
+  const phone = page.viewportSize() as { width: number; height: number };
+  await page.setViewportSize({ ...phone, width: 320 });
+  await page.goto('/budget/2026-09');
+  await expect(page.getByRole('button', { name: 'Next month' })).toBeInViewport({ ratio: 1 });
+  expect(await app.sidewaysOverflow('/budget/2026-09')).toBeLessThanOrEqual(0);
+  await page.setViewportSize(phone);
+});
+
+test('opens a report at its newest month', async () => {
+  const { app } = prepared();
+  const { page } = app;
+  await page.goto('/reports');
+  await expect(page.locator('th[data-newest="true"]')).toBeInViewport({ ratio: 1 });
+});
+
+test('signs out from the menu', async () => {
+  const { shell, page } = prepared().app;
+  await shell.tabs.getByRole('button', { name: 'More' }).click();
+  await shell.signOut();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });

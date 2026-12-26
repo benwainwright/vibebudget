@@ -2,6 +2,7 @@ import { ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
 import { RecurringForm } from '#src/components/RecurringForm/RecurringForm.tsx';
 import { RuleForm } from '#src/components/RuleForm/RuleForm.tsx';
 import { WhyCategory } from '#src/components/WhyCategory/WhyCategory.tsx';
+import { DeleteDialog } from './DeleteDialog.tsx';
 import { EditDialog } from './EditDialog.tsx';
 import { SplitDialog } from './SplitDialog.tsx';
 import type { DialogChoice, TransactionDialogProperties } from './TransactionDialog.tsx';
@@ -24,6 +25,9 @@ export function DialogForm({ dialog, onSplit, onDialog, ...properties }: DialogF
     }
     case 'why': {
       return <WhyCategory {...properties} transaction={transaction} />;
+    }
+    case 'delete': {
+      return <DeleteDialog transaction={transaction} accounts={properties.accounts} onClose={properties.onClose} />;
     }
     case 'schedule': {
       return <RecurringForm series={null} initial={scheduleFrom(transaction)} onDone={properties.onClose} />;

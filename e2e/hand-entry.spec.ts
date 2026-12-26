@@ -177,10 +177,10 @@ test('moves between pages with the tabs along the bottom', async () => {
   const { shell, budget, transactions, home } = app;
   await shell.tab('Budget');
   await expect(budget.readyToAssign).toBeVisible();
-  await shell.tab('Accounts');
-  await expect(shell.heading('Accounts')).toBeVisible();
   await shell.tab('Transactions');
   await expect(transactions.transaction('Pret')).toBeVisible();
+  await shell.tab('Forecast');
+  await expect(shell.heading('Forecast')).toBeVisible();
   await shell.tab('Reports', { more: true });
   await expect(shell.heading('Reports')).toBeVisible();
   await shell.tab('Home');

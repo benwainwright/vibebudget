@@ -1,4 +1,5 @@
 import { Tag } from 'antd';
+import styles from './BillsShort.module.css';
 import { WarningOutlined } from '@ant-design/icons';
 import { money } from '#src/lib/format.ts';
 
@@ -13,6 +14,7 @@ export function BillsShort({ name, short }: BillsShortProperties) {
   }
   return (
     <Tag
+      className={String(styles['billsShort'])}
       color="red"
       icon={<WarningOutlined aria-hidden />}
       title={`${name} needs ${money(short)} more to cover the scheduled payments still to come before pay day`}
