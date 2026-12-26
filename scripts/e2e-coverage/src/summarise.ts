@@ -1,8 +1,15 @@
+import { countBranches } from './count-branches.ts';
+import { countFunctions } from './count-functions.ts';
+import type { MeasuredFile, Range } from './measured-file.ts';
 import type { RouteUse } from './route-use.ts';
 
 interface Count {
   covered: number;
   total: number;
+}
+
+export interface MeasuredCounts extends MeasuredFile {
+  summary: { lines: Count };
 }
 
 export interface FileCoverage {
@@ -13,6 +20,13 @@ export interface FileCoverage {
 const PERCENT = 100;
 const PACKAGE = /^packages\/(\w+)/;
 const PAGE = /^packages\/web\/src\/pages\/((?:settings\/)?\w+)/;
+
+const countRan = (ranges: Range[]): Count => ({ covered: ranges.filter(({ count }) => count > 0).length, total: ranges.length });
+
+export const countFile = (file: MeasuredCounts): FileCoverage => ({
+  sourcePath: file.sourcePath,
+  summary: { functions: countRan(countFunctions(file)), branches: countRan(countBranches(file)), lines: file.summary.lines },
+});
 
 const add = (counts: Count[]): Count => ({
   covered: counts.reduce((sum, { covered }) => sum + covered, 0),

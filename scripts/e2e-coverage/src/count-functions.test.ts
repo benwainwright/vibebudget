@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { countFunctions } from './count-functions.ts';
+
+const countIn = (source: string, recorded: Record<string, number>) => {
+  const functions = Object.entries(recorded).map(([text, count]) => ({
+    start: source.indexOf(text),
+    end: source.indexOf(text) + text.length,
+    count,
+  }));
+  const found = countFunctions({ sourcePath: 'core/one.ts', source, data: { functions } });
+  return found.map(({ start, end, count }) => ({ code: source.slice(start, end), count }));
+};
+
+describe('counting how often each function ran', () => {
+  it('counts a function once, however the API and the browser each recorded where it is', () => {
+    const source = 'const name = (field) => `a date for ${field}`;';
+    expect(countIn(source, { '(field) => `a date for ${field}`': 8, 'field) =>': 0 })).toEqual([
+      { code: '(field) => `a date for ${field}`', count: 8 },
+    ]);
+  });
+
+  it('keeps a function given to another as a default apart from it', () => {
+    const source = 'function outer(inner = () => 1) { return inner(); }';
+    expect(countIn(source, { [source]: 2, '() => 1': 0 })).toEqual([
+      { code: source, count: 2 },
+      { code: '() => 1', count: 0 },
+    ]);
+  });
+
+  it('says a function nothing recorded never ran, and ignores what isn’t a function', () => {
+    const source = 'type Run = () => void; class Shop { public open() { return true; } }';
+    expect(countIn(source, { 'class Shop': 1 })).toEqual([{ code: 'public open() { return true; }', count: 0 }]);
+  });
+
+  it('finds nothing in a file with no code', () => {
+    expect(countFunctions({ sourcePath: 'core/types.ts' })).toEqual([]);
+  });
+});

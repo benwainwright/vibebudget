@@ -5,25 +5,24 @@ const source = ['const one = () => {', '  if (a) {', '    b();', '  }', '};', 'c
 const rangeOf = (text: string, count: number) => ({ start: source.indexOf(text), end: source.indexOf(text) + text.length, count });
 
 describe('listing what never ran', () => {
-  it('gives the place and name of each function', () => {
-    const functions = [{ ...rangeOf('() => {', 3), name: 'one' }, { ...rangeOf('() => (c ? d : e)', 0), name: 'two' }, rangeOf('b()', 0)];
-    expect(listNeverRun([{ sourcePath: 'core/one.ts', source, data: { functions } }])).toBe(
-      'core/one.ts:6 function two\ncore/one.ts:3 function without a name\n',
-    );
+  it('gives the place and code of each function', () => {
+    const functions = [rangeOf('() => {', 3), rangeOf('() => (c ? d : e)', 0)];
+    expect(listNeverRun([{ sourcePath: 'core/one.ts', source, data: { functions } }])).toBe('core/one.ts:6 function () => (c ? d : e)\n');
   });
 
   it('gives the code of each branch, and says which conditions were always true', () => {
-    const branches = [rangeOf('b();\n  }', 0), { ...rangeOf('if (a) {', 2), none: true }, rangeOf('d', 4)];
-    expect(listNeverRun([{ sourcePath: 'core/one.ts', source, data: { branches } }])).toBe(
+    const functions = [rangeOf('() => {', 3), rangeOf('() => (c', 4)];
+    const branches = [rangeOf('b();\n  }', 0), { ...rangeOf('if (a) {', 0), none: true }, rangeOf('d', 4)];
+    expect(listNeverRun([{ sourcePath: 'core/one.ts', source, data: { functions, branches } }])).toBe(
       'core/one.ts:3 branch b(); }\ncore/one.ts:2 always if (a) {\n',
     );
   });
 
   it('leaves out branches in a function that never ran', () => {
-    const whole = { ...rangeOf('() => (c ? d : e)', 0), name: 'two' };
+    const functions = [rangeOf('() => {', 1)];
     const branches = [rangeOf('d : e', 0), { ...rangeOf('c ? d', 0), none: true }];
-    expect(listNeverRun([{ sourcePath: 'core/one.ts', source, data: { functions: [whole], branches } }])).toBe(
-      'core/one.ts:6 function two\n',
+    expect(listNeverRun([{ sourcePath: 'core/one.ts', source, data: { functions, branches } }])).toBe(
+      'core/one.ts:6 function () => (c ? d : e)\n',
     );
   });
 

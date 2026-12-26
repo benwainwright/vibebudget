@@ -8,7 +8,7 @@ import { listNeverRun } from '#scripts/e2e-coverage/src/list-never-run.ts';
 import { isMeasured } from '#scripts/e2e-coverage/src/measured-files.ts';
 import { API_COVERAGE_FOLDER, NEVER_RUN_FILE, REPORT_FOLDER, REQUESTS_FOLDER, SUMMARY_FILE } from '#scripts/e2e-coverage/src/recordings.ts';
 import { sortByUse } from '#scripts/e2e-coverage/src/route-use.ts';
-import { summarise } from '#scripts/e2e-coverage/src/summarise.ts';
+import { countFile, summarise } from '#scripts/e2e-coverage/src/summarise.ts';
 
 const recordedRequest = z.object({ method: z.string(), path: z.string(), isFromBrowser: z.boolean() });
 
@@ -51,4 +51,10 @@ if (!results) {
 }
 const routes = sortByUse(apiRoutes(), await readRequests());
 await writeFile(NEVER_RUN_FILE, listNeverRun(results.files));
-await writeFile(SUMMARY_FILE, summarise(results.files, routes));
+await writeFile(
+  SUMMARY_FILE,
+  summarise(
+    results.files.map((file) => countFile(file)),
+    routes,
+  ),
+);

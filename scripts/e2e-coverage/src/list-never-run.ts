@@ -1,16 +1,6 @@
-interface Range {
-  start: number;
-  end: number;
-  count: number;
-  name?: string;
-  none?: boolean;
-}
-
-export interface MeasuredFile {
-  sourcePath: string;
-  source?: string;
-  data?: { functions?: Range[]; branches?: Range[] };
-}
+import { countBranches } from './count-branches.ts';
+import { countFunctions } from './count-functions.ts';
+import type { MeasuredFile, Range } from './measured-file.ts';
 
 const LONGEST_EXCERPT = 80;
 
@@ -21,15 +11,16 @@ const excerpt = (source: string, { start, end }: Range): string =>
 
 const isWithin = (inner: Range, outer: Range): boolean => inner.start >= outer.start && inner.end <= outer.end;
 
-function listInFile({ sourcePath, source = '', data = {} }: MeasuredFile): string[] {
-  const { functions = [], branches = [] } = data;
-  const place = ({ start }: Range) => `${sourcePath}:${String(lineAt(source, start))}`;
-  const unrun = functions.filter(({ count }) => count === 0);
-  const reached = branches.filter((branch) => unrun.every((whole) => !isWithin(branch, whole)));
+function listInFile(file: MeasuredFile): string[] {
+  const { sourcePath, source = '' } = file;
+  const describe = (kind: string, range: Range) => `${sourcePath}:${String(lineAt(source, range.start))} ${kind} ${excerpt(source, range)}`;
+  const functions = countFunctions(file).filter(({ count }) => count === 0);
+  const branches = countBranches(file).filter(({ count }) => count === 0);
   return [
-    ...unrun.map((range) => `${place(range)} function ${range.name ?? 'without a name'}`),
-    ...reached.filter(({ count }) => count === 0).map((range) => `${place(range)} branch ${excerpt(source, range)}`),
-    ...reached.filter(({ count, none }) => count > 0 && none === true).map((range) => `${place(range)} always ${excerpt(source, range)}`),
+    ...functions.map((range) => describe('function', range)),
+    ...branches
+      .filter((branch) => functions.every((whole) => !isWithin(branch, whole)))
+      .map((range) => describe(range.none === true ? 'always' : 'branch', range)),
   ];
 }
 

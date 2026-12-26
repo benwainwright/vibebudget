@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summarise } from './summarise.ts';
+import { countFile, summarise } from './summarise.ts';
 
 const file = (sourcePath: string, [covered, total]: [number, number]) => ({
   sourcePath,
@@ -52,5 +52,21 @@ describe('the summary of what the end-to-end tests ran', () => {
     const summary = summarise([], NO_ROUTES);
     expect(summary).toContain('| All | 100% | 100% | 100% |');
     expect(summary).toContain('## Files where no function ran\n\nNone.\n');
+  });
+});
+
+describe('counting one file', () => {
+  it('counts functions and branches from its source, and keeps its lines', () => {
+    const source = 'const one = (a) => (a ? b : c); const two = () => 1;';
+    const functions = [{ start: source.indexOf('(a)'), end: source.indexOf(';'), count: 2 }];
+    const branches = [
+      { start: source.indexOf('b :'), end: source.indexOf('b :') + 1, count: 2 },
+      { start: source.indexOf('c);'), end: source.indexOf('c);') + 1, count: 0 },
+    ];
+    const lines = { covered: 1, total: 1 };
+    expect(countFile({ sourcePath: 'core/one.ts', source, data: { functions, branches }, summary: { lines } })).toEqual({
+      sourcePath: 'core/one.ts',
+      summary: { functions: { covered: 1, total: 2 }, branches: { covered: 1, total: 2 }, lines },
+    });
   });
 });
