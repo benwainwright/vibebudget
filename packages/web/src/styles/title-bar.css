@@ -1,0 +1,32 @@
+@media (display-mode: window-controls-overlay) {
+  :root {
+    --title-bar: max(40px, env(titlebar-area-height));
+    --top-bar: var(--title-bar);
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 9;
+    height: var(--title-bar);
+    background: #001529;
+    pointer-events: none;
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+
+  .ant-drawer-right > .ant-drawer-content-wrapper {
+    top: var(--title-bar);
+  }
+
+  .ant-drawer-content-wrapper,
+  .ant-dropdown,
+  .ant-select-dropdown,
+  .ant-picker-dropdown,
+  .ant-popover,
+  .ant-message-notice {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+}

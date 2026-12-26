@@ -1,6 +1,7 @@
 import { required } from '@budget/core';
 import 'antd/dist/reset.css';
 import './styles/page.css';
+import './styles/title-bar.css';
 import './styles/tables.css';
 import './styles/controls.css';
 import { StrictMode } from 'react';

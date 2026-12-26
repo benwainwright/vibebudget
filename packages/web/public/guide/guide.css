@@ -69,6 +69,20 @@ summary:focus-visible {
   text-decoration: none;
 }
 
+@media (display-mode: window-controls-overlay) {
+  .top {
+    padding: 0 max(20px, calc(100% - env(titlebar-area-x) - env(titlebar-area-width) + 8px)) 0 calc(env(titlebar-area-x) + 16px);
+    min-height: max(40px, env(titlebar-area-height));
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+
+  .top a {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+}
+
 .page {
   display: grid;
   grid-template-columns: 220px minmax(0, 760px);
