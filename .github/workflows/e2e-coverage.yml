@@ -55,6 +55,8 @@ jobs:
           merge-multiple: true
       - run: npm run report:e2e-coverage
       - run: tee -a "$GITHUB_STEP_SUMMARY" < e2e-coverage/summary.md
+      - name: List what never ran
+        run: cat e2e-coverage/never-run.txt
       - uses: actions/upload-artifact@v7
         with:
           path: e2e-coverage/report/index.html

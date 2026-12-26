@@ -4,8 +4,9 @@ import { transform } from 'esbuild';
 import { CoverageReport, type V8CoverageEntry } from 'monocart-coverage-reports';
 import { z } from 'zod';
 import { apiRoutes } from '#packages/api/test/support/api-routes.ts';
+import { listNeverRun } from '#scripts/e2e-coverage/src/list-never-run.ts';
 import { isMeasured } from '#scripts/e2e-coverage/src/measured-files.ts';
-import { API_COVERAGE_FOLDER, REPORT_FOLDER, REQUESTS_FOLDER, SUMMARY_FILE } from '#scripts/e2e-coverage/src/recordings.ts';
+import { API_COVERAGE_FOLDER, NEVER_RUN_FILE, REPORT_FOLDER, REQUESTS_FOLDER, SUMMARY_FILE } from '#scripts/e2e-coverage/src/recordings.ts';
 import { sortByUse } from '#scripts/e2e-coverage/src/route-use.ts';
 import { summarise } from '#scripts/e2e-coverage/src/summarise.ts';
 
@@ -49,4 +50,5 @@ if (!results) {
   throw new Error('No coverage was recorded. Run npm run test:e2e:coverage.');
 }
 const routes = sortByUse(apiRoutes(), await readRequests());
+await writeFile(NEVER_RUN_FILE, listNeverRun(results.files));
 await writeFile(SUMMARY_FILE, summarise(results.files, routes));

@@ -24,11 +24,13 @@ towards coverage.
 in the browser and in the API. It isn't part of CI and has no pass mark. To run
 it on GitHub instead, open
 [End-to-end coverage](https://github.com/benwainwright/vibebudget/actions/workflows/e2e-coverage.yml)
-and press **Run workflow**. It leaves two things, in `e2e-coverage` here or on
+and press **Run workflow**. It leaves three things, in `e2e-coverage` here or on
 the run's page on GitHub:
 
 - **A summary** (`summary.md`) of the API routes that nothing called, the pages
   least covered and the files where no function ran.
+- **A list** (`never-run.txt`, or the Report job's log) of every function and
+  branch that never ran.
 - **A report** (`report/index.html`) showing each file line by line.
 
 An API route or function that only a test's setup used still counts as run,
