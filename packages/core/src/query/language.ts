@@ -76,13 +76,10 @@ export type Keyword = (typeof QUERY_KEYWORDS)[number];
 
 export interface QueryToken {
   kind: 'word' | 'string' | 'operator' | 'open' | 'close' | 'list-open' | 'list-close' | 'comma' | 'unknown';
-
   text: string;
-
   value: string;
   start: number;
   end: number;
-
   unterminated?: boolean;
 }
 

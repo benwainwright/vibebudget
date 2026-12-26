@@ -11,15 +11,12 @@ import type { ForecastInput } from './types.ts';
 
 export interface Planned {
   date: IsoDate;
-
   expected: IsoDate;
   name: string;
-
   kind: 'scheduled' | 'target' | 'share' | 'final';
   amount: Minor;
   recurringId: string | null;
   categoryId: string | null;
-
   parts: { categoryId: string | null; amount: Minor }[];
 }
 

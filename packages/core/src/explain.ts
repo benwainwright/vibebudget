@@ -19,9 +19,7 @@ export interface RuleStep {
   name: string;
   categoryId: string | null;
   transferAccountId: string | null;
-
   payee: string | null;
-
   renamed: boolean;
   outcome: RuleOutcome;
 }
@@ -30,15 +28,10 @@ export type CategorySource = 'schedule' | 'rule' | 'payee' | 'hand' | 'split' | 
 
 export interface CategoryExplanation {
   categoryId: string | null;
-
   otherLinkedSchedule: string | null;
-
   schedules: ScheduleStep[];
-
   rules: RuleStep[];
-
   payeeCategoryId: string | null;
-
   automaticCategoryId: string | null;
   source: CategorySource;
 }

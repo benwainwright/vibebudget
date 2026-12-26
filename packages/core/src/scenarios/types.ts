@@ -32,21 +32,15 @@ export const inMonthOrder = (targets: readonly ScenarioTarget[]) =>
 
 export interface ScenarioCell {
   line: BudgetCategoryLine;
-
   target: Minor | null;
-
   payments: Minor;
-
   need: Minor;
 }
 
 export interface ScenarioMonth {
   month: Month;
   income: Minor;
-
   cells: Map<string, ScenarioCell>;
-
   other: Minor;
-
   needed: Minor;
 }

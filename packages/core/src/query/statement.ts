@@ -7,7 +7,6 @@ import { TokenReader } from './token-reader.ts';
 
 export interface RuleStatement {
   set: Partial<Record<RuleSetField, string>>;
-
   where: string;
 }
 

@@ -8,7 +8,6 @@ import { parseQuery, withOrder, type QueryNode } from './parse.ts';
 
 export interface DateBounds {
   from: IsoDate | null;
-
   to: IsoDate | null;
 }
 

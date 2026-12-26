@@ -18,10 +18,8 @@ export interface TargetRule {
   kind: TargetKind;
   mode: TargetMode;
   amount: Minor;
-
   dueDate: IsoDate | null;
   repeat: boolean;
-
   every: number;
   unit: TargetUnit;
 }
@@ -79,31 +77,22 @@ export function isLeftoverCounted({ rule, month, current, spent }: LeftoverCount
 
 export interface TargetProgress {
   saved: Minor;
-
   total: Minor;
-
   steps: number;
-
   step: number;
-
   due: Minor;
 }
 
 export interface TargetMonth {
   need: Minor;
-
   funded: Minor;
-
   dates: IsoDate[];
-
   progress: TargetProgress | null;
 }
 
 export interface TargetFunding {
   assignedIn: (month: Month) => Minor;
-
   leftover: Minor;
-
   snoozedIn?: (month: Month) => boolean;
 }
 

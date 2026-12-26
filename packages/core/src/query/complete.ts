@@ -34,16 +34,11 @@ export interface QueryCompletion {
     | 'equals'
     | 'assigned'
     | 'assign-next';
-
   field?: QueryField | RuleSetField;
-
   inList?: boolean;
-
   prefix: string;
-
   from: number;
   to: number;
-
   open: number;
 }
 

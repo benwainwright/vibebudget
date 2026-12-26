@@ -23,15 +23,10 @@ export interface Rule {
   name: string;
   sortOrder: number;
   enabled: boolean;
-
   query: string;
-
   categoryId: string | null;
-
   transferAccountId: string | null;
-
   payee: string | null;
-
   memo: string | null;
 }
 
@@ -68,20 +63,13 @@ export interface RecurringTransaction {
   id: string;
   name: string;
   frequency: Frequency;
-
   categoryId: string | null;
-
   query: string;
   sortOrder: number;
-
   amount: Minor | null;
-
   anchorDate: IsoDate | null;
-
   nextDate: IsoDate | null;
-
   isSalary: boolean;
-
   changes?: PaymentChange[];
 }
 
@@ -92,11 +80,8 @@ export interface PaymentPart {
 
 export interface PaymentChange {
   due: IsoDate;
-
   date: IsoDate;
-
   amount: Minor | null;
-
   splits: PaymentPart[];
 }
 
@@ -104,11 +89,8 @@ export interface RecurringSummary extends RecurringTransaction {
   matched: number;
   lastDate: IsoDate | null;
   lastAmount: Minor | null;
-
   nextDue: IsoDate | null;
-
   next: ExpectedPayment | null;
-
   settledByHand: { date: IsoDate; dismissed: boolean } | null;
 }
 
@@ -214,11 +196,9 @@ export function isRecognised({ schedule, transaction, names = NO_NAMES }: Recogn
 
 export interface Automation {
   payee: string | null;
-
   memo: string | null;
   categoryId: string | null;
   recurringId: string | null;
-
   transferAccountId: string | null;
 }
 

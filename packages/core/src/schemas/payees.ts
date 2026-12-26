@@ -29,9 +29,7 @@ export interface PayeeSummary {
   name: string;
   count: number;
   lastDate: string;
-
   renamedFrom: number;
-
   tags: string[];
 }
 

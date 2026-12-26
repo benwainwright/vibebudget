@@ -12,7 +12,6 @@ import type { BudgetInput } from './types.ts';
 export interface MonthView {
   input: BudgetInput;
   month: Month;
-
   current: Month;
   ledger: Ledger;
   balances: MonthBalances;

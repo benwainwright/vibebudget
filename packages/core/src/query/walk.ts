@@ -11,13 +11,9 @@ type OrderState = 'by' | 'order-field' | 'direction' | 'end';
 
 interface Position {
   state: QueryState;
-
   field?: QueryField | undefined;
-
   open: number;
-
   phraseStart?: number;
-
   wordsLeft: number;
 }
 

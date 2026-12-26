@@ -9,23 +9,16 @@ export interface StatementRow {
   amount: Minor;
   payee: string;
   memo: string;
-
   potTransfer: boolean;
 }
 
 export interface StatementFill {
   added: number;
-
   addedTotal: Minor;
-
   deleted: number;
-
   potMovesAdded: number;
-
   potMoves: number;
-
   startingBalanceChange: Minor;
-
   balance: Minor;
 }
 

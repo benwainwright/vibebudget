@@ -15,19 +15,12 @@ export interface Pot {
 
 export interface PotSettings {
   accountId: string | null;
-
   laterPotId: string | null;
-
   enabled: boolean;
-
   rolloverDays: number;
-
   autoBudgetOnIncome: boolean;
-
   keepInAccount: Minor;
-
   hiddenPotIds: string[];
-
   potMinimums: Record<string, Minor>;
 }
 
@@ -46,31 +39,23 @@ export interface PotTarget {
   potId: string;
   name: string;
   balance: Minor;
-
   target: Minor;
-
   sources: string[];
-
   minimum: Minor;
-
   keptByMinimum: Minor;
 }
 
 export interface PotTransfer {
   potId: string;
   name: string;
-
   amount: Minor;
 }
 
 export interface PotPlan {
   month: Month;
   pots: PotTarget[];
-
   transfers: PotTransfer[];
-
   missing: string[];
-
   heldBack: Minor;
 }
 
@@ -78,10 +63,8 @@ export interface PotPlanInput {
   budget: BudgetInput;
   pots: readonly Pot[];
   settings: Pick<PotSettings, 'laterPotId' | 'rolloverDays' | 'keepInAccount'> & Partial<Pick<PotSettings, 'potMinimums'>>;
-
   mainBalance: Minor | null;
   today: IsoDate;
-
   include?: ((move: PotTransfer) => boolean) | undefined;
 }
 

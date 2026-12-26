@@ -16,21 +16,14 @@ export interface ScheduleSuggestion {
   key: string;
   name: string;
   frequency: Repeating;
-
   amount: Minor;
-
   fixedAmount: boolean;
-
   query: string;
-
   categoryId: string | null;
-
   count: number;
   firstDate: IsoDate;
   lastDate: IsoDate;
-
   nextDate: IsoDate;
-
   examples: Pick<Transaction, 'id' | 'date' | 'amount' | 'payee'>[];
 }
 

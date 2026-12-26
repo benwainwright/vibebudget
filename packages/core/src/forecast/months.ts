@@ -9,9 +9,7 @@ interface ForecastDays {
   to: IsoDate;
   days: readonly ForecastDay[];
   events: readonly ForecastEvent[];
-
   known: readonly ForecastDay[];
-
   before: Omit<ForecastDay, 'date'>;
 }
 

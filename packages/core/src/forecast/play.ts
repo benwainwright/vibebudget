@@ -210,9 +210,7 @@ class ForecastPlay {
 export interface PlayedForecast {
   events: ForecastEvent[];
   days: ForecastDay[];
-
   saved: Minor;
-
   past: ForecastDay[];
 }
 

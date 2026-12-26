@@ -14,7 +14,6 @@ export type Join = 'and' | 'or';
 
 interface ConditionBase {
   not?: boolean;
-
   join?: Join;
 }
 

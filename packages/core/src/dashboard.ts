@@ -15,7 +15,6 @@ const PAY_LOOKAROUND_DAYS = 62;
 export interface PayPeriod {
   from: IsoDate;
   to: IsoDate;
-
   fromPay: boolean;
 }
 
@@ -40,18 +39,14 @@ export interface BillAtRisk {
   categoryId: string;
   name: string;
   available: Minor;
-
   needed: Minor;
-
   short: Minor;
   payments: ScheduledPayment[];
 }
 
 export interface BillsDue {
   categoryId: string;
-
   needed: Minor;
-
   payments: ScheduledPayment[];
 }
 
@@ -188,15 +183,10 @@ export function upcomingPayments({
 export interface Dashboard {
   period: PayPeriod;
   billsAtRisk: BillAtRisk[];
-
   billsDue: BillsDue[];
-
   upcoming: ExpectedPayment[];
-
   toCategorise: ToCategorise[];
-
   recent: RecentTransaction[];
-
   month: string;
 }
 
@@ -211,7 +201,6 @@ export const recentKey = (item: RecentTransaction) => (isPending(item) ? `pendin
 export interface ToCategorise {
   key: string;
   accountId: string;
-
   importId: string | null;
   date: IsoDate;
   amount: Minor;

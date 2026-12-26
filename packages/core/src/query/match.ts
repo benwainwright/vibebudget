@@ -12,16 +12,13 @@ export interface Searchable {
   date: IsoDate;
   amount: Minor;
   payee: string;
-
   originalPayee?: string;
   memo: string;
   note?: string;
   tags?: readonly string[];
-
   categoryId?: string | null;
   splits?: readonly { categoryId: string; payee?: string }[];
   recurringId?: string | null;
-
   pending?: boolean;
 }
 
@@ -29,9 +26,7 @@ export interface QueryNames {
   accounts: ReadonlyMap<string, string>;
   categories: ReadonlyMap<string, string>;
   schedules?: ReadonlyMap<string, string>;
-
   payeeTags?: ReadonlyMap<string, readonly string[]>;
-
   today?: IsoDate;
 }
 

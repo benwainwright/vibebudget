@@ -8,9 +8,7 @@ import type { BudgetCategoryLine, BudgetMonth, ScheduledPayment } from './types.
 
 export interface ScheduleMatch {
   recurringId: string | null;
-
   date: IsoDate;
-
   dismissed?: boolean;
 }
 

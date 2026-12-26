@@ -6,11 +6,8 @@ import type { BudgetInput } from './types.ts';
 
 interface MonthEnd {
   available: ReadonlyMap<string, Minor>;
-
   overspend: Minor;
-
   overspendBefore: Minor;
-
   unspent: Minor;
 }
 
@@ -37,7 +34,6 @@ function nextMonthEnd({ ledger, month, previous }: { ledger: Ledger; month: Mont
 
 export interface MonthBalances {
   available: ReadonlyMap<string, Minor>;
-
   opening: ReadonlyMap<string, Minor>;
   readyToAssign: Minor;
   overspentLastMonth: Minor;
