@@ -1,4 +1,4 @@
-import { hasText } from '@budget/core';
+import { hasText, required } from '@budget/core';
 import { expect, type APIRequestContext, type APIResponse, type PlaywrightWorkerArgs } from '@playwright/test';
 import { webhookSecret } from '#packages/api/src/auth.ts';
 import { API_URL, E2E_AUTH_SECRET, E2E_CRON_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from './environment.ts';
@@ -6,6 +6,30 @@ import { API_URL, E2E_AUTH_SECRET, E2E_CRON_SECRET, E2E_PASSWORD, MOCK_BANK_URL 
 export const MONTH = new Date().toISOString().slice(0, 7);
 export const TODAY = new Date().toISOString().slice(0, 10);
 export const pounds = (amount: number) => Math.round(amount * 100);
+
+interface BankPayment {
+  amount: string;
+  name: string;
+  date?: string | null;
+  potId?: string;
+  listMove?: boolean;
+}
+
+export interface ListedTransaction {
+  id: string;
+  accountId: string;
+  date: string;
+  amount: number;
+  payee: string;
+  memo: string;
+  source: string;
+  categoryId: string | null;
+  recurringId: string | null;
+  transferAccountId: string | null;
+  awaitingBank: boolean;
+  pendingImportId?: string;
+  splits: { categoryId: string; amount: number }[];
+}
 
 type MonzoPayment = Record<string, unknown> & { settled: string };
 
@@ -114,6 +138,25 @@ export class Api {
     });
   }
 
+  public async transactions({ search, ...query }: { search?: string } & Partial<Record<string, string>>): Promise<ListedTransaction[]> {
+    const { items } = await this.call<{ items: ListedTransaction[] }>({
+      method: 'GET',
+      path: `/transactions?${new URLSearchParams(Object.entries({ ['q']: search, ...query }).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString()}`,
+    });
+    return items;
+  }
+
+  public async accountNamed(name: string): Promise<string> {
+    const accounts = await this.call<{ id: string; name: string }[]>({ method: 'GET', path: '/accounts' });
+    return required(accounts.find((account) => account.name === name)).id;
+  }
+
+  public async refusal({ method, path, data }: { method: string; path: string; data?: unknown }): Promise<string> {
+    const response = await this.request.fetch(`${API_URL}${path}`, { method, headers: { authorization: `Bearer ${this.token}` }, data });
+    expect(response.ok()).toBe(false);
+    return ((await response.json()) as { error: string }).error;
+  }
+
   public async schedule(fields: Record<string, unknown>) {
     return this.call<{ id: string }>({
       method: 'POST',
@@ -145,8 +188,8 @@ export class Api {
     return ((await done.json()) as { accountIds: string[] }).accountIds;
   }
 
-  public async bankSends({ amount, name, date = TODAY }: { amount: string; name: string; date?: string | null }) {
-    await this.mockMonzo('transactions', { amount, name, ...(hasText(date) && { date }) });
+  public async bankSends({ amount, name, date = TODAY, ...options }: BankPayment) {
+    await this.mockMonzo('transactions', { amount, name, ...(hasText(date) && { date }), ...options });
   }
 
   public async monzoPayment({
@@ -198,6 +241,10 @@ export class Api {
 
   public async expireAccess() {
     await this.mockMonzo('expire');
+  }
+
+  public async wearOutAccess() {
+    await this.mockMonzo('wear-out');
   }
 
   public async sync(accountId: string) {

@@ -27,6 +27,14 @@ describe('counting how often each function ran', () => {
     ]);
   });
 
+  it('recognises a function recorded from its body, or from the bracket before it', () => {
+    const source = 'show((id) => (\n  draw(id)\n)); list.map(\n  (part) => part.name,\n);';
+    expect(countIn(source, { '(\n  draw(id)\n)': 3, '(\n  (part) => part.name,\n': 4 })).toEqual([
+      { code: '(id) => (\n  draw(id)\n)', count: 3 },
+      { code: '(part) => part.name', count: 4 },
+    ]);
+  });
+
   it('says a function nothing recorded never ran, and ignores what isn’t a function', () => {
     const source = 'type Run = () => void; class Shop { public open() { return true; } }';
     expect(countIn(source, { 'class Shop': 1 })).toEqual([{ code: 'public open() { return true; }', count: 0 }]);
