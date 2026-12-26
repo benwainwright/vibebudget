@@ -1,6 +1,9 @@
 import { findSourceFile } from './measured-files.ts';
 
 const INLINE_SOURCE_MAP = /\/\/# sourceMappingURL=data:application\/json;base64,([\w+/=]+)\s*$/;
+const BUILD_VERSION = /(?<=\?v=)[\da-f]+/g;
+
+const withoutBuildVersions = (source: string): string => source.replaceAll(BUILD_VERSION, (version) => '0'.repeat(version.length));
 
 interface Script {
   url: string;
@@ -22,9 +25,10 @@ export function toSourceFiles<Entry extends Script>(scripts: Entry[]): SourceFil
   const files: SourceFile<Entry>[] = [];
   for (const script of scripts) {
     const file = findSourceFile(script.url);
-    const sourceMap = readSourceMap(script.source ?? '');
+    const source = withoutBuildVersions(script.source ?? '');
+    const sourceMap = readSourceMap(source);
     if (file !== undefined && sourceMap !== undefined) {
-      files.push({ ...script, url: file, sourceMap: { ...sourceMap, sources: [file] } });
+      files.push({ ...script, source, url: file, sourceMap: { ...sourceMap, sources: [file] } });
     }
   }
   return files;
