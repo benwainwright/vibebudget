@@ -61,7 +61,7 @@ export const SETTINGS = [
     to: '/settings/notifications',
     group: 'Automation',
     label: 'Notifications',
-    about: 'Be told on this device when something needs you',
+    about: 'Choose what to be told about, and what the app’s icon counts',
     icon: <BellOutlined aria-hidden />,
   },
   {

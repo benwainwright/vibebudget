@@ -78,8 +78,20 @@ addEventListener('fetch', (event) => {
   }
 });
 
+async function showBadge(count) {
+  if (typeof count !== 'number' || !('setAppBadge' in navigator)) {
+    return;
+  }
+  try {
+    await navigator.setAppBadge(count);
+  } catch {
+    return;
+  }
+}
+
 addEventListener('push', (event) => {
   const message = event.data ? event.data.json() : {};
+  event.waitUntil(showBadge(message.badge));
   event.waitUntil(
     globalThis.registration.showNotification(message.title ?? 'Budget', {
       body: message.body,

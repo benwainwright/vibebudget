@@ -10,6 +10,7 @@ describe('caching', () => {
       '/api/reports/forecast',
       '/api/accounts',
       '/api/settings/dashboard',
+      '/api/notifications/counts',
       '/api/recurring/suggestions',
       '/api/recurring/upcoming',
       '/api/payees',

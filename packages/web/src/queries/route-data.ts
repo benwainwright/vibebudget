@@ -41,6 +41,7 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
   '/history': (queryClient) => [queryClient.infiniteQuery(queries.history('all'))],
   '/settings': (queryClient) => [queryClient.query(queries.me())],
   '/settings/auto-budget': (queryClient) => [queryClient.query(queries.pots())],
+  '/settings/notifications': (queryClient) => [queryClient.query(queries.notificationSettings())],
   '/settings/pots': (queryClient) => [queryClient.query(queries.pots())],
   '/reports': (queryClient) => {
     const { from, to } = presetRange(DEFAULT_PRESET);

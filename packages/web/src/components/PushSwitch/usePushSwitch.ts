@@ -1,24 +1,21 @@
-import { useEffect, useState } from 'react';
-import { canPush, isPushOn, subscribePush, unsubscribePush } from '#src/lib/push.ts';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { canPush, subscribePush, unsubscribePush } from '#src/lib/push.ts';
 import { notifyError } from '#src/notify/notify.ts';
+import { queries } from '#src/queries/queries.ts';
 
 export function usePushSwitch() {
-  const [subscribed, setSubscribed] = useState<boolean | null>(null);
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const isSupported = canPush();
-
-  useEffect(() => {
-    if (isSupported) {
-      void isPushOn().then(setSubscribed);
-    }
-  }, [isSupported]);
+  const { data: subscribed = null } = useQuery({ ...queries.pushOn(), enabled: isSupported });
 
   const change = async (isOn: boolean) => {
     const save = isOn ? subscribePush : unsubscribePush;
     setBusy(true);
     try {
       await save();
-      setSubscribed(isOn);
+      queryClient.setQueryData(queries.pushOn().queryKey, isOn);
     } catch (error) {
       notifyError(error);
     }

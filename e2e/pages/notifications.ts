@@ -6,6 +6,10 @@ export class NotificationsPage extends Component {
     return this.page.getByRole('switch', { name: /^Notify me on this device/ });
   }
 
+  public choice(use: 'Notify' | 'Badge', kind: string): Locator {
+    return this.page.getByRole('switch', { name: `${use}: ${kind}`, exact: true });
+  }
+
   public async goto() {
     await this.page.goto('/settings/notifications');
   }

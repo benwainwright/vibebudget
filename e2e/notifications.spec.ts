@@ -23,6 +23,12 @@ function standInForPushService(endpoint: string): void {
     },
   };
   Object.defineProperty(navigator.serviceWorker, 'ready', { value: Promise.resolve({ pushManager }) });
+  Object.defineProperty(navigator, 'setAppBadge', {
+    value: (count: number) => {
+      document.documentElement.dataset['badge'] = String(count);
+      return Promise.resolve();
+    },
+  });
   Notification.requestPermission = () => Promise.resolve('granted');
 }
 
@@ -55,4 +61,30 @@ test('turns notifications on for this device, remembers it, and turns them off',
   const removed = await removing;
   expect(removed.ok()).toBe(true);
   await expect(notifications.deviceSwitch).not.toBeChecked();
+});
+
+test('chooses which kinds notify and which count on the app’s icon', async () => {
+  const { api, app } = prepared();
+  const { page, notifications } = app;
+  const badge = (count: string) => expect(page.locator('html')).toHaveAttribute('data-badge', count);
+  const { Food: categoryId } = await api.categories({ Everyday: ['Food'] });
+  const { id: accountId } = await api.account({ name: 'Cash' });
+  await api.transaction({ accountId, payee: 'Shop', amount: -10, fields: { categoryId } });
+  await notifications.goto();
+  await notifications.deviceSwitch.click();
+  await badge('2');
+
+  await notifications.choice('Badge', 'Money running out').click();
+  await badge('1');
+  await notifications.choice('Badge', 'Overspent categories').click();
+  await badge('0');
+  const saving = page.waitForResponse((response) => response.url().endsWith('/settings/notifications/autoBudget'));
+  await notifications.choice('Notify', 'Auto budget').click();
+  await saving;
+  await expect(notifications.choice('Notify', 'Auto budget')).not.toBeChecked();
+  await app.reload();
+  await expect(notifications.choice('Notify', 'Auto budget')).not.toBeChecked();
+  await expect(notifications.choice('Badge', 'Auto budget')).toBeChecked();
+  await expect(notifications.choice('Badge', 'Overspent categories')).not.toBeChecked();
+  await expect(notifications.choice('Notify', 'Overspent categories')).toBeChecked();
 });

@@ -76,6 +76,7 @@ const runsWhileAway = async () => {
     title: 'Auto budget had nothing to assign',
     body: '2 payments came in. Tap to see what it did and why.',
     url: `/history?show=auto&run=${daily!.id}`,
+    badge: 5,
   });
   return { synced, daily };
 };

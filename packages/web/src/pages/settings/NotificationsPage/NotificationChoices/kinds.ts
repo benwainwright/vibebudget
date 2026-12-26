@@ -1,0 +1,15 @@
+import type { NotificationKind } from '@budget/core';
+
+interface DescribedKind {
+  kind: NotificationKind;
+  label: string;
+  about: string;
+}
+
+export const KINDS: readonly DescribedKind[] = [
+  { kind: 'overspent', label: 'Overspent categories', about: 'A category drops below zero.' },
+  { kind: 'bills', label: 'Bills that might bounce', about: 'A category can’t cover its bills before you’re next paid.' },
+  { kind: 'forecast', label: 'Money running out', about: 'The forecast drops below zero, or into money you set aside.' },
+  { kind: 'uncategorised', label: 'Transactions to categorise', about: 'No rule could categorise a payment.' },
+  { kind: 'autoBudget', label: 'Auto budget', about: 'It ran by itself. The badge counts runs you haven’t seen.' },
+];

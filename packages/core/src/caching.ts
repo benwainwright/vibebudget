@@ -8,6 +8,7 @@ const REVALIDATED = [
   /^\/api\/scenarios\/base$/,
   /^\/api\/accounts$/,
   /^\/api\/settings\/dashboard$/,
+  /^\/api\/notifications\/counts$/,
   /^\/api\/recurring\/suggestions$/,
   /^\/api\/recurring\/upcoming$/,
   /^\/api\/payees$/,

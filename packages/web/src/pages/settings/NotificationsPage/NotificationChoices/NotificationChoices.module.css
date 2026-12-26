@@ -1,0 +1,33 @@
+.choices {
+  width: 100%;
+  margin-bottom: 12px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.choices th {
+  font-weight: inherit;
+  text-align: start;
+}
+
+.choices th[scope='row'],
+.choices td {
+  padding: 10px 0;
+  border-top: 1px solid rgba(5, 5, 5, 0.06);
+}
+
+.choices th[scope='row'] {
+  padding-inline-end: 12px;
+}
+
+.choices thead th {
+  padding-bottom: 8px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.choices td,
+.choices th[scope='col']:not(:first-child) {
+  width: 64px;
+  text-align: center;
+}

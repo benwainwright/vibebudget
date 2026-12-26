@@ -1,4 +1,6 @@
-import { linesOf, onHand, messageOf, propertyOf } from '@budget/core';
+import { badgeCount, linesOf, onHand, messageOf, type NotificationCounts, type NotificationSettings, propertyOf } from '@budget/core';
+import { attempt } from '#src/attempt.ts';
+import { recentRuns } from '#src/auto-budget/recent-runs.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import { type PushSender, type PushSubscriptionRecord, type PushMessage, type WarningCard, WARNING_CARDS, type Warning } from './types.ts';
 import { HttpStatus } from '#src/http-status.ts';
@@ -26,8 +28,17 @@ interface WarningsParts {
 interface SendAllInput {
   subscriptions: PushSubscriptionRecord[];
   message: PushMessage;
+  badge: number | null;
   origin: string;
 }
+
+const countsOf = (warnings: Record<WarningCard, Warning>, autoBudget: number): NotificationCounts => ({
+  overspent: warnings.overspent.keys.length,
+  bills: warnings.bills.keys.length,
+  forecast: Math.min(warnings.forecast.keys.length, 1),
+  uncategorised: warnings.uncategorised.keys.length,
+  autoBudget,
+});
 
 export class Warnings {
   private readonly repository: Repository;
@@ -64,6 +75,11 @@ export class Warnings {
     };
   }
 
+  public async counts(): Promise<NotificationCounts> {
+    const [warnings, { unseen }] = await Promise.all([this.current(), recentRuns(this.repository, this.now())]);
+    return countsOf(warnings, unseen);
+  }
+
   public async subscriptions(): Promise<PushSubscriptionRecord[]> {
     return (await this.repository.settings.getSetting<PushSubscriptionRecord[]>(SUBSCRIPTIONS_KEY)) ?? [];
   }
@@ -83,7 +99,11 @@ export class Warnings {
   }
 
   public async notify(message: PushMessage, origin: string): Promise<void> {
-    await this.sendAll({ subscriptions: await this.subscriptions(), message, origin });
+    const [subscriptions, settings] = await Promise.all([this.subscriptions(), this.repository.settings.notificationSettings()]);
+    if (subscriptions.length === 0 || !valueFor(settings, message.card).notify) {
+      return;
+    }
+    await this.sendAll({ subscriptions, message, badge: await this.badgeIfKnown(settings), origin });
   }
 
   public async check(origin: string): Promise<WarningCard[]> {
@@ -102,8 +122,18 @@ export class Warnings {
     }
   }
 
-  private async sendAll({ subscriptions, message, origin }: SendAllInput): Promise<PushSubscriptionRecord[]> {
-    const payload = JSON.stringify(message);
+  private badgeIfKnown(settings: NotificationSettings): Promise<number | null> {
+    return attempt(
+      async () => badgeCount(settings, await this.counts()),
+      (error) => {
+        logEvent({ area: 'push', message: 'Couldn’t count what needs a look', details: { error: messageOf(error) } });
+        return null;
+      },
+    );
+  }
+
+  private async sendAll({ subscriptions, message, badge, origin }: SendAllInput): Promise<PushSubscriptionRecord[]> {
+    const payload = JSON.stringify({ ...message, badge });
     const kept: PushSubscriptionRecord[] = [];
     for (const subscription of subscriptions) {
       try {
@@ -127,10 +157,12 @@ export class Warnings {
   }
 
   private async checkLocked(origin: string): Promise<WarningCard[]> {
-    const [warnings, before, subscriptions] = await Promise.all([
+    const [warnings, before, subscriptions, settings, { unseen }] = await Promise.all([
       this.current(),
       this.repository.settings.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
       this.subscriptions(),
+      this.repository.settings.notificationSettings(),
+      recentRuns(this.repository, this.now()),
     ]);
     await this.repository.settings.setSetting(
       STATE_KEY,
@@ -139,13 +171,15 @@ export class Warnings {
     if (before === null) {
       return [];
     }
-    const turned = WARNING_CARDS.filter((card) =>
-      valueFor(warnings, card).keys.some((key) => !(valueIfKnown(before, card) ?? []).includes(key)),
+    const turned = WARNING_CARDS.filter(
+      (card) =>
+        valueFor(settings, card).notify && valueFor(warnings, card).keys.some((key) => !(valueIfKnown(before, card) ?? []).includes(key)),
     );
+    const badge = badgeCount(settings, countsOf(warnings, unseen));
     let devices = subscriptions;
     for (const card of turned) {
       const { title, body } = valueFor(warnings, card);
-      devices = await this.sendAll({ subscriptions: devices, message: { card, title, body, url: '/' }, origin });
+      devices = await this.sendAll({ subscriptions: devices, message: { card, title, body, url: '/' }, badge, origin });
       logEvent({ area: 'push', message: 'Warning turned red', details: { card, devices: subscriptions.length } });
     }
     return turned;

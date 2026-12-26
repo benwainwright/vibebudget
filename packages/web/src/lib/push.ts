@@ -1,12 +1,14 @@
 import { required } from '@budget/core';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
+import { clearBadge } from './badge.ts';
 
 export function canPush(): boolean {
   return 'serviceWorker' in navigator && 'PushManager' in globalThis && 'Notification' in globalThis;
 }
 
 export function stopPush(): void {
+  clearBadge();
   if (!canPush()) {
     return;
   }
@@ -51,4 +53,5 @@ export async function unsubscribePush(): Promise<void> {
   }
   await unwrap(client.push.subscriptions.$delete({ json: { endpoint: subscription.endpoint } }));
   await subscription.unsubscribe();
+  clearBadge();
 }

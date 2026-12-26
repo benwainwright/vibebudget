@@ -4,6 +4,8 @@ import {
   dashboardLayoutSchema,
   historyQuerySchema,
   moveMoneySchema,
+  notificationChoiceSchema,
+  notificationKindParameterSchema,
   resetSchema,
   snoozeSchema,
   targetSchema,
@@ -156,6 +158,23 @@ const AUTO_BUDGET_TOOLS: Tool[] = [
 ];
 
 const HOME_TOOLS: Tool[] = [
+  {
+    name: 'get_notification_settings',
+    title: 'See what the app notifies about',
+    description:
+      'Which kinds of notification are on (notify), and which count towards the number on the app’s icon (badge). They apply to every device with notifications on.',
+    method: 'GET',
+    path: '/settings/notifications',
+  },
+  {
+    name: 'set_notification_choice',
+    title: 'Change what the app notifies about',
+    description: 'Set whether one kind notifies, and whether it counts towards the number on the app’s icon. Give both.',
+    method: 'PUT',
+    path: '/settings/notifications/:kind',
+    params: notificationKindParameterSchema,
+    body: notificationChoiceSchema,
+  },
   {
     name: 'get_dashboard',
     title: 'See the home page',

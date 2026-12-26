@@ -27,6 +27,7 @@ const LEFT_OUT = new Map([
   ['GET /api/push/key', 'Only for a browser’s own notifications'],
   ['POST /api/push/subscriptions', 'Only for a browser’s own notifications'],
   ['DELETE /api/push/subscriptions', 'Only for a browser’s own notifications'],
+  ['GET /api/notifications/counts', 'Only for the number on the app’s icon'],
   ['GET /api/export', 'A whole budget is too long for an answer'],
   ['POST /api/import', 'Replaces the whole budget with a file'],
   ['GET /api/cron/quick-sync', 'Only for the scheduler'],

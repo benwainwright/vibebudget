@@ -77,6 +77,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
         title: textMatching(/^Auto budget /),
         body: 'Gym became overfunded by £5.00. Tap to see what it did and why.',
         url: `/history?show=auto&run=${found[0]!.id}`,
+        badge: 5,
       },
     ]);
 

@@ -7,6 +7,7 @@ import { categoriesRoutes } from '#src/routes/categories.ts';
 import type { AppContext } from '#src/routes/context.ts';
 import { dataRoutes } from '#src/routes/data.ts';
 import { historyRoutes } from '#src/routes/history.ts';
+import { notificationsRoutes } from '#src/routes/notifications.ts';
 import { potsRoutes } from '#src/routes/pots.ts';
 import { pushRoutes } from '#src/routes/push.ts';
 import { rulesRoutes } from '#src/routes/rules.ts';
@@ -23,6 +24,7 @@ export function budgetRoutesFor(context: AppContext) {
     .route('/', accountsRoutes(context))
     .route('/', transactionsRoutes(context))
     .route('/', pushRoutes(context))
+    .route('/', notificationsRoutes(context))
     .route('/', dataRoutes(context))
     .route('/', rulesRoutes(context))
     .route('/', accessTokenRoutes(context))

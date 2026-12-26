@@ -39,6 +39,7 @@ export {
   snoozeSchema,
 } from './schemas/categories.ts';
 export { dashboardLayoutSchema } from './schemas/dashboard.ts';
+export { notificationChoiceSchema, notificationKindParameterSchema } from './schemas/notifications.ts';
 export { sessionOwnerSchema } from './schemas/session.ts';
 export { columnChoiceSchema } from './schemas/transaction-columns.ts';
 export { monthSchema, isoDateSchema, amountSchema, TRANSFER_NEEDS_ACCOUNT } from './schemas/fields.ts';
@@ -121,6 +122,7 @@ export { paidDates } from './autobudget/paid-dates.ts';
 export type * from './autobudget/types.ts';
 export * from './scheduled.ts';
 export * from './dashboard.ts';
+export * from './notifications.ts';
 export * from './detect.ts';
 export * from './targets.ts';
 export * from './forecast/forecast.ts';

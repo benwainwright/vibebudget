@@ -1,5 +1,6 @@
 import { Layout as AppLayout } from 'antd';
 import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
+import { AppBadge } from '#src/components/AppBadge/AppBadge.tsx';
 import { AutoBudgetNotice } from '#src/components/AutoBudgetNotice/AutoBudgetNotice.tsx';
 import { Failed } from '#src/components/Failed.tsx';
 import { Outlet } from 'react-router';
@@ -29,6 +30,7 @@ export function PageContent({ isNarrow, canAdd, pathname, isFullWidth }: PageCon
     <AppLayout.Content style={{ minWidth: 0, ...(isNarrow ? narrowPadding(canAdd) : widePadding(isFullWidth)) }}>
       <ErrorBoundary fallback={null}>
         <AutoBudgetNotice />
+        <AppBadge />
       </ErrorBoundary>
       <ErrorBoundary fallback={<Failed title="This page couldn’t be shown" />} resetKey={pathname}>
         <Outlet />

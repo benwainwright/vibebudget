@@ -1,7 +1,17 @@
 import * as schema from '#src/db/schema.ts';
 import { eq, sql, and } from 'drizzle-orm';
-import { type DashboardLayout, DASHBOARD_SECTIONS, isAnyOf } from '@budget/core';
+import {
+  type DashboardLayout,
+  DASHBOARD_SECTIONS,
+  DEFAULT_NOTIFICATION_SETTINGS,
+  isAnyOf,
+  type NotificationChoice,
+  type NotificationKind,
+  type NotificationSettings,
+} from '@budget/core';
 import type { Database } from '#src/db/client.ts';
+
+const NOTIFICATIONS_KEY = 'notifications';
 
 export class SettingsStore {
   public constructor(private readonly database: Database) {}
@@ -35,6 +45,16 @@ export class SettingsStore {
   public async setDashboardLayout(layout: DashboardLayout): Promise<DashboardLayout> {
     await this.setSetting('dashboard', layout);
     return this.dashboardLayout();
+  }
+
+  public async notificationSettings(): Promise<NotificationSettings> {
+    return { ...DEFAULT_NOTIFICATION_SETTINGS, ...(await this.getSetting<Partial<NotificationSettings>>(NOTIFICATIONS_KEY)) };
+  }
+
+  public async setNotificationChoice(kind: NotificationKind, choice: NotificationChoice): Promise<NotificationSettings> {
+    const settings = { ...(await this.notificationSettings()), [kind]: choice };
+    await this.setSetting(NOTIFICATIONS_KEY, settings);
+    return settings;
   }
 
   public async claimLock({ key, token, now, until }: { key: string; token: string; now: string; until: string }): Promise<boolean> {

@@ -1,32 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { tokenStore } from '#src/api/token-store.ts';
 import { PushSwitch } from '#src/components/PushSwitch/PushSwitch.tsx';
 import { stopPush } from '#src/lib/push.ts';
 import { mockApi } from './support/harness.tsx';
-
-const json = { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } };
-
-function browser({ subscribed = false, permission = 'granted', subscribe = undefined as (() => Promise<unknown>) | undefined } = {}) {
-  const subscription = { endpoint: json.endpoint, toJSON: () => json, unsubscribe: vi.fn(() => Promise.resolve(true)) };
-  let current: typeof subscription | null = subscribed ? subscription : null;
-  const pushManager = {
-    getSubscription: vi.fn(() => Promise.resolve(current)),
-    subscribe: vi.fn(
-      subscribe ??
-        (() => {
-          current = subscription;
-          return Promise.resolve(subscription);
-        }),
-    ),
-  };
-  vi.stubGlobal('PushManager', vi.fn());
-  vi.stubGlobal('Notification', { requestPermission: vi.fn(() => Promise.resolve(permission)) });
-  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve({ pushManager }) } });
-  return { pushManager, subscription, forget: () => (current = null) };
-}
+import { badgedBrowser, forgetBrowser, pushBrowser, SUBSCRIBED_AS } from './support/push-browser.ts';
 
 function show() {
   tokenStore.set('test-token');
@@ -38,10 +18,7 @@ function show() {
   return userEvent.setup();
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  Reflect.deleteProperty(navigator, 'serviceWorker');
-});
+afterEach(forgetBrowser);
 
 describe('push notifications on this device', () => {
   it('says to install the app where the browser can’t take them', () => {
@@ -50,7 +27,7 @@ describe('push notifications on this device', () => {
   });
 
   it('subscribes with the app’s key, then unsubscribes', async () => {
-    const { pushManager, subscription } = browser();
+    const { pushManager, subscription } = pushBrowser();
     const api = mockApi({
       'GET /api/push/key': { publicKey: 'public-key' },
       'POST /api/push/subscriptions': { status: 201, body: { ok: true } },
@@ -64,17 +41,17 @@ describe('push notifications on this device', () => {
       expect(toggle).toBeChecked();
     });
     expect(pushManager.subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: 'public-key' });
-    expect(api.sent('POST', '/api/push/subscriptions')[0]?.body).toEqual(json);
+    expect(api.sent('POST', '/api/push/subscriptions')[0]?.body).toEqual(SUBSCRIBED_AS);
     await user.click(toggle);
     await waitFor(() => {
       expect(toggle).not.toBeChecked();
     });
-    expect(api.sent('DELETE', '/api/push/subscriptions')[0]?.body).toEqual({ endpoint: json.endpoint });
+    expect(api.sent('DELETE', '/api/push/subscriptions')[0]?.body).toEqual({ endpoint: SUBSCRIBED_AS.endpoint });
     expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 
   it('shows as on when already subscribed, and switches off even if the browser dropped it', async () => {
-    const { forget } = browser({ subscribed: true });
+    const { forget } = pushBrowser({ subscribed: true });
     const api = mockApi({});
     const user = show();
     const toggle = await screen.findByRole('switch', { name: /Notify me on this device/ });
@@ -90,7 +67,7 @@ describe('push notifications on this device', () => {
   });
 
   it('says when notifications are blocked, or subscribing fails', async () => {
-    browser({ permission: 'denied' });
+    pushBrowser({ permission: 'denied' });
     mockApi({});
     const user = show();
     await user.click(await screen.findByRole('switch', { name: /Notify me on this device/ }));
@@ -100,7 +77,7 @@ describe('push notifications on this device', () => {
   });
 
   it('says when the push service refuses', async () => {
-    browser({ subscribe: () => Promise.reject(new Error('Push service unavailable')) });
+    pushBrowser({ subscribe: () => Promise.reject(new Error('Push service unavailable')) });
     mockApi({ 'GET /api/push/key': { publicKey: 'public-key' } });
     const user = show();
     const toggle = await screen.findByRole('switch', { name: /Notify me on this device/ });
@@ -110,7 +87,7 @@ describe('push notifications on this device', () => {
   });
 
   it('stays off, in the browser too, when the server doesn’t hear of it', async () => {
-    const { subscription } = browser();
+    const { subscription } = pushBrowser();
     mockApi({ 'GET /api/push/key': { publicKey: 'public-key' }, 'POST /api/push/subscriptions': { status: 500, body: { error: 'Down' } } });
     const user = show();
     const toggle = await screen.findByRole('switch', { name: /Notify me on this device/ });
@@ -120,21 +97,34 @@ describe('push notifications on this device', () => {
     expect(toggle).not.toBeChecked();
   });
 
+  it('takes the number off the app’s icon when switched off or signing out', async () => {
+    pushBrowser({ subscribed: true });
+    const setAppBadge = badgedBrowser();
+    mockApi({ 'DELETE /api/push/subscriptions': { ok: true } });
+    const user = show();
+    await user.click(await screen.findByRole('switch', { name: /Notify me on this device/, checked: true }));
+    await waitFor(() => {
+      expect(setAppBadge.mock.calls).toEqual([[0]]);
+    });
+    stopPush();
+    expect(setAppBadge.mock.calls).toEqual([[0], [0]]);
+  });
+
   it('stops when signing out, if it was on, whatever the browser says', async () => {
-    const on = browser({ subscribed: true });
+    const on = pushBrowser({ subscribed: true });
     stopPush();
     await waitFor(() => {
       expect(on.subscription.unsubscribe).toHaveBeenCalled();
     });
 
-    const off = browser();
+    const off = pushBrowser();
     stopPush();
     await waitFor(() => {
       expect(off.pushManager.getSubscription).toHaveBeenCalled();
     });
     expect(off.subscription.unsubscribe).not.toHaveBeenCalled();
 
-    const broken = browser({ subscribed: true });
+    const broken = pushBrowser({ subscribed: true });
     broken.pushManager.getSubscription.mockRejectedValue(new Error('Gone'));
     stopPush();
     await waitFor(() => {

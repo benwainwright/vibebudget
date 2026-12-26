@@ -22,26 +22,16 @@ import type { PotSync } from '#src/pot-sync/pot-sync.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import type { Warnings } from '#src/warnings/warnings.ts';
 import { runNotice } from './notice.ts';
-import { potMoves, RUN_TIMEOUT_MS, runRecord } from './run-record.ts';
-import type {
-  AutoBudgetOutcome,
-  AutoBudgetRun,
-  AutoBudgetRunRecord,
-  AutoBudgetTrigger,
-  BeforeSync,
-  OverfundedCategory,
-  SyncSource,
-} from './types.ts';
+import { recentRuns, type RecentRuns, SEEN_KEY } from './recent-runs.ts';
+import { potMoves, RUN_TIMEOUT_MS } from './run-record.ts';
+import type { AutoBudgetOutcome, AutoBudgetRun, AutoBudgetTrigger, BeforeSync, OverfundedCategory, SyncSource } from './types.ts';
 
 export const KEPT_RUNS = 200;
-export const SHOWN_RUNS = 10;
 
 export const AUTO_BUDGET_LOCK = { holdMs: RUN_TIMEOUT_MS, waitMs: 60_000, pollMs: 500 };
 const LOCK_KEY = 'autoBudgetLock';
 
 const FIRST_DAY = '01';
-
-const SEEN_KEY = 'autoBudgetSeen';
 
 interface ReasonToRun {
   trigger: AutoBudgetTrigger;
@@ -152,14 +142,8 @@ export class AutoBudgeter {
     return autoBudgetOnIncome && !(await this.hasSharedOutIn(monthOf(today)));
   }
 
-  public async recent(): Promise<{ runs: AutoBudgetRunRecord[]; running: boolean; unseen: number }> {
-    const [rows, seen] = await Promise.all([
-      this.repository.autoBudgetRuns.recentAutoBudgetRuns(SHOWN_RUNS),
-      this.repository.settings.getSetting<string>(SEEN_KEY),
-    ]);
-    const runs = rows.map((row) => runRecord(row, this.now()));
-    const isUnseen = ({ trigger, startedAt }: AutoBudgetRunRecord) => trigger.kind !== 'manual' && (seen === null || startedAt > seen);
-    return { runs, running: runs.some((run) => run.status === 'running'), unseen: runs.filter((run) => isUnseen(run)).length };
+  public recent(): Promise<RecentRuns> {
+    return recentRuns(this.repository, this.now());
   }
 
   public async markSeen(startedAt: string): Promise<void> {

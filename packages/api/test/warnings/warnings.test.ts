@@ -108,6 +108,7 @@ describe('warnings that turn red', () => {
         title: '3 categories are overspent',
         body: 'Food by £10.00, Fun by £2.50 and Games by £1.00. Tap to cover it.',
         url: '/',
+        badge: 5,
       },
     });
     expect(monzoApp.pushes[2]?.payload).toMatchObject({ title: 'A bill might bounce', body: 'Rent is £500.00 short. Tap to fund it.' });
@@ -122,12 +123,13 @@ describe('warnings that turn red', () => {
     await spend(food, -1000);
     expect(await sync()).toEqual(['overspent', 'forecast']);
     expect(monzoApp.pushes.map((push) => push.payload)).toEqual([
-      { card: 'overspent', title: 'Food is overspent', body: 'Food by £10.00. Tap to cover it.', url: '/' },
+      { card: 'overspent', title: 'Food is overspent', body: 'Food by £10.00. Tap to cover it.', url: '/', badge: 2 },
       {
         card: 'forecast',
         title: 'Money is forecast to run out',
         body: 'Your money drops below zero on 14 Dec. Tap to see the forecast.',
         url: '/',
+        badge: 2,
       },
     ]);
   });
@@ -206,6 +208,7 @@ describe('warnings that turn red', () => {
       title: '1 transaction needs a category',
       body: 'No rule matched them. Tap to categorise them.',
       url: '/',
+      badge: 1,
     });
     expect(await sync()).toEqual([]);
     await monzoApp.repository.pending.replacePending(account.id, [
@@ -242,6 +245,97 @@ describe('warnings that turn red', () => {
     vi.spyOn(monzoApp.repository.accounts, 'listAccounts').mockRejectedValueOnce(new Error('Database down'));
     expect(await sync()).toEqual([]);
     expect(seeded.logs).toContain('[push] Couldn’t check the warnings {"error":"Database down"}');
+  });
+});
+
+describe('choosing what to be told about', () => {
+  const NO_COUNTS = { overspent: 0, bills: 0, forecast: 0, uncategorised: 0, autoBudget: 0 };
+
+  it('starts with everything on, and changes one kind at a time', async () => {
+    const all = await monzoApp.call.body('GET', '/settings/notifications');
+    expect(all).toEqual({
+      overspent: { notify: true, badge: true },
+      bills: { notify: true, badge: true },
+      forecast: { notify: true, badge: true },
+      uncategorised: { notify: true, badge: true },
+      autoBudget: { notify: true, badge: true },
+    });
+    const bills = { notify: false, badge: true };
+    expect(await monzoApp.call.body('PUT', '/settings/notifications/bills', bills)).toEqual({ ...all, bills });
+    const forecast = { notify: true, badge: false };
+    await monzoApp.call('PUT', '/settings/notifications/forecast', forecast);
+    expect(await monzoApp.call.body('GET', '/settings/notifications')).toEqual({ ...all, bills, forecast });
+    expect(await monzoApp.call.status('PUT', '/settings/notifications/weather', bills)).toBe(400);
+    expect(await monzoApp.call.status('PUT', '/settings/notifications/bills', { notify: true })).toBe(400);
+  });
+
+  it('says nothing of a kind that’s off, nor brings it up once it’s on again', async () => {
+    const { category, spend } = await seed();
+    await monzoApp.call('POST', '/push/subscriptions', phone);
+    await sync();
+    await monzoApp.call('PUT', '/settings/notifications/overspent', { notify: false, badge: true });
+    await spend(await category('Food'), -1000);
+    expect(await sync()).toEqual(['forecast']);
+    expect(monzoApp.pushes.map((push) => push.payload)).toEqual([expect.objectContaining({ card: 'forecast', badge: 2 })]);
+    await monzoApp.call('PUT', '/settings/notifications/overspent', { notify: true, badge: true });
+    expect(await sync()).toEqual([]);
+  });
+
+  it('leaves a kind whose badge is off out of the number, but still notifies', async () => {
+    const { category, spend } = await seed();
+    await monzoApp.call('POST', '/push/subscriptions', phone);
+    await sync();
+    await monzoApp.call('PUT', '/settings/notifications/overspent', { notify: true, badge: false });
+    await spend(await category('Food'), -1000);
+    await sync();
+    expect(monzoApp.pushes.map((push) => [push.payload['card'], push.payload['badge']])).toEqual([
+      ['overspent', 1],
+      ['forecast', 1],
+    ]);
+  });
+
+  it('counts what needs a look, with running out of money as one', async () => {
+    const { category, spend } = await seed();
+    expect(await monzoApp.call.body('GET', '/notifications/counts')).toEqual(NO_COUNTS);
+    await spend(await category('Food'), -1000);
+    await spend(await category('Fun'), -1000);
+    expect(await monzoApp.call.body('GET', '/notifications/counts')).toEqual({ ...NO_COUNTS, overspent: 2, forecast: 1 });
+  });
+});
+
+describe('a notice about auto budget', () => {
+  const message = { card: 'autoBudget', title: 'Auto budget ran', body: '', url: '/history' } as const;
+  const notifyFrom = async () => {
+    const send = vi.fn(() => Promise.resolve());
+    await new Warnings({ repository: monzoApp.repository, now: () => NOW, send }).notify(message, 'https://budget.test');
+    return send;
+  };
+
+  it('carries the number for the app’s icon', async () => {
+    await monzoApp.call('POST', '/push/subscriptions', phone);
+    const send = await notifyFrom();
+    expect(send).toHaveBeenCalledWith({
+      subscription: phone,
+      payload: JSON.stringify({ ...message, badge: 0 }),
+      origin: 'https://budget.test',
+    });
+  });
+
+  it('isn’t sent, or counted for, with no device to tell or once switched off', async () => {
+    const accounts = vi.spyOn(monzoApp.repository.accounts, 'listAccounts');
+    expect(await notifyFrom()).not.toHaveBeenCalled();
+    await monzoApp.call('POST', '/push/subscriptions', phone);
+    await monzoApp.call('PUT', '/settings/notifications/autoBudget', { notify: false, badge: true });
+    expect(await notifyFrom()).not.toHaveBeenCalled();
+    expect(accounts).not.toHaveBeenCalled();
+  });
+
+  it('is still sent when the number can’t be worked out', async () => {
+    await monzoApp.call('POST', '/push/subscriptions', phone);
+    vi.spyOn(monzoApp.repository.accounts, 'listAccounts').mockRejectedValueOnce(new Error('Database down'));
+    const send = await notifyFrom();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ payload: JSON.stringify({ ...message, badge: null }) }));
+    expect(seeded.logs).toContain('[push] Couldn’t count what needs a look {"error":"Database down"}');
   });
 });
 

@@ -170,7 +170,7 @@ describe('useDrawnRows', () => {
 
 describe('usePushSwitch', () => {
   it('has nothing to switch where push isn’t supported', () => {
-    expect(renderHook(usePushSwitch).result.current).toMatchObject({ isSupported: false, subscribed: null, busy: false });
+    expect(runHook(usePushSwitch).current()).toMatchObject({ isSupported: false, subscribed: null, busy: false });
   });
 });
 
