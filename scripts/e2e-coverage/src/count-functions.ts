@@ -33,15 +33,14 @@ const isStartOf = ({ start, bodyStart }: SourceFunction, recordedStart: number):
 
 export function countFunctions({ sourcePath, source = '', data }: MeasuredFile): Range[] {
   const file = ts.createSourceFile(sourcePath, source, ts.ScriptTarget.Latest);
-  const functions = findFunctions(file, file);
-  const counts = new Map(functions.map((each) => [each, 0]));
+  const functions = findFunctions(file, file).map((each) => ({ ...each, count: 0 }));
   const recordings = data?.functions ?? [];
   for (const recorded of recordings) {
     const recordedStart = skipToCode(source, recorded.start);
     const innermost = functions.findLast((each) => isStartOf(each, recordedStart));
     if (innermost) {
-      counts.set(innermost, (counts.get(innermost) ?? 0) + recorded.count);
+      innermost.count += recorded.count;
     }
   }
-  return Array.from(counts, ([{ start, end }, count]) => ({ start, end, count }));
+  return functions.map(({ start, end, count }) => ({ start, end, count }));
 }
