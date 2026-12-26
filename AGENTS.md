@@ -178,6 +178,15 @@ Do not report work as deployed until deployment is verified.
 - Use mutation testing periodically to identify ineffective
   tests and missing assertions.
 - Maintain complete E2E coverage of supported user journeys.
+- End-to-end tests always exercise behaviour from the web
+  application: act through its pages and check what they show.
+  Call the API only to set up data, or to stand in for what comes
+  from outside the app, such as Monzo sending a payment or the
+  scheduler starting a sync. Test the API's own behaviour with
+  Vitest.
+- Remove code that nothing done in the web application can run:
+  it is dead code. Do not write an API-only end-to-end test to
+  cover it.
 - Add or update journey tests when changing user-facing
   behaviour.
 - Review test sharding as the suite grows to maintain

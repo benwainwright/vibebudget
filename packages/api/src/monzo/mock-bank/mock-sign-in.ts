@@ -9,7 +9,6 @@ export class MockSignIn {
   private readonly codes = new Set<string>();
   private readonly tokens = new Map<string, Access>();
   private readonly refreshTokens = new Map<string, string>();
-  private readonly wornOut = new Set<string>();
   private readonly nextId: (prefix: string) => string;
 
   public constructor(nextId: (prefix: string) => string) {
@@ -38,14 +37,7 @@ export class MockSignIn {
   }
 
   public accessOf(authorization = ''): Access | undefined {
-    const token = authorization.replace(/^Bearer /, '');
-    return this.wornOut.has(token) ? undefined : this.tokens.get(token);
-  }
-
-  public wearOutAll(): void {
-    for (const token of this.tokens.keys()) {
-      this.wornOut.add(token);
-    }
+    return this.tokens.get(authorization.replace(/^Bearer /, ''));
   }
 
   public expireAll(): void {

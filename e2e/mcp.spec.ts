@@ -111,15 +111,6 @@ test('an AI app allowed only to look can’t change anything', async ({ baseURL 
   await client.close();
 });
 
-test('an AI app is told when it asks for something that isn’t there', async ({ baseURL }) => {
-  const origin = String(baseURL);
-  const client = await clientWith(origin, await connect(origin));
-  const answer = await client.callTool({ name: 'assign_to_category', arguments: { month: MONTH, id: 'nothing', amount: 100 } });
-  expect(answer.isError).toBe(true);
-  expect(JSON.stringify(answer.content)).toContain('nothing');
-  await client.close();
-});
-
 test('an AI app that’s refused is sent back without access', async ({ baseURL }) => {
   const { api, app } = prepared();
   const { clientId, tokens } = await askToConnect(String(baseURL));

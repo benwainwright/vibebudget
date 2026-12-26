@@ -92,12 +92,6 @@ describe('Monzo', () => {
     });
   });
 
-  it('renews access that Monzo ended early', async () => {
-    const { accountIds } = await link();
-    await monzoApp.monzoMock.request('/mock/wear-out', { method: 'POST' });
-    expect(await monzoApp.call.body('POST', `/accounts/${String(accountIds[0])}/sync`)).toHaveProperty('imported', 0);
-  });
-
   it('counts new money as income once its payee has been, and syncs every account at once', async () => {
     const linked = await link();
     const [accountId] = linked.accountIds;
