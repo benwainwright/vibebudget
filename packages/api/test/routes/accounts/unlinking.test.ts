@@ -18,6 +18,7 @@ const linkedWithPending = async () => {
       date: anyText,
       amount: -350,
       payee: 'Coffee Cart',
+      bankPayee: 'Coffee Cart',
       memo: '',
       categoryId: null,
       transferAccountId: null,
