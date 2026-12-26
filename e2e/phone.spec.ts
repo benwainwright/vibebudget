@@ -1,3 +1,4 @@
+import { required } from '@budget/core';
 import { devices, expect, test } from '@playwright/test';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
@@ -161,4 +162,16 @@ test('keeps the search box’s cursor right after the last suggestion taken', as
   const size = await transactions.search.evaluate((box) => getComputedStyle(box).fontSize);
   await expect(drawn).toHaveCSS('font-size', size);
   await page.screenshot({ path: 'test-results/search-phone.png' });
+});
+
+test('keeps the search suggestions as wide as the search box', async () => {
+  const { app } = prepared();
+  const { transactions } = app;
+  await transactions.goto();
+  await transactions.search.tap();
+  await expect(transactions.suggestions.first()).toBeVisible();
+  const box = await transactions.search.boundingBox();
+  const lists = await transactions.suggestions.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().right));
+  expect(Math.max(...lists)).toBeLessThanOrEqual(required(box).x + required(box).width);
+  await app.page.screenshot({ path: 'test-results/suggestions-phone.png' });
 });
