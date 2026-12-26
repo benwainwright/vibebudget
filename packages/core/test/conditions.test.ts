@@ -10,8 +10,10 @@ const tx = (overrides: Partial<Matchable> = {}): Matchable => ({
   ...overrides,
 });
 
+const byId = (id: string) => id;
+
 const isMatchForAll = (conditions: Condition[], transaction: Matchable) =>
-  isQueryTextMatch({ text: conditionsToQuery(conditions), item: transaction });
+  isQueryTextMatch({ text: conditionsToQuery(conditions, byId), item: transaction });
 const isMatchForCondition = (condition: Condition, transaction: Matchable) => isMatchForAll([condition], transaction);
 
 const text = ({
@@ -129,11 +131,11 @@ describe('conditions as queries', () => {
         { type: 'amount', direction: 'either', min: 100, max: null },
       ]),
     ).toBe('payee ~~ londis or (memo = x and amount >= 1.00)');
-    expect(conditionsToQuery([])).toBe('');
+    expect(conditionsToQuery([], byId)).toBe('');
 
     expect(isQueryTextMatch({ text: '', item: tx() })).toBe(false);
     expect(isQueryTextMatch({ text: 'payee = (', item: tx() })).toBe(false);
 
-    expect(conditionsToQuery([{ type: 'account', accountId: 'acc-1' }])).toBe('account = acc-1');
+    expect(conditionsToQuery([{ type: 'account', accountId: 'acc-1' }], byId)).toBe('account = acc-1');
   });
 });

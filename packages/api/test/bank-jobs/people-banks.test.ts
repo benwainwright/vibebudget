@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { webhookSecret } from '#src/auth.ts';
+import { OWNER_ID, webhookSecret } from '#src/auth.ts';
 import { People } from '#src/people.ts';
 import { Seal } from '#src/seal.ts';
 import { captureLog } from '#test/support/captured-log.ts';
@@ -93,9 +93,11 @@ describe('each person’s bank', () => {
       },
     };
     const theirs = webhookSecret('auth-secret', sam.id);
-    expect(theirs).not.toBe(webhookSecret('auth-secret'));
+    expect(theirs).not.toBe(webhookSecret('auth-secret', OWNER_ID));
     expect(await testApp.send.body('POST', `/webhooks/monzo/${theirs}`, payment)).toEqual({ imported: 1 });
-    expect(await testApp.send.body('POST', `/webhooks/monzo/${webhookSecret('auth-secret')}`, payment)).toEqual({ ignored: true });
+    expect(await testApp.send.body('POST', `/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`, payment)).toEqual({
+      ignored: true,
+    });
     expect(await testApp.send.status('POST', '/webhooks/monzo/made-up', payment)).toBe(403);
     expect(await testApp.call.body('GET', '/transactions')).toHaveProperty('items', []);
   });

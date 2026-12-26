@@ -36,12 +36,13 @@ describe('the first person', () => {
 
   it('keeps using access tokens and the webhook address from before', async () => {
     const { token } = (await testApp.call.body('POST', '/access-tokens', { name: 'Old' })) as { token: string };
-    const { createHash } = await import('node:crypto');
+    const { createHash, createHmac } = await import('node:crypto');
     const old = token.replace('.owner', '');
     const hash = createHash('sha256').update(old).digest('hex');
     await testApp.database.db.execute(sql`update access_tokens set hash = ${hash}`);
     expect(await testApp.callAs(old).status('GET', '/accounts')).toBe(200);
-    expect(webhookSecret('auth-secret', 'owner')).toBe(webhookSecret('auth-secret'));
+    const secretBefore = createHmac('sha256', 'auth-secret').update('monzo-webhook').digest('hex').slice(0, 32);
+    expect(webhookSecret('auth-secret', 'owner')).toBe(secretBefore);
   });
 
   it('can choose another name and password, which ends every other session', async () => {

@@ -93,8 +93,8 @@ export interface TargetMonth {
 export interface TargetFunding {
   assignedIn: (month: Month) => Minor;
   leftover: Minor;
-  snoozedIn?: (month: Month) => boolean;
-  givenUpIn?: (month: Month) => Minor;
+  snoozedIn: (month: Month) => boolean;
+  givenUpIn: (month: Month) => Minor;
 }
 
 function longDue(rule: TargetRule, month: Month): IsoDate {
@@ -119,9 +119,6 @@ export function shareDate(rule: TargetRule, month: Month): IsoDate | null {
   return required([`${month}-${day}`, lastDayOf(month)].toSorted(inTextOrder)[0]);
 }
 
-const isSnoozedByDefault = () => false;
-const givenUpByDefault = () => 0;
-
 export function lessGivenUp({ need, funded }: Pick<TargetMonth, 'need' | 'funded'>, givenUp: Minor): Pick<TargetMonth, 'need' | 'funded'> {
   const beyondNeed = Math.max(givenUp - need, 0);
   return { need: need - givenUp + beyondNeed, funded: funded + beyondNeed };
@@ -135,7 +132,7 @@ interface TargetMonthInput {
 }
 
 export function targetMonth({ rule, setIn, month, funding }: TargetMonthInput): TargetMonth {
-  const givenUp = (funding.givenUpIn ?? givenUpByDefault)(month);
+  const givenUp = funding.givenUpIn(month);
   if (isShortTarget(rule)) {
     return shortTargetLessGivenUp(shortTargetMonth({ rule, month, targetFunding: funding }), givenUp);
   }
@@ -158,11 +155,7 @@ interface ShortTargetMonthInput {
   targetFunding: TargetFunding;
 }
 
-function shortTargetMonth({
-  rule,
-  month,
-  targetFunding: { assignedIn, leftover, snoozedIn = isSnoozedByDefault },
-}: ShortTargetMonthInput): TargetMonth {
+function shortTargetMonth({ rule, month, targetFunding: { assignedIn, leftover, snoozedIn } }: ShortTargetMonthInput): TargetMonth {
   const assigned = assignedIn(month);
   if (snoozedIn(month)) {
     return { need: 0, funded: assigned, dates: [], progress: null };
@@ -195,7 +188,7 @@ interface LongTargetMonthInput {
 }
 
 function longTargetMonth({ rule, savingRun: { start, month, due }, funding }: LongTargetMonthInput): TargetMonth {
-  const { assignedIn, leftover, snoozedIn = isSnoozedByDefault, givenUpIn = givenUpByDefault } = funding;
+  const { assignedIn, leftover, snoozedIn, givenUpIn } = funding;
   const assigned = assignedIn(month);
   const end = monthOf(due);
   const awake = (from: Month, to: Month) => monthRange(from, to).filter((each) => !snoozedIn(each)).length;

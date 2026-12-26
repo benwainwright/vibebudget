@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID, inTextOrder } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { webhookSecret } from '#src/auth.ts';
+import { OWNER_ID, webhookSecret } from '#src/auth.ts';
 import { AUTO_BUDGET_LOCK } from '#src/auto-budget/auto-budgeter.ts';
 import { assigned, runs, testApp } from '#test/support/autobudget-fixtures.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
@@ -25,7 +25,7 @@ const webhook = async ({
   amount: number;
   settled?: string;
 }) =>
-  await testApp.app.request(`/api/webhooks/monzo/${webhookSecret('auth-secret')}`, {
+  await testApp.app.request(`/api/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({

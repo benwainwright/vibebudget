@@ -161,7 +161,9 @@ describe('snoozing a target', () => {
     expect(line({ ...budget, snoozes: [{ categoryId: 'food', month: '2027-02' }] }, '2026-12').target).toBe(10_000);
 
     const once = rule({ repeat: false, dueDate: '2026-12-20' });
-    expect(targetMonth({ rule: once, setIn: '2026-12', month: '2026-12', funding: { ...nothing, snoozedIn: () => true } })).toEqual({
+    expect(
+      targetMonth({ rule: once, setIn: '2026-12', month: '2026-12', funding: { ...nothing, snoozedIn: () => true, givenUpIn: () => 0 } }),
+    ).toEqual({
       need: 0,
       funded: 0,
       dates: ['2026-12-20'],

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { isShortTarget, nextYearlyDate, ruleOf, shareDate, targetDates, targetMonth, type TargetRule } from '#src/index.ts';
 import { valueIfKnown } from '#src/lookup.ts';
 
+const ASKED_IN_FULL = { snoozedIn: () => false, givenUpIn: () => 0 };
+
 const rule = (overrides: Partial<TargetRule>): TargetRule => ({
   kind: 'custom',
   mode: 'add',
@@ -12,7 +14,7 @@ const rule = (overrides: Partial<TargetRule>): TargetRule => ({
   unit: 'week',
   ...overrides,
 });
-const nothing = { assignedIn: () => 0, leftover: 0 };
+const nothing = { ...ASKED_IN_FULL, assignedIn: () => 0, leftover: 0 };
 
 describe('targetDates', () => {
   it('steps days, weeks, months and years from the due date', () => {
@@ -70,7 +72,7 @@ describe('targetDates', () => {
 
 describe('targetMonth', () => {
   it('asks for a weekly target each week, counting leftovers only to refill', () => {
-    const funding = { assignedIn: () => 5000, leftover: 3000 };
+    const funding = { ...ASKED_IN_FULL, assignedIn: () => 5000, leftover: 3000 };
     expect(targetMonth({ rule: rule({}), setIn: '2026-01', month: '2026-12', funding })).toEqual({
       need: 18_400,
       funded: 5000,
@@ -96,7 +98,7 @@ describe('targetMonth', () => {
         rule: yearly,
         setIn: '2026-12',
         month: '2027-01',
-        funding: { assignedIn: (month) => (month === '2026-12' ? 6000 : 0), leftover: 0 },
+        funding: { ...ASKED_IN_FULL, assignedIn: (month) => (month === '2026-12' ? 6000 : 0), leftover: 0 },
       }),
     ).toEqual({
       need: 6000,
@@ -111,14 +113,15 @@ describe('targetMonth', () => {
       step: 1,
     });
 
-    expect(targetMonth({ rule: yearly, setIn: '2020-01', month: '2027-12', funding: { assignedIn: () => 500, leftover: 0 } }).need).toBe(
-      3500,
-    );
+    expect(
+      targetMonth({ rule: yearly, setIn: '2020-01', month: '2027-12', funding: { ...ASKED_IN_FULL, assignedIn: () => 500, leftover: 0 } })
+        .need,
+    ).toBe(3500);
     const refill = targetMonth({
       rule: { ...yearly, mode: 'refill' },
       setIn: '2020-01',
       month: '2027-12',
-      funding: { assignedIn: () => 0, leftover: 10_000 },
+      funding: { ...ASKED_IN_FULL, assignedIn: () => 0, leftover: 10_000 },
     });
     expect(refill.need).toBe(1000);
     expect(refill.progress).toEqual({ saved: 10_000, total: 12_000, steps: 12, step: 11, due: 11_000 });
@@ -126,7 +129,11 @@ describe('targetMonth', () => {
 
   it('counts only what was assigned since it was last due, every few months as well as yearly', () => {
     const quarterly = rule({ unit: 'month', every: 3, dueDate: '2026-12-15', amount: 9000 });
-    const funding = { assignedIn: (month: string) => valueIfKnown({ '2026-11': 9000, '2027-01': 2000 }, month) ?? 0, leftover: 0 };
+    const funding = {
+      ...ASKED_IN_FULL,
+      assignedIn: (month: string) => valueIfKnown({ '2026-11': 9000, '2027-01': 2000 }, month) ?? 0,
+      leftover: 0,
+    };
     expect(targetMonth({ rule: quarterly, setIn: '2020-01', month: '2027-01', funding }).need).toBe(3000);
     expect(targetMonth({ rule: quarterly, setIn: '2020-01', month: '2027-02', funding })).toMatchObject({
       need: 3500,
@@ -218,7 +225,7 @@ describe('nextYearlyDate', () => {
 });
 
 describe('a custom target before it is first due', () => {
-  const nothing = { assignedIn: () => 0, leftover: 0 };
+  const nothing = { ...ASKED_IN_FULL, assignedIn: () => 0, leftover: 0 };
 
   it('saves for its first date, not one a repeat earlier', () => {
     const insurance = rule({ unit: 'year', dueDate: '2028-03-01', amount: 16_000 });

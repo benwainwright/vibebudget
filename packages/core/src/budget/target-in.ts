@@ -44,7 +44,7 @@ export const amountGivenUp = ({ givenUp, categoryId, month }: AmountGivenUpInput
 export const askedLessIn = (
   { snoozes, givenUp }: Pick<BudgetInput, 'snoozes' | 'givenUp'>,
   categoryId: string,
-): Required<Pick<TargetFunding, 'snoozedIn' | 'givenUpIn'>> => ({
+): Pick<TargetFunding, 'snoozedIn' | 'givenUpIn'> => ({
   snoozedIn: (month) => isSnoozed({ snoozes, categoryId, month }),
   givenUpIn: (month) => amountGivenUp({ givenUp, categoryId, month }),
 });

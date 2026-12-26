@@ -1,6 +1,6 @@
 import { hasText } from '@budget/core';
 import { expect, type APIRequestContext, type APIResponse, type PlaywrightWorkerArgs } from '@playwright/test';
-import { webhookSecret } from '#packages/api/src/auth.ts';
+import { OWNER_ID, webhookSecret } from '#packages/api/src/auth.ts';
 import { API_URL, E2E_AUTH_SECRET, E2E_CRON_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from './environment.ts';
 
 export const MONTH = new Date().toISOString().slice(0, 7);
@@ -180,7 +180,9 @@ export class Api {
   }
 
   public async monzoTells(type: string, data: MonzoPayment) {
-    const response = await this.request.post(`${API_URL}/webhooks/monzo/${webhookSecret(E2E_AUTH_SECRET)}`, { data: { type, data } });
+    const response = await this.request.post(`${API_URL}/webhooks/monzo/${webhookSecret(E2E_AUTH_SECRET, OWNER_ID)}`, {
+      data: { type, data },
+    });
     expect(response.ok()).toBe(true);
   }
 

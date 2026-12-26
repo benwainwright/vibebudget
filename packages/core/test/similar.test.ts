@@ -35,6 +35,7 @@ describe('similarPayees', () => {
         '1234',
         '5678',
       ),
+      new Set(),
     );
     expect(names(found)).toEqual([
       ['Tesco', 'Tesco Express', 'TESCO STORES 3321'],
@@ -45,7 +46,8 @@ describe('similarPayees', () => {
 
   it('breaks ties between groups by name', () => {
     const shops = payees('Zara', 'ZARA UK', 'Argos', 'ARGOS LTD');
-    expect(names(similarPayees(shops))).toEqual([
+    const all = similarPayees(shops, new Set());
+    expect(names(all)).toEqual([
       ['Argos', 'ARGOS LTD'],
       ['Zara', 'ZARA UK'],
     ]);
@@ -59,7 +61,7 @@ describe('similarPayees', () => {
   });
 });
 
-const grouped = (...shops: string[]) => names(similarPayees(payees(...shops)));
+const grouped = (...shops: string[]) => names(similarPayees(payees(...shops), new Set()));
 
 describe('names that only look alike', () => {
   it('leaves out letters on their own', () => {

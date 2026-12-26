@@ -105,7 +105,7 @@ function conditionClause(condition: Condition, accountName: (id: string) => stri
   }
 }
 
-export function conditionsToQuery(conditions: readonly Condition[], accountName: (id: string) => string = (id) => id): string {
+export function conditionsToQuery(conditions: readonly Condition[], accountName: (id: string) => string): string {
   const groups = conditionGroups(conditions).map((group) =>
     group
       .map((condition) => {

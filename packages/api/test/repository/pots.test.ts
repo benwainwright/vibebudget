@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID, inTextOrder, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { webhookSecret } from '#src/auth.ts';
+import { OWNER_ID, webhookSecret } from '#src/auth.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { textMatching } from '#test/support/matchers.ts';
 import { perTest } from '#test/support/per-test.ts';
@@ -204,7 +204,7 @@ describe('a pot whose money counts as spent', () => {
     await monzoApp.call('PUT', `/budget/${MONTH}/categories/${seeded.invest}`, { amount: 10_000 });
     await monzoApp.call('PATCH', '/pots/settings', { enabled: true, keepInAccount: 0 });
     await monzoApp.call('POST', '/pots/sync');
-    const sent = await monzoApp.app.request(`/api/webhooks/monzo/${webhookSecret('auth-secret')}`, {
+    const sent = await monzoApp.app.request(`/api/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
