@@ -1,8 +1,8 @@
+import styles from './QueryInput.module.css';
 import { theme } from 'antd';
 import type { RefObject } from 'react';
 import { pieces } from '#src/components/QueryText/pieces.ts';
 import { useQueryColours } from '#src/components/QueryText/useQueryColours.ts';
-import { textStyle } from './shared-style.ts';
 
 interface HighlightProperties {
   readonly text: string;
@@ -15,12 +15,7 @@ export function Highlight({ text, rule, mirror, isWrong }: HighlightProperties) 
   const { token } = theme.useToken();
   const colours = useQueryColours();
   return (
-    <div
-      ref={mirror}
-      aria-hidden
-      data-testid="query-highlight"
-      style={{ ...textStyle(token), position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}
-    >
+    <div ref={mirror} aria-hidden data-testid="query-highlight" className={styles['queryHighlight']}>
       {pieces(text, rule).map((piece, index) => (
         <span
           key={index}

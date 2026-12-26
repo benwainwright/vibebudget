@@ -1,6 +1,5 @@
 import styles from './QueryInput.module.css';
 import { theme } from 'antd';
-import { textStyle } from './shared-style.ts';
 import type { QueryInputProperties } from './types.ts';
 import type { useQueryInput } from './useQueryInput.ts';
 
@@ -46,7 +45,7 @@ export function QueryBox({ query, label, placeholder }: QueryBoxProperties) {
       onScroll={track}
       {...focusTracking(choices)}
       className={styles['queryBox']}
-      style={{ ...textStyle(token), caretColor: token.colorText, fontFamily: token.fontFamilyCode }}
+      style={{ caretColor: token.colorText, fontFamily: token.fontFamilyCode }}
     />
   );
 }

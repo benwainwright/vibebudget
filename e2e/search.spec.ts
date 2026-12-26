@@ -30,7 +30,7 @@ test('suggests fields, operators and the field’s own values as you type', asyn
   await transactions.typeSearch('bee');
   await expect(transactions.suggestions).toHaveCount(2);
   await transactions.pickSuggestion('Bee Barbers');
-  await expect(transactions.search).toHaveValue('payee = "Bee Barbers" ');
+  await expect(transactions.search).toHaveValue('payee = "Bee Barbers"');
   await expect.poll(() => transactions.payees()).toEqual(['Bee Barbers', 'Bee Barbers']);
   await app.page.screenshot({ path: 'test-results/search-values.png' });
 });
@@ -38,7 +38,7 @@ test('suggests fields, operators and the field’s own values as you type', asyn
 test('joins clauses with and, or, not and brackets', async () => {
   const { app } = prepared();
   const { transactions } = app;
-  await transactions.typeSearch('and (amount < 15 or not category = ');
+  await transactions.typeSearch(' and (amount < 15 or not category = ');
   await expect(transactions.suggestions.first()).toContainText('none');
   await app.page.screenshot({ path: 'test-results/search-categories.png' });
   await transactions.pickSuggestion('Haircut');

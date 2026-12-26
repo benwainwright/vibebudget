@@ -46,12 +46,12 @@ describe('RulesPage', () => {
 
     await user.click(statement);
     await user.keyboard('{Tab}{Tab}{Tab}');
-    expect(statement).toHaveValue('set category = ');
+    expect(statement).toHaveValue('set category =');
     expect(within(form).getByRole('option', { name: /Groceries/ })).toBeInTheDocument();
     expect(within(form).queryByRole('option', { name: /Split/ })).not.toBeInTheDocument();
     await user.type(statement, 'Grocerie');
     await user.keyboard('{Tab}');
-    await user.type(statement, 'where text ~ londis');
+    await user.type(statement, ' where text ~ londis');
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent('Matches 12 saved transactions, latest 1 shown');
     expect(within(form).getByText('LONDIS 1234')).toBeInTheDocument();

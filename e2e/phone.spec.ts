@@ -144,3 +144,21 @@ test('fits every page across the screen', async () => {
     expect.soft(await app.sidewaysOverflow(path), path).toBeLessThanOrEqual(0);
   }
 });
+
+test('keeps the search box’s cursor right after the last suggestion taken', async () => {
+  const { app } = prepared();
+  const { transactions, page } = app;
+  await transactions.goto();
+  await transactions.search.tap();
+  await transactions.pickSuggestion('payee');
+  await transactions.pickSuggestion('=');
+  await transactions.pickSuggestion('Bakery');
+  await transactions.pickSuggestion('or');
+  await expect(transactions.search).toHaveValue('payee = Bakery or');
+  await expect(transactions.search).toHaveJSProperty('selectionStart', 'payee = Bakery or'.length);
+  const drawn = page.getByTestId('query-highlight');
+  await expect(drawn).toHaveText('payee = Bakery or');
+  const size = await transactions.search.evaluate((box) => getComputedStyle(box).fontSize);
+  await expect(drawn).toHaveCSS('font-size', size);
+  await page.screenshot({ path: 'test-results/search-phone.png' });
+});

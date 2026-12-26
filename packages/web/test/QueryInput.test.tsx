@@ -34,7 +34,7 @@ describe('suggest', () => {
     expect(labels('payee = e')).toEqual(['Bee Barbers', 'Bee Network', 'Tesco']);
     expect(labels('payee = tes')).toEqual(['Tesco']);
     expect(labels('payee = tesco')).toEqual([]);
-    expect(suggest(completeQuery('payee = ', 8), values)[0]?.insert).toBe('"Bee Barbers" ');
+    expect(suggest(completeQuery('payee = ', 8), values)[0]?.insert).toBe('"Bee Barbers"');
     expect(labels('amount = ')).toEqual([]);
   });
 
@@ -145,7 +145,7 @@ describe('QueryInput', () => {
     await user.click(within(calendar).getByRole('button', { name: 'Previous month' }));
     expect(calendar).toHaveTextContent('February 2026');
     await user.click(calendar.querySelector(':scope td[title="2026-02-14"] .ant-picker-cell-inner') as HTMLElement);
-    expect(box).toHaveValue('date >= 2026-02-14 ');
+    expect(box).toHaveValue('date >= 2026-02-14');
     expect(box).toHaveFocus();
     expect(screen.queryByRole('group', { name: 'Pick a date' })).not.toBeInTheDocument();
     await user.clear(box);
@@ -153,10 +153,10 @@ describe('QueryInput', () => {
     expect(screen.getByRole('group', { name: 'Pick a date' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'last week' })).toBeInTheDocument();
     await user.keyboard('{Tab}');
-    expect(box).toHaveValue('date >= last week ');
-    await user.type(box, 'and month = this');
+    expect(box).toHaveValue('date >= last week');
+    await user.type(box, ' and month = this');
     await user.keyboard('{Tab}');
-    expect(box).toHaveValue('date >= last week and month = this month ');
+    expect(box).toHaveValue('date >= last week and month = this month');
     await user.clear(box);
     await user.type(box, 'date >= 2026-02-14 ');
     await user.type(box, 'and date in [[');
@@ -180,23 +180,23 @@ describe('QueryInput', () => {
     await user.click(box);
     expect(screen.getAllByRole('option')[0]).toHaveTextContent('payee');
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}{Tab}');
-    expect(box).toHaveValue('memo ');
+    expect(box).toHaveValue('memo');
     await user.clear(box);
     await user.type(box, 'pay');
     await user.keyboard('{Tab}');
-    expect(box).toHaveValue('payee ');
+    expect(box).toHaveValue('payee');
     await user.keyboard('{ArrowUp}{ArrowUp}{Tab}');
-    expect(box).toHaveValue('payee ~~ ');
+    expect(box).toHaveValue('payee ~~');
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Tesco/ }));
     fireEvent.mouseDown(screen.getByRole('option', { name: /Tesco/ }));
-    expect(box).toHaveValue('payee ~~ Tesco ');
+    expect(box).toHaveValue('payee ~~ Tesco');
     await waitFor(() => {
       expect(onSearch).toHaveBeenCalledWith('payee ~~ Tesco');
     });
     await user.clear(box);
     await user.type(box, 'payee=');
     await user.keyboard('{Tab}');
-    expect(box).toHaveValue('payee= "Bee Barbers" ');
+    expect(box).toHaveValue('payee= "Bee Barbers"');
     await user.clear(box);
     await user.type(box, 'payee ~~ Tes');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
@@ -209,6 +209,41 @@ describe('QueryInput', () => {
     fireEvent.scroll(box);
     await user.click(screen.getByRole('button', { name: 'Set from outside' }));
     expect(box).toHaveValue('tesco');
+  });
+
+  it('leaves the cursor at the end of a suggestion, adding a space only as the next one is taken', async () => {
+    const user = userEvent.setup();
+    render(<Harness onSearch={() => undefined} />);
+    const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Search transactions' });
+    await user.type(box, '(');
+    const steps = [
+      ['category', '(category'],
+      ['in', '(category in ['],
+      ['Fun', '(category in [Fun'],
+      [',', '(category in [Fun,'],
+      ['Eating out', '(category in [Fun, "Eating out"'],
+      [']', '(category in [Fun, "Eating out"]'],
+      [')', '(category in [Fun, "Eating out"])'],
+      ['order by', '(category in [Fun, "Eating out"]) order by'],
+      ['date', '(category in [Fun, "Eating out"]) order by date'],
+    ] as const;
+    for (const [label, expected] of steps) {
+      fireEvent.mouseDown(screen.getByText(label, { selector: '[role="option"] > span:first-child' }));
+      expect(box).toHaveValue(expected);
+      expect(box.selectionStart).toBe(expected.length);
+    }
+  });
+
+  it('keeps what follows apart from a suggestion taken in the middle', async () => {
+    const user = userEvent.setup();
+    render(<Harness onSearch={() => undefined} />);
+    const box = screen.getByRole<HTMLInputElement>('combobox', { name: 'Search transactions' });
+    await user.type(box, 'pay = Tesco');
+    box.setSelectionRange(3, 3);
+    fireEvent.click(box);
+    await user.keyboard('{Tab}');
+    expect(box).toHaveValue('payee = Tesco');
+    expect(box.selectionStart).toBe('payee'.length);
   });
 
   it('edits a query for a form, with a label of its own', async () => {

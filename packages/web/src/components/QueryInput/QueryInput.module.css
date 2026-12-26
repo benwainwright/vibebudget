@@ -9,7 +9,31 @@
   transform: translateY(-50%);
 }
 
+.queryText {
+  padding: 4px 11px 4px 32px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: normal;
+  white-space: pre;
+}
+
+@media (max-width: 575px) {
+  .queryText {
+    font-size: 16px;
+  }
+}
+
+.queryHighlight {
+  composes: queryText;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .queryBox {
+  composes: queryText;
   position: relative;
   width: 100%;
   border: none;

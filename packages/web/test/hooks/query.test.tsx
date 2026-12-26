@@ -3,6 +3,7 @@ import { completeQuery } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useMatchPreview } from '#src/components/MatchPreview/useMatchPreview.ts';
 import { useQueryEditor } from '#src/components/QueryEditor/useQueryEditor.ts';
+import { useCompletion } from '#src/components/QueryInput/useCompletion.ts';
 import { useCursor } from '#src/components/QueryInput/useCursor.ts';
 import { useQueryInput } from '#src/components/QueryInput/useQueryInput.ts';
 import { useQueryValues } from '#src/components/QueryInput/useQueryValues.ts';
@@ -159,6 +160,24 @@ describe('useCursor', () => {
   });
 });
 
+describe('useCompletion', () => {
+  it('looks past a suggestion just taken to what comes next, until the text or cursor changes', () => {
+    const { result, rerender } = renderHook((position) => useCompletion({ complete: completeQuery, ...position }), {
+      initialProps: { text: 'pay', cursor: 3 },
+    });
+    expect(result.current.completion).toMatchObject({ expect: 'term', prefix: 'pay', from: 0, to: 3 });
+    act(() => {
+      expect(result.current.take({ insert: 'payee' })).toEqual({ text: 'payee', cursor: 5 });
+    });
+    rerender({ text: 'payee', cursor: 5 });
+    expect(result.current.completion).toMatchObject({ expect: 'operator', prefix: '', from: 5, to: 5 });
+    rerender({ text: 'payee', cursor: 3 });
+    expect(result.current.completion).toMatchObject({ expect: 'term', prefix: 'pay' });
+    rerender({ text: 'payees', cursor: 5 });
+    expect(result.current.completion.expect).toBe('term');
+  });
+});
+
 describe('useQueryInput', () => {
   it('types, takes a suggestion and searches', () => {
     const onSearch = vi.fn();
@@ -201,6 +220,6 @@ describe('useQueryText', () => {
 describe('suggestValues', () => {
   it('suggests nothing where the query names no field', () => {
     expect(suggestValues(completeQuery('', 0), () => ['Cafe'])).toEqual([]);
-    expect(suggestValues(completeQuery('payee = ', 8), () => ['Cafe'])).toEqual([{ kind: 'value', label: 'Cafe', insert: 'Cafe ' }]);
+    expect(suggestValues(completeQuery('payee = ', 8), () => ['Cafe'])).toEqual([{ kind: 'value', label: 'Cafe', insert: 'Cafe' }]);
   });
 });
