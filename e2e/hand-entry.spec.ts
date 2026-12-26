@@ -73,7 +73,7 @@ test('pairs by itself with the bank’s transaction when it arrives, taking the 
   await expect(home.waitingFor('Pret')).toHaveCount(0);
   await transactions.goto(monzo);
   await expect(transactions.transaction('Pret')).toContainText('-£12.80');
-  await expect(transactions.category('Pret')).toHaveValue('Eating out');
+  await expect(transactions.category('Pret')).toHaveText('Eating out');
   await expect(transactions.transaction('Pret A Manger')).toHaveCount(0);
   await home.goto();
 });
@@ -160,14 +160,14 @@ test('shows the paired payment as pending, then as the bank settles it', async (
   const { home, transactions } = app;
   await transactions.goto(monzo);
   await expect(transactions.pending('Flat white')).toContainText('Typed in');
-  await expect(transactions.pendingCategory('Flat white')).toHaveValue('Eating out');
+  await expect(transactions.pendingCategory('Flat white')).toHaveText('Eating out');
 
   await api.settlePending();
   await api.sync(monzo);
   await app.reload();
   await expect(transactions.pending('Flat white')).toHaveCount(0);
   await expect(transactions.transaction('Flat white')).toContainText('-£3.50');
-  await expect(transactions.category('Flat white')).toHaveValue('Eating out');
+  await expect(transactions.category('Flat white')).toHaveText('Eating out');
   await expect(transactions.transaction('Coffee Cart')).toHaveCount(0);
   await home.goto();
 });

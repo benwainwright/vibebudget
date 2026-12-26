@@ -21,7 +21,6 @@ export function CategorySelect({ hideLabel = true, ...properties }: FullCategory
         autoFocus: opened,
         'aria-label': hideLabel ? label : undefined,
         value: value ?? undefined,
-        status: hideLabel && opened !== true && value === null ? 'error' : undefined,
       })}
       onOpenChange={onOpenChange}
       placeholder={opened === true ? 'Choose category' : 'Uncategorised'}
