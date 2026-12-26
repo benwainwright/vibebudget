@@ -142,8 +142,8 @@ describe('Monzo webhooks', () => {
       await pay({ id: 'tx_1', amount: -500 });
       expect(bringIn).toHaveBeenCalledWith(accountId);
       expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
-      const { recent } = await monzoApp.call.body('GET', '/pots');
-      expect(recent[0]!.dedupeId).toMatch(/:tx_1$/);
+      const [latest] = await monzoApp.repository.pots.donePotMoves('pot_mock_holiday', '');
+      expect(latest).toMatch(/:tx_1$/);
     });
 
     it('counts a pending payment paired with a split typed in by its parts', async () => {

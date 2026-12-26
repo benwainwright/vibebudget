@@ -4,7 +4,6 @@ import type { WebhookResult } from '#src/bank-service/types.ts';
 import { logEvent, maskWebhookUrl } from '#src/log.ts';
 import { WEBHOOK_PATH } from '#src/monzo/provider.ts';
 import type { JobContext } from './context.ts';
-import type { WebhookStatuses } from './webhook-statuses.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 
@@ -35,10 +34,7 @@ function logResult({ webhookResult: { accountId, error, found, removed, added },
 }
 
 export class WebhookRegistration {
-  public constructor(
-    private readonly context: JobContext,
-    private readonly statuses: WebhookStatuses,
-  ) {}
+  public constructor(private readonly context: JobContext) {}
 
   public async register(requestUrl: string, why: string): Promise<WebhookResult[]> {
     const { deps, person, bank } = this.context;
@@ -55,20 +51,11 @@ export class WebhookRegistration {
     }
     const results = await bank.ensureWebhooks(url);
     for (const result of results) {
-      await this.noteResult(result, url);
       logResult({ webhookResult: result, url, why });
     }
     if (results.length === 0) {
       logEvent({ area: 'webhook', message: `No linked accounts to have webhooks (${why})` });
     }
     return results;
-  }
-
-  private async noteResult({ accountId, error }: WebhookResult, url: string): Promise<void> {
-    await this.statuses.note(accountId, {
-      checkedAt: this.context.now().toISOString(),
-      address: hasText(error) ? null : maskWebhookUrl(url),
-      error: error ?? null,
-    });
   }
 }

@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useCheckWebhooks } from '#src/queries/useCheckWebhooks.ts';
+import { useSavePotSettings } from '#src/queries/useSavePotSettings.ts';
 import { useHistory } from '#src/queries/useHistory.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { useSyncAccount, useSyncingAccounts } from '#src/queries/useSyncAccount.ts';
@@ -21,7 +21,6 @@ describe('hooks that read from the API', () => {
     },
     { name: 'me', useIt: () => useQueries.useMe(), path: '/api/me' },
     { name: 'bank status', useIt: () => useQueries.useBankStatus(), path: '/api/bank/status' },
-    { name: 'webhooks', useIt: () => useQueries.useWebhooks(), path: '/api/bank/webhooks' },
     { name: 'rules', useIt: () => useQueries.useRules(), path: '/api/rules' },
     { name: 'recurring', useIt: () => useQueries.useRecurring(), path: '/api/recurring' },
     { name: 'upcoming', useIt: () => useQueries.useUpcoming({ from: RANGE[0], to: RANGE[1] }), path: '/api/recurring/upcoming' },
@@ -105,11 +104,16 @@ describe('hooks that read from the API', () => {
   });
 });
 
-describe('useCheckWebhooks', () => {
-  it('shows the statuses it gets back', async () => {
-    const hook = runHook(useCheckWebhooks, { routes: { 'POST /api/bank/webhooks/check': [{ accountId: 'a1' }] } });
-    await hook.act(({ mutateAsync }) => mutateAsync());
-    expect(hook.queryClient.getQueryData(['webhooks'])).toEqual([{ accountId: 'a1' }]);
+describe('useSavePotSettings', () => {
+  it('sends the change', async () => {
+    const hook = runHook(() => ({ status: useQueries.usePots(), save: useSavePotSettings() }), {
+      routes: { 'GET /api/pots': { pots: [], settings: {}, plan: null, error: null }, 'PATCH /api/pots/settings': {} },
+    });
+    await waitFor(() => {
+      expect(hook.current().status.data).toBeDefined();
+    });
+    await hook.act(({ save }) => save.mutateAsync({ keepInAccount: 500 }));
+    expect(hook.api.bodies('PATCH', '/api/pots/settings')).toEqual([{ keepInAccount: 500 }]);
   });
 });
 

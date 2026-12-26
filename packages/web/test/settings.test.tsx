@@ -22,6 +22,7 @@ const PAGES = [
   'Rules',
   'Payees',
   'Monzo pots',
+  'Auto budget',
   'Notifications',
   'Import and export',
   'Access from other programs',

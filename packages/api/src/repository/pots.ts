@@ -97,14 +97,6 @@ export class PotsStore {
     return rows.map((row) => row.dedupeId);
   }
 
-  public async recentPotTransfers(limit: number): Promise<PotTransferRecord[]> {
-    return await this.database
-      .select()
-      .from(schema.potTransfers)
-      .orderBy(desc(schema.potTransfers.createdAt), desc(schema.potTransfers.id))
-      .limit(limit);
-  }
-
   private async countAsTransfers(accountId: string): Promise<void> {
     await this.database.update(schema.accounts).set({ spentOn: null, onBudget: true }).where(eq(schema.accounts.id, accountId));
     await this.database

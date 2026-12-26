@@ -1,5 +1,4 @@
 import { ConfirmImport } from './ConfirmImport.tsx';
-import { RelinkCard } from './RelinkCard.tsx';
 import { ImportCard } from './ImportCard.tsx';
 
 import { ExportCard } from './ExportCard.tsx';
@@ -23,8 +22,6 @@ export function DataPage() {
       <ExportCard exportData={exportData} />
 
       <ImportCard imports={imports} setFile={setFile} file={file} importData={importData} setConfirming={setConfirming} />
-
-      <RelinkCard />
 
       <ConfirmImport confirming={confirming} importData={importData} file={file} setConfirming={setConfirming} />
     </Flex>

@@ -17,8 +17,6 @@ export const useMe = () => useQuery(queries.me());
 
 export const useBankStatus = () => useQuery(queries.bankStatus());
 
-export const useWebhooks = () => useQuery(queries.webhooks());
-
 export const useRules = () => useQuery(queries.rules());
 
 export const useRecurring = () => useQuery(queries.recurring());

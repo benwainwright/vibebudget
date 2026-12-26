@@ -62,7 +62,7 @@ describe('pots', () => {
     expect(await monzoApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty('imported', 3);
     expect(await balances()).toEqual({ main: 30_790, Holiday: 20_000, Bills: 50_000, Later: 30_000 });
     expect(await monzoApp.call.body('POST', '/pots/sync')).toHaveProperty('made', []);
-    expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('recent.length', 3);
+    expect(await monzoApp.call.body('GET', '/history?show=pots')).toHaveProperty('entries.length', 3);
   });
 
   it('takes money out where the budget went down, and holds back what the account needs', async () => {
@@ -103,8 +103,8 @@ describe('pots', () => {
     expect(refused.made.map((made) => [made.amount, made.status])).toEqual([[-10_000, 'failed']]);
     expect(refused.made[0]!.error).toBe('Monzo is down');
     refuse.mockRestore();
-    const after = await monzoApp.call.body('GET', '/pots');
-    expect(after.recent[0]).toMatchObject({ amount: -10_000, status: 'failed' });
+    const { entries } = await monzoApp.call.body('GET', '/history?show=pots');
+    expect(entries[0]).toMatchObject({ kind: 'pot', amount: -10_000, error: 'Monzo is down' });
   });
 
   it('learns a pot’s minimum when Monzo won’t take it lower, and then only takes it down to that', async () => {

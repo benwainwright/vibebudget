@@ -27,7 +27,6 @@ import type { PaymentMade, PotGroup, PotList, PotStatus, PotSyncResult } from '.
 const SETTINGS_KEY = 'pots';
 const LOCK_KEY = 'potSyncLock';
 export const POT_SYNC_LOCK = { holdMs: 120_000, waitMs: 25_000, pollMs: 500 };
-const RECENT_TRANSFERS = 20;
 const NO_POTS = 'The bank returned no pots';
 const POTS_UNREAD = 'Couldn’t read the pots';
 
@@ -89,11 +88,7 @@ export class PotSync {
   }
 
   public async status(): Promise<PotStatus> {
-    const [settings, accounts, recent] = await Promise.all([
-      this.settings(),
-      this.repository.accounts.listAccounts(),
-      this.repository.pots.recentPotTransfers(RECENT_TRANSFERS),
-    ]);
+    const [settings, accounts] = await Promise.all([this.settings(), this.repository.accounts.listAccounts()]);
     const potAccounts = new Set(await this.bank.potAccountIds());
     const status: PotStatus = {
       settings,
@@ -101,7 +96,6 @@ export class PotSync {
       pots: [],
       plan: null,
       error: null,
-      recent,
     };
     if (settings.accountId === null) {
       return status;

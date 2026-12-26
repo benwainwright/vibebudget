@@ -12,7 +12,6 @@ export interface PotStatus {
   pots: Pot[];
   plan: PotPlan | null;
   error: string | null;
-  recent: PotTransferRecord[];
 }
 
 export interface PotGroup {

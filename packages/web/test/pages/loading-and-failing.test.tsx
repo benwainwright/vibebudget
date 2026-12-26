@@ -35,6 +35,7 @@ const SAYS_WHAT_WENT_WRONG = [
   '/settings/users',
   '/settings/account',
   '/settings/pots',
+  '/settings/auto-budget',
 ];
 
 describe('a page waiting for the server', () => {

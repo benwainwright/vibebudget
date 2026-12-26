@@ -54,20 +54,6 @@ const status = (overrides: Record<string, unknown> = {}) => ({
     heldBack: 0,
   },
   error: null,
-  recent: [
-    { id: 'r1', potId: 'pot-holiday', amount: 2000, dedupeId: 'a', status: 'done', error: null, createdAt: '2026-12-14T10:00:00Z' },
-    { id: 'r2', potId: 'pot-gone', amount: -300, dedupeId: 'b', status: 'failed', error: 'Locked', createdAt: '2026-12-14T09:00:00Z' },
-    { id: 'r3', potId: 'pot-bills', amount: -300, dedupeId: 'c', status: 'failed', error: null, createdAt: '2026-12-14T08:00:00Z' },
-    {
-      id: 'r4',
-      potId: 'pot-bills',
-      amount: -500,
-      dedupeId: 'd',
-      status: 'done',
-      error: null,
-      createdAt: '2026-12-13T08:00:00Z',
-    },
-  ],
   ...overrides,
 });
 
@@ -309,19 +295,19 @@ describe('syncing pots after budget changes', () => {
 
 describe('the Monzo pots settings', () => {
   it('asks for a Monzo account when there is none', async () => {
-    setup(status({ settings: { ...settings, accountId: null }, accounts: [], pots: [], plan: null, recent: [] }));
+    setup(status({ settings: { ...settings, accountId: null }, accounts: [], pots: [], plan: null }));
     renderApp('/settings/pots');
     expect(await screen.findByText('Link a Monzo account to keep its pots in step with your budget.')).toBeInTheDocument();
   });
 
   it('says when pots could not be read, or there are none', async () => {
-    setup(status({ pots: [], plan: null, error: 'Monzo request failed with status 403', recent: [] }));
+    setup(status({ pots: [], plan: null, error: 'Monzo request failed with status 403' }));
     const { unmount } = renderApp('/settings/pots');
     expect(await screen.findByText('Couldn’t read your pots from Monzo')).toBeInTheDocument();
     expect(screen.getByText('Monzo request failed with status 403')).toBeInTheDocument();
     unmount();
 
-    setup(status({ pots: [], plan: null, recent: [], accounts: [{ id: 'acc-9', name: 'Joint' }] }));
+    setup(status({ pots: [], plan: null, accounts: [{ id: 'acc-9', name: 'Joint' }] }));
     renderApp('/settings/pots');
     expect(await screen.findByText('Monzo didn’t return any pots for this account.')).toBeInTheDocument();
   });
@@ -332,7 +318,7 @@ describe('the Monzo pots settings', () => {
     expect(await screen.findByText('Database down')).toBeInTheDocument();
   });
 
-  it('previews transfers, and shows history', async () => {
+  it('previews transfers', async () => {
     setup(status());
     renderApp('/settings/pots');
     const panel = await screen.findByTestId('pots');
@@ -342,10 +328,6 @@ describe('the Monzo pots settings', () => {
     expect(plan).toHaveTextContent('£50.00 out of Bills pot');
     expect(plan).toHaveTextContent('£100.00 into Holiday');
     expect(within(panel).getByText(/A pot that is chosen here no longer exist/)).toBeInTheDocument();
-    const history = within(panel).getByTestId('pot-history');
-    expect(history).toHaveTextContent('£20.00 into Holiday');
-    expect(history).toHaveTextContent('£3.00 out of a deleted pot');
-    expect(within(history).getAllByText('Failed')).toHaveLength(2);
     expect(within(panel).queryByRole('button', { name: 'Sync pots now' })).not.toBeInTheDocument();
   });
 
@@ -361,7 +343,6 @@ describe('the Monzo pots settings', () => {
           ],
           error: 'Monzo is having a moment',
           plan: { month: '2026-12', pots: [], transfers: [], missing: ['gone-1', 'gone-2'] },
-          recent: [],
         }),
       'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => {
         saved = { ...saved, ...request.body };
@@ -371,9 +352,8 @@ describe('the Monzo pots settings', () => {
     const { user } = renderApp('/settings/pots');
     const panel = await screen.findByTestId('pots');
     expect(within(panel).getByText('Monzo is having a moment')).toBeInTheDocument();
-    expect(within(panel).getByTestId('pot-plan')).toHaveTextContent('Your pots match your budget.');
+    expect(within(panel).queryByTestId('pot-plan')).not.toBeInTheDocument();
     expect(within(panel).getByText(/2 pots that are chosen here/)).toBeInTheDocument();
-    expect(within(panel).queryByTestId('pot-history')).not.toBeInTheDocument();
 
     await choose({ user, container: panel, label: 'Account', option: 'Monzo Joint Account' });
     await choose({ user, container: panel, label: 'Pot for later months', option: 'Later' });
@@ -381,18 +361,16 @@ describe('the Monzo pots settings', () => {
     await user.clear(days);
     await user.type(days, '3');
     await user.click(within(panel).getByLabelText(/Move money between pots/));
-    await user.click(within(panel).getByLabelText(/^Auto budget by itself/));
     await waitFor(() => {
       expect(api.bodies('PATCH', '/api/pots/settings')).toEqual([
         { accountId: 'acc-2' },
         { laterPotId: 'pot-later' },
         { rolloverDays: 3 },
         { enabled: true },
-        { autoBudgetOnIncome: true },
       ]);
     });
     expect(await within(panel).findByText('Moving money')).toBeInTheDocument();
-    expect(within(panel).getByTestId('pot-plan')).toHaveTextContent('Your pots match your budget.');
+    expect(within(panel).queryByTestId('pot-plan')).not.toBeInTheDocument();
   }, 20_000);
 
   it('keeps money in the account, and says what stays out of the pots', async () => {

@@ -35,11 +35,12 @@ test('shows a card payment as soon as Monzo says so, and once only when it settl
 
 test('turns auto budgeting on', async () => {
   const { app, api, ids } = prepared();
-  const { potSettings } = app;
+  const { autoBudget, home, shell } = app;
   await api.target({ categoryId: ids['Groceries'] as string, amount: 150 });
-  await potSettings.goto();
-  await potSettings.autoBudgetSwitch.click();
-  await expect(potSettings.autoBudgetSwitch).toBeChecked();
+  await home.goto();
+  await shell.goToSetting('Auto budget');
+  await autoBudget.byItselfSwitch.click();
+  await expect(autoBudget.byItselfSwitch).toBeChecked();
   await expect.poll(isAutoBudgetOn).toBe(true);
 });
 
@@ -82,14 +83,15 @@ test('pays spending from the account back from its category’s pot, straight aw
   await api.call({ method: 'POST', path: '/pots/sync' });
   await api.sync(monzo);
   await app.reload();
-  await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
+  await expect(potSettings.moveMoneySwitch).toBeChecked();
+  await expect(potSettings.potPlan).toHaveCount(0);
   const before = await holidayBalance();
 
   await api.monzoPayment({ amount: '-9.00', name: 'Noodle Bar' });
   await expect.poll(holidayBalance).toBe(before - 900);
   await app.reload();
-  await expect(potSettings.potHistory).toContainText('£9.00 out of Holiday');
-  await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
+  await expect(potSettings.moveMoneySwitch).toBeChecked();
+  await expect(potSettings.potPlan).toHaveCount(0);
 });
 
 test('shows a card payment made from a pot in its ledger, and doesn’t put the money back', async () => {
@@ -118,7 +120,8 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   await api.call({ method: 'POST', path: '/pots/sync' });
   await app.reload();
   await app.shell.goToSetting('Monzo pots');
-  await expect(potSettings.potPlan).toContainText('Your pots match your budget.');
+  await expect(potSettings.moveMoneySwitch).toBeChecked();
+  await expect(potSettings.potPlan).toHaveCount(0);
 });
 
 async function isAutoBudgetOn(): Promise<boolean> {

@@ -1,0 +1,23 @@
+import { Alert, Card, Flex } from 'antd';
+import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { SwitchField } from '#src/components/SwitchField.tsx';
+import { useAutoBudgetPage } from './useAutoBudgetPage.ts';
+
+export function AutoBudgetPage() {
+  const { isOn, isReady, error, switchTo } = useAutoBudgetPage();
+  return (
+    <Flex vertical gap={16} style={{ maxWidth: 720 }}>
+      <PageHeader title="Auto budget" />
+      <Card>
+        <SwitchField
+          label="Auto budget by itself"
+          description="When income arrives, or a synced transaction leaves a category overfunded. Changes you make don’t set it off."
+          checked={isOn}
+          disabled={!isReady}
+          onChange={switchTo}
+        />
+      </Card>
+      {error && <Alert type="error" title={error.message} />}
+    </Flex>
+  );
+}

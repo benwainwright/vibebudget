@@ -55,7 +55,6 @@ test('says which move Monzo refused, and moves the money once it can', async () 
   const syncNow = page.getByRole('button', { name: 'Sync pots now' });
   await syncNow.click();
   await expect(potSettings.notice(/^Couldn’t move money for Holiday: /)).toBeVisible();
-  await expect(potSettings.potHistory.getByText('Failed').first()).toBeVisible();
   await api.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${HOLIDAY}/minimum`, { data: { minimum: '0' } });
   await potSettings.setPotMinimum('Holiday', '0');
   await expect.poll(settings).toHaveProperty(`potMinimums.${HOLIDAY}`, 0);

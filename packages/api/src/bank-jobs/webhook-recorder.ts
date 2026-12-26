@@ -14,19 +14,12 @@ import {
   type CompleteMessage,
   type MonzoWebhookMessage,
 } from './webhook-message.ts';
-import type { WebhookStatuses } from './webhook-statuses.ts';
 
 export type WebhookOutcome = { ignored: true } | { imported: number } | { error: string };
 
 type BeforeSync = Awaited<ReturnType<JobContext['autoBudgeter']['beforeSync']>>;
 
 const IGNORED = { ignored: true } as const;
-
-interface HeardInput {
-  account: LinkedAccount;
-  accountMessage: AccountMessage;
-  outcome: string;
-}
 
 interface LeaveOutInput {
   account: LinkedAccount;
@@ -54,10 +47,7 @@ interface ActOnInput {
 }
 
 export class WebhookRecorder {
-  public constructor(
-    private readonly context: JobContext,
-    private readonly statuses: WebhookStatuses,
-  ) {}
+  public constructor(private readonly context: JobContext) {}
 
   public async record(message: MonzoWebhookMessage, address: string): Promise<WebhookOutcome> {
     const data = transactionIn(message);
@@ -84,7 +74,6 @@ export class WebhookRecorder {
         message: 'Ignored: the transaction’s details are missing; the next sync will bring it in',
         details: about,
       });
-      await this.heard({ account, accountMessage: data, outcome: 'Left out: details missing, so syncing brings it in' });
       return IGNORED;
     }
     return this.recordOrExplain({ account, data, address });
@@ -95,16 +84,11 @@ export class WebhookRecorder {
     return linkedAccounts.find((candidate) => candidate.externalId === data.account_id);
   }
 
-  private async heard({ account, accountMessage: { amount }, outcome }: HeardInput): Promise<void> {
-    await this.statuses.note(account.id, { lastMessage: { at: this.context.now().toISOString(), outcome, amount: amount ?? null } });
-  }
-
   private async leaveOut({ account, data, type }: LeaveOutInput): Promise<WebhookOutcome> {
     if (hasText(data.id)) {
       await this.context.repository.pending.removePending(account.id, data.id);
     }
     logEvent({ area: 'webhook', message: 'Ignored: a transaction the app leaves out', details: { type, ...loggedDetails(data) } });
-    await this.heard({ account, accountMessage: data, outcome: 'Left out: declined, or a card check' });
     return IGNORED;
   }
 
@@ -117,7 +101,6 @@ export class WebhookRecorder {
         message: 'Recording failed, so Monzo will try again',
         details: { ...loggedDetails(data), error: messageOf(error) },
       });
-      await this.heard({ account, accountMessage: data, outcome: 'Recording failed, so Monzo will send it again' });
       return { error: messageOf(error) };
     }
   }
@@ -131,7 +114,6 @@ export class WebhookRecorder {
     if (!result) {
       const why = 'Ignored: money moved to or from a pot the app doesn’t have yet; the next sync will bring it in';
       logEvent({ area: 'webhook', message: why, details: loggedDetails(data) });
-      await this.heard({ account, accountMessage: data, outcome: 'Left for syncing: a pot the app doesn’t have yet' });
       return IGNORED;
     }
     await this.actOn({ result, payment, origin, before });
@@ -144,7 +126,6 @@ export class WebhookRecorder {
         imported: result.imported,
       },
     });
-    await this.heard({ account, accountMessage: data, outcome: isSettled ? 'Recorded' : 'Recorded as pending' });
     return { imported: result.imported };
   }
 

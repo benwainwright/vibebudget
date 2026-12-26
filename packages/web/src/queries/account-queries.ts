@@ -7,5 +7,4 @@ export const accountQueries = {
   me: () => queryOptions({ queryKey: ['me'], queryFn: () => unwrap(client.me.$get()) }),
   users: () => queryOptions({ queryKey: ['users'], queryFn: () => unwrap(client.users.$get()) }),
   bankStatus: () => queryOptions({ queryKey: ['bank-status'], queryFn: () => unwrap(client.bank.status.$get()) }),
-  webhooks: () => queryOptions({ queryKey: ['webhooks'], queryFn: () => unwrap(client.bank.webhooks.$get()) }),
 };

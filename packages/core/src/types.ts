@@ -39,14 +39,6 @@ export interface Account {
   pot: { accountId: string; potId: string; spentOn: string | null } | null;
 }
 
-export interface WebhookStatus {
-  accountId: string;
-  checkedAt: string | null;
-  address: string | null;
-  error: string | null;
-  lastMessage: { at: string; outcome: string; amount: Minor | null } | null;
-}
-
 export interface LinkedBank {
   status: 'linked' | 'expired';
   lastSyncedAt: string | null;

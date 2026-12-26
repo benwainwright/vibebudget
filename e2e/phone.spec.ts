@@ -133,6 +133,7 @@ test('fits every page across the screen', async () => {
     '/settings/payees',
     '/settings/rules',
     '/settings/pots',
+    '/settings/auto-budget',
     '/settings/notifications',
     '/settings/data',
     '/settings/access',

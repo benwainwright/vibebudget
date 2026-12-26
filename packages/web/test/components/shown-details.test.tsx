@@ -14,7 +14,6 @@ import { useLowestChart } from '#src/components/ForecastCharts/LowestChart/useLo
 import { pointing } from '#src/components/ForecastCharts/pointing.tsx';
 import { SettleOptions } from '#src/components/OverduePayment/Settle/SettleOptions.tsx';
 import { PlanSummary } from '#src/components/PotsPanel/PlanSummary.tsx';
-import { PotHistory } from '#src/components/PotsPanel/PotHistory.tsx';
 import { PotProblems } from '#src/components/PotsPanel/PotProblems.tsx';
 import { TargetSteps } from '#src/components/TargetProgressBar/TargetSteps.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
@@ -59,18 +58,19 @@ const status = (fields: object) =>
       { id: 'main', name: 'Main' },
       { id: 'joint', name: 'Joint' },
     ],
-    recent: [],
     ...fields,
   }) as unknown as Parameters<typeof PotProblems>[0]['data'];
 
 const problems = (fields: object, accountId = 'joint') =>
   textOf(<PotProblems data={status(fields)} settings={{ ...settings, accountId }} />);
 
-const potName = (id: string) => `Pot ${id}`;
-
 describe('the pots panel', () => {
   it('says what it would move and what stays', () => {
-    expect(summary({})).toBe('Your pots match your budget.');
+    expect(summary({})).toBe('');
+    expect(summary({ heldBack: 100 })).toBe('£1.00 stays out of the pots, to keep £50.00 in the account.');
+    expect(summary({ pots: [{ potId: 'c', name: 'Car', keptByMinimum: 1000, minimum: 1000 }] })).toBe(
+      '£10.00 stays in Car, to keep its £10.00 minimum.',
+    );
     const text = summary({
       transfers: [
         { potId: 'a', name: 'Bills', amount: 500 },
@@ -93,24 +93,6 @@ describe('the pots panel', () => {
     expect(problems({}, 'gone')).toBe('Monzo didn’t return any pots for this account.');
     expect(problems({ pots: [{ id: 'a' }] })).toBe('');
     expect(problems({ error: 'offline' })).toBe('Couldn’t read your pots from Monzooffline');
-  });
-
-  it('lists the last five moves', () => {
-    const recent = Array.from({ length: 6 }, (_item, index) => ({
-      id: String(index),
-      potId: String(index),
-      amount: index === 0 ? -250 : 500,
-      status: index === 1 ? 'failed' : 'done',
-      error: index === 1 ? 'refused' : null,
-      createdAt: '2026-12-14T12:00:00Z',
-    }));
-    render(<PotHistory data={status({ recent })} potName={potName} />);
-    const rows = screen.getAllByRole('row');
-    expect(rows).toHaveLength(5);
-    expect(rows[0]).toHaveTextContent('£2.50 out of Pot 0Done');
-    expect(rows[1]).toHaveTextContent('£5.00 into Pot 1Failed');
-    expect(screen.getByTitle('refused')).toBeInTheDocument();
-    expect(textOf(<PotHistory data={status({})} potName={potName} />)).toBe('');
   });
 });
 

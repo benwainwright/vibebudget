@@ -115,27 +115,13 @@ const BANK_TOOLS: Tool[] = [
     path: '/accounts/:id/sync',
     params: idParameter,
   },
-  {
-    name: 'list_bank_webhooks',
-    title: 'See Monzo’s live updates',
-    description: 'Whether Monzo is telling this app about payments as they happen, for each account.',
-    method: 'GET',
-    path: '/bank/webhooks',
-  },
-  {
-    name: 'check_bank_webhooks',
-    title: 'Set up Monzo’s live updates again',
-    description: 'Check that Monzo will tell this app about payments as they happen, and set that up again if not.',
-    method: 'POST',
-    path: '/bank/webhooks/check',
-  },
 ];
 
 const POT_TOOLS: Tool[] = [
   {
     name: 'get_pots_status',
     title: 'See what pots would move',
-    description: 'How pots follow the budget: the settings, each pot’s balance and target, the transfers due, and recent ones.',
+    description: 'How pots follow the budget: the settings, each pot’s balance and target, and the transfers due.',
     method: 'GET',
     path: '/pots',
   },

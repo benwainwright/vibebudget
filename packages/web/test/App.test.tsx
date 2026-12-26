@@ -197,7 +197,7 @@ describe('layout', () => {
     expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     const row = await screen.findByTestId('account-Current');
-    expect(within(row).getByText('Monzo')).toBeInTheDocument();
+    expect(within(row).getByText('Not synced yet')).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Sync' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Bank' })).not.toBeInTheDocument();
   });

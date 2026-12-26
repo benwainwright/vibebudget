@@ -10,16 +10,8 @@ export class PotSettingsPage extends Component {
     return this.pots.getByTestId('pot-plan');
   }
 
-  public get potHistory(): Locator {
-    return this.pots.getByTestId('pot-history');
-  }
-
   public get moveMoneySwitch(): Locator {
     return this.pots.getByRole('switch', { name: /^Move money between pots/ });
-  }
-
-  public get autoBudgetSwitch(): Locator {
-    return this.pots.getByRole('switch', { name: /^Auto budget by itself/ });
   }
 
   public async goto() {

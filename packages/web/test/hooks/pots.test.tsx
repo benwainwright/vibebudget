@@ -5,6 +5,7 @@ import { usePotSelect } from '#src/components/PotSelect/usePotSelect.ts';
 import { usePotsNav } from '#src/components/PotsNav/usePotsNav.ts';
 import { usePotsPanel } from '#src/components/PotsPanel/usePotsPanel.ts';
 import { usePotPage } from '#src/pages/PotPage/usePotPage.ts';
+import { useAutoBudgetPage } from '#src/pages/settings/AutoBudgetPage/useAutoBudgetPage.ts';
 import { usePotSpending } from '#src/pages/PotPage/PotSpending/usePotSpending.ts';
 import type { Account } from '@budget/core';
 import { account } from '#test/support/harness.tsx';
@@ -94,6 +95,27 @@ describe('usePotsPanel', () => {
       expect(hook.current().syncing).toBe(false);
     });
     expect(document.body).toHaveTextContent('Moved money between 1 pot');
+  });
+});
+
+describe('useAutoBudgetPage', () => {
+  const status = { pots: [], settings: { autoBudgetOnIncome: false }, plan: null, error: null };
+
+  it('waits for the setting, then changes it at once', async () => {
+    const saving = Promise.withResolvers();
+    const hook = runHook(useAutoBudgetPage, {
+      routes: { 'GET /api/pots': status, 'PATCH /api/pots/settings': () => saving.promise },
+    });
+    expect(hook.current()).toMatchObject({ isReady: false, isOn: false });
+    await waitFor(() => {
+      expect(hook.current()).toMatchObject({ isReady: true, isOn: false });
+    });
+    await hook.act(({ switchTo }) => {
+      switchTo(true);
+    });
+    expect(hook.current().isOn).toBe(true);
+    expect(hook.api.bodies('PATCH', '/api/pots/settings')).toEqual([{ autoBudgetOnIncome: true }]);
+    saving.resolve(ok);
   });
 });
 

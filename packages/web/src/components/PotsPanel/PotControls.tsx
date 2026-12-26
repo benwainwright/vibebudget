@@ -5,11 +5,10 @@ import { Link } from 'react-router';
 import { PotProblems } from './PotProblems.tsx';
 import { PotFields } from './PotFields/PotFields.tsx';
 import { KeepOutside } from './KeepOutside.tsx';
-import { PotSwitches } from './PotSwitches.tsx';
+import { MoveMoneySwitch } from './MoveMoneySwitch.tsx';
 import { MissingPots } from './MissingPots.tsx';
 import { PotMinimums } from './PotMinimums.tsx';
 import { SyncButton } from './SyncButton.tsx';
-import { PotHistory } from './PotHistory.tsx';
 import type { usePotsPanel } from './usePotsPanel.ts';
 
 interface PotControlsProperties extends Pick<ReturnType<typeof usePotsPanel>, 'save' | 'syncing' | 'sync'> {
@@ -18,7 +17,6 @@ interface PotControlsProperties extends Pick<ReturnType<typeof usePotsPanel>, 's
 
 export function PotControls({ save, syncing, sync, data }: Readonly<PotControlsProperties>) {
   const { settings, plan } = data;
-  const potName = (id: string) => data.pots.find((pot) => pot.id === id)?.name ?? 'a deleted pot';
   return (
     <>
       <Muted>
@@ -29,12 +27,11 @@ export function PotControls({ save, syncing, sync, data }: Readonly<PotControlsP
       <PotProblems data={data} settings={settings} />
       <PotFields save={save} data={data} settings={settings} />
       <KeepOutside save={save} settings={settings} />
-      <PotSwitches save={save} settings={settings} />
+      <MoveMoneySwitch save={save} settings={settings} />
       {plan && plan.missing.length > 0 && <MissingPots count={plan.missing.length} />}
-      {plan && <PlanSummary plan={plan} settings={settings} />}
       {plan && plan.pots.length > 0 && <PotMinimums save={save} plan={plan} settings={settings} />}
       {settings.enabled && <SyncButton syncing={syncing} sync={sync} />}
-      <PotHistory data={data} potName={potName} />
+      {plan && <PlanSummary plan={plan} settings={settings} />}
     </>
   );
 }

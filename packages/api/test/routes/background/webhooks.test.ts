@@ -1,6 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { anyText, textMatching } from '#test/support/matchers.ts';
-import { NOW } from '#test/support/now.ts';
 import { ownersReport } from '#test/support/owners-report.ts';
 import { cron, hookPath, link, monzoApp, seeded, send, SITE } from '#test/support/webhooks-fixtures.ts';
 
@@ -73,14 +71,5 @@ describe('Monzo webhooks', () => {
     expect(seeded.logs).toContainEqual(
       expect.stringMatching(/^\[webhook\] Couldn’t register the webhook \(daily sync\) .*re-approve access/),
     );
-
-    const [status] = await monzoApp.call.body('GET', '/bank/webhooks');
-    expect(status).toEqual({
-      accountId: anyText,
-      checkedAt: NOW.toISOString(),
-      address: null,
-      error: textMatching(/re-approve access/),
-      lastMessage: { at: NOW.toISOString(), outcome: 'Recording failed, so Monzo will send it again', amount: -100 },
-    });
   });
 });

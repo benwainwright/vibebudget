@@ -28,16 +28,9 @@ async function syncByHand({ bank, autoBudgeter, jobs }: AppContext, address: str
 }
 
 export function bankRoutes(context: AppContext) {
-  const { deps, jobs } = context;
+  const { deps } = context;
   return new Hono()
     .route('/', linkRoutes(context))
-
-    .get('/bank/webhooks', async (request) => request.json(await jobs.webhookStatuses(), HttpStatus.Ok))
-
-    .post('/bank/webhooks/check', async (request) => {
-      await jobs.registerWebhooks(appAddress(deps, request), 'checked by hand');
-      return request.json(await jobs.webhookStatuses(), HttpStatus.Ok);
-    })
 
     .post('/bank/sync', async (request) => request.json(await syncByHand(context, appAddress(deps, request)), HttpStatus.Ok));
 }

@@ -9,10 +9,10 @@ interface BankStatusProperties {
 
 export function BankStatus({ account }: BankStatusProperties) {
   if (account.bank) {
-    return <LinkedStatus accountId={account.id} bank={account.bank} />;
+    return <LinkedStatus bank={account.bank} />;
   }
   if (!hasText(account.lastSyncedAt)) {
-    return <Muted>Manual</Muted>;
+    return <Muted small>Manual</Muted>;
   }
   return (
     <span title="Link Monzo again to carry on syncing from here">

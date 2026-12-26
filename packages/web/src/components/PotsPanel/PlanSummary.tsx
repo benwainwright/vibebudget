@@ -8,17 +8,18 @@ interface PlanSummaryProperties {
   readonly settings: PotSettings;
 }
 
-function summaryOf(plan: PotPlan, settings: PotSettings) {
-  if (plan.transfers.length === 0) {
-    return 'Your pots match your budget.';
-  }
-  return settings.enabled ? 'Transfers waiting to be made' : 'Transfers the app would make';
-}
+const hasSomethingToSay = ({ transfers, heldBack, pots }: PotPlan) =>
+  transfers.length > 0 || heldBack > 0 || pots.some((pot) => pot.keptByMinimum > 0);
 
 export function PlanSummary({ plan, settings }: PlanSummaryProperties) {
+  if (!hasSomethingToSay(plan)) {
+    return null;
+  }
   return (
     <Flex vertical gap={4} data-testid="pot-plan">
-      <Typography.Text strong>{summaryOf(plan, settings)}</Typography.Text>
+      {plan.transfers.length > 0 && (
+        <Typography.Text strong>{settings.enabled ? 'Transfers waiting to be made' : 'Transfers the app would make'}</Typography.Text>
+      )}
       {plan.heldBack > 0 && (
         <Typography.Text type="warning">
           {money(plan.heldBack)} stays out of the pots, to keep {money(settings.keepInAccount)} in the account.

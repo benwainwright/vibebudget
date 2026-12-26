@@ -2,6 +2,10 @@ import { type Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class AutoBudgetPage extends Component {
+  public get byItselfSwitch(): Locator {
+    return this.page.getByRole('switch', { name: /^Auto budget by itself/ });
+  }
+
   public get ranNotice(): Locator {
     return this.page.getByRole('alert').filter({ hasText: /^Auto budget/ });
   }

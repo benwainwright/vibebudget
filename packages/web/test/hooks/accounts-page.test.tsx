@@ -9,7 +9,6 @@ import { useCreateAccount } from '#src/pages/AccountsPage/AddAccountForm/useCrea
 import { useBalanceCheck } from '#src/pages/AccountsPage/BalanceCheck/useBalanceCheck.ts';
 import { useEditAccountForm } from '#src/pages/AccountsPage/EditAccountForm/useEditAccountForm.ts';
 import { useStatementForm } from '#src/pages/AccountsPage/StatementForm/useStatementForm.ts';
-import { useWebhookStatusLine } from '#src/pages/AccountsPage/WebhookStatusLine/useWebhookStatusLine.ts';
 import { useBankCallbackPage } from '#src/pages/BankCallbackPage/useBankCallbackPage.ts';
 import { useLinkBankPage } from '#src/pages/LinkBankPage/useLinkBankPage.ts';
 import { account } from '#test/support/harness.tsx';
@@ -126,17 +125,6 @@ describe('useStatementForm', () => {
     expect(hook.api.requests[0]?.query.get('potMoves')).toBe('false');
     await waitFor(() => {
       expect(hook.current().fill.data).toEqual({ added: 1 });
-    });
-  });
-});
-
-describe('useWebhookStatusLine', () => {
-  it('finds the status of its own account', async () => {
-    const hook = runHook(() => useWebhookStatusLine({ accountId: 'acc-1' }), {
-      routes: { 'GET /api/bank/webhooks': [{ accountId: 'a2' }, { accountId: 'acc-1', live: true }] },
-    });
-    await waitFor(() => {
-      expect(hook.current().status).toEqual({ accountId: 'acc-1', live: true });
     });
   });
 });

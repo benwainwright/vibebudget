@@ -13,7 +13,7 @@ export function ImportCard({ imports, setFile, file, importData, setConfirming }
         <Alert
           type="warning"
           title="Importing replaces everything"
-          description="Whatever is in this copy now, including its link to Monzo, is replaced by what’s in the file."
+          description="Whatever is in this copy now, including its link to Monzo, is replaced by what’s in the file. Moving money between Monzo pots is switched off."
         />
         <ExportFile imports={imports} file={file} setFile={setFile} />
         <Button
