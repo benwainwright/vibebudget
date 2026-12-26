@@ -18,7 +18,21 @@ export interface ApiRequest<Body = any> {
 const hasStatus = (reply: unknown): reply is { status: number; body: unknown } =>
   typeof reply === 'object' && reply !== null && 'status' in reply && 'body' in reply;
 
-export function mockApi(routes: Record<string, unknown>) {
+type Handler = (request: ApiRequest) => unknown;
+
+const replyFrom = (handler: unknown, request: ApiRequest) => (typeof handler === 'function' ? (handler as Handler)(request) : handler);
+
+const budgetsFrom =
+  (routes: Record<string, unknown>): Handler =>
+  async (request) => {
+    const paths = request.query.getAll('months').flatMap((months) => months.split(',').map((month) => `/api/budget/${month}`));
+    const mocked = paths.filter((path) => routes[`GET ${path}`] !== undefined);
+    const replies = await Promise.all(mocked.map((path) => replyFrom(routes[`GET ${path}`], { ...request, path })));
+    return replies.filter((reply) => !hasStatus(reply));
+  };
+
+export function mockApi(mocked: Record<string, unknown>) {
+  const routes: Record<string, unknown> = { 'GET /api/budgets': budgetsFrom(mocked), ...mocked };
   const requests: ApiRequest[] = [];
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -35,7 +49,7 @@ export function mockApi(routes: Record<string, unknown>) {
     if (handler === undefined) {
       return Response.json({ error: `No mock for ${method} ${url.pathname}` }, { status: 404 });
     }
-    const reply = typeof handler === 'function' ? await (handler as (request: ApiRequest) => unknown)(request) : handler;
+    const reply = await replyFrom(handler, request);
     const { status, body } = hasStatus(reply) ? reply : { status: 200, body: reply };
     return Response.json(body, { status, headers: { 'content-type': 'application/json' } });
   });
