@@ -1,0 +1,26 @@
+.homeCard {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  vertical-align: top;
+  margin-bottom: 16px;
+}
+
+.homeCard:empty {
+  display: none;
+}
+
+.homeCard.waiting {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.homeCard.waiting > * {
+  overflow: hidden;
+}
+
+.homeCard.waiting:empty {
+  display: inline-grid;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fff;
+}

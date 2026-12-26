@@ -1,3 +1,4 @@
+import { isAwaited } from '#src/lib/is-awaited.ts';
 import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
 import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
 import { useSpending, useCategories } from '#src/queries/use-queries.ts';
@@ -33,8 +34,8 @@ export function useSpendingTable() {
   const report = useSpending(range.from, range.to);
   const categories = useCategories();
   const [opened, setOpened] = useState<ActivityOf | null>(null);
-  const data = report.data ?? { months: [], rows: [], income: [] };
-  const months = data.months;
+  const isLoading = report.isPending || isAwaited(categories);
+  const { months, ...data } = (isLoading ? undefined : report.data) ?? { months: [], rows: [], income: [] };
   const income = incomeRows(data.income);
   const sections = arrange({ rows: data.rows, groups: categories.data?.groups ?? [], categories: categories.data?.categories ?? [] });
   const isAny = income.length + sections.length > 0;
@@ -56,5 +57,5 @@ export function useSpendingTable() {
     setOpened(null);
   };
   const drawn = useFirstRows({ items: sections, count: ROWS_ON_SCREEN, rowsIn: (section) => section.rows.length + 1 });
-  return { report, opened, close, months, income, sections: drawn, isAny, spent, left, drill };
+  return { report, isLoading, opened, close, months, income, sections: drawn, isAny, spent, left, drill };
 }

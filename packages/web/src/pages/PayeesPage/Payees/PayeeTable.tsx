@@ -2,9 +2,11 @@ import { TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
 import { Table } from 'antd';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { rowTestId } from '#src/lib/row-test-id.ts';
-import { SCROLL_SIDEWAYS } from '#src/lib/scroll-sideways.ts';
+import { scrollBeyond } from '#src/lib/scroll-sideways.ts';
 import { payeeColumns } from './payee-columns.tsx';
 import type { PayeeList } from './usePayeeList.ts';
+
+const NARROWEST_TABLE = 600;
 
 const payeeTestId = rowTestId<PayeeSummary>(({ name }) => `payee-${name}`);
 
@@ -23,7 +25,8 @@ export function PayeeTable({ list }: PayeeTableProperties) {
   const { payees, shown, toggle } = list;
   return (
     <Table<PayeeSummary>
-      scroll={SCROLL_SIDEWAYS}
+      scroll={scrollBeyond(NARROWEST_TABLE)}
+      tableLayout="fixed"
       rowKey="name"
       dataSource={shown}
       loading={payees.isPending}

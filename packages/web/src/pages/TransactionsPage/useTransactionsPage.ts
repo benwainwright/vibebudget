@@ -22,7 +22,7 @@ export function useTransactionsPage({ pot }: TransactionsPageProperties) {
   return {
     ...search,
     ...list,
-    account: shown.account,
+    shown,
     valuesFor,
     dialog,
     setDialog,

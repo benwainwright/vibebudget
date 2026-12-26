@@ -204,6 +204,35 @@ Do not report work as deployed until deployment is verified.
 - Show progress for long-running operations where measurable.
 - Avoid unnecessary database queries and data transfer.
 
+### Layout Stability
+
+Design for zero layout shift: once something is on screen, it
+moves only as the direct result of what the user just did. Data
+arriving, a slow request or a notice must never move it.
+
+- Decide what a component looks like while loading, empty, failed
+  and full before building it, and give each state the same space.
+- Wait for everything that affects a list's size, order or labels,
+  then draw it once. Do not draw ids or fallback names and swap
+  them when a second query arrives.
+- Reserve room for content that arrives late. Where its size
+  depends on the user's data, remember the last size, as
+  `HomeCard` does.
+- Put content that may or may not appear below what is already
+  drawn, or float it over the page, as `AutoBudgetNotice` does.
+  Never insert it above.
+- Show a control that isn't usable yet as disabled rather than
+  adding it later.
+- Give tables `tableLayout="fixed"` with column widths, so that
+  the data does not decide them.
+- Choose between phone and desktop layouts with `useIsAtLeast`,
+  which is right on the first draw, not `Grid.useBreakpoint()`.
+- Give images a width and height.
+- Check changes to a page at phone and desktop widths, with an
+  empty cache and with responses delayed and arriving in different
+  orders. Chrome's layout shift score misses content moving
+  between CSS columns, so check that by position.
+
 ## Repository Layout
 
 - `packages/core` (`@budget/core`) - shared domain logic,

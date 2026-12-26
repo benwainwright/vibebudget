@@ -11,7 +11,7 @@ interface RuleTableProperties {
 }
 
 export function RuleTable({ page }: RuleTableProperties) {
-  const { rules, shown, isNarrow, reorder } = page;
+  const { rules, isLoading, shown, isNarrow, reorder } = page;
   const list = rules.data ?? [];
   return (
     <SortableList ids={list.map((rule) => rule.id)} onReorder={reorder.mutate}>
@@ -19,12 +19,13 @@ export function RuleTable({ page }: RuleTableProperties) {
         components={{ body: { row: SortableRow } }}
         rowKey="id"
         dataSource={shown}
-        loading={rules.isPending}
+        tableLayout="fixed"
+        loading={isLoading}
         pagination={false}
         showHeader={!isNarrow}
         size={isNarrow ? 'small' : undefined}
         onRow={rowTestId((rule) => `rule-${rule.name}`)}
-        locale={{ emptyText: rules.data ? 'No rules yet.' : ' ' }}
+        locale={{ emptyText: !isLoading && rules.data ? 'No rules yet.' : ' ' }}
         columns={ruleColumns(page)}
       />
     </SortableList>

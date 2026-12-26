@@ -2,6 +2,7 @@ import styles from './DashboardSections.module.css';
 import { type DashboardLayout, valueFor } from '@budget/core';
 import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
 import { Failed } from '#src/components/Failed.tsx';
+import { HomeCard } from './HomeCard/HomeCard.tsx';
 import { SECTION_CARDS } from './section-cards.tsx';
 import { useShownSections } from './useShownSections.ts';
 
@@ -16,11 +17,11 @@ export function DashboardSections({ layout, onChoose }: DashboardSectionsPropert
   return (
     <div className={styles['dashboardSections']}>
       {shown.map((id) => (
-        <div key={id} className={styles['dashboardSection']} data-section={id}>
+        <HomeCard key={id} id={id}>
           <ErrorBoundary fallback={<Failed title="This card couldn’t be shown" />}>
             {valueFor(SECTION_CARDS, id)({ categories, onChoose })}
           </ErrorBoundary>
-        </div>
+        </HomeCard>
       ))}
     </div>
   );

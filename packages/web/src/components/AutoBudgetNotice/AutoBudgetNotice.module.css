@@ -1,0 +1,18 @@
+.notice {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 12;
+  width: 440px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+
+@media (max-width: 767px) {
+  .notice {
+    left: 12px;
+    right: 88px;
+    bottom: calc(56px + 12px + env(safe-area-inset-bottom));
+    width: auto;
+  }
+}

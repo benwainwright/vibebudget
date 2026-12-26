@@ -1,6 +1,7 @@
 import type { Month } from '@budget/core';
 import { queryOptions } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
+import { keepLayout, lastLayout } from './last-layout.ts';
 import { client } from '#src/api/client.ts';
 
 export const budgetQueries = {
@@ -19,5 +20,10 @@ export const budgetQueries = {
       queryFn: () => unwrap(client.dashboard.$get()),
       staleTime: 0,
     }),
-  dashboardLayout: () => queryOptions({ queryKey: ['dashboard-layout'], queryFn: () => unwrap(client.settings.dashboard.$get()) }),
+  dashboardLayout: () =>
+    queryOptions({
+      queryKey: ['dashboard-layout'],
+      queryFn: async () => keepLayout(await unwrap(client.settings.dashboard.$get())),
+      placeholderData: lastLayout,
+    }),
 };

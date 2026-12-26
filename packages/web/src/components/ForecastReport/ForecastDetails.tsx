@@ -1,4 +1,6 @@
 import type { Forecast } from '@budget/core';
+import { Suspense } from 'react';
+import { Loading } from '#src/components/Loading.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { BalanceNote } from './BalanceNote.tsx';
 import { LazyCharts } from './LazyCharts.tsx';
@@ -12,7 +14,7 @@ interface ForecastDetailsProperties {
 
 export function ForecastDetails({ isNarrow, data }: ForecastDetailsProperties) {
   return (
-    <>
+    <Suspense fallback={<Loading />}>
       <LazyCharts data={data} />
       <MonthTable data={data} />
       {data.events.length === 0 ? (
@@ -21,6 +23,6 @@ export function ForecastDetails({ isNarrow, data }: ForecastDetailsProperties) {
         <Ledger isNarrow={isNarrow} data={data} />
       )}
       <BalanceNote />
-    </>
+    </Suspense>
   );
 }

@@ -1,4 +1,4 @@
-import { Alert, Button } from 'antd';
+import { Alert, Button, Flex } from 'antd';
 import { formatRunTime, headline, triggerText } from '#src/auto-budget/run-text.ts';
 import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
 
@@ -21,13 +21,14 @@ export function RanNotice({ newest, unseen, onOpen, onDismiss }: RanNoticeProper
     <Alert
       type={newest.status === 'failed' ? 'warning' : 'success'}
       showIcon
-      style={{ marginBottom: 16 }}
       title={isOnlyOne ? headline(newest) : `Auto budget ran ${String(unseen)} times since you last looked`}
-      description={`${isOnlyOne ? '' : 'Last: '}${triggerText(newest.trigger)}, ${formatRunTime(newest.startedAt)}.`}
-      action={
-        <Button size="small" onClick={open}>
-          See what it did
-        </Button>
+      description={
+        <Flex vertical align="flex-start" gap={8}>
+          {`${isOnlyOne ? '' : 'Last: '}${triggerText(newest.trigger)}, ${formatRunTime(newest.startedAt)}.`}
+          <Button size="small" onClick={open}>
+            See what it did
+          </Button>
+        </Flex>
       }
       closable={{ 'aria-label': 'Dismiss', onClose: dismiss }}
     />

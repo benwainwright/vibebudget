@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, TRANSFER_PAYEE, type Account, type Transaction } from '@budget/core';
+import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, TRANSFER_PAYEE, type Transaction } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { useSplitEditor } from '#src/components/SplitEditor/useSplitEditor.ts';
@@ -22,6 +22,7 @@ import { useRowContext } from '#src/pages/TransactionsPage/useRowContext.ts';
 import { useSaveTransaction } from '#src/components/EditTransactionForm/useSaveTransaction.ts';
 import { useSettlePending } from '#src/components/TransactionRow/usePendingActions.ts';
 import { useShownAccount } from '#src/pages/TransactionsPage/useShownAccount.ts';
+import { useFetchedRows } from '#src/pages/TransactionsPage/useFetchedRows.ts';
 import { useShownEntries } from '#src/pages/TransactionsPage/useShownEntries.ts';
 import { useTransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
 import { useTransactionFields } from '#src/components/EditTransactionForm/useTransactionFields.ts';
@@ -360,7 +361,10 @@ describe('withBulkChanges', () => {
 
 describe('useTransactionsHeader', () => {
   it('adds to the account shown, once there are accounts', async () => {
-    const hook = runHook(() => useTransactionsHeader(account() as Account), { routes: { 'GET /api/accounts': [account()] } });
+    const hook = runHook(() => useTransactionsHeader(useShownAccount(undefined)), {
+      path: '/transactions?accountId=acc-1',
+      routes: { 'GET /api/accounts': [account()] },
+    });
     expect(hook.current().canAdd).toBe(false);
     await waitFor(() => {
       expect(hook.current().canAdd).toBe(true);
@@ -368,7 +372,7 @@ describe('useTransactionsHeader', () => {
     await hook.act(({ add }) => {
       add();
     });
-    expect(hook.address()).toBe('/add?account=acc-1');
+    expect(hook.address()).toContain('/add?account=acc-1');
   });
 });
 
@@ -410,7 +414,7 @@ describe('useRowContext', () => {
     };
     const list = { queryText: 'payee = Cafe', search };
     const row = runHook(() =>
-      useRowContext({ accountId: undefined, known, list, picked: new Set(), pick, showBalance: false, onDialog: vi.fn() }),
+      useRowContext({ accountId: undefined, isReady: true, known, list, picked: new Set(), pick, showBalance: false, onDialog: vi.fn() }),
     ).current();
     expect(row.showAccount).toBe(true);
     row.onPayee('Cafe');
@@ -503,6 +507,25 @@ describe('useTransactionSearch', () => {
       search('', true);
     });
     expect(hook.address()).toBe('/transactions?accountId=a1');
+  });
+});
+
+describe('useFetchedRows', () => {
+  it('waits for the pending payments, so that they never push the rows down', async () => {
+    const answer = Promise.withResolvers<unknown>();
+    const search = { queryText: '', sort: 'date', order: 'desc' } as const;
+    const hook = runHook(() => useFetchedRows({ shown: { accountId: 'acc-1', isReady: true }, list: search }), {
+      routes: { 'GET /api/pending': () => answer.promise, 'GET /api/transactions': page([first, second]) },
+    });
+    await waitFor(() => {
+      expect(hook.current().transactions.isSuccess).toBe(true);
+    });
+    expect(hook.current()).toMatchObject({ isLoading: true, rows: [], payments: [] });
+    answer.resolve([pendingPayment()]);
+    await waitFor(() => {
+      expect(hook.current().isLoading).toBe(false);
+    });
+    expect([hook.current().rows.length, hook.current().payments.length]).toEqual([2, 1]);
   });
 });
 

@@ -8,7 +8,7 @@ import { SpendingRows } from './SpendingRows.tsx';
 import { useSpendingTable } from './useSpendingTable.ts';
 
 export function SpendingTable() {
-  const { report, opened, close, isAny, ...rows } = useSpendingTable();
+  const { report, isLoading, opened, close, isAny, ...rows } = useSpendingTable();
   return (
     <Flex vertical gap={16}>
       <ReportHeading>
@@ -16,8 +16,8 @@ export function SpendingTable() {
         counted. Press an amount to see what it’s made of.
       </ReportHeading>
       {report.error && <Alert type="error" title={report.error.message} />}
-      {report.isPending && <Loading />}
-      {report.data && !isAny && <Muted>No spending or income between these dates.</Muted>}
+      {isLoading && <Loading />}
+      {report.data && !isLoading && !isAny && <Muted>No spending or income between these dates.</Muted>}
       {isAny && (
         <Outdated isOutdated={report.isPlaceholderData}>
           <SpendingRows {...rows} />

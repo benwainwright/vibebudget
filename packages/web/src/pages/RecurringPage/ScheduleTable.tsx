@@ -9,7 +9,7 @@ import type { Schedules } from './useRecurringPage.ts';
 
 const NARROWEST_TABLE = 800;
 const NARROW = { size: 'small' } as const;
-const WIDE = { scroll: scrollBeyond(NARROWEST_TABLE), tableLayout: 'auto' } as const;
+const WIDE = { scroll: scrollBeyond(NARROWEST_TABLE) } as const;
 
 interface ScheduleTableProperties {
   readonly schedules: Schedules;
@@ -22,6 +22,7 @@ export function ScheduleTable({ schedules }: ScheduleTableProperties) {
       <Table<RecurringSummary>
         {...(isNarrow ? NARROW : WIDE)}
         components={{ body: { row: SortableRow } }}
+        tableLayout="fixed"
         rowKey="id"
         dataSource={drawn}
         loading={recurring.isPending}

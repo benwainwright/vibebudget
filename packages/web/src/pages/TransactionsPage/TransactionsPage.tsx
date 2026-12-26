@@ -1,11 +1,10 @@
 import { hasText } from '@budget/core';
-import { Flex } from 'antd';
+import { Alert, Flex } from 'antd';
 import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { QueryInput } from '#src/components/QueryInput/QueryInput.tsx';
 import { SwitchField } from '#src/components/SwitchField.tsx';
 import { BulkActions } from './BulkActions/BulkActions.tsx';
 import { EndOfList } from './EndOfList.tsx';
-import { ListNotes } from './ListNotes.tsx';
 import { PageDialog } from './PageDialog.tsx';
 import { TransactionList } from './TransactionList.tsx';
 import { TransactionsHeader } from './TransactionsHeader/TransactionsHeader.tsx';
@@ -23,9 +22,9 @@ export function TransactionsPage({ pot }: TransactionsPageProperties = {}) {
   };
   return (
     <Flex vertical gap={16}>
-      {hasText(pot) ? collapseSwitch : <TransactionsHeader account={page.account}>{collapseSwitch}</TransactionsHeader>}
+      {hasText(pot) ? collapseSwitch : <TransactionsHeader shown={page.shown}>{collapseSwitch}</TransactionsHeader>}
       <QueryInput value={page.queryText} onSearch={searchFor} valuesFor={page.valuesFor} />
-      <ListNotes {...page} />
+      {page.transactions.error && <Alert type="error" title={page.transactions.error.message} />}
       <Outdated isOutdated={page.isOutdated}>
         <TransactionList {...page} />
       </Outdated>

@@ -1,6 +1,9 @@
+import { clsx } from 'clsx';
+import { DrawnAfter } from '#src/components/FirstRows/DrawnAfter.tsx';
 import { SpendingFoot } from './SpendingFoot.tsx';
 import { SpendingHead } from './SpendingHead.tsx';
 import { SpendingSection } from './SpendingSection.tsx';
+import styles from './SpendingTable.module.css';
 import type { useSpendingTable } from './useSpendingTable.ts';
 
 type SpendingRowsProperties = Readonly<
@@ -10,7 +13,7 @@ type SpendingRowsProperties = Readonly<
 export function SpendingRows({ months, income, sections, spent, left, drill }: SpendingRowsProperties) {
   return (
     <div className="app-table-wrap">
-      <table className="app-table" style={{ minWidth: 600 }} aria-label="Spending by category and month">
+      <table className={clsx('app-table', styles['spendingRows'])} aria-label="Spending by category and month">
         <SpendingHead months={months} />
         <tbody>
           {income.length > 0 && <SpendingSection kind="income" section={{ name: 'Income', rows: income }} months={months} drill={drill} />}
@@ -18,7 +21,9 @@ export function SpendingRows({ months, income, sections, spent, left, drill }: S
             <SpendingSection key={section.name} kind="spending" section={section} months={months} drill={drill} />
           ))}
         </tbody>
-        <SpendingFoot spent={spent} left={left} />
+        <DrawnAfter>
+          <SpendingFoot spent={spent} left={left} />
+        </DrawnAfter>
       </table>
     </div>
   );

@@ -68,7 +68,11 @@ describe('editors that slide in over the page they were opened from', () => {
   it('goes back to the transactions it was opened from', async () => {
     setup();
     const { user } = renderApp('/transactions?q=payee%20%3D%20Tesco');
-    await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    const button = await screen.findByRole('button', { name: 'Add transaction' });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    await user.click(button);
     const panel = await screen.findByRole('dialog', { name: 'Add a transaction' });
     expect(screen.getByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Close' }));

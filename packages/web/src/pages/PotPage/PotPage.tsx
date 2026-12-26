@@ -8,12 +8,12 @@ import { PotSpending } from './PotSpending/PotSpending.tsx';
 import { usePotPage } from './usePotPage.ts';
 
 export function PotPage() {
-  const { accounts, categories, pot, holds } = usePotPage();
+  const { accounts, categories, pot, holds, isLoading } = usePotPage();
 
   if (accounts.error) {
     return <Alert type="error" title={accounts.error.message} />;
   }
-  if (!accounts.data) {
+  if (isLoading) {
     return <Loading />;
   }
   if (!pot) {

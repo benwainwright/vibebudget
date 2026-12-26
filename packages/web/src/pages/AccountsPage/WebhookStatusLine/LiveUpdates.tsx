@@ -11,7 +11,7 @@ interface LiveUpdatesProperties {
 export function LiveUpdates({ status }: LiveUpdatesProperties) {
   if (hasText(status.error)) {
     return (
-      <Tag color="red" title={status.error}>
+      <Tag color="red" title={status.error} style={{ whiteSpace: 'normal' }}>
         Live updates failing: {status.error}
       </Tag>
     );

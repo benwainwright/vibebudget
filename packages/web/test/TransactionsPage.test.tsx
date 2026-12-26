@@ -210,7 +210,11 @@ describe('TransactionsPage', () => {
   it('adds transactions in a panel over the list, starting in the account shown', async () => {
     setup();
     const { user } = renderApp('/transactions?accountId=acc-2');
-    await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    const button = await screen.findByRole('button', { name: 'Add transaction' });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    await user.click(button);
     const panel = within(await screen.findByRole('dialog', { name: 'Add a transaction' }));
     const chosen = await panel.findByLabelText('Account', { selector: 'input' });
     expect(chosen.closest('.ant-select')).toHaveTextContent('Savings');
@@ -231,7 +235,11 @@ describe('TransactionsPage', () => {
   it('opens the add panel with no account chosen when showing every account', async () => {
     setup();
     const { user } = renderApp('/transactions?q=category%20%3D%20none');
-    await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    const button = await screen.findByRole('button', { name: 'Add transaction' });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    await user.click(button);
     expect(await screen.findByRole('heading', { name: 'Add a transaction' })).toBeInTheDocument();
   });
 
@@ -243,6 +251,6 @@ describe('TransactionsPage', () => {
     });
     renderApp('/transactions');
     expect(await screen.findByTestId('transaction-Landlord')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add transaction' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add transaction' })).toBeDisabled();
   });
 });

@@ -302,7 +302,7 @@ describe('usePasswordForm', () => {
 
 describe.each([
   { name: 'useSettingsSections', useIt: useSettingsSections },
-  { name: 'useSettingsPage', useIt: () => useSettingsPage().sections },
+  { name: 'useSettingsPage', useIt: () => Object.values(useSettingsPage()).flat() },
   { name: 'useSettingsLayout', useIt: () => useSettingsLayout().sections },
 ])('$name', ({ useIt }) => {
   it('has users only for an admin', async () => {

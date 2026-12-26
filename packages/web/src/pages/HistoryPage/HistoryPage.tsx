@@ -19,7 +19,7 @@ export function HistoryPage() {
   return (
     <Flex vertical gap={16}>
       <HistoryHeader show={show} choose={choose} />
-      {show === 'auto' && <AutoBudgetNote />}
+      {listed === 'auto' && <AutoBudgetNote />}
       {history.isPending && <Spin />}
       {history.error && <Alert type="error" title={history.error.message} />}
       {history.data && days.length === 0 && <Muted>{valueFor(NOTHING, listed)}</Muted>}

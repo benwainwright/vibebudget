@@ -199,9 +199,9 @@ describe('useBankCallbackPage', () => {
 
 describe('useLinkBankPage', () => {
   it.each([true, false])('asks for a Monzo client only without one: %s', async (ownMonzoClient) => {
-    const hook = runHook(useLinkBankPage, { routes: { 'GET /api/me': { ownMonzoClient } } });
+    const hook = runHook(useLinkBankPage, { routes: { 'GET /api/me': { ownMonzoClient }, 'GET /api/bank/status': {} } });
     await waitFor(() => {
-      expect(hook.current().me.data).toBeDefined();
+      expect(hook.current().isLoading).toBe(false);
     });
     expect(hook.current().isNeedsMonzoClient).toBe(!ownMonzoClient);
   });

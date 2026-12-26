@@ -1,0 +1,23 @@
+import { RightOutlined } from '@ant-design/icons';
+import { Typography } from 'antd';
+import { Link } from 'react-router';
+import { Muted } from '#src/components/Muted.tsx';
+import type { useSettingsPage } from './useSettingsPage.ts';
+import styles from './SettingsPage.module.css';
+
+interface SettingsRowProperties {
+  readonly section: ReturnType<typeof useSettingsPage>['own'][number];
+}
+
+export function SettingsRow({ section }: SettingsRowProperties) {
+  return (
+    <Link to={section.to} className={styles['settingsRow']}>
+      {section.icon}
+      <span className={styles['settingsRowText']}>
+        <Typography.Text strong>{section.label}</Typography.Text>
+        <Muted small>{section.about}</Muted>
+      </span>
+      <RightOutlined aria-hidden />
+    </Link>
+  );
+}

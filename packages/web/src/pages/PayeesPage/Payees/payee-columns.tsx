@@ -7,18 +7,19 @@ import type { PayeeList } from './usePayeeList.ts';
 
 type ColumnsInput = Pick<PayeeList, 'toggle' | 'selected' | 'knownTags' | 'linked' | 'isSearched'>;
 
-const CHOICE_WIDTH = 48;
+type Columns = NonNullable<TableProps<PayeeSummary>['columns']>;
 
-export const payeeColumns = ({
-  toggle,
-  selected,
-  knownTags,
-  linked,
-  isSearched,
-}: ColumnsInput): NonNullable<TableProps<PayeeSummary>['columns']> => [
+const WIDTHS = { choice: 48, tags: 200, count: 130, last: 140 };
+
+const USE_COLUMNS: Columns = [
+  { title: 'Transactions', dataIndex: 'count', key: 'count', width: WIDTHS.count, align: 'right' },
+  { title: 'Last seen', key: 'lastDate', width: WIDTHS.last, responsive: ['sm'], render: (_item, payee) => formatDate(payee.lastDate) },
+];
+
+export const payeeColumns = ({ toggle, selected, knownTags, linked, isSearched }: ColumnsInput): Columns => [
   {
     key: 'choose',
-    width: CHOICE_WIDTH,
+    width: WIDTHS.choice,
     render: (_item, { name }) =>
       name !== TRANSFER_PAYEE && (
         <Checkbox
@@ -34,8 +35,8 @@ export const payeeColumns = ({
   {
     title: 'Tags',
     key: 'tags',
+    width: WIDTHS.tags,
     render: (_item, payee) => <PayeeTags payee={payee} known={knownTags} autoFocus={payee.name === linked && !isSearched} />,
   },
-  { title: 'Transactions', dataIndex: 'count', key: 'count', align: 'right' },
-  { title: 'Last seen', key: 'lastDate', responsive: ['sm'], render: (_item, payee) => formatDate(payee.lastDate) },
+  ...USE_COLUMNS,
 ];

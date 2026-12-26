@@ -1,0 +1,7 @@
+.spendingRows {
+  min-width: 600px;
+}
+
+.spendingRows :global(.num) {
+  min-width: 112px;
+}

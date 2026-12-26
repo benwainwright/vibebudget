@@ -10,10 +10,12 @@ import type { Rules } from './useRulesPage.ts';
 type Columns = NonNullable<TableProps<Rule>['columns']>;
 
 const HANDLE_WIDTH = 40;
+const SWITCH_WIDTH = 80;
+const BUTTONS_WIDTH = 104;
 
 const wideColumns = (rules: Rules): Columns => [
-  { title: 'On', key: 'on', render: (_item, rule) => <RuleSwitch rule={rule} {...rules} /> },
-  { key: 'actions', align: 'right', render: (_item, rule) => <RuleButtons rule={rule} {...rules} /> },
+  { title: 'On', key: 'on', width: SWITCH_WIDTH, render: (_item, rule) => <RuleSwitch rule={rule} {...rules} /> },
+  { key: 'actions', width: BUTTONS_WIDTH, align: 'right', render: (_item, rule) => <RuleButtons rule={rule} {...rules} /> },
 ];
 
 export const ruleColumns = (rules: Rules): Columns => [

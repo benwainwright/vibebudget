@@ -82,6 +82,9 @@
       'pick date bal'
       'pick cat act';
   }
+  .txTable tbody tr.txNote {
+    display: block;
+  }
   .txTable tbody .cPick {
     grid-area: pick;
   }

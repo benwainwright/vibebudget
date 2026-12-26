@@ -10,5 +10,5 @@ export function useWebhookStatusLine({ accountId }: UseWebhookStatusLineInput) {
   const statuses = useWebhooks();
   const check = useCheckWebhooks();
   const status = statuses.data?.find((candidate) => candidate.accountId === accountId);
-  return { check, status };
+  return { check, status, isLoading: statuses.isPending };
 }

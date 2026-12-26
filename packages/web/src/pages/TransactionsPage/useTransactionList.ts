@@ -1,5 +1,4 @@
-import type { Transaction } from '@budget/core';
-import { usePending, useTransactions } from '#src/queries/use-queries.ts';
+import { useFetchedRows } from './useFetchedRows.ts';
 import { pendingRows } from './pending-rows.ts';
 import { useOpenDays } from './useOpenDays.ts';
 import type { useShownAccount } from './useShownAccount.ts';
@@ -14,19 +13,13 @@ interface TransactionListInput {
   readonly known: ReturnType<typeof useTransactionNames>;
 }
 
-const NO_ROWS: Transaction[] = [];
+const isNewestFirst = ({ sort, order }: Pick<ReturnType<typeof useRowsSearch>, 'sort' | 'order'>) => sort === 'date' && order === 'desc';
 
 export function useTransactionList({ shown, list, known }: TransactionListInput) {
-  const { accountId, account, isReady } = shown;
-  const { queryText, sort, order } = list;
-  const pending = usePending(accountId);
-  const transactions = useTransactions({ accountId, query: queryText, sort, order }, isReady);
-  const rows = transactions.data?.pages.flatMap((page) => page.items) ?? NO_ROWS;
+  const { transactions, isLoading, rows, payments } = useFetchedRows({ shown, list });
   const isOutdated = transactions.isPlaceholderData;
   const drawn = useRowsSearch(list, !isOutdated);
   const { showMore, isMoreDrawable, ...entries } = useShownEntries({ rows, ...drawn });
-  const isNewestFirst = drawn.sort === 'date' && drawn.order === 'desc';
-  const payments = isNewestFirst ? (pending.data ?? []) : [];
   const drawMore = () => {
     if (isMoreDrawable) {
       showMore();
@@ -38,11 +31,17 @@ export function useTransactionList({ shown, list, known }: TransactionListInput)
     ...entries,
     ...useOpenDays(),
     transactions,
+    isLoading,
     rows,
     rowsSort: drawn.sort,
     isOutdated,
-    pendingRows: pendingRows({ payments, settled: account?.balance, queryText: drawn.queryText, names: known.names }),
-    hasMore: isMoreDrawable || transactions.hasNextPage,
+    pendingRows: pendingRows({
+      payments: isNewestFirst(drawn) ? payments : [],
+      settled: shown.account?.balance,
+      queryText: drawn.queryText,
+      names: known.names,
+    }),
+    hasMore: !isLoading && (isMoreDrawable || transactions.hasNextPage),
     drawMore,
   };
 }

@@ -1,11 +1,20 @@
 import { Flex, Card, Button } from 'antd';
+import { Loading } from '#src/components/Loading.tsx';
 import { PageHeader } from '#src/components/PageHeader.tsx';
 import { MonzoClientForm } from '#src/components/MonzoClientForm/MonzoClientForm.tsx';
 import { SignIn } from './SignIn.tsx';
 import { useLinkBankPage } from './useLinkBankPage.ts';
 
 export function LinkBankPage() {
-  const { me, isNeedsMonzoClient } = useLinkBankPage();
+  const { isLoading, isNeedsMonzoClient } = useLinkBankPage();
+  if (isLoading) {
+    return (
+      <Flex vertical gap={16}>
+        <PageHeader title="Link Monzo" />
+        <Loading />
+      </Flex>
+    );
+  }
   return (
     <Flex vertical gap={16}>
       <PageHeader title="Link Monzo" />
@@ -14,7 +23,7 @@ export function LinkBankPage() {
           <MonzoClientForm />
         </Card>
       )}
-      <SignIn quiet={me.isPending || isNeedsMonzoClient} />
+      <SignIn quiet={isNeedsMonzoClient} />
       <div>
         <Button type="text" href="/accounts">
           Cancel

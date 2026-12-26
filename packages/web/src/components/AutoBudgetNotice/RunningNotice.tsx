@@ -11,7 +11,6 @@ export function RunningNotice({ trigger }: RunningNoticeProperties) {
       type="info"
       showIcon
       icon={<LoadingOutlined aria-hidden />}
-      style={{ marginBottom: 16 }}
       title="Auto budget is running"
       description={`${triggerText(trigger)}. The budget will update when it’s done.`}
     />

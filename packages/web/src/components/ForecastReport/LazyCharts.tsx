@@ -1,7 +1,6 @@
-import { Loading } from '#src/components/Loading.tsx';
 import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
 import { Failed } from '#src/components/Failed.tsx';
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
 import type { Forecast } from '@budget/core';
 import { loadCharts } from './load-charts.ts';
 
@@ -14,9 +13,7 @@ interface LazyChartsProperties {
 export function LazyCharts({ data }: LazyChartsProperties) {
   return (
     <ErrorBoundary fallback={<Failed title="The graphs couldn’t be shown" />}>
-      <Suspense fallback={<Loading />}>
-        <ForecastCharts forecast={data} />
-      </Suspense>
+      <ForecastCharts forecast={data} />
     </ErrorBoundary>
   );
 }

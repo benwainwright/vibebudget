@@ -12,6 +12,7 @@ export function Duplicates({ isChecking, isClear, similar, setMerging }: Duplica
   return (
     <>
       {error && <Alert type="error" title={error.message} />}
+      {similar.isFetching && groups.length === 0 && <Alert type="info" showIcon={false} title="Checking for duplicates…" />}
       {groups.length > 0 && <SimilarPayees groups={groups} onMerge={setMerging} />}
       {isClear && <Alert type="success" title="No duplicates found." />}
     </>

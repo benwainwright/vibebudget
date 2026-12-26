@@ -1,0 +1,104 @@
+import { devices, expect, test, type Page, type Request } from '@playwright/test';
+import { prepare } from './prepare.ts';
+import { signedIn } from './signed-in.ts';
+import { Api } from './support.ts';
+
+const SMALLEST_COUNTED = 0.0005;
+const SLOWEST_ANSWER_MS = 600;
+const QUIET_MS = 700;
+const PAGES = [
+  { path: '/', title: 'Home' },
+  { path: '/transactions', title: 'Current' },
+  { path: '/accounts', title: 'Accounts' },
+  { path: '/settings/rules', title: 'Rules' },
+];
+
+interface Shift extends PerformanceEntry {
+  readonly value: number;
+  readonly sources: readonly { readonly node: Node | null; readonly previousRect: DOMRect; readonly currentRect: DOMRect }[];
+}
+
+const watchForShifts = (smallest: number) => {
+  const shifts: string[] = [];
+  Object.assign(globalThis, { shifts });
+  new PerformanceObserver((list) => {
+    for (const { value, sources } of list.getEntries() as Shift[]) {
+      const moved = sources.map(
+        ({ node, previousRect, currentRect }) =>
+          `“${(node?.textContent ?? '').slice(0, 40)}” from ${String(previousRect.x)},${String(previousRect.y)} to ${String(currentRect.x)},${String(currentRect.y)}`,
+      );
+      shifts.push(...(value > smallest ? [`${value.toFixed(4)}: ${moved.join('; ')}`] : []));
+    }
+  }).observe({ type: 'layout-shift', buffered: true });
+};
+
+const shifted = (page: Page) => page.evaluate(() => Reflect.get(globalThis, 'shifts') as string[]);
+
+const forgetAnswers = (page: Page) =>
+  page.evaluate(() => {
+    localStorage.removeItem('budget.cache');
+  });
+
+async function answerSlowly(page: Page) {
+  const waiting = { count: 0, since: Date.now() };
+  const change = (by: number) => {
+    waiting.count += by;
+    waiting.since = Date.now();
+  };
+  await page.route('**/api/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const delay = (pathname.length * 137) % SLOWEST_ANSWER_MS;
+    change(1);
+    await new Promise((resolve) => {
+      setTimeout(resolve, delay);
+    });
+    await route.continue();
+  });
+  const answered = (request: Request) => {
+    if (request.url().includes('/api/')) {
+      change(-1);
+    }
+  };
+  page.on('requestfinished', answered);
+  page.on('requestfailed', answered);
+  return () => waiting.count <= 0 && Date.now() - waiting.since > QUIET_MS;
+}
+
+const { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } = devices['iPhone 13'];
+
+for (const { screen, options } of [
+  { screen: 'computer', options: {} },
+  { screen: 'phone', options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } },
+]) {
+  test.describe(`on a ${screen}`, () => {
+    test.describe.configure({ timeout: 60_000 });
+
+    const prepared = prepare(async ({ browser, playwright }) => {
+      const api = await Api.fresh(playwright);
+      const { id: current } = await api.account({ name: 'Current', startingBalance: 200 });
+      const ids = await api.categories({ Everyday: ['Groceries', 'Fun'], Bills: ['Rent'] });
+      await api.assign({ categoryId: ids['Groceries'] as string, amount: 50 });
+      await api.transaction({ accountId: current, payee: 'Bakery', amount: -4 });
+      await api.transaction({ accountId: current, payee: 'Cinema', amount: -12, fields: { categoryId: ids['Fun'] } });
+      const app = await signedIn({ browser, api, options });
+      await app.page.addInitScript(watchForShifts, SMALLEST_COUNTED);
+      return { api, app, isQuiet: await answerSlowly(app.page) };
+    });
+
+    for (const { path, title } of PAGES) {
+      test(`keeps ${path} still while it loads`, async () => {
+        const { app, isQuiet } = prepared();
+        const loaded = async () => {
+          await expect(app.page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+          await expect.poll(isQuiet, { intervals: [100] }).toBe(true);
+        };
+        await app.page.goto(path);
+        await loaded();
+        await forgetAnswers(app.page);
+        await app.page.reload();
+        await loaded();
+        expect(await shifted(app.page)).toEqual([]);
+      });
+    }
+  });
+}

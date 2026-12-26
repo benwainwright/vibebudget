@@ -1,6 +1,7 @@
 import { Button, Flex } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { describeMessage } from './describe-message.ts';
+import styles from './WebhookStatusLine.module.css';
 import { LiveUpdates } from './LiveUpdates.tsx';
 import { useWebhookStatusLine } from './useWebhookStatusLine.ts';
 
@@ -9,7 +10,10 @@ export interface WebhookStatusLineProperties {
 }
 
 export function WebhookStatusLine({ accountId }: WebhookStatusLineProperties) {
-  const { check, status } = useWebhookStatusLine({ accountId });
+  const { check, status, isLoading } = useWebhookStatusLine({ accountId });
+  if (isLoading) {
+    return <div className={styles['waiting']} />;
+  }
   if (!status) {
     return null;
   }

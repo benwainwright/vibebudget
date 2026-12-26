@@ -295,6 +295,7 @@ describe('pots in the sidebar', () => {
   it('says when a pot has no moves, holds nothing in the budget, or has no account yet', async () => {
     mockApi({
       'GET /api/accounts': [account(), account({ id: 'quiet-acc', name: 'Quiet', pot: { accountId: 'acc-1', potId: 'quiet' } })],
+      'GET /api/categories': { groups: [], categories: [] },
       'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
       'GET /api/transactions': { items: [], nextCursor: null },
     });
@@ -312,6 +313,7 @@ describe('pots in the sidebar', () => {
         account(),
         account({ id: 'fun-acc', name: 'Fun pot', balance: 5000, pot: { accountId: 'acc-1', potId: 'fun' } }),
       ],
+      'GET /api/categories': { groups: [], categories: [] },
       'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
       'GET /api/transactions': { items: [], nextCursor: null },
       'GET /api/pending': (request: { query: URLSearchParams }) =>
@@ -429,7 +431,7 @@ describe('spending report', () => {
     expect(cells('group-Bills')).toEqual(['Bills', '£1,000.00', '£1,000.00', '£2,000.00', '£1,000.00']);
     expect(cells('row-Games')).toEqual(['Games', '–', '£30.00', '£30.00', '£15.00']);
     expect(
-      within(within(table).getByTestId('row-total'))
+      within(await within(table).findByTestId('row-total'))
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
     ).toEqual(['£1,000.00', '£1,030.00', '£2,030.00', '£1,015.00']);

@@ -8,15 +8,16 @@ import type { useTransactionSearch } from './useTransactionSearch.ts';
 
 interface RowContextInput extends Pick<ReturnType<typeof usePicked>, 'picked' | 'pick'>, Pick<RowContext, 'onDialog' | 'showBalance'> {
   readonly accountId: string | undefined;
+  readonly isReady: boolean;
   readonly known: ReturnType<typeof useTransactionNames>;
   readonly list: Pick<ReturnType<typeof useTransactionSearch>, 'queryText' | 'search'>;
 }
 
-export function useRowContext({ accountId, known, list, picked, pick, showBalance, onDialog }: RowContextInput): RowContext {
+export function useRowContext({ accountId, isReady, known, list, picked, pick, showBalance, onDialog }: RowContextInput): RowContext {
   const actions = useTransactionActions();
   const { names, ...lists } = known;
   return {
-    showAccount: !hasText(accountId),
+    showAccount: isReady && !hasText(accountId),
     showBalance,
     ...lists,
     accountName: names.accounts,
