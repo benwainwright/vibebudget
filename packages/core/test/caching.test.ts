@@ -6,6 +6,7 @@ describe('caching', () => {
     for (const path of [
       '/api/dashboard',
       '/api/budget/2026-12',
+      '/api/budgets',
       '/api/reports/forecast',
       '/api/accounts',
       '/api/settings/dashboard',

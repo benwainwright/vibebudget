@@ -1,9 +1,10 @@
-import { addMonths, currentMonth, valueIfKnown } from '@budget/core';
+import { currentMonth, valueIfKnown } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { quietly } from '#src/lib/quietly.ts';
 import { DEFAULT_FORECAST } from '#src/lib/forecast-range.ts';
 import { DEFAULT_PRESET, presetRange } from '#src/lib/report-range.ts';
 import { upcomingRange } from '#src/lib/upcoming-range.ts';
+import { fetchMonthsNear } from './months-near.ts';
 import { queries } from './queries.ts';
 
 async function fetchAccountTransactions(queryClient: QueryClient) {
@@ -12,12 +13,11 @@ async function fetchAccountTransactions(queryClient: QueryClient) {
   await Promise.all(shown.map(({ id }) => quietly(queryClient.infiniteQuery(queries.transactions({ accountId: id })))));
 }
 
-const monthsShown = () => [-1, 0, 1].map((delta) => addMonths(currentMonth(), delta));
-
 const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
   '/': (queryClient) => [queryClient.query(queries.dashboard()), queryClient.query(queries.accounts())],
   '/budget': (queryClient) => [
-    ...monthsShown().map((month) => queryClient.query(queries.budget(month))),
+    queryClient.query(queries.budget(currentMonth())),
+    fetchMonthsNear(queryClient, currentMonth()),
     queryClient.query(queries.categories()),
   ],
   '/accounts': (queryClient) => [queryClient.query(queries.accounts()), queryClient.query(queries.bankStatus())],

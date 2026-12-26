@@ -1,23 +1,18 @@
-import { assignSchema, computeBudget, monthOf, payPeriod, withScheduled, type IsoDate, type Month } from '@budget/core';
+import { assignSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
-import type { Repository } from '#src/repository/repository.ts';
 import { type AppContext, monthParameter } from '#src/routes/context.ts';
-import { readBudgetData } from './budget-data.ts';
 import { categoryMonthParameter } from './category-month.ts';
-
-async function readMonth({ repository, month, today }: { repository: Repository; month: Month; today: IsoDate }) {
-  const { input, recurring, matches } = await readBudgetData(repository, today);
-  const budget = computeBudget({ input, month, current: monthOf(today) });
-  return withScheduled({ budget, recurring, matches, today, period: payPeriod(recurring, today) });
-}
+import { monthReader } from './month-reader.ts';
 
 export function monthRoutes({ repository, now, today }: AppContext) {
   return new Hono()
-    .get('/budget/:month', zValidator('param', monthParameter), async (request) =>
-      request.json(await readMonth({ repository, month: request.req.valid('param').month, today: today() }), HttpStatus.Ok),
-    )
+    .get('/budget/:month', zValidator('param', monthParameter), async (request) => {
+      const { month } = request.req.valid('param');
+      const readMonth = await monthReader({ repository, today: today() });
+      return request.json(readMonth(month), HttpStatus.Ok);
+    })
 
     .put(
       '/budget/:month/categories/:id',

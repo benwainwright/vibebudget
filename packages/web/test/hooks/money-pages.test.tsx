@@ -278,13 +278,14 @@ describe('useMonthHeading', () => {
 });
 
 describe('useBudgetPage', () => {
-  it('gives the month in the address, and fetches the ones beside it', async () => {
+  it('gives the month in the address, and fetches the ones around it together', async () => {
     const hook = runHook(useBudgetPage, { path: '/budget/2026-12', at: '/budget/:month', routes: { 'GET /api/budget/2026-12': budget() } });
     await waitFor(() => {
       expect(hook.current()).toMatchObject({ month: '2026-12', view: { hasGroups: true } });
     });
-    const paths = hook.api.requests.map(({ path }) => path);
-    expect(paths).toEqual(expect.arrayContaining(['/api/budget/2026-11', '/api/budget/2027-01']));
+    expect(hook.api.sent('GET', '/api/budgets').map(({ query }) => query.get('months'))).toEqual([
+      '2026-08,2026-09,2026-10,2026-11,2027-01,2027-02,2027-03,2027-04',
+    ]);
   });
 });
 

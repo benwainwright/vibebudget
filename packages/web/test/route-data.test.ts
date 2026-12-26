@@ -1,3 +1,4 @@
+import { currentMonth } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { prefetchPage } from '#src/queries/route-data.ts';
@@ -26,6 +27,13 @@ describe('fetching a page’s data before it opens', () => {
     const api = mockApi({ 'GET /api/history': { entries: [], next: null } });
     await prefetchPage(new QueryClient(), '/history');
     expect(api.sent('GET', '/api/history')).toHaveLength(1);
+  });
+
+  it('fetches this month’s budget, and the ones around it together', async () => {
+    const api = mockApi({ 'GET /api/categories': [] });
+    await prefetchPage(new QueryClient(), '/budget');
+    expect(api.sent('GET', `/api/budget/${currentMonth()}`)).toHaveLength(1);
+    expect(api.sent('GET', '/api/budgets')).toHaveLength(1);
   });
 
   it('fetches nothing for a page with no data to fetch ahead', async () => {

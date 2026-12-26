@@ -112,6 +112,16 @@ describe('budget', () => {
     expect(await payees('Power')).toEqual(expect.arrayContaining(['Power Co', 'Shop']));
   });
 
+  it('reads several months at once, each as it is on its own', async () => {
+    await seedBudget();
+    const alone = await Promise.all(['2027-01', '2026-11'].map((month) => testApp.call.body('GET', `/budget/${month}`)));
+    expect(await testApp.call.body('GET', '/budgets?months=2027-01,2026-11')).toEqual(alone);
+    expect(await testApp.call.status('GET', '/budgets?months=2027-01,2026-13')).toBe(400);
+    expect(await testApp.call.status('GET', '/budgets?months=')).toBe(400);
+    const tooMany = Array.from({ length: 25 }, () => '2026-12').join(',');
+    expect(await testApp.call.status('GET', `/budgets?months=${tooMany}`)).toBe(400);
+  });
+
   it('refuses to assign to reserved or unknown categories', async () => {
     expect(await testApp.call.status('PUT', `/budget/2026-12/categories/${INCOME_CATEGORY_ID}`, { amount: 1 })).toBe(400);
     expect(await testApp.call.status('PUT', '/budget/2026-12/categories/missing', { amount: 1 })).toBe(404);

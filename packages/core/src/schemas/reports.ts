@@ -17,6 +17,15 @@ export const reportQuerySchema = z
     `A report covers at most ${String(MAX_REPORT_MONTHS)} months`,
   );
 
+export const MAX_BUDGET_MONTHS = 24;
+
+export const budgetMonthsQuerySchema = z.object({
+  months: z
+    .string()
+    .transform((months) => months.split(','))
+    .pipe(z.array(monthSchema).max(MAX_BUDGET_MONTHS)),
+});
+
 export const MAX_UPCOMING_MONTHS = 60;
 
 export const upcomingQuerySchema = z

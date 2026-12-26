@@ -62,6 +62,8 @@ export { potSettingsSchema, potSpendingSchema, type PotSettingsInput } from './s
 export {
   MAX_REPORT_MONTHS,
   reportQuerySchema,
+  MAX_BUDGET_MONTHS,
+  budgetMonthsQuerySchema,
   MAX_UPCOMING_MONTHS,
   upcomingQuerySchema,
   NO_CATEGORY,

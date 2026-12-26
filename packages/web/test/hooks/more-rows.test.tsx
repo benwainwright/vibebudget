@@ -2,27 +2,7 @@ import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MoreRowsProperties } from '#src/components/MoreRows/MoreRows.tsx';
 import { useLoadWhenNear } from '#src/components/MoreRows/useLoadWhenNear.ts';
-
-type Report = (entries: { isIntersecting: boolean }[]) => void;
-
-const watchers: { report: Report; watched: Element[]; isStopped: boolean }[] = [];
-
-class FakeObserver {
-  private readonly watcher;
-
-  public constructor(report: Report) {
-    this.watcher = { report, watched: [] as Element[], isStopped: false };
-    watchers.push(this.watcher);
-  }
-
-  public observe(element: Element) {
-    this.watcher.watched.push(element);
-  }
-
-  public disconnect() {
-    this.watcher.isStopped = true;
-  }
-}
+import { FakeObserver, watchers } from '#test/support/fake-observer.ts';
 
 function EndOfList(properties: MoreRowsProperties) {
   return <div ref={useLoadWhenNear(properties)} data-testid="end" />;

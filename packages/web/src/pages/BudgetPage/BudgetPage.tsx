@@ -6,17 +6,17 @@ import { MonthHeading } from './MonthHeading/MonthHeading.tsx';
 import { useBudgetPage } from './useBudgetPage.ts';
 
 export function BudgetPage() {
-  const { month, heading, shownMonth, budget, view } = useBudgetPage();
+  const { month, budget, view } = useBudgetPage();
   return (
     <Flex vertical gap={16}>
-      <MonthHeading month={month} budget={heading.data} />
+      <MonthHeading month={month} budget={budget.data} />
       <BudgetActions month={month} />
       {budget.isPending && <Spin />}
       {budget.error && <Alert type="error" title={budget.error.message} />}
       {budget.data && (
         <>
-          <BudgetWarnings month={shownMonth} budget={budget.data} />
-          <BudgetView month={shownMonth} view={view} />
+          <BudgetWarnings month={month} budget={budget.data} />
+          <BudgetView month={month} view={view} />
         </>
       )}
     </Flex>

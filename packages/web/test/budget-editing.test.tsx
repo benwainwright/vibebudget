@@ -347,6 +347,7 @@ describe('the budget', () => {
     mockApi({
       'GET /api/budget/2026-12': budget('2026-12', []),
       'GET /api/budget/2026-11': { status: 500, body: { error: 'Budget broke' } },
+      'GET /api/budgets': { status: 500, body: { error: 'Budget broke' } },
       'GET /api/accounts': [],
     });
     const { unmount } = renderApp('/move/rent?month=2026-12');
