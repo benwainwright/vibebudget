@@ -32,8 +32,7 @@ test('chooses which Monzo account the pots belong to, and says when it has none'
   await potSettings.pick({ within: potSettings.pots, label: 'Account', name: 'Joint account' });
   const request = await asked;
   expect(request.postDataJSON()).toEqual({ accountId: 'joint' });
-  await page.unroute(ALL_POTS);
-  await page.unroute('**/api/pots/settings');
+  await page.unrouteAll({ behavior: 'wait' });
 });
 
 test('says that a page couldn’t be shown, and shows it once reloaded', async () => {
