@@ -7,7 +7,7 @@ import { changeCategories } from './arrange-budget.ts';
 
 export const AFFECTED_BY_EDITS = [['categories'], ['budget']];
 
-export const AFFECTED_BY_REMOVALS = [...AFFECTED_BY_EDITS, ['transactions'], ['rules'], ['recurring']];
+export const AFFECTED_BY_REMOVALS = [...AFFECTED_BY_EDITS, ['transactions'], ['rules'], ['recurring'], ['accounts']];
 
 export interface Removal {
   readonly id: string;

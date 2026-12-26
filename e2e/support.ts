@@ -7,6 +7,14 @@ export const MONTH = new Date().toISOString().slice(0, 7);
 export const TODAY = new Date().toISOString().slice(0, 10);
 export const pounds = (amount: number) => Math.round(amount * 100);
 
+interface BankPayment {
+  amount: string;
+  name: string;
+  date?: string | null;
+  potId?: string;
+  listMove?: boolean;
+}
+
 type MonzoPayment = Record<string, unknown> & { settled: string };
 
 export class Api {
@@ -145,8 +153,8 @@ export class Api {
     return ((await done.json()) as { accountIds: string[] }).accountIds;
   }
 
-  public async bankSends({ amount, name, date = TODAY }: { amount: string; name: string; date?: string | null }) {
-    await this.mockMonzo('transactions', { amount, name, ...(hasText(date) && { date }) });
+  public async bankSends({ amount, name, date = TODAY, ...options }: BankPayment) {
+    await this.mockMonzo('transactions', { amount, name, ...(hasText(date) && { date }), ...options });
   }
 
   public async monzoPayment({
@@ -200,6 +208,10 @@ export class Api {
 
   public async expireAccess() {
     await this.mockMonzo('expire');
+  }
+
+  public async wearOutAccess() {
+    await this.mockMonzo('wear-out');
   }
 
   public async sync(accountId: string) {

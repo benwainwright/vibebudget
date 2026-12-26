@@ -68,6 +68,11 @@ export function controlRoutes(monzo: MockMonzo, signIn: MockSignIn) {
       return context.json({ ok: true }, HttpStatus.Ok);
     })
 
+    .post('/mock/wear-out', (context) => {
+      signIn.wearOutAll();
+      return context.json({ ok: true }, HttpStatus.Ok);
+    })
+
     .post('/mock/transactions', async (context) => {
       const transaction = pay(monzo, await context.req.json<PaymentRequest>());
       return context.json({ ok: true, transaction: { account_id: ACCOUNT_ID, ...transaction } }, HttpStatus.Created);

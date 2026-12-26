@@ -324,9 +324,13 @@ describe('categories on the budget', () => {
     await user.click(await moveTo());
     expect(screen.queryByRole('option', { name: 'Power' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
+    const accountsRead = api.sent('GET', '/api/accounts').length;
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(screen.queryByTestId('category-Power')).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/accounts').length).toBeGreaterThan(accountsRead);
     });
     expect(api.sent('DELETE', '/api/categories/power')[0]?.query.get('moveTo')).toBe('rent');
 

@@ -43,7 +43,7 @@ export class PayeesPage extends Component {
 
   public async merge(names: string[], keep: string) {
     for (const name of names) {
-      await this.page.getByLabel(`Choose ${name}`).click();
+      await this.page.getByLabel(`Choose ${name}`, { exact: true }).click();
     }
     await this.page.getByRole('button', { name: `Merge ${String(names.length)} payees` }).click();
     await this.page.getByRole('combobox', { name: 'Name to keep' }).fill(keep);

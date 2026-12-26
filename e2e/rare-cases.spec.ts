@@ -256,7 +256,7 @@ test('lists each payment when one is split just this once', async () => {
       ],
     },
   });
-  await page.goto('/settings/scheduled/coming-up');
+  await page.goto('/scheduled/coming-up');
   await expect(
     page
       .getByText(/^Just this once, usually £10\.00/)
