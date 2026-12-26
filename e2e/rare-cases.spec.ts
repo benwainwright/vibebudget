@@ -146,6 +146,7 @@ test('closes a suggested schedule without adding it', async () => {
   await scheduled.goto();
   await scheduled.scheduleFound('Phone company');
   await scheduled.closePanel('Add scheduled transaction');
+  await expect(scheduled.schedule('Phone company')).toHaveCount(0);
 });
 
 test('doesn’t offer a pot whose money counts as spent as a category’s pot', async () => {

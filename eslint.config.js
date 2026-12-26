@@ -7,6 +7,7 @@ import betterMaxParams from 'eslint-plugin-better-max-params';
 import importX from 'eslint-plugin-import-x';
 import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 import noComments from 'eslint-plugin-no-comments';
+import onlyError from 'eslint-plugin-only-error';
 import playwright from 'eslint-plugin-playwright';
 import reactHooks from 'eslint-plugin-react-hooks';
 import security from 'eslint-plugin-security';
@@ -36,6 +37,7 @@ const FOCUS_ON_OPENING = { rules: { 'jsx-a11y-x/no-autofocus': ['error', { ignor
 
 export default tseslint.config(
   { ignores: ['**/dist', '**/coverage', '**/.vercel', '**/.data', 'playwright-report', 'test-results', '.worktrees', 'api'] },
+  { plugins: { 'only-error': onlyError } },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   sonarjs.configs.recommended,

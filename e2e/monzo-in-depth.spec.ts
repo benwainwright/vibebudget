@@ -98,7 +98,7 @@ test('splits an overdue payment as planned when it is matched by hand', async ()
   const { app, api, cash, ids, searchFor } = prepared();
   const due = daysFromToday(-2);
   const { id } = await api.schedule({ name: 'Insurance', amount: pounds(-40), anchorDate: due, categoryId: ids['Phone'] });
-  const splits = ['Phone', 'Broadband'].map((name) => ({ categoryId: ids[name], amount: pounds(-20) }));
+  const splits = [ids['Phone'], ids['Broadband']].map((categoryId) => ({ categoryId, amount: pounds(-20) }));
   await api.call({ method: 'PUT', path: `/recurring/${id}/changes/${due}`, data: { date: due, amount: pounds(-40), splits } });
   await api.transaction({ accountId: cash, payee: 'Insurer', amount: -40, fields: { date: due } });
   await app.home.goto();

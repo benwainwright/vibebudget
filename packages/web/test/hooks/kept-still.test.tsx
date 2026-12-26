@@ -1,5 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import { currentMonth, DASHBOARD_SECTIONS, required } from '@budget/core';
+import { currentMonth, DASHBOARD_SECTIONS, required, valueFor } from '@budget/core';
 import { useImperativeHandle } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isAwaited } from '#src/lib/is-awaited.ts';
@@ -67,7 +67,7 @@ describe('useHomeCard', () => {
   });
 
   it('knows what every card waits for', () => {
-    expect(DASHBOARD_SECTIONS.filter((id) => CARD_QUERIES[id]().length === 0)).toEqual([]);
+    expect(DASHBOARD_SECTIONS.filter((id) => valueFor(CARD_QUERIES, id)().length === 0)).toEqual([]);
   });
 });
 

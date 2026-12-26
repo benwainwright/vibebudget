@@ -1,11 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { daysFromToday } from './days.ts';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
 import { Api, pounds, TODAY } from './support.ts';
+
+const OLD_BACKUP = 'test-results/old-backup.json';
 
 type Row = Record<string, unknown>;
 
@@ -224,10 +224,9 @@ test('imports a backup from before rules and schedules were written as searches'
   await api.schedule({ name: 'Loan', amount: pounds(-50), anchorDate: '2026-01-10', query: 'payee = Lender' });
 
   await data.goto();
-  const file = path.join(tmpdir(), 'old-backup.json');
   const download = await data.export();
-  await download.saveAs(file);
-  const backup = JSON.parse(await readFile(file, 'utf8')) as Backup;
+  await download.saveAs(OLD_BACKUP);
+  const backup = JSON.parse(await readFile(OLD_BACKUP, 'utf8')) as Backup;
   const older = {
     ...backup,
     tables: {
@@ -240,8 +239,8 @@ test('imports a backup from before rules and schedules were written as searches'
       })),
     },
   };
-  await writeFile(file, JSON.stringify(older));
-  const confirm = await data.import(file);
+  await writeFile(OLD_BACKUP, JSON.stringify(older));
+  const confirm = await data.import(OLD_BACKUP);
   await confirm.getByRole('button', { name: 'Replace everything' }).click();
   await expect(data.notice(/^Imported \d+ transactions? in/)).toBeVisible();
 

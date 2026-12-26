@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { required, valueIfKnown } from '@budget/core';
 import { expect, test } from '@playwright/test';
 import { daysFromToday } from './days.ts';
 import { prepare } from './prepare.ts';
@@ -23,7 +23,7 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const app = await signedIn({ browser, api });
   await app.home.goto();
   await app.home.heading.waitFor();
-  const idOf = (name: string) => required(ids[name]);
+  const idOf = (name: string) => required(valueIfKnown(ids, name));
   return { app, api, current, idOf };
 });
 
@@ -108,7 +108,7 @@ test('forecasts a scenario that wakes a snoozed target and replaces a payment al
   await expect(scenario.amount('Rent', 1)).toHaveText('£80');
   await scenario.save('Dearer rent');
   await expect(reports.balance).toContainText('“Dearer rent”');
-  await expect(page.getByTestId(new RegExp(`^event-Landlord-${NEXT_MONTH}`)).first()).toContainText('£80.00');
+  await expect(page.locator(`[data-testid^="event-Landlord-${NEXT_MONTH}"]`).first()).toContainText('£80.00');
 });
 
 test('says on a phone what is set aside, and makes up what a long target missed', async () => {

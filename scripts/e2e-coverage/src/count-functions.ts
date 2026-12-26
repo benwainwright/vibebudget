@@ -7,11 +7,11 @@ interface SourceFunction {
   end: number;
 }
 
-const isBeforeCode = (character: string | undefined): boolean => character !== undefined && /[\s(=]/.test(character);
+const isBeforeCode = (character: string): boolean => /[\s(=]/.test(character);
 
 function skipToCode(source: string, from: number): number {
   let position = from;
-  while (isBeforeCode(source[position])) {
+  while (isBeforeCode(source.charAt(position))) {
     position += 1;
   }
   return position;
