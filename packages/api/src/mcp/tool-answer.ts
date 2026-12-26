@@ -5,7 +5,7 @@ export const LONGEST_ANSWER = 140_000;
 
 const TOO_LONG = 'That answer is too long to send. Ask for less: a shorter time, a smaller limit, or a narrower search.';
 
-export const say = (text: string): CallToolResult => ({ content: [{ type: 'text', text }] });
+const say = (text: string): CallToolResult => ({ content: [{ type: 'text', text }] });
 
 export const refuse = (text: string): CallToolResult => ({ ...say(text), isError: true });
 

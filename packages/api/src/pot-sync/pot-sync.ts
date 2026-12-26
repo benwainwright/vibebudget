@@ -68,11 +68,6 @@ export class PotSync {
     return settings;
   }
 
-  public async isMoving(): Promise<boolean> {
-    const { enabled, accountId } = await this.settings();
-    return enabled && accountId !== null;
-  }
-
   public async updateSettings(changes: PotSettingsInput): Promise<PotSettings> {
     await this.repository.pots.requirePotToHold(changes.laterPotId);
     const saved = (await this.repository.settings.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};

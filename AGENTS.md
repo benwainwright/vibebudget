@@ -97,9 +97,7 @@ Do not report work as deployed until deployment is verified.
     you do;
   - keep the tool's description true to what the route now does;
   - build its input from the schemas the route checks, so that the
-    two can't drift apart;
-  - leave `asks` alone unless the change can never lead to money
-    moving between Monzo pots. By default the person is asked first.
+    two can't drift apart.
 
 ### TypeScript
 

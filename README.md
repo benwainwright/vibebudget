@@ -86,9 +86,8 @@ runs locally with one command and no database to install.
   passwords, users, access tokens, device notifications and whole-budget import
   and export. In Claude, add a custom connector with your app's address and `/api/mcp` on the end, then sign in to
   the app and choose whether it can change things or only look. Other clients can send an access token. Either way it only reaches the budget
-  of the person who allowed it, and shows in Settings, Access from other programs, where they can revoke it. While Monzo pots follow the
-  budget, any change that could lead to money moving between them asks you
-  first, and is refused in clients that can't ask.
+  of the person who allowed it, and shows in Settings, Access from other programs, where they can revoke it. It never asks before a change,
+  even one that moves real money between Monzo pots, such as moving pots to match the budget.
 - **Settings** holds the pages for scheduled transactions, rules,
   payees, Monzo pots, notifications, import and export, and access from other
   programs. Their old addresses still work.

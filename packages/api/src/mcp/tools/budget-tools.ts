@@ -7,7 +7,7 @@ import {
   snoozeSchema,
   targetSchema,
 } from '@budget/core';
-import { ASKS, type Tool } from '#src/mcp/tool.ts';
+import type { Tool } from '#src/mcp/tool.ts';
 import { autoBudgetSeenSchema } from '#src/routes/budget/auto.ts';
 import { categoryMonthParameter } from '#src/routes/budget/category-month.ts';
 import { monthParameter } from '#src/routes/context.ts';
@@ -114,7 +114,6 @@ const AUTO_BUDGET_TOOLS: Tool[] = [
     description: 'Share out Ready to Assign between categories by their payments and targets, then move money between pots to match.',
     method: 'POST',
     path: '/budget/auto',
-    movesMoneyNow: true,
   },
   {
     name: 'list_auto_budget_runs',
@@ -130,7 +129,6 @@ const AUTO_BUDGET_TOOLS: Tool[] = [
     method: 'POST',
     path: '/budget/auto/runs/seen',
     body: autoBudgetSeenSchema,
-    asks: ASKS.never,
   },
 ];
 
@@ -156,7 +154,6 @@ const HOME_TOOLS: Tool[] = [
     method: 'PUT',
     path: '/settings/dashboard',
     body: dashboardLayoutSchema,
-    asks: ASKS.never,
   },
   {
     name: 'list_history',

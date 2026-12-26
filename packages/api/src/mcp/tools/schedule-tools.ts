@@ -1,5 +1,5 @@
 import { paymentChangeSchema, recurringSchema, reorderSchema, upcomingQuerySchema, updateRecurringSchema } from '@budget/core';
-import { ASKS, type Tool } from '#src/mcp/tool.ts';
+import type { Tool } from '#src/mcp/tool.ts';
 import { idParameter } from '#src/routes/context.ts';
 import { changeParameter } from '#src/routes/schedules/changes.ts';
 import { paidBySchema, paymentParameter } from '#src/routes/schedules/payments.ts';
@@ -70,7 +70,6 @@ const SERIES_TOOLS: Tool[] = [
     method: 'POST',
     path: '/recurring/suggestions/dismiss',
     body: dismissSchema,
-    asks: ASKS.never,
   },
 ];
 

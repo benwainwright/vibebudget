@@ -6,7 +6,7 @@ import {
   startBankLinkSchema,
   updateAccountSchema,
 } from '@budget/core';
-import { ASKS, type Tool } from '#src/mcp/tool.ts';
+import type { Tool } from '#src/mcp/tool.ts';
 import { statementQuery } from '#src/routes/accounts/sync.ts';
 import { idParameter } from '#src/routes/context.ts';
 
@@ -80,7 +80,6 @@ const BANK_TOOLS: Tool[] = [
     method: 'POST',
     path: '/bank/links',
     body: startBankLinkSchema,
-    asks: ASKS.never,
   },
   {
     name: 'complete_bank_link',
@@ -106,7 +105,6 @@ const BANK_TOOLS: Tool[] = [
     description: 'Bring in what is new at Monzo. Income arriving can set off auto budget, if that is switched on.',
     method: 'POST',
     path: '/bank/sync',
-    movesMoneyNow: true,
   },
   {
     name: 'sync_account',
@@ -116,7 +114,6 @@ const BANK_TOOLS: Tool[] = [
     method: 'POST',
     path: '/accounts/:id/sync',
     params: idParameter,
-    movesMoneyNow: true,
   },
   {
     name: 'list_bank_webhooks',
@@ -131,7 +128,6 @@ const BANK_TOOLS: Tool[] = [
     description: 'Check that Monzo will tell this app about payments as they happen, and set that up again if not.',
     method: 'POST',
     path: '/bank/webhooks/check',
-    asks: ASKS.never,
   },
 ];
 
@@ -157,7 +153,6 @@ const POT_TOOLS: Tool[] = [
     method: 'PATCH',
     path: '/pots/settings',
     body: potSettingsSchema,
-    asks: ASKS.always,
   },
   {
     name: 'set_pot_spent_on',
@@ -181,8 +176,6 @@ const POT_TOOLS: Tool[] = [
     description: 'Make the transfers get_pots_status shows as due, at Monzo, now. Does nothing while moving money is switched off.',
     method: 'POST',
     path: '/pots/sync',
-    movesMoneyNow: true,
-    showsTransfersDue: true,
   },
 ];
 

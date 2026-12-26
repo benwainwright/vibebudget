@@ -16,7 +16,6 @@ export interface OpenBudget {
   repository: Repository;
   jobs: BankJobs;
   routes: ReturnType<typeof budgetRoutesFor>;
-  isMovingPots: () => Promise<boolean>;
 }
 
 interface OpenBudgetInput {
@@ -43,7 +42,7 @@ async function openBudget({ dependencies, person, now }: OpenBudgetInput): Promi
     warnings,
   };
   const jobs = bankJobs(context);
-  return { repository, jobs, routes: budgetRoutesFor({ ...context, jobs }).onError(answerError), isMovingPots: () => pots.isMoving() };
+  return { repository, jobs, routes: budgetRoutesFor({ ...context, jobs }).onError(answerError) };
 }
 
 export function openBudgets(dependencies: AppDependencies, now: () => Date): (person: Person) => Promise<OpenBudget> {

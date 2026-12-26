@@ -7,7 +7,7 @@ import {
   ruleSchema,
   updateRuleSchema,
 } from '@budget/core';
-import { ASKS, type Tool } from '#src/mcp/tool.ts';
+import type { Tool } from '#src/mcp/tool.ts';
 import { idParameter } from '#src/routes/context.ts';
 
 const [allDifferent, differentFromOthers] = notSamePayeesSchema.options;
@@ -41,7 +41,6 @@ const PAYEE_TOOLS: Tool[] = [
     method: 'POST',
     path: '/payees/not-same',
     body: allDifferent,
-    asks: ASKS.never,
   },
   {
     name: 'mark_payee_different_from_others',
@@ -50,7 +49,6 @@ const PAYEE_TOOLS: Tool[] = [
     method: 'POST',
     path: '/payees/not-same',
     body: differentFromOthers,
-    asks: ASKS.never,
   },
   {
     name: 'set_payee_tags',

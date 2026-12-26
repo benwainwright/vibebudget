@@ -1,5 +1,5 @@
 import { forecastQuerySchema, reportActivityQuerySchema, reportQuerySchema, scenarioSchema } from '@budget/core';
-import { ASKS, type Tool } from '#src/mcp/tool.ts';
+import type { Tool } from '#src/mcp/tool.ts';
 import { idParameter } from '#src/routes/context.ts';
 
 const REPORT_TOOLS: Tool[] = [
@@ -61,7 +61,6 @@ const SCENARIO_TOOLS: Tool[] = [
     method: 'POST',
     path: '/scenarios',
     body: scenarioSchema,
-    asks: ASKS.never,
   },
   {
     name: 'update_scenario',
@@ -71,7 +70,6 @@ const SCENARIO_TOOLS: Tool[] = [
     path: '/scenarios/:id',
     params: idParameter,
     body: scenarioSchema,
-    asks: ASKS.never,
   },
   {
     name: 'delete_scenario',
@@ -80,7 +78,6 @@ const SCENARIO_TOOLS: Tool[] = [
     method: 'DELETE',
     path: '/scenarios/:id',
     params: idParameter,
-    asks: ASKS.never,
   },
 ];
 

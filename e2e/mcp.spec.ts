@@ -63,30 +63,20 @@ async function connect(origin: string): Promise<string> {
   return ((await answer.json()) as { access_token: string }).access_token;
 }
 
-test('an AI app connects by signing in, budgets, and asks before money can move', async ({ baseURL }) => {
+test('an AI app connects by signing in, and budgets until its access is revoked', async ({ baseURL }) => {
   const { api, app, ids } = prepared();
   const origin = String(baseURL);
   const token = await connect(origin);
-  const client = new Client(
-    { name: 'e2e', version: '1' },
-    { versionNegotiation: { mode: 'auto' }, capabilities: { elicitation: { form: {} } } },
-  );
-  const asked: string[] = [];
-  client.setRequestHandler('elicitation/create', ({ params: { message } }) => {
-    asked.push(message);
-    return Promise.resolve({ action: 'accept', content: { yes: true } });
-  });
+  const client = new Client({ name: 'e2e', version: '1' }, { versionNegotiation: { mode: 'auto' } });
   await client.connect(
     new StreamableHTTPClientTransport(new URL(`${origin}/api/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }),
   );
   const assign = (amount: number) =>
     client.callTool({ name: 'assign_to_category', arguments: { month: MONTH, id: ids['Groceries'], amount: pounds(amount) } });
 
-  await assign(25);
-  expect(asked).toEqual([]);
-  await api.call({ method: 'PATCH', path: '/pots/settings', data: { enabled: true } });
   await assign(30);
-  expect(asked).toEqual([expect.stringContaining('which: Groceries; amount: £30.00')]);
+  await client.callTool({ name: 'update_pot_settings', arguments: { enabled: true } });
+  expect(await api.call({ method: 'GET', path: '/pots' })).toHaveProperty('settings.enabled', true);
   const { groups } = await api.call<BudgetMonth>({ method: 'GET', path: `/budget/${MONTH}` });
   expect(groups.flatMap(({ categories }) => categories)).toMatchObject([{ name: 'Groceries', assigned: pounds(30) }]);
 
