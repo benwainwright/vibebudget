@@ -24,6 +24,7 @@ test('says on the home page whether the budget balances, and links to the foreca
   await expect(app.page).toHaveURL(/forecast\?months=12/);
   await expect(reports.dates('Next 12 months')).toBeVisible();
   await expect(reports.balance).toContainText('The budget doesn’t balance');
+  await reports.balance.getByRole('button', { name: 'Show which' }).click();
   await expect(reports.balance.getByRole('listitem')).toContainText(/^Rent: £1,500.00 short on .*, and 12 more times$/);
   for (const title of ['Money on hand and set aside', 'Lowest on hand each month', 'Age of money']) {
     await expect(reports.chart(title).locator('svg')).toBeVisible();
