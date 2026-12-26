@@ -88,14 +88,14 @@ test('snoozes a target for one month, leaving the later ones to make it up', asy
   const { app } = prepared();
   const { budget } = app;
   await budget.nextMonth();
-  await expect(budget.category('Rent')).toContainText('£266.67 to add this month');
+  await expect(budget.category('Rent').getByTitle('£266.67 to add this month')).toBeVisible();
   await budget.snoozeTarget('Rent');
   await expect(budget.category('Rent').getByTitle('snoozed this month')).toBeVisible();
   await budget.nextMonth();
   await expect(budget.category('Rent').getByTitle('£400.00 to add this month')).toBeVisible();
   await budget.previousMonth();
   await budget.snoozeTarget('Rent', false);
-  await expect(budget.category('Rent')).toContainText('£266.67 to add this month');
+  await expect(budget.category('Rent').getByTitle('£266.67 to add this month')).toBeVisible();
   await budget.previousMonth();
 });
 

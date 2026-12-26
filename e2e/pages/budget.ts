@@ -194,8 +194,7 @@ export class BudgetPage extends Component {
       await this.pick({ within: dialog, label: 'Next month I want to', name: /^Refill up to/ });
     }
     if (hasText(due)) {
-      await dialog.getByLabel('Due on').fill(due);
-      await dialog.getByLabel('Due on').press('Enter');
+      await this.pickDate(dialog.getByLabel('Due on'), due);
     }
     if (once === true) {
       await dialog.getByRole('switch', { name: 'Repeat' }).click();

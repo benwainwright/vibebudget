@@ -17,11 +17,21 @@ export class Component {
   }
 
   public async pick({ within, label, name }: { within: Locator | Page; label: string; name: string | RegExp }) {
+    await expect(this.page.locator('.ant-select-dropdown:visible')).toHaveCount(0);
     await this.settled();
     await within.getByLabel(label, { exact: true }).click();
     await expect(this.option(name)).toBeVisible();
     await this.settled();
     await this.option(name).click();
+  }
+
+  public async pickDate(field: Locator, isoDate: string) {
+    const calendar = this.page.locator('.ant-picker-dropdown:visible');
+    await field.fill(isoDate);
+    await expect(calendar).toBeVisible();
+    await this.settled();
+    await field.press('Tab');
+    await expect(calendar).toHaveCount(0);
   }
 
   public handle(name: string, within: Locator | Page = this.page): Locator {
