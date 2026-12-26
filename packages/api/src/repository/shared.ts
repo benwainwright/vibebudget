@@ -7,7 +7,6 @@ import {
   type SortOrder,
   type Transaction,
   type TransactionSort,
-  omit,
 } from '@budget/core';
 import { desc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
 import * as schema from '#src/db/schema.ts';
@@ -80,8 +79,8 @@ export interface TransactionLinks {
   memo?: string | undefined;
 }
 
-export function withoutConditions<T extends { conditions: unknown }>(columns: T): Omit<T, 'conditions'> {
-  return omit(columns, ['conditions']);
+export function withoutConditions<T extends { conditions: unknown }>({ conditions: _conditions, ...columns }: T): Omit<T, 'conditions'> {
+  return columns;
 }
 export const RULE_COLUMNS = withoutConditions(getTableColumns(schema.rules));
 export const RECURRING_COLUMNS = withoutConditions(getTableColumns(schema.recurringTransactions));

@@ -154,6 +154,9 @@ export class AutoBudgetPlan {
   }
 
   private targetsIn(month: Month): FundedTarget[] {
+    if (!this.categories.hasReached(month)) {
+      return [];
+    }
     return this.lines.flatMap(({ id }) => {
       const found = this.categories.targetFor(id, month);
       return found ? { categoryId: id, ...found, funding: this.categories.fundingOf(month, id) } : [];

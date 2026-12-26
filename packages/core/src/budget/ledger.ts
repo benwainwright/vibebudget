@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { monthOf, monthRange, type Month } from '#src/month.ts';
 import { addToTotal, inTextOrder } from '#src/collections.ts';
@@ -32,7 +33,7 @@ export class Ledger {
 
   public timeline(): Month[] {
     const sorted = [...this.months].toSorted(inTextOrder);
-    return monthRange(sorted[0] as Month, sorted.at(-1) as Month);
+    return monthRange(required(sorted[0]), required(sorted.at(-1)));
   }
 
   public assignedIn(month: Month, categoryId: string): Minor {

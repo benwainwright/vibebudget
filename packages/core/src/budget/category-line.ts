@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { addMonths, type Month } from '#src/month.ts';
 import { isShortTarget, isLeftoverCounted, targetMonth, type TargetMonth, type TargetRule } from '#src/targets.ts';
@@ -94,7 +95,7 @@ function targetFields({ view, categoryId, set, leftover }: TargetFieldsInput): T
 
 export function categoryLine(view: MonthView, { id, name, hidden }: Category): BudgetCategoryLine {
   const { input, month, current, ledger, balances } = view;
-  const available = balances.available.get(id) as Minor;
+  const available = required(balances.available.get(id));
   const assigned = ledger.assignedIn(month, id);
   const activity = ledger.activityIn(month, id);
   const leftover = available - assigned - activity;

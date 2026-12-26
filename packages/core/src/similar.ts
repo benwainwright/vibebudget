@@ -1,3 +1,4 @@
+import { required } from './lookup.ts';
 import { firstDifference } from '#src/collections.ts';
 import { groupBy } from './collections.ts';
 import { allowedTypos } from './fuzzy.ts';
@@ -66,11 +67,12 @@ function editDistance(first: string, second: string): number {
     const costs = [row];
     for (let column = 1; column <= second.length; column++) {
       const change = first[row - 1] === second[column - 1] ? 0 : 1;
-      costs.push(Math.min((above.at(column) as number) + 1, (costs.at(-1) as number) + 1, (above.at(column - 1) as number) + change));
+      const [added, removed, changed] = [required(above.at(column)), required(costs.at(-1)), required(above.at(column - 1))];
+      costs.push(Math.min(added + 1, removed + 1, changed + change));
     }
     above = costs;
   }
-  return above.at(-1) as number;
+  return required(above.at(-1));
 }
 
 export const pairKey = (first: string, second: string) => JSON.stringify(first < second ? [first, second] : [second, first]);
@@ -89,7 +91,7 @@ function groupNumbers(payees: readonly Counted[], notSame: ReadonlySet<string>):
       if (!areAlike(first.key, second.key) || notSame.has(pairKey(first.name, second.name))) {
         continue;
       }
-      const [kept, joined] = [groups.at(first.index) as number, groups.at(second.index)];
+      const [kept, joined] = [required(groups.at(first.index)), groups.at(second.index)];
       groups = groups.map((group) => (group === joined ? kept : group));
     }
   }
@@ -103,8 +105,10 @@ const total = (group: readonly Counted[]) => sum(group.map(({ count }) => count)
 
 export function similarPayees<T extends Counted>(payees: readonly T[], notSame: ReadonlySet<string> = new Set()): T[][] {
   const numbers = groupNumbers(payees, notSame);
-  const numbered = payees.map((payee, index) => ({ payee, number: numbers.at(index) as number }));
+  const numbered = payees.map((payee, index) => ({ payee, number: required(numbers.at(index)) }));
   return Array.from(groupBy(numbered, ({ number }) => number).values(), (group) => group.map(({ payee }) => payee).toSorted(mostUsedFirst))
     .filter((group) => group.length > 1)
-    .toSorted((first, second) => firstDifference(total(second) - total(first), (first[0] as T).name.localeCompare((second[0] as T).name)));
+    .toSorted((first, second) =>
+      firstDifference(total(second) - total(first), required(first[0]).name.localeCompare(required(second[0]).name)),
+    );
 }

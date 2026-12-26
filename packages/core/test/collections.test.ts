@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { firstDifference } from '#src/collections.ts';
 import { definedOnly } from '#src/defined.ts';
-import { required, valueFor, valueIfKnown } from '#src/lookup.ts';
-import { omit } from '#src/omit.ts';
+import { isAnyOf, isKeyOf, keysOf, narrowed, required, valueFor, valueIfKnown } from '#src/lookup.ts';
 
 describe('definedOnly', () => {
   it('drops what has no value, and keeps nulls and other empty values', () => {
@@ -35,9 +34,26 @@ describe('lookups', () => {
   });
 });
 
-describe('omit', () => {
-  it('leaves out the keys it’s given and keeps the rest', () => {
-    expect(omit({ id: 'a', name: 'Food', hidden: false }, ['id', 'hidden'])).toEqual({ name: 'Food' });
+const isText = (value: unknown): value is string => typeof value === 'string';
+
+describe('type guards', () => {
+  const lengths = { day: 1, week: 7 };
+
+  it('knows which values are in a list', () => {
+    expect(isAnyOf(['day', 'week'], 'week')).toBe(true);
+    expect(isAnyOf(['day', 'week'], 'month')).toBe(false);
+    expect(isAnyOf(['day', 'week'], undefined)).toBe(false);
+  });
+
+  it('knows an object’s own keys, and not those that every object has', () => {
+    expect(isKeyOf(lengths, 'week')).toBe(true);
+    expect(isKeyOf(lengths, 'toString')).toBe(false);
+    expect(keysOf(lengths)).toEqual(['day', 'week']);
+  });
+
+  it('stops at a value that isn’t of the type it should be', () => {
+    expect(narrowed('week', isText)).toBe('week');
+    expect(() => narrowed(7, isText)).toThrow('A value is not of the type it should always be');
   });
 });
 

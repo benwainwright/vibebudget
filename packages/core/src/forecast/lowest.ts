@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import { sum } from '#src/money.ts';
 import { PENCE_PER_POUND } from '#src/units.ts';
 import type { ForecastDay, ForecastMonth, LowestTrend } from './types.ts';
@@ -21,8 +22,8 @@ export function trendOf(months: readonly Pick<ForecastMonth, 'month' | 'lowest'>
   const spread = sum(points.map(({ fromMiddle }) => fromMiddle * fromMiddle));
   const slope = sum(points.map(({ fromMiddle, balance }) => fromMiddle * (balance - mean))) / spread;
   return {
-    from: (months[0] as ForecastMonth).month,
-    to: (months.at(-1) as ForecastMonth).month,
+    from: required(months[0]).month,
+    to: required(months.at(-1)).month,
     start: Math.round(mean - slope * middle),
     end: Math.round(mean + slope * middle),
 

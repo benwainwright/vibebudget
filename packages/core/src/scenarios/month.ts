@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import type { RecurringTransaction } from '#src/matching.ts';
 import { type Month, lastDayOf, type IsoDate, monthOf } from '#src/month.ts';
 import { payments, startOf, shares } from '#src/payments.ts';
@@ -39,7 +40,7 @@ function targetAsk({ targetRule, targetSnoozed, targetLikely, target }: BudgetCa
 function scenarioCell(line: BudgetCategoryLine, due: Minor): ScenarioCell {
   const target = targetAsk(line);
   const isSaving = line.targetRule !== null && !isShortTarget(line.targetRule);
-  return { line, target, payments: due, need: isSaving ? (target as Minor) : Math.max(target ?? 0, due) };
+  return { line, target, payments: due, need: isSaving ? required(target) : Math.max(target ?? 0, due) };
 }
 
 interface ScenarioMonthInput {
@@ -63,7 +64,7 @@ export function scenarioMonth({ base, overlay, month, today }: ScenarioMonthInpu
       continue;
     }
 
-    const cell = cells.get(payment.categoryId as string) as ScenarioCell;
+    const cell = required(cells.get(required(payment.categoryId)));
     cells.set(cell.line.id, { ...cell, payments: cell.payments + due, need: cell.need + due });
   }
   const covered = sum(lines.map((line) => out.get(line.id) ?? 0));

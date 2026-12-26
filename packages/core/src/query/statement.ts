@@ -1,4 +1,4 @@
-import { valueIfKnown } from '#src/lookup.ts';
+import { required, valueIfKnown, isKeyOf, keysOf } from '#src/lookup.ts';
 import { atCursor, completeQuery, highlightQuery, quoteValue, type QueryCompletion, type QueryRole } from './complete.ts';
 import { isKeyword, lower, RULE_SET_FIELDS, tokenize, type QueryToken, type RuleSetField } from './language.ts';
 import { parsedOrError, ParseError, type QueryError } from './parse-error.ts';
@@ -22,7 +22,7 @@ class StatementParser {
 
   public readStatement(): { statement: RuleStatement } {
     const set = this.readSets();
-    const where = this.reader.peek() as QueryToken;
+    const where = required(this.reader.peek());
     if (set.category !== undefined && set.transfer !== undefined) {
       this.reader.fail('Set a category or a transfer, not both', this.reader.tokens[1]);
     }
@@ -47,8 +47,8 @@ class StatementParser {
 
   private readSetField(set: RuleStatement['set']): RuleSetField {
     const field = this.reader.peek();
-    const name = lower(field?.value ?? '') as RuleSetField;
-    if (field?.kind !== 'word' || !Object.hasOwn(RULE_SET_FIELDS, name)) {
+    const name = lower(field?.value ?? '');
+    if (field?.kind !== 'word' || !isKeyOf(RULE_SET_FIELDS, name)) {
       this.reader.fail('Expected category, payee, memo or transfer to set', field);
     }
     if (valueIfKnown(set, name) !== undefined) {
@@ -92,7 +92,7 @@ class StatementParser {
 export const parseRuleStatement = (text: string): ParsedStatement => parsedOrError(() => new StatementParser(text).readStatement());
 
 export function formatRuleStatement({ set, where }: RuleStatement): string {
-  const parts = (Object.keys(RULE_SET_FIELDS) as RuleSetField[]).flatMap((field) => {
+  const parts = keysOf(RULE_SET_FIELDS).flatMap((field) => {
     const value = valueIfKnown(set, field);
     return value === undefined ? [] : `${field} = ${quoteValue(value)}`;
   });
@@ -130,14 +130,14 @@ export function highlightStatement(text: string): { start: number; end: number; 
   if (where === -1) {
     return parts;
   }
-  const offset = (tokens.at(where) as QueryToken).end;
+  const offset = required(tokens.at(where)).end;
   return [...parts, ...highlightQuery(text.slice(offset), offset)];
 }
 
 export function completeStatement(text: string, cursor: number): QueryCompletion {
   const tokens = tokenize(text);
   const where = whereIndex(tokens);
-  const offset = where === -1 ? Infinity : (tokens.at(where) as QueryToken).end;
+  const offset = where === -1 ? Infinity : required(tokens.at(where)).end;
   if (cursor > offset) {
     const completion = completeQuery(text.slice(offset), cursor - offset);
     return { ...completion, from: completion.from + offset, to: completion.to + offset };
@@ -145,8 +145,8 @@ export function completeStatement(text: string, cursor: number): QueryCompletion
   const { before, prefix, from, to } = atCursor(tokens, cursor);
   const expect = expectedAfter(before.length);
 
-  const field = lower(before.slice(-FIELD_AND_EQUALS)[0]?.value ?? '') as RuleSetField;
-  return { expect, ...(expect === 'assigned' && { field }), prefix, from, to, open: 0 };
+  const field = lower(before.slice(-FIELD_AND_EQUALS)[0]?.value ?? '');
+  return { expect, ...(expect === 'assigned' && isKeyOf(RULE_SET_FIELDS, field) && { field }), prefix, from, to, open: 0 };
 }
 
 const FIELD_AND_EQUALS = 2;
@@ -154,4 +154,4 @@ const FIELD_AND_EQUALS = 2;
 const SET_CYCLE = ['assign', 'equals', 'assigned', 'assign-next'] as const;
 
 const expectedAfter = (tokens: number): QueryCompletion['expect'] =>
-  tokens === 0 ? 'set' : (SET_CYCLE[(tokens - 1) % SET_CYCLE.length] as (typeof SET_CYCLE)[number]);
+  tokens === 0 ? 'set' : required(SET_CYCLE[(tokens - 1) % SET_CYCLE.length]);

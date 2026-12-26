@@ -78,7 +78,7 @@ interface PlannedPaymentInput {
 const plannedPayment = ({ schedule, payment, amount, today }: PlannedPaymentInput): Planned => ({
   date: later(payment.date, today),
   expected: payment.date,
-  parts: shares(schedule, payment) as Planned['parts'],
+  parts: shares(schedule, { ...payment, amount }),
   name: schedule.name,
   amount,
   kind: 'scheduled',

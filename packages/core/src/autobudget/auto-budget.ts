@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import { groupBy } from '#src/collections.ts';
 import { sum } from '#src/money.ts';
@@ -9,7 +10,7 @@ import type { AutoBudgetInput, AutoBudgetResult, AutoBudgetStep } from './types.
 function totalsByMonthAndCategory(steps: readonly AutoBudgetStep[]): AutoBudgetResult['assignments'] {
   const byMonthAndCategory = groupBy(steps, ({ month, categoryId }) => `${month}|${categoryId}`);
   return Array.from(byMonthAndCategory.values(), (same) => {
-    const { month, categoryId } = same[0] as AutoBudgetStep;
+    const { month, categoryId } = required(same[0]);
     return { month, categoryId, amount: sum(same.map((step) => step.amount)) };
   });
 }

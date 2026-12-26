@@ -1,7 +1,9 @@
+import { isAnyOf } from '#src/lookup.ts';
 import { idSchema, nameSchema, amountSchema, isoDateSchema, MAX_SPLIT_PARTS, NEEDS_TWO_PARTS } from './fields.ts';
 import { TRANSFER_CATEGORY_ID } from '#src/types.ts';
 import { z } from 'zod';
 import { type CustomFrequency, MAX_REPEAT, FREQUENCIES } from '#src/matching.ts';
+import type { Minor } from '#src/money.ts';
 import { REPEAT_UNITS } from '#src/repeats.ts';
 import { isIsoDate } from '#src/month.ts';
 import { querySchema } from './rules.ts';
@@ -13,7 +15,7 @@ export const scheduleCategorySchema = idSchema
 const customFrequency = z.custom<CustomFrequency>(
   (value) => {
     const [, count, unit] = /^every ([1-9]\d{0,2}) (\w+)$/.exec(String(value)) ?? [];
-    return Number(count) <= MAX_REPEAT && (REPEAT_UNITS as readonly string[]).includes(unit as string);
+    return Number(count) <= MAX_REPEAT && isAnyOf(REPEAT_UNITS, unit);
   },
   `Choose how often it repeats, up to every ${String(MAX_REPEAT)}`,
 );
@@ -68,6 +70,8 @@ const schedulePartsSchema = z
   .max(MAX_SPLIT_PARTS)
   .refine((splits) => splits.length !== 1, NEEDS_TWO_PARTS);
 
+const isMoneyIn = (amount: Minor | null) => amount !== null && amount > 0;
+
 export const paymentChangeSchema = z
   .object({
     date: isoDateSchema,
@@ -78,7 +82,7 @@ export const paymentChangeSchema = z
     error: 'The parts must add up to the amount',
     path: ['splits'],
   })
-  .refine(({ amount, splits }) => splits.every((part) => part.amount !== 0 && part.amount > 0 === (amount as number) > 0), {
+  .refine(({ amount, splits }) => splits.every((part) => part.amount !== 0 && part.amount > 0 === isMoneyIn(amount)), {
     error: 'Each part needs an amount, going the same way as the payment',
     path: ['splits'],
   });

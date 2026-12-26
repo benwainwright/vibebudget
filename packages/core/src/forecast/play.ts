@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import { autoBudget } from '#src/autobudget/auto-budget.ts';
 import type { Minor } from '#src/money.ts';
 import { MoneyAges, type Spent } from '#src/money-age.ts';
@@ -112,7 +113,7 @@ class ForecastPlay {
 
   private settleScheduled(item: Planned): void {
     const { date, name, categoryId } = item;
-    const recurringId = item.recurringId as string;
+    const recurringId = required(item.recurringId);
     this.paid.set(recurringId, [...(this.paid.get(recurringId) ?? []), item.expected]);
     const paidParts = item.parts.map((part) => this.payPart(date, part));
     const fromSetAside = paidParts.reduce((total, part) => total + part.held, 0);
@@ -146,7 +147,7 @@ class ForecastPlay {
   }
 
   private settleFinal(item: Planned): void {
-    const categoryId = item.categoryId as string;
+    const categoryId = required(item.categoryId);
     const used = Math.min(this.putAway.in(categoryId), -item.amount);
     this.putAway.take(categoryId, used);
     this.standing.spend({ date: item.date, categoryId, amount: -used });
@@ -155,7 +156,7 @@ class ForecastPlay {
   private putAwayShare(item: Planned): void {
     const { date } = item;
     const line = this.lineOf(item);
-    const asked = line.target as Minor;
+    const asked = required(line.target);
     const funded = Math.min(asked, Math.max(line.targetFunded, 0));
     const short = asked - funded;
     this.missed.set(line.id, short);
@@ -190,14 +191,14 @@ class ForecastPlay {
     if (monthOf(date) !== monthOf(this.input.today)) {
       return 0;
     }
-    const early = this.spentEarly.get(categoryId) as Minor;
+    const early = required(this.spentEarly.get(categoryId));
     const alreadySpent = Math.min(missing, early);
     this.spentEarly.set(categoryId, early - alreadySpent);
     return alreadySpent;
   }
 
   private lineOf({ date, categoryId }: Planned): BudgetCategoryLine {
-    return this.standing.linesIn(monthOf(date)).get(categoryId as string) as BudgetCategoryLine;
+    return required(this.standing.linesIn(monthOf(date)).get(required(categoryId)));
   }
 
   private takeOnHand({ date, categoryId, amount }: { date: IsoDate; categoryId: string; amount: Minor }): Spent {

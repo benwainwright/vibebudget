@@ -1,6 +1,6 @@
 import { firstDifference } from '#src/collections.ts';
 import { hasText } from '#src/text.ts';
-import { valueFor } from './lookup.ts';
+import { required, valueFor, keysOf } from './lookup.ts';
 import { addPeriod, toleranceDays, type NamedFrequency, type RecurringTransaction } from './matching.ts';
 import { addToTotal, groupBy } from './collections.ts';
 import type { Minor } from './money.ts';
@@ -63,11 +63,11 @@ export function payeeKey(payee: string): string {
 const HALF = 2;
 
 const median = (values: readonly number[]) =>
-  values.toSorted((first, second) => first - second)[Math.ceil(values.length / HALF) - 1] as number;
+  required(values.toSorted((first, second) => first - second)[Math.ceil(values.length / HALF) - 1]);
 
 function frequencyOf(dates: readonly IsoDate[]): Repeating | null {
-  const gaps = dates.slice(1).map((date, index) => daysBetween(dates.at(index) as IsoDate, date));
-  const fitting = (Object.keys(GAPS) as Repeating[]).find((frequency) => {
+  const gaps = dates.slice(1).map((date, index) => daysBetween(required(dates.at(index)), date));
+  const fitting = keysOf(GAPS).find((frequency) => {
     const { min, max } = valueFor(GAPS, frequency);
     const fits = gaps.filter((gap) => gap >= min && gap <= max).length;
     return fits >= MIN_PAYMENTS - 1 && fits / gaps.length >= FIT;
@@ -81,7 +81,7 @@ function byAmount(transactions: readonly Transaction[]): Transaction[][] {
   for (const transaction of sorted) {
     const run = runs.at(-1);
     const size = Math.abs(transaction.amount);
-    if (run && size <= Math.abs((run[0] as Transaction).amount) * (1 + OTHER_SERIES)) {
+    if (run && size <= Math.abs(required(run[0]).amount) * (1 + OTHER_SERIES)) {
       run.push(transaction);
     } else {
       runs.push([transaction]);
@@ -101,7 +101,7 @@ function mostCommonCategory(payments: readonly Transaction[]): string | null {
 }
 
 function usualAmount(payments: readonly Transaction[]): { usual: Minor; amount: Minor; fixedAmount: boolean } {
-  const last = payments.at(-1) as Transaction;
+  const last = required(payments.at(-1));
   const sizes = payments.map((payment) => Math.abs(payment.amount));
   const isFixedAmount = Math.max(...sizes) <= Math.min(...sizes) * (1 + SAME_AMOUNT);
   const usual = median(sizes);
@@ -123,7 +123,7 @@ function suggest({ payee, payments, today }: SuggestInput): ScheduleSuggestion |
   if (frequency === null) {
     return null;
   }
-  const last = recent.at(-1) as Transaction;
+  const last = required(recent.at(-1));
   const nextDate = addPeriod(last.date, frequency);
 
   if (today > addDays(nextDate, toleranceDays(frequency))) {
@@ -157,8 +157,8 @@ const examplesOf = (recent: readonly Transaction[]) =>
 const evidenceFrom = (recent: readonly Transaction[]) => ({
   categoryId: mostCommonCategory(recent),
   count: recent.length,
-  firstDate: (recent[0] as Transaction).date,
-  lastDate: (recent.at(-1) as Transaction).date,
+  firstDate: required(recent[0]).date,
+  lastDate: required(recent.at(-1)).date,
   examples: examplesOf(recent),
 });
 
@@ -203,7 +203,7 @@ export function findSchedules({
   const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
 
   const isCovered = ({ examples }: ScheduleSuggestion) => {
-    const latest = byId.get((examples[0] as { id: string }).id) as Transaction;
+    const latest = required(byId.get(required(examples[0]).id));
     return schedules.some((schedule) => isQueryTextMatch({ text: schedule.query, item: latest, names }));
   };
   return [...byPayee]

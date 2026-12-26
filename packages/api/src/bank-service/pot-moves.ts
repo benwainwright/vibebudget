@@ -1,4 +1,4 @@
-import { MS_PER_DAY, TRANSFER_CATEGORY_ID, type IsoDate, omit } from '@budget/core';
+import { MS_PER_DAY, TRANSFER_CATEGORY_ID, type IsoDate } from '@budget/core';
 import { claimEach } from '#src/repository/claim-each.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 
@@ -21,9 +21,12 @@ export interface PotMovesInput {
   billsFrom?: IsoDate;
 }
 
-function asTransfer(move: ImportedTransaction, { accountId, name }: PotAccount): ImportedTransaction {
+function asTransfer(
+  { potTransfer: _potTransfer, potAccountId: _potAccountId, ...move }: ImportedTransaction,
+  { accountId, name }: PotAccount,
+): ImportedTransaction {
   return {
-    ...omit(move, ['potTransfer', 'potAccountId']),
+    ...move,
     payee: name,
     categoryId: TRANSFER_CATEGORY_ID,
     transferAccountId: accountId,

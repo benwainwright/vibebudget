@@ -1,3 +1,4 @@
+import { required, isAnyOf } from '#src/lookup.ts';
 import { LIST_WORD_END, lower, QUERY_KEYWORDS, tokenize, type QueryField, type QueryToken, type RuleSetField } from './language.ts';
 import { parseQuery } from './parse.ts';
 import { walk, type QueryRole, type QueryState } from './walk.ts';
@@ -12,7 +13,7 @@ export function highlightQuery(text: string, offset = 0): { start: number; end: 
     start: token.start + offset,
     end: token.end + offset,
 
-    role: !parsed.ok && parsed.error.start === token.start && parsed.error.start < text.length ? 'error' : (roles.at(index) as QueryRole),
+    role: !parsed.ok && parsed.error.start === token.start && parsed.error.start < text.length ? 'error' : required(roles.at(index)),
   }));
 }
 
@@ -68,7 +69,7 @@ export function completeQuery(text: string, cursor: number): QueryCompletion {
 
   const expect = current !== undefined && state === 'operator' ? 'next' : expectedIn(state);
 
-  const start = phraseStart === undefined ? from : (before.at(phraseStart) as QueryToken).start;
+  const start = phraseStart === undefined ? from : required(before.at(phraseStart)).start;
   return {
     expect,
     ...(field && (expect === 'operator' || expect === 'value') && { field }),
@@ -81,6 +82,6 @@ export function completeQuery(text: string, cursor: number): QueryCompletion {
 }
 
 export const quoteValue = (value: string) =>
-  value === '' || LIST_WORD_END.test(value) || value.includes('[') || QUERY_KEYWORDS.includes(lower(value) as never)
+  value === '' || LIST_WORD_END.test(value) || value.includes('[') || isAnyOf(QUERY_KEYWORDS, lower(value))
     ? `"${value.replaceAll(/["\\]/g, '\\$&')}"`
     : value;

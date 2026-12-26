@@ -108,13 +108,11 @@ export function applyScenario<T extends ScenarioBase & { matches: readonly Sched
 }
 
 function isOnTop({ categoryId, recurringId, date, fromTarget }: ScenarioPayment, targets: readonly CategoryTarget[]): boolean {
-  if (recurringId !== null) {
+  if (recurringId !== null || categoryId === null) {
     return false;
   }
   const month = monthOf(date);
-  const target =
-    targetIn({ targets, categoryId: categoryId as string, month }) ??
-    targets.find((each) => each.categoryId === categoryId && each.month > month);
+  const target = targetIn({ targets, categoryId, month }) ?? targets.find((each) => each.categoryId === categoryId && each.month > month);
   const rule = ruleFrom(target ?? null);
   return rule !== null && (!fromTarget || isShortTarget(rule));
 }

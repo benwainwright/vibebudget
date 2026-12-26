@@ -11,6 +11,7 @@ export function withShownPayee<T extends Named & { categoryId: string | null }>(
   if (item.categoryId === TRANSFER_CATEGORY_ID) {
     return { ...item, payee: TRANSFER_PAYEE, originalPayee: originalPayee(item) };
   }
-  const { originalPayee: own = item.payee, ...rest } = item;
-  return { ...rest, payee: own } as unknown as T;
+  const shown = { ...item, payee: originalPayee(item) };
+  delete shown.originalPayee;
+  return shown;
 }

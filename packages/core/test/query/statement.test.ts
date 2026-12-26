@@ -65,6 +65,7 @@ describe('rule statements', () => {
     expect(at('set ')).toMatchObject({ expect: 'assign' });
     expect(at('set category ')).toMatchObject({ expect: 'equals' });
     expect(at('set category = ')).toMatchObject({ expect: 'assigned', field: 'category' });
+    expect(at('set colour = ')).not.toHaveProperty('field');
     expect(at('set category = Fu')).toMatchObject({ expect: 'assigned', field: 'category', prefix: 'Fu', from: 15 });
     expect(at('set category = Fun ')).toMatchObject({ expect: 'assign-next' });
     expect(at('set category = Fun and ')).toMatchObject({ expect: 'assign' });

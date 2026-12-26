@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import { addDays, lastDayOf, monthOf, type IsoDate, type Month } from '#src/month.ts';
 import type { RecurringTransaction } from '#src/matching.ts';
 import { payDays } from '#src/payments.ts';
@@ -14,7 +15,7 @@ export function periodMonth(start: IsoDate, end: IsoDate): Month {
   }
   let best = monthOf(start);
   for (const [month, count] of days) {
-    if (count >= (days.get(best) as number)) {
+    if (count >= required(days.get(best))) {
       best = month;
     }
   }

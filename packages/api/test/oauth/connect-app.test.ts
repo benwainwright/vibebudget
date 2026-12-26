@@ -1,4 +1,4 @@
-import { type AccessToken, omit } from '@budget/core';
+import { type AccessToken, definedOnly } from '@budget/core';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { CODE_LASTS_MS } from '#src/oauth/codes.ts';
@@ -113,14 +113,14 @@ describe('connecting an app', () => {
     const { body } = await register({ redirect_uris: ['http://localhost/callback'] });
     expect(body).toMatchObject({ client_name: 'An AI app', token_endpoint_auth_method: 'none' });
     const request = {
-      ...omit(await asked(), ['state']),
+      ...definedOnly({ ...(await asked()), state: undefined }),
       client_id: String(body['client_id']),
       redirect_uri: 'http://localhost:53124/callback',
     };
     const address = await answered(request);
     expect(address.port).toBe('53124');
     expect(address.searchParams.has('state')).toBe(false);
-    const form = omit(formFor(request, address), ['redirect_uri']);
+    const form = definedOnly({ ...formFor(request, address), redirect_uri: undefined });
     expect(await exchange(form)).toHaveProperty('status', 200);
   });
 });

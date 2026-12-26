@@ -8,13 +8,15 @@ import {
   valueIfKnown,
   type QueryCompletion,
   type QueryField,
-  type RuleSetField,
+  isKeyOf,
+  keysOf,
+  narrowed,
 } from '@budget/core';
 import { suggestValues } from './suggest-values.ts';
 import { MAX_SUGGESTIONS, type QuerySuggestion, type ValueField, type ValuesFor } from './types.ts';
 
-const FIELDS = Object.keys(QUERY_FIELDS) as QueryField[];
-const SET_FIELDS = Object.keys(RULE_SET_FIELDS) as RuleSetField[];
+const FIELDS = keysOf(QUERY_FIELDS);
+const SET_FIELDS = keysOf(RULE_SET_FIELDS);
 
 const FIELD_SUGGESTIONS: QuerySuggestion[] = FIELDS.map((field) => ({
   kind: 'field',
@@ -31,6 +33,8 @@ const keyword = ({ label, detail, insert = `${label} ` }: { label: string; detai
   insert,
   detail,
 });
+
+const isQueryField = (field: QueryCompletion['field']): field is QueryField => field !== undefined && isKeyOf(QUERY_FIELDS, field);
 
 const suggestOperators = (field: QueryField): QuerySuggestion[] =>
   operatorsFor(field).map((operator) => ({
@@ -54,7 +58,7 @@ const SUGGESTIONS: Record<Exclude<QueryCompletion['expect'], 'value' | 'assigned
     keyword({ label: 'not', detail: 'Turns what follows around' }),
     keyword({ label: '(', detail: 'Groups clauses', insert: '(' }),
   ],
-  operator: ({ field }) => suggestOperators(field as QueryField),
+  operator: ({ field }) => suggestOperators(narrowed(field, isQueryField)),
   list: () => [keyword({ label: '[', detail: 'Starts the list', insert: '[' })],
   'list-next': () => [
     keyword({ label: ',', detail: 'Another value', insert: ', ' }),

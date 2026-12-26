@@ -1,4 +1,5 @@
-import { isKeyword, tokenize, type QueryOrder, type QueryToken } from './language.ts';
+import { required } from '#src/lookup.ts';
+import { isKeyword, tokenize, type QueryOrder } from './language.ts';
 import type { QueryNode } from './nodes.ts';
 import { parsedOrError, type QueryError } from './parse-error.ts';
 import { QueryParser } from './parser.ts';
@@ -13,6 +14,6 @@ export const parseQuery = (text: string): ParsedQuery => parsedOrError(() => new
 export function withOrder(text: string, order: QueryOrder | null): string {
   const tokens = tokenize(text);
   const index = tokens.findIndex((token, at) => isKeyword(token, 'order') && isKeyword(tokens[at + 1], 'by'));
-  const query = (index === -1 ? text : text.slice(0, (tokens.at(index) as QueryToken).start)).trim();
+  const query = (index === -1 ? text : text.slice(0, required(tokens.at(index)).start)).trim();
   return order === null ? query : `${query} order by ${order.field} ${order.direction}`.trim();
 }

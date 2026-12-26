@@ -1,4 +1,4 @@
-import { valueIfKnown } from '#src/lookup.ts';
+import { required, valueIfKnown } from '#src/lookup.ts';
 import { addDays, toIsoDate, utcDateOf, type IsoDate } from '#src/month.ts';
 import { DAYS_PER_WEEK, MS_PER_SECOND } from '#src/units.ts';
 
@@ -26,7 +26,18 @@ function numberOf(word = ''): number | null {
   return number === undefined || number === 0 ? null : number;
 }
 
-const unitOf = (word = ''): Unit | null => (/^(day|week|month|year)s?$/.exec(word)?.[1] as Unit | undefined) ?? null;
+const UNITS: Record<string, Unit> = {
+  day: 'day',
+  days: 'day',
+  week: 'week',
+  weeks: 'week',
+  month: 'month',
+  months: 'month',
+  year: 'year',
+  years: 'year',
+};
+
+const unitOf = (word = ''): Unit | null => valueIfKnown(UNITS, word) ?? null;
 
 const plural = (count: number, unit: Unit) => `${String(count)} ${unit}${count === 1 ? '' : 's'}`;
 
@@ -61,7 +72,7 @@ export const readRelative = (words: readonly string[]): RelativePhrase | null =>
 export function canStartRelative(words: readonly string[]): boolean {
   const [first, second] = words;
   if (words.length === 1) {
-    return ['this', 'last', 'next'].includes(first as string) || numberOf(first) !== null;
+    return ['this', 'last', 'next'].includes(required(first)) || numberOf(first) !== null;
   }
   if (words.length === LONGEST_RELATIVE_WORDS - 1) {
     return (isLastOrNext(first) && numberOf(second) !== null) || (numberOf(first) !== null && unitOf(second) !== null);
@@ -127,18 +138,18 @@ function relativeRange([first = '', second, third]: readonly string[], today: Is
     return span({ today, unit: 'day', from: days, to: days + 1 });
   }
   if (third === 'ago') {
-    return span({ today, unit: unitOf(second) as Unit, from: -Number(first), to: -Number(first) + 1 });
+    return span({ today, unit: required(unitOf(second)), from: -Number(first), to: -Number(first) + 1 });
   }
   if (third !== undefined) {
     const count = Number(second);
     return span(
       first === 'last'
-        ? { today, unit: unitOf(third) as Unit, from: -count, to: 0 }
-        : { today, unit: unitOf(third) as Unit, from: 1, to: count + 1 },
+        ? { today, unit: required(unitOf(third)), from: -count, to: 0 }
+        : { today, unit: required(unitOf(third)), from: 1, to: count + 1 },
     );
   }
-  const by = valueIfKnown(UNITS_FROM_THIS, first) as number;
-  return span({ today, unit: unitOf(second) as Unit, from: by, to: by + 1 });
+  const by = required(valueIfKnown(UNITS_FROM_THIS, first));
+  return span({ today, unit: required(unitOf(second)), from: by, to: by + 1 });
 }
 
 const ranges = new Map<string, { from: IsoDate; to: IsoDate }>();

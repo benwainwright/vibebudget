@@ -1,3 +1,4 @@
+import { required } from './lookup.ts';
 import { firstDifference } from '#src/collections.ts';
 import { hasText } from '#src/text.ts';
 import { toleranceDays, type RecurringTransaction } from './matching.ts';
@@ -64,7 +65,7 @@ function fromThisMonth({ bills, monthEnd, own }: FromThisMonthInput): ScheduledP
   let left = Math.max(own, 0);
   return bills
     .map((bill) => {
-      const cost = -(bill.amount as Minor);
+      const cost = -required(bill.amount);
       const covered = bill.date <= monthEnd ? 0 : Math.min(cost, left);
       left -= covered;
       return { ...bill, amount: covered - cost };
@@ -112,12 +113,12 @@ export function billsDue({ budget, recurring, matches, period, today, later = bu
     .flatMap((schedule) => unpaidBills({ schedule, matches, period, today }))
     .filter((bill) => available.has(bill.categoryId));
   return [...groupBy(unpaid, (bill) => bill.categoryId)].flatMap(([categoryId, bills]) => {
-    const own = (availableLater.get(categoryId) as Minor) - Math.max(available.get(categoryId) as Minor, 0);
+    const own = required(availableLater.get(categoryId)) - Math.max(required(available.get(categoryId)), 0);
     const sorted = bills.map(({ categoryId: _categoryId, ...bill }) => bill).toSorted(soonestFirst);
     const payments = fromThisMonth({ bills: sorted, monthEnd: lastDayOf(monthOf(today)), own });
     return payments.length === 0
       ? []
-      : { categoryId, needed: payments.reduce((total, payment) => total - (payment.amount as Minor), 0), payments };
+      : { categoryId, needed: payments.reduce((total, payment) => total - required(payment.amount), 0), payments };
   });
 }
 
@@ -135,7 +136,7 @@ export function billsAtRisk({ budget, recurring, matches, period, today, later =
   const risks: BillAtRisk[] = [];
   const due = billsDue({ budget, recurring, matches, period, today, later });
   for (const { categoryId, needed, payments } of due) {
-    const line = lines.get(categoryId) as NonNullable<ReturnType<typeof lines.get>>;
+    const line = required(lines.get(categoryId));
     const short = needed - Math.max(0, line.available);
     if (short <= 0) {
       continue;
@@ -144,7 +145,7 @@ export function billsAtRisk({ budget, recurring, matches, period, today, later =
   }
   return risks.toSorted((first, second) =>
     firstDifference(
-      (first.payments[0] as ScheduledPayment).date.localeCompare((second.payments[0] as ScheduledPayment).date),
+      required(first.payments[0]).date.localeCompare(required(second.payments[0]).date),
       first.name.localeCompare(second.name),
     ),
   );

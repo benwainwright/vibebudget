@@ -1,5 +1,4 @@
-import { valueFor } from '#src/lookup.ts';
-import type { TransactionSort } from '#src/types.ts';
+import { valueFor, isAnyOf, isKeyOf } from '#src/lookup.ts';
 import { compareValue } from './compare-value.ts';
 import {
   fieldOf,
@@ -8,6 +7,7 @@ import {
   operatorsFor,
   ORDER_FIELDS,
   QUERY_FIELDS,
+  QUERY_OPERATORS,
   type QueryField,
   type QueryOperator,
   type QueryOrder,
@@ -19,6 +19,8 @@ import { TokenReader } from './token-reader.ts';
 import { relativeWordsFrom } from './walk.ts';
 
 const ORDER_BY_TOKENS = 2;
+
+const isSymbol = (text: string): text is Exclude<QueryOperator, 'in'> => isKeyOf(QUERY_OPERATORS, text) && text !== 'in';
 
 export class QueryParser {
   private readonly reader: TokenReader;
@@ -121,10 +123,10 @@ export class QueryParser {
       this.takeOperator({ field, operator: 'in', token: operator });
       return this.readList(field);
     }
-    if (field === null || operator?.kind !== 'operator') {
+    if (field === null || operator?.kind !== 'operator' || !isSymbol(operator.text)) {
       return { type: 'text', value: token.value };
     }
-    const symbol = operator.text as Exclude<QueryOperator, 'in'>;
+    const symbol = operator.text;
     this.takeOperator({ field, operator: symbol, token: operator });
     return { type: 'compare', field, operator: symbol, value: this.readValue(field, symbol) };
   }
@@ -187,8 +189,8 @@ export class QueryParser {
   private readOrder(): QueryOrder {
     this.reader.skip(ORDER_BY_TOKENS);
     const field = this.reader.peek();
-    const name = lower(field?.value ?? '') as TransactionSort;
-    if (!ORDER_FIELDS.includes(name) || field?.kind !== 'word') {
+    const name = lower(field?.value ?? '');
+    if (!isAnyOf(ORDER_FIELDS, name) || field?.kind !== 'word') {
       this.reader.fail(`Expected ${ORDER_FIELDS.join(', ')} to order by`, field);
     }
     this.reader.skip();

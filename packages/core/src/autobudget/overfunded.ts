@@ -58,8 +58,9 @@ interface NeedWithoutTargetInput {
 
 function needWithoutTarget({ needs, budget, categoryId, month }: NeedWithoutTargetInput): Minor | null {
   const isStartsLater = budget.targets.some((target) => target.categoryId === categoryId && target.month > month && target.amount !== null);
-  if (needs.has(categoryId)) {
-    return needs.get(categoryId) as Minor | null;
+  const need = needs.get(categoryId);
+  if (need !== undefined) {
+    return need;
   }
   return isStartsLater ? null : 0;
 }

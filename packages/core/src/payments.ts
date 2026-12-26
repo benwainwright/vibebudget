@@ -1,3 +1,4 @@
+import { required } from './lookup.ts';
 import { inTextOrder } from './collections.ts';
 import type { Minor } from './money.ts';
 import { addDays, type IsoDate } from './month.ts';
@@ -30,7 +31,7 @@ export function payments({ schedule, from, to }: { schedule: Schedule; from: Iso
 }
 
 export const startOf = (schedule: Pick<RecurringTransaction, 'anchorDate' | 'query'>): IsoDate =>
-  [schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].toSorted(inTextOrder).pop() as IsoDate;
+  required([schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].toSorted(inTextOrder).pop());
 
 interface PayDaysInput {
   schedules: readonly (Schedule & Pick<RecurringTransaction, 'isSalary' | 'query'>)[];
@@ -82,10 +83,10 @@ export function owedBefore({ day, schedules, paidBy, today }: OwedBeforeInput): 
   return owed;
 }
 
-export function shares(
+export function shares<Amount extends Minor | null>(
   schedule: Pick<RecurringTransaction, 'categoryId'>,
-  payment: Pick<PaymentChange, 'amount' | 'splits'>,
-): { categoryId: string | null; amount: Minor | null }[] {
+  payment: Pick<PaymentChange, 'splits'> & { amount: Amount },
+): { categoryId: string | null; amount: Amount | Minor }[] {
   if (payment.splits.length === 0) {
     return [{ categoryId: schedule.categoryId, amount: payment.amount }];
   }
@@ -120,7 +121,7 @@ export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): Payme
   }
   const after = addDays(lastDate, toleranceDays(frequency));
 
-  const from = [addDays(after, 1), start].toSorted(inTextOrder).pop() as IsoDate;
+  const from = required([addDays(after, 1), start].toSorted(inTextOrder).pop());
   return payments({ schedule, from: addDays(after, 1), to: addDays(from, ahead) }).find((payment) => payment.due >= start) ?? null;
 }
 

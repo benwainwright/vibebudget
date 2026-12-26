@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import { monthBalances } from '#src/budget/balances.ts';
 import { isSnoozed, ruleFrom, targetIn } from '#src/budget/target-in.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
@@ -40,7 +41,8 @@ export class CategoryMoney {
     for (const line of ordered) {
       this.balance.set(line.id, Math.max(line.available, 0));
       this.given.set(keyOf(startMonth, line.id), line.assigned);
-      this.opened.set(keyOf(startMonth, line.id), Math.max(before.get(line.id) as Minor, 0));
+      const left = required(before.get(line.id));
+      this.opened.set(keyOf(startMonth, line.id), Math.max(left, 0));
     }
     for (const { month, categoryId, amount } of budget.assignments) {
       addToTotal({ totals: this.existing, key: keyOf(month, categoryId), amount });
@@ -60,13 +62,13 @@ export class CategoryMoney {
   public fundingOf(month: Month, categoryId: string): Required<TargetFunding> {
     return {
       assignedIn: (earlier) => this.assignedIn(earlier, categoryId),
-      leftover: this.opened.get(keyOf(month, categoryId)) as Minor,
+      leftover: required(this.opened.get(keyOf(month, categoryId))),
       snoozedIn: (other) => this.isSnoozedIn(categoryId, other),
     };
   }
 
   public balanceOf(categoryId: string): Minor {
-    return this.balance.get(categoryId) as Minor;
+    return required(this.balance.get(categoryId));
   }
 
   public assignedBeforePlan(month: Month, categoryId: string): Minor {
@@ -75,6 +77,10 @@ export class CategoryMoney {
 
   public isWalkedTo(month: Month): boolean {
     return month === this.walked;
+  }
+
+  public hasReached(month: Month): boolean {
+    return month <= this.walked;
   }
 
   public emptyBalanceOf(categoryId: string): void {
@@ -90,8 +96,8 @@ export class CategoryMoney {
     addToTotal({ totals: this.given, key: keyOf(month, categoryId), amount });
     let extra = amount;
     for (let from = month; from < this.walked; from = addMonths(from, 1)) {
-      const line = this.lines.get(categoryId) as BudgetCategoryLine;
-      const left = this.closed.get(keyOf(from, categoryId)) as Minor;
+      const line = required(this.lines.get(categoryId));
+      const left = required(this.closed.get(keyOf(from, categoryId)));
       this.closed.set(keyOf(from, categoryId), left + extra);
       extra = this.carriedOver({ line, from, left: left + extra }) - this.carriedOver({ line, from, left });
       addToTotal({ totals: this.opened, key: keyOf(addMonths(from, 1), categoryId), amount: extra });
@@ -113,7 +119,7 @@ export class CategoryMoney {
   }
 
   private assignedIn(month: Month, categoryId: string): Minor {
-    return month < this.startMonth ? this.assignedBeforePlan(month, categoryId) : (this.given.get(keyOf(month, categoryId)) as Minor);
+    return month < this.startMonth ? this.assignedBeforePlan(month, categoryId) : required(this.given.get(keyOf(month, categoryId)));
   }
 
   private carriedOver({ line, from, left }: { line: BudgetCategoryLine; from: Month; left: Minor }): Minor {

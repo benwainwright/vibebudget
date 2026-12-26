@@ -231,6 +231,7 @@ describe('paymentChangeSchema', () => {
   it('wants parts that add up, all going the same way, and none a transfer', () => {
     expect(problem({})).toBeUndefined();
     expect(problem({ amount: null, splits: [] })).toBeUndefined();
+    expect(problem({ amount: null, splits: incomeParts(440_000, 100_000) })).toBe('The parts must add up to the amount');
     expect(problem({ amount: 1 })).toBe('The parts must add up to the amount');
     expect(problem({ amount: null })).toBe('The parts must add up to the amount');
     expect(problem({ splits: [{ categoryId: 'income', amount: 440_000 }] })).toBe('Split across at least two categories');

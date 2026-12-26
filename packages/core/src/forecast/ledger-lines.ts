@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import type { Spent } from '#src/money-age.ts';
 import type { IsoDate } from '#src/month.ts';
@@ -48,7 +49,7 @@ export class ForecastLedger {
 
   public makeUpShare(categoryId: string, amount: Minor): void {
     const isShortShare = (event: ForecastEvent) => event.kind === 'saving' && event.categoryId === categoryId && event.short > 0;
-    const share = this.events.findLast((event) => isShortShare(event)) as ForecastEvent;
+    const share = required(this.events.findLast((event) => isShortShare(event)));
     share.short -= amount;
   }
 

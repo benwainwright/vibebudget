@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import { LATE_DAYS, longestPeriod, type PaymentChange, type RecurringTransaction } from '#src/matching.ts';
 import type { Minor } from '#src/money.ts';
 import { addDays, monthOf, type IsoDate } from '#src/month.ts';
@@ -57,7 +58,8 @@ export function paymentsNeed({ schedules, paid, today }: AutoBudgetInput, own: (
     for (const payment of counted) {
       const isNextMonths = payment.date > monthEnd && payment.date <= nextEnd;
       for (const { categoryId, cost } of costsByCategory(schedule, payment)) {
-        totals.set(categoryId, addCost({ needed: totals.get(categoryId) as Needed, cost, isNextMonths }));
+        const needed = required(totals.get(categoryId));
+        totals.set(categoryId, addCost({ needed, cost, isNextMonths }));
       }
     }
   }

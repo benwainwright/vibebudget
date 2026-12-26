@@ -1,4 +1,4 @@
-import { MS_PER_DAY, sum, toIsoDate, type Minor, type StatementFill, type StatementRow, omit } from '@budget/core';
+import { MS_PER_DAY, sum, toIsoDate, type Minor, type StatementFill, type StatementRow } from '@budget/core';
 import type { AppContext } from '#src/routes/context.ts';
 
 const RECENT_DAYS = 14;
@@ -24,7 +24,7 @@ interface AddMissingInput {
 async function addMissing({ statementFiller: { repository, automation }, accountId, missing }: AddMissingInput): Promise<Added> {
   const categorised = await automation.forImport(
     accountId,
-    missing.map((row) => omit(row, ['potTransfer'])),
+    missing.map(({ potTransfer: _potTransfer, ...row }) => row),
   );
   const added = new Set(await repository.imports.importNew(accountId, categorised));
   const addedTotal = sum(categorised.filter((row) => added.has(row.importId)).map((row) => row.amount));

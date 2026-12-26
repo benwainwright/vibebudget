@@ -1,10 +1,10 @@
 import { hasText } from '#src/text.ts';
-import { valueFor } from './lookup.ts';
+import { required, valueFor } from './lookup.ts';
 import type { Minor } from './money.ts';
 import { addDays, type IsoDate } from './month.ts';
 import { dateBounds } from './query/bounds.ts';
 import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/match.ts';
-import { addRepeats, longestRepeatDays, repeatDates, type Repeat, type RepeatUnit } from './repeats.ts';
+import { addRepeats, longestRepeatDays, repeatDates, type Repeat, type RepeatUnit, REPEAT_UNITS } from './repeats.ts';
 import type { ExpectedPayment } from './types.ts';
 import { SHORTEST_MONTH_DAYS } from './units.ts';
 
@@ -52,14 +52,16 @@ const NAMED_REPEATS: Record<Exclude<NamedFrequency, 'once'>, Repeat> = {
   yearly: { count: 1, unit: 'years' },
 };
 
-export const isCustom = (frequency: Frequency): frequency is CustomFrequency => frequency.startsWith('every ');
+const EVERY = 'every ';
+
+export const isCustom = (frequency: Frequency): frequency is CustomFrequency => frequency.startsWith(EVERY);
 
 export function repeatOf(frequency: RepeatingFrequency): Repeat {
   if (!isCustom(frequency)) {
     return valueFor(NAMED_REPEATS, frequency);
   }
-  const [, count, unit] = frequency.split(' ') as [string, string, RepeatUnit];
-  return { count: Number(count), unit };
+  const unit = required(REPEAT_UNITS.find((each) => frequency.endsWith(each)));
+  return { count: Number(frequency.slice(EVERY.length, -unit.length)), unit };
 }
 
 export interface RecurringTransaction {
@@ -232,7 +234,7 @@ export function automate({ transaction, rules, recurring, names = NO_NAMES }: Au
   const payee = payeeFrom({ rules: enabled, versions: [transaction], names });
   const named = payee === null ? [transaction] : [{ ...transaction, payee }, transaction];
   const memo = memoFrom({ rules: enabled, versions: named, names });
-  const versions = memo === null ? named : [{ ...(named[0] as Matchable), memo }, ...named];
+  const versions = memo === null ? named : [{ ...required(named[0]), memo }, ...named];
   const series = recurring.find((schedule) => versions.some((version) => isRecognised({ schedule, transaction: version, names })));
   const rule = hasText(series?.categoryId) ? undefined : categoryRuleFrom({ rules: enabled, versions, names });
   return { payee, memo, recurringId: series?.id ?? null, ...categoryFrom(series, rule) };
@@ -263,7 +265,7 @@ const memoFrom = ({ rules, versions, names }: FindRuleInput): string | null =>
   rules.find((rule) => rule.memo !== null && hasAnyMatch({ query: rule.query, versions, names }))?.memo ?? null;
 
 function categoryRuleFrom({ rules, versions, names }: FindRuleInput): Rule | undefined {
-  const { accountId } = versions[0] as Matchable;
+  const { accountId } = required(versions[0]);
   return rules.find(
     (rule) => rule.categoryId !== null && rule.transferAccountId !== accountId && hasAnyMatch({ query: rule.query, versions, names }),
   );

@@ -1,3 +1,4 @@
+import { required } from './lookup.ts';
 const squash = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, '');
 
 const CHARACTERS_PER_TYPO = 4;
@@ -20,10 +21,10 @@ function editCost({ haystack, needle, column, row, above, twoAbove, left }: Edit
   const isSame = needle[row - 1] === haystack[column - 1];
   const isSwapped = row > 1 && column > 1 && needle[row - 1] === haystack[column - SWAP] && needle[row - SWAP] === haystack[column - 1];
   return Math.min(
-    (above.at(column) as number) + 1,
+    required(above.at(column)) + 1,
     left + 1,
-    (above.at(column - 1) as number) + (isSame ? 0 : 1),
-    isSwapped ? (twoAbove.at(column - SWAP) as number) + 1 : Infinity,
+    required(above.at(column - 1)) + (isSame ? 0 : 1),
+    isSwapped ? required(twoAbove.at(column - SWAP)) + 1 : Infinity,
   );
 }
 
@@ -33,7 +34,8 @@ export function substringDistance(haystack: string, needle: string): number {
   for (let row = 1; row <= needle.length; row++) {
     const costs = [row];
     for (let column = 1; column <= haystack.length; column++) {
-      costs.push(editCost({ haystack, needle, column, row, above, twoAbove, left: costs.at(-1) as number }));
+      const left = required(costs.at(-1));
+      costs.push(editCost({ haystack, needle, column, row, above, twoAbove, left }));
     }
     twoAbove = above;
     above = costs;

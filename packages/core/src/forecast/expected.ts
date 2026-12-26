@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { monthOf, type IsoDate, type Month } from '#src/month.ts';
 import type { Planned } from './planned.ts';
@@ -24,7 +25,7 @@ export class ExpectedQueue {
   public stillDueFrom(categoryId: string, month: Month): Minor {
     let due: Minor = 0;
     for (let index = this.next; index < this.planned.length; index++) {
-      const { date, parts } = this.planned.at(index) as Planned;
+      const { date, parts } = required(this.planned.at(index));
       if (monthOf(date) !== month) {
         break;
       }

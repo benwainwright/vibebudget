@@ -1,4 +1,4 @@
-import { valueFor } from './lookup.ts';
+import { required, valueFor } from './lookup.ts';
 import type { Minor } from './money.ts';
 import type { IsoDate } from './month.ts';
 import { amountClauses } from './query/build.ts';
@@ -57,7 +57,7 @@ function conditionGroups<T extends Condition>(conditions: readonly T[]): T[][] {
     if (index === 0 || condition.join === 'or') {
       groups.push([condition]);
     } else {
-      (groups.at(-1) as T[]).push(condition);
+      required(groups.at(-1)).push(condition);
     }
   }
   return groups;

@@ -41,7 +41,7 @@ function boundsOf(node: QueryNode): DateBounds {
   if (node.type !== 'compare' || node.field !== 'date') {
     return UNBOUNDED;
   }
-  const date = node.value as string;
+  const date = String(node.value);
   return isRelative(date) ? UNBOUNDED : valueFor(BOUNDS_BY_OPERATOR, node.operator)(date);
 }
 

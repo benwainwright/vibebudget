@@ -1,7 +1,7 @@
+import { required } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { addMonths, monthRange, type Month } from '#src/month.ts';
 import { targetMonth } from '#src/targets.ts';
-import type { CategoryTarget } from '#src/types.ts';
 import { isSnoozed, ruleFrom, targetIn } from './target-in.ts';
 import type { BudgetInput } from './types.ts';
 
@@ -31,7 +31,7 @@ function askOf({ budgetInput: { targets, snoozes }, categoryId, month, assignedI
   }
   const { need, funded, dates } = targetMonth({
     rule,
-    setIn: (set as CategoryTarget).month,
+    setIn: required(set).month,
     month,
     funding: {
       assignedIn,

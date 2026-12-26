@@ -1,5 +1,5 @@
 import { hasText } from '#src/text.ts';
-import { valueFor, valueIfKnown } from '#src/lookup.ts';
+import { valueFor, valueIfKnown, isKeyOf } from '#src/lookup.ts';
 import type { SortOrder, TransactionSort } from '#src/types.ts';
 
 export { TRANSACTION_SORTS as ORDER_FIELDS } from '#src/types.ts';
@@ -197,5 +197,7 @@ export function tokenize(text: string): QueryToken[] {
   return tokens;
 }
 
-export const fieldOf = (token: QueryToken | undefined): QueryField | null =>
-  token?.kind === 'word' && Object.hasOwn(QUERY_FIELDS, lower(token.value)) ? (lower(token.value) as QueryField) : null;
+export function fieldOf(token: QueryToken | undefined): QueryField | null {
+  const name = token?.kind === 'word' ? lower(token.value) : '';
+  return isKeyOf(QUERY_FIELDS, name) ? name : null;
+}

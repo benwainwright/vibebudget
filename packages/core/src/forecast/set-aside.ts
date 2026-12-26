@@ -1,8 +1,9 @@
+import { required } from '#src/lookup.ts';
 import { computeBudget, linesOf } from '#src/budget/compute-budget.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import { sum, type Minor } from '#src/money.ts';
 import { addDays, addMonths, monthOf, type IsoDate, type Month } from '#src/month.ts';
-import { isShortTarget, shareDate, targetDates, type TargetRule } from '#src/targets.ts';
+import { isShortTarget, shareDate, targetDates } from '#src/targets.ts';
 import type { BudgetCategoryLine } from '#src/types.ts';
 import type { ForecastDay, ForecastInput } from './types.ts';
 
@@ -24,7 +25,7 @@ export function startingPutAway({ budget, today, stillDue }: StartingPutAwayInpu
   const month = monthOf(today);
   return new Map(
     longLines(budget, month).map((line) => {
-      const day = shareDate(line.targetRule as TargetRule, month);
+      const day = shareDate(required(line.targetRule), month);
       const assigned = Math.max(line.assigned, 0);
       const toCome = day !== null && day >= today ? assigned : Math.min(assigned, stillDue(line.id));
       return [line.id, Math.max(line.available - toCome, 0)];

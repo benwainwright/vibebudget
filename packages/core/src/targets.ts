@@ -1,4 +1,4 @@
-import { valueFor } from './lookup.ts';
+import { required, valueFor } from './lookup.ts';
 import { inTextOrder } from './collections.ts';
 import { sum, type Minor } from './money.ts';
 import { addDays, addMonths, dayPartOf, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from './month.ts';
@@ -53,7 +53,7 @@ export function targetDates({ rule, start, to }: { rule: Omit<TargetRule, 'amoun
 
 export function nextYearlyDate(rule: TargetRule & { dueDate: IsoDate }, month: Month): IsoDate {
   const first = `${month}-01`;
-  return rule.dueDate >= first ? rule.dueDate : (targetDates({ rule, start: first, to: addDays(first, LONGEST_YEAR_DAYS) })[0] as IsoDate);
+  return rule.dueDate >= first ? rule.dueDate : required(targetDates({ rule, start: first, to: addDays(first, LONGEST_YEAR_DAYS) })[0]);
 }
 
 const MOST_REPEATS_IN_MONTH: Record<TargetUnit, number> = { day: LONGEST_MONTH_DAYS, week: 4, month: 1, year: 0 };
@@ -108,13 +108,13 @@ export interface TargetFunding {
 }
 
 function longDue(rule: TargetRule, month: Month): IsoDate {
-  const firstDue = rule.dueDate as IsoDate;
+  const firstDue = required(rule.dueDate);
   if (!rule.repeat) {
     return firstDue;
   }
   const first = `${month}-01`;
   const span = longestRepeatDays({ count: rule.every, unit: REPEAT_UNIT_OF[rule.unit] });
-  return targetDates({ rule, start: first, to: addDays(firstDue > first ? firstDue : first, span) })[0] as IsoDate;
+  return required(targetDates({ rule, start: first, to: addDays(firstDue > first ? firstDue : first, span) })[0]);
 }
 
 const isByMonth = ({ unit }: TargetRule): boolean => unit === 'month' || unit === 'year';
@@ -125,8 +125,8 @@ export function shareDate(rule: TargetRule, month: Month): IsoDate | null {
     return null;
   }
 
-  const day = dayPartOf(isByMonth(rule) ? (rule.dueDate as IsoDate) : due);
-  return [`${month}-${day}`, lastDayOf(month)].toSorted(inTextOrder)[0] as IsoDate;
+  const day = dayPartOf(isByMonth(rule) ? required(rule.dueDate) : due);
+  return required([`${month}-${day}`, lastDayOf(month)].toSorted(inTextOrder)[0]);
 }
 
 const isSnoozedByDefault = () => false;
@@ -237,5 +237,5 @@ function stepBack(rule: TargetRule, due: IsoDate): IsoDate {
     return addRepeats({ date: due, repeat, times: -1 });
   }
   const [found] = targetDates({ rule, start: addRepeats({ date: `${monthOf(due)}-01`, repeat, times: -1 }), to: addDays(due, -1) });
-  return found as IsoDate;
+  return required(found);
 }

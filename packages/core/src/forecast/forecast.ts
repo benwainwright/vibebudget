@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import { addMonths, lastDayOf, monthOf, monthRange, type IsoDate } from '#src/month.ts';
 import { lowestOf, trendOf } from './lowest.ts';
 import { summariseMonths } from './months.ts';
@@ -22,7 +23,7 @@ function fundingUntil({ to, today, playedForecast: { events, days } }: FundingUn
   const trend = trendOf(
     monthRange(nextMonth, monthOf(to)).map((month) => ({
       month,
-      lowest: lowestOf(days.filter((day) => monthOf(day.date) === month)) as ForecastDay,
+      lowest: required(lowestOf(days.filter((day) => monthOf(day.date) === month))),
     })),
   );
   return { to, balances: gaps.length === 0 && trend.perMonth >= 0, gaps, trend };
@@ -39,9 +40,7 @@ function dayBefore({
   from,
   playedForecast: { days, saved },
 }: DayBeforeInput): Omit<ForecastDay, 'date'> {
-  return from === today
-    ? { balance: opening - saved, setAside: saved }
-    : (days[days.findIndex((day) => day.date === from) - 1] as ForecastDay);
+  return from === today ? { balance: opening - saved, setAside: saved } : required(days[days.findIndex((day) => day.date === from) - 1]);
 }
 
 function trendAfter({ today, to, months }: { today: IsoDate; to: IsoDate; months: Forecast['months'] }): Forecast['trend'] {
@@ -69,7 +68,7 @@ export function forecast(input: ForecastInput): Forecast {
     days,
     events,
     months,
-    lowest: lowestOf(days) as ForecastDay,
+    lowest: required(lowestOf(days)),
     firstShortDay: days.find((day) => day.balance < 0)?.date ?? null,
     firstEmptyDay: days.find((day) => day.balance + day.setAside < 0)?.date ?? null,
     shortPayments: events.filter((event) => event.amount < 0 && event.balance < 0),

@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import { monthBalances } from '#src/budget/balances.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import { inTextOrder } from '#src/collections.ts';
@@ -35,7 +36,7 @@ export class UnassignedMoney {
   public constructor({ startMonth, assignments, toShareOut }: UnassignedMoneyParts) {
     this.startMonth = startMonth;
     const ahead = assignments.filter((assignment) => assignment.month > startMonth);
-    const lastMonth = [startMonth, ...ahead.map(({ month }) => month)].toSorted(inTextOrder).at(-1) as Month;
+    const lastMonth = required([startMonth, ...ahead.map(({ month }) => month)].toSorted(inTextOrder).at(-1));
     this.months = monthRange(startMonth, lastMonth);
     const assignedBy = this.months.map((month) => sum(ahead.filter((each) => each.month <= month).map((each) => each.amount)));
     const most = Math.max(...assignedBy);
@@ -57,7 +58,7 @@ export class UnassignedMoney {
 
   public take(month: Month, amount: Minor): void {
     const last = this.months.length - 1;
-    this.left = this.left.map((left, index) => (index === last || (this.months.at(index) as Month) >= month ? left - amount : left));
+    this.left = this.left.map((left, index) => (index === last || required(this.months.at(index)) >= month ? left - amount : left));
   }
 
   public leaveUncovered(amount: Minor): void {
@@ -69,6 +70,6 @@ export class UnassignedMoney {
   }
 
   private lastMonth(): Month {
-    return this.months.at(-1) as Month;
+    return required(this.months.at(-1));
   }
 }

@@ -1,3 +1,4 @@
+import { required } from './lookup.ts';
 import { inTextOrder } from './collections.ts';
 import type { Minor } from './money.ts';
 import { daysBetween, monthOf, type IsoDate, type Month } from './month.ts';
@@ -67,7 +68,7 @@ export class MoneyAges {
         newest: true,
         from: () => true,
       }).toReversed();
-      const date = [`${month}-01`, today, ...known.map((lot) => lot.date)].toSorted(inTextOrder)[0] as IsoDate;
+      const date = required([`${month}-01`, today, ...known.map((lot) => lot.date)].toSorted(inTextOrder)[0]);
       this.budget(categoryId, { month, date, amount: amount - total(known) });
       for (const lot of known) {
         this.budget(categoryId, lot);

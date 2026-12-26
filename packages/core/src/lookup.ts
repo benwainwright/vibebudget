@@ -16,3 +16,18 @@ const failAsMissing = (): never => {
 };
 
 export const required = <Value>(value: Value): NonNullable<Value> => value ?? failAsMissing();
+
+const failAsWrongType = (): never => {
+  throw new Error('A value is not of the type it should always be');
+};
+
+export const narrowed = <Value, Narrow extends Value>(value: Value, isNarrow: (value: Value) => value is Narrow): Narrow =>
+  isNarrow(value) ? value : failAsWrongType();
+
+export const isAnyOf = <const Item>(items: readonly Item[], value: unknown): value is Item => items.some((item) => item === value);
+
+export const isKeyOf = <Values extends object>(values: Values, key: PropertyKey): key is Extract<keyof Values, string> =>
+  typeof key === 'string' && Object.hasOwn(values, key);
+
+export const keysOf = <Values extends object>(values: Values): Extract<keyof Values, string>[] =>
+  Object.keys(values).filter((key) => isKeyOf(values, key));

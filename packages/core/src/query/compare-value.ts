@@ -1,4 +1,4 @@
-import { valueFor, valueIfKnown } from '#src/lookup.ts';
+import { required, valueFor, valueIfKnown } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import type { IsoDate, Month } from '#src/month.ts';
 import { LONGEST_MONTH_DAYS, PENCE_DIGITS, PENCE_PER_POUND } from '#src/units.ts';
@@ -9,7 +9,7 @@ import { ParseError } from './parse-error.ts';
 function readMoney(text: string): Minor | null {
   const match = /^£?(\d[\d,]*)(?:\.(\d{1,2})$|$)/.exec(text);
   return match
-    ? Number((match[1] as string).replaceAll(',', '')) * PENCE_PER_POUND + Number((match[2] ?? '0').padEnd(PENCE_DIGITS, '0'))
+    ? Number(required(match[1]).replaceAll(',', '')) * PENCE_PER_POUND + Number((match[2] ?? '0').padEnd(PENCE_DIGITS, '0'))
     : null;
 }
 

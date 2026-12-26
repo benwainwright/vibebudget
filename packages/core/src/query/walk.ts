@@ -1,5 +1,4 @@
-import { valueFor } from '#src/lookup.ts';
-import type { TransactionSort } from '#src/types.ts';
+import { required, valueFor, isAnyOf } from '#src/lookup.ts';
 import { fieldOf, isKeyword, lower, ORDER_FIELDS, QUERY_FIELDS, type Keyword, type QueryField, type QueryToken } from './language.ts';
 import { LONGEST_RELATIVE_WORDS, readRelative, canStartRelative } from './relative.ts';
 
@@ -103,7 +102,7 @@ function readOrder(token: QueryToken, state: OrderState): Reading {
     return { role: 'keyword', moves: { state: 'order-field' } };
   }
   if (state === 'order-field') {
-    return { role: ORDER_FIELDS.includes(lower(token.value) as TransactionSort) ? 'field' : 'error', moves: { state: 'direction' } };
+    return { role: isAnyOf(ORDER_FIELDS, lower(token.value)) ? 'field' : 'error', moves: { state: 'direction' } };
   }
   const isDirection = state === 'direction' && (isKeyword(token, 'asc') || isKeyword(token, 'desc'));
   return { role: isDirection ? 'keyword' : 'error', moves: { state: 'end' } };
@@ -155,7 +154,7 @@ interface ReadRelativeDateInput {
 }
 
 function readRelativeDate({ tokens, index, position: { state, field } }: ReadRelativeDateInput): Reading | null {
-  if ((state !== 'value' && state !== 'list-value') || !isWordOrString(tokens.at(index) as QueryToken)) {
+  if ((state !== 'value' && state !== 'list-value') || !isWordOrString(required(tokens.at(index)))) {
     return null;
   }
   const relative = relativeFrom({ tokens, index, field });
@@ -167,7 +166,7 @@ function readRelativeDate({ tokens, index, position: { state, field } }: ReadRel
 }
 
 function readToken({ tokens, index, position }: { tokens: readonly QueryToken[]; index: number; position: Position }): Reading {
-  const token = tokens.at(index) as QueryToken;
+  const token = required(tokens.at(index));
   const { state, wordsLeft, open } = position;
   if (wordsLeft > 0) {
     return { role: 'value', moves: { wordsLeft: wordsLeft - 1 } };

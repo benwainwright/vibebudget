@@ -2,7 +2,6 @@ export * from './units.ts';
 export * from './collections.ts';
 export * from './lookup.ts';
 export * from './defined.ts';
-export * from './omit.ts';
 export * from './text.ts';
 export * from './budget/compute-budget.ts';
 export { isSnoozed, ruleFrom, targetIn } from './budget/target-in.ts';

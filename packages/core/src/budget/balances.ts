@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import type { Month } from '#src/month.ts';
 import { Ledger } from './ledger.ts';
@@ -57,7 +58,7 @@ export function balancesIn({ ledger, month, current }: { ledger: Ledger; month: 
     previous = nextMonthEnd({ ledger, month: each, previous });
     ends.set(each, previous);
   }
-  const { available, overspendBefore } = ends.get(month) as MonthEnd;
+  const { available, overspendBefore } = required(ends.get(month));
   const unspentFromHere = [...ends].filter(([each]) => each >= month).map(([, end]) => end.unspent);
   return {
     available,

@@ -1,3 +1,4 @@
+import { required } from '#src/lookup.ts';
 import { sum } from '#src/money.ts';
 import { addMonths, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from '#src/month.ts';
 import { lowestOf } from './lowest.ts';
@@ -37,8 +38,8 @@ export function summariseMonths({ from, to, days, events, known, before }: Forec
   let low = lowestIn(addMonths(monthOf(from), -1));
   const shown = monthRange(monthOf(from), monthOf(to));
   for (const month of shown) {
-    const last = days.findLast((day) => monthOf(day.date) === month) as ForecastDay;
-    const lowest = lowestIn(month) as ForecastDay;
+    const last = required(days.findLast((day) => monthOf(day.date) === month));
+    const lowest = required(lowestIn(month));
     const growth = low === null || isCutShort(month) ? null : lowest.balance - low.balance;
     months.push({ month, opening, ...movementsIn(events, month), closing: last.balance, setAside: last.setAside, lowest, growth });
     opening = last.balance;

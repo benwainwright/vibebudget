@@ -31,32 +31,29 @@ export interface StatementFill {
 
 const MONZO_COLUMNS = ['Transaction ID', 'Date', 'Type', 'Name', 'Amount', 'Description'] as const;
 
+const NOTES = 'Notes and #tags';
+
 const FIRST_ROW = 2;
 const PARTS_IN_A_DATE = 3;
 
 export function parseMonzoExport(text: string): StatementRow[] {
   const [header = [], ...rows] = parseCsv(text.replace(/^\u{FEFF}/u, ''));
-  const column = Object.fromEntries(MONZO_COLUMNS.map((name) => [name, header.indexOf(name)])) as Record<
-    (typeof MONZO_COLUMNS)[number],
-    number
-  >;
-  if (Object.values(column).some((index) => index < 0)) {
+  if (MONZO_COLUMNS.some((name) => !header.includes(name))) {
     throw new Error('That isn’t a Monzo export. In the Monzo app, export your transactions as a CSV file.');
   }
-  const notes = header.indexOf('Notes and #tags');
   return rows.map((cells, line) => {
-    const cell = (index: number) => (cells.at(index) ?? '').trim();
-    const [day, month, year] = cell(column.Date).split('/', PARTS_IN_A_DATE);
+    const cell = (name: (typeof MONZO_COLUMNS)[number] | typeof NOTES) => (cells[header.indexOf(name)] ?? '').trim();
+    const [day, month, year] = cell('Date').split('/', PARTS_IN_A_DATE);
     if (!hasText(day) || !hasText(month) || !hasText(year)) {
       throw new Error(`Row ${String(line + FIRST_ROW)} has no date`);
     }
     return {
-      importId: cell(column['Transaction ID']),
+      importId: cell('Transaction ID'),
       date: `${year}-${twoDigits(month)}-${twoDigits(day)}`,
-      amount: parseMoney(cell(column.Amount)),
-      payee: cell(column.Name) || cell(column.Description),
-      memo: notes === -1 ? '' : cell(notes),
-      potTransfer: cell(column.Type) === 'Pot transfer',
+      amount: parseMoney(cell('Amount')),
+      payee: cell('Name') || cell('Description'),
+      memo: cell(NOTES),
+      potTransfer: cell('Type') === 'Pot transfer',
     };
   });
 }
