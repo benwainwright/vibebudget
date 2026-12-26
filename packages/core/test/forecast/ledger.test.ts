@@ -317,6 +317,11 @@ describe('forecast, with more than one thing going on in a category', () => {
     expect(result.days.at(-1)?.setAside).toBe(0);
   });
 
+  it('ages a payment by the money on hand for it, not by older money put away', () => {
+    const { events } = paying({ amount: -2000 });
+    expect(events.find((event) => event.name === 'Bill')).toMatchObject({ amount: -2000, fromSetAside: 0, age: 14 });
+  });
+
   it('counts this month’s share as put away only once its day has passed', () => {
     expect([setAsideOn('2026-12-19'), setAsideOn('2026-12-20'), setAsideOn('2026-12-21')]).toEqual([55_000, 55_000, 60_000]);
   });

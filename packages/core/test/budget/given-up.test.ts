@@ -6,6 +6,7 @@ import {
   type BudgetInput,
   type CategoryTarget,
   EMPTY_OVERLAY,
+  forecast,
   givenUpAfterAdding,
   givenUpAfterTaking,
   linesOf,
@@ -64,17 +65,40 @@ describe('a target whose category had money moved out', () => {
     expect(funIn(withFun({ target: once, assigned: -500, givenUp: 500 }))).toMatchObject({ target: 0, targetFunded: 0 });
   });
 
+  it('comes off a weekly target’s first times in the forecast, and no more than once', () => {
+    const { events } = forecast({
+      today: '2026-12-01',
+      months: 0,
+      opening: 0,
+      recurring: [],
+      matches: [],
+      budget: { ...withFun({ target: weekly, assigned: 0, givenUp: 6000 }), transactions: [] },
+    });
+    const times = events.filter((event) => event.kind === 'target');
+    expect(times.map(({ date, target, short }) => [date, Math.abs(Number(target)), short])).toEqual([
+      ['2026-12-01', 0, 0],
+      ['2026-12-08', 0, 0],
+      ['2026-12-15', 1500, 1500],
+      ['2026-12-22', 2500, 2500],
+      ['2026-12-29', 2500, 2500],
+    ]);
+  });
+
   it('forgets it in a scenario that sets another target from that month', () => {
     const budget = withFun({ target: monthly, assigned: 7000, givenUp: 3000 });
-    const laidOver = (month: string, categoryId = 'fun') => {
-      const targets = [{ ...weekly, categoryId, month, mode: 'add', dueDate: '2026-12-01', repeat: true, every: 1, until: null } as const];
+    const laidOver = (month: string, ...categoryIds: string[]) => {
+      const targets = categoryIds.map(
+        (categoryId) =>
+          ({ ...weekly, categoryId, month, mode: 'add', dueDate: '2026-12-01', repeat: true, every: 1, until: null }) as const,
+      );
       const overlay = { ...EMPTY_OVERLAY, targets: targets.map((target) => ({ ...target, kind: 'weekly', unit: 'week' }) as const) };
       return applyScenario({ input: { budget, recurring: [], matches: [] }, overlay, today: '2026-12-10' }) as {
         budget: BudgetInput;
       };
     };
-    expect(laidOver('2026-12').budget.givenUp).toEqual([]);
-    expect(laidOver('2027-01').budget.givenUp).toEqual(budget.givenUp);
+    expect(laidOver('2026-12', 'fun').budget.givenUp).toEqual([]);
+    expect(laidOver('2026-12', 'fun', 'bills').budget.givenUp).toEqual([]);
+    expect(laidOver('2027-01', 'fun').budget.givenUp).toEqual(budget.givenUp);
     expect(laidOver('2026-12', 'bills').budget.givenUp).toEqual(budget.givenUp);
   });
 });
