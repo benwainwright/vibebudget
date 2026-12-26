@@ -24,6 +24,16 @@ const paid = (data: Record<string, unknown>) =>
     },
   });
 
+const payDay = async () => {
+  await monzoApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
+  await monzoApp.call('POST', '/rules', { name: 'Pay', query: 'payee = "ACME Payroll"', categoryId: INCOME_CATEGORY_ID });
+  await monzoApp.monzoMock.request('/mock/transactions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ amount: '100.00', name: 'ACME Payroll', date: '2026-12-14' }),
+  });
+};
+
 describe('the daily sync', () => {
   it('looks back in full, then moves money between pots without reading them again', async () => {
     const accountId = await link();
@@ -44,15 +54,19 @@ describe('the daily sync', () => {
 
   it('answers with what auto budget did when money came in', async () => {
     await link();
-    await monzoApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-    await monzoApp.call('POST', '/rules', { name: 'Pay', query: 'payee = "ACME Payroll"', categoryId: INCOME_CATEGORY_ID });
-    await monzoApp.monzoMock.request('/mock/transactions', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ amount: '100.00', name: 'ACME Payroll', date: '2026-12-14' }),
-    });
+    await payDay();
     const { autoBudget, pots } = await report();
     expect(autoBudget).toMatchObject({ pots });
+  });
+});
+
+describe('syncing an account by hand', () => {
+  it('answers with what auto budget did only when it did something', async () => {
+    const accountId = await link();
+    const sync = async () => monzoApp.call.body('POST', `/accounts/${accountId}/sync`);
+    expect(await sync()).not.toHaveProperty('autoBudget');
+    await payDay();
+    expect(await sync()).toMatchObject({ accountId, imported: 1, autoBudget: { pots: { made: [] } } });
   });
 });
 
