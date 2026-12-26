@@ -1,31 +1,36 @@
 import { hasText } from '@budget/core';
+import { shownColumns } from '#src/components/TransactionTable/columns.ts';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { useTransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
 import { clause } from '#src/lib/search-link.ts';
+import type { useColumnChoice } from '#src/components/TransactionTable/useColumnChoice.ts';
 import type { usePicked } from './usePicked.ts';
 import type { useTransactionNames } from './useTransactionNames.ts';
 import type { useTransactionSearch } from './useTransactionSearch.ts';
 
-interface RowContextInput extends Pick<ReturnType<typeof usePicked>, 'picked'>, Pick<RowContext, 'onDialog' | 'showBalance' | 'onPick'> {
+interface RowContextInput
+  extends
+    Pick<ReturnType<typeof usePicked>, 'picked'>,
+    Pick<RowContext, 'layout' | 'hasMouse' | 'onDialog' | 'onMenu' | 'onPick'>,
+    Pick<ReturnType<typeof useColumnChoice>, 'hidden'> {
+  readonly hasBalance: boolean;
   readonly accountId: string | undefined;
   readonly isReady: boolean;
   readonly known: ReturnType<typeof useTransactionNames>;
   readonly list: Pick<ReturnType<typeof useTransactionSearch>, 'queryText' | 'search'>;
 }
 
-export function useRowContext({ accountId, isReady, known, list, picked, onPick, showBalance, onDialog }: RowContextInput): RowContext {
+export function useRowContext({ accountId, isReady, known, list, hidden, hasBalance, ...row }: RowContextInput): RowContext {
   const actions = useTransactionActions();
   const { names, ...lists } = known;
   return {
-    showAccount: isReady && !hasText(accountId),
-    showBalance,
+    ...row,
+    columns: shownColumns({ layout: row.layout, hidden, hasAccount: isReady && !hasText(accountId), hasBalance }),
     ...lists,
     accountName: names.accounts,
     scheduleName: names.schedules,
     payees: names.payeeTags,
     actions,
-    picked,
-    onDialog,
     onTag: (tag) => {
       list.search(clause('tag', tag));
     },
@@ -35,6 +40,5 @@ export function useRowContext({ accountId, isReady, known, list, picked, onPick,
         list.search(query);
       }
     },
-    onPick,
   };
 }

@@ -27,12 +27,12 @@ const GROUP = 'transfers-2026-12-05';
 const APART = ['transaction-Transfer', 'transaction-Shop', 'transaction-Transfer', 'transaction-Transfer'];
 
 describe('a day’s transfers', () => {
-  it('show as one entry, with their accounts and total, and a day’s only one as itself', async () => {
+  it('show as one entry, with their total and no category, and a day’s only one as itself', async () => {
     setup();
     const group = await screen.findByTestId(GROUP);
     expect(shown()).toEqual([GROUP, 'transaction-Shop', 'transaction-Transfer']);
     expect(group).toHaveTextContent('2 transfers');
-    expect(group).toHaveTextContent('Bills, Holiday');
+    expect(group.querySelector('[data-category-cell]')).toBeEmptyDOMElement();
     expect(group).toHaveTextContent('-£15.00');
   });
 

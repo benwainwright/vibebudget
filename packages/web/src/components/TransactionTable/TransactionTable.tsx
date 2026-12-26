@@ -1,34 +1,36 @@
+import { valueFor, type TransactionColumn } from '@budget/core';
 import { clsx } from 'clsx';
-import styles from './TransactionTable.module.css';
 import type { ReactNode } from 'react';
-import { SortableHeading, type Sorting } from './SortableHeading.tsx';
+import type { ColumnWidths } from './column-widths.ts';
+import { ColumnHeadings } from './ColumnHeadings.tsx';
+import type { ListLayout } from './columns.ts';
+import type { Sorting } from './SortButton.tsx';
 import { TableColumns } from './TableColumns.tsx';
+import styles from './TransactionTable.module.css';
+import { useTransactionTable } from './useTransactionTable.ts';
 
-interface TransactionTableProperties extends Sorting {
-  readonly showAccount: boolean;
-  readonly showBalance: boolean;
-  readonly children: ReactNode;
+interface TransactionTableProperties {
+  readonly layout: ListLayout;
+  readonly columns: readonly TransactionColumn[];
+  readonly hasMenu: boolean;
+  readonly widths: ColumnWidths;
+  readonly onResize: (widths: ColumnWidths) => void;
+  readonly sorting: Sorting;
   readonly pickAll: ReactNode;
+  readonly children: ReactNode;
 }
 
-export function TransactionTable({ showAccount, showBalance, children, pickAll, sort, order, onSort }: TransactionTableProperties) {
-  const sorting = { sort, order, onSort };
+const LAYOUT_CLASSES = { table: styles['asTable'], 'two-line': styles['asTwoLines'], phone: styles['onPhone'] };
+
+export function TransactionTable({ layout, children, widths, onResize, ...headings }: TransactionTableProperties) {
+  const { columns, hasMenu } = headings;
+  const resizing = useTransactionTable({ widths, onResize });
+  const isTable = layout === 'table';
   return (
     <div className={clsx('app-table-wrap app-table-page', styles['around'])}>
-      <table className={clsx('app-table', styles['txTable'])}>
-        <TableColumns showAccount={showAccount} showBalance={showBalance} />
-        <thead>
-          <tr>
-            <th className={styles['cPick']}>{pickAll}</th>
-            <SortableHeading column="date" label="Date" className={styles['cDate']} {...sorting} />
-            {showAccount && <SortableHeading column="account" label="Account" className={styles['cAccount']} {...sorting} />}
-            <SortableHeading column="payee" label="Payee" className={styles['cPayee']} {...sorting} />
-            <SortableHeading column="category" label="Category" className={styles['cCat']} {...sorting} />
-            <SortableHeading column="amount" label="Amount" className={clsx('num', styles['cAmt'])} align="right" {...sorting} />
-            {showBalance && <th className={clsx('num', styles['cBal'])}>Balance</th>}
-            <th className={styles['cAct']} />
-          </tr>
-        </thead>
+      <table className={clsx('app-table', styles['txTable'], valueFor(LAYOUT_CLASSES, layout))}>
+        {isTable && <TableColumns columns={columns} widths={resizing.widths} hasMenu={hasMenu} />}
+        {layout !== 'phone' && <ColumnHeadings {...headings} isResizable={isTable} onDrag={resizing.onDrag} onDone={resizing.onDone} />}
         <tbody>{children}</tbody>
       </table>
     </div>

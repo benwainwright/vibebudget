@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { categoryOptions } from '#src/components/CategorySelect/category-options.tsx';
-import { account, page, renderApp } from './support/harness.tsx';
+import { account, openMenu, page, renderApp } from './support/harness.tsx';
 import { groups, categories, transactions, setup } from './support/transactions-page.tsx';
 
 const search = () => screen.getByRole('combobox', { name: 'Search transactions' });
@@ -122,7 +122,7 @@ describe('a transaction’s payee', () => {
     expect(box).toBeChecked();
     await user.click(within(landlord).getByLabelText('Category for Landlord'));
     await user.keyboard('{Escape}');
-    await user.click(within(landlord).getByRole('button', { name: 'More for Landlord' }));
+    await openMenu(user, 'Landlord');
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
     const memo = within(landlord).getByText('RENT');

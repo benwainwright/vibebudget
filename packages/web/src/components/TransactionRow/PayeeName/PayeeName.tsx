@@ -16,8 +16,9 @@ export function PayeeName({ payee, listed, context }: PayeeNameProperties) {
     return null;
   }
   return (
-    <span>
+    <span className={styles['payee']}>
       <PlainButton
+        className={styles['name']}
         aria-label={`Show only ${payee}`}
         title={`Show only ${payee}`}
         onClick={() => {

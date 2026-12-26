@@ -1,16 +1,16 @@
-import styles from '#src/components/TransactionTable/TransactionTable.module.css';
-import { RowActions } from './RowActions.tsx';
-import { PickCell } from './PickCell.tsx';
 import type { Transaction } from '@budget/core';
-import type { RowContext } from './row-context.ts';
-import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
+import { ColumnCells } from '#src/components/TransactionTable/ColumnCells.tsx';
+import styles from '#src/components/TransactionTable/TransactionTable.module.css';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { CATEGORY_CELL } from './category-cell-selector.ts';
-
-import { DateCells } from './DateCells.tsx';
-import { PayeeCell } from './PayeeCell/PayeeCell.tsx';
 import { CategoryCell } from './CategoryCell/CategoryCell.tsx';
-import { AmountCells } from './AmountCells.tsx';
+import { MenuButton } from './MenuButton.tsx';
+import { PayeeCell } from './PayeeCell/PayeeCell.tsx';
+import { PickCell } from './PickCell/PickCell.tsx';
+import { QuietText } from './QuietText.tsx';
+import type { RowContext } from './row-context.ts';
+import { rowMenu } from './row-menu.ts';
+import { sharedCells } from './shared-cells.tsx';
 
 export interface TransactionRowProperties {
   readonly transaction: Transaction;
@@ -19,24 +19,30 @@ export interface TransactionRowProperties {
 }
 
 export function TransactionRow({ transaction, context, inGroup = false }: TransactionRowProperties) {
-  const open = (kind: NonNullable<DialogChoice>['kind']) => () => {
-    context.onDialog({ kind, transaction });
-  };
   const isPicked = context.picked.has(transaction.id);
+  const cells = {
+    ...sharedCells({ item: transaction, balance: transaction.balance, context }),
+    payee: <PayeeCell transaction={transaction} context={context} />,
+    category: <CategoryCell transaction={transaction} context={context} />,
+    note: <QuietText kind="note" text={transaction.note} />,
+  };
+  const pick = (isRange: boolean) => {
+    context.onPick(transaction.id, { isOn: !isPicked, isRange });
+  };
   return (
     <tr
       data-testid={`transaction-${transaction.payee}`}
       className={inGroup ? styles['txInGroup'] : undefined}
-      {...pressableRow((isRange) => {
-        context.onPick(transaction.id, { isOn: !isPicked, isRange });
-      }, CATEGORY_CELL)}
+      {...pressableRow(pick, CATEGORY_CELL)}
+      {...rowMenu(transaction, context)}
     >
       <PickCell transaction={transaction} context={context} isPicked={isPicked} />
-      <DateCells date={transaction.date} accountId={transaction.accountId} context={context} />
-      <PayeeCell transaction={transaction} context={context} />
-      <CategoryCell transaction={transaction} context={context} />
-      <AmountCells amount={transaction.amount} balance={transaction.balance} context={context} />
-      <RowActions transaction={transaction} open={open} />
+      <ColumnCells columns={context.columns} cells={cells} />
+      {!context.hasMouse && (
+        <td className={styles['cAct']}>
+          <MenuButton transaction={transaction} context={context} />
+        </td>
+      )}
     </tr>
   );
 }

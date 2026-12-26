@@ -1,0 +1,184 @@
+import type { ColumnWidths } from '#src/components/TransactionTable/column-widths.ts';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tokenStore } from '#src/api/token-store.ts';
+import { useTransactionMenu } from '#src/components/TransactionRow/TransactionMenu/useTransactionMenu.ts';
+import { useColumnChoice } from '#src/components/TransactionTable/useColumnChoice.ts';
+import { useColumnHandle } from '#src/components/TransactionTable/useColumnHandle.ts';
+import { useListLayout } from '#src/components/TransactionTable/useListLayout.ts';
+import { useTransactionTable } from '#src/components/TransactionTable/useTransactionTable.ts';
+import { useHasMouse } from '#src/lib/useHasMouse.ts';
+import { useIsMedia } from '#src/lib/useIsMedia.ts';
+import { onPhone, transaction } from '#test/support/harness.tsx';
+
+const signInAs = (sub: string) => {
+  tokenStore.set(`header.${btoa(JSON.stringify({ sub }))}.signature`);
+};
+
+const screenMatching = (isMatch: (query: string) => boolean) => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: isMatch(query),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('useColumnChoice', () => {
+  it('remembers each person’s columns apart', () => {
+    signInAs('ben');
+    const first = renderHook(useColumnChoice);
+    expect(first.result.current).toMatchObject({ hidden: [], widths: {} });
+    act(() => {
+      first.result.current.show('memo', false);
+    });
+    act(() => {
+      first.result.current.show('note', false);
+    });
+    act(() => {
+      first.result.current.resize({ payee: 300 });
+    });
+    act(() => {
+      first.result.current.show('memo', true);
+    });
+    const kept = { hidden: ['note'], widths: { payee: 300 } };
+    expect(first.result.current).toMatchObject(kept);
+    signInAs('sam');
+    expect(renderHook(useColumnChoice).result.current).toMatchObject({ hidden: [], widths: {} });
+    signInAs('ben');
+    expect(renderHook(useColumnChoice).result.current).toMatchObject(kept);
+  });
+
+  it('goes back to how they came, also when what’s saved makes no sense', () => {
+    signInAs('ben');
+    localStorage.setItem('budget.transaction-columns.ben', JSON.stringify({ hidden: ['nonsense'], widths: {} }));
+    const { result } = renderHook(useColumnChoice);
+    expect(result.current.hidden).toEqual([]);
+    act(() => {
+      result.current.show('date', false);
+    });
+    act(() => {
+      result.current.reset();
+    });
+    expect(result.current).toMatchObject({ hidden: [], widths: {} });
+  });
+});
+
+describe('useTransactionTable', () => {
+  it('shows a drag as it goes, and keeps it only once it’s done', () => {
+    const onResize = vi.fn();
+    const { result } = renderHook(() => useTransactionTable({ widths: { payee: 100 }, onResize }));
+    act(() => {
+      result.current.onDrag({ payee: 150 });
+    });
+    expect(result.current.widths).toEqual({ payee: 150 });
+    expect(onResize).not.toHaveBeenCalled();
+    act(() => {
+      result.current.onDone({ payee: 160 });
+    });
+    expect(onResize).toHaveBeenCalledWith({ payee: 160 });
+    expect(result.current.widths).toEqual({ payee: 100 });
+  });
+});
+
+const point = (type: string, clientX: number) => {
+  fireEvent(screen.getByRole('button'), Object.assign(new MouseEvent(type, { clientX, bubbles: true }), { pointerId: 1 }));
+};
+
+describe('useColumnHandle', () => {
+  const [onDrag, onDone] = [vi.fn<(widths: ColumnWidths) => void>(), vi.fn<(widths: ColumnWidths) => void>()];
+
+  function Handle() {
+    return <button type="button" {...useColumnHandle({ before: 'payee', after: 'category', onDrag, onDone })} />;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 40));
+    render(
+      <table>
+        <thead>
+          <tr>
+            <th data-column="payee">
+              <Handle />
+            </th>
+            <th data-column="category" />
+            <th data-column="nonsense" />
+          </tr>
+        </thead>
+      </table>,
+    );
+  });
+
+  it('moves the boundary between two columns with the mouse', () => {
+    point('pointermove', 50);
+    point('pointerup', 50);
+    expect(onDrag).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    point('pointerdown', 100);
+    point('pointermove', 130);
+    expect(onDrag).toHaveBeenCalledExactlyOnceWith({ payee: 230, category: 170 });
+    point('pointerup', 80);
+    expect(onDone).toHaveBeenCalledExactlyOnceWith({ payee: 180, category: 220 });
+    point('pointermove', 10);
+    expect(onDrag).toHaveBeenCalledOnce();
+  });
+
+  it('moves it with the arrow keys, and leaves other keys alone', () => {
+    const handle = screen.getByRole('button');
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    fireEvent.keyDown(handle, { key: 'Enter' });
+    expect(onDone.mock.calls).toEqual([[{ payee: 210, category: 190 }], [{ payee: 190, category: 210 }]]);
+  });
+});
+
+describe('useListLayout', () => {
+  it('is a table where there’s room, then two lines, then the phone’s', () => {
+    expect(renderHook(useListLayout).result.current).toBe('table');
+    screenMatching((query) => query === '(min-width: 768px)');
+    expect(renderHook(useListLayout).result.current).toBe('two-line');
+    onPhone();
+    expect(renderHook(useListLayout).result.current).toBe('phone');
+  });
+});
+
+describe('useIsMedia and useHasMouse', () => {
+  it('ask the browser', () => {
+    screenMatching((query) => query.includes('pointer: fine'));
+    expect(renderHook(useHasMouse).result.current).toBe(true);
+    expect(renderHook(() => useIsMedia('(min-width: 1px)')).result.current).toBe(false);
+  });
+});
+
+describe('useTransactionMenu', () => {
+  it('opens at a place, and gives the focus back when it closes', () => {
+    render(<button type="button">Opener</button>);
+    const opener = screen.getByRole('button');
+    opener.focus();
+    const { result } = renderHook(useTransactionMenu);
+    const place = { left: 5, top: 6 };
+    act(() => {
+      result.current.openMenu(transaction(), place);
+    });
+    expect(result.current.menu).toMatchObject({ transaction: { id: 't1' }, place });
+    opener.blur();
+    act(() => {
+      result.current.closeMenu();
+    });
+    expect(result.current.menu).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
+  it('closes with nothing to give the focus back to', () => {
+    const { result } = renderHook(useTransactionMenu);
+    act(() => {
+      result.current.closeMenu();
+    });
+    expect(result.current.menu).toBeNull();
+  });
+});

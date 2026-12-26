@@ -1,21 +1,20 @@
-import { COLUMN_WIDTHS } from './table-width.ts';
+import type { TransactionColumn } from '@budget/core';
+import { columnStyles, MENU_WIDTH, PICK_WIDTH, type ColumnWidths } from './column-widths.ts';
 
 interface TableColumnsProperties {
-  readonly showAccount: boolean;
-  readonly showBalance: boolean;
+  readonly columns: readonly TransactionColumn[];
+  readonly widths: ColumnWidths;
+  readonly hasMenu: boolean;
 }
 
-export function TableColumns({ showAccount, showBalance }: TableColumnsProperties) {
+export function TableColumns({ columns, widths, hasMenu }: TableColumnsProperties) {
   return (
     <colgroup>
-      <col style={{ width: COLUMN_WIDTHS.pick }} />
-      <col style={{ width: COLUMN_WIDTHS.date }} />
-      {showAccount && <col style={{ width: COLUMN_WIDTHS.account }} />}
-      <col />
-      <col style={{ width: COLUMN_WIDTHS.category }} />
-      <col style={{ width: COLUMN_WIDTHS.amount }} />
-      {showBalance && <col style={{ width: COLUMN_WIDTHS.balance }} />}
-      <col style={{ width: COLUMN_WIDTHS.actions }} />
+      <col style={{ width: PICK_WIDTH }} />
+      {columnStyles({ columns, widths, hasMenu }).map(({ column, width }) => (
+        <col key={column} style={{ width }} />
+      ))}
+      {hasMenu && <col style={{ width: MENU_WIDTH }} />}
     </colgroup>
   );
 }

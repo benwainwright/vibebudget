@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { tokenStore } from '#src/api/token-store.ts';
 import { WhyCategory } from '#src/components/WhyCategory/WhyCategory.tsx';
-import { account, closeDialog, mockApi, page, renderApp } from './support/harness.tsx';
+import { account, closeDialog, mockApi, openMenu, page, renderApp } from './support/harness.tsx';
 
 const categories = [
   { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null },
@@ -97,7 +97,7 @@ describe('Why this category?', () => {
       } satisfies CategoryExplanation,
     });
     const { user } = renderApp('/transactions?accountId=all');
-    await user.click(await screen.findByRole('button', { name: 'More for Landlord' }));
+    await openMenu(user, 'Landlord');
     await user.click(await screen.findByRole('menuitem', { name: 'Why this category?' }));
     const dialog = await screen.findByRole('dialog', { name: 'Why this category?' });
     expect(await within(dialog).findByRole('heading', { name: 'Rent' })).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe('Why this category?', () => {
       'PATCH /api/transactions/t1': ({ body }: { body: Partial<Transaction> }) => (saved = { ...saved, ...body }),
     });
     const { user } = renderApp('/transactions');
-    await user.click(await screen.findByLabelText('More for Landlord'));
+    await openMenu(user, 'Landlord');
     await user.click(await screen.findByText('Why this category?'));
     await screen.findByText(/No schedule or rule gives it this now/);
     await closeDialog(user);

@@ -2,23 +2,18 @@
   container-type: inline-size;
 }
 
-:global(.app-table).txTable {
-  table-layout: fixed;
-}
-
 .txTable td {
   box-sizing: border-box;
-  height: 45px;
-  padding-block: 0;
+  line-height: 22px;
 }
 
-.txTable .txNote > td {
-  padding-block: 8px;
-}
-
-.txTable :is(.cAccount, .cOthers) {
+.txTable :is(.cAccount, .cMemo, .cNote) {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.txTable .cDate {
   white-space: nowrap;
 }
 
@@ -39,139 +34,157 @@
   background: #fafafa;
 }
 
-.txTable .txInGroup .cPayee {
+:global(.app-table).asTable {
+  table-layout: fixed;
+}
+
+.asTable td {
+  height: 45px;
+  padding: 0 10px;
+}
+
+.asTable th {
+  padding-inline: 10px;
+  overflow: hidden;
+}
+
+.asTable :is(td, th).cPick {
+  padding-inline: 12px 0;
+}
+
+.asTable .txNote > td {
+  padding-block: 8px;
+}
+
+.asTable .txInGroup .cPayee {
   padding-left: 28px;
 }
 
-@container (max-width: 860px) {
-  :global(.app-table).txTable {
-    table-layout: auto;
-  }
-  .txTable colgroup {
-    display: none;
-  }
-  .txTable tbody {
-    display: block;
-  }
-  .txTable thead tr {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    padding: 8px 12px;
-    background: #fafafa;
-    border-bottom: 1px solid #f0f0f0;
-  }
-  .txTable thead th {
-    padding: 0;
-    border: none;
-    position: static;
-    background: none;
-  }
-  .txTable thead th.cBal,
-  .txTable thead th.cAct {
-    display: none;
-  }
-  .txTable tbody tr {
-    display: grid;
-    column-gap: 8px;
-    row-gap: 4px;
-    align-items: center;
-    padding: 10px 12px;
-    border-bottom: 1px solid #f0f0f0;
-  }
-  .txTable tbody td {
-    display: block;
-    width: auto;
-    height: auto;
-    min-width: 0;
-    padding: 0;
-    border: none;
-    background: none !important;
-  }
-  .txTable tbody tr {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      'pick payee amt'
-      'pick date bal'
-      'pick cat act';
-  }
-  .txTable tbody tr.txNote {
-    display: block;
-  }
-  .txTable .txNote > td {
-    padding: 0;
-  }
-  .txTable tbody .cPick {
-    grid-area: pick;
-  }
-  .txTable .cPayee {
-    grid-area: payee;
-  }
-  .txTable .cAmt {
-    grid-area: amt;
-    align-self: start;
-  }
-  .txTable tbody .cDate {
-    grid-area: date;
-    font-size: 12px;
-    color: rgba(0, 0, 0, 0.6);
-  }
-  .txTable .cBal {
-    grid-area: bal;
-    justify-self: end;
-    font-size: 12px;
-  }
-  .txTable .cCat {
-    grid-area: cat;
-  }
-  .txTable .cAct {
-    grid-area: act;
-    justify-self: end;
-    margin-right: -8px;
-  }
-  .txTable tr > :is(.cAccount, .cOthers) {
-    display: none;
-  }
-  .txTable tbody tr.txTransfers {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'pick payee date amt';
-    padding-block: 6px;
-  }
-  .txTable .txTransfers > td {
-    padding: 0;
-  }
-  .txTable .txTransfers > .cAmt {
-    align-self: center;
-  }
-  .txTable tbody .txTransfers > :is(.cBal, .cAct) {
-    display: none;
-  }
-  .txTable tbody tr.txInGroup {
-    padding-left: 28px;
-    background: #fafafa;
-  }
-  .txTable .txInGroup .cPayee {
-    padding-left: 0;
-  }
+:is(.asTwoLines, .onPhone) tbody {
+  display: block;
 }
 
-@container (min-width: 440px) and (max-width: 860px) {
-  .txTable tbody tr:not(.txTransfers) {
-    grid-template-columns: auto 100px minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'pick payee payee amt act'
-      'pick date cat bal act';
-    padding-block: 6px;
-  }
+:is(.asTwoLines, .onPhone) tbody tr {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 24px 24px;
+  column-gap: 8px;
+  row-gap: 2px;
+  align-content: center;
+  align-items: baseline;
+  height: 65px;
+  padding: 0 12px;
+  border-bottom: 1px solid #f0f0f0;
 }
 
-@media (min-width: 768px) {
-  @container (max-width: 860px) {
-    .txTable thead {
-      position: sticky;
-      top: var(--stuck-above);
-      z-index: 3;
-      display: block;
-    }
-  }
+:is(.asTwoLines, .onPhone) tbody td {
+  display: block;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none !important;
+}
+
+:is(.asTwoLines, .onPhone) tbody tr.txNote {
+  display: block;
+  height: auto;
+  padding-block: 8px;
+}
+
+:is(.asTwoLines, .onPhone) tbody tr.txInGroup {
+  padding-left: 28px;
+  background: #fafafa;
+}
+
+:is(.asTwoLines, .onPhone) tbody .cPick {
+  grid-area: pick;
+  align-self: center;
+}
+
+:is(.asTwoLines, .onPhone) tbody .cAct {
+  grid-area: act;
+  align-self: center;
+  min-width: 32px;
+  margin-right: -8px;
+}
+
+:is(.asTwoLines, .onPhone) tbody .cPayee {
+  grid-area: payee;
+}
+
+:is(.asTwoLines, .onPhone) tbody .cCat {
+  grid-area: cat;
+}
+
+:is(.asTwoLines, .onPhone) tbody .cAmt {
+  grid-area: amt;
+}
+
+:is(.asTwoLines, .onPhone) tbody .cBal {
+  grid-area: bal;
+}
+
+:is(.asTwoLines, .onPhone) tbody .cDate {
+  grid-area: date;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.asTwoLines tbody tr {
+  grid-template-columns: auto 100px minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'pick payee payee amt act'
+    'pick date cat bal act';
+}
+
+.asTwoLines thead {
+  position: sticky;
+  top: var(--stuck-above);
+  z-index: 3;
+  display: block;
+}
+
+.asTwoLines thead tr {
+  display: flex;
+  gap: 16px;
+  padding: 8px 12px;
+  background: #fafafa;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.asTwoLines thead th {
+  position: static;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.asTwoLines thead :is(.cBal, .cAct) {
+  display: none;
+}
+
+.onPhone tbody tr {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'pick payee amt act'
+    'pick cat date act';
+}
+
+.onPhone tbody .cDate {
+  text-align: right;
+}
+
+.onPhone tbody tr.txTransfers {
+  grid-template-areas:
+    'pick payee amt act'
+    'pick payee date act';
+}
+
+.onPhone tbody .txTransfers > .cPayee {
+  align-self: center;
+}
+
+.onPhone tbody .txTransfers > .cCat {
+  display: none;
 }

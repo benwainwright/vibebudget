@@ -2,7 +2,7 @@ import { hasText } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { deleteWarning } from '#src/components/TransactionRow/delete-warning.ts';
-import { account, choose, closeDialog, mockApi, page, renderApp } from './support/harness.tsx';
+import { account, choose, closeDialog, mockApi, openMenu, page, renderApp } from './support/harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
 
@@ -61,7 +61,7 @@ describe('transactions', () => {
     });
     const { user } = renderApp('/transactions');
     const edit = async (name: string) => {
-      await user.click(await screen.findByRole('button', { name: `More for ${name}` }));
+      await openMenu(user, name);
       await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
       return screen.findByRole('form', { name: 'Edit transaction' });
     };
@@ -132,7 +132,7 @@ describe('transactions', () => {
       'GET /api/transactions': page([tx('Landlord')]),
     });
     const { user } = renderApp('/transactions');
-    await user.click(await screen.findByRole('button', { name: 'More for Landlord' }));
+    await openMenu(user, 'Landlord');
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(await screen.findByRole('form', { name: 'Edit transaction' })).toBeInTheDocument();
   });
@@ -158,7 +158,7 @@ describe('accounts', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    await user.click(screen.getByRole('button', { name: 'More for Current' }));
+    await user.click(await screen.findByRole('button', { name: 'More for Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit account' }));
     dialog = await screen.findByRole('dialog');
     name = within(dialog).getByLabelText(/Account name/);
@@ -229,7 +229,7 @@ describe('notes and tags', () => {
     const cafe = await screen.findByTestId('transaction-Cafe');
     expect(within(cafe).getByTestId('note')).toHaveTextContent('With Sam Paid back');
 
-    await user.click(await screen.findByRole('button', { name: 'More for Train' }));
+    await openMenu(user, 'Train');
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     const form = await screen.findByRole('form', { name: 'Edit transaction' });
     await user.type(within(form).getByLabelText('Note'), ' Client visit ');

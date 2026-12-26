@@ -36,6 +36,7 @@
 }
 
 .field .text {
+  padding-block: 0 2px;
   cursor: pointer;
   outline: none;
 }

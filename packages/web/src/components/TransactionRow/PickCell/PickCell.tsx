@@ -1,6 +1,9 @@
-import styles from '#src/components/TransactionTable/TransactionTable.module.css';
+import { clsx } from 'clsx';
 import { Checkbox } from 'antd';
-import type { TransactionRowProperties } from './TransactionRow.tsx';
+import { MenuButton } from '#src/components/TransactionRow/MenuButton.tsx';
+import type { TransactionRowProperties } from '#src/components/TransactionRow/TransactionRow.tsx';
+import tableStyles from '#src/components/TransactionTable/TransactionTable.module.css';
+import styles from './PickCell.module.css';
 
 interface PickCellProperties extends Pick<TransactionRowProperties, 'transaction' | 'context'> {
   readonly isPicked: boolean;
@@ -8,7 +11,7 @@ interface PickCellProperties extends Pick<TransactionRowProperties, 'transaction
 
 export function PickCell({ transaction, context, isPicked }: PickCellProperties) {
   return (
-    <td className={styles['cPick']}>
+    <td className={clsx(tableStyles['cPick'], styles['pick'])}>
       <Checkbox
         aria-label={`Choose ${transaction.payee}`}
         checked={isPicked}
@@ -16,6 +19,7 @@ export function PickCell({ transaction, context, isPicked }: PickCellProperties)
           context.onPick(transaction.id, { isOn: event.target.checked, isRange: event.nativeEvent.shiftKey });
         }}
       />
+      {context.hasMouse && <MenuButton transaction={transaction} context={context} className={styles['menu']} />}
     </td>
   );
 }

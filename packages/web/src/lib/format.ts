@@ -1,4 +1,4 @@
-import { formatMoney, type Minor, monthNumberOf } from '@budget/core';
+import { currentMonth, formatMoney, type Minor, monthNumberOf } from '@budget/core';
 
 export const money = (amount: Minor, currency = 'GBP') => formatMoney({ amount, currency });
 
@@ -18,6 +18,10 @@ const midnight = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
 export const formatDate = (isoDate: string) => DATE.format(midnight(isoDate));
 
 export const dayMonth = (isoDate: string) => DAY_AND_MONTH.format(midnight(isoDate));
+
+const YEAR_LENGTH = 4;
+
+export const shortDate = (isoDate: string) => (isoDate.startsWith(currentMonth().slice(0, YEAR_LENGTH)) ? dayMonth : formatDate)(isoDate);
 
 export const monthLabel = (isoDate: string) => (monthNumberOf(isoDate) === 1 ? MONTH_AND_YEAR : MONTH_ALONE).format(midnight(isoDate));
 

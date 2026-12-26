@@ -1,11 +1,14 @@
+import type { Account, Category, CategoryGroup, Transaction, TransactionColumn } from '@budget/core';
+import type { ListLayout } from '#src/components/TransactionTable/columns.ts';
 import type { Picking } from '#src/lib/useRangePick.ts';
-import type { Account, CategoryGroup, Category } from '@budget/core';
+import type { MenuPlace } from './TransactionMenu/useTransactionMenu.ts';
 import type { TransactionActions } from './useTransactionActions.ts';
 import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
 
 export interface RowContext {
-  showAccount: boolean;
-  showBalance: boolean;
+  layout: ListLayout;
+  columns: readonly TransactionColumn[];
+  hasMouse: boolean;
   accounts: Account[] | undefined;
   accountName: ReadonlyMap<string, string>;
   scheduleName: ReadonlyMap<string, string>;
@@ -16,6 +19,7 @@ export interface RowContext {
   payees: ReadonlyMap<string, unknown>;
   onPayee: (payee: string) => void;
   onDialog: (dialog: DialogChoice) => void;
+  onMenu: (transaction: Transaction, place: MenuPlace) => void;
   picked: ReadonlySet<string>;
   onPick: (id: string, picking: Picking) => void;
 }

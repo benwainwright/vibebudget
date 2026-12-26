@@ -39,6 +39,8 @@ export {
   snoozeSchema,
 } from './schemas/categories.ts';
 export { dashboardLayoutSchema } from './schemas/dashboard.ts';
+export { sessionOwnerSchema } from './schemas/session.ts';
+export { columnChoiceSchema } from './schemas/transaction-columns.ts';
 export { monthSchema, isoDateSchema, amountSchema, TRANSFER_NEEDS_ACCOUNT } from './schemas/fields.ts';
 export {
   mergePayeesSchema,

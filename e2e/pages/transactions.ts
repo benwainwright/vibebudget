@@ -1,6 +1,10 @@
 import { hasText } from '@budget/core';
-import { expect, type Locator } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { Component } from './component.ts';
+
+const PHONE_BELOW = 768;
+
+const isOnPhone = (page: Page) => page.evaluate((limit) => innerWidth < limit, PHONE_BELOW);
 
 export class TransactionsPage extends Component {
   public get search(): Locator {
@@ -122,10 +126,17 @@ export class TransactionsPage extends Component {
     await this.page.getByRole('button', { name: 'Add transaction' }).click();
   }
 
+  public async openMenu(payee: string) {
+    const row = this.transaction(payee);
+    if (await isOnPhone(this.page)) {
+      await row.getByRole('button', { name: `More for ${payee}` }).click();
+    } else {
+      await row.getByRole('cell', { name: /£/ }).first().click({ button: 'right' });
+    }
+  }
+
   public async menu(payee: string, item: string) {
-    await this.transaction(payee)
-      .getByRole('button', { name: `More for ${payee}` })
-      .click();
+    await this.openMenu(payee);
     await this.page.getByRole('menuitem', { name: item }).click();
   }
 

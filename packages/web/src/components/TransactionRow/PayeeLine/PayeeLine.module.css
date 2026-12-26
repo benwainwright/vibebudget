@@ -2,23 +2,25 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 24px;
+  height: 22px;
   white-space: nowrap;
 }
 
 .name {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .tags {
   display: flex;
-  flex: 0 10 auto;
+  flex: 0 1000000 auto;
   gap: 4px;
   min-width: 0;
   overflow: hidden;
+}
+
+.tags > * {
+  display: flex;
 }
 
 .tags:empty {
@@ -33,7 +35,7 @@
 }
 
 .details {
-  flex: 0 1000 auto;
+  flex: 0 1000000000 auto;
   min-width: 16px;
   overflow: hidden;
   text-overflow: ellipsis;

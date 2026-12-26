@@ -4,6 +4,7 @@ import { PayeeLine } from '#src/components/TransactionRow/PayeeLine/PayeeLine.ts
 import { PayeeName } from '#src/components/TransactionRow/PayeeName/PayeeName.tsx';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { ScheduleTag } from '#src/components/TransactionRow/ScheduleTag.tsx';
+import { PayeeHints } from './PayeeHints.tsx';
 import { TagButtons } from './TagButtons.tsx';
 
 export interface PayeeCellProperties {
@@ -12,21 +13,27 @@ export interface PayeeCellProperties {
 }
 
 export function PayeeCell({ transaction, context }: PayeeCellProperties) {
-  const { recurringId, memo, note } = transaction;
+  const { payee, recurringId, memo, note } = transaction;
+  if (context.layout === 'phone') {
+    return (
+      <PayeeLine
+        name={<PayeeName payee={payee} listed={false} context={context} />}
+        tags={<PayeeHints transaction={transaction} context={context} />}
+        details={[]}
+      />
+    );
+  }
+  const came = { kind: 'came-as', text: cameAs(transaction, context) } as const;
   return (
     <PayeeLine
-      name={<PayeeName payee={transaction.payee} listed context={context} />}
+      name={<PayeeName payee={payee} listed context={context} />}
       tags={
         <>
           {hasText(recurringId) && <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />}
           <TagButtons transaction={transaction} context={context} />
         </>
       }
-      details={[
-        { kind: 'came-as', text: cameAs(transaction, context) },
-        { kind: 'memo', text: memo },
-        { kind: 'note', text: note },
-      ]}
+      details={context.layout === 'table' ? [came] : [came, { kind: 'memo', text: memo }, { kind: 'note', text: note }]}
     />
   );
 }

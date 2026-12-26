@@ -9,9 +9,6 @@ export function useTransfersRow({ transfers, context }: Pick<TransfersRowPropert
       context.onPick(transfer.id, { isOn });
     }
   };
-  const others = new Set(
-    transfers.map(({ transferAccountId }) => (transferAccountId === null ? undefined : context.accountName.get(transferAccountId))),
-  );
   return {
     label: `${String(transfers.length)} transfers`,
     chosen,
@@ -20,7 +17,6 @@ export function useTransfersRow({ transfers, context }: Pick<TransfersRowPropert
     toggleAll: () => {
       choose(!isAllChosen);
     },
-    others: [...others].filter(Boolean).join(', '),
     total: sum(transfers.map((transfer) => transfer.amount)),
   };
 }

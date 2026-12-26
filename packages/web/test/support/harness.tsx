@@ -165,6 +165,11 @@ export async function choose({
   await user.click(await findOption(option));
 }
 
+export async function openMenu(user: UserEvent, payee: string) {
+  const row = await screen.findByTestId(`transaction-${payee}`);
+  await user.pointer({ keys: '[MouseRight]', target: row });
+}
+
 export const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
 
 export const placeholderOf = (input: HTMLElement) => input.closest('.ant-select')?.querySelector('.ant-select-placeholder')?.textContent;

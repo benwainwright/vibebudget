@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { account, findOption, mockApi, onPhone, page, renderApp, type ApiRequest } from './support/harness.tsx';
+import { account, findOption, mockApi, onPhone, openMenu, page, renderApp, type ApiRequest } from './support/harness.tsx';
 import { transactions, setup } from './support/transactions-page.tsx';
 
 const shop = (shopNumber: number) => ({ ...transactions[0], id: `m${String(shopNumber)}`, payee: `Shop ${String(shopNumber)}` });
@@ -80,14 +80,14 @@ describe('TransactionsPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'More for Employer' }));
+    await openMenu(user, 'Employer');
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(api.sent('DELETE', '/api/transactions/t2')).toHaveLength(1);
     });
-    await user.click(screen.getByRole('button', { name: 'More for Landlord' }));
+    await openMenu(user, 'Landlord');
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Could not delete')).toBeInTheDocument();

@@ -81,10 +81,10 @@ describe('useTransfersRow', () => {
     transaction({ id: 'three', amount: 100, transferAccountId: 'gone' }),
   ];
 
-  it('totals the transfers and names the accounts it knows', () => {
+  it('totals the transfers', () => {
     const { context } = contextWith(['one']);
     const { result } = renderHook(() => useTransfersRow({ transfers, context }));
-    expect(result.current).toMatchObject({ label: '3 transfers', total: -200, others: 'Savings', chosen: 1, isAllChosen: false });
+    expect(result.current).toMatchObject({ label: '3 transfers', total: -200, chosen: 1, isAllChosen: false });
   });
 
   it('chooses them all, then none', () => {
@@ -414,9 +414,22 @@ describe('useRowContext', () => {
     };
     const list = { queryText: 'payee = Cafe', search };
     const row = runHook(() =>
-      useRowContext({ accountId: undefined, isReady: true, known, list, picked: new Set(), onPick, showBalance: false, onDialog: vi.fn() }),
+      useRowContext({
+        accountId: undefined,
+        isReady: true,
+        known,
+        list,
+        picked: new Set(),
+        onPick,
+        layout: 'table',
+        hasMouse: true,
+        hidden: ['memo'],
+        hasBalance: false,
+        onDialog: vi.fn(),
+        onMenu: vi.fn(),
+      }),
     ).current();
-    expect(row.showAccount).toBe(true);
+    expect(row.columns).toEqual(['date', 'account', 'payee', 'category', 'note', 'amount']);
     row.onPayee('Cafe');
     expect(search).not.toHaveBeenCalled();
     row.onPayee('Pub');
@@ -570,7 +583,7 @@ describe('useTransactionsPage', () => {
     await waitFor(() => {
       expect(hook.current().rows).toHaveLength(2);
     });
-    expect(hook.current().context.showBalance).toBe(true);
+    expect(hook.current().context.columns).toContain('balance');
     await hook.act(({ context }) => {
       context.onPick('t2', { isOn: true });
     });
@@ -579,7 +592,7 @@ describe('useTransactionsPage', () => {
       sortBy('payee');
     });
     await waitFor(() => {
-      expect(hook.current().context.showBalance).toBe(false);
+      expect(hook.current().context.columns).not.toContain('balance');
     });
   });
 });

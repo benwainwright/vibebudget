@@ -1,0 +1,26 @@
+.handle:global(.plain-button) {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.handle::after {
+  position: absolute;
+  top: 25%;
+  right: 0;
+  bottom: 25%;
+  width: 1px;
+  content: '';
+  background: #d9d9d9;
+}
+
+.handle:is(:hover, :active, :focus-visible)::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #1677ff;
+}

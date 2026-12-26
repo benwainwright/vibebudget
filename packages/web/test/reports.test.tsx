@@ -728,7 +728,7 @@ describe('pending card payments', () => {
       'GET /api/transactions': page([]),
     });
     renderApp('/transactions?accountId=acc-1');
-    expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toBeEmptyDOMElement();
+    expect(within(await screen.findByTestId('pending-Coffee Cart')).queryByTestId('balance')).toBeNull();
   }, 15_000);
 
   it('says nothing when there are none', async () => {

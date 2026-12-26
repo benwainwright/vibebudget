@@ -1,14 +1,13 @@
+import type { PendingTransaction } from '@budget/core';
+import { SettleButton } from '#src/components/SettleButton.tsx';
+import { CATEGORY_CELL } from '#src/components/TransactionRow/category-cell-selector.ts';
+import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
+import { sharedCells } from '#src/components/TransactionRow/shared-cells.tsx';
+import { ColumnCells } from '#src/components/TransactionTable/ColumnCells.tsx';
 import styles from '#src/components/TransactionTable/TransactionTable.module.css';
-import { SettleNow } from './SettleNow.tsx';
+import { pressableRow } from '#src/lib/pressable-row.ts';
 import { PendingCategory } from './PendingCategory.tsx';
 import { PendingPayee } from './PendingPayee.tsx';
-import { type PendingTransaction } from '@budget/core';
-import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
-import { pressableRow } from '#src/lib/pressable-row.ts';
-import { CATEGORY_CELL } from '#src/components/TransactionRow/category-cell-selector.ts';
-import { DateCells } from '#src/components/TransactionRow/DateCells.tsx';
-
-import { AmountCells } from '#src/components/TransactionRow/AmountCells.tsx';
 
 export interface PendingRowProperties {
   readonly payment: PendingTransaction;
@@ -17,21 +16,23 @@ export interface PendingRowProperties {
 }
 
 export function PendingRow({ payment, balance, context }: PendingRowProperties) {
+  const cells = {
+    ...sharedCells({ item: payment, balance, context }),
+    payee: <PendingPayee payment={payment} context={context} />,
+    category: <PendingCategory payment={payment} context={context} />,
+  };
+  const showPayee = () => {
+    context.onPayee(payment.payee);
+  };
   return (
-    <tr
-      data-testid={`pending-${payment.payee}`}
-      className="app-table-muted"
-      {...(payment.payee &&
-        pressableRow(() => {
-          context.onPayee(payment.payee);
-        }, `${CATEGORY_CELL}, .c-act`))}
-    >
+    <tr data-testid={`pending-${payment.payee}`} className="app-table-muted" {...(payment.payee && pressableRow(showPayee, CATEGORY_CELL))}>
       <td className={styles['cPick']} />
-      <DateCells date={payment.date} accountId={payment.accountId} context={context} />
-      <PendingPayee payment={payment} context={context} />
-      <PendingCategory payment={payment} context={context} />
-      <AmountCells amount={payment.amount} balance={balance} context={context} />
-      <SettleNow payment={payment} context={context} />
+      <ColumnCells columns={context.columns} cells={cells} />
+      {!context.hasMouse && (
+        <td className={styles['cAct']}>
+          <SettleButton payment={payment} onSettle={context.actions.settle} />
+        </td>
+      )}
     </tr>
   );
 }

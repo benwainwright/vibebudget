@@ -17,6 +17,10 @@ const prepared = prepare(async ({ browser, playwright }) => {
   for (const index of NAMES.keys()) {
     await api.transaction({ accountId: current, payee: `Shop ${String(index + 1)}`, amount: -1 });
   }
+  const { id: savings } = await api.account({ name: 'Savings' });
+  for (const amount of [-5, -6]) {
+    await api.transaction({ accountId: current, payee: '', amount, fields: { categoryId: 'transfer', transferAccountId: savings } });
+  }
   await api.transaction({ accountId: current, payee: 'Bakery', amount: -1234.56, fields: { memo: LONG } });
   const app = await signedIn({ browser, api, options: { viewport: COMPUTER } });
   return { app, api };
@@ -92,23 +96,67 @@ test('assigns down the budget from the keyboard, and ticks a run of categories w
 });
 
 for (const width of [1440, 1100, 800, 390]) {
-  test(`shows every transaction at the same height with its menu in the same place, ${String(width)}px wide`, async () => {
+  test(`shows every transaction at the same height, a day’s transfers too, ${String(width)}px wide`, async () => {
     const { transactions, page } = prepared().app;
     await page.setViewportSize({ ...COMPUTER, width });
     await transactions.goto();
-    const rows = page.getByTestId(/^transaction-/);
+    const rows = page.getByTestId(/^(transaction|transfers)-/);
     await expect(rows.first()).toBeVisible();
-    await expect(page.getByTestId('memo')).toHaveText(LONG);
-    const shapes = await rows.evaluateAll((all) =>
-      all.map((row) => {
-        const menu = row.querySelector('button[aria-label^="More for"]')?.getBoundingClientRect();
-        return `${String(Math.round(row.getBoundingClientRect().height))}, ${String(Math.round(menu?.x ?? 0))}`;
-      }),
-    );
-    expect(new Set(shapes).size, shapes.join(' | ')).toBe(1);
+    await expect(transactions.collapsedTransfers).toBeVisible();
+    const heights = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+    expect(new Set(heights).size, heights.join(' | ')).toBe(1);
     await page.setViewportSize(COMPUTER);
   });
 }
+
+const columnWidth = async (heading: Locator) => {
+  const box = await boxOf(heading);
+  return Math.round(box.width);
+};
+
+test('hides and resizes the columns of transactions, and remembers', async () => {
+  const { transactions, page } = prepared().app;
+  await transactions.goto();
+  await expect(transactions.transaction('Bakery').getByTestId('memo')).toHaveText(LONG);
+  await page.getByRole('button', { name: 'Columns' }).click();
+  await page.getByRole('checkbox', { name: 'Note' }).uncheck();
+  await page.keyboard.press('Escape');
+  const [payee, category] = ['Payee', 'Category'].map((name) => page.getByRole('columnheader', { name }));
+  const before = await columnWidth(payee!);
+  const handle = await boxOf(page.getByRole('button', { name: 'Resize payee' }));
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2 + 60, handle.y, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => columnWidth(payee!)).toBe(before + 60);
+  const after = await columnWidth(category!);
+  await page.reload();
+  await expect(transactions.transaction('Bakery')).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Note' })).toBeHidden();
+  expect([await columnWidth(payee!), await columnWidth(category!)]).toEqual([before + 60, after]);
+});
+
+test('opens a transaction’s menu where it’s right-clicked, or from the keyboard', async () => {
+  const { transactions, page } = prepared().app;
+  await transactions.goto();
+  const edit = page.getByRole('menuitem', { name: 'Edit' });
+  await transactions.openMenu('Bakery');
+  await expect(edit).toBeInViewport({ ratio: 1 });
+  await transactions.openMenu('Shop 24');
+  await expect(edit).toHaveCount(1);
+  await expect(edit).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(edit).toBeHidden();
+  await transactions.ticked('Bakery').focus();
+  await page.keyboard.press('Tab');
+  const button = page.getByRole('button', { name: 'More for Bakery' });
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Enter');
+  await expect(edit).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(button).toBeFocused();
+});
 
 test('keeps the headings of a long list of transactions in view', async () => {
   const { transactions, page } = prepared().app;
