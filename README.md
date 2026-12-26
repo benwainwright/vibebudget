@@ -22,6 +22,9 @@ npm run dev:mock-bank
 Open http://localhost:5173 and sign in as `admin` with the password `budget`.
 This runs against a fake Monzo, so you can try everything without a bank account.
 
+New to the app? The getting started guide is at http://localhost:5173/guide.html,
+and in **Settings** on any copy of the app.
+
 To use your real accounts, [set up a Monzo client](docs/deploying.md#connect-monzo)
 and run `npm run dev` instead.
 
