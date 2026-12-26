@@ -59,6 +59,36 @@ describe('budget', () => {
     expect(next).toMatchObject({ overspentLastMonth: 0, readyToAssign: after.readyToAssign });
   });
 
+  it('empties only the categories asked for', async () => {
+    const { rent, power } = await seedBudget();
+    await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100_000 });
+    await testApp.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 5000 });
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-available', { categoryIds: [power.id] })).toBe(200);
+    const after = await testApp.call.body('GET', '/budget/2026-12');
+    expect(after.groups[0]!.categories.map(({ available }) => available)).toEqual([100_000, 0]);
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-available', { categoryIds: [] })).toBe(400);
+  });
+
+  it('takes back only what the categories asked for have beyond their targets, this month', async () => {
+    const { rent, power, games } = await seedBudget();
+    const target = { kind: 'monthly', mode: 'refill', amount: 3000, dueDate: null, repeat: true, every: 1, unit: 'month' };
+    for (const { id } of [rent, power, games]) {
+      await testApp.call('PUT', `/budget/2026-12/categories/${id}/target`, target);
+    }
+    await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 5000 });
+    await testApp.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 1000 });
+    await testApp.call('PUT', `/budget/2026-12/categories/${games.id}`, { amount: 9000 });
+    const before = await testApp.call.body('GET', '/budget/2026-12');
+    expect(before.groups.flatMap((group) => group.categories.map(({ surplus }) => surplus))).toEqual([2000, -2000, 6000]);
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-overfunded', { categoryIds: [rent.id, power.id] })).toBe(200);
+    const after = await testApp.call.body('GET', '/budget/2026-12');
+    expect(after.groups.flatMap((group) => group.categories.map(({ assigned }) => assigned))).toEqual([3000, 1000, 9000]);
+
+    const later = await testApp.call('POST', '/budget/2027-01/reset-overfunded', {});
+    expect(later.status).toBe(400);
+    expect(errorIn(later)).toBe('Only this month’s overfunding can be reset');
+  });
+
   it('moves money to and from Ready to Assign', async () => {
     const { rent } = await seedBudget();
     await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: INCOME_CATEGORY_ID, toCategoryId: rent.id, amount: 5000 });

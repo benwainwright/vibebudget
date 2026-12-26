@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   autoBudget,
+  computeBudget,
   type BudgetInput,
   type CategoryTarget,
   INCOME_CATEGORY_ID,
   newlyOverfunded,
+  paidDates,
   type RecurringTransaction,
+  withSurplus,
 } from '#src/index.ts';
 import { budget, schedule, spent, target } from '#test/support/auto-budget.ts';
 import { income, simpleBudget, simpleSchedule, today } from '#test/support/fixtures.ts';
@@ -120,5 +123,51 @@ describe('what auto budget takes back from a category without a target', () => {
     const due = (anchorDate: string) => [pay, bill({ anchorDate, frequency: 'once', amount: -95_000 })];
     expect(takenFromBills(due('2027-01-09'), { targets })).toBe(-5000);
     expect(takenFromBills(due('2027-01-10'), { targets })).toBe(-80_000);
+  });
+});
+
+describe('withSurplus', () => {
+  const bills = simpleSchedule('Bill', { categoryId: 'bills', amount: -10_000, anchorDate: '2026-12-31', frequency: 'once' });
+  const surplusIn = (month: string, { amount = 25_000, ...fields }: Partial<BudgetInput> & { amount?: number } = {}) => {
+    const input = simpleBudget({
+      assignments: [{ month: '2026-12', categoryId: 'bills', amount }],
+      transactions: [income(100_000)],
+      ...fields,
+    });
+    const shown = withSurplus(computeBudget({ input, month }), { budget: input, schedules: [bills], paid: new Map(), today });
+    return shown.groups.flatMap((group) => group.categories).find(({ id }) => id === 'bills')?.surplus;
+  };
+
+  it('says how far each category is over or under what it needs this month', () => {
+    expect(surplusIn('2026-12')).toBe(15_000);
+    expect(surplusIn('2026-12', { amount: 4000 })).toBe(-6000);
+    expect(surplusIn('2026-12', { targets: [{ categoryId: 'bills', month: '2026-12', amount: 20_000 }] })).toBe(5000);
+  });
+
+  it('says it isn’t known for a target yet to start, and nothing at all in another month', () => {
+    const [target] = laterTarget('bills').targets;
+    const unscheduled = simpleBudget({ targets: [target!] });
+    const shown = withSurplus(computeBudget({ input: unscheduled, month: '2026-12' }), {
+      budget: unscheduled,
+      schedules: [],
+      paid: new Map(),
+      today,
+    });
+    expect(shown.groups.flatMap((group) => group.categories).find(({ id }) => id === 'bills')?.surplus).toBeNull();
+    expect(surplusIn('2027-01')).toBeUndefined();
+  });
+});
+
+describe('paidDates', () => {
+  it('lists the dates each schedule was paid', () => {
+    const matches = [
+      { recurringId: 'rent', date: '2026-11-01' },
+      { recurringId: 'phone', date: '2026-11-05' },
+      { recurringId: 'rent', date: '2026-12-01' },
+    ];
+    expect([...paidDates(matches)]).toEqual([
+      ['rent', ['2026-11-01', '2026-12-01']],
+      ['phone', ['2026-11-05']],
+    ]);
   });
 });

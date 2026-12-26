@@ -204,9 +204,9 @@ describe('BudgetPage', () => {
     const [bills] = budget().groups;
     const rule = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     const lines: Record<string, Record<string, unknown>> = {
-      rent: { available: 12_000, target: 103_000, targetFunded: 100_000, targetRule: rule },
-      power: { target: 5000, targetLikely: 4000, targetRule: rule },
-      phone: { target: 5000, targetRule: rule, targetSnoozed: true },
+      rent: { surplus: 500, available: 12_000, target: 103_000, targetFunded: 100_000, targetRule: rule },
+      power: { surplus: -300, target: 5000, targetLikely: 4000, targetRule: rule },
+      phone: { surplus: null, target: 5000, targetRule: rule, targetSnoozed: true },
     };
     setup(
       budget({
@@ -224,14 +224,14 @@ describe('BudgetPage', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select Rent' }));
     expect(within(screen.getByRole('region', { name: 'Summary' })).getByText('Rent')).toBeInTheDocument();
-    expect(totals()).toEqual(['£20.00', '£1,000.00', '-£900.00', '£120.00', '£30.00']);
+    expect(totals()).toEqual(['£20.00', '£1,000.00', '-£900.00', '£120.00', '£30.00', '£5.00']);
     const all = screen.getByRole('checkbox', { name: 'Select all of Bills' });
     expect(all).toBePartiallyChecked();
 
     await user.click(all);
     expect(all).toBeChecked();
     expect(screen.getByText('3 categories')).toBeInTheDocument();
-    expect(totals()).toEqual(['£20.00', '£1,000.00', '-£905.00', '£115.00', '£70.00']);
+    expect(totals()).toEqual(['£20.00', '£1,000.00', '-£905.00', '£115.00', '£70.00', '£5.00']);
 
     await user.click(screen.getByRole('button', { name: 'Bills' }));
     expect(screen.getByText('3 categories')).toBeInTheDocument();
@@ -244,6 +244,53 @@ describe('BudgetPage', () => {
     await user.clear(screen.getByLabelText('Search categories'));
     expect(screen.getByRole('checkbox', { name: 'Select all of Bills' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Select all of Empty' })).toBeDisabled();
+  });
+
+  it('adds up the whole budget beside the table until something is ticked', async () => {
+    setup(budget({ income: 250_000 }));
+    const { user } = renderApp(`/budget/${month}`);
+    const whole = await screen.findByRole('region', { name: 'Whole budget' });
+    const lines = within(whole)
+      .getAllByRole('term')
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+    expect(lines).toEqual([
+      ['Income', '£2,500.00'],
+      ['Left over from last month', '£0.00'],
+      ['Assigned', '£1,000.00'],
+      ['Activity', '-£905.00'],
+      ['Available', '£95.00'],
+      ['To add', '£0.00'],
+      ['Overfunded', '—'],
+    ]);
+    await user.click(screen.getByRole('checkbox', { name: 'Select Rent' }));
+    expect(screen.queryByRole('region', { name: 'Whole budget' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset overfunding' })).toBeDisabled();
+  });
+
+  it('resets only the ticked categories, once you confirm', async () => {
+    const [bills] = budget().groups;
+    const categories = bills!.categories.map((category) => ({ ...category, surplus: category.id === 'rent' ? 4000 : null }));
+    const api = setup(budget({ groups: [{ ...bills, categories }] }), {
+      [`POST /api/budget/${month}/reset-overfunded`]: { ok: true },
+      [`POST /api/budget/${month}/reset-available`]: { ok: true },
+    });
+    const { user } = renderApp(`/budget/${month}`);
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Rent' }));
+
+    await user.click(screen.getByRole('button', { name: 'Reset overfunding' }));
+    const overfunding = await screen.findByRole('dialog', { name: 'Take back what’s overfunded in Rent?' });
+    expect(overfunding).toHaveTextContent('£40.00 goes back to Ready to Assign');
+    await user.click(within(overfunding).getByRole('button', { name: 'Reset' }));
+    await waitFor(() => {
+      expect(api.bodies('POST', `/api/budget/${month}/reset-overfunded`)).toEqual([{ categoryIds: ['rent'] }]);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Reset available' }));
+    const available = await screen.findByRole('dialog', { name: 'Put everything available in Rent back in Ready to Assign?' });
+    await user.click(within(available).getByRole('button', { name: 'Reset' }));
+    await waitFor(() => {
+      expect(api.bodies('POST', `/api/budget/${month}/reset-available`)).toEqual([{ categoryIds: ['rent'] }]);
+    });
   });
 
   it('ticks a category or group by pressing its row, but not by pressing its controls', async () => {

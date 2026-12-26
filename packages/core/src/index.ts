@@ -31,6 +31,7 @@ export {
   updateCategorySchema,
   assignSchema,
   moveMoneySchema,
+  resetSchema,
   type UpdateCategoryInput,
   type UpdateGroupInput,
   categoryDeletionSchema,
@@ -112,7 +113,8 @@ export * from './types.ts';
 export * from './pots.ts';
 export * from './autobudget/auto-budget.ts';
 export { periodMonth } from './autobudget/horizon.ts';
-export { newlyOverfunded } from './autobudget/overfunded.ts';
+export { newlyOverfunded, withSurplus } from './autobudget/overfunded.ts';
+export { paidDates } from './autobudget/paid-dates.ts';
 export type * from './autobudget/types.ts';
 export * from './scheduled.ts';
 export * from './dashboard.ts';

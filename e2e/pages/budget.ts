@@ -229,6 +229,13 @@ export class BudgetPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
+  public async resetTicked(what: 'available' | 'overfunding') {
+    await this.summary.getByRole('button', { name: `Reset ${what}` }).click();
+    const dialog = this.page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+
   public async rebudget() {
     await this.page.getByRole('button', { name: 'Re-budget' }).click();
     await this.page.getByRole('dialog').getByRole('button', { name: 'Re-budget' }).click();

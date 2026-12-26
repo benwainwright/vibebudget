@@ -37,7 +37,7 @@ export function BudgetView({ month, budget, view }: BudgetViewWithWarnings) {
         <div className="app-table-wrap" style={{ flex: 1, minWidth: 0 }}>
           <BudgetTable month={month} view={view} />
         </div>
-        <CategorySummary categories={chosen} onClear={clear} />
+        <CategorySummary budget={budget} categories={chosen} onClear={clear} />
       </Flex>
       {isSearching && found.length === 0 && <Muted>No categories match.</Muted>}
       {!hasGroups && (

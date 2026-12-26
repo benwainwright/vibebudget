@@ -2,8 +2,8 @@ import { attempt } from '#src/attempt.ts';
 import {
   required,
   autoBudget,
-  groupBy,
   newlyOverfunded,
+  paidDates,
   toIsoDate,
   type AutoBudgetInput,
   type AutoBudgetResult,
@@ -159,9 +159,7 @@ export class AutoBudgeter {
       this.repository.schedules.listRecurring(),
       this.repository.schedules.recurringMatches(),
     ]);
-    const bySchedule = groupBy(matches, (match) => required(match.recurringId));
-    const paid = new Map([...bySchedule].map(([id, paidBy]) => [id, paidBy.map((match) => match.date)]));
-    return { budget, schedules, paid, today };
+    return { budget, schedules, paid: paidDates(matches), today };
   }
 
   private async runNow(trigger: AutoBudgetTrigger): Promise<AutoBudgetRun> {

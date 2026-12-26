@@ -143,6 +143,21 @@ test('puts unspent money back in Ready to Assign', async () => {
   await expect(budget.readyToAssign).toContainText('£750.00');
 });
 
+test('resets only the ticked categories', async () => {
+  const { app } = prepared();
+  const { budget } = app;
+  await budget.assign('Fun', '40');
+  await budget.tick('Rent');
+  await budget.resetTicked('available');
+  await expect(budget.available('Rent')).toHaveText('£0.00');
+  await expect(budget.available('Fun')).toHaveText('£40.00');
+  await budget.tick('Rent');
+  await budget.tick('Fun');
+  await expect(budget.summary).toContainText(/Overfunded\s*£40\.00/);
+  await budget.resetTicked('overfunding');
+  await expect(budget.summary).toContainText(/Overfunded\s*£0\.00/);
+});
+
 test('puts everything assigned back in Ready to Assign', async () => {
   const { app } = prepared();
   const { budget } = app;

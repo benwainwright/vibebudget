@@ -20,7 +20,7 @@ export function useRebudget() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (month: string) => {
-      await unwrap(client.budget[':month']['reset-available'].$post({ param: { month } }));
+      await unwrap(client.budget[':month']['reset-available'].$post({ param: { month }, json: {} }));
       return autoBudgetRequest();
     },
     onSuccess: reportAutoBudget,

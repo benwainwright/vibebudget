@@ -125,6 +125,7 @@ export interface BudgetCategoryLine {
   available: Minor;
   leftoverNotCounted?: Minor;
   owedBefore?: Minor;
+  surplus?: Minor | null;
   scheduled: ScheduledPayment[];
   billsShort: Minor;
 }

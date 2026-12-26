@@ -10,6 +10,7 @@ import { useCategoryChoices } from '#src/components/CategoryPicker/useCategoryCh
 import { useCategoryPicker } from '#src/components/CategoryPicker/useCategoryPicker.ts';
 import { useCategorySelect } from '#src/components/CategorySelect/useCategorySelect.ts';
 import { useCategorySummary } from '#src/components/CategorySummary/useCategorySummary.ts';
+import { useSummaryResets } from '#src/components/CategorySummary/SummaryResets/useSummaryResets.ts';
 import { useDashboardCustomiser } from '#src/components/DashboardCustomiser/useDashboardCustomiser.ts';
 import { useLazyCategorySelect } from '#src/components/LazyCategorySelect/useLazyCategorySelect.ts';
 import { NONE_OPTION, SPLIT_OPTION } from '#src/components/CategorySelect/category-options.tsx';
@@ -222,7 +223,47 @@ describe('useCategorySummary', () => {
       .groups.flatMap((group) => group.categories)
       .filter(({ id }) => ['rent', 'power'].includes(id));
     const { result } = renderHook(() => useCategorySummary({ categories: lines }));
-    expect(result.current).toMatchObject({ assigned: 100_000, activity: -90_500, available: 9500 });
+    expect(result.current).toMatchObject({ totals: { assigned: 100_000, activity: -90_500, available: 9500, overfunded: null } });
+  });
+});
+
+describe('useSummaryResets', () => {
+  const [bills] = budget().groups;
+  const lines = bills!.categories.map((line) => ({ ...line, surplus: line.id === 'rent' ? 4000 : null }));
+  const shown = { ...budget(), month: currentMonth(), groups: [{ ...bills!, categories: lines }] };
+  const chosen = lines.filter(({ id }) => id === 'rent');
+  const path = `/api/budget/${currentMonth()}`;
+
+  const resetting = (overfunded: number | null = 4000) => {
+    const hook = runHook(() => useSummaryResets({ month: currentMonth(), categories: chosen, overfunded }), {
+      routes: { [`POST ${path}/reset-overfunded`]: ok, [`POST ${path}/reset-available`]: ok },
+    });
+    hook.queryClient.setQueryData(['budget', currentMonth()], shown);
+    return hook;
+  };
+
+  it.each([
+    { reset: 'overfunded', assigned: 96_000, available: 6000, surplus: 0 },
+    { reset: 'available', assigned: 90_000, available: 0, surplus: -6000 },
+  ] as const)('shows the money given back at once when resetting what’s $reset', async ({ reset, ...after }) => {
+    const hook = resetting();
+    await hook.act(({ setConfirming }) => {
+      setConfirming(reset);
+    });
+    expect(hook.api.requests).toEqual([]);
+    await hook.act(({ confirm }) => {
+      confirm();
+    });
+    expect(hook.api.bodies('POST', `${path}/reset-${reset}`)).toEqual([{ categoryIds: ['rent'] }]);
+    const [group] = hook.queryClient.getQueryData<typeof shown>(['budget', currentMonth()])!.groups;
+    expect(group!.categories.find(({ id }) => id === 'rent')).toMatchObject(after);
+    expect(group!.categories.find(({ id }) => id === 'power')).toMatchObject({ assigned: 0, available: -500 });
+  });
+
+  it('has no overfunding to reset when there is none, or it isn’t known', () => {
+    expect(resetting().current().canResetOverfunded).toBe(true);
+    expect(resetting(0).current().canResetOverfunded).toBe(false);
+    expect(resetting(null).current().canResetOverfunded).toBe(false);
   });
 });
 

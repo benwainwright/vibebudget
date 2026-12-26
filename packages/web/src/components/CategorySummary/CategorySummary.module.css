@@ -22,6 +22,10 @@
   margin-top: 8px;
 }
 
+.footer {
+  margin-top: 12px;
+}
+
 .categorySummary.beside {
   position: sticky;
   top: 80px;
@@ -44,6 +48,10 @@
 
 .categorySummary.below dl {
   gap: 2px;
+}
+
+.categorySummary.below .footer {
+  margin-top: 8px;
 }
 
 @media (min-width: 576px) {

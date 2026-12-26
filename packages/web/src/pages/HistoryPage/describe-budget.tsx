@@ -19,12 +19,12 @@ function describeMove(changes: BudgetEntry['changes']): string {
 export function describeBudget({ changes, how, month }: BudgetEntry): DescribedEntry {
   const icon = <WalletOutlined aria-hidden />;
   const monthName = formatMonth(month);
-  if (how !== 'reset assigned' && how !== 'reset available') {
+  if (how === 'assign' || how === 'move') {
     return { icon, title: describeMove(changes), more: `${monthName} budget` };
   }
   return {
     icon,
-    title: `Reset what’s ${how === 'reset assigned' ? 'assigned' : 'available'} in ${monthName}`,
+    title: `Reset what’s ${how.replace('reset ', '')} in ${monthName}`,
     more: 'Back to Ready to Assign',
     details: <PutBack changes={changes} />,
   };

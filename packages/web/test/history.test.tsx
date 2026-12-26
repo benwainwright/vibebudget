@@ -116,6 +116,7 @@ describe('history', () => {
           ],
         }),
         budget({ id: 'b2', at: '2026-12-14T14:00:00Z', how: 'reset assigned', changes: [{ name: 'Fun', amount: -900 }] }),
+        budget({ id: 'b3', at: '2026-12-14T13:00:00Z', how: 'reset overfunded', changes: [{ name: 'Fun', amount: -50 }] }),
       ],
       next: null,
     });
@@ -124,6 +125,7 @@ describe('history', () => {
     const cells = within(screen.getByRole('table', { name: 'Put back in Ready to Assign' })).getAllByRole('cell');
     expect(cells.map((cell) => cell.textContent)).toEqual(['Fun', '£20.00', 'Food', '£1.00']);
     expect(screen.getByRole('button', { name: /Reset what’s assigned in December 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reset what’s overfunded in December 2026/ })).toBeInTheDocument();
   });
 
   it('shows only one kind when asked, and fetches earlier entries', async () => {

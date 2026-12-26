@@ -14,6 +14,7 @@ function assignedLine(category: BudgetCategoryLine, { budget, amount }: Assignme
     assigned: amount,
     available,
     targetFunded: category.target === null ? category.targetFunded : category.targetFunded + delta,
+    ...(typeof category.surplus === 'number' && { surplus: category.surplus + delta }),
     billsShort:
       budget.month < currentMonth()
         ? 0

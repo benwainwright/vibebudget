@@ -3,8 +3,12 @@ import {
   computeBudget,
   formatMoney,
   linesOf,
+  monthOf,
   moveMoneySchema,
+  resetSchema,
+  type BudgetCategoryLine,
   type BudgetMonth,
+  type BudgetMoveKind,
   type Minor,
   type Month,
 } from '@budget/core';
@@ -14,6 +18,7 @@ import type { z } from 'zod';
 import { BadRequestError } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { type AppContext, monthParameter } from '#src/routes/context.ts';
+import { monthReader } from './month-reader.ts';
 
 type BudgetWriter = Pick<AppContext, 'repository' | 'now' | 'today'>;
 type MoneyMove = z.infer<typeof moveMoneySchema>;
@@ -30,14 +35,45 @@ async function resetAssigned({ repository, now }: BudgetWriter, month: Month): P
   await repository.history.recordBudgetMove({ month, how: 'reset assigned', sides: changes, now: now() });
 }
 
-async function resetAvailable(writer: BudgetWriter, month: Month): Promise<void> {
-  const { repository, now } = writer;
-  const lines = linesOf(await readBudget(writer, month)).filter((line) => line.available !== 0);
-  for (const line of lines) {
-    await repository.assignments.assign({ month, categoryId: line.id, amount: line.assigned - line.available });
+interface TakeBackInput {
+  writer: BudgetWriter;
+  month: Month;
+  how: BudgetMoveKind;
+  taken: readonly { line: BudgetCategoryLine; amount: Minor }[];
+}
+
+async function takeBack({ writer: { repository, now }, month, how, taken }: TakeBackInput): Promise<void> {
+  const changed = taken.filter(({ amount }) => amount !== 0);
+  for (const { line, amount } of changed) {
+    await repository.assignments.assign({ month, categoryId: line.id, amount: line.assigned - amount });
   }
-  const changes = lines.map((line) => [line.id, -line.available] as const);
-  await repository.history.recordBudgetMove({ month, how: 'reset available', sides: changes, now: now() });
+  const sides = changed.map(({ line, amount }) => [line.id, -amount] as const);
+  await repository.history.recordBudgetMove({ month, how, sides, now: now() });
+}
+
+interface ResetInput {
+  writer: BudgetWriter;
+  month: Month;
+  categoryIds?: readonly string[] | undefined;
+}
+
+const linesToReset = (budget: BudgetMonth, categoryIds: ResetInput['categoryIds']): BudgetCategoryLine[] =>
+  linesOf(budget).filter((line) => categoryIds?.includes(line.id) ?? true);
+
+async function resetAvailable({ writer, month, categoryIds }: ResetInput): Promise<void> {
+  const lines = linesToReset(await readBudget(writer, month), categoryIds);
+  await takeBack({ writer, month, how: 'reset available', taken: lines.map((line) => ({ line, amount: line.available })) });
+}
+
+async function resetOverfunded({ writer, month, categoryIds }: ResetInput): Promise<void> {
+  const today = writer.today();
+  if (month !== monthOf(today)) {
+    throw new BadRequestError('Only this month’s overfunding can be reset');
+  }
+  const readMonth = await monthReader({ repository: writer.repository, today });
+  const lines = linesToReset(readMonth(month), categoryIds);
+  const taken = lines.map((line) => ({ line, amount: Math.max(line.surplus ?? 0, 0) }));
+  await takeBack({ writer, month, how: 'reset overfunded', taken });
 }
 
 function sourceOfMove(budget: BudgetMonth, categoryId: string): { name: string; available: Minor } | undefined {
@@ -70,8 +106,13 @@ export function moveRoutes(context: AppContext) {
       return request.json({ ok: true }, HttpStatus.Ok);
     })
 
-    .post('/budget/:month/reset-available', zValidator('param', monthParameter), async (request) => {
-      await resetAvailable(context, request.req.valid('param').month);
+    .post('/budget/:month/reset-available', zValidator('param', monthParameter), zValidator('json', resetSchema), async (request) => {
+      await resetAvailable({ writer: context, ...request.req.valid('param'), ...request.req.valid('json') });
+      return request.json({ ok: true }, HttpStatus.Ok);
+    })
+
+    .post('/budget/:month/reset-overfunded', zValidator('param', monthParameter), zValidator('json', resetSchema), async (request) => {
+      await resetOverfunded({ writer: context, ...request.req.valid('param'), ...request.req.valid('json') });
       return request.json({ ok: true }, HttpStatus.Ok);
     })
 

@@ -29,6 +29,8 @@ export const moveMoneySchema = z
   })
   .refine((value) => value.fromCategoryId !== value.toCategoryId, 'Choose two different categories');
 
+export const resetSchema = z.object({ categoryIds: z.array(idSchema).min(1).optional() });
+
 export const snoozeSchema = z.object({ snoozed: z.boolean() });
 
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;

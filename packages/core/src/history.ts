@@ -4,7 +4,7 @@ import type { Minor } from './money.ts';
 export const HISTORY_SHOWS = ['all', 'auto', 'budget', 'pots'] as const;
 export type HistoryShow = (typeof HISTORY_SHOWS)[number];
 
-export const BUDGET_MOVE_KINDS = ['assign', 'move', 'reset assigned', 'reset available'] as const;
+export const BUDGET_MOVE_KINDS = ['assign', 'move', 'reset assigned', 'reset available', 'reset overfunded'] as const;
 export type BudgetMoveKind = (typeof BUDGET_MOVE_KINDS)[number];
 
 export interface BudgetChange {

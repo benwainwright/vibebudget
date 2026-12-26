@@ -4,6 +4,7 @@ import {
   dashboardLayoutSchema,
   historyQuerySchema,
   moveMoneySchema,
+  resetSchema,
   snoozeSchema,
   targetSchema,
 } from '@budget/core';
@@ -17,7 +18,7 @@ const MONTH_TOOLS: Tool[] = [
     name: 'get_budget_month',
     title: 'See a month’s budget',
     description:
-      'A month’s Ready to Assign and, for every category, what is assigned, spent and available, its target and its scheduled payments. Category ids are here too.',
+      'A month’s Ready to Assign and, for every category, what is assigned, spent and available, its target and its scheduled payments. In the current month, surplus is what a category has beyond those, or is short of them if negative. Category ids are here too.',
     method: 'GET',
     path: '/budget/:month',
     params: monthParameter,
@@ -67,11 +68,23 @@ const MONTH_TOOLS: Tool[] = [
   },
   {
     name: 'reset_available',
-    title: 'Empty every category in a month',
-    description: 'Send all available money back to Ready to Assign, leaving every category with nothing available.',
+    title: 'Empty categories in a month',
+    description:
+      'Send all available money back to Ready to Assign, leaving every category with nothing available, or only the ones in categoryIds.',
     method: 'POST',
     path: '/budget/:month/reset-available',
     params: monthParameter,
+    body: resetSchema,
+  },
+  {
+    name: 'reset_overfunded',
+    title: 'Take back overfunding this month',
+    description:
+      'Send what categories have beyond their targets and scheduled payments back to Ready to Assign, for every category or only the ones in categoryIds. month has to be the current one.',
+    method: 'POST',
+    path: '/budget/:month/reset-overfunded',
+    params: monthParameter,
+    body: resetSchema,
   },
 ];
 

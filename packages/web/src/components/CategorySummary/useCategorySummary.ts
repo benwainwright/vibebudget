@@ -4,6 +4,5 @@ import { type CategorySummaryProperties } from './CategorySummary.tsx';
 
 export function useCategorySummary({ categories }: Pick<CategorySummaryProperties, 'categories'>) {
   const isBeside = useIsAtLeast('xxl');
-  const { leftover, assigned, activity, available, toAdd } = summarise(categories);
-  return { isBeside, leftover, assigned, activity, available, toAdd };
+  return { isBeside, totals: summarise(categories) };
 }
