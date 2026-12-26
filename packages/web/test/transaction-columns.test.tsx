@@ -16,9 +16,9 @@ const setup = (extra: Record<string, unknown> = {}) => {
   return { api, ...renderApp('/transactions?accountId=acc-1') };
 };
 
-const inTwoLines = () => {
+const onScreenWhere = (isMatch: (query: string) => boolean) => {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: ['(min-width: 768px)', '(min-width: 576px)'].includes(query),
+    matches: isMatch(query),
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
@@ -88,6 +88,15 @@ describe('a transaction’s menu', () => {
   });
 });
 
+it('keeps the menu’s button in a table on a screen without a mouse', async () => {
+  onScreenWhere((query) => !query.includes('pointer'));
+  setup();
+  const row = await screen.findByTestId('transaction-Cafe');
+  expect(within(row).getAllByRole('cell')).toHaveLength(document.querySelectorAll('col').length);
+  expect(within(row).getByRole('button', { name: 'More for Cafe' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument();
+});
+
 describe('transactions on a phone', () => {
   it('have no headings, and say only who, what for, how much and when', async () => {
     onPhone();
@@ -131,7 +140,7 @@ describe('transactions on a phone', () => {
 });
 
 it('puts a memo and note beside the payee where there’s no room for columns', async () => {
-  inTwoLines();
+  onScreenWhere((query) => ['(min-width: 768px)', '(min-width: 576px)'].includes(query));
   setup();
   const row = await screen.findByTestId('transaction-Cafe');
   expect(within(row).getByTestId('memo')).toHaveTextContent('CAFE 123');
