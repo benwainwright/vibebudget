@@ -18,7 +18,7 @@ export function PendingPayee({ payment, context }: PendingPayeeProperties) {
       tags={
         <>
           <Tag>Pending</Tag>
-          {isRoomy && hasText(typedId) && (
+          {hasText(typedId) && (
             <Tag color="green" title="Paired with what you typed in, which it becomes when it settles">
               Typed in
             </Tag>

@@ -131,7 +131,7 @@ describe('transactions on a phone', () => {
     expect(await screen.findByTestId('transfers-2026-12-03')).toHaveTextContent('2 transfers');
     const pending = screen.getByTestId('pending-Card shop');
     expect(pending).toHaveTextContent('Pending');
-    expect(pending).not.toHaveTextContent('Typed in');
+    expect(pending).toHaveTextContent('Typed in');
     await user.click(within(pending).getByRole('button', { name: 'Settle Card shop now' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);

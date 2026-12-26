@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tokenStore } from '#src/api/token-store.ts';
 import { columnStyles, tradeWidth } from '#src/components/TransactionTable/column-widths.ts';
 import { shownColumns } from '#src/components/TransactionTable/columns.ts';
+import { measuredWidths } from '#src/components/TransactionTable/measured-widths.ts';
 import { shortDate } from '#src/lib/format.ts';
 import { signedInPerson } from '#src/lib/signed-in-person.ts';
 
@@ -69,4 +70,10 @@ describe('who is signed in', () => {
 it('leaves this year out of a short date', () => {
   vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') });
   expect([shortDate('2026-01-02'), shortDate('2025-12-31')]).toEqual(['2 Jan', '31 Dec 2025']);
+});
+
+describe('measuredWidths', () => {
+  it('finds nothing to measure outside a table', () => {
+    expect(measuredWidths(document.createElement('button'))).toEqual({});
+  });
 });
