@@ -1,3 +1,7 @@
+.readyToAssign {
+  width: 252px;
+}
+
 @media (max-width: 575px) {
   .readyToAssign {
     width: 100%;

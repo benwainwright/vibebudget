@@ -1,9 +1,0 @@
-.assignCell {
-  width: 140px;
-}
-
-@media (max-width: 575px) {
-  .assignCell {
-    width: 96px;
-  }
-}

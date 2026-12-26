@@ -1,0 +1,15 @@
+.warnings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  overflow: auto hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.warning {
+  flex: none;
+  margin: 0;
+  padding: 1px 8px;
+}

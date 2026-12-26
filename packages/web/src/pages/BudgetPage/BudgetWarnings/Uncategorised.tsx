@@ -1,7 +1,9 @@
 import type { Month } from '@budget/core';
-import { Alert } from 'antd';
+import { Tag } from 'antd';
+import { clsx } from 'clsx';
 import { Link } from 'react-router';
 import { searchLink } from '#src/lib/search-link.ts';
+import styles from './BudgetWarnings.module.css';
 
 interface UncategorisedProperties {
   readonly month: Month;
@@ -9,15 +11,11 @@ interface UncategorisedProperties {
 }
 
 export function Uncategorised({ month, count }: UncategorisedProperties) {
-  const need = count === 1 ? 'transaction this month needs' : 'transactions this month need';
   return (
-    <Alert
-      type="info"
-      title={
-        <>
-          {count} {need} a category. <Link to={searchLink(`category = none and month = ${month}`)}>Categorise them</Link>
-        </>
-      }
-    />
+    <Link to={searchLink(`category = none and month = ${month}`)} title="Categorise them">
+      <Tag color="blue" className={clsx(styles['warning'])}>
+        {count} {count === 1 ? 'transaction needs' : 'transactions need'} a category
+      </Tag>
+    </Link>
   );
 }

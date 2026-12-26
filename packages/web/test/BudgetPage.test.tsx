@@ -22,9 +22,9 @@ describe('BudgetPage', () => {
     setup(budget({ readyToAssign: -100, overspentLastMonth: 2500, uncategorised: 1 }));
     renderApp(`/budget/${month}`);
     expect(await screen.findByText('You have assigned more than you have')).toBeInTheDocument();
-    expect(screen.getByText(/overspent by £25.00 last month/)).toBeInTheDocument();
-    expect(screen.getByText(/1 transaction this month needs a category/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Categorise them' })).toHaveAttribute(
+    expect(screen.getByText(/Overspent by £25.00 last month/)).toBeInTheDocument();
+    expect(screen.getByText('1 transaction needs a category')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '1 transaction needs a category' })).toHaveAttribute(
       'href',
       `/transactions?q=${encodeURIComponent('category = none and month = 2026-12')}`,
     );
@@ -39,18 +39,40 @@ describe('BudgetPage', () => {
       'GET /api/accounts': [],
     });
     const { user } = renderApp(`/budget/${now}`);
-    const warning = /overspent by £5.00 this month/;
-    expect(await screen.findByText(warning)).toHaveTextContent(`comes out of Ready to Assign in ${formatMonth(addMonths(now, 1))}`);
+    const warning = /Overspent by £5.00 this month/;
+    await user.click(await screen.findByText(warning));
+    const next = formatMonth(addMonths(now, 1));
+    const explanation = `Cover it from another category, or it comes out of Ready to Assign in ${next}.`;
+    expect(await screen.findByText(explanation)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Previous month' }));
     expect(await screen.findByRole('heading', { name: formatMonth(last) })).toBeInTheDocument();
-    await screen.findByTestId('category-Power');
-    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    });
+  });
+
+  it('keeps the last month in place, out of reach, until the next one has loaded', async () => {
+    const january = Promise.withResolvers();
+    mockApi({
+      'GET /api/budget/2026-12': budget(),
+      'GET /api/budget/2027-01': () => january.promise,
+      'GET /api/budgets': [],
+      'GET /api/accounts': [],
+    });
+    const { user } = renderApp(`/budget/${month}`);
+    await screen.findByTestId('category-Rent');
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(await screen.findByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
+    expect(screen.getByTestId('category-Rent').closest('[inert]')).not.toBeNull();
+    january.resolve(budget({ month: '2027-01', readyToAssign: 700 }));
+    expect(await screen.findByText('£7.00')).toBeInTheDocument();
+    expect(screen.getByTestId('category-Rent').closest('[inert]')).toBeNull();
   });
 
   it('pluralises the uncategorised warning', async () => {
     setup(budget({ uncategorised: 3 }));
     renderApp(`/budget/${month}`);
-    expect(await screen.findByText(/3 transactions this month need a category/)).toBeInTheDocument();
+    expect(await screen.findByText('3 transactions need a category')).toBeInTheDocument();
   });
 
   it('assigns money when you press Enter or leave the field', async () => {
@@ -136,10 +158,10 @@ describe('BudgetPage', () => {
     expect(within(screen.getByTestId('category-Rent')).getByText('1 scheduled')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Phone')).queryByText(/scheduled/)).not.toBeInTheDocument();
 
-    const summary = within(power).getByRole('button', { name: 'Scheduled payments for Power' });
-    expect(summary).toHaveTextContent('3 scheduled, 2 to come, 1 not seen');
-    await user.click(summary);
-    expect(summary).toHaveClass('plain-button', 'ant-popover-open');
+    const summary = () => within(power).getByRole('button', { name: 'Scheduled payments for Power' });
+    expect(summary()).toHaveTextContent('3 scheduled, 2 to come, 1 not seen');
+    await user.click(summary());
+    expect(summary()).toHaveClass('plain-button', 'ant-popover-open');
     const rows = await screen.findAllByTestId('scheduled-payment');
     expect(rows.map((row) => row.textContent)).toEqual([
       'Wed 2 DecCleaner-£30.00Paid',

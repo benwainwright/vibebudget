@@ -1,3 +1,29 @@
+.budgetTable {
+  table-layout: fixed;
+}
+
+.assigned {
+  width: 140px;
+}
+
+.activity {
+  width: 130px;
+}
+
+.available {
+  width: 160px;
+}
+
+@media (max-width: 575px) {
+  .assigned {
+    width: 88px;
+  }
+
+  .available {
+    width: 100px;
+  }
+}
+
 .rowTool {
   flex: none;
   margin-block: -2px;

@@ -7,20 +7,21 @@ import { useMonthHeading } from './useMonthHeading.ts';
 interface MonthHeadingProperties {
   readonly month: Month;
   readonly budget: BudgetMonth | undefined;
+  readonly isOutdated: boolean;
 }
 
-export function MonthHeading({ month, budget }: MonthHeadingProperties) {
+export function MonthHeading({ month, budget, isOutdated }: MonthHeadingProperties) {
   const { goBack, goOn } = useMonthHeading(month);
   return (
     <Flex justify="space-between" align="center" gap={12} wrap>
       <Flex gap={8} align="center">
         <Button icon={<LeftOutlined aria-hidden />} aria-label="Previous month" onClick={goBack} />
-        <Typography.Title level={2} style={{ margin: 0, minWidth: 220, textAlign: 'center' }}>
+        <Typography.Title level={2} style={{ margin: 0, minWidth: 250, textAlign: 'center' }}>
           {formatMonth(month)}
         </Typography.Title>
         <Button icon={<RightOutlined aria-hidden />} aria-label="Next month" onClick={goOn} />
       </Flex>
-      {budget && <ReadyToAssign amount={budget.readyToAssign} />}
+      <ReadyToAssign amount={budget?.readyToAssign} isOutdated={isOutdated} />
     </Flex>
   );
 }

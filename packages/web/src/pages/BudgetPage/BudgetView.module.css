@@ -1,0 +1,14 @@
+.toolbar {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  min-height: 32px;
+}
+
+@media (max-width: 991px) {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}

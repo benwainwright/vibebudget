@@ -22,7 +22,7 @@ test('moves money from one category to another', async () => {
   const { budget } = app;
   await expect(budget.readyToAssign).toContainText('£300.00');
   await expect(budget.available('Groceries')).toHaveText('-£50.00');
-  await expect(app.page.getByText('You’ve overspent by £50.00 this month.')).toBeVisible();
+  await expect(app.page.getByText('Overspent by £50.00 this month')).toBeVisible();
   await budget.moveMoney({ name: 'Rent', amount: '100', other: { to: 'Fun' } });
   await expect(budget.available('Rent')).toHaveText('£400.00');
   await expect(budget.available('Fun')).toHaveText('£100.00');
@@ -36,7 +36,7 @@ test('covers an overspent category from another', async () => {
   await expect(budget.available('Groceries')).toHaveText('£0.00');
   await expect(budget.available('Fun')).toHaveText('£50.00');
   await expect(budget.readyToAssign).toContainText('£300.00');
-  await expect(app.page.getByText('You’ve overspent by')).toHaveCount(0);
+  await expect(app.page.getByText('Overspent by')).toHaveCount(0);
 });
 
 test('lists the changes made to the budget in the history', async () => {

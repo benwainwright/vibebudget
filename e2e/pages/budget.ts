@@ -23,7 +23,7 @@ export class BudgetPage extends Component {
   }
 
   public get uncategorisedLink(): Locator {
-    return this.page.getByRole('link', { name: 'Categorise them' });
+    return this.page.getByRole('link', { name: /needs? a category$/ });
   }
 
   public get moveMoneyPanel(): Locator {

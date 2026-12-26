@@ -5,6 +5,7 @@ import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
 import { fillShown, type Lane } from '#src/components/Sortable/lanes.ts';
+import { useUnchanged } from '#src/lib/useUnchanged.ts';
 import type { BudgetView } from '#src/pages/BudgetPage/useBudgetView.ts';
 
 const ROWS_ON_SCREEN = 12;
@@ -17,7 +18,9 @@ export function useBudgetTable({ found, lines, list, edits, isSearching }: Budge
     rowsIn: (group) => (collapsed.has(group.id) ? 1 : group.categories.length + 1),
   });
   const byId = new Map(lines.map((category) => [category.id, category]));
-  const lanes: Lane[] = drawn.map((group) => ({ id: group.id, items: group.categories.map((category) => category.id) }));
+  const lanes = useUnchanged<Lane[]>(drawn.map((group) => ({ id: group.id, items: group.categories.map((category) => category.id) })));
+  const { mutate: saveGroupOrder } = edits.reorderGroups;
+  const { mutate: saveMove } = edits.moveCategory;
   const nameOf = (id: string) => required(byId.get(id)).name;
   const inLane = (group: BudgetGroupLine, shown: readonly Lane[]): BudgetGroupLine => {
     const { items } = required(shown.find((lane) => lane.id === group.id));
@@ -25,10 +28,10 @@ export function useBudgetTable({ found, lines, list, edits, isSearching }: Budge
   };
   const reorderGroups = (order: string[]) => {
     const all = sorted(required(list).groups).map((group) => group.id);
-    edits.reorderGroups.mutate(fillShown(all, order).filter((id) => !isUnsaved(id)));
+    saveGroupOrder(fillShown(all, order).filter((id) => !isUnsaved(id)));
   };
   const moveCategory = (id: string, shown: Lane[]) => {
-    edits.moveCategory.mutate(moveAmongShown({ categoriesData: required(list), id, shown }));
+    saveMove(moveAmongShown({ categoriesData: required(list), id, shown }));
   };
   const isExpanded = (id: string) => isSearching || !collapsed.has(id);
   return { drawn, lanes, nameOf, inLane, reorderGroups, moveCategory, isExpanded, toggleGroup };

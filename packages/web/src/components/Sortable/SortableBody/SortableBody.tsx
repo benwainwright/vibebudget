@@ -5,12 +5,11 @@ import { useSortableBody } from './useSortableBody.ts';
 
 export interface SortableBodyProperties {
   readonly id: string;
-  readonly watch?: ((element: Element | null) => void) | undefined;
   readonly children: ReactNode;
 }
 
-export function SortableBody({ id, watch, children }: SortableBodyProperties) {
-  const { handle, ref, props } = useSortableBody({ id, watch });
+export function SortableBody({ id, children }: SortableBodyProperties) {
+  const { handle, ref, props } = useSortableBody({ id });
   return (
     <HandleContext.Provider value={handle}>
       <tbody ref={ref} {...props}>

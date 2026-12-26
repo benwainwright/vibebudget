@@ -2,15 +2,19 @@ import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { CategoryActivity } from '#src/components/CategoryActivity/CategoryActivity.tsx';
 import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
 import { pressableRow } from '#src/lib/pressable-row.ts';
-import { AssignCell } from './AssignCell/AssignCell.tsx';
+import { AssignCell } from './AssignCell.tsx';
 import { AvailableCell } from './AvailableCell/AvailableCell.tsx';
 import { CategoryNameCell } from './CategoryNameCell.tsx';
 import type { RowProperties } from './row-tools.ts';
+import { useShownRow } from './useShownRow.ts';
 
-export function CategoryRow({ category, tools }: RowProperties) {
+export function CategoryRow(properties: RowProperties) {
+  const { watch, shown } = useShownRow(properties);
+  const { category, tools } = shown;
   const { month, ticked, onTick } = tools;
   return (
     <SortableRow
+      watch={watch}
       data-row-key={category.id}
       data-testid={`category-${category.name}`}
       {...pressableRow(() => {

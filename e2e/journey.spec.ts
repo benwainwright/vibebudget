@@ -68,7 +68,7 @@ test('categorises imported transactions', async () => {
   const { app } = prepared();
   const { budget, transactions } = app;
   await budget.goto();
-  await expect(app.page.getByText('3 transactions this month need a category.')).toBeVisible();
+  await expect(app.page.getByText('3 transactions need a category')).toBeVisible();
   await budget.uncategorisedLink.click();
 
   await categorise('ACME Payroll', 'Ready to Assign');

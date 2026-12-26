@@ -1,7 +1,8 @@
-import { Alert } from 'antd';
 import { money } from '#src/lib/format.ts';
 import { type BudgetMonth, currentMonth, type Minor, type Month, formatMonth, addMonths } from '@budget/core';
+import styles from './BudgetWarnings.module.css';
 import { Uncategorised } from './Uncategorised.tsx';
+import { Warning } from './Warning.tsx';
 
 interface BudgetWarningsProperties {
   readonly month: Month;
@@ -16,20 +17,20 @@ function overspentIn(budget: BudgetMonth): Minor {
 export function BudgetWarnings({ month, budget }: BudgetWarningsProperties) {
   const overspent = overspentIn(budget);
   return (
-    <>
-      {budget.overspentLastMonth > 0 && (
-        <Alert
-          type="warning"
-          title={`You overspent by ${money(budget.overspentLastMonth)} last month. It has been taken out of Ready to Assign.`}
-        />
-      )}
-      {overspent > 0 && month >= currentMonth() && (
-        <Alert
-          type="warning"
-          title={`You’ve overspent by ${money(overspent)} this month. Cover it from another category, or it comes out of Ready to Assign in ${formatMonth(addMonths(month, 1))}.`}
-        />
-      )}
+    <div className={styles['warnings']} data-testid="budget-warnings">
       {budget.uncategorised > 0 && <Uncategorised month={month} count={budget.uncategorised} />}
-    </>
+      {overspent > 0 && month >= currentMonth() && (
+        <Warning
+          text={`Overspent by ${money(overspent)} this month`}
+          explanation={`Cover it from another category, or it comes out of Ready to Assign in ${formatMonth(addMonths(month, 1))}.`}
+        />
+      )}
+      {budget.overspentLastMonth > 0 && (
+        <Warning
+          text={`Overspent by ${money(budget.overspentLastMonth)} last month`}
+          explanation="It has been taken out of this month’s Ready to Assign."
+        />
+      )}
+    </div>
   );
 }
