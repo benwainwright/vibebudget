@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 
 const toApi = { target: `http://localhost:${process.env['API_PORT'] ?? '3001'}`, changeOrigin: false };
 const buildId = process.env['VERCEL_GIT_COMMIT_SHA'] ?? String(Date.now());
-const isMeasuringCoverage = process.argv.includes('--coverage');
+const isMeasuringCoverage = process.argv.includes('--coverage') || process.env['E2E_COVERAGE'] === '1';
 const reactCompiler = isMeasuringCoverage ? [] : [babel({ presets: [reactCompilerPreset()] })];
 
 export default defineConfig({

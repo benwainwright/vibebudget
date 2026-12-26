@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { openApp } from './open-app.ts';
 import { prepare } from './prepare.ts';
 import { Api, TODAY } from './support.ts';
 
@@ -9,7 +9,7 @@ const MONZO = 'Monzo Current Account ••1234';
 
 const prepared = prepare(async ({ browser, playwright }) => {
   const api = await Api.fresh(playwright);
-  const app = new App(await browser.newPage());
+  const app = await openApp(await browser.newContext());
   return { app, api };
 });
 

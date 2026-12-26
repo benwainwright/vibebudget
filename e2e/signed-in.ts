@@ -1,5 +1,6 @@
 import type { Browser, BrowserContextOptions } from '@playwright/test';
-import { App } from './pages/app.ts';
+import { openApp } from './open-app.ts';
+import type { App } from './pages/app.ts';
 import type { Api } from './support.ts';
 
 interface SignedInOptions {
@@ -17,5 +18,5 @@ export async function signedIn({ browser, api, options = {} }: SignedInOptions):
     sessionStorage.setItem('e2e.started', '1');
     localStorage.setItem('budget.token', token);
   }, api.token);
-  return new App(await context.newPage());
+  return openApp(context);
 }

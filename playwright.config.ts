@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import { API_PORT, BANK_PORT, E2E_AUTH_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from './e2e/environment.ts';
+import { API_COVERAGE_FOLDER, IS_MEASURING, START_RECORDED_API } from './scripts/e2e-coverage/src/recordings.ts';
 
+const API_CLOSING_MS = 30_000;
 const WEB_PORT = 5174;
 const DATE_PARTS = 3;
 const FIRST_DAY_WITH_PAYMENTS = 5;
@@ -37,7 +39,8 @@ export default defineConfig({
       env: { MOCK_BANK_PORT: String(BANK_PORT), MOCK_BANK_DATE: MOCK_TODAY },
     },
     {
-      command: 'npm run start -w @budget/api',
+      command: IS_MEASURING ? START_RECORDED_API : 'npm run start -w @budget/api',
+      ...(IS_MEASURING && { gracefulShutdown: { signal: 'SIGTERM', timeout: API_CLOSING_MS } }),
       url: `http://localhost:${String(API_PORT)}/api/health`,
       env: {
         PORT: String(API_PORT),
@@ -48,6 +51,7 @@ export default defineConfig({
         MONZO_AUTH_URL: `${MOCK_BANK_URL}/monzo/auth`,
         MONZO_CLIENT_ID: 'mock',
         MONZO_CLIENT_SECRET: 'mock',
+        ...(IS_MEASURING && { NODE_V8_COVERAGE: API_COVERAGE_FOLDER }),
       },
     },
     {

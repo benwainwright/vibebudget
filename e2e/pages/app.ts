@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { stopMeasuring } from '#e2e/measure-coverage.ts';
 import { AccountsPage } from './accounts.ts';
 import { BudgetPage } from './budget.ts';
 import { DataPage } from './data.ts';
@@ -125,6 +126,7 @@ export class App {
   }
 
   public async close() {
+    await stopMeasuring(this.page);
     await this.page.context().close();
   }
 }

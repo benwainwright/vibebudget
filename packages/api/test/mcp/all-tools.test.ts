@@ -1,10 +1,6 @@
-import type { AppDependencies } from '#src/routes/context.ts';
 import { describe, expect, it } from 'vitest';
-import { budgetRoutesFor } from '#src/app/budget-routes.ts';
 import { ALL_TOOLS } from '#src/mcp/tools/all-tools.ts';
-import type { AppContext } from '#src/routes/context.ts';
-import { perTest } from '#test/support/per-test.ts';
-import { createTestApp } from '#test/support/test-app.ts';
+import { apiRoutes } from '#test/support/api-routes.ts';
 
 const LEFT_OUT = new Map([
   ['ALL /api/mcp', 'This is the MCP server'],
@@ -39,23 +35,16 @@ const LEFT_OUT = new Map([
   ['POST /api/webhooks/monzo/:secret', 'Only for Monzo'],
 ]);
 
-const testApp = perTest(() => createTestApp());
-
-function apiRoutes(): string[] {
-  const dependencies = {} as AppDependencies;
-  const routes = [...testApp.app.routes, ...budgetRoutesFor({ deps: dependencies } as AppContext).routes];
-  const own = routes.filter(({ method, path }) => method !== 'ALL' || !path.endsWith('*'));
-  return [...new Set(own.map(({ method, path }) => `${method} ${path}`))];
-}
+const routeNames = () => apiRoutes().map(({ method, path }) => `${method} ${path}`);
 
 describe('the MCP tools', () => {
   it('cover every API route, other than those left out for a reason', () => {
     const covered = new Set(ALL_TOOLS.map(({ method, path }) => `${method} /api${path}`));
-    expect(apiRoutes().filter((route) => !covered.has(route) && !LEFT_OUT.has(route))).toEqual([]);
+    expect(routeNames().filter((route) => !covered.has(route) && !LEFT_OUT.has(route))).toEqual([]);
   });
 
   it('name only routes the API has', () => {
-    const routes = apiRoutes();
+    const routes = routeNames();
     const named = [...ALL_TOOLS.map(({ method, path }) => `${method} /api${path}`), ...LEFT_OUT.keys()];
     expect(named.filter((route) => !routes.includes(route))).toEqual([]);
   });

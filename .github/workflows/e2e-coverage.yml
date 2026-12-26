@@ -1,0 +1,62 @@
+name: End-to-end coverage
+
+# Started by hand, from the Actions tab. It reports what the end-to-end tests run in the
+# browser and the API. There is no pass mark, and nothing is deployed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    name: Record (${{ matrix.shard }} of ${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/install-chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          E2E_COVERAGE: '1'
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: recording-${{ matrix.shard }}
+          path: e2e-coverage
+          include-hidden-files: true
+          retention-days: 1
+
+  # A failed test still leaves a recording, so the report is made either way.
+  report:
+    name: Report
+    needs: record
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: recording-*
+          path: e2e-coverage
+          merge-multiple: true
+      - run: npm run report:e2e-coverage
+      - run: cat e2e-coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: e2e-coverage/report/index.html
+          archive: false
+          retention-days: 30

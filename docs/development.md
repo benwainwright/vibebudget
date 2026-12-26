@@ -18,6 +18,23 @@ The end-to-end tests start the API, the web app and a fake Monzo themselves. Set
 Files that only start something, such as `server.ts` and `main.tsx`, don't count
 towards coverage.
 
+### What the end-to-end tests cover
+
+`npm run test:e2e:coverage` runs the end-to-end tests while recording what runs
+in the browser and in the API. It isn't part of CI and has no pass mark. To run
+it on GitHub instead, open
+[End-to-end coverage](https://github.com/benwainwright/vibebudget/actions/workflows/e2e-coverage.yml)
+and press **Run workflow**. It leaves two things, in `e2e-coverage` here or on
+the run's page on GitHub:
+
+- **A summary** (`summary.md`) of the API routes that nothing called, the pages
+  least covered and the files where no function ran.
+- **A report** (`report/index.html`) showing each file line by line.
+
+An API route or function that only a test's setup used still counts as run,
+which is why the summary lists apart the routes that the web app itself didn't
+call. It misses calls that the MCP server makes inside the API.
+
 ## Committing
 
 Work on `main`: the git hooks refuse commits on other branches and pushes to

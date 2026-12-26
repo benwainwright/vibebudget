@@ -278,6 +278,8 @@ Prefer the mock bank when developing Monzo functionality.
 - `npm run test:e2e -- <file> -g "<name>"` - run a journey within a file.
 - `npm run test:e2e -- <file> --debug` - debug a test.
 - `npm run test:e2e -- --list` - discover available tests.
+- `npm run test:e2e:coverage` - report what the journeys cover, on demand
+  only. See [docs/development.md](docs/development.md).
 
 Playwright starts the application servers, mock bank and
 test database automatically.
