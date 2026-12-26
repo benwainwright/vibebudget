@@ -3,6 +3,8 @@ import { API_PORT, BANK_PORT, E2E_AUTH_SECRET, E2E_PASSWORD, MOCK_BANK_URL } fro
 import { API_COVERAGE_FOLDER, IS_MEASURING, START_RECORDED_API } from './scripts/e2e-coverage/src/recordings.ts';
 
 const API_CLOSING_MS = 30_000;
+const TEST_LIMIT_MS = 30_000;
+const RECORDED_TEST_LIMIT_MS = 120_000;
 const WEB_PORT = 5174;
 const DATE_PARTS = 3;
 const FIRST_DAY_WITH_PAYMENTS = 5;
@@ -15,6 +17,7 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
   workers: 1,
+  timeout: IS_MEASURING ? RECORDED_TEST_LIMIT_MS : TEST_LIMIT_MS,
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
   reporter: isCi ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
