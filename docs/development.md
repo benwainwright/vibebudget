@@ -35,6 +35,10 @@ An API route or function that only a test's setup used still counts as run,
 which is why the summary lists apart the routes that the web app itself didn't
 call. It misses calls that the MCP server makes inside the API.
 
+The browser forgets what ran when a page is left or reloaded, so
+`e2e/measure-coverage.ts` saves it just before. Open pages in tests with
+`openApp` or `signedIn`, or what they run isn't counted.
+
 ## Committing
 
 Work on `main`: the git hooks refuse commits on other branches and pushes to

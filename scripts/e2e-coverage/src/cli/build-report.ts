@@ -25,7 +25,12 @@ async function readRequests() {
 }
 
 async function compileFileNobodyLoaded(entry: V8CoverageEntry): Promise<void> {
-  const { code, map } = await transform(entry.source ?? '', { loader: 'tsx', jsx: 'automatic', sourcemap: true, sourcefile: entry.url });
+  const { code, map } = await transform(entry.source ?? '', {
+    loader: entry.url.endsWith('x') ? 'tsx' : 'ts',
+    jsx: 'automatic',
+    sourcemap: true,
+    sourcefile: entry.url,
+  });
   const sourceMap: unknown = JSON.parse(map);
   Object.assign(entry, { source: code, sourceMap });
 }
