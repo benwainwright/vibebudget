@@ -35,6 +35,14 @@ describe('pots Monzo leaves out', () => {
     expect(await readPots(queryClient)).toMatchObject({ pots: [{ name: 'Bills' }], plan: null, error: 'offline' });
   });
 
+  it('come without their last moves while something is overspent', async () => {
+    const queryClient = new QueryClient();
+    mockApi({ [POTS]: pots('main', ['Bills']) });
+    await readPots(queryClient);
+    mockApi({ [POTS]: { ...pots('main', []), plan: { transfers: [], overspent: ['Food'] } } });
+    expect(await readPots(queryClient)).toMatchObject({ pots: [{ name: 'Bills' }], plan: { transfers: [], overspent: ['Food'] } });
+  });
+
   it('are gone for another account, or replaced by the ones it has now', async () => {
     const queryClient = new QueryClient();
     mockApi({ [POTS]: pots('main', ['Bills']) });

@@ -10,6 +10,7 @@ type Result = Parameters<typeof reportPotSync>[0];
 const made = (potId: string, status: 'done' | 'failed') => ({ potId, status, error: status === 'failed' ? 'refused' : null });
 
 const plan = {
+  overspent: [],
   pots: [
     { potId: 'bills', name: 'Bills' },
     { potId: 'fun', name: 'Fun' },
@@ -56,6 +57,14 @@ describe('what a pot sync says', () => {
     expect(said(result(['gone', 'failed'])).errors).toEqual([
       expect.objectContaining({ description: 'Couldn’t move money for a pot: refused' }),
     ]);
+  });
+
+  it('says what is overspent when that holds the moves up, unless moving money is off', () => {
+    const held = { live: true, plan: { ...plan, overspent: ['Food', 'Fun'] }, made: [] } as unknown as Result;
+    expect(said(held).errors).toEqual([
+      expect.objectContaining({ description: 'No money moved between pots: 2 categories are overspent. Cover that first.' }),
+    ]);
+    expect(said({ ...held, live: false })).toEqual({ errors: [], successes: [] });
   });
 
   it('says why it couldn’t be done at all', () => {

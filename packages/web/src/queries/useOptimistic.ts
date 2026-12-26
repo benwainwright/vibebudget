@@ -2,6 +2,7 @@ import { hasText } from '@budget/core';
 import { type QueryKey, type QueryClient, useQueryClient, useMutation } from '@tanstack/react-query';
 import { notifyError } from '#src/notify/notify.ts';
 import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
+import { queries } from './queries.ts';
 import { refreshOnceQuiet } from './refresh-once-quiet.ts';
 
 export interface OptimisticOptions<TInput, TResult> {
@@ -23,6 +24,7 @@ function refresh(queryClient: QueryClient, keys: QueryKey[]) {
   const isBudgetChanged = keys.some(([key]) => key === 'budget');
   if (isBudgetChanged) {
     schedulePotSync(queryClient);
+    void queryClient.invalidateQueries({ queryKey: queries.pots().queryKey, exact: true, refetchType: 'none' });
   }
   refreshOnceQuiet(queryClient, isBudgetChanged ? [...keys, ['history']] : keys);
 }

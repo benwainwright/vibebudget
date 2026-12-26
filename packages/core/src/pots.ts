@@ -57,6 +57,7 @@ export interface PotPlan {
   transfers: PotTransfer[];
   missing: string[];
   heldBack: Minor;
+  overspent: string[];
 }
 
 export interface PotPlanInput {
@@ -91,6 +92,12 @@ function categorySources(budget: BudgetInput, month: Month): PotSource[] {
     const line = lines.get(category.id);
     return line && hasText(potId) ? { potId, amount: Math.max(line.available, 0), name: category.name } : [];
   });
+}
+
+function overspentCategories(budget: BudgetInput, months: readonly Month[]): string[] {
+  const lines = months.flatMap((month) => linesOf(computeBudget({ input: budget, month })));
+  const overspent = new Set(lines.filter((line) => line.available < 0).map((line) => line.id));
+  return budget.categories.filter((category) => overspent.has(category.id)).map((category) => category.name);
 }
 
 function laterSources({ budget, month, laterPotId }: { budget: BudgetInput; month: Month; laterPotId: string | null }): PotSource[] {
@@ -142,10 +149,12 @@ export function planPots({ budget, pots, settings, mainBalance, today, include =
   const wantedMoves = targets
     .map((pot) => ({ potId: pot.potId, name: pot.name, amount: pot.target - pot.balance + pot.keptByMinimum }))
     .filter((move) => move.amount !== 0 && include(move));
+  const overspent = overspentCategories(budget, [...new Set([monthOf(today), month])]);
   return {
     month,
     pots: targets,
-    ...affordableMoves(wantedMoves, (mainBalance ?? 0) - settings.keepInAccount),
+    overspent,
+    ...affordableMoves(overspent.length === 0 ? wantedMoves : [], (mainBalance ?? 0) - settings.keepInAccount),
     missing: [...sourcesByPot].flatMap(([potId]) => (pots.some((pot) => pot.id === potId) ? [] : potId)),
   };
 }

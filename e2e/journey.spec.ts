@@ -223,6 +223,10 @@ test('keeps a Monzo pot in step with a category group, once moving money is swit
   await budget.keepInPot('Everyday', 'Bills');
   await shell.goToSetting('Monzo pots');
   await expect(potSettings.pots).toContainText('Preview only');
+  await expect(potSettings.potPlan).toContainText('Waiting to move money: Subscriptions is overspent.');
+  await shell.go('Budget');
+  await budget.assign('Subscriptions', '50');
+  await shell.goToSetting('Monzo pots');
   await expect(potSettings.potPlan).toContainText('Transfers the app would make');
   await expect(potSettings.potPlan).toContainText(/£[\d.,]+ into Bills/);
 

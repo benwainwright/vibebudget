@@ -7,7 +7,7 @@ const made = ({ potId, amount, error = null }: { potId: string; amount: number; 
   ({ potId, amount, error, status: hasText(error) ? 'failed' : 'done' }) as PotTransferRecord;
 
 describe('the pots auto budget moved money between', () => {
-  const plan = { pots: [{ potId: 'pot-1', name: 'Bills' }] } as unknown as PotPlan;
+  const plan = { pots: [{ potId: 'pot-1', name: 'Bills' }], overspent: [] } as unknown as PotPlan;
 
   it('names each move, and says when none could be made', () => {
     expect(potMoves({ live: false, plan, made: [] })).toBeNull();
@@ -29,6 +29,7 @@ describe('the pots auto budget moved money between', () => {
       ],
       error: null,
     });
+    expect(potMoves({ live: true, plan: { ...plan, overspent: ['Food'] }, made: [] })).toEqual({ moves: [], error: 'Food is overspent' });
     expect(potMoves({ live: true, plan: null, made: [made({ potId: 'pot-1', amount: 100 })] })?.moves[0]?.name).toBe('A pot');
   });
 });

@@ -162,6 +162,17 @@ describe('useOptimistic', () => {
     expect(refetched).toHaveBeenCalledExactlyOnceWith({ queryKey: ['rules'] });
     expect(document.body).toHaveTextContent('Not today');
   });
+
+  it('has the pots looked at afresh next time they’re shown, once the budget changes', async () => {
+    const hook = runHook(() =>
+      useOptimistic({ mutationFn: () => Promise.resolve(), affects: [['budget']], update: (_queryClient, _input: string) => undefined }),
+    );
+    hook.queryClient.setQueryData(['pots'], 'last plan');
+    hook.queryClient.setQueryData(['pots', 'all'], 'every pot');
+    await hook.act(({ mutateAsync }) => mutateAsync('New'));
+    expect(hook.queryClient.getQueryState(['pots'])).toHaveProperty('isInvalidated', true);
+    expect(hook.queryClient.getQueryState(['pots', 'all'])).toHaveProperty('isInvalidated', false);
+  });
 });
 
 describe('useSyncAccount', () => {

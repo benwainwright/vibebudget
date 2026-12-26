@@ -124,6 +124,24 @@ describe('Monzo webhooks', () => {
       return potSync.repay({ accountId, importId, potId });
     };
 
+    it('waits until nothing is overspent, then pays the money back with the next sync', async () => {
+      await assign(ids.loose, 200);
+      await pay({ id: 'tx_over', amount: -500, data: { description: 'LOOSE' } });
+      await pay({ id: 'tx_1', amount: -500 });
+      expect(await pots()).toMatchObject({ Holiday: 10_000, Bills: 5000 });
+      expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[pots\] Didn’t repay a payment yet: a category is overspent/));
+
+      await assign(ids.loose, 500);
+      await monzoApp.call('POST', '/pots/sync');
+      expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
+    });
+
+    it('takes nothing out of a pot to cover the payment that overspends its category', async () => {
+      await pay({ id: 'tx_1', amount: -10_500 });
+      expect(await pots()).toMatchObject({ Holiday: 10_000, Bills: 5000 });
+      expect(await monzoApp.call.body('POST', '/pots/sync')).toMatchObject({ plan: { overspent: ['Junk food'], transfers: [] }, made: [] });
+    });
+
     it('has nothing to say about a payment with nothing to pay back', async () => {
       await pay({ id: 'tx_unknown', amount: -500, data: { description: 'WHO KNOWS' } });
       await pay({ id: 'tx_loose', amount: -500, data: { description: 'LOOSE' } });

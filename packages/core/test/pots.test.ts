@@ -44,7 +44,7 @@ const budget = (overrides: Partial<BudgetInput> = {}): BudgetInput => ({
   ],
   transactions: [
     { date: '2026-12-01', amount: 300_000, categoryId: INCOME_CATEGORY_ID },
-    { date: '2026-12-03', amount: -10_000, categoryId: 'power' },
+    { date: '2026-12-03', amount: -8000, categoryId: 'power' },
   ],
   ...overrides,
 });
@@ -83,6 +83,13 @@ const planKeeping = (minimum: number) =>
     mainBalance: 1_000_000,
     today: '2026-12-15',
   });
+
+const overspending = (categoryId: string) => ({
+  budget: budget({ transactions: [...budget().transactions, { date: '2026-12-04', amount: -900_000, categoryId }] }),
+  pots,
+  mainBalance: 1_000_000,
+});
+const holdSettings = { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 0 };
 
 describe('pots', () => {
   it('finds the pot of a category or its group', () => {
@@ -129,6 +136,21 @@ describe('pots', () => {
       heldBack: 105_000,
     });
     expect(plan(() => false).transfers).toEqual([]);
+  });
+
+  it.each(['rent', 'games'])('moves nothing while %s is overspent, whether or not it has a pot', (name) => {
+    const held = planPots({ ...overspending(name), settings: holdSettings, today: '2026-12-15' });
+    expect(held).toMatchObject({ overspent: [name], transfers: [], heldBack: 0 });
+  });
+
+  it('waits for this month’s overspending even when next month’s money is due to move early', () => {
+    const early = { ...holdSettings, rolloverDays: 3 };
+    expect(planPots({ ...overspending('games'), settings: early, today: '2026-12-29' })).toMatchObject({
+      month: '2027-01',
+      overspent: ['games'],
+      transfers: [],
+    });
+    expect(planPots({ ...overspending('games'), settings: holdSettings, today: '2027-01-01' })).toMatchObject({ overspent: [] });
   });
 
   it('moves next month out of the later pot when the month is about to turn', () => {

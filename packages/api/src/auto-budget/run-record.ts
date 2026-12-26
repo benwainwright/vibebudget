@@ -1,4 +1,4 @@
-import { MS_PER_MINUTE } from '@budget/core';
+import { describeOverspent, MS_PER_MINUTE } from '@budget/core';
 import type { PotSyncResult } from '#src/pot-sync/types.ts';
 import type { AutoBudgetOutcome, AutoBudgetRunRecord, AutoBudgetTrigger } from './types.ts';
 
@@ -14,6 +14,10 @@ export function potMoves(result: PotSyncResult | { error: string }): AutoBudgetO
   }
   if (result.busy === true) {
     return { moves: [], error: 'Another pot sync was still moving money' };
+  }
+  const overspent = result.plan?.overspent ?? [];
+  if (overspent.length > 0) {
+    return { moves: [], error: describeOverspent(overspent) };
   }
   const name = (potId: string) => result.plan?.pots.find((pot) => pot.potId === potId)?.name ?? 'A pot';
   return { moves: result.made.map((made) => ({ name: name(made.potId), amount: made.amount, error: made.error })), error: null };

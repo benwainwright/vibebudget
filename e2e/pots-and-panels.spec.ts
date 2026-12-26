@@ -65,6 +65,24 @@ test('says which move Monzo refused, and moves the money once it can', async () 
   await expect(page.getByText(/^Couldn’t move £80\.00 out of the Holiday pot$/)).toBeVisible();
 });
 
+test('moves nothing between pots until no category is overspent', async () => {
+  const { app, api, monzo, ids } = prepared();
+  const { budget, potSettings, page } = app;
+  await api.assign({ categoryId: ids['Food'] as string, amount: 25 });
+  await api.transaction({ accountId: monzo, payee: 'Cinema', amount: -5, fields: { categoryId: ids['Fun'] } });
+  await potSettings.goto();
+  await expect(potSettings.potPlan).toContainText('Waiting to move money: Fun is overspent.');
+  const syncNow = page.getByRole('button', { name: 'Sync pots now' });
+  await syncNow.click();
+  await expect(potSettings.notice('No money moved between pots: Fun is overspent. Cover that first.')).toBeVisible();
+
+  await budget.goto();
+  await budget.assign('Fun', '5');
+  await expect(page.getByText('Moving money between pots in 15 seconds')).toBeVisible({ timeout: 25_000 });
+  await page.locator('.ant-notification').getByRole('button', { name: 'Move now' }).click();
+  await expect(potSettings.notice(/^Moved money between 1 pot/)).toBeVisible();
+});
+
 test('leaves the pots as they are when a move is called off', async () => {
   const { app, api, ids } = prepared();
   const { budget, page } = app;

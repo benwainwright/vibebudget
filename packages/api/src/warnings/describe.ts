@@ -1,4 +1,12 @@
-import { type IsoDate, type BudgetCategoryLine, formatMoney, type BillAtRisk, type Forecast, hasText } from '@budget/core';
+import {
+  describeOverspent,
+  type IsoDate,
+  type BudgetCategoryLine,
+  formatMoney,
+  type BillAtRisk,
+  type Forecast,
+  hasText,
+} from '@budget/core';
 import type { Warning } from './types.ts';
 
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${String(names.at(-1))}`);
@@ -12,7 +20,7 @@ export function overspentWarning(over: readonly BudgetCategoryLine[]): Warning {
   const names = over.map((line) => `${line.name} by ${formatMoney({ amount: -line.available })}`);
   return {
     keys: over.map((line) => line.id),
-    title: over.length === 1 ? `${String(over[0]?.name)} is overspent` : `${String(over.length)} categories are overspent`,
+    title: describeOverspent(over.map((line) => line.name)),
     body: `${list(names)}. Tap to cover it.`,
   };
 }

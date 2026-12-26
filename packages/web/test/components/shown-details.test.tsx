@@ -44,7 +44,8 @@ describe('the totals of chosen categories', () => {
   });
 });
 
-const plan = (fields: object = {}) => ({ transfers: [], heldBack: 0, pots: [], missing: [], ...fields }) as unknown as PotPlan;
+const plan = (fields: object = {}) =>
+  ({ transfers: [], heldBack: 0, pots: [], missing: [], overspent: [], ...fields }) as unknown as PotPlan;
 
 const settings = { enabled: true, keepInAccount: 5000, accountId: 'joint' } as unknown as PotSettings;
 
@@ -67,6 +68,7 @@ const problems = (fields: object, accountId = 'joint') =>
 describe('the pots panel', () => {
   it('says what it would move and what stays', () => {
     expect(summary({})).toBe('');
+    expect(summary({ overspent: ['Food'] })).toBe('Waiting to move money: Food is overspent.');
     expect(summary({ heldBack: 100 })).toBe('£1.00 stays out of the pots, to keep £50.00 in the account.');
     expect(summary({ pots: [{ potId: 'c', name: 'Car', keptByMinimum: 1000, minimum: 1000 }] })).toBe(
       '£10.00 stays in Car, to keep its £10.00 minimum.',

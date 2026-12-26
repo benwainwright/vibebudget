@@ -1,3 +1,4 @@
+import { describeOverspent, hasText } from '@budget/core';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { notifyError, notifySuccess } from '#src/notify/notify.ts';
@@ -8,6 +9,22 @@ type PotSyncResult = Awaited<ReturnType<typeof syncPotsRequest>>;
 
 const syncPotsRequest = () => unwrap(client.pots.sync.$post());
 
+function whyHeld({ live, plan }: PotSyncResult): string | null {
+  const overspent = plan?.overspent ?? [];
+  return live && overspent.length > 0 ? `No money moved between pots: ${describeOverspent(overspent)}. Cover that first.` : null;
+}
+
+function reportMoves({ made: moves, plan }: PotSyncResult) {
+  const failed = moves.find((made) => made.status === 'failed');
+  const done = moves.filter((made) => made.status === 'done').length;
+  if (failed) {
+    const name = plan?.pots.find((pot) => pot.potId === failed.potId)?.name ?? 'a pot';
+    notifyError(new Error(`Couldn’t move money for ${name}: ${String(failed.error)}`));
+  } else if (done > 0) {
+    notifySuccess(`Moved money between ${String(done)} pot${done === 1 ? '' : 's'}`);
+  }
+}
+
 export function reportPotSync(result: PotSyncResult | { error: string }) {
   if ('error' in result) {
     notifyError(new Error(`Couldn’t sync pots: ${result.error}`));
@@ -17,14 +34,12 @@ export function reportPotSync(result: PotSyncResult | { error: string }) {
     notifyError(new Error('Another pot sync is still moving money. Try again in a minute.'));
     return;
   }
-  const failed = result.made.find((made) => made.status === 'failed');
-  const done = result.made.filter((made) => made.status === 'done').length;
-  if (failed) {
-    const name = result.plan?.pots.find((pot) => pot.potId === failed.potId)?.name ?? 'a pot';
-    notifyError(new Error(`Couldn’t move money for ${name}: ${String(failed.error)}`));
-  } else if (done > 0) {
-    notifySuccess(`Moved money between ${String(done)} pot${done === 1 ? '' : 's'}`);
+  const held = whyHeld(result);
+  if (hasText(held)) {
+    notifyError(new Error(held));
+    return;
   }
+  reportMoves(result);
 }
 
 export async function syncPots(queryClient: QueryClient) {

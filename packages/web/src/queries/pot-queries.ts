@@ -1,8 +1,18 @@
-import { hasText } from '@budget/core';
+import { hasText, type PotPlan } from '@budget/core';
 import { queryOptions } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { lastPots, keepPots, POTS_CACHE } from './last-pots.ts';
+
+interface Planned {
+  readonly plan: PotPlan | null;
+  readonly error: string | null;
+}
+
+function planToShow(next: Planned, previous: Planned): PotPlan | null {
+  const isWaiting = next.plan !== null && next.plan.overspent.length > 0;
+  return isWaiting || hasText(next.error) ? next.plan : previous.plan && { ...previous.plan, overspent: [] };
+}
 
 export const potQueries = {
   pots: () =>
@@ -13,7 +23,7 @@ export const potQueries = {
         const previous = lastPots({ cache, queryKey: ['pots'], next });
         const isSameAccount = previous?.settings.accountId === next.settings.accountId;
         if (previous !== undefined && isSameAccount && next.pots.length === 0 && previous.pots.length > 0) {
-          return { ...next, pots: previous.pots, plan: hasText(next.error) ? next.plan : previous.plan };
+          return { ...next, pots: previous.pots, plan: planToShow(next, previous) };
         }
         if (next.pots.length > 0) {
           keepPots(['pots'], next);

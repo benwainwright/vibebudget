@@ -121,7 +121,8 @@ const POT_TOOLS: Tool[] = [
   {
     name: 'get_pots_status',
     title: 'See what pots would move',
-    description: 'How pots follow the budget: the settings, each pot’s balance and target, and the transfers due.',
+    description:
+      'How pots follow the budget: the settings, each pot’s balance and target, the transfers due, and any overspent categories holding them up.',
     method: 'GET',
     path: '/pots',
   },
@@ -159,7 +160,8 @@ const POT_TOOLS: Tool[] = [
   {
     name: 'move_pots_to_match_budget',
     title: 'Move money between pots to match the budget',
-    description: 'Make the transfers get_pots_status shows as due, at Monzo, now. Does nothing while moving money is switched off.',
+    description:
+      'Make the transfers get_pots_status shows as due, at Monzo, now. Does nothing while moving money is switched off or any category is overspent.',
     method: 'POST',
     path: '/pots/sync',
   },

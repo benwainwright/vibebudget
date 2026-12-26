@@ -52,6 +52,7 @@ const status = (overrides: Record<string, unknown> = {}) => ({
     ],
     missing: ['pot-gone'],
     heldBack: 0,
+    overspent: [],
   },
   error: null,
   ...overrides,
@@ -69,7 +70,7 @@ describe('keeping pots when the bank can’t be reached', () => {
   it('keeps the pots from last time instead of showing none', async () => {
     const replies = [
       status(),
-      status({ pots: [], plan: { pots: [], transfers: [] } }),
+      status({ pots: [], plan: { pots: [], transfers: [], overspent: [] } }),
       status({ pots: [], plan: null, error: 'Monzo timed out' }),
       status({ pots: [], plan: null, error: 'Still down' }),
       status({ settings: { ...settings, accountId: 'acc-2' }, pots: [], plan: null }),
@@ -342,7 +343,7 @@ describe('the Monzo pots settings', () => {
             { id: 'acc-2', name: 'Monzo Joint Account' },
           ],
           error: 'Monzo is having a moment',
-          plan: { month: '2026-12', pots: [], transfers: [], missing: ['gone-1', 'gone-2'] },
+          plan: { month: '2026-12', pots: [], transfers: [], missing: ['gone-1', 'gone-2'], overspent: [] },
         }),
       'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => {
         saved = { ...saved, ...request.body };
