@@ -21,6 +21,12 @@ html {
   scrollbar-gutter: stable;
 }
 
+@supports (scrollbar-gutter: stable) {
+  html body {
+    width: auto !important;
+  }
+}
+
 html,
 body {
   overscroll-behavior: none;
