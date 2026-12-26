@@ -78,6 +78,7 @@ export default tseslint.config(
       ],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       '@typescript-eslint/strict-boolean-expressions': ['error', { allowNumber: false }],
       'no-param-reassign': ['error', { props: true }],
       'import-x/no-cycle': 'error',
@@ -107,6 +108,7 @@ export default tseslint.config(
       'no-magic-numbers': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/consistent-type-assertions': 'off',
     },
   },
   {

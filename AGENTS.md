@@ -110,8 +110,26 @@ Do not report work as deployed until deployment is verified.
   without requiring the caller to inspect the implementation.
 - Prefer explicit, descriptive names over short, vague names.
 - Consider decomposing functions whose names become unwieldy.
-- Preserve type safety. Do not weaken types or introduce
-  unsafe assertions merely to satisfy the compiler.
+- Preserve type safety. Do not weaken types merely to satisfy
+  the compiler.
+- Do not use type assertions (`value as Type`, `<Type>value` or
+  `value!`). ESLint refuses them everywhere but in tests; `as const`
+  is fine. Let the compiler narrow the type instead:
+  - check the properties that tell the types apart, with a
+    discriminant such as `node.kind === 'text'`, `'code' in error`,
+    `typeof` or `instanceof`;
+  - write a custom type guard (`(value): value is Type`) when the
+    same check is needed in several places, and make it check
+    everything that it claims;
+  - parse data from outside the app, such as JSON or a request,
+    with a Zod schema;
+  - use `required` from `@budget/core` for a value that is always
+    there but that the compiler can't tell is, such as a map entry
+    that was just set. It throws if the value is missing;
+  - otherwise correct the type where the value comes from.
+- `eslint-suppressions.json` lists the type assertions from before
+  that rule. Never add to it. When you remove one, run
+  `npm exec -- eslint <files> --prune-suppressions`.
 - Import from the same directory or below with a relative path, and
   from anywhere else in the package from its root, such as
   `#src/lib/format.ts` or `#test/support/harness.tsx`. Never use

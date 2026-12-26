@@ -7,3 +7,4 @@ playwright-report
 test-results
 package-lock.json
 packages/api/drizzle/meta
+eslint-suppressions.json
