@@ -54,7 +54,7 @@ jobs:
           path: e2e-coverage
           merge-multiple: true
       - run: npm run report:e2e-coverage
-      - run: cat e2e-coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - run: tee -a "$GITHUB_STEP_SUMMARY" < e2e-coverage/summary.md
       - uses: actions/upload-artifact@v7
         with:
           path: e2e-coverage/report/index.html
