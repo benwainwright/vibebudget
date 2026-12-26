@@ -170,6 +170,16 @@ describe('warnings that turn red', () => {
     });
   });
 
+  it('forgets a device the push service doesn’t know', async () => {
+    const { category, spend } = await seed();
+    await monzoApp.call('POST', '/push/subscriptions', phone);
+    expect(await sync()).toEqual([]);
+    await spend(await category('Food'), -1000);
+    monzoApp.pushFailures.push(Object.assign(new Error('Not found'), { statusCode: 404 }));
+    await sync();
+    expect(await monzoApp.repository.settings.getSetting('pushSubscriptions')).toEqual([]);
+  });
+
   it('forgets a device the push service has dropped, and carries on past other failures', async () => {
     const { category, spend } = await seed();
     await monzoApp.call('POST', '/push/subscriptions', phone);

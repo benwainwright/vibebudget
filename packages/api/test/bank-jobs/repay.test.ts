@@ -119,6 +119,33 @@ describe('Monzo webhooks', () => {
       expect(move).not.toHaveBeenCalled();
     });
 
+    const repaid = (importId: string, potId: string | null = null) => {
+      const potSync = new PotSync({ repository: monzoApp.repository, bank: monzoApp.bank, now: () => NOW });
+      return potSync.repay({ accountId, importId, potId });
+    };
+
+    it('has nothing to say about a payment with nothing to pay back', async () => {
+      await pay({ id: 'tx_unknown', amount: -500, data: { description: 'WHO KNOWS' } });
+      await pay({ id: 'tx_loose', amount: -500, data: { description: 'LOOSE' } });
+      await pay({ id: 'tx_junk', amount: -500 });
+      expect(await repaid('tx_unknown')).toBeNull();
+      expect(await repaid('tx_loose')).toBeNull();
+      expect(await repaid('tx_junk', 'pot_mock_holiday')).toBeNull();
+      expect(await repaid('tx_junk')).toMatchObject({ live: true, made: [] });
+      await monzoApp.call('PATCH', '/pots/settings', { enabled: false });
+      expect(await repaid('tx_junk')).toBeNull();
+    });
+
+    it('leaves money waiting to go into a pot that didn’t pay, and names the payment in the move', async () => {
+      await assign(ids.rent, 6000);
+      const bringIn = vi.spyOn(monzoApp.bank, 'syncPotPayments');
+      await pay({ id: 'tx_1', amount: -500 });
+      expect(bringIn).toHaveBeenCalledWith(accountId);
+      expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
+      const { recent } = await monzoApp.call.body('GET', '/pots');
+      expect(recent[0]!.dedupeId).toMatch(/:tx_1$/);
+    });
+
     it('counts a pending payment paired with a split typed in by its parts', async () => {
       const typed = await monzoApp.call('POST', '/transactions/by-hand', {
         accountId,

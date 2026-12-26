@@ -137,6 +137,15 @@ describe('pots', () => {
     });
   });
 
+  it('leaves a pot’s minimum alone when it’s money going in that Monzo refuses', async () => {
+    await pottedBudget();
+    await monzoApp.call('PATCH', '/pots/settings', { enabled: true });
+    vi.spyOn(monzoApp.bank, 'movePot').mockRejectedValueOnce(new Error('insufficient_funds'));
+    const { made } = await monzoApp.call.body('POST', '/pots/sync');
+    expect(made).toMatchObject([{ amount: 10_000, status: 'failed', error: 'insufficient_funds' }]);
+    expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('settings.potMinimums', {});
+  });
+
   it('runs one sync at a time, so two at once don’t both move the money', async () => {
     await linkMonzo(monzoApp);
     await setUpBudget();

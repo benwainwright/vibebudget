@@ -46,6 +46,28 @@ describe('what the bank held at the last sync', () => {
     }
   });
 
+  it('leaves out pots that are gone', async () => {
+    const watch = new BankWatch({ store: memoryStore(), secret: 'secret', client });
+    const before = await watch.look(accounts);
+    const gone = { id: 'pot_1', name: 'Old pot', balance: 0, currency: 'GBP', deleted: true };
+    vi.spyOn(client, 'pots').mockResolvedValue([gone]);
+    expect(await watch.look(accounts)).toEqual(before);
+    vi.spyOn(client, 'pots').mockResolvedValue([{ ...gone, deleted: false }]);
+    expect(await watch.look(accounts)).not.toEqual(before);
+  });
+
+  it('brings someone’s sync forward to half an hour early when another person’s is due', async () => {
+    const clock = { now: 0 };
+    const watch = new BankWatch({ store: memoryStore(), secret: 'secret', client, now: () => clock.now });
+    const seen = await watch.look(accounts);
+    await watch.remember({ personId: 'due', seen, waitMs: MINUTE });
+    await watch.remember({ personId: 'waiting', seen, waitMs: 60 * MINUTE });
+    clock.now = 30 * MINUTE - 1;
+    expect((await watch.due())?.('waiting')).toBeNull();
+    clock.now = 30 * MINUTE;
+    expect((await watch.due())?.('waiting')).toBe('soon due, along with someone else');
+  });
+
   it('is only used for the minute’s request, with the cron secret', async () => {
     const watch = new BankWatch({ store: memoryStore(), secret: 'secret', client });
     await watch.remember({ personId: 'owner', seen: await watch.look(accounts), waitMs: MINUTE });

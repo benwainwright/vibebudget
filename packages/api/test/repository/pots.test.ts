@@ -1,4 +1,4 @@
-import { inTextOrder, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { INCOME_CATEGORY_ID, inTextOrder, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { webhookSecret } from '#src/auth.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
@@ -119,6 +119,13 @@ describe('a pot whose money counts as spent', () => {
     expect(await activity(seeded.other)).toBe(0);
     const mainSidesResult = await mainSides();
     expect(mainSidesResult.map((item) => item.categoryId)).toEqual([TRANSFER_CATEGORY_ID]);
+  });
+
+  it('can’t be money coming in, or the pot for later months', async () => {
+    expect(await spendOn(INCOME_CATEGORY_ID)).toHaveProperty('status', 400);
+    await monzoApp.call('PATCH', '/pots/settings', { laterPotId: BILLS });
+    expect(await spendOn(seeded.invest)).toMatchObject({ status: 400, body: { error: textMatching(/holds the money for later months/) } });
+    expect(await spendOn(null)).toHaveProperty('status', 200);
   });
 
   it('keeps a move’s other side when you give it another category, and won’t split it', async () => {

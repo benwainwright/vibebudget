@@ -29,8 +29,15 @@ const moneyForLater = async () => {
 
 describe('pots', () => {
   it('reports pots it cannot read, and runs from the daily cron', async () => {
-    expect(await monzoApp.call.body('GET', '/pots')).toMatchObject({ settings: { accountId: null }, accounts: [], plan: null });
+    expect(await monzoApp.call.body('GET', '/pots')).toMatchObject({
+      settings: { accountId: null },
+      accounts: [],
+      pots: [],
+      plan: null,
+      error: null,
+    });
     await linkMonzo(monzoApp);
+    const warn = captureLog('warn');
     const all = await monzoApp.call.body('GET', '/pots/all');
     expect(all.hiddenPotIds).toEqual([]);
     const bills = including({ id: 'pot_mock_bills', name: 'Bills' });
@@ -43,6 +50,8 @@ describe('pots', () => {
     ]);
     await monzoApp.call('PATCH', '/pots/settings', { hiddenPotIds: ['pot_mock_bills'] });
     expect(await monzoApp.call.body('GET', '/pots/all')).toHaveProperty('hiddenPotIds', ['pot_mock_bills']);
+    expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('pots.length', 3);
+    expect(warn).toEqual([]);
   });
 
   it('says when the bank lists no pots', async () => {
@@ -70,11 +79,13 @@ describe('pots', () => {
     expect(await monzoApp.call.body('GET', '/pots/all')).toHaveProperty('accounts', [
       expect.objectContaining({ pots: [], error: textMatching(/re-approve/) }),
     ]);
+    const unread = textMatching(/^\[pots\] Couldn’t read the pots .*re-approve/);
+    expect(error.splice(0)).toContainEqual(unread);
     const status = await monzoApp.call.body('GET', '/pots');
     expect(status.plan).toBeNull();
     expect(status.error).toMatch(/re-approve/);
+    expect(error.splice(0)).toContainEqual(unread);
     expect(await cron()).toHaveProperty('pots.error', expect.stringMatching(/re-approve/));
-    expect(error).toContainEqual(expect.stringMatching(/^\[pots\] Couldn’t read the pots .*re-approve/));
   });
 
   it('moves a new month’s money at midnight in London, summer and winter, or that many days early', async () => {
