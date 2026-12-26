@@ -242,3 +242,41 @@ describe('telling schedules apart', () => {
     expect(findSchedules({ transactions: [...fewer, ...more], schedules: [], today }).map(({ name }) => name)).toEqual(['Zoo', 'Gym']);
   });
 });
+
+const paidTo = (dates: string[], fieldsAt: (index: number) => Partial<Transaction>) =>
+  findSchedules({
+    transactions: dates.map((date, index) => tx({ date, payee: 'Cleaner', amount: -900, extra: fieldsAt(index) })),
+    schedules: [],
+    today,
+  });
+
+const paidOn = (dates: string[], amounts: number[] = []) => paidTo(dates, (index) => ({ amount: -(amounts.at(index) ?? 900) }));
+
+const monthly = ['2026-10-03', '2026-11-03', '2026-12-03'];
+const weekly = ['2026-11-13', '2026-11-20', '2026-11-27', '2026-12-04', '2026-12-11'];
+
+const inCategories = (...ids: (string | null)[]) => paidTo(weekly, (index) => ({ categoryId: ids.at(index) ?? null }))[0]?.categoryId;
+
+describe('what a suggested schedule says', () => {
+  it('takes the middle amount by size when they vary, and the latest when they hardly do', () => {
+    expect(paidOn(monthly, [950, 1080, 1000])).toMatchObject([{ amount: -1000, fixedAmount: false }]);
+    expect(paidOn(monthly, [1000, 1000, 1050])).toMatchObject([{ amount: -1050, fixedAmount: true }]);
+  });
+
+  it('has the category most of the payments with one have', () => {
+    expect(inCategories('home', 'bills', 'bills', 'home', 'bills')).toBe('bills');
+    expect(inCategories(null, null, null, 'bills', null)).toBe('bills');
+    expect(inCategories(null, null, null, null, null)).toBeNull();
+  });
+
+  it('shows the last five payments, newest first', () => {
+    const dates = ['2026-10-30', '2026-11-06', ...weekly];
+    expect(paidOn(dates)[0]).toMatchObject({ count: 7, examples: weekly.toReversed().map((date) => ({ date })) });
+  });
+
+  it('allows a payment to be a little early or late, and one in four to be missing', () => {
+    expect(paidOn(['2026-11-24', '2026-11-29', '2026-12-08', '2026-12-13'])).toMatchObject([{ frequency: 'weekly' }]);
+    expect(paidOn(['2026-10-30', '2026-11-20', '2026-11-27', '2026-12-04', '2026-12-11'])).toMatchObject([{ frequency: 'weekly' }]);
+    expect(paidOn(['2026-10-09', '2026-10-30', '2026-11-27', '2026-12-04', '2026-12-11'])).toEqual([]);
+  });
+});

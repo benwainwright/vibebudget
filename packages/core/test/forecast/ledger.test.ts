@@ -267,3 +267,75 @@ describe('forecast, playing the budget forward', () => {
     expect(result).toEqual(play(false));
   });
 });
+
+const datesOf = (refund: Partial<RecurringTransaction>) =>
+  forecast({
+    today: '2026-12-17',
+    months: 1,
+    opening: 100_000,
+    recurring: [schedule({ id: 'Refund', categoryId: 'food', anchorDate: '2026-12-28', ...refund })],
+    matches: [],
+    budget: setup({ categories: ['food'], targets: [{ categoryId: 'food', month: '2026-12', amount: 5000 }], income: 100_000 }),
+  })
+    .events.filter((event) => event.kind === 'target')
+    .map((event) => event.date);
+
+const setAsideOn = (today: string) => paying({ categoryId: null, amount: -1 }, { today }).setAside;
+
+describe('forecast, with more than one thing going on in a category', () => {
+  it('still expects a target to be spent when money is only due into its category', () => {
+    expect(datesOf({ amount: 2000 })).toEqual(['2026-12-31', '2027-01-31']);
+    expect(datesOf({ amount: null })).toEqual(['2026-12-31', '2027-01-31']);
+    expect(datesOf({ amount: -2000 })).toEqual([]);
+  });
+
+  it('makes up each category’s own missed share when money comes in', () => {
+    const result = forecast({
+      today: '2026-12-10',
+      months: 0,
+      opening: 0,
+      recurring: [schedule({ id: 'Pay', isSalary: true, amount: 50_000, anchorDate: '2026-12-25', categoryId: INCOME_CATEGORY_ID })],
+      matches: [],
+      budget: setup({
+        categories: ['car', 'house'],
+        targets: [
+          yearly({ categoryId: 'car', amount: 2000, dueDate: '2027-01-15' }),
+          yearly({ categoryId: 'house', amount: 6000, dueDate: '2027-01-20' }),
+        ],
+      }),
+    });
+    const missed = result.events.filter((event) => event.kind === 'saving' && event.madeUp !== null);
+    expect(missed.map(({ date, name, short, madeUp }) => [date, name, short, madeUp])).toEqual([
+      ['2026-12-15', 'car', 0, { amount: 1000, by: '2026-12-25' }],
+      ['2026-12-20', 'house', 0, { amount: 3000, by: '2026-12-25' }],
+    ]);
+  });
+
+  it('takes no more than was put away when a target is spent', () => {
+    const result = paying({ categoryId: null, amount: -1 }, { assigned: { 'car 2026-11': 100 } });
+    expect(result.setAside).toBe(100);
+    expect(result.days.at(-1)?.setAside).toBe(0);
+  });
+
+  it('counts this month’s share as put away only once its day has passed', () => {
+    expect([setAsideOn('2026-12-19'), setAsideOn('2026-12-20'), setAsideOn('2026-12-21')]).toEqual([55_000, 55_000, 60_000]);
+  });
+
+  it('never has less than nothing set aside for a category that was overspent', () => {
+    const result = forecast({
+      today: '2026-12-10',
+      months: 0,
+      opening: 10_000,
+      recurring: [],
+      matches: [],
+      recent: [],
+      budget: setup({
+        categories: ['car'],
+        targets: [yearly({ categoryId: 'car', amount: 60_000, dueDate: '2027-08-20' })],
+        transactions: [{ date: '2026-11-20', amount: -500, categoryId: 'car' }],
+      }),
+    });
+    expect(result.setAside).toBe(0);
+    expect(result.months[0]?.growth).toBe(0);
+  });
+});

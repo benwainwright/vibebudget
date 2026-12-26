@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, currentMonth, formatMonth, isIsoDate, isMonth, monthOf, monthRange, toIsoDate } from '#src/index.ts';
+import {
+  addMonths,
+  currentMonth,
+  formatMonth,
+  isIsoDate,
+  isMonth,
+  monthNumberOf,
+  monthOf,
+  monthRange,
+  monthsBetween,
+  toIsoDate,
+  yearOf,
+} from '#src/index.ts';
 
 describe('months', () => {
   it('validates months and dates', () => {
@@ -30,6 +42,17 @@ describe('months', () => {
   it('builds inclusive month ranges', () => {
     expect(monthRange('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
     expect(monthRange('2026-03', '2026-02')).toEqual([]);
+  });
+
+  it('counts the months from one to another, either way round', () => {
+    expect(monthsBetween('2026-11', '2027-02')).toBe(3);
+    expect(monthsBetween('2027-02', '2026-11')).toBe(-3);
+    expect(monthsBetween('2026-12', '2026-12')).toBe(0);
+  });
+
+  it('reads the year and month out of a date', () => {
+    expect(yearOf('2026-07-14')).toBe('2026');
+    expect(monthNumberOf('2026-07-14')).toBe(7);
   });
 
   it('formats months for display', () => {

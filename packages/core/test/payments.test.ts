@@ -15,6 +15,7 @@ import {
   isPaid,
   nextDue,
   nextPayment,
+  owedBefore,
   type PaymentChange,
   payments,
   payPeriod,
@@ -23,6 +24,7 @@ import {
   upcomingPayments,
   withScheduled,
 } from '#src/index.ts';
+import { shareDate } from '#src/targets.ts';
 import { simpleBudget, simpleSchedule, today } from './support/fixtures.ts';
 
 const change = (fields: Partial<PaymentChange> = {}): PaymentChange => ({
@@ -335,5 +337,46 @@ describe('pay, bills and targets', () => {
       isCounted({ mode: 'refill', month: '2027-02' }),
       isCounted({ mode: 'add', month: '2027-01' }),
     ]).toEqual([true, false, false, false]);
+  });
+});
+
+describe('what comes after a payment', () => {
+  it('is nothing for a one-off already paid, or a schedule with no date', () => {
+    const once = pay({ frequency: 'once', anchorDate: '2026-12-27', changes: [] });
+    expect(nextPayment(once, '2026-12-01')).toBeNull();
+    expect(nextPayment(pay({ anchorDate: null }), null)).toBeNull();
+    expect(nextDue({ ...once, anchorDate: null }, '2026-12-01')).toBeNull();
+  });
+});
+
+const owed = (fields: Partial<RecurringTransaction>) =>
+  owedBefore({
+    day: '2026-12-31',
+    schedules: [simpleSchedule('Bill', { amount: -700, anchorDate: '2026-12-20', categoryId: 'bills', ...fields })],
+    paidBy: () => [],
+    today,
+  });
+
+describe('what’s owed before a day', () => {
+  it('adds up payments out of a category, and nothing else', () => {
+    expect(owed({})).toEqual(new Map([['bills', 700]]));
+    expect(owed({ frequency: 'weekly' })).toEqual(new Map([['bills', 1400]]));
+    expect(owed({ categoryId: null })).toEqual(new Map());
+    expect(owed({ amount: null })).toEqual(new Map());
+    expect(owed({ amount: 700 })).toEqual(new Map());
+  });
+});
+
+describe('a target that comes round every year', () => {
+  it('starts saving again after the last time, not from when it was first set', () => {
+    const yearly = { amount: 1200, kind: 'yearly', dueDate: '2027-06-10', unit: 'year' } as const;
+    expect(asks({ target: yearly, assigned: { '2026-03': 400 }, month: '2026-08' })).toBe(110);
+    expect(asks({ target: yearly, assigned: { '2026-07': 100 }, month: '2026-08' })).toBe(100);
+  });
+
+  it('is put away on the day it was set for, though a shorter February moves when it’s due', () => {
+    const leapDay = { kind: 'yearly', mode: 'add', amount: 1200, dueDate: '2028-02-29', repeat: true, every: 1, unit: 'year' } as const;
+    expect(shareDate(leapDay, '2027-01')).toBe('2027-01-29');
+    expect(shareDate(leapDay, '2027-02')).toBe('2027-02-28');
   });
 });

@@ -58,3 +58,27 @@ describe('similarPayees', () => {
     expect(pairKey('b', 'a')).toBe(pairKey('a', 'b'));
   });
 });
+
+const grouped = (...shops: string[]) => names(similarPayees(payees(...shops)));
+
+describe('names that only look alike', () => {
+  it('leaves out letters on their own', () => {
+    expect(similarityKey('Marks & Spencer M')).toBe('marksspencer');
+  });
+
+  it('stay apart when one has much more to it, whichever comes first', () => {
+    expect(grouped('Boots', 'New Boots')).toEqual([]);
+    expect(grouped('Starbucks', 'Starbuks')).toEqual([['Starbucks', 'Starbuks']]);
+    expect(grouped('Starbuks', 'Starbucks')).toEqual([['Starbucks', 'Starbuks']]);
+    expect(grouped('Tesco Express', 'Tesco')).toEqual([['Tesco', 'Tesco Express']]);
+  });
+
+  it('group from four letters, not three', () => {
+    expect(grouped('Aldi', 'Aldinio')).toEqual([['Aldi', 'Aldinio']]);
+    expect(grouped('Bee', 'Beehive')).toEqual([]);
+  });
+
+  it('are remembered in the same order whichever way round they’re given', () => {
+    expect([pairKey('b', 'a'), pairKey('a', 'b')]).toEqual(['["a","b"]', '["a","b"]']);
+  });
+});

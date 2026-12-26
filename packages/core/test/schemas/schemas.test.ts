@@ -282,3 +282,22 @@ describe('rule and schedule schemas', () => {
     ).toBeNull();
   });
 });
+
+describe('what’s only just enough', () => {
+  it('takes a rule that only renames the payee, but no transfer without its account', () => {
+    const rule = { name: 'Shop', query: 'tesco' };
+    expect(ruleSchema.safeParse({ ...rule, payee: 'Tesco' }).success).toBe(true);
+    expect(ruleSchema.safeParse({ ...rule, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: 'savings' }).success).toBe(true);
+    expect(ruleSchema.safeParse({ ...rule, categoryId: TRANSFER_CATEGORY_ID }).success).toBe(false);
+  });
+
+  it('wants a date for a target that doesn’t repeat, monthly or not', () => {
+    expect(isAccepted({ kind: 'monthly', repeat: false })).toBe(false);
+    expect(isAccepted({ kind: 'monthly', repeat: false, dueDate: '2027-01-31' })).toBe(true);
+    expect(isAccepted({ kind: 'custom', repeat: false, dueDate: '2027-01-31' })).toBe(true);
+  });
+
+  it('keeps a # inside a tag with none in front', () => {
+    expect(normaliseTag('c#')).toBe('c#');
+  });
+});

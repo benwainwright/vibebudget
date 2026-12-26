@@ -341,3 +341,14 @@ describe('scenarios, category by category', () => {
     expect(saved.stopped).toEqual([{ recurringId: 'gym', from: '2027-01-01' }]);
   });
 });
+
+describe('a scenario’s target from the month the budget’s own starts', () => {
+  it('takes its place', () => {
+    const { budget: laid } = applyScenario({
+      input: { budget, recurring: [], matches: [] },
+      overlay: overlay({ targets: [target({ month: '2026-12', amount: 45_000 })] }),
+      today: '2026-12-15',
+    });
+    expect(laid.targets.filter((each) => each.categoryId === 'food' && each.month === '2026-12')).toMatchObject([{ amount: 45_000 }]);
+  });
+});

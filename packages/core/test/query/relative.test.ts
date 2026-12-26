@@ -121,3 +121,21 @@ describe('relative dates', () => {
     expect(completeQuery('date in [last ', 14)).toMatchObject({ expect: 'value', inList: true, prefix: 'last ', from: 9 });
   });
 });
+
+describe('words that could become a relative date', () => {
+  it('need a number or a unit that fits the word before', () => {
+    const unfinished = [['last'], ['next'], ['this'], ['2'], ['two'], ['last', '2'], ['next', 'three'], ['2', 'weeks'], ['one', 'day']];
+    const others = [
+      ['tesco'],
+      ['last', 'x'],
+      ['last', 'week'],
+      ['this', '2'],
+      ['x', '2'],
+      ['2', 'x'],
+      ['x', 'weeks'],
+      ['last', '2', 'weeks'],
+    ];
+    expect(unfinished.filter((words) => !canStartRelative(words))).toEqual([]);
+    expect(others.filter((words) => canStartRelative(words))).toEqual([]);
+  });
+});

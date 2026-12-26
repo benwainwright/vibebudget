@@ -73,3 +73,38 @@ describe('rule statements', () => {
     expect(at('set category = Fun where pay')).toMatchObject({ expect: 'term', prefix: 'pay', from: 25, to: 28 });
   });
 });
+
+describe('rule statements that go wrong', () => {
+  it('refuses a field in quotes, and one with nothing after it', () => {
+    expect(read('set "payee" = a where x')).toBe('Expected category, payee, memo or transfer to set');
+    expect(read('set payee')).toBe('Expected = after payee');
+  });
+
+  it('points at the order that can’t be there, not at something named order', () => {
+    expect(parseRuleStatement('set payee = order where x order by date')).toMatchObject({ ok: false, error: { start: 26, end: 31 } });
+  });
+
+  it('marks a field that’s set twice where it’s set again', () => {
+    expect(roles('set payee = a and payee = b where x')).toEqual([
+      'set:keyword',
+      'payee:field',
+      '=:operator',
+      'a:value',
+      'and:keyword',
+      'payee:error',
+      '=:operator',
+      'b:value',
+      'where:keyword',
+      'x:text',
+    ]);
+  });
+
+  it('starts the query at the where that comes after something is set, not before or as its value', () => {
+    expect(roles('where payee ~ y')).toEqual(['where:error', 'payee:field', '~:error', 'y:value']);
+    expect(roles('set payee = where where where').slice(3)).toEqual(['where:keyword', 'where:keyword', 'where:text']);
+  });
+
+  it('suggests values for a field only when it’s being set', () => {
+    expect(at('set category = payee and ')).toEqual({ expect: 'assign', prefix: '', from: 25, to: 25, open: 0 });
+  });
+});

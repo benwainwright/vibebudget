@@ -198,3 +198,34 @@ describe('the budget', () => {
     expect(group?.categories.map((line) => line.id)).toEqual(['d', 'b', 'a', 'c']);
   });
 });
+
+describe('a month with others after it', () => {
+  it('takes only the month before’s overspending, not a later month’s', () => {
+    const overspent = input({
+      transactions: [
+        spend({ date: '2026-12-05', categoryId: 'rent', amount: 5000 }),
+        spend({ date: '2027-01-05', categoryId: 'power', amount: 100 }),
+      ],
+    });
+    expect(computeBudget({ input: overspent, month: '2026-11' }).overspentLastMonth).toBe(0);
+    expect(computeBudget({ input: overspent, month: '2027-01' }).overspentLastMonth).toBe(5000);
+  });
+
+  it('has nothing to snooze in a category whose target has ended', () => {
+    const ended = input({
+      targets: [
+        { categoryId: 'rent', month: '2026-10', amount: 1000 },
+        { categoryId: 'rent', month: '2026-12', amount: null },
+      ],
+      snoozes: [
+        { categoryId: 'rent', month: '2026-11' },
+        { categoryId: 'rent', month: '2026-12' },
+      ],
+    });
+    const rentIn = (month: string) =>
+      computeBudget({ input: ended, month })
+        .groups.flatMap((group) => group.categories)
+        .find(({ id }) => id === 'rent');
+    expect([rentIn('2026-11')?.targetSnoozed, rentIn('2026-12')?.targetSnoozed]).toEqual([true, false]);
+  });
+});

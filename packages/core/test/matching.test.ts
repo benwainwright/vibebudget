@@ -322,3 +322,14 @@ describe('schedules and rules', () => {
     ]);
   });
 });
+
+const within = (query: string) =>
+  occurrences({ schedule: simpleSchedule('Gym', { anchorDate: '2026-10-05', query }), from: '2026-11-01', to: '2027-01-31' });
+
+describe('when a schedule’s query stops', () => {
+  it('expects nothing after that, nor after the days asked for', () => {
+    expect(within('gym and date <= 2026-12-31')).toEqual(['2026-11-05', '2026-12-05']);
+    expect(within('gym and date <= 2027-12-31')).toEqual(['2026-11-05', '2026-12-05', '2027-01-05']);
+    expect(within('gym')).toEqual(['2026-11-05', '2026-12-05', '2027-01-05']);
+  });
+});

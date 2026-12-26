@@ -80,3 +80,28 @@ describe('isQueryMatch', () => {
     expect(isMatch('not day = 14 or londis')).toBe(true);
   });
 });
+
+const isLinkedMatch = (recurringId: string | null, text: string) =>
+  isQueryMatch({
+    query: query(text),
+    item: item({ recurringId }),
+    names: {
+      ...names,
+      schedules: new Map([
+        ['s1', 'Rent'],
+        ['s2', 'None of that'],
+      ]),
+    },
+  });
+
+describe('matching the schedule a transaction is linked to', () => {
+  it('reads none as no schedule only for is and isn’t', () => {
+    expect([isLinkedMatch(null, 'schedule = none'), isLinkedMatch('s1', 'schedule = none')]).toEqual([true, false]);
+    expect([isLinkedMatch(null, 'schedule != none'), isLinkedMatch('s1', 'schedule != none')]).toEqual([false, true]);
+    expect([
+      isLinkedMatch(null, 'schedule ~ none'),
+      isLinkedMatch('s1', 'schedule ~ none'),
+      isLinkedMatch('s2', 'schedule ~ none'),
+    ]).toEqual([false, false, true]);
+  });
+});

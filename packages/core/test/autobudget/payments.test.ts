@@ -329,3 +329,49 @@ describe('autoBudget, a pay period at a time', () => {
     expect(periodMonth('2027-01-30', '2027-02-02')).toBe('2027-02');
   });
 });
+
+const given = (result: ReturnType<typeof autoBudget>) => result.steps.map((step) => [step.categoryId, step.amount]);
+
+describe('what a payment to come counts on', () => {
+  const income = { date: '2026-12-01', amount: 100_000, categoryId: INCOME_CATEGORY_ID };
+  it('isn’t the money that covered its category’s overspending', () => {
+    const overspent = { date: '2026-12-05', amount: -100, categoryId: 'rent' };
+    const rent = schedule('Rent', { amount: -300, anchorDate: '2026-12-20', frequency: 'once', categoryId: 'rent' });
+    expect(given(run({ targets: [], assignments: [], transactions: [income, overspent] }, { schedules: [rent] }))).toEqual([
+      ['rent', 100],
+      ['rent', 300],
+    ]);
+  });
+
+  it('isn’t money that’s only expected to come back into its category', () => {
+    const refund = schedule('Refund', { amount: 200, anchorDate: '2026-12-18', frequency: 'once', categoryId: 'rent' });
+    const rent = schedule('Rent', { amount: -300, anchorDate: '2026-12-20', frequency: 'once', categoryId: 'rent' });
+    expect(given(run({ targets: [], assignments: [], transactions: [income] }, { schedules: [refund, rent] }))).toEqual([['rent', 300]]);
+  });
+
+  it('isn’t held back by money assigned ahead to a category that’s gone', () => {
+    const rent = schedule('Rent', { amount: -100_000, anchorDate: '2026-12-20', frequency: 'once', categoryId: 'rent' });
+    const ahead = { month: '2027-01', categoryId: 'deleted', amount: 40_000 };
+    expect(given(run({ targets: [], assignments: [ahead], transactions: [income] }, { schedules: [rent] }))).toEqual([['rent', 100_000]]);
+  });
+});
+
+const freedFrom = (today: string, fields: Partial<RecurringTransaction>) =>
+  run(
+    {
+      targets: [],
+      assignments: [december('subs', 2500)],
+      transactions: [{ date: '2026-12-01', amount: 2500, categoryId: INCOME_CATEGORY_ID }],
+    },
+    { today, schedules: [schedule('Bill', { amount: -1000, categoryId: 'subs', ...fields })] },
+  ).freed;
+
+describe('what auto budget leaves for payments that come round less than monthly', () => {
+  it('is every one due by the end of next month', () => {
+    expect(freedFrom('2026-12-05', { frequency: 'every 5 weeks', anchorDate: '2026-12-10' })).toBe(500);
+  });
+
+  it('is only the next one when none are due by then', () => {
+    expect(freedFrom('2026-12-31', { frequency: 'yearly', anchorDate: '2027-02-01' })).toBe(1500);
+  });
+});

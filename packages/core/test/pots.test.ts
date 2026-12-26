@@ -203,3 +203,12 @@ describe('pots', () => {
     expect(potSettingsSchema.safeParse({ rolloverDays: 40 }).success).toBe(false);
   });
 });
+
+describe('without a pot for later months', () => {
+  it('looks for no pot to put their money in', () => {
+    const settings = { laterPotId: null, rolloverDays: 0, keepInAccount: 0 };
+    const planned = planPots({ budget: budget(), pots, settings, mainBalance: 0, today: '2026-12-15' });
+    expect(planned.missing).toEqual([]);
+    expect(planned.pots.map((pot) => pot.potId)).toEqual(['pot-bills', 'pot-holiday']);
+  });
+});
