@@ -17,6 +17,7 @@ interface OpenMenu {
   readonly items: readonly RowMenuItem[];
   readonly place: MenuPlace;
   readonly opener: Element | null;
+  readonly isRinged: boolean;
 }
 
 const returnFocusTo = (opener: Element | null) => {
@@ -30,7 +31,11 @@ export function useRowMenu() {
   return {
     menu,
     openMenu: (items: readonly RowMenuItem[], place: MenuPlace) => {
-      setMenu({ items, place, opener: document.activeElement });
+      const opener = document.activeElement;
+      setMenu({ items, place, opener, isRinged: opener?.matches(':focus-visible') === true });
+    },
+    showRing: () => {
+      setMenu(menu && { ...menu, isRinged: true });
     },
     closeMenu: () => {
       returnFocusTo(menu?.opener ?? null);

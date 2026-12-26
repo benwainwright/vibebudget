@@ -145,6 +145,10 @@ test('opens a transaction’s menu where it’s right-clicked, or from the keybo
   await transactions.openMenu('Shop 24');
   await expect(edit).toHaveCount(1);
   await expect(edit).toBeInViewport({ ratio: 1 });
+  await expect(edit).toBeFocused();
+  await expect(edit).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Create a rule from this' })).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Escape');
   await expect(edit).toBeHidden();
   await transactions.ticked('Bakery').focus();
@@ -154,6 +158,7 @@ test('opens a transaction’s menu where it’s right-clicked, or from the keybo
   await expect(button).toHaveCSS('opacity', '1');
   await page.keyboard.press('Enter');
   await expect(edit).toBeInViewport({ ratio: 1 });
+  await expect(edit).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Escape');
   await expect(button).toBeFocused();
 });

@@ -174,6 +174,22 @@ describe('useRowMenu', () => {
     expect(opener).toHaveFocus();
   });
 
+  it('rings its items only for the keyboard', () => {
+    const { result } = renderHook(useRowMenu);
+    act(() => {
+      result.current.showRing();
+    });
+    expect(result.current.menu).toBeNull();
+    act(() => {
+      result.current.openMenu([], { left: 5, top: 6 });
+    });
+    expect(result.current.menu).toMatchObject({ isRinged: false });
+    act(() => {
+      result.current.showRing();
+    });
+    expect(result.current.menu).toMatchObject({ isRinged: true });
+  });
+
   it('closes with nothing to give the focus back to', () => {
     const { result } = renderHook(useRowMenu);
     act(() => {

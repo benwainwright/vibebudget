@@ -1,0 +1,3 @@
+.ringless :global([role='menuitem']):focus-visible {
+  outline: none !important;
+}
