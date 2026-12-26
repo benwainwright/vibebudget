@@ -60,6 +60,13 @@ describe('auto budget when a month starts', () => {
     expect(await runCount()).toBe(before + 1);
   });
 
+  it('runs even if auto budget never has before', async () => {
+    await linkMonzo(testApp);
+    await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
+    expect(await runJobAt('midnight', '2027-01-01T00:00:10Z')).toHaveProperty('autoBudget');
+    expect(await runCount()).toBe(1);
+  });
+
   it('follows summer time', async () => {
     await setUpLeftovers();
     expect(await runJobAt('midnight', '2027-06-30T23:00:10Z')).toHaveProperty('autoBudget');
