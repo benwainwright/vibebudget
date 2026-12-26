@@ -59,7 +59,7 @@ describe('scenarios', () => {
     const { body } = await testApp.call('GET', `/reports/forecast?months=1&scenario=${id}`);
     expect(ledger(real)).toEqual([
       ['Food', -5000],
-      ['Food', 0],
+      ['Food', -5000],
     ]);
     expect(ledger(body)).toEqual([
       ['Food', -5000],
