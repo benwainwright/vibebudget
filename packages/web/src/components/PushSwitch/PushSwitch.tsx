@@ -15,8 +15,8 @@ export function PushSwitch() {
     <SwitchField
       label="Notify me on this device"
       description="Shows notifications here, and a number on the app’s icon, even with the app closed. Choose what for below."
-      checked={subscribed === true}
-      disabled={busy || subscribed === null}
+      checked={subscribed}
+      disabled={busy}
       onChange={(isOn) => void change(isOn)}
     />
   );

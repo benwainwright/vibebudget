@@ -137,8 +137,8 @@ const nextDue = (due: string | null) => textOf(<NextDue series={series({ nextDue
 describe('what a scheduled payment’s row shows', () => {
   it('is late only once its day has passed', () => {
     expect(nextDue(null)).toBe('');
-    expect(nextDue('2026-12-13')).toContain('Late');
-    expect(nextDue('2026-12-14')).not.toContain('Late');
+    expect(nextDue('2026-12-13')).toContain('Overdue');
+    expect(nextDue('2026-12-14')).not.toContain('Overdue');
   });
 
   it('counts the payments it matched', () => {

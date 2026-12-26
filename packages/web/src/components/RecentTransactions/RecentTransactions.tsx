@@ -1,3 +1,5 @@
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { SlimList } from '#src/components/SlimRow/SlimList.tsx';
 import { PendingPanel } from './PendingPanel.tsx';
 import { RecentRow } from './RecentRow.tsx';
@@ -6,17 +8,17 @@ import { useRecentTransactions } from './useRecentTransactions.ts';
 
 import { TransactionDialog } from '#src/components/TransactionDialog/TransactionDialog.tsx';
 import { recentKey } from '@budget/core';
-import { Alert, Skeleton } from 'antd';
+
 import { Muted } from '#src/components/Muted.tsx';
 
 export function RecentTransactions() {
-  const { data, categories, accounts, actions, dialog, setDialog, closeDialog, pending, setPending } = useRecentTransactions();
+  const { data, categories, hasFailed, accounts, actions, dialog, setDialog, closeDialog, pending, setPending } = useRecentTransactions();
 
-  if (categories.error) {
-    return <Alert type="error" title={categories.error.message} />;
+  if (hasFailed) {
+    return <LoadFailed what="your recent transactions" />;
   }
   if (!data || !categories.data) {
-    return <Skeleton active paragraph={{ rows: 3 }} />;
+    return <Loading rows={3} />;
   }
   if (data.recent.length === 0) {
     return <Muted>No transactions yet.</Muted>;

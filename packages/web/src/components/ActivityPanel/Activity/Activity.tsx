@@ -1,10 +1,11 @@
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { ActivitySection } from './ActivitySection.tsx';
 
 import { sum } from './sum.ts';
 import type { ActivityOf } from '#src/components/ActivityPanel/ActivityPanel.tsx';
 import { useActivity } from './useActivity.ts';
-import { Alert, Flex } from 'antd';
+import { Flex } from 'antd';
 
 import { money } from '#src/lib/format.ts';
 
@@ -17,7 +18,7 @@ interface ActivityProperties {
 export function Activity({ of }: ActivityProperties) {
   const { error, items, sections, shown, drawn, showMore } = useActivity(of);
   if (error) {
-    return <Alert type="error" title={error.message} />;
+    return <LoadFailed what="the transactions" />;
   }
   if (!items) {
     return <Loading />;

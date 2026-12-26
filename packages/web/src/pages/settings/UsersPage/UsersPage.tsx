@@ -1,8 +1,10 @@
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { ConfirmRemoval } from './ConfirmRemoval.tsx';
 import { AddUserPanel } from './AddUserPanel.tsx';
 import { UserRow } from './UserRow.tsx';
 
-import { Flex, Spin, Alert, Card } from 'antd';
+import { Flex, Card } from 'antd';
 import { UsersHeader } from './UsersHeader.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 
@@ -19,8 +21,8 @@ export function UsersPage() {
     <Flex vertical gap={16} style={{ maxWidth: 720 }}>
       <UsersHeader setAdding={setAdding} />
       <Muted>Everyone here has their own budget, accounts and settings, which nobody else sees in the app.</Muted>
-      {users.isPending && <Spin />}
-      {users.error && <Alert type="error" title={users.error.message} />}
+      {users.isPending && <Loading />}
+      {users.error && <LoadFailed what="the users" />}
       {users.data && (
         <Card>
           <Flex vertical gap={16} role="list" aria-label="Users">

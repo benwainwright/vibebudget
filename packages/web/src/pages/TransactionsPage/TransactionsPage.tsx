@@ -1,5 +1,6 @@
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import type { Account } from '@budget/core';
-import { Alert, Flex } from 'antd';
+import { Flex } from 'antd';
 import type { ReactNode } from 'react';
 import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { QueryInput } from '#src/components/QueryInput/QueryInput.tsx';
@@ -27,7 +28,7 @@ export function TransactionsPage({ pot, options }: TransactionsPageProperties = 
     <Flex vertical gap={16}>
       {pot ? <PotHeader pot={pot} beside={beside} /> : <TransactionsHeader shown={page.shown} beside={beside} />}
       <QueryInput value={page.queryText} onSearch={searchFor} valuesFor={page.valuesFor} />
-      {page.transactions.error && <Alert type="error" title={page.transactions.error.message} />}
+      {page.transactions.error && <LoadFailed what="your transactions" />}
       <Outdated isOutdated={page.isOutdated}>
         <TransactionList {...page} />
       </Outdated>

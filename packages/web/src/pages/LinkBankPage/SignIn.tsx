@@ -1,6 +1,8 @@
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { useBankStatus } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
-import { Spin, Alert, Flex, Button } from 'antd';
+import { Alert, Flex, Button } from 'antd';
 import { wasSentToMonzo } from '#src/lib/sent-to-monzo.ts';
 import { Muted } from '#src/components/Muted.tsx';
 
@@ -12,10 +14,10 @@ export function SignIn({ quiet }: SignInProperties) {
   const status = useBankStatus();
   const [starting, setStarting] = useState(false);
   if (status.isPending) {
-    return <Spin />;
+    return <Loading />;
   }
   if (!status.data) {
-    return <Alert type="error" title="Couldn’t check whether Monzo is set up. Try again in a moment." />;
+    return <LoadFailed what="whether Monzo is set up" />;
   }
   if (!status.data.enabled) {
     return quiet ? null : <Alert type="info" title="Monzo is not set up on the server." />;

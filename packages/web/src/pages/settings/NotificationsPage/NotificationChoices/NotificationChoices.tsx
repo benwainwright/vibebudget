@@ -1,4 +1,5 @@
-import { Alert, Card } from 'antd';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Card } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { ChoiceRow } from './ChoiceRow.tsx';
 import { KINDS } from './kinds.ts';
@@ -29,7 +30,7 @@ export function NotificationChoices() {
           notification arrives. These choices apply to every device with notifications on.
         </Muted>
       </Card>
-      {error && <Alert type="error" title={error.message} />}
+      {error && <LoadFailed what="your notification choices" />}
     </>
   );
 }

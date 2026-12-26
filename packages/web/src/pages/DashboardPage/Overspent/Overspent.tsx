@@ -1,4 +1,5 @@
-import { Alert, Flex } from 'antd';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard/DashboardCard.tsx';
 import { OverspentLine } from './OverspentLine.tsx';
@@ -12,7 +13,7 @@ export function Overspent() {
   return (
     <DashboardCard title="Overspent" extra={<Muted small>This month</Muted>}>
       {error ? (
-        <Alert type="error" title={error.message} />
+        <LoadFailed what="what’s overspent" />
       ) : (
         <Flex vertical gap={8} data-testid="overspent">
           {over.map((line) => (

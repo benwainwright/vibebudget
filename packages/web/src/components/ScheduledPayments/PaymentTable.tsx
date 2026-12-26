@@ -7,7 +7,7 @@ import type { ScheduledPaymentsProperties } from './ScheduledPayments.tsx';
 const STATUS = {
   paid: { label: 'Paid', color: 'green' },
   due: { label: 'Due', color: 'default' },
-  late: { label: 'Not seen', color: 'orange' },
+  late: { label: 'Overdue', color: 'red' },
   dismissed: { label: 'Dismissed', color: 'default' },
 } as const;
 

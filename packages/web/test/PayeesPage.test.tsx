@@ -153,7 +153,7 @@ describe('PayeesPage', () => {
 
     similar = { status: 500, body: { error: 'Check broke' } };
     await user.click(check);
-    expect(await screen.findByText('Check broke')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load possible duplicates')).toBeInTheDocument();
   });
 
   it('searches, then merges the payees chosen', async () => {
@@ -270,6 +270,6 @@ describe('PayeesPage', () => {
     unmount();
     mockApi({ 'GET /api/payees': { status: 500, body: { error: 'Payees broke' } } });
     renderApp('/settings/payees');
-    expect(await screen.findByText('Payees broke', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your payees', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });

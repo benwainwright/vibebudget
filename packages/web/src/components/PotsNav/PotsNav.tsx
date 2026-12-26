@@ -20,7 +20,7 @@ export function PotsNav({ onNavigate }: PotsNavProperties) {
         Pots {!error && <PotChoice choosing={choosing} setChoosing={setChoosing} allPots={allPots} hidden={hidden} toggle={toggle} />}
       </Divider>
       {error ? (
-        <NavNote>Couldn’t load the pots: {error.message}</NavNote>
+        <NavNote>Couldn’t load your pots</NavNote>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }} data-testid="pots-nav">
           {accounts.map((account) => (

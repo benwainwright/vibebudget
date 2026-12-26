@@ -43,7 +43,7 @@ describe('LinkBankPage', () => {
   it('says so when it can’t tell whether Monzo is set up, and doesn’t keep asking', async () => {
     const api = mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': { status: 500, body: { error: 'x' } } });
     renderApp('/accounts/link');
-    expect(await screen.findByText('Couldn’t check whether Monzo is set up. Try again in a moment.')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load whether Monzo is set up')).toBeInTheDocument();
     expect(api.sent('GET', '/api/bank/status').length).toBeLessThan(4);
   });
 

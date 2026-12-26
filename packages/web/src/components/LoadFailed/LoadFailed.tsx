@@ -1,0 +1,29 @@
+import { Alert, Button } from 'antd';
+import { ApiError } from '#src/api/api-error.ts';
+import { useTryAgain } from './useTryAgain.ts';
+
+interface LoadFailedProperties {
+  readonly what: string;
+  readonly error?: unknown;
+}
+
+const FIRST_SERVER_FAULT = 500;
+
+const reasonToShow = (error: unknown) => (error instanceof ApiError && error.status < FIRST_SERVER_FAULT ? error.message : undefined);
+
+export function LoadFailed({ what, error }: LoadFailedProperties) {
+  const { isTrying, tryAgain } = useTryAgain();
+  return (
+    <Alert
+      type="error"
+      showIcon
+      description={reasonToShow(error)}
+      title={`Couldn’t load ${what}`}
+      action={
+        <Button size="small" loading={isTrying} onClick={tryAgain}>
+          Try again
+        </Button>
+      }
+    />
+  );
+}

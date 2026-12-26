@@ -1,4 +1,6 @@
-import { Alert, Button, Flex, Skeleton } from 'antd';
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Button, Flex } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { SummaryLine } from './SummaryLine.tsx';
 import { useBudgetSummary } from './useBudgetSummary.ts';
@@ -19,10 +21,10 @@ export function BudgetSummary({ categories, onChoose }: BudgetSummaryProperties)
     );
   }
   if (error) {
-    return <Alert type="error" title={error.message} />;
+    return <LoadFailed what="your budget" />;
   }
   if (isLoading) {
-    return <Skeleton active paragraph={{ rows: 2 }} />;
+    return <Loading rows={2} />;
   }
   return (
     <Flex vertical gap={8} data-testid="budget-summary">

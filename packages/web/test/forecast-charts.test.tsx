@@ -202,7 +202,7 @@ describe('forecast report', () => {
       'GET /api/reports/forecast': { status: 500, body: { error: 'Database is down' } },
     });
     renderApp('/forecast');
-    expect(await screen.findByText('Database is down')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load the forecast')).toBeInTheDocument();
   });
 
   it('scales charts to round numbers, even with nothing on them', () => {

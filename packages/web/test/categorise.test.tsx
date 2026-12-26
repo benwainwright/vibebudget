@@ -266,7 +266,7 @@ describe('categorising from the home page', () => {
     });
     renderApp('/categorise');
     const panel = await screen.findByRole('dialog');
-    expect(await within(panel).findByText('Dashboard broke', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await within(panel).findByText('Couldn’t load your budget', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('shows when the budget can’t be read', async () => {
@@ -279,7 +279,7 @@ describe('categorising from the home page', () => {
     });
     renderApp('/categorise');
     const panel = await screen.findByRole('dialog', {}, { timeout: 5000 });
-    expect(await within(panel).findByText('Budget broke', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await within(panel).findByText('Couldn’t load your budget', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });
 

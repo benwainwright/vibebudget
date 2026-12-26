@@ -149,6 +149,6 @@ describe('everything coming up', () => {
     unmount();
     setup({ [`GET ${LIST}`]: { status: 500, body: { error: 'No list' } } });
     renderApp(PATH);
-    expect(await screen.findByText('No list')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load what’s coming up')).toBeInTheDocument();
   });
 });

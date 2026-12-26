@@ -1,6 +1,8 @@
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import type { Month, BudgetCategoryLine } from '@budget/core';
 import { useCategoryActivity } from '#src/queries/use-queries.ts';
-import { Alert, Spin } from 'antd';
+
 import { Muted } from '#src/components/Muted.tsx';
 import { ActivityTable } from '#src/components/ActivityTable.tsx';
 import { Link } from 'react-router';
@@ -14,10 +16,10 @@ interface ActivityListProperties {
 export function ActivityList({ month, category }: ActivityListProperties) {
   const activity = useCategoryActivity(month, category.id);
   if (activity.error) {
-    return <Alert type="error" title={activity.error.message} />;
+    return <LoadFailed what="the transactions" />;
   }
   if (!activity.data) {
-    return <Spin aria-label="Loading activity" />;
+    return <Loading />;
   }
   if (activity.data.length === 0) {
     return <Muted>No transactions this month.</Muted>;

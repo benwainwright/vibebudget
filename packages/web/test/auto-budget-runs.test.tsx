@@ -513,6 +513,6 @@ describe('what auto budget did', () => {
   it('says when the runs can’t be read', async () => {
     setUp({ status: 500, body: { error: 'Database is down' } });
     renderApp('/auto-budget');
-    expect(await screen.findByText('Database is down')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your history')).toBeInTheDocument();
   });
 });

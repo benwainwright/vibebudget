@@ -1,3 +1,4 @@
+import { UnknownSwitch } from '#src/components/UnknownSwitch.tsx';
 import { Switch } from 'antd';
 
 interface ChoiceCellProperties {
@@ -8,9 +9,5 @@ interface ChoiceCellProperties {
 }
 
 export function ChoiceCell({ label, isOn, isReady, onChange }: ChoiceCellProperties) {
-  return (
-    <td>
-      <Switch aria-label={label} checked={isOn} disabled={!isReady} onChange={onChange} />
-    </td>
-  );
+  return <td>{isReady ? <Switch aria-label={label} checked={isOn} onChange={onChange} /> : <UnknownSwitch />}</td>;
 }

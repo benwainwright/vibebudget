@@ -1,4 +1,5 @@
-import { Alert } from 'antd';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+
 import { Loading } from '#src/components/Loading.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { TransactionsPage } from '#src/pages/TransactionsPage/TransactionsPage.tsx';
@@ -9,7 +10,7 @@ export function PotPage() {
   const { accounts, categories, pot, holds, isLoading } = usePotPage();
 
   if (accounts.error) {
-    return <Alert type="error" title={accounts.error.message} />;
+    return <LoadFailed what="this pot" />;
   }
   if (isLoading) {
     return <Loading />;

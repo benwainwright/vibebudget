@@ -85,8 +85,8 @@ describe('access tokens', () => {
     const { unmount } = renderApp('/settings/access');
     expect(await screen.findByText('No tokens yet.')).toBeInTheDocument();
     unmount();
-    mockApi({ 'GET /api/accounts': [], 'GET /api/access-tokens': { status: 500, body: { error: 'Tokens broke' } } });
+    mockApi({ 'GET /api/accounts': [], 'GET /api/access-tokens': { status: 500, body: { error: 'Couldn’t load your access tokens' } } });
     renderApp('/settings/access');
-    expect(await screen.findByText('Tokens broke')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your access tokens')).toBeInTheDocument();
   });
 });

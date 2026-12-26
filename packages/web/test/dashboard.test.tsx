@@ -127,7 +127,7 @@ describe('DashboardPage', () => {
     expect(within(rent).getByText('£500.00 short')).toBeInTheDocument();
     expect(within(rent).getByText('Has £500.00 for £1,000.00 of bills')).toBeInTheDocument();
     expect(within(rent).getByText('Landlord, £1,000.00 on 20 Dec 2026')).toBeInTheDocument();
-    expect(within(rent).getByText('Late')).toBeInTheDocument();
+    expect(within(rent).getByText('Overdue')).toBeInTheDocument();
   });
 
   it('lists payments coming up in the next week, and overdue ones until they’re seen', async () => {
@@ -212,7 +212,7 @@ describe('DashboardPage', () => {
       'GET /api/dashboard': { status: 500, body: { error: 'Dashboard broke' } },
     });
     renderApp('/');
-    expect(await screen.findByText('Dashboard broke', {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(await screen.findByText('Accounts broke', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load what’s coming up', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your balances', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });

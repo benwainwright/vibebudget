@@ -1,4 +1,6 @@
-import { Alert, Flex, Spin } from 'antd';
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex } from 'antd';
 import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { BudgetActions } from './BudgetActions/BudgetActions.tsx';
 import { BudgetView } from './BudgetView.tsx';
@@ -14,8 +16,8 @@ export function BudgetPage() {
         {isRoomy && actions}
       </MonthHeading>
       {!isRoomy && actions}
-      {budget.isPending && <Spin />}
-      {budget.error && <Alert type="error" title={budget.error.message} />}
+      {budget.isPending && <Loading />}
+      {budget.error && <LoadFailed what="your budget" />}
       {budget.data && (
         <Outdated isOutdated={budget.isPlaceholderData}>
           <Flex vertical gap={16} inert={budget.isPlaceholderData}>

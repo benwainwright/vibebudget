@@ -1,5 +1,6 @@
 import { useDashboard } from '#src/queries/use-queries.ts';
 
 export function useUpcomingCard() {
-  return { upcoming: useDashboard().data?.upcoming };
+  const { data, error, isPending } = useDashboard();
+  return { upcoming: data?.upcoming, hasFailed: error !== null, isLoading: isPending };
 }

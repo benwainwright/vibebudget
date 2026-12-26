@@ -354,6 +354,8 @@ describe('the budget', () => {
     expect(await screen.findByText('That category no longer exists.')).toBeInTheDocument();
     unmount();
     renderApp('/move/rent?month=2026-11');
-    expect(await within(await screen.findByRole('dialog', { name: 'Move money' })).findByText('Budget broke')).toBeInTheDocument();
+    expect(
+      await within(await screen.findByRole('dialog', { name: 'Move money' })).findByText('Couldn’t load your budget'),
+    ).toBeInTheDocument();
   });
 });

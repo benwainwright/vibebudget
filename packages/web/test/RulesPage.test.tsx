@@ -133,7 +133,7 @@ describe('RulesPage', () => {
       'POST /api/rules/apply': { status: 500, body: { error: 'Apply broke' } },
     });
     const { user } = renderApp('/settings/rules');
-    expect(await screen.findByText('Rules broke')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your rules')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Apply rules' }));
     expect(await screen.findByText('Apply broke')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add rule' }));

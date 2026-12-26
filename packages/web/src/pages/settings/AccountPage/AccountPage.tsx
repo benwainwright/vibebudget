@@ -1,4 +1,6 @@
-import { Flex, Spin, Alert, Card } from 'antd';
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex, Card } from 'antd';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { NameForm } from './NameForm/NameForm.tsx';
 import { PasswordForm } from './PasswordForm/PasswordForm.tsx';
@@ -10,8 +12,8 @@ export function AccountPage() {
   return (
     <Flex vertical gap={16} style={{ maxWidth: 720 }}>
       <PageHeader title="Your account" />
-      {me.isPending && <Spin />}
-      {me.error && <Alert type="error" title={me.error.message} />}
+      {me.isPending && <Loading />}
+      {me.error && <LoadFailed what="your sign-in details" />}
       {me.data && (
         <>
           <Card>

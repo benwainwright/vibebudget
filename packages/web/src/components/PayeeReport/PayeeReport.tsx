@@ -1,8 +1,9 @@
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { PayeeTable } from './PayeeTable.tsx';
 
 import { PayeeFilters } from './PayeeFilters.tsx';
 import { Loading } from '#src/components/Loading.tsx';
-import { Flex, Alert } from 'antd';
+import { Flex } from 'antd';
 import { ReportHeading } from '#src/components/ReportTable/ReportHeading/ReportHeading.tsx';
 
 import { Outdated } from '#src/components/Outdated/Outdated.tsx';
@@ -24,7 +25,7 @@ export function PayeeReport() {
       {grouping === 'tag' && (
         <Muted small>A payee with more than one tag counts under each, so the tags can add up to more than was spent.</Muted>
       )}
-      {report.error && <Alert type="error" title={report.error.message} />}
+      {report.error && <LoadFailed what="your spending" error={report.error} />}
       {report.isPending && <Loading />}
       {report.data && shown.length === 0 && (
         <Muted>{data.rows.length === 0 ? 'No spending between these dates.' : `No ${what}s match.`}</Muted>

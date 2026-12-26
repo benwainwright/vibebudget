@@ -1,20 +1,17 @@
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import type { EditorProperties } from './ScenarioEditor/types.ts';
 import { useScenarioBase } from '#src/queries/use-queries.ts';
-import { Failed } from '#src/components/Failed.tsx';
-import { Flex, Spin } from 'antd';
+
 import { ScenarioEditor } from './ScenarioEditor/ScenarioEditor.tsx';
 
 export function Loaded(properties: EditorProperties) {
   const base = useScenarioBase();
   if (base.error) {
-    return <Failed title={`The budget couldn’t be read: ${base.error.message}`} />;
+    return <LoadFailed what="your budget" />;
   }
   if (!base.data) {
-    return (
-      <Flex justify="center" style={{ padding: 24 }}>
-        <Spin />
-      </Flex>
-    );
+    return <Loading />;
   }
   return <ScenarioEditor {...properties} base={base.data} />;
 }

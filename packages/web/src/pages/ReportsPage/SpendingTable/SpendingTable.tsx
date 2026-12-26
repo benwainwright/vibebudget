@@ -1,4 +1,5 @@
-import { Alert, Flex } from 'antd';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex } from 'antd';
 import { ActivityPanel } from '#src/components/ActivityPanel/ActivityPanel.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { Muted } from '#src/components/Muted.tsx';
@@ -15,7 +16,7 @@ export function SpendingTable() {
         What came in, and what went out of each category after refunds. Transfers between accounts and accounts’ starting balances aren’t
         counted. Press an amount to see what it’s made of.
       </ReportHeading>
-      {report.error && <Alert type="error" title={report.error.message} />}
+      {report.error && <LoadFailed what="your spending" error={report.error} />}
       {isLoading && <Loading />}
       {report.data && !isLoading && !isAny && <Muted>No spending or income between these dates.</Muted>}
       {isAny && (

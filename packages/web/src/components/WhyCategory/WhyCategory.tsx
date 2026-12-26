@@ -1,4 +1,5 @@
-import { Alert, Flex, Typography } from 'antd';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex, Typography } from 'antd';
 import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { useWhyCategory, type WhyCategoryProperties } from './useWhyCategory.ts';
@@ -8,7 +9,7 @@ import { WhyStep } from './WhyStep.tsx';
 export function WhyCategory(properties: WhyCategoryProperties) {
   const { error, shown } = useWhyCategory(properties);
   if (error) {
-    return <Alert type="error" title={error.message} />;
+    return <LoadFailed what="the reason for this category" />;
   }
   if (!shown) {
     return <Loading />;

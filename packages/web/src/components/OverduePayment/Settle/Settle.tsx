@@ -1,10 +1,11 @@
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { SettleOptions } from './SettleOptions.tsx';
 
 import { DueNote } from './DueNote.tsx';
 import { type ScheduledPayment } from '@budget/core';
 
-import { Flex, Button, Alert } from 'antd';
+import { Flex, Button } from 'antd';
 
 import { Muted } from '#src/components/Muted.tsx';
 import { useSettle } from './useSettle.ts';
@@ -27,7 +28,7 @@ export function Settle({ payment, onDone }: SettleProperties) {
       >
         Dismiss, it isn’t coming
       </Button>
-      {options.error && <Alert type="error" title={options.error.message} />}
+      {options.error && <LoadFailed what="what this payment could be" error={options.error} />}
       {options.isPending && <Loading />}
       {options.data?.length === 0 && <Muted>No transaction since a month before it was due could be it.</Muted>}
       <SettleOptions options={options} search={search} setSearch={setSearch} found={found} choose={choose} accountName={accountName} />

@@ -106,9 +106,9 @@ describe('useAutoBudgetPage', () => {
     const hook = runHook(useAutoBudgetPage, {
       routes: { 'GET /api/pots': status, 'PATCH /api/pots/settings': () => saving.promise },
     });
-    expect(hook.current()).toMatchObject({ isReady: false, isOn: false });
+    expect(hook.current().isOn).toBeUndefined();
     await waitFor(() => {
-      expect(hook.current()).toMatchObject({ isReady: true, isOn: false });
+      expect(hook.current()).toMatchObject({ isOn: false });
     });
     await hook.act(({ switchTo }) => {
       switchTo(true);

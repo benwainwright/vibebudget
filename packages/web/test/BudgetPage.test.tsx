@@ -159,13 +159,13 @@ describe('BudgetPage', () => {
     expect(within(screen.getByTestId('category-Phone')).queryByText(/scheduled/)).not.toBeInTheDocument();
 
     const summary = () => within(power).getByRole('button', { name: 'Scheduled payments for Power' });
-    expect(summary()).toHaveTextContent('3 scheduled, 2 to come, 1 not seen');
+    expect(summary()).toHaveTextContent('3 scheduled, 2 to come, 1 overdue');
     await user.click(summary());
     expect(summary()).toHaveClass('plain-button', 'ant-popover-open');
     const rows = await screen.findAllByTestId('scheduled-payment');
     expect(rows.map((row) => row.textContent)).toEqual([
       'Wed 2 DecCleaner-£30.00Paid',
-      'Wed 9 DecCleaner-£30.00Not seen',
+      'Wed 9 DecCleaner-£30.00Overdue',
       'Sun 20 DecWindow cleanerAny amountDue',
     ]);
     expect(screen.getByText(/may be late, or paid in a way/)).toBeInTheDocument();
@@ -197,7 +197,7 @@ describe('BudgetPage', () => {
     await open('Phone');
     expect(await screen.findByText('No transactions this month.')).toBeInTheDocument();
     await open('Rent');
-    expect(await screen.findByText('Nope')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load the transactions')).toBeInTheDocument();
   });
 
   it('moves between the Assigned boxes with Enter and the arrow keys', async () => {
@@ -449,7 +449,7 @@ describe('BudgetPage', () => {
   it('shows loading and error states', async () => {
     setup({ status: 500, body: { error: 'Database unavailable' } });
     renderApp(`/budget/${month}`);
-    expect(await screen.findByText('Database unavailable')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your budget')).toBeInTheDocument();
   });
 });
 

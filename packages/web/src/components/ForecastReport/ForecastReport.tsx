@@ -1,3 +1,4 @@
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { ForecastLoading } from './ForecastLoading.tsx';
 import { ForecastDetails } from './ForecastDetails.tsx';
 
@@ -6,7 +7,7 @@ import { ForecastDates } from './ForecastDates.tsx';
 
 import { type Scenario } from '@budget/core';
 
-import { Flex, Alert } from 'antd';
+import { Flex } from 'antd';
 
 import { DrawnAfter } from '#src/components/FirstRows/DrawnAfter.tsx';
 
@@ -24,7 +25,7 @@ export function ForecastReport({ scenario }: ForecastReportProperties) {
   return (
     <Flex vertical gap={16}>
       <ForecastDates range={range} show={show} />
-      {report.error && <Alert type="error" title={report.error.message} />}
+      {report.error && <LoadFailed what="the forecast" error={report.error} />}
       {report.isPending && <ForecastLoading />}
       {data && (
         <Updating isUpdating={isUpdating}>

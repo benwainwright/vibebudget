@@ -8,7 +8,7 @@ export function usePushSwitch() {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const isSupported = canPush();
-  const { data: subscribed = null } = useQuery({ ...queries.pushOn(), enabled: isSupported });
+  const { data: subscribed } = useQuery({ ...queries.pushOn(), enabled: isSupported });
 
   const change = async (isOn: boolean) => {
     const save = isOn ? subscribePush : unsubscribePush;

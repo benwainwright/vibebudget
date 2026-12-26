@@ -1,4 +1,5 @@
-import { Alert, Flex } from 'antd';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex } from 'antd';
 import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 import { RuleEditor } from './RuleEditor.tsx';
 import { RulesHeader } from './RulesHeader.tsx';
@@ -15,7 +16,7 @@ export function RulesPage() {
         Then, going by the new name, the first that matches and sets a memo sets it, and the first that matches and sets a category sets it.
         Rules beat the category you last used for a payee. They never change a category you chose, or a memo you typed, yourself.
       </HowThisWorks>
-      {page.rules.error && <Alert type="error" title={page.rules.error.message} />}
+      {page.rules.error && <LoadFailed what="your rules" />}
       <RuleTable page={page} />
       <RuleEditor {...page} />
     </Flex>

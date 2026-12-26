@@ -59,10 +59,10 @@ describe('RecurringPage', () => {
     expect(within(row).getByText('1 Nov 2026')).toBeInTheDocument();
     expect(within(row).getAllByText('-£950.00')).toHaveLength(2);
     expect(within(row).getByRole('link', { name: '3 matches' })).toHaveAttribute('href', '/transactions?q=schedule%20%3D%20Rent');
-    expect(within(row).getByText('Late')).toBeInTheDocument();
+    expect(within(row).getByText('Overdue')).toBeInTheDocument();
     const gymRow = screen.getByTestId('recurring-Gym');
     expect(within(gymRow).getByRole('link', { name: '1 match' })).toBeInTheDocument();
-    expect(within(gymRow).queryByText('Late')).not.toBeInTheDocument();
+    expect(within(gymRow).queryByText('Overdue')).not.toBeInTheDocument();
     expect(screen.queryByTestId('recurring-Netflix')).not.toBeInTheDocument();
     expect(screen.getByTestId('recurring-Window cleaner')).toBeInTheDocument();
     await user.click(screen.getByLabelText('Show inactive'));
@@ -178,13 +178,13 @@ describe('RecurringPage', () => {
     setup({ 'GET /api/recurring/suggestions': { status: 500, body: { error: 'Scan broke' } } });
     const { user } = renderApp('/settings/scheduled');
     await user.click(await screen.findByRole('button', { name: 'Find possible schedules' }));
-    expect(await screen.findByText('Scan broke')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load possible scheduled payments')).toBeInTheDocument();
   });
 
   it('shows load errors and works before categories and accounts load', async () => {
     mockApi({ 'GET /api/recurring': { status: 500, body: { error: 'Recurring broke' } } });
     const { user } = renderApp('/settings/scheduled');
-    expect(await screen.findByText('Recurring broke')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your scheduled payments')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add scheduled transaction' }));
     expect(await screen.findByRole('form', { name: 'Scheduled transaction' })).toBeInTheDocument();
   });

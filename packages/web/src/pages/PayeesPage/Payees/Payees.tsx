@@ -1,4 +1,5 @@
-import { Alert, Flex } from 'antd';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex } from 'antd';
 import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { Duplicates } from './Duplicates.tsx';
@@ -20,7 +21,7 @@ export function Payees({ linked }: PayeesProperties) {
     <Flex vertical gap={16}>
       <PageHeader title="Payees" extra={<PayeeButtons {...list} />} />
       <PayeesNote />
-      {payees.error && <Alert type="error" title={payees.error.message} />}
+      {payees.error && <LoadFailed what="your payees" />}
       <Duplicates {...list} />
       <PayeeSearch {...list} />
       <PayeeTable list={list} />

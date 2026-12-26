@@ -1,5 +1,7 @@
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { valueFor, type HistoryShow } from '@budget/core';
-import { Alert, Button, Flex, Spin } from 'antd';
+import { Button, Flex } from 'antd';
 import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { AutoBudgetNote } from './AutoBudgetNote.tsx';
@@ -20,8 +22,8 @@ export function HistoryPage() {
     <Flex vertical gap={16}>
       <HistoryHeader show={show} choose={choose} />
       {listed === 'auto' && <AutoBudgetNote />}
-      {history.isPending && <Spin />}
-      {history.error && <Alert type="error" title={history.error.message} />}
+      {history.isPending && <Loading />}
+      {history.error && <LoadFailed what="your history" />}
       {history.data && days.length === 0 && <Muted>{valueFor(NOTHING, listed)}</Muted>}
       <Outdated isOutdated={history.isPlaceholderData}>
         <Flex vertical gap={16}>

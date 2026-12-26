@@ -9,10 +9,10 @@ interface PaymentCountProperties extends Pick<ScheduledPaymentsProperties, 'paym
 
 export function PaymentCount({ payments, late, toCome }: PaymentCountProperties) {
   return (
-    <Typography.Text type={late > 0 ? 'warning' : 'secondary'} style={{ fontSize: 12, textDecoration: 'underline dotted' }}>
+    <Typography.Text type={late > 0 ? 'danger' : 'secondary'} style={{ fontSize: 12, textDecoration: 'underline dotted' }}>
       <CalendarOutlined aria-hidden /> {payments.length} scheduled
       {toCome > 0 && toCome < payments.length ? `, ${String(toCome)} to come` : ''}
-      {late > 0 ? `, ${String(late)} not seen` : ''}
+      {late > 0 ? `, ${String(late)} overdue` : ''}
     </Typography.Text>
   );
 }

@@ -1,7 +1,8 @@
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { TokenList } from './TokenList.tsx';
 import { TokenForm } from './TokenForm.tsx';
 import { NewToken } from './NewToken.tsx';
-import { Card, Flex, Typography, Alert } from 'antd';
+import { Card, Flex, Typography } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 
 import { useAccessTokens } from './useAccessTokens.ts';
@@ -19,7 +20,7 @@ export function AccessTokens() {
         </Muted>
         <NewToken made={made} setMade={setMade} />
         <TokenForm name={name} setName={setName} canChange={canChange} setCanChange={setCanChange} create={create} />
-        {tokens.error && <Alert type="error" title={tokens.error.message} />}
+        {tokens.error && <LoadFailed what="your access tokens" />}
         {tokens.data?.length === 0 && <Muted small>No tokens yet.</Muted>}
         <TokenList tokens={tokens} revoke={revoke} />
       </Flex>

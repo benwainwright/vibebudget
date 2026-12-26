@@ -11,7 +11,7 @@ interface EventTagsProperties {
 export function EventTags({ event }: EventTagsProperties) {
   return (
     <>
-      {event.late && <Tag color="orange">Late</Tag>}
+      {event.late && <Tag color="red">Overdue</Tag>}
       {event.kind === 'target' && <Tag>Target</Tag>}
       {event.kind === 'saving' && <Tag color="blue">{event.amount > 0 ? 'Taken back from saving' : 'Saving'}</Tag>}
       {event.fromSetAside > 0 && <Tag color="blue">{money(event.fromSetAside)} more from set aside</Tag>}

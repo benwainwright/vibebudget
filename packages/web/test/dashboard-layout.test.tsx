@@ -190,7 +190,7 @@ describe('the home page’s sections', () => {
       'GET /api/settings/dashboard': layout({ categories: ['food'] }),
     });
     renderApp('/');
-    expect(await screen.findByText('Forecast failed')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load the forecast')).toBeInTheDocument();
     expect(await screen.findAllByText('Budget failed')).toHaveLength(2);
   });
 

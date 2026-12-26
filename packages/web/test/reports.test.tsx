@@ -358,7 +358,7 @@ describe('pots in the sidebar', () => {
       'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
     });
     renderApp('/pots/acc-1/quiet');
-    expect(await screen.findAllByText('Database asleep')).not.toHaveLength(0);
+    expect(await screen.findAllByText('Couldn’t load this pot')).not.toHaveLength(0);
   });
 
   it('leaves the heading out without an account that has pots', async () => {
@@ -371,7 +371,7 @@ describe('pots in the sidebar', () => {
   it('says why the pots couldn’t load, rather than leaving them out', async () => {
     mockApi({ 'GET /api/accounts': [account()], 'GET /api/pots/all': { status: 500, body: { error: 'Monzo is down' } } });
     renderApp('/settings/data');
-    expect(await screen.findByText('Couldn’t load the pots: Monzo is down')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your pots')).toBeInTheDocument();
   });
 });
 
@@ -535,7 +535,7 @@ describe('spending report', () => {
 
     isFail = true;
     await user.click(within(table).getByRole('button', { name: 'Ready to Assign, Nov 26: £2,500.00' }));
-    expect(await screen.findByText('Database asleep')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load the transactions')).toBeInTheDocument();
     expect(asked()).toBe('from=2026-11-01&to=2026-11-30&kind=income&categories=income');
   }, 30_000);
 

@@ -341,6 +341,6 @@ describe('covering a category from the home page', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
     renderApp('/cover/food');
-    expect(await within(await screen.findByRole('dialog', { name: 'Cover' })).findByText('Budget broke')).toBeInTheDocument();
+    expect(await within(await screen.findByRole('dialog', { name: 'Cover' })).findByText('Couldn’t load your budget')).toBeInTheDocument();
   });
 });

@@ -1,9 +1,11 @@
-import { Flex, Spin } from 'antd';
+import { Skeleton } from 'antd';
 
-export function Loading() {
-  return (
-    <Flex justify="center">
-      <Spin size="small" />
-    </Flex>
-  );
+interface LoadingProperties {
+  readonly rows?: number;
+}
+
+const USUAL_ROWS = 3;
+
+export function Loading({ rows = USUAL_ROWS }: LoadingProperties) {
+  return <Skeleton active paragraph={{ rows }} />;
 }

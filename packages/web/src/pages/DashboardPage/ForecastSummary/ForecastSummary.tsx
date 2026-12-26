@@ -1,4 +1,6 @@
-import { Alert, Flex, Skeleton } from 'antd';
+import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex } from 'antd';
 import { Link } from 'react-router';
 import { BalanceVerdict } from './BalanceVerdict.tsx';
 import { FORECAST_MONTHS } from './forecast-months.ts';
@@ -9,10 +11,10 @@ import { useForecastSummary } from './useForecastSummary.ts';
 export function ForecastSummary() {
   const { data, error } = useForecastSummary();
   if (error) {
-    return <Alert type="error" title={error.message} />;
+    return <LoadFailed what="the forecast" />;
   }
   if (!data) {
-    return <Skeleton active paragraph={{ rows: 1 }} />;
+    return <Loading rows={1} />;
   }
   return (
     <Flex vertical gap={6} data-testid="forecast-summary">

@@ -1,4 +1,5 @@
-import { Alert, Flex } from 'antd';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex } from 'antd';
 import { FindSchedules } from '#src/components/FindSchedules/FindSchedules.tsx';
 import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 import { SwitchField } from '#src/components/SwitchField.tsx';
@@ -18,7 +19,7 @@ export function RecurringPage() {
         given their category if they have none. If two could match, the higher one wins. Auto budget funds the payments due before your next
         pay day.
       </HowThisWorks>
-      {recurring.error && <Alert type="error" title={recurring.error.message} />}
+      {recurring.error && <LoadFailed what="your scheduled payments" />}
       <SwitchField
         label="Show inactive"
         description="Schedules with nothing more due, such as ones that have ended."

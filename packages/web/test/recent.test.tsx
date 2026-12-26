@@ -90,7 +90,7 @@ describe('the Recent card', () => {
     unmount();
     setup([transaction()], { 'GET /api/categories': { status: 500, body: { error: 'Categories broke' } } });
     renderApp('/');
-    expect(await screen.findByText('Categories broke', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your recent transactions', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('edits a transaction’s details and category, showing them straight away', async () => {

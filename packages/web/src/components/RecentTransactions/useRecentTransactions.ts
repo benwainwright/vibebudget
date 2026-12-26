@@ -5,7 +5,7 @@ import type { DialogChoice } from '#src/components/TransactionDialog/Transaction
 import type { PendingTransaction } from '@budget/core';
 
 export function useRecentTransactions() {
-  const { data } = useDashboard();
+  const { data, error } = useDashboard();
   const categories = useCategories();
   const accounts = useAccounts().data;
   const actions = useTransactionActions();
@@ -14,5 +14,16 @@ export function useRecentTransactions() {
   const closeDialog = () => {
     setDialog(null);
   };
-  return { data, categories, accounts, actions, dialog, setDialog, closeDialog, pending, setPending };
+  return {
+    data,
+    categories,
+    hasFailed: error !== null || categories.error !== null,
+    accounts,
+    actions,
+    dialog,
+    setDialog,
+    closeDialog,
+    pending,
+    setPending,
+  };
 }

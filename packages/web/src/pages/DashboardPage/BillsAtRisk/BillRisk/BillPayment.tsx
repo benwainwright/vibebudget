@@ -13,7 +13,7 @@ export function BillPayment({ payment }: BillPaymentProperties) {
       <Typography.Text style={{ fontSize: 12 }}>
         {payment.name}, {money(-required(payment.amount))} on {formatDate(payment.date)}
       </Typography.Text>
-      {payment.status === 'late' && <Tag color="red">Late</Tag>}
+      {payment.status === 'late' && <Tag color="red">Overdue</Tag>}
     </Flex>
   );
 }

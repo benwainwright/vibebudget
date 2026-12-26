@@ -1,4 +1,5 @@
-import { Alert, Flex } from 'antd';
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Flex } from 'antd';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { AccountsTable } from './AccountsTable.tsx';
 import { AddButtons } from './AddButtons.tsx';
@@ -12,7 +13,7 @@ export function AccountsPage() {
     <Flex vertical gap={16}>
       <PageHeader title="Accounts" extra={<AddButtons setAdding={setAdding} navigate={navigate} isLinkable={isLinkable} />} />
       <MonzoNotes isServerWithoutMonzo={isServerWithoutMonzo} isExpired={isExpired} />
-      {accounts.error && <Alert type="error" title={accounts.error.message} />}
+      {accounts.error && <LoadFailed what="your accounts" />}
       <AccountsTable accounts={accounts} {...table} />
       <AddPanel adding={adding} close={close} />
     </Flex>

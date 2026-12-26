@@ -65,7 +65,7 @@ describe('useBillsAtRisk and useUpcomingCard', () => {
     const dashboard = { billsAtRisk: [], upcoming: [{ name: 'Rent' }] };
     const hook = runHook(() => ({ ...useBillsAtRisk(), ...useUpcomingCard() }), { routes: { 'GET /api/dashboard': dashboard } });
     await waitFor(() => {
-      expect(hook.current()).toEqual({ dashboard, upcoming: dashboard.upcoming });
+      expect(hook.current()).toEqual({ dashboard, upcoming: dashboard.upcoming, hasFailed: false, isLoading: false });
     });
     expect(hook.api.requests).toHaveLength(1);
   });

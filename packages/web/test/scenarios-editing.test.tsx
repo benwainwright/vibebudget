@@ -233,7 +233,7 @@ describe('scenarios editingx', () => {
     it('says when the budget it is laid over can’t be read', async () => {
       const { user } = setUp({ saved: [], routes: { 'GET /api/scenarios/base': { status: 500, body: { error: 'Database is down' } } } });
       await user.click(await screen.findByRole('button', { name: 'Create scenario' }));
-      expect(await screen.findByText('The budget couldn’t be read: Database is down')).toBeInTheDocument();
+      expect(await screen.findByText('Couldn’t load your budget')).toBeInTheDocument();
     });
 
     it('shows a month at a time on a phone', async () => {

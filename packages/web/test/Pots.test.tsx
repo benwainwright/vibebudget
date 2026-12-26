@@ -316,7 +316,7 @@ describe('the Monzo pots settings', () => {
   it('shows the pot status error', async () => {
     setup({ status: 500, body: { error: 'Database down' } });
     renderApp('/settings/pots');
-    expect(await screen.findByText('Database down')).toBeInTheDocument();
+    expect(await screen.findByText('Couldn’t load your pots')).toBeInTheDocument();
   });
 
   it('previews transfers', async () => {

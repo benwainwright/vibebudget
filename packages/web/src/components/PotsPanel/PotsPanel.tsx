@@ -1,16 +1,17 @@
+import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { hasText } from '@budget/core';
 import { PotControls } from './PotControls.tsx';
 
 import { usePotsPanel } from './usePotsPanel.ts';
 
-import { Alert, Card, Flex, Tag } from 'antd';
+import { Card, Flex, Tag } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 
 export function PotsPanel() {
   const { status, syncing, sync, save } = usePotsPanel();
   const { data } = status;
   if (!data) {
-    return status.error ? <Alert type="error" title={status.error.message} /> : null;
+    return status.error ? <LoadFailed what="your pots" /> : null;
   }
   const { accountId, enabled } = data.settings;
   return (

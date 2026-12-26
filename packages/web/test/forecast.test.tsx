@@ -91,7 +91,7 @@ describe('forecast report', () => {
     expect(await screen.findByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £95.00 short.')).toBeInTheDocument();
     expect(screen.getByText('Payments that couldn’t be covered: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
-    expect(await screen.findByText('Late')).toBeInTheDocument();
+    expect(await screen.findByText('Overdue')).toBeInTheDocument();
     expect(screen.getAllByText('Target')).toHaveLength(2);
     expect(screen.getByText('£5.00 of £20.00 funded')).toBeInTheDocument();
     expect(screen.getByTestId('event-Rent-2027-01-01')).toHaveTextContent('£90.00 not funded');

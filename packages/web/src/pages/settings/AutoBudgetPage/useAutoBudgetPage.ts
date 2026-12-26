@@ -7,5 +7,5 @@ export function useAutoBudgetPage() {
   const switchTo = (isOnNow: boolean) => {
     save.mutate({ autoBudgetOnIncome: isOnNow });
   };
-  return { isOn: data?.settings.autoBudgetOnIncome === true, isReady: data !== undefined, error, switchTo };
+  return { isOn: data?.settings.autoBudgetOnIncome, error, switchTo };
 }

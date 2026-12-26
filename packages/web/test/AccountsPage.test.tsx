@@ -298,7 +298,7 @@ describe('AccountsPage', () => {
       'GET /api/bank/status': { enabled: true },
     });
     const { user } = renderApp('/accounts');
-    expect(await screen.findAllByText('Broken')).not.toHaveLength(0);
+    expect(await screen.findAllByText('Couldn’t load your accounts')).not.toHaveLength(0);
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Link Monzo' })).toBeEnabled();
     });

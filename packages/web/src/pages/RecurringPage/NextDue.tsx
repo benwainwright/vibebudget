@@ -18,7 +18,7 @@ export function NextDue({ series, today }: NextDueProperties) {
     <Flex vertical style={{ maxWidth: 260 }}>
       <Flex gap={6} align="center">
         <Typography.Text>{formatDate(series.nextDue)}</Typography.Text>
-        {series.nextDue < today && <Tag color="orange">Late</Tag>}
+        {series.nextDue < today && <Tag color="red">Overdue</Tag>}
         {series.next && <ChangePayment payment={series.next} icon={<CalendarOutlined aria-hidden />} />}
       </Flex>
       {series.next && <ChangedNote payment={series.next} />}
