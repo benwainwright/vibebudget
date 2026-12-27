@@ -2,6 +2,7 @@ import type { RecurringSummary } from '@budget/core';
 import type { TableProps } from 'antd';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import { LastSeen } from './LastSeen.tsx';
 import { NarrowDetails } from './NarrowDetails.tsx';
 import { NextDue } from './NextDue.tsx';
@@ -29,6 +30,7 @@ const wideColumns = (schedules: Schedules): Columns => [
     render: (_item, series) => <NextDue series={series} today={schedules.today} />,
   },
   {
+    title: <SpokenOnly>Actions</SpokenOnly>,
     key: 'actions',
     width: WIDTHS.actions,
     align: 'right',
@@ -38,6 +40,7 @@ const wideColumns = (schedules: Schedules): Columns => [
 
 export const scheduleColumns = (schedules: Schedules): Columns => [
   {
+    title: <SpokenOnly>Move</SpokenOnly>,
     key: 'order',
     width: WIDTHS.order,
     render: (_item, series) => <DragHandle name={series.name} disabled={isUnsaved(series.id) || !schedules.canReorder} />,

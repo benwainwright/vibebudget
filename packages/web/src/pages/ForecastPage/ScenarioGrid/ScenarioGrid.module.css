@@ -26,7 +26,7 @@
 }
 
 .scenarioGrid :global(.plain-button):hover {
-  background: rgba(22, 119, 255, 0.08);
+  background: rgba(15, 99, 230, 0.08);
 }
 
 .scenarioGrid :global(.group-toggle) {

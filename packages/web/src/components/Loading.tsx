@@ -7,5 +7,11 @@ interface LoadingProperties {
 const USUAL_ROWS = 3;
 
 export function Loading({ rows = USUAL_ROWS }: LoadingProperties) {
-  return <Skeleton active paragraph={{ rows }} />;
+  return (
+    <div role="status" aria-label="Loading">
+      <div aria-hidden>
+        <Skeleton active paragraph={{ rows }} />
+      </div>
+    </div>
+  );
 }

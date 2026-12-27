@@ -14,12 +14,12 @@ export function LoginPage({ onSignedIn }: LoginPageProperties) {
   const { name, setName, password, setPassword, error, busy, submit } = useLoginPage({ onSignedIn });
 
   return (
-    <Flex justify="center" align="center" style={{ minHeight: '100vh', background: '#f5f5f5' }}>
+    <Flex component="main" justify="center" align="center" style={{ minHeight: '100vh', background: '#f5f5f5' }}>
       <Card style={{ width: 360 }}>
         <form onSubmit={submit}>
           <Flex vertical gap={16}>
             <div>
-              <Typography.Title level={2} style={{ margin: 0 }}>
+              <Typography.Title level={1} style={{ margin: 0 }}>
                 Budget
               </Typography.Title>
               <Muted>Give every pound a job.</Muted>

@@ -11,7 +11,7 @@ interface PotMovesProperties {
 export function PotMoves({ pots }: PotMovesProperties) {
   return (
     <section aria-label="Pots">
-      <Typography.Title level={4} style={{ fontSize: 15 }}>
+      <Typography.Title level={3} style={{ fontSize: 15 }}>
         Then it moved money between pots
       </Typography.Title>
       {hasText(pots.error) && <Alert type="warning" title={`Couldn’t move money between pots: ${pots.error}`} />}

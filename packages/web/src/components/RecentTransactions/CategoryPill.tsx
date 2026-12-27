@@ -3,6 +3,7 @@ import { isSettling } from '#src/cache/settling.ts';
 import { PanelLink } from '#src/components/PanelLink.tsx';
 import { SlimPill } from '#src/components/SlimRow/SlimPill.tsx';
 import { splitNames, categoryName } from '#src/lib/labels.ts';
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 
 interface CategoryPillProperties {
   readonly item: RecentTransaction;
@@ -16,8 +17,9 @@ export function CategoryPill({ item, categories, accounts }: CategoryPillPropert
     return isSettling(item) ? (
       pill
     ) : (
-      <PanelLink to={`/categorise/${encodeURIComponent(recentKey(item))}`} aria-label={`Categorise ${item.payee}`}>
+      <PanelLink to={`/categorise/${encodeURIComponent(recentKey(item))}`}>
         {pill}
+        <SpokenOnly> for {item.payee}</SpokenOnly>
       </PanelLink>
     );
   }

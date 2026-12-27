@@ -142,10 +142,10 @@ describe('covering a category from the home page', () => {
     expect(
       within(list)
         .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label')),
+        .map((button) => button.textContent.split(',', 1)[0]),
     ).toEqual(['Take it from Rent', 'Take it from Gone', 'Take it from Fun']);
     expect(within(list).getByText('Spending')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Take it from Rent' }));
+    await user.click(screen.getByRole('button', { name: /^Take it from Rent\b/ }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'food', amount: 1500 });
     });
@@ -166,7 +166,7 @@ describe('covering a category from the home page', () => {
       lines: [line({ id: 'food', name: 'Food', available: -1500 }), line({ id: 'fun', name: 'Fun', available: 1000 })],
     });
     const { user } = renderApp('/cover/food');
-    await user.click(await screen.findByRole('button', { name: 'Take it from Fun' }));
+    await user.click(await screen.findByRole('button', { name: /^Take it from Fun\b/ }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toMatchObject({ fromCategoryId: 'fun', amount: 1000 });
     });
@@ -175,10 +175,10 @@ describe('covering a category from the home page', () => {
     expect(amount).toHaveValue('5.00');
     await user.clear(amount);
     await user.type(amount, 'lots');
-    expect(screen.getByRole('button', { name: 'Take it from Ready to Assign' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Take it from Ready to Assign\b/ })).toBeDisabled();
     await user.clear(amount);
     await user.type(amount, '2');
-    await user.click(screen.getByRole('button', { name: 'Take it from Ready to Assign' }));
+    await user.click(screen.getByRole('button', { name: /^Take it from Ready to Assign\b/ }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({
         fromCategoryId: 'income',
@@ -240,18 +240,18 @@ describe('covering a category from the home page', () => {
       ],
     });
     const { user } = renderApp('/cover/food');
-    const house = await screen.findByRole('button', { name: 'Take it from House' });
-    expect(house).toHaveAccessibleDescription('Puts Rent at risk, due 28 Dec: its bills would be £5.00 short');
+    const house = await screen.findByRole('button', { name: /^Take it from House\b/ });
+    expect(house).toHaveTextContent('Puts Rent at risk, due 28 Dec: its bills would be £5.00 short');
     expect(house).toHaveClass('picker-option-risk');
-    const car = screen.getByRole('button', { name: 'Take it from Car' });
-    expect(car).toHaveAccessibleDescription('Its £20.00 of bills stay covered. £70.00 is spare.');
+    const car = screen.getByRole('button', { name: /^Take it from Car\b/ });
+    expect(car).toHaveTextContent('Its £20.00 of bills stay covered. £70.00 is spare.');
     expect(car).not.toHaveClass('picker-option-risk');
-    expect(screen.getByRole('button', { name: 'Take it from Fun' })).not.toHaveAccessibleDescription();
-    expect(screen.getByRole('button', { name: 'Take it from Ready to Assign' })).not.toHaveAccessibleDescription();
+    expect(screen.getByRole('button', { name: /^Take it from Fun\b/ })).not.toHaveTextContent(/risk|bills/);
+    expect(screen.getByRole('button', { name: /^Take it from Ready to Assign\b/ })).not.toHaveTextContent(/risk|bills/);
     const amount = screen.getByLabelText('Amount to move');
     await user.clear(amount);
     await user.type(amount, '10');
-    expect(house).toHaveAccessibleDescription('Its £30.00 of bills stay covered. £10.00 is spare.');
+    expect(house).toHaveTextContent('Its £30.00 of bills stay covered. £10.00 is spare.');
   });
 
   it('lists the category’s own group first, and groups with a bill at risk last', async () => {
@@ -278,7 +278,7 @@ describe('covering a category from the home page', () => {
     const order = () =>
       within(list)
         .getAllByRole('listitem')
-        .map((item) => item.querySelector('button')?.getAttribute('aria-label')?.slice(13));
+        .map((item) => item.querySelector('button')?.textContent.split(',', 1)[0]?.slice(13));
     expect(order()).toEqual(['Games', 'Pub', 'Ready to Assign', 'Trip', 'Gift', 'Rent', 'Tax']);
     expect([...list.querySelectorAll('.picker-group')].map((heading) => heading.textContent)).toEqual([
       'Everyday',
@@ -305,8 +305,8 @@ describe('covering a category from the home page', () => {
     });
     const { user, unmount } = renderApp('/cover/debt?month=2026-11');
     expect(await screen.findByTestId('cover-need')).toHaveTextContent('Debt has spent £10.00 more than it had.');
-    const house = screen.getByRole('button', { name: 'Take it from House' });
-    expect(house).not.toHaveAccessibleDescription();
+    const house = screen.getByRole('button', { name: /^Take it from House\b/ });
+    expect(house).not.toHaveTextContent(/risk|bills/);
     await user.click(house);
     await waitFor(() => {
       expect(api.sent('POST', '/api/budget/2026-11/move')).toHaveLength(1);

@@ -283,6 +283,33 @@ The same thing looks, works and is worded the same everywhere.
   the getting started guide (`packages/web/public/guide.html`) if it
   names or shows it.
 
+### Accessibility
+
+Anyone can use every part of the app: with a keyboard, a screen
+reader, voice control or tired eyes.
+
+- `e2e/accessibility-pages.spec.ts` and
+  `e2e/accessibility-panels.spec.ts` run Axe, against WCAG 2.1 A and
+  AA and its best practices, on a computer and a phone. Add a new page
+  to `e2e/every-page.ts`, and a new panel or menu to the panels spec,
+  in the commit that makes it.
+- Fix what Axe finds in the app. Do not turn a rule off, or leave an
+  element out of the check, without the user's approval.
+- Axe finds only some problems. Also reach and use everything new with
+  the keyboard alone, see where the focus is at each step, and check
+  that it goes back to where it was when a panel closes.
+- Use the element made for the job (`button`, `a`, `label`, `table`)
+  before adding a `role`.
+- A control's name includes the words shown on it. Where they need
+  more to make sense, add it with `SpokenOnly` rather than replacing
+  them with an `aria-label`, which hides an amount or a status from
+  screen readers. Icons alone need an `aria-label`.
+- Each page has one level 1 heading (`PageHeader`), and headings go
+  down one level at a time.
+- Take text colours from the theme (`packages/web/src/app/theme.ts`):
+  they are dark enough on every background the app uses. Never say
+  something with colour alone.
+
 ## Repository Layout
 
 - `packages/core` (`@budget/core`) - shared domain logic,

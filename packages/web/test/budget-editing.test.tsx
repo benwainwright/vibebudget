@@ -187,10 +187,10 @@ describe('the budget', () => {
       },
     });
     const { user } = renderApp('/budget/2026-12');
-    await user.click(await screen.findByRole('button', { name: 'Move money for Power' }));
+    await user.click(await screen.findByRole('button', { name: /move money for Power$/ }));
     const cover = await screen.findByRole('dialog', { name: 'Cover Power' });
     expect(await within(cover).findByLabelText('Amount to move')).toHaveValue('5.00');
-    await user.click(within(cover).getByRole('button', { name: 'Take it from Rent' }));
+    await user.click(within(cover).getByRole('button', { name: /^Take it from Rent\b/ }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'power', amount: 500 });
     });
@@ -202,24 +202,24 @@ describe('the budget', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Move money for Rent' }));
+    await user.click(screen.getByRole('button', { name: /move money for Rent$/ }));
     const move = await screen.findByRole('dialog', { name: 'Move money from Rent' });
     const amount = within(move).getByLabelText('Amount to move');
     expect(amount).toHaveValue('95.00');
     expect(
       within(move)
         .getAllByRole('button', { name: /^Move it to/ })
-        .map((button) => button.getAttribute('aria-label')),
+        .map((button) => button.textContent.split(',', 1)[0]),
     ).toEqual(['Move it to Ready to Assign', 'Move it to Power', 'Move it to Old']);
     expect(screen.queryByTestId('category-Old')).not.toBeInTheDocument();
     await user.type(within(move).getByLabelText('Search categories'), 'nope');
     expect(within(move).getByText('No categories match “nope”.')).toBeInTheDocument();
     await user.clear(within(move).getByLabelText('Search categories'));
     await user.type(within(move).getByLabelText('Search categories'), 'pow');
-    expect(within(move).queryByRole('button', { name: 'Move it to Old' })).not.toBeInTheDocument();
+    expect(within(move).queryByRole('button', { name: /^Move it to Old\b/ })).not.toBeInTheDocument();
     await user.clear(amount);
     await user.type(amount, '20');
-    await user.click(within(move).getByRole('button', { name: 'Move it to Power' }));
+    await user.click(within(move).getByRole('button', { name: /^Move it to Power\b/ }));
     expect(await screen.findByText('Moved £20.00 from Rent to Power')).toBeInTheDocument();
     await waitFor(() => {
       expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({
@@ -302,17 +302,17 @@ describe('the budget', () => {
       'GET /api/accounts': [],
     });
     const { user } = renderApp('/budget/2026-12');
-    await user.click(await screen.findByRole('button', { name: 'Move money for Rent' }));
+    await user.click(await screen.findByRole('button', { name: /move money for Rent$/ }));
     expect(await screen.findByText('Rent has no money to move this month.')).toBeInTheDocument();
     await closeDialog(user);
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Move money for Fun' }));
+    await user.click(screen.getByRole('button', { name: /move money for Fun$/ }));
     const amount = await screen.findByLabelText('Amount to move');
     await user.clear(amount);
-    const power = screen.getByRole('button', { name: 'Move it to Power' });
+    const power = screen.getByRole('button', { name: /^Move it to Power\b/ });
     expect(power).toBeDisabled();
     await user.type(amount, '0');
     expect(power).toBeDisabled();
@@ -333,8 +333,8 @@ describe('the budget', () => {
       },
     });
     const { user } = renderApp('/budget/2026-12');
-    await user.click(await screen.findByRole('button', { name: 'Move money for Power' }));
-    await user.click(await screen.findByRole('button', { name: 'Take it from Ready to Assign' }));
+    await user.click(await screen.findByRole('button', { name: /move money for Power$/ }));
+    await user.click(await screen.findByRole('button', { name: /^Take it from Ready to Assign\b/ }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({
         fromCategoryId: 'income',

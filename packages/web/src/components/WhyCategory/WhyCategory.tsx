@@ -17,7 +17,7 @@ export function WhyCategory(properties: WhyCategoryProperties) {
   return (
     <Flex vertical gap={16}>
       <div>
-        <Typography.Title level={4} style={{ margin: 0 }}>
+        <Typography.Title level={3} style={{ margin: 0 }}>
           {shown.category}
         </Typography.Title>
         <Typography.Text>{shown.reason}</Typography.Text>

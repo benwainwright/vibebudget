@@ -21,7 +21,7 @@ button.historyRow:hover {
 }
 
 button.historyRow:focus-visible {
-  outline: 2px solid #1677ff;
+  outline: 2px solid #0f63e6;
   outline-offset: -2px;
 }
 

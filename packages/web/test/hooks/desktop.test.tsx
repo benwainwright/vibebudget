@@ -80,7 +80,7 @@ describe('usePageTable', () => {
 
   it('keeps its headings with the page while it fits, and scrolls by itself when it doesn’t', () => {
     const { unmount } = render(
-      <PageTable>
+      <PageTable label="Report table">
         <table aria-label="Report">
           <thead>
             <tr>
@@ -91,6 +91,7 @@ describe('usePageTable', () => {
       </PageTable>,
     );
     expect(around()).toHaveClass('app-table-page');
+    expect(around()).not.toHaveAttribute('tabindex');
     const [watcher] = watchers;
     expect(watcher?.watched).toHaveLength(2);
     widths.table = 1100;
@@ -98,12 +99,13 @@ describe('usePageTable', () => {
       watcher?.report([]);
     });
     expect(around()).not.toHaveClass('app-table-page');
+    expect(around()).toHaveAttribute('tabindex', '0');
     unmount();
     expect(watcher?.isStopped).toBe(true);
   });
 
   it('measures nothing without a table', () => {
-    render(<PageTable>None yet</PageTable>);
+    render(<PageTable label="Report table">None yet</PageTable>);
     expect(renderHook(usePageTable).result.current.isFitting).toBe(false);
     expect(watchers).toHaveLength(0);
   });

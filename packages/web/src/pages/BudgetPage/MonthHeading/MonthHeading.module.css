@@ -17,7 +17,7 @@
   gap: 8px;
 }
 
-.month > :global(h2.ant-typography) {
+.month > :global(h1.ant-typography) {
   min-width: 190px;
   margin: 0;
   font-size: 24px;
@@ -34,7 +34,7 @@
     display: contents;
   }
 
-  .month > :global(h2.ant-typography) {
+  .month > :global(h1.ant-typography) {
     flex: 1;
     min-width: 0;
   }

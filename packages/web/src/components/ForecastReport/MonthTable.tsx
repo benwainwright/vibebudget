@@ -8,7 +8,7 @@ interface MonthTableProperties {
 
 export function MonthTable({ data }: MonthTableProperties) {
   return (
-    <PageTable>
+    <PageTable label="Forecast table">
       <table className="app-table" style={{ minWidth: 720 }} aria-label="Forecast by month">
         <thead>
           <tr>

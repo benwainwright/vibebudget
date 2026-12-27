@@ -56,7 +56,7 @@ describe('editors that slide in over the page they were opened from', () => {
   it('keeps the home page under it, and closes back to it however many were gone through', async () => {
     setup();
     const { user } = renderApp('/');
-    await user.click(await screen.findByRole('link', { name: 'Categorise Octopus' }));
+    await user.click(await screen.findByRole('link', { name: 'Choose category for Octopus' }));
     const panel = await screen.findByRole('dialog', { name: 'Categorise Octopus' });
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Skip this one' }));

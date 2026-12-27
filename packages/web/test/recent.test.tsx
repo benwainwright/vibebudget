@@ -71,17 +71,17 @@ describe('the Recent card', () => {
     renderApp('/');
     const list = await screen.findByTestId('recent');
     expect(screen.getByRole('heading', { name: 'Recent' })).toBeInTheDocument();
-    expect(list).toHaveTextContent(`${formatDate('2026-12-13')}Card shopChoose categoryPending-£4.50`);
+    expect(list).toHaveTextContent(`${formatDate('2026-12-13')}Card shopChoose category for Card shopPending-£4.50`);
     expect(list).toHaveTextContent(`${formatDate('2026-12-03')}AcmeReady to Assign£2,500.00`);
     expect(list).toHaveTextContent(`${formatDate('2026-12-03')}CafeFood-£4.50`);
     expect(within(await row('Big shop')).getByText('Split')).toHaveAttribute('title', 'Food, Fun (Toys), Transfer: Savings');
     expect(within(list).getByRole('link', { name: 'Cafe' })).toHaveAttribute('href', '/transactions?q=payee%20%3D%20Cafe');
-    expect(within(list).getByRole('link', { name: 'Categorise Mystery' })).toHaveAttribute('href', '/categorise/odd');
-    expect(within(list).getByRole('link', { name: 'Categorise Card shop' })).toHaveAttribute(
+    expect(within(list).getByRole('link', { name: 'Choose category for Mystery' })).toHaveAttribute('href', '/categorise/odd');
+    expect(within(list).getByRole('link', { name: 'Choose category for Card shop' })).toHaveAttribute(
       'href',
       `/categorise/${encodeURIComponent('pending:acc-1:p1')}`,
     );
-    expect(within(list).queryByRole('link', { name: 'Categorise Cafe' })).not.toBeInTheDocument();
+    expect(within(list).queryByRole('link', { name: 'Choose category for Cafe' })).not.toBeInTheDocument();
   });
 
   it('stays when there’s nothing to list, and says when categories can’t be read', async () => {
@@ -207,7 +207,7 @@ describe('the Recent card', () => {
     expect(settling.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
     expect(settling.getByRole('button', { name: /^Edit/ })).toBeDisabled();
     expect(settling.getByText('Choose category')).toBeInTheDocument();
-    expect(settling.queryByRole('link', { name: 'Categorise Card shop' })).not.toBeInTheDocument();
+    expect(settling.queryByRole('link', { name: 'Choose category for Card shop' })).not.toBeInTheDocument();
     expect(within(await row('Other')).getByText('Pending')).toBeInTheDocument();
     expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
   });
@@ -242,7 +242,7 @@ describe('the Recent card', () => {
     expect(within(await row('Card shop')).getByText('Pending')).toBeInTheDocument();
     isBroken = false;
     await settle();
-    expect(await screen.findByRole('link', { name: 'Categorise Card shop' })).toHaveAttribute('href', '/categorise/new');
+    expect(await screen.findByRole('link', { name: 'Choose category for Card shop' })).toHaveAttribute('href', '/categorise/new');
     expect(screen.getByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
   });

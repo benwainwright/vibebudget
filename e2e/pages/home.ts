@@ -123,7 +123,7 @@ export class HomePage extends Component {
   }
 
   public async categorise(payee: string) {
-    await this.recent.getByRole('link', { name: `Categorise ${payee}` }).click();
+    await this.recent.getByRole('link', { name: `Choose category for ${payee}` }).click();
   }
 
   public async viewAllUpcoming() {

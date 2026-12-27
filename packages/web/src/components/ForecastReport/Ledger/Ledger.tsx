@@ -18,7 +18,7 @@ export function Ledger({ isNarrow, data }: LedgerProperties) {
   const { events, hasMore, showMore } = useLedger(data);
   return (
     <>
-      <PageTable>
+      <PageTable label="Ledger table">
         <table className={clsx('app-table', styles['ledger'])} aria-label="Ledger">
           <LedgerHead isNarrow={isNarrow} />
           <tbody>

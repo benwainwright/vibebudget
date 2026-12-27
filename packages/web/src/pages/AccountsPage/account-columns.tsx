@@ -1,6 +1,7 @@
 import type { Account } from '@budget/core';
 import type { TableProps } from 'antd';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import { AccountActions } from './AccountActions/AccountActions.tsx';
 import { AccountBalance } from './AccountBalance.tsx';
 import { AccountName } from './AccountName.tsx';
@@ -35,7 +36,20 @@ export const accountColumns = ({ isNarrow, sync, syncing }: ColumnsInput): Colum
     },
     ...(isNarrow
       ? []
-      : ([{ key: 'sync', width: WIDTHS.sync, align: 'right', render: (_item, account) => syncButtons(account) }] satisfies Columns)),
-    { key: 'actions', width: WIDTHS.actions, render: (_item, account) => !isUnsaved(account.id) && <AccountActions account={account} /> },
+      : ([
+          {
+            title: <SpokenOnly>Sync</SpokenOnly>,
+            key: 'sync',
+            width: WIDTHS.sync,
+            align: 'right',
+            render: (_item, account) => syncButtons(account),
+          },
+        ] satisfies Columns)),
+    {
+      title: <SpokenOnly>Actions</SpokenOnly>,
+      key: 'actions',
+      width: WIDTHS.actions,
+      render: (_item, account) => !isUnsaved(account.id) && <AccountActions account={account} />,
+    },
   ];
 };

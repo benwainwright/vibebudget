@@ -158,7 +158,7 @@ describe('BudgetPage', () => {
     expect(within(screen.getByTestId('category-Rent')).getByText('1 scheduled')).toBeInTheDocument();
     expect(within(screen.getByTestId('category-Phone')).queryByText(/scheduled/)).not.toBeInTheDocument();
 
-    const summary = () => within(power).getByRole('button', { name: 'Scheduled payments for Power' });
+    const summary = () => within(power).getByRole('button', { name: /scheduled payments for Power$/ });
     expect(summary()).toHaveTextContent('3 scheduled, 2 to come, 1 overdue');
     await user.click(summary());
     expect(summary()).toHaveClass('plain-button', 'ant-popover-open');
@@ -337,7 +337,7 @@ describe('BudgetPage', () => {
     expect(box).not.toBeChecked();
 
     await user.click(screen.getByLabelText('Assigned to Rent'));
-    await user.click(screen.getByRole('button', { name: 'Target for Rent' }));
+    await user.click(screen.getByRole('button', { name: /target for Rent$/ }));
     await user.click(await screen.findByRole('dialog', { name: 'Target for Rent' }));
     expect(box).not.toBeChecked();
 

@@ -11,7 +11,7 @@ export function ReportScroll({ months, children }: ReportScrollProperties) {
   const within = useNewestInView(months);
   return (
     <div ref={within}>
-      <PageTable>{children}</PageTable>
+      <PageTable label="Spending table">{children}</PageTable>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import type { Rule } from '@budget/core';
 import type { TableProps } from 'antd';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import { RuleButtons } from './RuleButtons.tsx';
 import { RuleSummary } from './RuleSummary.tsx';
 import { RuleSwitch } from './RuleSwitch.tsx';
@@ -15,11 +16,22 @@ const BUTTONS_WIDTH = 104;
 
 const wideColumns = (rules: Rules): Columns => [
   { title: 'On', key: 'on', width: SWITCH_WIDTH, render: (_item, rule) => <RuleSwitch rule={rule} {...rules} /> },
-  { key: 'actions', width: BUTTONS_WIDTH, align: 'right', render: (_item, rule) => <RuleButtons rule={rule} {...rules} /> },
+  {
+    title: <SpokenOnly>Actions</SpokenOnly>,
+    key: 'actions',
+    width: BUTTONS_WIDTH,
+    align: 'right',
+    render: (_item, rule) => <RuleButtons rule={rule} {...rules} />,
+  },
 ];
 
 export const ruleColumns = (rules: Rules): Columns => [
-  { key: 'order', width: HANDLE_WIDTH, render: (_item, rule) => <DragHandle name={rule.name} disabled={isUnsaved(rule.id)} /> },
+  {
+    title: <SpokenOnly>Move</SpokenOnly>,
+    key: 'order',
+    width: HANDLE_WIDTH,
+    render: (_item, rule) => <DragHandle name={rule.name} disabled={isUnsaved(rule.id)} />,
+  },
   { title: 'Rule', key: 'rule', render: (_item, rule) => <RuleSummary rule={rule} rules={rules} /> },
   ...(rules.isNarrow ? [] : wideColumns(rules)),
 ];

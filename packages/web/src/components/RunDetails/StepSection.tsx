@@ -10,7 +10,7 @@ interface StepSectionProperties {
 export function StepSection({ section }: StepSectionProperties) {
   return (
     <section aria-label={section.title}>
-      <Typography.Title level={4} style={{ fontSize: 15, marginBottom: 4 }}>
+      <Typography.Title level={3} style={{ fontSize: 15, marginBottom: 4 }}>
         {section.title}
       </Typography.Title>
       <Muted small>{section.why}</Muted>

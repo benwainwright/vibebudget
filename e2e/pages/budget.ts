@@ -162,7 +162,7 @@ export class BudgetPage extends Component {
   public async move(amount: string, other: { to: string } | { from: string }) {
     const panel = this.moveMoneyPanel;
     await panel.getByLabel('Amount to move').fill(amount);
-    await panel.getByRole('button', { name: 'to' in other ? `Move it to ${other.to}` : `Take it from ${other.from}`, exact: true }).click();
+    await panel.getByRole('button', { name: 'to' in other ? `Move it to ${other.to}` : `Take it from ${other.from}` }).click();
     await expect(panel).toHaveCount(0);
   }
 

@@ -6,13 +6,30 @@ const DARK_GREEN = '#237804';
 const DARK_ORANGE = '#ad4e00';
 const DARK_GOLD = '#874d00';
 
+const BLUE = '#0f63e6';
+const BLUE_POINTED_AT = '#0958d9';
+const RED = '#cf1322';
+
+const PAGE_HEADING_SIZE = 30;
+const PAGE_HEADING_LINE = 38;
+
 const READABLE = {
+  colorPrimary: BLUE,
+  colorPrimaryHover: BLUE_POINTED_AT,
+  colorLink: BLUE,
+  colorLinkHover: BLUE_POINTED_AT,
+  colorError: RED,
+  colorErrorHover: '#d92d35',
+  colorErrorBg: '#fff2f0',
+  colorErrorBorder: '#ffccc7',
   colorSuccessText: DARK_GREEN,
-  colorErrorText: '#cf1322',
+  colorErrorText: RED,
   colorWarningText: DARK_ORANGE,
   colorTextDescription: FAINT_TEXT,
   colorTextTertiary: FAINT_TEXT,
-  colorTextPlaceholder: 'rgba(0, 0, 0, 0.45)',
+  colorTextPlaceholder: 'rgba(0, 0, 0, 0.55)',
+  fontSizeHeading1: PAGE_HEADING_SIZE,
+  lineHeightHeading1: PAGE_HEADING_LINE / PAGE_HEADING_SIZE,
 };
 
 const READABLE_TAGS = {

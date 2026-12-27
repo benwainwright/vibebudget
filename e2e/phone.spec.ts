@@ -1,5 +1,6 @@
 import { required } from '@budget/core';
 import { devices, expect, test } from '@playwright/test';
+import { EVERY_PAGE } from './every-page.ts';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
@@ -35,7 +36,7 @@ test('puts a transaction in a category from the home page, saying what each woul
   await expect(categorise.panel('Cinema')).toBeVisible();
   await expect(categorise.item).toContainText('-£12.00');
   await expect(categorise.item).toContainText('of 3');
-  await expect(categorise.choice('Fun')).toHaveAccessibleDescription('Would be £2.00 overspent');
+  await expect(categorise.choice('Fun')).toContainText('Would be £2.00 overspent');
   await expect(categorise.choice('Ready to Assign')).toHaveCount(0);
   await categorise.search.fill('fu');
   await expect(categorise.choice('Groceries')).toHaveCount(0);
@@ -120,32 +121,11 @@ test('opens a page at its top, and goes back to where the last one was', async (
   await expect.poll(scrolledTo).toBe(150);
 });
 
-test('fits every page across the screen', async () => {
-  const { app } = prepared();
-  const pages = [
-    '/',
-    '/budget',
-    '/transactions',
-    '/settings/accounts',
-    '/settings',
-    '/settings/scheduled',
-    '/scheduled/coming-up',
-    '/settings/payees',
-    '/settings/rules',
-    '/settings/pots',
-    '/settings/auto-budget',
-    '/settings/notifications',
-    '/settings/data',
-    '/settings/access',
-    '/reports',
-    '/forecast?months=12',
-    '/history',
-    '/history?show=auto',
-  ];
-  for (const path of pages) {
-    expect.soft(await app.sidewaysOverflow(path), path).toBeLessThanOrEqual(0);
-  }
-});
+for (const path of EVERY_PAGE) {
+  test(`fits ${path} across the screen`, async () => {
+    expect(await prepared().app.sidewaysOverflow(path)).toBeLessThanOrEqual(0);
+  });
+}
 
 test('keeps the search box’s cursor right after the last suggestion taken', async () => {
   const { app } = prepared();

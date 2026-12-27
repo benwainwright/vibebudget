@@ -23,7 +23,7 @@
 }
 
 .barTitle,
-.titleSlot > :global(h2.ant-typography) {
+.titleSlot > :global(h1.ant-typography) {
   overflow: hidden;
   font-size: 20px;
   font-weight: 600;
@@ -94,5 +94,5 @@
 }
 
 .tabBarItem[aria-current='page'] {
-  color: #1677ff;
+  color: #0f63e6;
 }

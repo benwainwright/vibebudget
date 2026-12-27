@@ -68,7 +68,7 @@ function show(why: unknown, shown: Partial<Transaction> = {}) {
 
 async function explain(why: Partial<CategoryExplanation>, shown: Partial<Transaction> = {}) {
   show({ ...nothing, ...why }, shown);
-  const heading = await screen.findByRole('heading', { level: 4 });
+  const heading = await screen.findByRole('heading', { level: 3 });
   return heading.parentElement?.textContent;
 }
 

@@ -112,7 +112,7 @@ function setup({
 const options = () =>
   within(screen.getByRole('list', { name: 'Put it in' }))
     .getAllByRole('button')
-    .map((button) => button.getAttribute('aria-label'));
+    .map((button) => button.textContent.split(',', 1)[0]);
 
 describe('categorising from the home page', () => {
   it('opens a transaction from its row, shows each category’s balance and bills, and moves on to the next', async () => {
@@ -132,7 +132,7 @@ describe('categorising from the home page', () => {
       ],
     });
     const { user } = renderApp('/');
-    await user.click(await screen.findByRole('link', { name: 'Categorise Octopus' }));
+    await user.click(await screen.findByRole('link', { name: 'Choose category for Octopus' }));
     expect(await screen.findByRole('heading', { name: 'Categorise Octopus' })).toBeInTheDocument();
     const item = screen.getByTestId('categorise-item');
     expect(item).toHaveTextContent('1 of 3');
@@ -144,13 +144,13 @@ describe('categorising from the home page', () => {
     expect(within(screen.getByTestId('option-Rent')).getByText(/£60.00 is spare/)).toBeInTheDocument();
     expect(within(screen.getByTestId('option-Food')).getByText('£20.00 left after this')).toBeInTheDocument();
     expect(within(screen.getByTestId('option-Fun')).getByText(/Would be £35.00 overspent/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Put it in Fun' })).toHaveClass('picker-option-risk');
+    expect(screen.getByRole('button', { name: /^Put it in Fun\b/ })).toHaveClass('picker-option-risk');
     expect(screen.getByRole('link', { name: /Split it/ })).toHaveAttribute(
       'href',
       `/transactions?q=${encodeURIComponent('category = none and month = 2026-12')}`,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Put it in Energy' }));
+    await user.click(screen.getByRole('button', { name: /^Put it in Energy\b/ }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'energy', transferAccountId: null });
     });
@@ -172,7 +172,7 @@ describe('categorising from the home page', () => {
     renderApp('/categorise/t1');
     const energy = await screen.findByTestId('option-Energy');
     expect(within(energy).getByText(/Puts Council tax at risk, due 20 Dec: its bills would be £10.00 short/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Put it in Energy' })).toHaveClass('picker-option-risk');
+    expect(screen.getByRole('button', { name: /^Put it in Energy\b/ })).toHaveClass('picker-option-risk');
   });
 
   it('offers Ready to Assign for money in, finds a category by name, and goes home after the last', async () => {
@@ -194,7 +194,7 @@ describe('categorising from the home page', () => {
     await user.clear(find);
     await user.type(find, 'fo');
     expect(options()).toEqual(['Put it in Food']);
-    await user.click(screen.getByRole('button', { name: 'Put it in Food' }));
+    await user.click(screen.getByRole('button', { name: /^Put it in Food\b/ }));
     await waitFor(() => {
       expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null });
     });
@@ -220,14 +220,14 @@ describe('categorising from the home page', () => {
     const tesco = toDo({ key: 't2', payee: 'Tesco', amount: -1500 });
     const api = setup({ items: [tesco], dues: [], recent: [tesco, old] });
     const { user } = renderApp('/');
-    await user.click(await screen.findByRole('link', { name: 'Categorise Hotel' }));
+    await user.click(await screen.findByRole('link', { name: 'Choose category for Hotel' }));
     expect(await screen.findByRole('heading', { name: 'Categorise Hotel' })).toBeInTheDocument();
     expect(screen.getByTestId('categorise-item')).toHaveTextContent('2 of 2');
     expect(screen.getByRole('link', { name: /Split it/ })).toHaveAttribute(
       'href',
       `/transactions?q=${encodeURIComponent('category = none and month = 2026-11')}`,
     );
-    await user.click(await screen.findByRole('button', { name: 'Put it in Food' }));
+    await user.click(await screen.findByRole('button', { name: /^Put it in Food\b/ }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/transactions/old')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null });
     });
@@ -243,7 +243,7 @@ describe('categorising from the home page', () => {
     setup({ items: [], dues: [], recent: [boiler, hire] });
     const { user } = renderApp('/categorise/b1');
     expect(within(await screen.findByTestId('option-Food')).getByText('£60.00 left after this')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Put it in Food' }));
+    await user.click(screen.getByRole('button', { name: /^Put it in Food\b/ }));
     expect(await screen.findByRole('heading', { name: 'Categorise Skip hire' })).toBeInTheDocument();
     expect(within(screen.getByTestId('categorise-item')).getByText('Pending')).toBeInTheDocument();
   });

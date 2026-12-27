@@ -23,13 +23,13 @@ test('says which bills taking money would put at risk', async () => {
   const { home, cover } = app;
   await home.cover('Food');
   await cover.amount.fill('15');
-  await expect(cover.source('Car')).toHaveAccessibleDescription('Its £20.00 of bills stay covered. £70.00 is spare.');
+  await expect(cover.source('Car')).toContainText('Its £20.00 of bills stay covered. £70.00 is spare.');
   await cover.amount.fill('20');
-  await expect(cover.source('House')).toHaveAccessibleDescription(/^Puts Rent at risk, due .*: its bills would be £10\.00 short$/);
+  await expect(cover.source('House')).toContainText(/Puts Rent at risk, due .*: its bills would be £10\.00 short/);
   await expect.poll(() => cover.groups()).toEqual(['Holidays', 'Bills']);
   await cover.amount.fill('10');
   await expect.poll(() => cover.groups()).toEqual(['Bills', 'Holidays']);
-  await expect(cover.source('House')).toHaveAccessibleDescription('Its £30.00 of bills stay covered. £10.00 is spare.');
+  await expect(cover.source('House')).toContainText('Its £30.00 of bills stay covered. £10.00 is spare.');
   await cover.takeFrom('Car');
   await expect(app.page.getByText('Moved £10.00 from Car to Food')).toBeVisible();
 });

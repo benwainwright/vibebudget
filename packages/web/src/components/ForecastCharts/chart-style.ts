@@ -1,10 +1,10 @@
 import { whole } from '#src/lib/format.ts';
 
-export const ON_HAND = '#1677ff';
+export const ON_HAND = '#0f63e6';
 
 export const SET_ASIDE = '#d46b08';
 
-export const AGE = '#1677ff';
+export const AGE = '#0f63e6';
 
 export const TREND = 'rgba(0,0,0,0.65)';
 

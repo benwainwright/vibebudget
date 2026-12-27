@@ -1,5 +1,6 @@
 import { PlainButton } from '#src/components/PlainButton.tsx';
 import { Typography } from 'antd';
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import { shortTargetText, targetText } from './target-text.ts';
 import type { useTargetEditor } from '#src/components/TargetEditor/useTargetEditor.ts';
 import type { Properties } from '#src/components/TargetEditor/types.ts';
@@ -14,7 +15,6 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
   return (
     <PlainButton
       title={said ? targetText(said) : undefined}
-      aria-label={`Target for ${name}`}
       disabled={disabled}
       onClick={() => {
         setShown(true);
@@ -27,6 +27,7 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
       >
         {said ? shortTargetText(said) : 'Set target'}
       </Typography.Text>
+      <SpokenOnly>{said ? `, target for ${name}` : ` for ${name}`}</SpokenOnly>
     </PlainButton>
   );
 }

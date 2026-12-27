@@ -69,7 +69,7 @@ describe('forecast report', () => {
   });
 
   it('draws on hand in one colour when it’s all above zero, or all below', async () => {
-    expect(await line([100, 100])).toBe('#1677ff');
+    expect(await line([100, 100])).toBe('#0f63e6');
     expect(await line([-100, -200])).toBe('#ff4d4f');
     expect(await line([100, -200])).toBe('url(#on-hand-line)');
   });
@@ -84,7 +84,7 @@ describe('forecast report', () => {
     const { unmount } = renderApp('/forecast');
     const lowest = await chart('Lowest on hand each month');
     const bars = () => [...lowest.querySelectorAll(':scope .recharts-bar-rectangle path')].map((bar) => bar.getAttribute('fill'));
-    expect(bars().slice(0, 3)).toEqual(['#1677ff', '#ff4d4f', '#1677ff']);
+    expect(bars().slice(0, 3)).toEqual(['#0f63e6', '#ff4d4f', '#0f63e6']);
     expect([...lowest.querySelectorAll(':scope .recharts-label-list text')].map((label) => label.textContent)).toEqual([
       '£10',
       '-£95',

@@ -3,6 +3,7 @@ import { PaymentList } from './PaymentList.tsx';
 
 import type { ScheduledPayment } from '@budget/core';
 import { ButtonWithPopover } from '#src/components/ButtonWithPopover/ButtonWithPopover.tsx';
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 
 export interface ScheduledPaymentsProperties {
   readonly name: string;
@@ -16,11 +17,9 @@ export function ScheduledPayments({ name, payments }: ScheduledPaymentsPropertie
   const late = payments.filter((payment) => payment.status === 'late').length;
   const toCome = payments.filter((payment) => payment.status === 'due' || payment.status === 'late').length;
   return (
-    <ButtonWithPopover
-      aria-label={`Scheduled payments for ${name}`}
-      opens={{ placement: 'bottomLeft', content: <PaymentList name={name} payments={payments} late={late} /> }}
-    >
+    <ButtonWithPopover opens={{ placement: 'bottomLeft', content: <PaymentList name={name} payments={payments} late={late} /> }}>
       <PaymentCount payments={payments} late={late} toCome={toCome} />
+      <SpokenOnly>, scheduled payments for {name}</SpokenOnly>
     </ButtonWithPopover>
   );
 }

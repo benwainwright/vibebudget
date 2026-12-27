@@ -20,7 +20,7 @@ export function MonthHeading({ month, budget, isOutdated, children }: MonthHeadi
     <div className={styles['monthHeading']}>
       <div className={styles['month']}>
         <Button icon={<LeftOutlined aria-hidden />} aria-label="Previous month" onClick={goBack} />
-        <Typography.Title level={2}>{formatMonth(month)}</Typography.Title>
+        <Typography.Title level={1}>{formatMonth(month)}</Typography.Title>
         <Button icon={<RightOutlined aria-hidden />} aria-label="Next month" onClick={goOn} />
       </div>
       {hasContent(children) && <div className={styles['actions']}>{children}</div>}
