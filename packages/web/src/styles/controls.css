@@ -1,6 +1,7 @@
 :root {
   --smallest-target: 1.5rem;
   --focus-ring: #0958d9;
+  --panel-end: max(24px, env(safe-area-inset-bottom));
 }
 
 .ant-layout-header,

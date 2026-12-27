@@ -105,10 +105,14 @@ export class HomePage extends Component {
     return box?.height;
   }
 
-  public async editRecent(payee: string, { name, category }: { name: string; category: string }) {
+  public async openRecent(payee: string) {
     await this.recentOne(payee)
       .getByRole('button', { name: `Edit ${payee}` })
       .click();
+  }
+
+  public async editRecent(payee: string, { name, category }: { name: string; category: string }) {
+    await this.openRecent(payee);
     const panel = this.dialog(`Edit ${payee}`);
     await panel.getByLabel('Payee').fill(name);
     await panel.getByLabel('Payee').press('Tab');

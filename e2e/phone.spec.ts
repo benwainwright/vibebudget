@@ -80,6 +80,36 @@ test('edits a recent transaction from the home page, category and all', async ()
   await expect(home.recentOne('Bakery')).toContainText('Groceries');
 });
 
+test('keeps a form’s buttons whole at the bottom of its panel, wherever it’s scrolled to', async () => {
+  const { home, page } = prepared().app;
+  const phone = required(page.viewportSize());
+  await page.setViewportSize({ ...phone, height: 600 });
+  await home.openRecent('Bakery');
+  const panel = home.dialog('Edit Bakery');
+  await home.settled();
+  const buttons = ['Delete', 'Cancel', 'Save'].map((name) => panel.getByRole('button', { name, exact: true }));
+  for (const button of buttons) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+  const save = panel.getByRole('button', { name: 'Save' });
+  const before = required(await save.boundingBox());
+  await page.screenshot({ path: 'test-results/form-buttons-phone.png' });
+  await panel.getByLabel('Tags').focus();
+  await expect(panel.getByLabel('Tags')).toBeInViewport({ ratio: 1 });
+  const tags = required(await panel.getByLabel('Tags').boundingBox());
+  const after = required(await save.boundingBox());
+  expect(Math.round(after.y)).toBe(Math.round(before.y));
+  expect(tags.y + tags.height).toBeLessThanOrEqual(after.y);
+  await panel.locator('.ant-drawer-body').evaluate((body) => {
+    body.scrollTo(0, body.scrollHeight);
+  });
+  const atEnd = required(await save.boundingBox());
+  expect(Math.round(atEnd.y)).toBe(Math.round(before.y));
+  await panel.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.setViewportSize(phone);
+});
+
 test('keeps each recent and upcoming payment to one line with its date, however narrow the card', async () => {
   const { app } = prepared();
   const { home, page } = app;

@@ -5,6 +5,22 @@
   justify-content: flex-end;
 }
 
+@media (min-height: 30em) {
+  .buttons {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
+
+  .buttons::before {
+    content: '';
+    position: absolute;
+    inset: -16px -24px calc(-1 * var(--panel-end));
+    z-index: -1;
+    background: linear-gradient(rgb(255 255 255 / 0%), #fff 10px);
+  }
+}
+
 .extra {
   margin-inline-end: auto;
 }

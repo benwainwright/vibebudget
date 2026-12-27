@@ -1,6 +1,7 @@
 .scenarioActions {
   padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid #f0f0f0;
+  overflow: clip;
 }
 
 @media (max-width: 47.9375em) {
