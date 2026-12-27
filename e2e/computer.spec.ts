@@ -114,6 +114,19 @@ const columnWidth = async (heading: Locator) => {
   return Math.round(box.width);
 };
 
+test('shows headings to sort by only where transactions are in columns', async () => {
+  const { transactions, page } = prepared().app;
+  const sort = page.getByRole('button', { name: 'Sort by payee' });
+  await transactions.goto();
+  await expect(sort).toBeVisible();
+  await page.setViewportSize({ ...COMPUTER, width: 1000 });
+  await expect(sort).toHaveCount(0);
+  await transactions.choose('Bakery');
+  await page.getByRole('checkbox', { name: 'Choose all shown' }).check();
+  await expect(transactions.ticked('Shop 24')).toBeChecked();
+  await page.setViewportSize(COMPUTER);
+});
+
 test('hides and resizes the columns of transactions, and remembers', async () => {
   const { transactions, page } = prepared().app;
   await transactions.goto();

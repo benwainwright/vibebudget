@@ -25,7 +25,7 @@ export function BulkActions({ selected, shownRows, pick, context, onClear }: Rea
       label="Chosen transactions"
       count={selected.length}
       onClear={onClear}
-      pickAll={context.layout === 'phone' && <PickAll shown={idsOf(shownRows)} picked={idsOf(selected)} pick={pick} />}
+      pickAll={context.layout !== 'table' && <PickAll shown={idsOf(shownRows)} picked={idsOf(selected)} pick={pick} />}
     >
       <Button icon={<EditOutlined aria-hidden />} onClick={openEditor}>
         Edit

@@ -26,6 +26,10 @@ const onScreenWhere = (isMatch: (query: string) => boolean) => {
   }));
 };
 
+const inMediumWindow = () => {
+  onScreenWhere((query) => query.includes('pointer') || /min-width: (36|48|62)em/.test(query));
+};
+
 const headings = () => screen.getAllByRole('columnheader').flatMap((heading) => heading.dataset['column'] ?? []);
 
 describe('the columns of transactions on a computer', () => {
@@ -143,6 +147,24 @@ it('keeps the menu’s button in a table on a screen without a mouse', async () 
   expect(within(row).getByRole('button', { name: 'More for Cafe' })).toBeInTheDocument();
   await openListOptions(user);
   expect(await screen.findByRole('group', { name: 'Columns' })).toBeInTheDocument();
+});
+
+describe('transactions in a window too narrow for a table', () => {
+  it('only speak their headings, with nothing to sort by', async () => {
+    inMediumWindow();
+    setup();
+    expect(await screen.findByTestId('transaction-Cafe')).toHaveTextContent('CAFE 123');
+    expect(screen.getAllByRole('columnheader')[0]?.closest('thead')).toHaveClass(/spokenHead/);
+    expect(screen.queryByRole('button', { name: /^Sort by/ })).not.toBeInTheDocument();
+  });
+
+  it('are all ticked from the bar that shows once one is', async () => {
+    inMediumWindow();
+    const { user } = setup();
+    await user.click(await screen.findByRole('checkbox', { name: 'Choose Cafe' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Choose all shown' }));
+    expect(screen.getByText('2 chosen')).toBeInTheDocument();
+  });
 });
 
 describe('transactions on a phone', () => {

@@ -9,19 +9,18 @@ import styles from './TransactionTable.module.css';
 
 interface ColumnHeadingsProperties extends Pick<ColumnHandleInput, 'onDrag' | 'onDone'> {
   readonly columns: readonly TransactionColumn[];
-  readonly isResizable: boolean;
   readonly hasMenu: boolean;
   readonly pickAll: ReactNode;
   readonly sorting: Sorting;
 }
 
-export function ColumnHeadings({ columns, isResizable, hasMenu, pickAll, sorting, onDrag, onDone }: ColumnHeadingsProperties) {
+export function ColumnHeadings({ columns, hasMenu, pickAll, sorting, onDrag, onDone }: ColumnHeadingsProperties) {
   return (
     <thead>
       <tr>
         <th className={styles['cPick']}>{pickAll}</th>
         {columns.map((column, index) => {
-          const after = isResizable ? columns[index + 1] : undefined;
+          const after = columns[index + 1];
           return (
             <ColumnHeading key={column} column={column} sorting={sorting}>
               {after && <ColumnHandle isFirst={index === 0} before={column} after={after} onDrag={onDrag} onDone={onDone} />}

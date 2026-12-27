@@ -32,10 +32,10 @@ export function TransactionTable({ layout, children, widths, onResize, ...headin
     <div className={clsx('app-table-wrap app-table-page', styles['around'])}>
       <table aria-label="Transactions" className={clsx('app-table', styles['txTable'], valueFor(LAYOUT_CLASSES, layout))}>
         {isTable && <TableColumns columns={columns} widths={resizing.widths} hasMenu={hasMenu} />}
-        {layout === 'phone' ? (
-          <SpokenHead columns={['Choose', ...columns.map((column) => valueFor(COLUMN_LABELS, column)), 'Actions']} />
+        {isTable ? (
+          <ColumnHeadings {...headings} onDrag={resizing.onDrag} onDone={resizing.onDone} />
         ) : (
-          <ColumnHeadings {...headings} isResizable={isTable} onDrag={resizing.onDrag} onDone={resizing.onDone} />
+          <SpokenHead columns={['Choose', ...columns.map((column) => valueFor(COLUMN_LABELS, column)), ...(hasMenu ? ['Actions'] : [])]} />
         )}
         <tbody>{children}</tbody>
       </table>
