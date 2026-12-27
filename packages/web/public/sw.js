@@ -1,6 +1,6 @@
 const CACHE = 'budget-shell-3';
 const PAGES_APART = ['/guide.html', '/storybook'];
-const LONGEST_WAIT_MS = 4000;
+const LONGEST_WAIT_MS = 300;
 
 async function takeOver() {
   const names = await caches.keys();

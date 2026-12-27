@@ -114,6 +114,17 @@ it is kept per person. The code is in
 - The service worker only runs in a production build. To try one, run
   `npm run build -w @budget/web`, then `npx vite preview` in `packages/web`.
 
+## While the app opens
+
+`packages/web/index.html` draws the app's bars itself, so that there is something to
+see before the scripts load. `OnceRestored` takes them away as the app is drawn. If
+the height or colour of the top bar, tab bar or sidebar changes, change them there
+too.
+
+An iPhone shows a picture before that, from `packages/web/public/launch`. Each has to
+fit a phone's screen exactly, so a new size of iPhone needs a new picture and `<link>`.
+iPhones appear to fetch it only when the app is added to the home screen.
+
 ## How syncing works
 
 New transactions reach the deployed app in four ways:

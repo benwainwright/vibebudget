@@ -116,7 +116,7 @@ describe('opening the app without a connection', () => {
     vi.useFakeTimers();
     answerWith(() => new Promise(() => undefined));
     const page = textOf(open().response);
-    await vi.advanceTimersByTimeAsync(4000);
+    await vi.advanceTimersByTimeAsync(300);
     expect(await page).toBe(pageWith('one'));
   });
 });
