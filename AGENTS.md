@@ -272,9 +272,10 @@ The same thing looks, works and is worded the same everywhere.
   and counts with `counted`. Dates this year leave the year out.
 - Forms open in `SlideIn`. They check with the schemas in
   `packages/core/src/schemas`, show each problem under its field when
-  the form is submitted, and end with `FormButtons`: Save for a
-  change, Add for something new. Give `FormButtons` everything typed as
-  `entered`, so that closing the panel asks before losing it.
+  the form is submitted, and are a `PanelForm`, which keeps its
+  `FormButtons` in view below the fields: Save for a change, Add for
+  something new. Give `FormButtons` everything typed as `entered`, so
+  that closing the panel asks before losing it.
 - What only works with a connection is a `ConnectedButton`, or
   `FormButtons` with `needsConnection`, which turns off offline and says
   why. Everything else is kept and saved later.

@@ -17,17 +17,15 @@ export function ScenarioTarget({ base, overlay, cell, month, onClose, onChange }
     <SwitchField label={`Just ${formatMonth(month)}`} description="Then it goes back to what it was." checked={just} onChange={setJust} />
   );
   return (
-    <>
-      <SnoozeTarget base={base} overlay={overlay} cell={cell} month={month} onChange={onChange} />
-      <TargetForm
-        month={month}
-        rule={cell.line.targetRule}
-        setHere={isSetHere}
-        extra={(short) => short && justThisMonth}
-        onCancel={onClose}
-        onDelete={remove}
-        onSave={save}
-      />
-    </>
+    <TargetForm
+      intro={<SnoozeTarget base={base} overlay={overlay} cell={cell} month={month} onChange={onChange} />}
+      month={month}
+      rule={cell.line.targetRule}
+      setHere={isSetHere}
+      extra={(short) => short && justThisMonth}
+      onCancel={onClose}
+      onDelete={remove}
+      onSave={save}
+    />
   );
 }

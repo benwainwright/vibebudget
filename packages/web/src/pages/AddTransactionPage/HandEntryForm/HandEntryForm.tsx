@@ -1,4 +1,4 @@
-import { Flex } from 'antd';
+import { PanelForm } from '#src/components/core/PanelForm/PanelForm.tsx';
 import { BigAmount } from './BigAmount/BigAmount.tsx';
 import { DirectionField } from '#src/components/domain/transactions/DirectionField.tsx';
 import { PaidTo } from './PaidTo.tsx';
@@ -13,16 +13,13 @@ import { WhereAndWhen } from './WhereAndWhen.tsx';
 export function HandEntryForm({ accounts, pairing, onDone }: HandEntryFormProperties) {
   const entry = useHandEntryForm({ accounts, pairing, onDone });
   return (
-    <form onSubmit={entry.submit}>
-      <Flex vertical gap={16}>
-        {!pairing && <EntryNote />}
-        {pairing ? <PairingNote pairing={pairing} /> : <DirectionField value={entry.direction} onChange={entry.setDirection} />}
-        <BigAmount {...entry} />
-        {!entry.isTransfer && <PaidTo {...entry} />}
-        <EntryCategory entry={entry} />
-        {!pairing && <WhereAndWhen {...entry} />}
-        <SaveEntry {...entry} onDone={onDone} />
-      </Flex>
-    </form>
+    <PanelForm onSubmit={entry.submit} buttons={<SaveEntry {...entry} onDone={onDone} />}>
+      {!pairing && <EntryNote />}
+      {pairing ? <PairingNote pairing={pairing} /> : <DirectionField value={entry.direction} onChange={entry.setDirection} />}
+      <BigAmount {...entry} />
+      {!entry.isTransfer && <PaidTo {...entry} />}
+      <EntryCategory entry={entry} />
+      {!pairing && <WhereAndWhen {...entry} />}
+    </PanelForm>
   );
 }

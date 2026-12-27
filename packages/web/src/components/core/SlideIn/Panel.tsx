@@ -2,6 +2,7 @@ import { type ReactNode, type CSSProperties } from 'react';
 import { Drawer, Typography } from 'antd';
 import { Announcer } from '#src/components/core/Announcer/Announcer.tsx';
 import { KeptWhileClosing } from './KeptWhileClosing.tsx';
+import { definedOnly } from '@budget/core';
 import { drawerPlace } from './drawer-place.ts';
 import { Settled } from './useSettled.ts';
 import { useSlideIn } from './useSlideIn.ts';
@@ -19,9 +20,7 @@ export interface PanelProperties {
   readonly children: ReactNode;
 }
 
-const ROOM_FOR_BUTTONS = { paddingBottom: 'var(--panel-end)', scrollPaddingBottom: '7rem' };
-
-export function Panel({ open, title, onClose, onClosed, bodyStyle = ROOM_FOR_BUTTONS, extra, children, ...size }: PanelProperties) {
+export function Panel({ open, title, onClose, onClosed, bodyStyle, extra, children, ...size }: PanelProperties) {
   const { settled, onOpenChanged, isNarrow } = useSlideIn(onClosed);
   return (
     <Drawer
@@ -37,7 +36,7 @@ export function Panel({ open, title, onClose, onClosed, bodyStyle = ROOM_FOR_BUT
       extra={extra}
       push={false}
       destroyOnHidden
-      styles={{ body: bodyStyle, ...(!open && { section: { pointerEvents: 'none' } }) }}
+      styles={definedOnly({ body: bodyStyle, section: open ? undefined : ({ pointerEvents: 'none' } as const) })}
     >
       <Settled.Provider value={settled}>
         <KeptWhileClosing open={open}>{children}</KeptWhileClosing>

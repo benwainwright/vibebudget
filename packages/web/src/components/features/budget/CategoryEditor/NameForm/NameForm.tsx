@@ -1,4 +1,4 @@
-import { Flex } from 'antd';
+import { PanelForm } from '#src/components/core/PanelForm/PanelForm.tsx';
 import type { ReactNode } from 'react';
 import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.tsx';
 import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
@@ -19,14 +19,11 @@ export interface NameFormProperties {
 export function NameForm({ name, setName, save, also = [], onSubmit, onClose, remove, children }: NameFormProperties) {
   const { error, submit } = useNameForm({ name, onSubmit, onClose });
   return (
-    <form onSubmit={submit}>
-      <Flex vertical gap={16}>
-        <FocusOnceOpen isWanted={save === 'Add'}>
-          <TextField label="Name" value={name} onChange={setName} error={error} />
-        </FocusOnceOpen>
-        {children}
-        <FormButtons save={save} entered={[name, ...also]} onCancel={onClose} extra={remove} />
-      </Flex>
-    </form>
+    <PanelForm onSubmit={submit} buttons={<FormButtons save={save} entered={[name, ...also]} onCancel={onClose} extra={remove} />}>
+      <FocusOnceOpen isWanted={save === 'Add'}>
+        <TextField label="Name" value={name} onChange={setName} error={error} />
+      </FocusOnceOpen>
+      {children}
+    </PanelForm>
   );
 }

@@ -1,0 +1,29 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  margin: -24px;
+}
+
+.fields {
+  padding: 24px 24px 16px;
+}
+
+.buttons {
+  padding: 0 24px var(--panel-end);
+}
+
+@media (min-height: 30em) {
+  .form {
+    max-height: calc(100% + 48px);
+  }
+
+  .fields {
+    min-height: 0;
+    overflow: auto;
+    mask-image: linear-gradient(to top, transparent 6px, #000 16px);
+  }
+
+  .buttons {
+    flex: none;
+  }
+}

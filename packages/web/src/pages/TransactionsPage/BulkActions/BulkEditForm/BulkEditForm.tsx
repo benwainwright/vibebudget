@@ -1,5 +1,6 @@
+import { PanelForm } from '#src/components/core/PanelForm/PanelForm.tsx';
 import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
-import { Flex, Typography } from 'antd';
+import { Typography } from 'antd';
 import type { BulkProperties } from '#src/pages/TransactionsPage/BulkActions/types.ts';
 import { BulkCategory } from './BulkCategory.tsx';
 import { BulkPayee } from './BulkPayee.tsx';
@@ -15,15 +16,16 @@ export interface BulkEditFormProperties extends Omit<BulkProperties, 'onClear'> 
 export function BulkEditForm({ selected, context, onDone, onCancel }: BulkEditFormProperties) {
   const { submit, problem, ...form } = useBulkEditForm({ selected, onDone });
   return (
-    <form onSubmit={submit} aria-label="Edit transactions">
-      <Flex vertical gap={16}>
-        <Typography.Text type="secondary">Only what you fill in changes; the rest stays as each one has it.</Typography.Text>
-        <BulkCategory {...form} context={context} error={problem} />
-        <BulkPayee {...form} />
-        <TagsToAdd {...form} />
-        <TagsToRemove {...form} />
-        <FormButtons save="Save" entered={[form.category, form.payee, form.tagsToAdd, form.tagsToRemove]} onCancel={onCancel} />
-      </Flex>
-    </form>
+    <PanelForm
+      onSubmit={submit}
+      aria-label="Edit transactions"
+      buttons={<FormButtons save="Save" entered={[form.category, form.payee, form.tagsToAdd, form.tagsToRemove]} onCancel={onCancel} />}
+    >
+      <Typography.Text type="secondary">Only what you fill in changes; the rest stays as each one has it.</Typography.Text>
+      <BulkCategory {...form} context={context} error={problem} />
+      <BulkPayee {...form} />
+      <TagsToAdd {...form} />
+      <TagsToRemove {...form} />
+    </PanelForm>
   );
 }

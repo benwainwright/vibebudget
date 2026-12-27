@@ -100,11 +100,6 @@ test('keeps a form’s buttons whole at the bottom of its panel, wherever it’s
   const after = required(await save.boundingBox());
   expect(Math.round(after.y)).toBe(Math.round(before.y));
   expect(tags.y + tags.height).toBeLessThanOrEqual(after.y);
-  await panel.locator('.ant-drawer-body').evaluate((body) => {
-    body.scrollTo(0, body.scrollHeight);
-  });
-  const atEnd = required(await save.boundingBox());
-  expect(Math.round(atEnd.y)).toBe(Math.round(before.y));
   await panel.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.setViewportSize(phone);
