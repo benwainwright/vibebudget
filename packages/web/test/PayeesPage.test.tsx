@@ -1,5 +1,5 @@
 import { type PayeeSummary, required } from '@budget/core';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { closeDialog, mockApi, renderApp } from './support/harness.tsx';
 
@@ -67,6 +67,22 @@ describe('PayeesPage', () => {
     expect(await screen.findByText('No')).toBeInTheDocument();
     await waitFor(() => {
       expect(within(screen.getByTestId('payee-Coffee')).queryByText('late')).not.toBeInTheDocument();
+    });
+  });
+
+  it('adds the tag typed, not a longer one that contains it', async () => {
+    const tagged = [
+      { name: 'Coffee', count: 1, lastDate: '2026-11-01', renamedFrom: 0, tags: ['dog food'] },
+      { name: 'Tesco', count: 1, lastDate: '2026-11-01', renamedFrom: 0, tags: ['food'] },
+    ];
+    const api = mockApi({ 'GET /api/payees': tagged, 'PUT /api/payees/tags': { payee: 'Coffee', tags: [] } });
+    const { user } = renderApp('/settings/payees');
+    const tags = await screen.findByLabelText('Tags for Coffee', { selector: 'input' });
+    await user.type(tags, 'food');
+    expect(await screen.findByRole('option', { name: 'food' })).toBeInTheDocument();
+    fireEvent.keyDown(tags, { key: 'Enter', keyCode: 13 });
+    await waitFor(() => {
+      expect(api.bodies('PUT', '/api/payees/tags')).toEqual([{ payee: 'Coffee', tags: ['dog food', 'food'] }]);
     });
   });
 

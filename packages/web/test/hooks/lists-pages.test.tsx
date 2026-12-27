@@ -138,6 +138,25 @@ describe('usePayeeTags', () => {
     expect(hook.queryClient.getQueryData(['payees'])).toMatchObject([{ tags: ['food'] }, { tags: ['treats'] }]);
     expect(hook.api.bodies('PUT', '/api/payees/tags')).toEqual([{ payee: 'Tesco', tags: ['food'] }]);
   });
+
+  it('waits for one change to be saved before sending the next, so that the last one stays', async () => {
+    const first = Promise.withResolvers<typeof ok>();
+    const hook = runHook(() => usePayeeTags({ payee: tesco }), { routes: { 'PUT /api/payees/tags': () => first.promise } });
+    hook.queryClient.setQueryData(['payees'], [tesco]);
+    const sent = () => hook.api.bodies('PUT', '/api/payees/tags');
+    await hook.act(({ save }) => {
+      save.mutate(['food']);
+      save.mutate(['food', 'treats']);
+    });
+    await waitFor(() => {
+      expect(hook.queryClient.getQueryData(['payees'])).toMatchObject([{ tags: ['food', 'treats'] }]);
+    });
+    expect(sent()).toEqual([{ payee: 'Tesco', tags: ['food'] }]);
+    first.resolve(ok);
+    await waitFor(() => {
+      expect(sent()).toHaveLength(2);
+    });
+  });
 });
 
 describe('useSimilarPayees', () => {

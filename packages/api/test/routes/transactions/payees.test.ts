@@ -15,7 +15,7 @@ const taggedPayees = async (spend: Spend) => {
   });
   await monzoApp.call('PUT', '/payees/tags', { payee: 'Archies', tags: ['bar'] });
   await monzoApp.call('PUT', '/payees/tags', { payee: 'Tesco', tags: ['shop'] });
-  expect(await monzoApp.call.status('PUT', '/payees/tags', { payee: ' ', tags: [] })).toBe(400);
+  expect(await monzoApp.call.status('PUT', '/payees/tags', { payee: '', tags: [] })).toBe(400);
 };
 
 describe('payees', () => {
@@ -69,6 +69,18 @@ describe('payees', () => {
     const payee = String.raw`the "corner" shop\cafe`;
     await monzoApp.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', payee, amount: -100, categoryId: food.id });
     expect([...(await monzoApp.repository.payees.payeeCategories([payee]))]).toEqual([[payee, food.id]]);
+  });
+
+  it('tags a payee whose name the bank sent with spaces around it', async () => {
+    const { account } = await seed();
+    const payee = 'Corner Cafe ';
+    await monzoApp.repository.imports.importTransactions(account, [
+      { importId: 'cafe', date: '2026-12-01', amount: -100, payee, memo: '' },
+    ]);
+    expect(await monzoApp.call.body('PUT', '/payees/tags', { payee, tags: ['treats'] })).toEqual({ payee, tags: ['treats'] });
+    expect(await monzoApp.call.body('GET', '/payees')).toEqual([expect.objectContaining({ name: payee, tags: ['treats'] })]);
+    const { items } = await monzoApp.call.body('GET', '/transactions?q=payee.tag%20%3D%20treats');
+    expect(items).toHaveLength(1);
   });
 
   it('tags payees, which rules and searches find with payee.tag, and keeps the tags when payees merge', async () => {

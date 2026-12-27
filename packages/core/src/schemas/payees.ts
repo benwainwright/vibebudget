@@ -34,7 +34,7 @@ export interface PayeeSummary {
 }
 
 export const payeeTagsSchema = z.object({
-  payee: payeeSchema.min(1),
+  payee: payeeName.min(1),
   tags: tagsSchema,
 });
 

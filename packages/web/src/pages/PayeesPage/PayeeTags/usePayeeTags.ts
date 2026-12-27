@@ -10,6 +10,7 @@ export function usePayeeTags({ payee }: Pick<PayeeTagsProperties, 'payee'>) {
   const save = useOptimistic({
     mutationFn: (tags: string[]) => unwrap(client.payees.tags.$put({ json: { payee: payee.name, tags } }, sentOnce())),
     kept: () => ({ label: `Change the tags for ${payee.name}` }),
+    scope: 'payee-tags',
     affects: [['payees'], ['transactions']],
     update: (queryClient, tags) => {
       updateList<PayeeSummary>({
