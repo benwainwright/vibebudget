@@ -4,18 +4,12 @@ import { valueFor } from '#src/lookup.ts';
 import { addDays, type IsoDate } from '#src/month.ts';
 import { isRelative } from './relative.ts';
 import type { QueryOperator } from './language.ts';
+import { requiredClauses } from './required-clauses.ts';
 import { parseQuery, withOrder, type QueryNode } from './parse.ts';
 
 export interface DateBounds {
   from: IsoDate | null;
   to: IsoDate | null;
-}
-
-function required(node: QueryNode | null): QueryNode[] {
-  if (node === null) {
-    return [];
-  }
-  return node.type === 'and' ? [...required(node.left), ...required(node.right)] : [node];
 }
 
 const UNBOUNDED: DateBounds = { from: null, to: null };
@@ -52,7 +46,7 @@ export function dateBounds(query: string): DateBounds {
     return cached;
   }
   const parsed = parseQuery(query);
-  const clauses = parsed.ok ? required(parsed.query).map((node) => boundsOf(node)) : [];
+  const clauses = parsed.ok ? requiredClauses(parsed.query).map((node) => boundsOf(node)) : [];
   const bounds = {
     from:
       clauses

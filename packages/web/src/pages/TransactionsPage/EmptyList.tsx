@@ -1,21 +1,18 @@
 import { Button } from 'antd';
-import { hasText } from '@budget/core';
 import { ButtonLink } from '#src/components/core/ButtonLink/ButtonLink.tsx';
 import { EmptyPage } from '#src/components/core/EmptyPage.tsx';
 import { NoMatches } from '#src/components/core/NoMatches.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 import { useTransactionsHeader } from './TransactionsHeader/useTransactionsHeader.ts';
 
-interface EmptyListProperties extends Pick<ReturnType<typeof useTransactionsPage>, 'queryText' | 'search' | 'shown'> {
-  readonly isPot: boolean;
-}
+type EmptyListProperties = Readonly<Pick<ReturnType<typeof useTransactionsPage>, 'queryText' | 'search' | 'shown' | 'isSearching'>>;
 
-export function EmptyList({ queryText, search, shown, isPot }: Readonly<EmptyListProperties>) {
+export function EmptyList({ queryText, search, shown, isSearching }: EmptyListProperties) {
   const { canAdd, add } = useTransactionsHeader(shown);
-  if (hasText(queryText)) {
+  if (isSearching) {
     return <NoMatches what="transactions" search={queryText} onSearch={search} />;
   }
-  if (isPot) {
+  if (shown.account?.pot) {
     return <EmptyPage>Money you move in or out of this pot shows here.</EmptyPage>;
   }
   return (

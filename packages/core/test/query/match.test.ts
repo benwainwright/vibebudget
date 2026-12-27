@@ -53,6 +53,10 @@ describe('isQueryMatch', () => {
     expect(isBareMatch('tag = shop')).toBe(false);
     expect(isMatch('account = current')).toBe(true);
     expect(isMatch('account = current', { accountId: 'gone' })).toBe(false);
+    expect(isMatch('account = all')).toBe(true);
+    expect(isMatch('account in [All]')).toBe(true);
+    expect(isMatch('account != all')).toBe(false);
+    expect(isMatch('account ~ all')).toBe(false);
   });
 
   it('finds fields with nothing in them, or something', () => {

@@ -1,7 +1,9 @@
-import type { Transaction } from '@budget/core';
+import { valueIfKnown, type Transaction } from '@budget/core';
 import type { ValueField } from './types.ts';
 import { usePayees, useCategories, useAccounts, useTags, useRecurring } from '#src/queries/use-queries.ts';
 import { searchValues } from './search-values.ts';
+
+const NOT_IN_RULES: Partial<Record<ValueField, readonly string[]>> = { category: ['none', 'Transfer', 'Split'], account: ['all'] };
 
 interface QueryValuesInput {
   rows?: readonly Transaction[];
@@ -23,6 +25,6 @@ export function useQueryValues({ rows = [], rule = false }: QueryValuesInput): (
       schedules: schedules.data,
       rows,
     });
-    return rule && field === 'category' ? values.filter((value) => !['none', 'Transfer', 'Split'].includes(value)) : values;
+    return rule ? values.filter((value) => valueIfKnown(NOT_IN_RULES, field)?.includes(value) !== true) : values;
   };
 }

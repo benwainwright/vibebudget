@@ -14,7 +14,7 @@ export const QUERY_FIELDS = {
   tag: { kind: 'text', description: 'Any of its tags' },
   'payee.tag': { kind: 'text', description: 'Any of the tags its payee has, from the Payees page' },
   category: { kind: 'text', description: 'Its category, or a split’s; none for no category' },
-  account: { kind: 'text', description: 'The account it’s in' },
+  account: { kind: 'text', description: 'The account it’s in; all for every account' },
   schedule: { kind: 'text', description: 'The scheduled payment it’s linked to; none for none' },
   amount: { kind: 'money', description: 'How much, in or out, in pounds' },
   direction: { kind: 'direction', description: 'in or out' },

@@ -1,7 +1,7 @@
 import { required } from '@budget/core';
 import type { PotSettings } from '@budget/core';
 import { useState } from 'react';
-import { useLocation } from 'react-router';
+import { useShownPlace } from '#src/components/features/frame/Layout/useShownPlace.ts';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { queries } from '#src/queries/queries.ts';
@@ -11,7 +11,7 @@ import { useOptimistic } from '#src/queries/useOptimistic.ts';
 export function usePotsNav() {
   const list = usePotList();
   const { data } = useAccounts();
-  const { pathname } = useLocation();
+  const { path } = useShownPlace();
   const [choosing, setChoosing] = useState(false);
   const save = useOptimistic({
     mutationFn: (hiddenPotIds: PotSettings['hiddenPotIds']) => unwrap(client.pots.settings.$patch({ json: { hiddenPotIds } })),
@@ -25,5 +25,5 @@ export function usePotsNav() {
   const toggle = (potId: string) => {
     save.mutate(hidden.has(potId) ? [...hidden].filter((id) => id !== potId) : [...hidden, potId]);
   };
-  return { error: list.error, accounts, hidden, pathname, choosing, setChoosing, toggle };
+  return { error: list.error, accounts, hidden, path, choosing, setChoosing, toggle };
 }

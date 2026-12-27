@@ -92,7 +92,7 @@ test('tags a payee, and finds its transactions by the tag', async () => {
   await expect(payees.payee('Bakery')).toContainText('treats');
   await shell.go('Transactions');
   await transactions.search.fill('payee.tag = treats');
-  await expect(transactions.transaction('Bakery')).toBeVisible();
+  await expect(transactions.transaction('Bakery').first()).toBeVisible();
   await expect(transactions.transaction('Starting balance')).toHaveCount(0);
 });
 
@@ -142,6 +142,41 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
   await expect(pot.balance).toHaveText('£100.00');
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
   await expect(pot.transaction('Transfer').getByLabel('Category for Transfer')).toHaveText('Transfer: Monzo Current Account ••1234');
+});
+
+test('searches one account at a time, unless the search names another or all of them', async () => {
+  const { app } = prepared();
+  const { shell, pot, transactions, page } = app;
+  await shell.account('Current').first().click();
+  await expect(shell.heading('Current')).toBeVisible();
+  await transactions.search.fill('account = all');
+  await expect(shell.heading('All transactions')).toBeVisible();
+  await expect(shell.sidebar.getByRole('navigation', { name: 'Accounts and pots' }).locator('[aria-current="page"]')).toHaveCount(0);
+  await expect(transactions.transaction('Bakery').first()).toBeVisible();
+  await expect(transactions.collapsedTransfers.or(transactions.transaction('Transfer')).first()).toBeVisible();
+  await page.screenshot({ path: 'test-results/search-all-accounts.png' });
+  await transactions.search.fill('account = Holiday');
+  await expect(shell.heading('Holiday')).toBeVisible();
+  await expect(shell.pot('Holiday')).toHaveAttribute('aria-current', 'page');
+  await expect(pot.balance).toHaveText('£100.00');
+  await expect(transactions.transaction('Bakery')).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/search-names-pot.png' });
+  await transactions.search.fill('payee = Bakery');
+  await expect(shell.heading('Current')).toBeVisible();
+  await expect(transactions.transaction('Bakery').first()).toBeVisible();
+});
+
+test('adds a transaction to a pot from its page', async () => {
+  const { app } = prepared();
+  const { shell, transactions } = app;
+  await shell.pot('Holiday').click();
+  await expect(shell.heading('Holiday')).toBeVisible();
+  await transactions.add();
+  await expect(app.page.getByRole('dialog', { name: 'Add transaction' }).getByText('Holiday', { exact: true })).toBeVisible();
+  await app.page.screenshot({ path: 'test-results/pot-add.png' });
+  await app.page.getByRole('button', { name: 'Cancel' }).click();
+  await app.newTransaction.closed();
+  await expect(shell.heading('Holiday')).toBeVisible();
 });
 
 test('shows a day’s moves in and out of a pot as one entry, unless that’s turned off', async () => {

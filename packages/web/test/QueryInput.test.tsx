@@ -97,7 +97,7 @@ describe('searchValues', () => {
     expect(searchValues('memo', data)).toEqual(['CARD']);
     expect(searchValues('note', data)).toEqual(['mine']);
     expect(searchValues('category', data)).toEqual(['none', 'Ready to Assign', 'Transfer', 'Split', 'Rent']);
-    expect(searchValues('account', data)).toEqual(['Current']);
+    expect(searchValues('account', data)).toEqual(['all', 'Current']);
     expect(searchValues('tag', data)).toEqual(['shop']);
     expect(searchValues('direction', data)).toEqual(['in', 'out']);
     expect(searchValues('date', data)).toContain('last month');
@@ -113,7 +113,7 @@ describe('searchValues', () => {
     expect(searchValues('amount', data)).toEqual([]);
     expect(searchValues('payee', { rows: [] })).toEqual([]);
     expect(searchValues('category', { rows: [] })).toHaveLength(4);
-    expect(searchValues('account', { rows: [] })).toEqual([]);
+    expect(searchValues('account', { rows: [] })).toEqual(['all']);
     expect(searchValues('tag', { rows: [] })).toEqual([]);
   });
 });

@@ -54,15 +54,18 @@ describe('useQueryValues', () => {
   it('gives the values of a field, from what’s loaded and the rows shown', async () => {
     const hook = runHook(() => useQueryValues({ rows: [transaction({ memo: 'Lunch' })] }), { routes });
     await waitFor(() => {
-      expect(hook.current()('account')).toEqual(['Current']);
+      expect(hook.current()('account')).toEqual(['all', 'Current']);
     });
     expect(hook.current()('memo')).toEqual(['Lunch']);
   });
 
-  it('leaves out categories a rule can’t set', async () => {
+  it('leaves out categories a rule can’t set, and every account at once', async () => {
     const hook = runHook(() => useQueryValues({ rule: true }), { routes });
     await waitFor(() => {
       expect(hook.current()('category')).toEqual(['Ready to Assign', 'Food']);
+    });
+    await waitFor(() => {
+      expect(hook.current()('account')).toEqual(['Current']);
     });
   });
 });

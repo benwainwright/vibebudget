@@ -10,7 +10,10 @@ export interface PotSpendingProperties {
 }
 
 export function PotSpending({ pot }: PotSpendingProperties) {
-  const { spentOn, switchTo, save, isOn } = usePotSpending({ pot });
+  const { spentOn, switchTo, save, isOn, isOffered } = usePotSpending({ pot });
+  if (!isOffered) {
+    return null;
+  }
   return (
     <Flex vertical gap={12}>
       <SwitchField

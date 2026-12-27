@@ -151,7 +151,7 @@ export {
   type RuleSetField,
 } from './query/language.ts';
 export { parseQuery, withOrder, type ParsedQuery, type QueryError, type QueryNode, type QueryValue } from './query/parse.ts';
-export { isQueryMatch, isQueryTextMatch, NO_NAMES, type QueryNames, type Searchable } from './query/match.ts';
+export { isQueryMatch, isQueryTextMatch, isSameText, NO_NAMES, type QueryNames, type Searchable } from './query/match.ts';
 export { completeQuery, highlightQuery, quoteValue, type QueryCompletion, type QueryRole } from './query/complete.ts';
 export {
   completeStatement,
@@ -161,6 +161,7 @@ export {
   type ParsedStatement,
   type RuleStatement,
 } from './query/statement.ts';
+export { searchedAccounts, type SearchedAccounts } from './query/searched-accounts.ts';
 export { amountClauses, similarPayments } from './query/build.ts';
 export { boundedQuery, dateBounds, type DateBounds } from './query/bounds.ts';
 export { dateRange, isRelative, RELATIVE_DATES } from './query/relative.ts';

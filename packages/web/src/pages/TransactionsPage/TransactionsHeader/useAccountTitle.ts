@@ -13,7 +13,7 @@ const lastTitle = (accountId = FIRST_ACCOUNT) => localStorage.getItem(titleKey(a
 
 type ShownAccount = ReturnType<typeof useShownAccount>;
 
-export function useAccountTitle({ accounts, accountId, account, isReady }: ShownAccount): string {
+export function useAccountTitle({ accounts, accountId, account, isReady, scope }: ShownAccount): string {
   const first = firstMainAccount(accounts.data)?.name;
   useEffect(() => {
     if (hasText(first)) {
@@ -29,5 +29,8 @@ export function useAccountTitle({ accounts, accountId, account, isReady }: Shown
     return account.name;
   }
   const isEverything = !accounts.isPending || (isReady && !hasText(accountId));
-  return isEverything ? EVERYTHING : lastTitle(accountId);
+  if (isEverything) {
+    return EVERYTHING;
+  }
+  return scope.isNamed ? NOT_KNOWN_YET : lastTitle(accountId);
 }

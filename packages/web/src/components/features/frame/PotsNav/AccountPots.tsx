@@ -5,19 +5,19 @@ import { NavNote } from './NavNote.tsx';
 import { PotLink } from './PotLink.tsx';
 import type { usePotsNav } from './usePotsNav.ts';
 
-interface AccountPotsProperties extends Pick<ReturnType<typeof usePotsNav>, 'hidden' | 'pathname'> {
+interface AccountPotsProperties extends Pick<ReturnType<typeof usePotsNav>, 'hidden' | 'path'> {
   readonly account: ReturnType<typeof usePotsNav>['accounts'][number];
   readonly isOnlyAccount: boolean;
   readonly onNavigate: (() => void) | undefined;
 }
 
-export function AccountPots({ account, isOnlyAccount, hidden, pathname, onNavigate }: Readonly<AccountPotsProperties>) {
+export function AccountPots({ account, isOnlyAccount, hidden, path, onNavigate }: Readonly<AccountPotsProperties>) {
   const { accountId, accountName, error, pots } = account;
   const shown = pots.filter((pot) => !hidden.has(pot.id));
   const rest = pots.filter((pot) => hidden.has(pot.id));
   const linkTo = (pot: Pot) => (
     <li key={pot.id}>
-      <PotLink accountId={accountId} pot={pot} pathname={pathname} onNavigate={onNavigate} />
+      <PotLink accountId={accountId} pot={pot} path={path} onNavigate={onNavigate} />
     </li>
   );
   return (

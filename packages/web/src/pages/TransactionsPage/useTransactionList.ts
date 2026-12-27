@@ -1,3 +1,5 @@
+import { hasText } from '@budget/core';
+import type { AccountScope } from '#src/lib/account-scope.ts';
 import { useFetchedRows } from './useFetchedRows.ts';
 import { pendingRows } from './pending-rows.ts';
 import { useOpenDays } from './useOpenDays.ts';
@@ -15,17 +17,19 @@ interface TransactionListInput {
 
 const isNewestFirst = ({ sort, order }: Pick<ReturnType<typeof useRowsSearch>, 'sort' | 'order'>) => sort === 'date' && order === 'desc';
 
+const withoutAccount = (list: TransactionListInput['list'], { isWhole }: AccountScope) => ({
+  ...list,
+  queryText: isWhole ? '' : list.queryText,
+});
+
 export function useTransactionList({ shown, list, known }: TransactionListInput) {
-  const { transactions, isLoading, rows, payments } = useFetchedRows({ shown, list });
+  const wanted = withoutAccount(list, shown.scope);
+  const { transactions, isLoading, rows, payments } = useFetchedRows({ shown, list: wanted });
   const isOutdated = transactions.isPlaceholderData;
-  const drawn = useRowsSearch(list, !isOutdated);
+  const drawn = useRowsSearch(wanted, !isOutdated);
   const { showMore, isMoreDrawable, ...entries } = useShownEntries({ rows, ...drawn });
-  const drawMore = () => {
-    if (isMoreDrawable) {
-      showMore();
-    } else {
-      void transactions.fetchNextPage();
-    }
+  const fetchMore = () => {
+    void transactions.fetchNextPage();
   };
   return {
     ...entries,
@@ -34,6 +38,7 @@ export function useTransactionList({ shown, list, known }: TransactionListInput)
     isLoading,
     rows,
     rowsSort: drawn.sort,
+    isSearching: hasText(wanted.queryText),
     isOutdated,
     pendingRows: pendingRows({
       payments: isNewestFirst(drawn) ? payments : [],
@@ -42,6 +47,6 @@ export function useTransactionList({ shown, list, known }: TransactionListInput)
       names: known.names,
     }),
     hasMore: !isLoading && (isMoreDrawable || transactions.hasNextPage),
-    drawMore,
+    drawMore: isMoreDrawable ? showMore : fetchMore,
   };
 }

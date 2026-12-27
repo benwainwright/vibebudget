@@ -5,14 +5,14 @@ import { EmptyList } from './EmptyList.tsx';
 import { foundText } from './found-text.ts';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 
-interface EndOfListProperties extends Pick<
-  ReturnType<typeof useTransactionsPage>,
-  'transactions' | 'isLoading' | 'rows' | 'hasMore' | 'drawMore' | 'queryText' | 'search' | 'shown'
-> {
-  readonly isPot: boolean;
-}
+type EndOfListProperties = Readonly<
+  Pick<
+    ReturnType<typeof useTransactionsPage>,
+    'transactions' | 'isLoading' | 'rows' | 'hasMore' | 'drawMore' | 'queryText' | 'search' | 'shown' | 'isSearching'
+  >
+>;
 
-export function EndOfList({ transactions, isLoading, rows, hasMore, drawMore, ...list }: Readonly<EndOfListProperties>) {
+export function EndOfList({ transactions, isLoading, rows, hasMore, drawMore, ...list }: EndOfListProperties) {
   return (
     <>
       <Announced text={foundText({ isLoading, count: rows.length, hasMore, queryText: list.queryText })} />

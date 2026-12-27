@@ -28,7 +28,7 @@ const VALUES: Partial<Record<ValueField, (data: SearchData) => string[]>> = {
   memo: ({ rows }) => rows.map((row) => row.memo).filter(Boolean),
   note: ({ rows }) => rows.map((row) => row.note).filter(Boolean),
   category: ({ categories }) => ['none', 'Ready to Assign', 'Transfer', 'Split', ...namesOf(categories)],
-  account: ({ accounts }) => namesOf(accounts),
+  account: ({ accounts }) => ['all', ...namesOf(accounts)],
   transfer: ({ accounts = [] }) => namesOf(accounts.filter((account) => !account.closed)),
   schedule: ({ schedules }) => ['none', ...namesOf(schedules)],
   tag: ({ tags = [] }) => tags.map((tag) => tag.tag),

@@ -61,7 +61,12 @@ describe('usePageArrival', () => {
 
   it('names the tab and starts at the top', () => {
     document.documentElement.scrollTop = 40;
-    renderHook(usePageArrival, { initialProps: '/forecast', wrapper: withAccounts });
+    renderHook(
+      () => {
+        usePageArrival('/forecast', '/forecast');
+      },
+      { wrapper: withAccounts },
+    );
     expect(document.title).toBe('Forecast · Budget');
     expect(document.documentElement.scrollTop).toBe(0);
   });

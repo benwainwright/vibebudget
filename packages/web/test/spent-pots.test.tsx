@@ -90,6 +90,17 @@ describe('a pot whose money counts as spent', () => {
     expect(on).not.toBeChecked();
   }, 20_000);
 
+  it('can’t be set while the budget keeps money in the pot', async () => {
+    const api = setup(null, { 'GET /api/categories': { groups: [{ ...groups[0], potId: 'p1' }], categories } });
+    const { user } = renderApp('/pots/acc-1/p1');
+    await openListOptions(user);
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/categories')).not.toHaveLength(0);
+    });
+    expect(await screen.findByLabelText('Collapse transfers')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Money put in here is spent')).not.toBeInTheDocument();
+  }, 20_000);
+
   it('shows its moves under the category, and says why', async () => {
     setup('invest');
     const { user } = renderApp('/transactions?accountId=acc-1');

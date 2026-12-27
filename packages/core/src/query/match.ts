@@ -34,7 +34,7 @@ export const NO_NAMES: QueryNames = { accounts: new Map(), categories: new Map()
 
 const tidy = (text: string) => text.toLowerCase().replaceAll(/\s+/g, ' ').trim();
 
-const isSameText = (text: string, value: string) => tidy(text) === tidy(value);
+export const isSameText = (text: string, value: string) => tidy(text) === tidy(value);
 
 const isTextIncluding = (text: string, value: string) => tidy(text).includes(tidy(value));
 
@@ -105,6 +105,8 @@ const payees = (item: Searchable) => [
   ...(item.splits ?? []).flatMap((split) => (hasText(split.payee) ? split.payee : [])),
 ];
 
+export const isAllAccounts = (value: QueryValue): boolean => lower(String(value)) === 'all';
+
 const isNoneTest = (operator: QueryOperator, value: QueryValue): boolean =>
   lower(String(value)) === 'none' && (operator === '=' || operator === '!=');
 
@@ -120,6 +122,18 @@ function isScheduleMatch({ id, operator, value, names }: ScheduleMatchInput): bo
     return (id === null) === (operator === '=');
   }
   return isTextMatch({ texts: id === null ? [] : [names.schedules?.get(id) ?? id], operator, value });
+}
+
+interface AccountMatchInput {
+  id: string;
+  operator: QueryOperator;
+  value: string;
+  names: QueryNames;
+}
+
+function isAccountMatch({ id, operator, value, names }: AccountMatchInput): boolean {
+  const isEvery = isAllAccounts(value) && (operator === '=' || operator === '!=');
+  return isEvery ? operator === '=' : isTextMatch({ texts: [names.accounts.get(id) ?? id], operator, value });
 }
 
 interface CategoryMatchInput {
@@ -208,7 +222,7 @@ const COMPARES: Record<QueryField, Compare> = {
   tag: comparingText(tags),
   'payee.tag': comparingText(payeeTags),
 
-  account: comparingText((item, names) => [names.accounts.get(item.accountId) ?? item.accountId]),
+  account: ({ item, operator, value, names }) => isAccountMatch({ id: item.accountId, operator, value: String(value), names }),
   schedule: ({ item, operator, value, names }) => isScheduleMatch({ id: item.recurringId ?? null, operator, value: String(value), names }),
   category: ({ item, operator, value, names }) => isCategoryMatch({ searchable: item, operator, value: String(value), names }),
   amount: ({ item, operator, value }) => isInOrder({ actual: Math.abs(item.amount), operator, value }),

@@ -18,13 +18,15 @@ interface RowContextInput
   readonly accountId: string | undefined;
   readonly isReady: boolean;
   readonly known: ReturnType<typeof useTransactionNames>;
+  readonly accountClause: string;
   readonly list: Pick<ReturnType<typeof useTransactionSearch>, 'queryText' | 'search'>;
 }
 
-export function useRowContext({ accountId, isReady, known, list, hidden, hasBalance, ...row }: RowContextInput): RowContext {
+export function useRowContext({ accountId, isReady, known, list, accountClause, hidden, hasBalance, ...row }: RowContextInput): RowContext {
   const actions = useTransactionActions();
   const navigate = useNavigate();
   const { names, ...lists } = known;
+  const inAccount = (query: string) => (hasText(accountClause) ? `${accountClause} and ${query}` : query);
   return {
     ...row,
     columns: shownColumns({ layout: row.layout, hidden, hasAccount: isReady && !hasText(accountId), hasBalance }),
@@ -37,13 +39,13 @@ export function useRowContext({ accountId, isReady, known, list, hidden, hasBala
       void navigate(payeeLink(payee));
     },
     onTag: (tag) => {
-      list.search(clause('tag', tag));
+      list.search(inAccount(clause('tag', tag)));
     },
     onPayeeTag: (tag) => {
-      list.search(clause('payee.tag', tag));
+      list.search(inAccount(clause('payee.tag', tag)));
     },
     onPayee: (payee) => {
-      const query = clause('payee', payee);
+      const query = inAccount(clause('payee', payee));
       if (query !== list.queryText.trim()) {
         list.search(query);
       }

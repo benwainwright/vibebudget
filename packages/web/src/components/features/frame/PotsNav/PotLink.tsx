@@ -6,11 +6,11 @@ import { potPath } from '#src/lib/pot-path.ts';
 interface PotLinkProperties {
   readonly accountId: string;
   readonly pot: Pot;
-  readonly pathname: string;
+  readonly path: string;
   readonly onNavigate: (() => void) | undefined;
 }
 
-export function PotLink({ accountId, pot, pathname, onNavigate }: PotLinkProperties) {
+export function PotLink({ accountId, pot, path, onNavigate }: PotLinkProperties) {
   const to = potPath({ accountId, potId: pot.id });
-  return <SideLink to={to} active={pathname === to} onClick={onNavigate} label={pot.name} right={<Amount value={pot.balance} />} />;
+  return <SideLink to={to} active={path === to} onClick={onNavigate} label={pot.name} right={<Amount value={pot.balance} />} />;
 }

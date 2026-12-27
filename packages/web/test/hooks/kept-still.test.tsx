@@ -121,5 +121,15 @@ describe('useAccountTitle', () => {
 
   it('says at once when it lists everything', () => {
     expect(titleAt('/transactions?accountId=all').current()).toBe('All transactions');
+    expect(titleAt('/transactions?accountId=a2&q=account%20%3D%20all').current()).toBe('All transactions');
+  });
+
+  it('waits to name the account a search names', async () => {
+    localStorage.setItem('budget.last.account-title.first', 'Current');
+    const hook = titleAt('/transactions?q=account%20%3D%20Joint');
+    expect(hook.current().trim()).toBe('');
+    await waitFor(() => {
+      expect(hook.current()).toBe('Joint');
+    });
   });
 });

@@ -380,6 +380,26 @@ describe('useTransactionsHeader', () => {
   });
 });
 
+describe('useRowContext in a named account', () => {
+  it('keeps the account when a row starts a new search', async () => {
+    const hook = runHook(() => useTransactionsPage(undefined), {
+      path: '/transactions?accountId=acc-1&q=account%20%3D%20all',
+      routes: { 'GET /api/accounts': [account()], 'GET /api/transactions': page([first, second]) },
+    });
+    await waitFor(() => {
+      expect(hook.current().rows).toHaveLength(2);
+    });
+    await hook.act(({ context }) => {
+      context.onTag('fun');
+    });
+    expect(hook.current().queryText).toBe('account = all and tag = fun');
+    await hook.act(({ context }) => {
+      context.onPayee('Cafe');
+    });
+    expect(hook.current().queryText).toBe('account = all and payee = Cafe');
+  });
+});
+
 describe('useOpenDays', () => {
   it('opens a day, and closes it again', () => {
     const { result } = renderHook(useOpenDays);
@@ -420,6 +440,7 @@ describe('useRowContext', () => {
     const row = runHook(() =>
       useRowContext({
         accountId: undefined,
+        accountClause: '',
         isReady: true,
         known,
         list,
@@ -467,6 +488,32 @@ describe('useShownAccount', () => {
     });
     expect(hook.current()).toMatchObject({ accountId, isReady: true });
     expect(hook.address()).toBe(path);
+  });
+
+  it.each([
+    { query: 'account = all', pot: undefined, accountId: undefined, clause: 'account = all' },
+    { query: 'account = all', pot: 'pot', accountId: undefined, clause: 'account = all' },
+    { query: 'account = joint and payee = Cafe', pot: undefined, accountId: 'a2', clause: 'account = Joint' },
+    { query: 'account = Joint', pot: 'pot', accountId: 'a2', clause: 'account = Joint' },
+    { query: 'account != Joint', pot: undefined, accountId: undefined, clause: 'account = all' },
+    { query: 'payee = Cafe', pot: undefined, accountId: 'acc-1', clause: '' },
+    { query: 'payee = Cafe', pot: 'pot', accountId: 'pot', clause: '' },
+  ])('follows “$query” from $pot', async ({ query, pot, accountId, clause }) => {
+    const known = { 'GET /api/accounts': [account(), account({ id: 'a2', name: 'Joint' })] };
+    const path = `/transactions?accountId=acc-1&q=${encodeURIComponent(query)}`;
+    const hook = runHook(() => useShownAccount(pot), { path, routes: known });
+    await waitFor(() => {
+      expect(hook.current().accounts.data).toBeDefined();
+    });
+    expect(hook.current()).toMatchObject({ isReady: true, accountId, scope: { clause } });
+  });
+
+  it('waits for the accounts when the search names one', async () => {
+    const hook = runHook(() => useShownAccount(undefined), { path: '/transactions?q=account%20%3D%20Current', routes });
+    expect(hook.current().isReady).toBe(false);
+    await waitFor(() => {
+      expect(hook.current().isReady).toBe(true);
+    });
   });
 });
 

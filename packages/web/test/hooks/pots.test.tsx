@@ -6,7 +6,9 @@ import { usePotsNav } from '#src/components/features/frame/PotsNav/usePotsNav.ts
 import { usePotsPanel } from '#src/components/features/settings/PotsPanel/usePotsPanel.ts';
 import { usePotPage } from '#src/pages/PotPage/usePotPage.ts';
 import { useAutoBudgetPage } from '#src/pages/settings/AutoBudgetPage/useAutoBudgetPage.ts';
-import { usePotSpending } from '#src/pages/PotPage/PotSpending/usePotSpending.ts';
+import { usePotSpending } from '#src/pages/TransactionsPage/PotSpending/usePotSpending.ts';
+import { useIsSpendable } from '#src/pages/TransactionsPage/PotSpending/useIsSpendable.ts';
+import { useCategories } from '#src/queries/use-queries.ts';
 import type { Account } from '@budget/core';
 import { account } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
@@ -120,25 +122,37 @@ describe('useAutoBudgetPage', () => {
 });
 
 describe('usePotPage', () => {
-  it('finds the pot in the address, and what’s kept in it', async () => {
+  it('finds the pot in the address', async () => {
     const hook = runHook(usePotPage, {
       path: '/pots/acc-1/p1',
       at: '/pots/:accountId/:potId',
-      routes: {
-        'GET /api/accounts': accounts,
-        'GET /api/categories': {
-          groups: [{ id: 'g1', name: 'Bills', potId: 'p1' }],
-          categories: [
-            { id: 'c1', name: 'Rent', potId: null },
-            { id: 'c2', name: 'Power', potId: 'p1' },
-          ],
-        },
-      },
+      routes: { 'GET /api/accounts': accounts },
     });
-    expect(hook.current()).toMatchObject({ pot: undefined, holds: [] });
+    expect(hook.current().pot).toBeUndefined();
     await waitFor(() => {
-      expect(hook.current()).toMatchObject({ pot: { id: 'a2' }, holds: ['Bills', 'Power'] });
+      expect(hook.current().pot).toMatchObject({ id: 'a2' });
     });
+  });
+});
+
+const keptIn = (potId: string | null) => ({
+  groups: [{ id: 'g1', name: 'Bills', potId: null }],
+  categories: [{ id: 'c1', name: 'Rent', potId }],
+});
+
+describe('useIsSpendable', () => {
+  it.each([
+    { kept: keptIn(null), isSpendable: true },
+    { kept: keptIn('p1'), isSpendable: false },
+  ])('is $isSpendable once the categories say whether the budget keeps money in the pot', async ({ kept, isSpendable }) => {
+    const hook = runHook(() => ({ isSpendable: useIsSpendable('p1'), known: useCategories().data }), {
+      routes: { 'GET /api/categories': kept },
+    });
+    expect(hook.current().isSpendable).toBe(false);
+    await waitFor(() => {
+      expect(hook.current().known).toBeDefined();
+    });
+    expect(hook.current().isSpendable).toBe(isSpendable);
   });
 });
 

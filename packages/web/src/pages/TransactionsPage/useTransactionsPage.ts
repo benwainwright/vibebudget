@@ -27,6 +27,7 @@ export function useTransactionsPage(pot: string | undefined) {
     ...shown,
     known,
     list: search,
+    accountClause: shown.scope.clause,
     picked,
     onPick: useRangePick({ ids: list.shownRows.map(({ id }) => id), pick }),
     layout: useListLayout(),

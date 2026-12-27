@@ -9,7 +9,7 @@ interface PotsNavProperties {
 }
 
 export function PotsNav({ onNavigate }: PotsNavProperties) {
-  const { error, accounts, pathname, ...choice } = usePotsNav();
+  const { error, accounts, path, ...choice } = usePotsNav();
   if (!error && accounts.length === 0) {
     return null;
   }
@@ -26,7 +26,7 @@ export function PotsNav({ onNavigate }: PotsNavProperties) {
               account={account}
               isOnlyAccount={accounts.length === 1}
               hidden={choice.hidden}
-              pathname={pathname}
+              path={path}
               onNavigate={onNavigate}
             />
           ))}
