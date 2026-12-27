@@ -13,7 +13,7 @@ const USUAL_WIDTHS: Record<TransactionColumn, number> = {
   category: 200,
   memo: 120,
   note: 110,
-  amount: 110,
+  amount: 124,
   balance: 115,
 };
 

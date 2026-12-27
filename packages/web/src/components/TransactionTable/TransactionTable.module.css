@@ -48,6 +48,14 @@
   overflow: hidden;
 }
 
+.asTable thead th:has([role='slider']) {
+  padding-inline-end: var(--smallest-target);
+}
+
+.asTable td.cAmt {
+  padding-inline-end: var(--smallest-target);
+}
+
 .asTable :is(td, th).cPick {
   padding-inline: 12px 0;
 }

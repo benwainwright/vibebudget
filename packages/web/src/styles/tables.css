@@ -158,6 +158,9 @@
 }
 
 .category-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--smallest-target);
   color: inherit;
 }
 

@@ -1,4 +1,5 @@
 :root {
+  --smallest-target: 1.5rem;
   --focus-ring: #0958d9;
 }
 
@@ -23,6 +24,8 @@
 }
 
 .plain-button {
+  min-width: var(--smallest-target);
+  min-height: var(--smallest-target);
   background: none;
   border: none;
   padding: 0;
@@ -124,4 +127,9 @@
   z-index: 2;
   background: #fff;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.ant-input-password-icon {
+  margin: -5px -5px -5px -3px;
+  padding: 5px;
 }

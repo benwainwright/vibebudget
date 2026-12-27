@@ -319,7 +319,7 @@ Anyone can use every part of the app: with a keyboard, a screen
 reader, voice control or tired eyes.
 
 - `e2e/accessibility-pages.spec.ts` and
-  `e2e/accessibility-panels.spec.ts` run Axe, against WCAG 2.1 A and
+  `e2e/accessibility-panels.spec.ts` run Axe, against WCAG 2.2 A and
   AA and its best practices, on a computer and a phone. Add a new page
   to `e2e/every-page.ts`, and a new panel or menu to the panels spec,
   in the commit that makes it.
@@ -356,6 +356,9 @@ reader, voice control or tired eyes.
     a link.
   - `AmountOrDash` shows a dash for nothing, and says £0.00.
   - `CardTitle` and `Subtitle` give a card and its parts real headings.
+- Anything that's pressed is at least 24 pixels tall and wide.
+  `PlainButton` sees to it; elsewhere use `--smallest-target` from
+  `styles/controls.css`.
 - Never explain something only on hover. ESLint refuses `title` on
   elements, as only a mouse can open it:
   - on a control, spread `tip('What it does')`, or `nameTip('Its name')`

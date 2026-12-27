@@ -5,7 +5,7 @@ import { Component } from './pages/component.ts';
 import { signedIn } from './signed-in.ts';
 import { Api, TODAY } from './support.ts';
 
-const STANDARDS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
+const STANDARDS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 const OUTSIDE_LANDMARKS = 'region';
 
 const { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } = devices['iPhone 13'];
