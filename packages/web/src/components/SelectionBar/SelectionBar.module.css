@@ -1,6 +1,6 @@
 .selectionBar {
   position: sticky;
-  bottom: 16px;
+  bottom: 1rem;
   z-index: 5;
   padding: 8px 12px;
   background: #e6f4ff;
@@ -8,8 +8,8 @@
   border-radius: 8px;
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 47.99875em) {
   .selectionBar {
-    bottom: calc(var(--tab-bar) + 12px);
+    bottom: calc(var(--tab-bar) + 0.75rem);
   }
 }

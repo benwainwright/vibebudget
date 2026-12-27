@@ -6,7 +6,7 @@
 
 .beside {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
+  grid-template-columns: 11.25rem minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -17,7 +17,7 @@
 
 .nav {
   position: sticky;
-  top: calc(var(--top-bar) + 24px);
+  top: calc(var(--under-top-bar) + 24px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -25,7 +25,7 @@
 
 .group {
   padding: 0 12px 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: rgba(0, 0, 0, 0.6);
 }

@@ -188,7 +188,7 @@ describe('transactions on a phone', () => {
 });
 
 it('puts a memo and note beside the payee where there’s no room for columns', async () => {
-  onScreenWhere((query) => ['(min-width: 768px)', '(min-width: 576px)'].includes(query));
+  onScreenWhere((query) => ['(min-width: 48em)', '(min-width: 36em)'].includes(query));
   const { user } = setup();
   const row = await screen.findByTestId('transaction-Cafe');
   expect(within(row).getByTestId('memo')).toHaveTextContent('CAFE 123');

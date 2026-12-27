@@ -13,7 +13,7 @@ interface SortButtonProperties extends Sorting {
   readonly column: TransactionSort;
 }
 
-const FAINT = 0.3;
+const FAINT = 0.5;
 
 export function SortButton({ column, sort, order, onSort }: SortButtonProperties) {
   const direction = column === sort ? order : undefined;
@@ -27,7 +27,7 @@ export function SortButton({ column, sort, order, onSort }: SortButtonProperties
       style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 'inherit' }}
     >
       {label}
-      <span style={{ display: 'inline-flex', flexDirection: 'column', fontSize: 10, lineHeight: 0.8 }}>
+      <span style={{ display: 'inline-flex', flexDirection: 'column', fontSize: '0.625rem', lineHeight: 0.8 }}>
         <CaretUpOutlined aria-hidden style={{ opacity: direction === 'asc' ? 1 : FAINT }} />
         <CaretDownOutlined aria-hidden style={{ opacity: direction === 'desc' ? 1 : FAINT }} />
       </span>

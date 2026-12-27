@@ -1,7 +1,7 @@
 import type { PanelProperties } from './Panel.tsx';
 
-const FORM_WIDTH = 420;
-const LIST_WIDTH = 560;
+const FORM_WIDTH = '26.25rem';
+const LIST_WIDTH = '35rem';
 
 type Sizing = Pick<PanelProperties, 'isWide' | 'width' | 'short'> & { readonly isNarrow: boolean };
 

@@ -3,7 +3,7 @@
   border-top: 1px solid #f0f0f0;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 47.9375em) {
   .scenarioActions {
     padding-inline: 12px;
   }

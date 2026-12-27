@@ -18,7 +18,11 @@ export function Balances() {
   if (sections.length === 0) {
     return (
       <Muted>
-        No accounts yet. <Link to="/settings/accounts">Add one</Link>. <GuideLink />
+        No accounts yet.{' '}
+        <Link to="/settings/accounts" style={{ textDecoration: 'underline' }}>
+          Add one
+        </Link>
+        . <GuideLink />
       </Muted>
     );
   }

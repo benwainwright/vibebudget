@@ -17,7 +17,7 @@ interface LowestKeysProperties {
 
 export function LowestKeys({ trend }: LowestKeysProperties) {
   return (
-    <Flex gap={16} style={{ fontSize: 12 }}>
+    <Flex gap={16} style={{ fontSize: '0.75rem' }}>
       <Key colour={ON_HAND}>Lowest</Key>
       <Key colour={TREND} shape="dashed">
         Trend, {direction(trend)}

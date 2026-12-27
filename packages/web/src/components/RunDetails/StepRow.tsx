@@ -18,7 +18,7 @@ export function StepRow({ step, detail, short }: StepRowProperties) {
         <Amount value={Math.abs(step.amount)} />
         {step.amount < short && (
           <div>
-            <Typography.Text type="warning" style={{ fontSize: 12 }}>
+            <Typography.Text type="warning" style={{ fontSize: '0.75rem' }}>
               {money(short - step.amount)} still short
             </Typography.Text>
           </div>

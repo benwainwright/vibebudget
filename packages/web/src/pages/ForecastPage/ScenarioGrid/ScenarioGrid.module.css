@@ -3,7 +3,7 @@
 }
 
 .scenarioGrid :global(.app-table) {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .scenarioGrid :global(.app-table) th,
@@ -12,7 +12,7 @@
 }
 
 .scenarioGrid :global(.sticky-left) {
-  width: 200px;
+  width: 12.5rem;
 }
 
 .scenarioGrid tbody :global(.num):has(:global(.plain-button)) {
@@ -45,16 +45,16 @@
   font-weight: 600;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 48em) {
   .scenarioGrid {
     flex: 1 1 320px;
-    min-height: 320px;
+    min-height: 20rem;
     position: relative;
     overflow: auto;
   }
   .scenarioGrid .scenarioName {
     display: block;
-    width: 180px;
+    width: 11.25rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -68,22 +68,22 @@
     z-index: 2;
   }
   .scenarioGrid :global(.app-table) tfoot tr {
-    height: 31px;
+    height: 1.9375rem;
   }
   .scenarioGrid :global(.app-table) tfoot tr:nth-last-child(1) > * {
     bottom: 0;
   }
   .scenarioGrid :global(.app-table) tfoot tr:nth-last-child(2) > * {
-    bottom: 31px;
+    bottom: 1.9375rem;
   }
   .scenarioGrid :global(.app-table) tfoot tr:nth-last-child(3) > * {
-    bottom: 62px;
+    bottom: 3.875rem;
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 47.9375em) {
   .scenarioGrid :global(.app-table) {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .scenarioGrid :global(.app-table) td,
   .scenarioGrid :global(.app-table) th,

@@ -15,7 +15,7 @@
   overflow: auto;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 47.9375em) {
   .scenarioBody {
     padding: 16px 12px;
   }

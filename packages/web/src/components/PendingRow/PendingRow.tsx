@@ -29,7 +29,6 @@ export function PendingRow({ payment, balance, context }: PendingRowProperties) 
   return (
     <tr
       data-testid={`pending-${payment.payee}`}
-      className="app-table-muted"
       {...(payment.payee && pressableRow(showPayee, CATEGORY_CELL))}
       {...opensMenu({ items: pendingMenu({ payment, context }), context })}
     >

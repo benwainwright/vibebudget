@@ -13,7 +13,7 @@ export function QueryInput({ label = 'Search transactions', placeholder = label,
   const query = useQueryInput(properties);
   const { text, mirror, listId, choices, accept, completion } = query;
   const problem = query.problem ?? error;
-  const border = hasText(problem) ? token.colorError : token.colorBorder;
+  const border = hasText(problem) ? token.colorError : 'var(--edge)';
   return (
     <div className={styles['queryInput']}>
       <div
@@ -31,7 +31,7 @@ export function QueryInput({ label = 'Search transactions', placeholder = label,
         <Suggestions listId={listId} choices={choices} accept={accept} completion={completion} />
       </div>
       {hasText(problem) && (
-        <Typography.Text id={problemId(listId)} type="danger" style={{ fontSize: 12 }} role="alert">
+        <Typography.Text id={problemId(listId)} type="danger" style={{ fontSize: '0.75rem' }} role="alert">
           {problem}
         </Typography.Text>
       )}

@@ -1,6 +1,6 @@
-@media (max-width: 575px) {
+@media (max-width: 35.9375em) {
   :global(.app-table).ledger {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   :global(.app-table).ledger th,
   :global(.app-table).ledger td {

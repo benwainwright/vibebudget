@@ -29,7 +29,7 @@ export function Panel({ open, title, onClose, onClosed, bodyStyle, extra, childr
       afterOpenChange={onOpenChanged}
       {...drawerPlace({ ...size, isNarrow })}
       title={
-        <Typography.Title level={2} style={{ margin: 0, fontSize: 16 }}>
+        <Typography.Title level={2} style={{ margin: 0, fontSize: '1rem' }}>
           <KeptWhileClosing open={open}>{title}</KeptWhileClosing>
         </Typography.Title>
       }

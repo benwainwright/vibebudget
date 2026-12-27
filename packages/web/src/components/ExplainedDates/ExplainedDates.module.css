@@ -5,7 +5,7 @@
   gap: 12px;
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 75em) {
   .explainedDates > :first-child {
     position: absolute;
     top: 0;
@@ -13,7 +13,7 @@
   }
 
   .explainedDates > details {
-    min-height: 32px;
+    min-height: 2rem;
   }
 
   .explainedDates > details[open] > summary {

@@ -11,7 +11,7 @@ import { useLowestChart } from './useLowestChart.ts';
 const LABELS = {
   position: 'top',
   formatter: (value: unknown) => pounds(Number(value)),
-  fontSize: 12,
+  fontSize: '0.75rem',
   fill: 'rgba(0,0,0,0.75)',
   stroke: '#fff',
   strokeWidth: 4,

@@ -12,7 +12,7 @@ import type { useAccountsPage } from './useAccountsPage.ts';
 type Columns = NonNullable<TableProps<Account>['columns']>;
 type ColumnsInput = Pick<ReturnType<typeof useAccountsPage>, 'isNarrow' | 'sync' | 'syncing'>;
 
-const WIDTHS = { bank: '31%', balance: 120, narrowBalance: 130, sync: 130, actions: 48 };
+const WIDTHS = { bank: '31%', balance: '7.5rem', narrowBalance: 'min(8.125rem, 41vw)', sync: '8.125rem', actions: 'min(3rem, 15vw)' };
 
 const describingColumns = (isNarrow: boolean): Columns => [
   { title: 'Account', key: 'account', rowScope: 'row', render: (_item, account) => <AccountName isNarrow={isNarrow} account={account} /> },

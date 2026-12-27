@@ -30,7 +30,7 @@ export function ReadyToAssign({ amount, isOutdated }: ReadyToAssignProperties) {
   const { type, background, caption } = lookOf(amount);
   return (
     <Card size="small" style={{ background }} className={clsx(styles['readyToAssign'])} data-testid="ready-to-assign">
-      <Typography.Text type={type} strong style={{ fontSize: 20, display: 'block' }}>
+      <Typography.Text type={type} strong style={{ fontSize: '1.25rem', display: 'block' }}>
         <Outdated isOutdated={isOutdated}>{amount === undefined ? '…' : money(amount)}</Outdated>
       </Typography.Text>
       <Typography.Text strong style={{ display: 'block' }}>

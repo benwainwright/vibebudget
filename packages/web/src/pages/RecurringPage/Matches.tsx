@@ -8,7 +8,7 @@ interface MatchesProperties {
 
 export function Matches({ series }: MatchesProperties) {
   return (
-    <Link to={searchLink(clause('schedule', series.name))} style={{ fontSize: 12 }}>
+    <Link to={searchLink(clause('schedule', series.name))} style={{ fontSize: '0.75rem' }}>
       {series.matched} match{series.matched === 1 ? '' : 'es'}
     </Link>
   );

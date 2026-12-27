@@ -18,7 +18,7 @@ describe('useIsAtLeast', () => {
     const { unmount } = renderHook(() => {
       widths.push(useIsAtLeast('md'));
     });
-    expect(matchMedia).toHaveBeenCalledWith('(min-width: 768px)');
+    expect(matchMedia).toHaveBeenCalledWith('(min-width: 48em)');
     expect(widths).toEqual([false]);
     act(() => {
       screen.matches = true;

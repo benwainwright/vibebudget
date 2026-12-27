@@ -1,6 +1,6 @@
 .monthHeading {
   position: sticky;
-  top: var(--top-bar);
+  top: var(--under-top-bar);
   z-index: 4;
   display: flex;
   justify-content: space-between;
@@ -18,9 +18,9 @@
 }
 
 .month > :global(h1.ant-typography) {
-  min-width: 190px;
+  min-width: 11.875rem;
   margin: 0;
-  font-size: 24px;
+  font-size: 1.5rem;
   text-align: center;
   white-space: nowrap;
 }
@@ -29,7 +29,13 @@
   margin-inline-start: auto;
 }
 
-@media (max-width: 575px) {
+@media (max-height: 21.25em) {
+  .monthHeading {
+    position: static;
+  }
+}
+
+@media (max-width: 35.9375em) {
   .monthHeading {
     display: contents;
   }
@@ -37,5 +43,6 @@
   .month > :global(h1.ant-typography) {
     flex: 1;
     min-width: 0;
+    white-space: normal;
   }
 }

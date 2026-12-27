@@ -1,6 +1,6 @@
 .notice {
   position: sticky;
-  top: calc(var(--top-bar) + 16px);
+  top: calc(var(--under-top-bar) + 16px);
   z-index: 2;
   display: flex;
   justify-content: center;
@@ -15,6 +15,12 @@
   border-radius: 8px;
   box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
   animation: appear 150ms 200ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label {
+    animation-duration: 1ms;
+  }
 }
 
 @keyframes appear {

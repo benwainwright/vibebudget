@@ -4,7 +4,7 @@
 
 .txTable :is(td, tbody th) {
   box-sizing: border-box;
-  line-height: 22px;
+  line-height: 1.375rem;
 }
 
 .txTable :is(.cAccount, .cMemo, .cNote) {
@@ -22,12 +22,12 @@
 }
 
 .txTable .txTransfers > :is(td, th) {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: rgba(0, 0, 0, 0.6);
 }
 
 .txTable .txTransfers :global(.ant-typography) {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 :global(.app-table) .txInGroup > :is(td, th) {
@@ -39,7 +39,7 @@
 }
 
 .asTable :is(td, tbody th) {
-  height: 45px;
+  height: 2.8125rem;
   padding: 0 10px;
 }
 
@@ -67,12 +67,12 @@
 :is(.asTwoLines, .onPhone) tbody tr {
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: 24px 24px;
+  grid-template-rows: 1.5rem 1.5rem;
   column-gap: 8px;
   row-gap: 2px;
   align-content: center;
   align-items: baseline;
-  height: 65px;
+  height: 4.0625rem;
   padding: 0 12px;
   border-bottom: 1px solid #f0f0f0;
 }
@@ -105,7 +105,7 @@
 :is(.asTwoLines, .onPhone) tbody .cAct {
   grid-area: act;
   align-self: center;
-  min-width: 32px;
+  min-width: 2rem;
   margin-right: -8px;
 }
 
@@ -127,12 +127,12 @@
 
 :is(.asTwoLines, .onPhone) tbody .cDate {
   grid-area: date;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: rgba(0, 0, 0, 0.6);
 }
 
 .asTwoLines tbody tr {
-  grid-template-columns: auto 100px minmax(0, 1fr) auto auto;
+  grid-template-columns: auto 6.25rem minmax(0, 1fr) auto auto;
   grid-template-areas:
     'pick payee payee amt act'
     'pick date cat bal act';

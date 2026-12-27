@@ -15,7 +15,7 @@ type Columns = NonNullable<TableProps<PayeeSummary>['columns']>;
 
 const TAGS_INSET = 12;
 
-const WIDTHS = { choice: 48, tags: 200, count: 150, narrowCount: 80, last: 140 };
+const WIDTHS = { choice: '3rem', tags: '12.5rem', count: '9.375rem', narrowCount: '5rem', last: '8.75rem' };
 
 const countColumn = ({ isNarrow, sortable }: ColumnsInput): Columns[number] => ({
   title: isNarrow ? 'Used' : 'Transactions',

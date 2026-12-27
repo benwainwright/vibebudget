@@ -29,7 +29,6 @@ const READABLE = {
   colorTextDescription: FAINT_TEXT,
   colorTextTertiary: FAINT_TEXT,
   colorTextPlaceholder: 'rgba(0, 0, 0, 0.55)',
-  fontSizeHeading1: PAGE_HEADING_SIZE,
   lineHeightHeading1: PAGE_HEADING_LINE / PAGE_HEADING_SIZE,
 };
 
@@ -47,8 +46,26 @@ const withReadableTags: typeof antTheme.defaultAlgorithm = (seed) => ({
   ...READABLE_TAGS,
 });
 
-const theme: ThemeConfig = { algorithm: withReadableTags, token: READABLE };
+const EDGED = { colorBorder: '#8c8c8c' };
 
-const testTheme: ThemeConfig = { algorithm: withReadableTags, token: { ...READABLE, motion: false } };
+const BOXES = { Input: EDGED, InputNumber: EDGED, Select: EDGED, DatePicker: EDGED, Checkbox: EDGED, Radio: EDGED };
 
-export const THEMES = { default: theme, test: testTheme };
+const TEXT_SIZE = 14;
+const CONTROL_HEIGHT = 32;
+
+export interface ReadersChoices {
+  readonly textScale: number;
+  readonly isStill: boolean;
+}
+
+export const themeFor = ({ textScale, isStill }: ReadersChoices): ThemeConfig => ({
+  algorithm: withReadableTags,
+  token: {
+    ...READABLE,
+    fontSize: TEXT_SIZE * textScale,
+    controlHeight: CONTROL_HEIGHT * textScale,
+    fontSizeHeading1: PAGE_HEADING_SIZE * textScale,
+    ...(isStill && { motion: false }),
+  },
+  components: BOXES,
+});

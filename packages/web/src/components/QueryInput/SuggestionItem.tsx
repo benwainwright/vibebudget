@@ -28,7 +28,7 @@ export function SuggestionItem({ id, suggestion, isActive, onAccept }: Suggestio
     >
       <span style={{ fontFamily: token.fontFamilyCode, color: colours[suggestion.kind] }}>{suggestion.label}</span>
       {hasText(suggestion.detail) && (
-        <Typography.Text type="secondary" style={{ fontSize: 12 }} ellipsis>
+        <Typography.Text type="secondary" style={{ fontSize: '0.75rem' }} ellipsis>
           {suggestion.detail}
         </Typography.Text>
       )}

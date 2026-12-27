@@ -24,7 +24,7 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
     >
       <Typography.Text
         type={rule && toGo === 0 && !snoozed ? 'success' : 'secondary'}
-        style={{ fontSize: 12, textDecoration: rule === null ? undefined : 'underline dotted' }}
+        style={{ fontSize: '0.75rem', textDecoration: rule === null ? undefined : 'underline dotted' }}
       >
         {said ? shortTargetText(said) : 'Set target'}
       </Typography.Text>

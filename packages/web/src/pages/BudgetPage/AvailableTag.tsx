@@ -20,7 +20,13 @@ export function AvailableTag({ category, month }: AvailableTagProperties) {
       {...(isPartly && { 'data-tip': `Partly funded: needs ${money(needs)} more` })}
       color={COLOURS[leftTone(category.available, needs)]}
       data-testid="available"
-      style={{ marginInlineEnd: 0, fontSize: 14, padding: '2px 8px', cursor: 'pointer', borderStyle: isPartly ? 'dashed' : 'solid' }}
+      style={{
+        marginInlineEnd: 0,
+        fontSize: '0.875rem',
+        padding: '2px 8px',
+        cursor: 'pointer',
+        borderStyle: isPartly ? 'dashed' : 'solid',
+      }}
     >
       {money(category.available)}
       {isPartly && <SpokenOnly>, partly funded, needs {money(needs)} more</SpokenOnly>}

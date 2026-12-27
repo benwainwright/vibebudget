@@ -12,7 +12,7 @@ interface DayEntriesProperties extends Pick<ReturnType<typeof useHistoryPage>, '
 export function DayEntries({ isOpen, toggle, day, happened }: Readonly<DayEntriesProperties>) {
   return (
     <div>
-      <Typography.Title level={2} style={{ fontSize: 15, marginBottom: 8 }}>
+      <Typography.Title level={2} style={{ fontSize: '0.9375rem', marginBottom: 8 }}>
         {day}
       </Typography.Title>
       <Card styles={{ body: { padding: 0 } }}>

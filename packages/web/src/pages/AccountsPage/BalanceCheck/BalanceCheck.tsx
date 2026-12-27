@@ -19,7 +19,7 @@ export function BalanceCheck({ account }: BalanceCheckProperties) {
   return (
     <Flex vertical gap={2} align="flex-end" data-testid="balance-check">
       <Explained label="Why the bank says something else" text="Transactions may be missing, deleted, or not yet sent by the bank.">
-        <Typography.Text type="warning" style={{ fontSize: 12 }}>
+        <Typography.Text type="warning" style={{ fontSize: '0.75rem' }}>
           Bank says {money(account.bankBalance, account.currency)}
         </Typography.Text>
       </Explained>

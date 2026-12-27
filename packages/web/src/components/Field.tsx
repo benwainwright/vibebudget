@@ -31,7 +31,7 @@ export function Field({ label, description, error, optional = false, width, styl
   const control = fieldControl(id, notesOf({ optional, description, error }));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width, ...style }}>
-      <div style={{ fontSize: 14 }}>
+      <div style={{ fontSize: '0.875rem' }}>
         <label id={noteId(id, 'label')} htmlFor={id} style={{ fontWeight: 500 }}>
           {label}
         </label>
@@ -44,7 +44,7 @@ export function Field({ label, description, error, optional = false, width, styl
         </div>
       )}
       {hasContent(error) && (
-        <Typography.Text id={noteId(id, 'error')} type="danger" style={{ fontSize: 12 }}>
+        <Typography.Text id={noteId(id, 'error')} type="danger" style={{ fontSize: '0.75rem' }}>
           {error}
         </Typography.Text>
       )}

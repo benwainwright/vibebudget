@@ -1,12 +1,12 @@
 .readyToAssign {
-  width: 268px;
+  width: 16.75rem;
 }
 
-@media (min-width: 576px) {
+@media (min-width: 36em) {
   .readyToAssign:global(.ant-card) {
     flex: none;
     box-sizing: border-box;
-    height: 52px;
+    height: 3.25rem;
   }
 
   .readyToAssign > :global(.ant-card-body) {
@@ -17,7 +17,7 @@
     column-gap: 16px;
     height: 100%;
     padding-block: 0;
-    line-height: 18px;
+    line-height: 1.125rem;
     text-align: right;
     white-space: nowrap;
   }
@@ -28,9 +28,9 @@
   }
 }
 
-@media (min-width: 576px) and (max-width: 1399px) {
+@media (min-width: 36em) and (max-width: 87.4375em) {
   .readyToAssign:global(.ant-card) {
-    width: 150px;
+    width: 9.375rem;
   }
 
   .readyToAssign > :global(.ant-card-body) {
@@ -40,7 +40,7 @@
 
   .readyToAssign > :global(.ant-card-body) > :first-child {
     grid-row: auto;
-    line-height: 22px;
+    line-height: 1.375rem;
   }
 
   .readyToAssign .caption {
@@ -48,10 +48,10 @@
   }
 }
 
-@media (max-width: 575px) {
+@media (max-width: 35.9375em) {
   .readyToAssign:global(.ant-card) {
     position: sticky;
-    top: var(--top-bar);
+    top: var(--under-top-bar);
     z-index: 4;
     box-sizing: border-box;
     width: 100%;
@@ -63,11 +63,22 @@
     flex-direction: row-reverse;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     height: 100%;
     padding-block: 0;
   }
 
+  .readyToAssign > :global(.ant-card-body) > :first-child {
+    white-space: nowrap;
+  }
+
   .readyToAssign .caption {
     display: none;
+  }
+}
+
+@media (max-height: 21.25em) {
+  .readyToAssign:global(.ant-card) {
+    position: static;
   }
 }

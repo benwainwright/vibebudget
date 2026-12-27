@@ -16,7 +16,7 @@ export function LoginPage({ onSignedIn }: LoginPageProperties) {
 
   return (
     <Flex component="main" justify="center" align="center" style={{ minHeight: '100vh', background: '#f5f5f5' }}>
-      <Card style={{ width: 360 }}>
+      <Card style={{ width: '22.5rem', maxWidth: '100%' }}>
         <form onSubmit={submit}>
           <Flex vertical gap={16}>
             <div>

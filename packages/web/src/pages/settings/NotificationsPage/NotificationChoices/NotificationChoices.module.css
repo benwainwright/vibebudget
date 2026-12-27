@@ -22,12 +22,12 @@
 
 .choices thead th {
   padding-bottom: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: rgba(0, 0, 0, 0.65);
 }
 
 .choices td,
 .choices th[scope='col']:not(:first-child) {
-  width: 64px;
+  width: 4rem;
   text-align: center;
 }

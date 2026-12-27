@@ -14,7 +14,7 @@ export function SpentReason({ event }: SpentReasonProperties) {
   const missing = -required(event.target) - required(event.funded);
   return (
     <div>
-      <Typography.Text style={{ fontSize: 12 }}>
+      <Typography.Text style={{ fontSize: '0.75rem' }}>
         {event.alreadySpent === missing
           ? `Short because of spending: ${money(missing)} of it is already spent`
           : `Partly short because of spending: ${money(event.alreadySpent)} of the ${money(missing)} missing is already spent`}

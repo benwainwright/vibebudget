@@ -26,7 +26,7 @@ export function SettledByHand({ series }: SettledByHandProperties) {
           undo.mutate(settled.date);
         }}
       >
-        <Typography.Link style={{ fontSize: 12 }}>Undo</Typography.Link>
+        <Typography.Link style={{ fontSize: '0.75rem' }}>Undo</Typography.Link>
       </PlainButton>
     </Flex>
   );

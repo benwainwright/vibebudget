@@ -9,9 +9,9 @@
   margin-inline-end: auto;
 }
 
-@media (max-width: 575px) {
+@media (max-width: 35.9375em) {
   .buttons :global(.ant-btn) {
-    height: 40px;
+    height: 2.5rem;
   }
 
   .save:global(.ant-btn) {

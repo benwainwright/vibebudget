@@ -1,6 +1,6 @@
 import { valueFor } from '@budget/core';
 import { useIsMedia } from './useIsMedia.ts';
 
-const WIDTHS = { sm: 576, md: 768, lg: 992, xl: 1200, laptop: 1400, xxl: 1600 };
+const WIDTHS = { sm: 36, md: 48, lg: 62, xl: 75, laptop: 87.5, xxl: 100 };
 
-export const useIsAtLeast = (size: keyof typeof WIDTHS): boolean => useIsMedia(`(min-width: ${String(valueFor(WIDTHS, size))}px)`);
+export const useIsAtLeast = (size: keyof typeof WIDTHS): boolean => useIsMedia(`(min-width: ${String(valueFor(WIDTHS, size))}em)`);

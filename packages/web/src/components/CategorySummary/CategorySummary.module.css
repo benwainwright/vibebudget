@@ -28,9 +28,9 @@
 
 .categorySummary.beside {
   position: sticky;
-  top: calc(var(--top-bar) + var(--ready-to-assign));
+  top: var(--under-ready-to-assign);
   flex: none;
-  width: 260px;
+  width: 16.25rem;
 }
 
 .budgetWithSummary:has(> .categorySummary.below) {
@@ -54,7 +54,7 @@
   margin-top: 8px;
 }
 
-@media (min-width: 576px) {
+@media (min-width: 36em) {
   .categorySummary.below dl {
     flex-direction: row;
     justify-content: space-between;
@@ -63,5 +63,11 @@
   .categorySummary.below dl > div {
     flex-direction: column;
     gap: 0;
+  }
+}
+
+@media (max-height: 21.25em) {
+  .categorySummary.below {
+    position: static;
   }
 }

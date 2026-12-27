@@ -38,7 +38,7 @@ export async function budgetOn({
 }: { options: BrowserContextOptions } & Pick<PlaywrightWorkerArgs, 'browser' | 'playwright'>) {
   const api = await Api.fresh(playwright);
   await fill(api);
-  const app = await signedIn({ browser, api, options });
+  const app = await signedIn({ browser, api, options: { reducedMotion: 'reduce', ...options } });
   await app.home.goto();
   await expect(app.home.recentOne('Cinema')).toBeVisible();
   return { api, app };

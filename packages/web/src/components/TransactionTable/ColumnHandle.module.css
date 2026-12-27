@@ -3,7 +3,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: 10px;
+  width: 0.625rem;
   cursor: col-resize;
   touch-action: none;
 }
@@ -15,7 +15,7 @@
   bottom: 25%;
   width: 1px;
   content: '';
-  background: #d9d9d9;
+  background: var(--edge);
 }
 
 .handle:is(:hover, :active, :focus-visible)::after {

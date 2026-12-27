@@ -1,4 +1,4 @@
-@media (min-width: 992px) {
+@media (min-width: 62em) {
   .dashboardSections {
     columns: 2;
     column-gap: 16px;

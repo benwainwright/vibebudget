@@ -2,6 +2,12 @@
   animation: fade 150ms 200ms both;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .outdated {
+    animation-duration: 1ms;
+  }
+}
+
 @keyframes fade {
   to {
     opacity: 0.4;

@@ -16,7 +16,7 @@ export const MARGIN = { top: 16, right: 16, bottom: 0, left: 0 };
 
 export const GRID = 'rgba(0,0,0,0.06)';
 
-const AXIS = { tickLine: false, tick: { fontSize: 12, fill: 'rgba(0,0,0,0.55)' }, tickMargin: 8 };
+const AXIS = { tickLine: false, tick: { fontSize: '0.75rem', fill: 'rgba(0,0,0,0.55)' }, tickMargin: 8 };
 
 export const X_AXIS = { ...AXIS, axisLine: { stroke: 'rgba(0,0,0,0.15)' }, interval: 0 };
 

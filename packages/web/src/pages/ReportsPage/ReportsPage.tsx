@@ -8,8 +8,13 @@ import { SpendingTable } from './SpendingTable/SpendingTable.tsx';
 import { useReportsPage } from './useReportsPage.ts';
 
 const ITEMS = [
-  { key: 'spending', label: 'Spending by category', icon: <TableOutlined aria-hidden />, children: <SpendingTable /> },
-  { key: 'payees', label: 'Spending by payee', icon: <ShopOutlined aria-hidden />, children: <PayeeReport /> },
+  {
+    key: 'spending',
+    label: 'Spending by category',
+    icon: <TableOutlined aria-hidden className="hide-narrow" />,
+    children: <SpendingTable />,
+  },
+  { key: 'payees', label: 'Spending by payee', icon: <ShopOutlined aria-hidden className="hide-narrow" />, children: <PayeeReport /> },
 ];
 
 export function ReportsPage() {

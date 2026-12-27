@@ -25,9 +25,9 @@
 .barTitle,
 .titleSlot > :global(h1.ant-typography) {
   overflow: hidden;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
-  line-height: 28px;
+  line-height: 1.75rem;
   color: rgba(255, 255, 255, 0.88);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -55,7 +55,7 @@
 
 .navBackdrop {
   position: fixed;
-  inset: var(--top-bar) 0 0 0;
+  inset: var(--under-top-bar) 0 0 0;
   z-index: 15;
   padding: 0;
   border: 0;
@@ -69,12 +69,20 @@
   bottom: 0;
   z-index: 30;
   display: flex;
+  height: var(--tab-bar-height);
   padding-bottom: env(safe-area-inset-bottom);
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(12px);
   border-top: 1px solid #f0f0f0;
   user-select: none;
   -webkit-user-select: none;
+}
+
+@media (max-height: 21.25em) {
+  .topBar:global(.ant-layout-header),
+  .tabBar {
+    position: static;
+  }
 }
 
 .tabBarItem {
@@ -85,7 +93,7 @@
   justify-content: center;
   gap: 2px;
   font: inherit;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: rgba(0, 0, 0, 0.6);
   background: none;
   border: none;
@@ -94,7 +102,7 @@
 }
 
 .tabBarItem :global(.anticon) {
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .tabBarItem[aria-current='page'] {
@@ -103,7 +111,7 @@
 
 .skipLink {
   position: fixed;
-  top: calc(var(--top-bar) + 8px);
+  top: calc(var(--under-top-bar) + 8px);
   left: 8px;
   z-index: 40;
   padding: 8px 16px;
@@ -125,7 +133,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  height: 40px;
+  height: 2.5rem;
   margin: 4px;
   padding: 0 16px 0 24px;
   overflow: hidden;
@@ -144,6 +152,13 @@
 .menuLink[aria-current='page'] {
   color: #fff;
   background: #0f63e6;
+}
+
+@media (forced-colors: active) {
+  :is(.menuLink, .tabBarItem)[aria-current='page'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
 }
 
 .navHeading {

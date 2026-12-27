@@ -97,8 +97,8 @@ describe('drawerPlace', () => {
   it('slides up on a phone, and in from the side on a computer, wider for lists', () => {
     expect(drawerPlace({ isNarrow: true })).toEqual({ placement: 'bottom', size: '85%' });
     expect(drawerPlace({ isNarrow: true, short: true })).toEqual({ placement: 'bottom', size: 'auto' });
-    expect(drawerPlace({ isNarrow: false })).toEqual({ placement: 'right', size: 420 });
-    expect(drawerPlace({ isNarrow: false, isWide: true })).toEqual({ placement: 'right', size: 560 });
+    expect(drawerPlace({ isNarrow: false })).toEqual({ placement: 'right', size: '26.25rem' });
+    expect(drawerPlace({ isNarrow: false, isWide: true })).toEqual({ placement: 'right', size: '35rem' });
     expect(drawerPlace({ isNarrow: false, isWide: true, width: '90%' })).toEqual({ placement: 'right', size: '90%' });
   });
 });

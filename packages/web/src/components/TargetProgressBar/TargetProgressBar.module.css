@@ -36,3 +36,21 @@
   background: rgba(0, 0, 0, 0.55);
   box-shadow: none;
 }
+
+@media (forced-colors: active) {
+  .targetProgress {
+    box-sizing: content-box;
+    border: 1px solid CanvasText;
+  }
+
+  .targetProgressFill:is(.behind, .done, *) {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .targetProgressStep {
+    forced-color-adjust: none;
+    background: CanvasText;
+    box-shadow: none;
+  }
+}

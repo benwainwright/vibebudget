@@ -1,6 +1,5 @@
 import { Layout as AppLayout } from 'antd';
 import { OnDark } from './OnDark.tsx';
-import { TAB_BAR_HEIGHT } from './tab-bar-height.ts';
 import type { LayoutProperties } from './Layout.tsx';
 import { useSidebar } from './useSidebar.ts';
 import type { useLayout } from './useLayout.ts';
@@ -11,8 +10,8 @@ export type SidebarProperties = LayoutProperties &
 
 const OVER_PAGE = {
   position: 'fixed',
-  top: 'var(--top-bar)',
-  bottom: `calc(${String(TAB_BAR_HEIGHT)}px + env(safe-area-inset-bottom))`,
+  top: 'var(--under-top-bar)',
+  bottom: 'var(--tab-bar)',
   left: 0,
   zIndex: 20,
   overscrollBehavior: 'contain',
@@ -20,9 +19,9 @@ const OVER_PAGE = {
 
 const BESIDE_PAGE = {
   position: 'sticky',
-  top: 'var(--top-bar)',
+  top: 'var(--under-top-bar)',
   alignSelf: 'flex-start',
-  height: 'calc(100vh - var(--top-bar))',
+  height: 'calc(100vh - var(--under-top-bar))',
   overscrollBehavior: 'contain',
 } as const;
 

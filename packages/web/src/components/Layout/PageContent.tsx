@@ -7,18 +7,16 @@ import { Outlet } from 'react-router';
 import { AddButton } from './AddButton/AddButton.tsx';
 import type { Behind } from './behind.ts';
 import { MAIN } from './SkipLink.tsx';
-import { TAB_BAR_HEIGHT } from './tab-bar-height.ts';
 import type { useLayout } from './useLayout.ts';
 
 type PageContentProperties = Behind &
   Readonly<Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'canAdd' | 'pathname' | 'isFullWidth' | 'shownAccount' | 'close'>>;
 
 const GAP = 12;
-const ADD_BUTTON_ROOM = 84;
 
 const narrowPadding = (canAdd: boolean) => ({
   padding: GAP,
-  paddingBottom: `calc(${String(TAB_BAR_HEIGHT + (canAdd ? ADD_BUTTON_ROOM : GAP))}px + env(safe-area-inset-bottom))`,
+  paddingBottom: `calc(var(--tab-bar) + ${canAdd ? 'var(--add-button-room)' : '12px'})`,
 });
 
 const PADDING = 24;

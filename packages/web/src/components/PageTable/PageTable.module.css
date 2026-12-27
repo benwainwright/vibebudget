@@ -1,4 +1,4 @@
-@media (min-width: 768px) {
+@media (min-width: 48em) {
   .tooWide {
     max-height: calc(100vh - var(--top-bar) - 32px);
   }

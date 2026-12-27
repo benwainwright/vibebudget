@@ -1,6 +1,6 @@
 .budgetTable {
-  --headings: 42px;
-  --group: 35px;
+  --headings: 2.625rem;
+  --group: 2.1875rem;
 
   table-layout: fixed;
 }
@@ -11,25 +11,31 @@
   z-index: 2;
 }
 
+@media (max-height: 21.25em) {
+  .budgetTable :global(.app-table-group) > :is(td, th) {
+    position: static;
+  }
+}
+
 .assigned {
-  width: 140px;
+  width: 8.75rem;
 }
 
 .activity {
-  width: 130px;
+  width: 8.125rem;
 }
 
 .available {
-  width: 160px;
+  width: 10rem;
 }
 
-@media (max-width: 991px) {
+@media (max-width: 61.9375em) {
   .assigned {
-    width: 100px;
+    width: 6.25rem;
   }
 
   .available {
-    width: 120px;
+    width: 7.5rem;
   }
 
   .budgetTable :global(.hide-narrow) {
@@ -37,23 +43,23 @@
   }
 }
 
-@media (max-width: 575px) {
+@media (max-width: 35.9375em) {
   .budgetTable {
-    --headings: 38px;
-    --group: 39px;
+    --headings: 2.375rem;
+    --group: 2.4375rem;
   }
 
   .assigned {
-    width: 88px;
+    width: min(5.5rem, 27.5vw);
   }
 
   .available {
-    width: 100px;
+    width: min(6.25rem, 31.25vw);
   }
 }
 
 .budgetTable input {
-  scroll-margin-top: calc(var(--top-bar) + var(--ready-to-assign) + var(--headings) + var(--group) + 8px);
+  scroll-margin-top: calc(var(--under-ready-to-assign) + var(--headings) + var(--group) + 8px);
 }
 
 .rowTool {
@@ -62,7 +68,7 @@
 }
 
 .rowTool :global(.ant-btn):not(:disabled) {
-  color: rgba(0, 0, 0, 0.35);
+  color: rgba(0, 0, 0, 0.5);
 }
 
 .rowTool :global(.ant-btn):not(:disabled):is(:hover, :focus-visible) {
@@ -74,7 +80,7 @@
 }
 
 .rowMove :global(.ant-btn) {
-  width: 18px;
+  width: 1.125rem;
 }
 
 @media (hover: hover) {
@@ -86,13 +92,13 @@
   }
 }
 
-@media (min-width: 576px) {
+@media (min-width: 36em) {
   .budgetTable tbody :is(td, th) {
     padding-block: 6px;
   }
 
   .asked {
-    line-height: 18px;
+    line-height: 1.125rem;
   }
 }
 
@@ -112,7 +118,7 @@
   box-shadow: none;
 }
 
-@media (max-width: 575px) {
+@media (max-width: 35.9375em) {
   .asked {
     flex-direction: column;
     align-items: flex-start;

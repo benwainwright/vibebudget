@@ -162,7 +162,7 @@ describe('useColumnHandle', () => {
 describe('useListLayout', () => {
   it('is a table where there’s room, then two lines, then the phone’s', () => {
     expect(renderHook(useListLayout).result.current).toBe('table');
-    screenMatching((query) => query === '(min-width: 768px)');
+    screenMatching((query) => query === '(min-width: 48em)');
     expect(renderHook(useListLayout).result.current).toBe('two-line');
     onPhone();
     expect(renderHook(useListLayout).result.current).toBe('phone');

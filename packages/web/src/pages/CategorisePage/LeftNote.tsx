@@ -14,7 +14,7 @@ interface LeftNoteProperties {
 export function LeftNote({ left, risk }: LeftNoteProperties) {
   if (left < 0) {
     return (
-      <Typography.Text type="danger" style={{ fontSize: 12 }}>
+      <Typography.Text type="danger" style={{ fontSize: '0.75rem' }}>
         <WarningOutlined aria-hidden /> Would be {money(-left)} overspent
       </Typography.Text>
     );

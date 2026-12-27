@@ -8,7 +8,7 @@
 
 .step {
   display: grid;
-  grid-template-columns: 16px 68px minmax(0, 1fr);
+  grid-template-columns: 1rem 4.25rem minmax(0, 1fr);
   column-gap: 8px;
   padding: 10px 12px;
   line-height: 1.5;

@@ -17,7 +17,7 @@ export function ItemDetails({ item, position, count, accountName }: ItemDetailsP
     <Flex vertical gap={4} data-testid="categorise-item">
       <Announced text={`${String(position)} of ${String(count)}: ${item.payee}, ${money(item.amount)}`} />
       <Flex justify="space-between" align="baseline" gap={8}>
-        <span style={{ fontSize: 20 }}>
+        <span style={{ fontSize: '1.25rem' }}>
           <Amount value={item.amount} strong />
         </span>
         <Muted small>

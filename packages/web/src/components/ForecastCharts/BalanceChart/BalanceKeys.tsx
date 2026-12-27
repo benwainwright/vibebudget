@@ -4,7 +4,7 @@ import { ON_HAND, SET_ASIDE } from '#src/components/ForecastCharts/chart-style.t
 
 export function BalanceKeys() {
   return (
-    <Flex gap={16} style={{ fontSize: 12 }}>
+    <Flex gap={16} style={{ fontSize: '0.75rem' }}>
       <Key colour={ON_HAND}>On hand</Key>
       <Key colour={SET_ASIDE}>Set aside</Key>
     </Flex>

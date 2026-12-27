@@ -12,7 +12,7 @@ import type { Schedules } from './useRecurringPage.ts';
 
 type Columns = NonNullable<TableProps<RecurringSummary>['columns']>;
 
-const WIDTHS = { order: 40, last: 125, next: 200, actions: 136 };
+const WIDTHS = { order: '2.5rem', last: '7.8125rem', next: '12.5rem', actions: '8.5rem' };
 
 const wideColumns = (schedules: Schedules): Columns => [
   {

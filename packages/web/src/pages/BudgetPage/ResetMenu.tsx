@@ -29,7 +29,7 @@ export function ResetMenu({ setConfirming }: ResetMenuProperties) {
     >
       <Button icon={<UndoOutlined aria-hidden />} aria-label="Reset">
         <span className="hide-narrow">Reset</span>
-        <DownOutlined aria-hidden style={{ fontSize: 10 }} />
+        <DownOutlined aria-hidden style={{ fontSize: '0.625rem' }} />
       </Button>
     </DropMenu>
   );

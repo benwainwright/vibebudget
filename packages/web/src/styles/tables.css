@@ -7,7 +7,7 @@
 }
 
 .app-table-page {
-  --stuck-above: var(--top-bar);
+  --stuck-above: var(--under-top-bar);
 
   overflow: visible;
 }
@@ -29,7 +29,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .app-table :where(thead, tfoot) th {
@@ -72,10 +72,6 @@
   position: static;
 }
 
-.app-table tr.app-table-muted > :is(td, th) {
-  opacity: 0.75;
-}
-
 .app-table .num {
   text-align: right;
   white-space: nowrap;
@@ -99,7 +95,7 @@
 
 .page-table .ant-table-thead > tr > th {
   position: sticky;
-  top: var(--top-bar);
+  top: var(--under-top-bar);
   z-index: 3;
 }
 
@@ -108,17 +104,21 @@
   background: none;
 }
 
+.page-table .ant-table-tbody > tr.ant-table-placeholder {
+  color: rgba(0, 0, 0, 0.6);
+}
+
 .report-names {
-  min-width: 180px;
+  min-width: 11.25rem;
 }
 
 .only-narrow {
   display: none;
 }
 
-@media (max-width: 575px) {
+@media (max-width: 35.9375em) {
   .report-names {
-    min-width: 130px;
+    min-width: 8.125rem;
   }
   .only-narrow {
     display: inline;
@@ -154,7 +154,7 @@
 }
 
 .group-toggle .anticon {
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 
 .category-link {
@@ -170,7 +170,7 @@ tr[data-pressable] {
   cursor: pointer;
 }
 
-@media (max-width: 575px) {
+@media (max-width: 35.9375em) {
   .app-table th,
   .app-table td {
     padding: 8px 6px;

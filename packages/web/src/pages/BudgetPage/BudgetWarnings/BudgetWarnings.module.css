@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 26px;
+  height: 1.625rem;
   overflow: auto hidden;
   white-space: nowrap;
   scrollbar-width: none;

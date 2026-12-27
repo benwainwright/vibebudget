@@ -1,9 +1,9 @@
 .toolbar {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: 20rem minmax(0, 1fr);
   gap: 16px;
   align-items: center;
-  min-height: 32px;
+  min-height: 2rem;
 }
 
 .search {
@@ -16,20 +16,20 @@
 }
 
 .table.table {
-  --stuck-above: calc(var(--top-bar) + var(--ready-to-assign));
+  --stuck-above: var(--under-ready-to-assign);
 
   flex: 1;
   min-width: 0;
 }
 
-@media (max-width: 1199px) {
+@media (max-width: 74.9375em) {
   .toolbar {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 }
 
-@media (max-width: 575px) {
+@media (max-width: 35.9375em) {
   .arrange:global(.ant-btn) {
     display: inline-flex;
     flex: none;

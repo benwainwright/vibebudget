@@ -10,7 +10,7 @@ interface HeaderBalanceProperties {
 
 export function HeaderBalance({ account }: HeaderBalanceProperties) {
   return (
-    <Typography.Text style={{ fontSize: 20 }} data-testid="shown-balance">
+    <Typography.Text style={{ fontSize: '1.25rem' }} data-testid="shown-balance">
       {account ? <Amount value={account.balance} currency={account.currency} strong /> : NOT_KNOWN_YET}
     </Typography.Text>
   );
