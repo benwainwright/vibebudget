@@ -100,6 +100,18 @@ describe('a transaction’s payee', () => {
     expect(await screen.findByRole('dialog', { name: 'Tag Coffee Cart' })).toHaveTextContent('treats');
   });
 
+  it('can’t be tagged from a transfer’s menu, as every transfer has the same one', async () => {
+    const transfer = { ...transactions[0], id: 't4', payee: 'Transfer', categoryId: 'transfer', transferAccountId: 'acc-2' };
+    start({
+      'GET /api/transactions': page([transfer]),
+      'GET /api/payees': [{ name: 'Transfer', count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: [] }],
+    });
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    await openMenu(user, 'Transfer');
+    expect(await screen.findByRole('menuitem', { name: 'Open Transfer in Payees' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Tag Transfer' })).toBeNull();
+  });
+
   it('is what pressing a pending payment shows too, quoted if it needs it', async () => {
     start();
     const { user } = renderApp('/transactions?accountId=acc-1');
