@@ -81,7 +81,6 @@ test('deletes a scenario, going back to the budget', async () => {
   const { scenario, reports } = app;
   await scenario.edit();
   await expect(scenario.amount('Rent', 2)).toHaveText('£700');
-  await scenario.press(/^Delete/);
-  await scenario.confirmBubble('Delete');
+  await scenario.delete('Slightly bigger flat');
   await expect(reports.balance).toContainText('The budget balances');
 });

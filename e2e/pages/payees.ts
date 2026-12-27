@@ -50,7 +50,9 @@ export class PayeesPage extends Component {
       await this.page.getByLabel(`Choose ${name}`, { exact: true }).click();
     }
     await this.mergeChosen();
-    await this.page.getByRole('combobox', { name: 'Name to keep' }).fill(keep);
+    const name = this.page.getByRole('combobox', { name: 'Name to keep' });
+    await name.fill(keep);
+    await name.blur();
     await this.confirmMerge();
   }
 

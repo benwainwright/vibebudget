@@ -196,7 +196,7 @@ test('changes the date and split of one payment coming up, and puts it back', as
   await scheduled.goto();
   const row = scheduled.schedule('Salary');
   await expect(row).toContainText('£1,400.00 to Subscriptions');
-  await row.getByRole('button', { name: /^Change Salary/ }).click();
+  await scheduled.chooseMore('Salary', /^Change the payment due/);
   await app.page.getByRole('button', { name: 'Put back as scheduled' }).click();
   await expect(row).not.toContainText('Just this once');
 });

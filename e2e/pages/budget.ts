@@ -95,7 +95,8 @@ export class BudgetPage extends Component {
   }
 
   public async edit(name: string): Promise<Locator> {
-    await this.chooseMore(name, 'Edit');
+    const pencil = this.page.getByRole('button', { name: `Edit ${name}`, exact: true });
+    await ((await this.isOnPhone()) ? pencil.click() : this.chooseMore(name, 'Edit'));
     return this.dialog(`Edit ${name}`);
   }
 
