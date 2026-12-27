@@ -22,6 +22,7 @@ describe('adding a transaction by hand', () => {
     expect(await screen.findByRole('heading', { name: 'Add transaction' })).toBeInTheDocument();
     unmount();
     vi.unstubAllGlobals();
+    base();
     renderApp('/');
     await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
     expect(await screen.findByRole('heading', { name: 'Add transaction' })).toBeInTheDocument();
