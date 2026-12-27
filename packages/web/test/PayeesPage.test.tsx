@@ -190,7 +190,7 @@ describe('PayeesPage', () => {
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen payees' })).getByRole('button', { name: 'Clear selection' }));
     expect(screen.queryByRole('toolbar', { name: 'Chosen payees' })).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
-    await user.click(within(screen.getByTestId('payee-Tesco')).getByText('Tesco'));
+    await user.click(within(screen.getByTestId('payee-Tesco')).getByText('10'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
     await user.click(screen.getByRole('button', { name: 'Merge' }));
@@ -213,6 +213,21 @@ describe('PayeesPage', () => {
     await user.clear(screen.getByLabelText('Search payees'));
     await user.type(screen.getByLabelText('Search payees'), 'nothing');
     expect(screen.getByText('No payees match “nothing”.')).toBeInTheDocument();
+  });
+
+  it('opens a payee’s transactions in every account from its name, without choosing it', async () => {
+    const spaced = { name: 'Morrisons "Daily" ', count: 1, lastDate: '2026-12-01', renamedFrom: 0, tags: [] };
+    const api = mockApi({ 'GET /api/payees': [...payees, spaced] });
+    const { user } = renderApp('/settings/payees');
+    const row = await screen.findByTestId('payee-TESCO STORES 123');
+    const quoted = within(screen.getByTestId(`payee-${spaced.name.trim()}`)).getByRole('link');
+    const query = String.raw`payee = "Morrisons \"Daily\" "`;
+    expect(quoted).toHaveAttribute('href', `/transactions?q=${encodeURIComponent(query)}`);
+    await user.click(within(row).getByRole('link', { name: 'TESCO STORES 123' }));
+    expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Search transactions', { selector: 'input, textarea' })).toHaveValue('payee = "TESCO STORES 123"');
+    expect(screen.queryByRole('toolbar', { name: 'Chosen payees' })).not.toBeInTheDocument();
+    expect(api.sent('GET', '/api/transactions').length).toBeGreaterThan(0);
   });
 
   it('chooses every payee between two with Shift', async () => {

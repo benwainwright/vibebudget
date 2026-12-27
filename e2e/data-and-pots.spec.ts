@@ -96,6 +96,17 @@ test('tags a payee, and finds its transactions by the tag', async () => {
   await expect(transactions.transaction('Starting balance')).toHaveCount(0);
 });
 
+test('opens a payee’s transactions in every account from its name', async () => {
+  const { app } = prepared();
+  const { payees, transactions } = app;
+  await payees.goto();
+  await payees.openTransactions('Bakery');
+  await expect(app.page.getByRole('heading', { name: 'All transactions' })).toBeVisible();
+  await expect(transactions.search).toHaveValue('payee = Bakery');
+  await expect(transactions.transaction('Bakery')).toBeVisible();
+  await expect(transactions.transaction('Starting balance')).toHaveCount(0);
+});
+
 test('suggests payees to merge, and merges one in a tap', async () => {
   const { app, api, current } = prepared();
   const { payees, shell } = app;

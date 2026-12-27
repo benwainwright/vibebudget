@@ -11,6 +11,10 @@ export class PayeesPage extends Component {
     return this.page.getByTestId(`payee-${name}`);
   }
 
+  public async openTransactions(name: string) {
+    await this.payee(name).getByRole('link', { name, exact: true }).click();
+  }
+
   public async search(text: string) {
     await this.page.getByLabel('Search payees').fill(text);
   }
