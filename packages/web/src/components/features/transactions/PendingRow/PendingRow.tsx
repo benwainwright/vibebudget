@@ -1,7 +1,10 @@
 import type { PendingTransaction } from '@budget/core';
+import { clsx } from 'clsx';
 import { opensMenu } from '#src/components/core/RowMenu/opens-menu.ts';
 import { SettleButton } from '#src/components/domain/transactions/SettleButton.tsx';
 import { CATEGORY_CELL } from '#src/components/domain/transactions/TransactionRow/category-cell-selector.ts';
+import { KeyboardMenu } from '#src/components/domain/transactions/TransactionRow/KeyboardMenu/KeyboardMenu.tsx';
+import pickStyles from '#src/components/domain/transactions/TransactionRow/PickCell/PickCell.module.css';
 import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 import { sharedCells } from '#src/components/domain/transactions/TransactionRow/shared-cells.tsx';
 import { ColumnCells } from '#src/components/domain/transactions/TransactionTable/ColumnCells.tsx';
@@ -23,6 +26,7 @@ export function PendingRow({ payment, balance, context }: PendingRowProperties) 
     payee: <PendingPayee payment={payment} context={context} />,
     category: <PendingCategory payment={payment} context={context} />,
   };
+  const items = pendingMenu({ payment, context });
   const showPayee = () => {
     context.onPayee(payment.payee);
   };
@@ -30,9 +34,11 @@ export function PendingRow({ payment, balance, context }: PendingRowProperties) 
     <tr
       data-testid={`pending-${payment.payee}`}
       {...(payment.payee && pressableRow(showPayee, CATEGORY_CELL))}
-      {...opensMenu({ items: pendingMenu({ payment, context }), context })}
+      {...opensMenu({ items, context })}
     >
-      <td className={styles['cPick']} />
+      <td className={clsx(styles['cPick'], pickStyles['pick'])}>
+        <KeyboardMenu payee={payment.payee || 'pending payment'} items={items} context={context} />
+      </td>
       <ColumnCells columns={context.columns} cells={cells} />
       {!context.hasMouse && (
         <td className={styles['cAct']}>

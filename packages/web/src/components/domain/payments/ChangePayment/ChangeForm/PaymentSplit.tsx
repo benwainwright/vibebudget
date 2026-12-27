@@ -1,5 +1,4 @@
-import { PlusOutlined } from '@ant-design/icons';
-import { Button } from 'antd';
+import { SplitItButton } from '#src/components/domain/transactions/SplitItButton.tsx';
 import { SplitParts } from '#src/components/domain/transactions/SplitParts/SplitParts.tsx';
 import { startSplit } from '#src/components/domain/transactions/SplitParts/parts.ts';
 import type { useChangeForm } from './useChangeForm.ts';
@@ -19,14 +18,10 @@ export function PaymentSplit({ parts, setParts, size, shownParts, usual }: Payme
       note="The last part takes what’s left. If the payment comes to a different amount, the difference goes there too."
     />
   ) : (
-    <Button
-      block
-      icon={<PlusOutlined aria-hidden />}
+    <SplitItButton
       onClick={() => {
         setParts(startSplit(usual.categoryId));
       }}
-    >
-      Split it
-    </Button>
+    />
   );
 }

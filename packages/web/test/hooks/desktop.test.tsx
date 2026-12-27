@@ -195,7 +195,7 @@ describe('useFileField', () => {
 describe('a panel’s buttons', () => {
   it('come in the same order in every panel', () => {
     const [onCancel, onSave] = [vi.fn(), vi.fn()];
-    render(<FormButtons save="Save" onCancel={onCancel} onSave={onSave} extra={<button type="button">Delete</button>} />, {
+    render(<FormButtons entered={[]} save="Save" onCancel={onCancel} onSave={onSave} extra={<button type="button">Delete</button>} />, {
       wrapper: MemoryRouter,
     });
     expect(names()).toEqual(['Delete', 'Cancel', 'Save']);
@@ -206,7 +206,7 @@ describe('a panel’s buttons', () => {
   });
 
   it('send the form when there’s nothing else to do', () => {
-    render(<FormButtons save="Save" onCancel={vi.fn()} />);
+    render(<FormButtons entered={[]} save="Save" onCancel={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('type', 'submit');
   });
 });

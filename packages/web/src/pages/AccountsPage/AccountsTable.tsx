@@ -1,12 +1,15 @@
 import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import type { Account } from '@budget/core';
 import { rowTestId } from '#src/lib/row-test-id.ts';
+import { NoAccounts } from './NoAccounts.tsx';
 import { accountColumns } from './account-columns.tsx';
 import type { useAccountsPage } from './useAccountsPage.ts';
 
-type AccountsTableProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'isNarrow' | 'accounts' | 'sync' | 'syncing'>>;
+type AccountsTableProperties = Readonly<
+  Pick<ReturnType<typeof useAccountsPage>, 'isNarrow' | 'accounts' | 'sync' | 'syncing' | 'setAdding'>
+>;
 
-export function AccountsTable({ isNarrow, accounts, sync, syncing }: AccountsTableProperties) {
+export function AccountsTable({ isNarrow, accounts, sync, syncing, setAdding }: AccountsTableProperties) {
   return (
     <DataTable<Account>
       className="page-table"
@@ -14,9 +17,9 @@ export function AccountsTable({ isNarrow, accounts, sync, syncing }: AccountsTab
       tableLayout="fixed"
       rowKey="id"
       dataSource={(accounts.data ?? []).filter((account) => !account.pot)}
-      loading={accounts.isPending}
+      isLoading={accounts.isPending}
       onRow={rowTestId((account) => `account-${account.name}`)}
-      locale={{ emptyText: accounts.data ? 'No accounts yet. Link Monzo or add one by hand.' : ' ' }}
+      empty={<NoAccounts setAdding={setAdding} />}
       columns={accountColumns({ isNarrow, sync, syncing })}
     />
   );

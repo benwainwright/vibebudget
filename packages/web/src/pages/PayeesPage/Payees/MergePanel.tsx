@@ -11,6 +11,7 @@ export function MergePanel({ merging, setMerging, setSelected }: MergePanelPrope
       onClose={() => {
         setMerging(null);
       }}
+      isWide
       title="Merge payees"
     >
       {merging && (

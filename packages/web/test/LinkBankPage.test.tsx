@@ -37,7 +37,7 @@ describe('LinkBankPage', () => {
   it('explains when Monzo is not set up', async () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': { enabled: false } });
     renderApp('/accounts/link');
-    expect(await screen.findByText('Monzo is not set up on the server.')).toBeInTheDocument();
+    expect(await screen.findByText('Monzo isn’t set up on the server.')).toBeInTheDocument();
   });
 
   it('says so when it can’t tell whether Monzo is set up, and doesn’t keep asking', async () => {

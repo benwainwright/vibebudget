@@ -71,7 +71,7 @@ describe('scenarios', () => {
     await open('Food, February 2027');
     expect(dialog()).toHaveTextContent('Needs £400.00 in February 2027.');
     expect(dialog()).toHaveTextContent('As in your budget');
-    await press('Change target');
+    await press('Edit target');
     fill('I need', '450');
     await user.click(within(dialog()).getByLabelText('Just February 2027'));
     await press('Save');
@@ -83,14 +83,14 @@ describe('scenarios', () => {
     await open('Food, February 2027');
     await press('Put the target back');
     expect(dialog()).toHaveTextContent('Needs £400.00');
-    await press('Change target');
+    await press('Edit target');
     await press('Snooze in February 2027');
     expect(dialog()).toHaveTextContent('snoozed this month');
     await closeDialog(user);
     expect(amount('Food, February 2027')).toBe('£0');
 
     await open('Food, May 2027');
-    await press('Change target');
+    await press('Edit target');
     await press('Delete target');
     await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
     expect(dialog()).toHaveTextContent('No target');
@@ -98,16 +98,16 @@ describe('scenarios', () => {
     expect([amount('Food, April 2027'), amount('Food, May 2027')]).toEqual(['£400', '–']);
 
     await open('Rent, March 2027');
-    await press('Set target');
+    await press('Add target');
     await user.click(within(dialog()).getByText('Yearly'));
     expect(within(dialog()).queryByLabelText('Just March 2027')).not.toBeInTheDocument();
     fill('I need', '1200');
     fill('By', '2028-02-28');
     await press('Add');
     expect(dialog()).toHaveTextContent('£100.00 this month');
-    await press('Change target');
+    await press('Edit target');
     await press('Cancel');
-    await press('Change target');
+    await press('Edit target');
     await closeDialog(user);
     await closeDialog(user);
 
@@ -126,7 +126,7 @@ describe('scenarios', () => {
     const { create, open, press, fill, amount, dialog, user } = setUp();
     await create();
     await open('Food, February 2027');
-    await press('Change target');
+    await press('Edit target');
     await user.click(within(dialog()).getByText('Custom'));
     fill('Amount', '10');
     fill('Due on', '2027-02-05');
@@ -144,7 +144,7 @@ describe('scenarios', () => {
     await press('Scheduled payment');
     expect(dialog()).toHaveTextContent('Paid on top of the target, £400.00 by the last day of each month.');
     await press('Add');
-    expect(dialog()).toHaveTextContent('Give it a name');
+    expect(dialog()).toHaveTextContent('Enter a name');
     fill('Name', 'Dog food');
     await press('Add');
     expect(dialog()).toHaveTextContent('Enter an amount');
@@ -208,7 +208,7 @@ describe('scenarios', () => {
     await closeDialog(user);
 
     await press('Add');
-    expect(await screen.findByText('Give it a name')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a name')).toBeInTheDocument();
     fill('Name', 'Dog');
     await press('Add');
     expect(await screen.findByText('“Dog” balances')).toBeInTheDocument();

@@ -23,11 +23,13 @@ export class DataPage extends Component {
   }
 
   public async makeToken(name: string, canChange = false): Promise<string> {
-    await this.page.getByLabel('Name').fill(name);
+    await this.page.getByRole('button', { name: 'Add token' }).click();
+    const panel = this.dialog('Add token');
+    await panel.getByLabel('Name').fill(name);
     if (canChange) {
-      await this.page.getByRole('checkbox', { name: 'Can change data' }).check();
+      await panel.getByRole('switch', { name: 'Can change data' }).click();
     }
-    await this.page.getByRole('button', { name: 'Add' }).click();
+    await panel.getByRole('button', { name: 'Add' }).click();
     const shown = await this.page.getByTestId('new-token').innerText();
     return shown.trim();
   }

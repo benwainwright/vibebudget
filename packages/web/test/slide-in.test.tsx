@@ -2,7 +2,7 @@ import { hasText } from '@budget/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
-import { account, emptyBudget, mockApi, onPhone, page, renderApp, transaction } from './support/harness.tsx';
+import { account, emptyBudget, mockApi, onPhone, page, renderApp, transaction, pressOnceReady } from './support/harness.tsx';
 
 const item = (key: string, payee: string) => ({
   key,
@@ -104,7 +104,7 @@ describe('editors that slide in over the page they were opened from', () => {
     onPhone();
     setup();
     const { user } = renderApp('/budget/2026-12');
-    await user.click(await screen.findByRole('button', { name: 'Reset' }));
+    await pressOnceReady(user, 'Reset');
     await user.click(await screen.findByRole('menuitem', { name: 'Reset assigned' }));
     const panel = await screen.findByRole('dialog', { name: /^Reset assigned/ });
     const drawer = panel.closest('.ant-drawer') as HTMLElement;

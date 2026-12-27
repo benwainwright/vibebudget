@@ -11,7 +11,7 @@ interface BulkEditPanelProperties extends Pick<BulkProperties, 'selected' | 'con
 
 export function BulkEditPanel({ open, selected, context, onClose, onDone }: BulkEditPanelProperties) {
   return (
-    <SlideIn open={open} onClose={onClose} title={`Edit ${plural(selected.length)}`}>
+    <SlideIn isWide open={open} onClose={onClose} title={`Edit ${plural(selected.length)}`}>
       {open && <BulkEditForm selected={selected} context={context} onDone={onDone} onCancel={onClose} />}
     </SlideIn>
   );

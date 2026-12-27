@@ -1,4 +1,5 @@
-import { Card, Flex, Button } from 'antd';
+import { ConnectedButton } from '#src/components/core/ConnectedButton.tsx';
+import { Card, Flex } from 'antd';
 import { Notice } from '#src/components/core/Notice.tsx';
 import { CardTitle } from '#src/components/core/CardTitle.tsx';
 import { ExportFile } from './ExportFile.tsx';
@@ -19,9 +20,9 @@ export function ImportCard({ imports, setFile, file, importData, askToImport, pr
           description="Whatever is in this copy now, including its link to Monzo, is replaced by what’s in the file. Moving money between Monzo pots is switched off."
         />
         <ExportFile imports={imports} file={file} setFile={setFile} problem={problem} />
-        <Button danger icon={<UploadOutlined aria-hidden />} loading={importData.isPending} onClick={askToImport}>
+        <ConnectedButton danger icon={<UploadOutlined aria-hidden />} loading={importData.isPending} onClick={askToImport}>
           Import
-        </Button>
+        </ConnectedButton>
       </Flex>
     </Card>
   );

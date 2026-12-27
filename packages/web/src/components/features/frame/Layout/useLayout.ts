@@ -2,10 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { prefetchEverything, prefetchPage } from '#src/queries/route-data.ts';
+import { useHasNoAccounts } from '#src/components/domain/transactions/useCanAdd.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { usePageArrival } from './usePageArrival.ts';
 import { isPageAt } from './is-page-at.ts';
-import { FULL_WIDTH, PAGES } from './menu-pages.tsx';
+import { pageAt } from './page-at.ts';
+import { FULL_WIDTH } from './menu-pages.tsx';
 
 export function useLayout() {
   const isNarrow = !useIsAtLeast('md');
@@ -13,7 +15,7 @@ export function useLayout() {
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const queryClient = useQueryClient();
   const { pathname, search } = useLocation();
-  const page = PAGES.find((item) => isPageAt(item.to, pathname));
+  const page = pageAt(pathname);
   usePageArrival(pathname);
   useEffect(() => {
     void prefetchEverything(queryClient);
@@ -27,7 +29,7 @@ export function useLayout() {
     },
     titleSlot,
     setTitleSlot,
-    canAdd: isNarrow && !isPageAt('/settings', pathname),
+    canAdd: !useHasNoAccounts() && isNarrow && !isPageAt('/settings', pathname),
     pathname,
     shownAccount: pathname === '/transactions' ? new URLSearchParams(search).get('accountId') : null,
     page,

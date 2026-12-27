@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ExpectedPayment, RecurringSummary, Rule, TargetRule } from '@budget/core';
+import { ruleOf, type ExpectedPayment, type RecurringSummary, type Rule, type TargetRule } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { useChangeFields } from '#src/components/domain/payments/ChangePayment/ChangeForm/useChangeFields.ts';
 import { useChangeForm } from '#src/components/domain/payments/ChangePayment/ChangeForm/useChangeForm.ts';
@@ -193,7 +193,7 @@ describe('useScheduleSuggestions', () => {
     for (const scope of ['recent', 'all']) {
       hook.queryClient.setQueryData(['recurring', 'suggestions', scope], [{ key: 'k1' }, { key: 'k2' }]);
     }
-    await hook.act(({ dismiss }) => dismiss.mutateAsync('k1'));
+    await hook.act(({ dismiss }) => dismiss.mutateAsync({ key: 'k1', name: 'Gym' } as never));
     expect(hook.queryClient.getQueryData(['recurring', 'suggestions', 'recent'])).toEqual([{ key: 'k2' }]);
     expect(hook.queryClient.getQueryData(['recurring', 'suggestions', 'all'])).toEqual([{ key: 'k2' }]);
   });
@@ -364,7 +364,7 @@ describe('useTargetForm', () => {
 });
 
 const opening = (rule: TargetRule | null) => {
-  const given = { setOpened: vi.fn(), setShown: vi.fn(), save: vi.fn(), onSnooze: vi.fn(), onAskAgain: vi.fn() };
+  const given = { setOpened: vi.fn(), setShown: vi.fn(), save: vi.fn(), onSnooze: vi.fn(), onDelete: vi.fn(), onAskAgain: vi.fn() };
   return { ...given, panel: renderHook(() => useTargetPanel({ ...given, rule })).result.current };
 };
 
@@ -387,9 +387,10 @@ describe('useTargetPanel', () => {
 
   it('can only remove a target there is', () => {
     expect(opening(null).panel.remove).toBeUndefined();
-    const { panel, save } = opening(target());
+    const { panel, setOpened, onDelete } = opening(target());
     panel.remove?.();
-    expect(save).toHaveBeenCalledWith(null);
+    expect(setOpened).toHaveBeenCalledWith(false);
+    expect(onDelete).toHaveBeenCalledOnce();
   });
 });
 
@@ -400,6 +401,7 @@ describe('useTargetEditor', () => {
     { need: 500, funded: 200, snoozed: true, toGo: 0 },
     { need: null, funded: 200, snoozed: false, toGo: 0 },
   ])('has $toGo to go', ({ toGo, ...input }) => {
+    const saved = ruleOf({ amount: 500 });
     const onSave = vi.fn();
     const { result } = renderHook(() => useTargetEditor({ ...input, onSave }));
     expect(result.current.toGo).toBe(toGo);
@@ -407,9 +409,9 @@ describe('useTargetEditor', () => {
       result.current.setOpened(true);
     });
     act(() => {
-      result.current.save(null);
+      result.current.save(saved);
     });
     expect(result.current.opened).toBe(false);
-    expect(onSave).toHaveBeenCalledWith(null);
+    expect(onSave).toHaveBeenCalledWith(saved);
   });
 });

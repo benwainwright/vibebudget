@@ -2,7 +2,7 @@ import { hasText } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { deleteWarning } from '#src/components/domain/transactions/TransactionRow/delete-warning.ts';
-import { account, choose, closeDialog, mockApi, openMenu, page, renderApp } from './support/harness.tsx';
+import { account, choose, closeDialog, mockApi, openMenu, page, renderApp, openMore } from './support/harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
 
@@ -29,9 +29,9 @@ describe('transactions', () => {
   it('warns what deleting a transaction also does', () => {
     const accounts = [account({ id: 'acc-2', name: 'Savings' })] as never;
     expect(deleteWarning(tx('', { transferAccountId: 'acc-2', source: 'bank' }) as never, accounts)).toBe(
-      'Delete this transaction? Its other side in Savings goes too, or needs a category if it came from the bank. It won’t be imported again, so this account’s balance will no longer match the bank’s.',
+      'Its other side in Savings goes too, or needs a category if it came from the bank. It won’t be imported again, so this account’s balance will no longer match the bank’s. This can’t be undone.',
     );
-    expect(deleteWarning(tx('Shop') as never, undefined)).toBe('Delete Shop?');
+    expect(deleteWarning(tx('Shop') as never, undefined)).toBe('This can’t be undone.');
   });
 
   it('edits a transaction’s date, payee, amount and memo', async () => {
@@ -146,7 +146,7 @@ describe('accounts', () => {
       'PATCH /api/accounts/acc-1': ({ body }: { body: Record<string, unknown> }) => account(body),
     });
     const { user } = renderApp('/accounts');
-    await user.click(await screen.findByRole('button', { name: 'More for Current' }));
+    await openMore({ user, name: 'Current' });
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     let dialog = await screen.findByRole('dialog');
     let name = within(dialog).getByLabelText(/^Name/);
@@ -155,10 +155,11 @@ describe('accounts', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(api.sent('PATCH', '/api/accounts/acc-1')).toHaveLength(0);
     await closeDialog(user);
+    await user.click(await screen.findByRole('button', { name: 'Leave' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    await user.click(await screen.findByRole('button', { name: 'More for Current' }));
+    await openMore({ user, name: 'Current' });
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     dialog = await screen.findByRole('dialog');
     name = within(dialog).getByLabelText(/^Name/);

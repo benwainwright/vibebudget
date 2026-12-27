@@ -25,4 +25,6 @@ export const Usual: Story = {};
 
 export const HeadingsOnlySpoken: Story = { args: { isHeadSpoken: true } };
 
-export const Empty: Story = { args: { dataSource: [], locale: { emptyText: 'No pots yet' } } };
+export const Empty: Story = { args: { dataSource: [], empty: 'No pots yet' } };
+
+export const Loading: Story = { args: { isLoading: true } };

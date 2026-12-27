@@ -19,7 +19,7 @@ describe('rule statements', () => {
     expect(read('SET transfer = Savings WHERE payee = atm')).toEqual({ set: { transfer: 'Savings' }, where: 'payee = atm' });
     expect(read('set memo = "Film night" where cinema')).toEqual({ set: { memo: 'Film night' }, where: 'cinema' });
     expect(read('set memo = "" where cinema')).toEqual({ set: { memo: '' }, where: 'cinema' });
-    expect(read('')).toBe('Start with what the rule does, like set category = Groceries where payee ~ tesco');
+    expect(read('')).toBe('Start with what the rule does, like set category = Groceries where payee ~~ tesco');
     expect(read('set')).toBe('Expected category, payee, memo or transfer to set');
     expect(read('set colour = red')).toBe('Expected category, payee, memo or transfer to set');
     expect(read('set payee = a and payee = b where x')).toBe('payee is set twice');

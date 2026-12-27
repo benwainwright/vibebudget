@@ -4,9 +4,9 @@ import type { ChangeFormProperties } from './change-form-types.ts';
 import { isChanged } from './is-changed.ts';
 import type { useChangeForm } from './useChangeForm.ts';
 
-type SaveChangeProperties = Readonly<Pick<ReturnType<typeof useChangeForm>, 'finish'> & ChangeFormProperties>;
+type SaveChangeProperties = Readonly<Pick<ReturnType<typeof useChangeForm>, 'finish' | 'entered'> & ChangeFormProperties>;
 
-export function SaveChange({ finish, payment, onDone }: SaveChangeProperties) {
+export function SaveChange({ finish, entered, payment, onDone }: SaveChangeProperties) {
   const putBack = isChanged(payment) && (
     <Button
       type="text"
@@ -17,5 +17,5 @@ export function SaveChange({ finish, payment, onDone }: SaveChangeProperties) {
       Put back as scheduled
     </Button>
   );
-  return <FormButtons save="Save" onCancel={onDone} extra={putBack} />;
+  return <FormButtons save="Save" entered={entered} onCancel={onDone} extra={putBack} />;
 }

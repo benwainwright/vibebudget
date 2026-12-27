@@ -57,7 +57,7 @@ describe('everything coming up', () => {
   it('opens from the home page on the next month, by month', async () => {
     const api = setup();
     const { user } = renderApp('/');
-    await user.click(await screen.findByRole('link', { name: 'View all' }));
+    await user.click(await screen.findByRole('link', { name: 'Go to Coming up' }));
     expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
     expect(asked(api).at(-1)).toEqual(['2026-12-22', '2027-01-22']);
@@ -89,12 +89,12 @@ describe('everything coming up', () => {
     const api = setup();
     const { user } = renderApp(`${PATH}?range=week`);
     await screen.findByRole('heading', { name: 'December 2026' });
-    expect(screen.getByRole('button', { name: 'Earlier' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Later' }));
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => {
       expect(asked(api).at(-1)).toEqual(['2026-12-30', '2027-01-06']);
     });
-    await user.click(screen.getByRole('button', { name: 'Earlier' }));
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
     await waitFor(() => {
       expect(asked(api).at(-1)).toEqual(['2026-12-22', '2026-12-29']);
     });

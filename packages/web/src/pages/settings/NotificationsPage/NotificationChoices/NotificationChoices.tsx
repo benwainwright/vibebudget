@@ -12,7 +12,12 @@ export function NotificationChoices() {
   const { settings, isReady, error, saving, change } = useNotificationChoices();
   return (
     <>
+      {error && <LoadFailed what="your notification choices" />}
       <Card title={<CardTitle>What to tell you about</CardTitle>} extra={<SavedNote saving={saving} />}>
+        <HowThisWorks>
+          The badge is one number on the app’s icon, adding up the kinds you switch on. It updates while the app is open and whenever a
+          notification arrives. These choices apply to every device with notifications on.
+        </HowThisWorks>
         <table aria-label="What to tell you about" className={styles['choices']}>
           <thead>
             <tr>
@@ -27,12 +32,7 @@ export function NotificationChoices() {
             ))}
           </tbody>
         </table>
-        <HowThisWorks>
-          The badge is one number on the app’s icon, adding up the kinds you switch on. It updates while the app is open and whenever a
-          notification arrives. These choices apply to every device with notifications on.
-        </HowThisWorks>
       </Card>
-      {error && <LoadFailed what="your notification choices" />}
     </>
   );
 }

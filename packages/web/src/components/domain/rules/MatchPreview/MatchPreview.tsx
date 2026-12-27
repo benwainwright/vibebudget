@@ -2,8 +2,9 @@ import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import { PreviewButton } from './PreviewButton.tsx';
 import { Flex } from 'antd';
 
-import { type Transaction, originalPayee } from '@budget/core';
+import type { Transaction } from '@budget/core';
 import { formatDate } from '#src/lib/format.ts';
+import { payeeName } from '#src/lib/payee-name.ts';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { SCROLL_SIDEWAYS } from '#src/lib/scroll-sideways.ts';
 import { useMatchPreview } from './useMatchPreview.ts';
@@ -29,7 +30,7 @@ export function MatchPreview({ query }: MatchPreviewProperties) {
           dataSource={result.examples}
           columns={[
             { title: 'Date', key: 'date', render: (_item, transaction) => formatDate(transaction.date) },
-            { title: 'Payee', key: 'payee', rowScope: 'row', render: (_item, transaction) => originalPayee(transaction) },
+            { title: 'Payee', key: 'payee', rowScope: 'row', render: (_item, transaction) => payeeName(transaction) },
             { title: 'Amount', key: 'amount', align: 'right', render: (_item, transaction) => <Amount value={transaction.amount} /> },
           ]}
         />

@@ -19,7 +19,7 @@ const scenarioPaymentSchema = z
   .object({
     id: idSchema.max(MAX_SCENARIO_ID_LENGTH),
     name: nameSchema,
-    amount: amountSchema.refine((amount) => amount !== 0, 'Enter an amount'),
+    amount: amountSchema.refine((amount) => amount !== 0, 'Enter an amount, like 12.50'),
     frequency: frequencySchema,
     date: isoDateSchema,
     until: isoDateSchema.nullable().default(null),

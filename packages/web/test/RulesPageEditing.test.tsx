@@ -38,10 +38,12 @@ describe('RulesPage', () => {
     await user.click(statement);
     expect(within(form).queryByRole('alert')).not.toBeInTheDocument();
     await save();
-    expect(await screen.findByText('Give it a name')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a name')).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Name'), 'Londis');
     await save();
-    expect(await screen.findByText('Start with what the rule does, like set category = Groceries where payee ~ tesco')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Start with what the rule does, like set category = Groceries where payee ~~ tesco'),
+    ).toBeInTheDocument();
     expect(within(form).getByRole('button', { name: 'Preview matches' })).toBeDisabled();
 
     await user.click(statement);

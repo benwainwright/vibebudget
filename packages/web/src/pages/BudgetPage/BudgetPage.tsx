@@ -9,10 +9,10 @@ import { useBudgetPage } from './useBudgetPage.ts';
 
 export function BudgetPage() {
   const { month, shownMonth, budget, view, isRoomy } = useBudgetPage();
-  const actions = <BudgetActions month={month} />;
+  const actions = <BudgetActions month={month} isDisabled={!budget.data} />;
   return (
     <Flex vertical gap={16}>
-      <MonthHeading month={month} budget={budget.data} isOutdated={budget.isPlaceholderData}>
+      <MonthHeading month={month} budget={budget.data} isOutdated={budget.isPlaceholderData} hasFailed={budget.isError}>
         {isRoomy && actions}
       </MonthHeading>
       {!isRoomy && actions}

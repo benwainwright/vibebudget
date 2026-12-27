@@ -34,7 +34,7 @@ export function MoveForm(properties: MoveFormProperties) {
         Choose where it goes.
       </FindCategory>
       {places.length === 0 ? (
-        <NoMatches what="categories" search={find} />
+        <NoMatches what="categories" search={find} onSearch={setFind} />
       ) : (
         <CategoryChoices label="Move it to" choices={places} disabled={hasText(problem) || given} onChoose={give} />
       )}

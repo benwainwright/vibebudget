@@ -9,7 +9,7 @@ import { formatMonth } from '@budget/core';
 import { Flex, Card } from 'antd';
 import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
-import { Muted } from '#src/components/core/Muted.tsx';
+import { EmptyPage } from '#src/components/core/EmptyPage.tsx';
 
 import { CardTitle } from '#src/components/core/CardTitle.tsx';
 import { UpcomingPayments } from '#src/components/domain/payments/UpcomingPayments/UpcomingPayments.tsx';
@@ -21,11 +21,11 @@ export function ComingUpPage() {
   return (
     <Flex vertical gap={16}>
       <BackLink to="/">Home</BackLink>
-      <PageHeader title="Coming up" extra={<Link to="/settings/scheduled">Scheduled payments</Link>} />
+      <PageHeader title="Coming up" extra={<Link to="/settings/scheduled">Go to Scheduled payments</Link>} />
       <UpcomingDates range={range} show={show} />
       {upcoming.error && <LoadFailed what="what’s coming up" error={upcoming.error} />}
       {upcoming.isPending && <Loading />}
-      {upcoming.data?.length === 0 && <Muted>Nothing is scheduled between these dates.</Muted>}
+      {upcoming.data?.length === 0 && <EmptyPage>Nothing is scheduled between these dates.</EmptyPage>}
       <Outdated isOutdated={upcoming.isPlaceholderData}>
         <Flex vertical gap={16} data-testid="coming-up">
           {months.map(([month, payments]) => (

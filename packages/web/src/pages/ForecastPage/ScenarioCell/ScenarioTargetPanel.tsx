@@ -6,30 +6,23 @@ import type { useScenarioCell } from './useScenarioCell.ts';
 
 interface ScenarioTargetPanelProperties
   extends
-    Pick<ReturnType<typeof useScenarioCell>, 'target' | 'setTarget'>,
+    Pick<ReturnType<typeof useScenarioCell>, 'target' | 'setTarget' | 'rule'>,
     Pick<ScenarioCellProperties, 'base' | 'overlay' | 'month' | 'onChange'> {
   readonly cell: Cell;
 }
 
-export function ScenarioTargetPanel({ target, setTarget, base, overlay, month, onChange, cell }: Readonly<ScenarioTargetPanelProperties>) {
+export function ScenarioTargetPanel({ target, setTarget, rule, cell, onChange, ...shown }: Readonly<ScenarioTargetPanelProperties>) {
+  const close = () => {
+    setTarget(false);
+  };
   return (
-    <SlideIn
-      open={target}
-      title={`Target for ${cell.line.name}`}
-      onClose={() => {
-        setTarget(false);
-      }}
-    >
+    <SlideIn isWide open={target} title={`${rule ? 'Edit' : 'Add'} target for ${cell.line.name}`} onClose={close}>
       <ScenarioTarget
-        base={base}
-        overlay={overlay}
+        {...shown}
         cell={cell}
-        month={month}
-        onClose={() => {
-          setTarget(false);
-        }}
+        onClose={close}
         onChange={(next) => {
-          setTarget(false);
+          close();
           onChange(next);
         }}
       />

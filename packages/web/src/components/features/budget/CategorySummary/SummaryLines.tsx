@@ -1,5 +1,6 @@
 import type { Minor } from '@budget/core';
 import type { summarise } from './summarise.ts';
+import { cell } from '#src/lib/format.ts';
 import { SummaryLine } from './SummaryLine.tsx';
 
 interface SummaryLinesProperties {
@@ -13,7 +14,7 @@ export function SummaryLines({ totals, income }: SummaryLinesProperties) {
       {income !== undefined && <SummaryLine label="Income" amount={income} />}
       <SummaryLine label="Left over from last month" amount={totals.leftover} />
       <SummaryLine label="Assigned" amount={totals.assigned} />
-      <SummaryLine label="Activity" amount={totals.activity} />
+      <SummaryLine label="Activity" amount={totals.activity} show={cell} />
       <SummaryLine label="Available" amount={totals.available} strong />
       <SummaryLine label="To add" amount={totals.toAdd} />
       <SummaryLine label="Overfunded" amount={totals.overfunded} />

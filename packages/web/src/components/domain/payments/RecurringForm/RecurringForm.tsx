@@ -4,6 +4,7 @@ import { NameAndDates } from './NameAndDates.tsx';
 import { definedOnly, type RecurringSummary } from '@budget/core';
 import { type RecurringInput } from './recurring-input.ts';
 
+import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.tsx';
 import { Flex } from 'antd';
 
 import { QueryEditor } from '#src/components/domain/rules/QueryEditor/QueryEditor.tsx';
@@ -25,12 +26,15 @@ export function RecurringForm({ series, initial, onDone, onAdded, onDelete }: Re
   return (
     <form onSubmit={submit} aria-label="Scheduled payment">
       <Flex vertical gap={16}>
-        <NameAndDates {...form} />
+        <FocusOnceOpen isWanted={series === null}>
+          <NameAndDates {...form} />
+        </FocusOnceOpen>
         <RecurringAmount {...form} />
         <QueryEditor value={form.query} onChange={form.setQuery} error={form.show(form.problems.query)} />
         <CategorySelect label="Category" optional value={form.categoryId} onChange={form.setCategoryId} />
         <FormButtons
           save={series ? 'Save' : 'Add'}
+          entered={form.entered}
           onCancel={onDone}
           extra={
             series &&

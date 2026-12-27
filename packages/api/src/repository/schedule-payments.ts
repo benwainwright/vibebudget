@@ -16,6 +16,7 @@ import {
   TRANSFER_CATEGORY_ID,
   fitSplits,
 } from '@budget/core';
+import { dayAndMonth } from '#src/day-and-month.ts';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, isNull, or, sql, lt, gt, gte, lte } from 'drizzle-orm';
@@ -89,7 +90,7 @@ export class SchedulePaymentsStore {
       (payment) => payment.due !== due,
     );
     if (clash) {
-      throw new BadRequestError(`That’s too close to the payment on ${clash.date} to tell them apart`);
+      throw new BadRequestError(`That’s too close to the payment on ${dayAndMonth(clash.date)} to tell them apart`);
     }
     if (isPaid({ schedule, due: change.date, paid: settled })) {
       throw new BadRequestError('A payment has already arrived around that date');

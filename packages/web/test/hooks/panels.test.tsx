@@ -27,15 +27,15 @@ describe('useAccessTokens', () => {
     'DELETE /api/access-tokens/k1': { ok: true },
   };
 
-  it('makes a token, shows it once and clears the form', async () => {
+  it('makes a token, shows it once and closes the form', async () => {
     const hook = runHook(useAccessTokens, { routes });
-    await hook.act(({ setName, setCanChange }) => {
-      setName(' Phone ');
-      setCanChange(true);
+    await hook.act(({ startAdding }) => {
+      startAdding();
     });
-    await hook.act(({ create }) => create.mutateAsync());
+    expect(hook.current().isAdding).toBe(true);
+    await hook.act(({ create }) => create.mutateAsync({ name: 'Phone', canChange: true }));
     expect(hook.api.bodies('POST', '/api/access-tokens')).toEqual([{ name: 'Phone', canChange: true }]);
-    expect(hook.current()).toMatchObject({ made: 'shown once', name: '', canChange: false });
+    expect(hook.current()).toMatchObject({ made: 'shown once', isAdding: false });
   });
 
   it('revokes one', async () => {

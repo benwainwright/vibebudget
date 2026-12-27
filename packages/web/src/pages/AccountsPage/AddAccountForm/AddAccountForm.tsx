@@ -2,6 +2,7 @@ import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import { StartingBalance } from './StartingBalance.tsx';
 import { type AccountType, ACCOUNT_TYPES, valueFor } from '@budget/core';
 
+import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.tsx';
 import { Flex } from 'antd';
 import { TextField } from '#src/components/core/TextField.tsx';
 import { SelectField } from '#src/components/core/SelectField.tsx';
@@ -30,7 +31,9 @@ export function AddAccountForm({ onDone, preset }: AddAccountFormProperties) {
   return (
     <form onSubmit={submit}>
       <Flex vertical gap={16}>
-        <TextField label="Name" value={name} onChange={setName} error={show(problems.name)} />
+        <FocusOnceOpen>
+          <TextField label="Name" value={name} onChange={setName} error={show(problems.name)} />
+        </FocusOnceOpen>
         <SelectField
           label="Type"
           options={ACCOUNT_TYPES.map((value) => ({ value, label: valueFor(TYPE_LABELS, value) }))}
@@ -44,7 +47,7 @@ export function AddAccountForm({ onDone, preset }: AddAccountFormProperties) {
           checked={onBudget}
           onChange={setOnBudget}
         />
-        <FormButtons save="Add" onCancel={onDone} />
+        <FormButtons needsConnection save="Add" entered={[name, type, balance, onBudget]} onCancel={onDone} />
       </Flex>
     </form>
   );

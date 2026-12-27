@@ -160,7 +160,7 @@ describe('Monzo', () => {
     expect(callback.searchParams.get('error')).toBe('access_denied');
     const reference = callback.searchParams.get('state');
     expect(await monzoApp.call.error('POST', `/bank/links/${String(reference)}/complete`, {})).toBe(
-      'Monzo did not send an authorisation code back.',
+      'Monzo didn’t send an authorisation code back.',
     );
     const forged = await monzoApp.call('POST', `/bank/links/${String(reference)}/complete`, { code: 'forged' });
     expect(forged.status).toBe(502);

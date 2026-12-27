@@ -2,6 +2,7 @@ import { messageOf } from '@budget/core';
 import type { NotificationInstance } from 'antd/es/notification/interface';
 import { createElement, type ReactNode } from 'react';
 import { pausable } from '#src/lib/pausable.ts';
+import { isUnreachable } from '#src/offline/unreachable-error.ts';
 import { UndoButton } from './UndoButton.tsx';
 
 export const UNDO_MS = 10_000;
@@ -13,6 +14,10 @@ export const holdNotification = (notification: NotificationInstance) => {
 };
 
 export function notifyError(error: unknown) {
+  if (isUnreachable(error)) {
+    holder.notification?.info({ title: 'You’re offline', description: error.message, placement: 'topRight' });
+    return;
+  }
   holder.notification?.error({ title: 'Something went wrong', description: messageOf(error), placement: 'topRight' });
 }
 

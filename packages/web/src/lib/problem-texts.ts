@@ -1,4 +1,4 @@
-export const GIVE_A_NAME = 'Give it a name';
+export const ENTER_NAME = 'Enter a name';
 
 export const ENTER_AMOUNT = 'Enter an amount, like 12.50';
 

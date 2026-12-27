@@ -5,7 +5,6 @@ import { BubbleButtons } from './BubbleButtons.tsx';
 export interface ConfirmBubbleProperties {
   readonly warning: ReactNode;
   readonly confirmText?: string;
-  readonly cancelText?: string;
   readonly onConfirm: () => void;
   readonly onClose: () => void;
   readonly children?: ReactNode;

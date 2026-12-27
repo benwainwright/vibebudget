@@ -90,13 +90,13 @@ test('pays something on top of a category’s target', async () => {
 
 test('snoozes a target, changes it for one month, and puts it back', async () => {
   const { scenario } = prepared().app;
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.press(/^Snooze in/);
   await expect(scenario.amount('Groceries', 1)).toHaveText('£0');
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.press(/^Stop snoozing in/);
   await expect(scenario.amount('Groceries', 1)).toHaveText('£100');
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.fill({ 'I need': '150' });
   await scenario.justThisMonth();
   await scenario.saveForm();
@@ -108,13 +108,13 @@ test('snoozes a target, changes it for one month, and puts it back', async () =>
 
 test('keeps a target when its form is closed, and deletes it when told to', async () => {
   const { scenario } = prepared().app;
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.press('Cancel');
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.press('Close');
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.saveForm();
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.delete('target');
   await expect(scenario.amount('Groceries', 1)).toHaveText('–');
   await scenario.press('Close');
@@ -127,9 +127,9 @@ test('folds a group away, and shows one month at a time on a phone', async () =>
   await scenario.toggleGroup('Bills');
   await page.setViewportSize(PHONE);
   await expect(scenario.amount('Rent', 0)).toHaveText('£650');
-  await scenario.press('Month after');
+  await scenario.press('Next month');
   await expect(scenario.amount('Rent', 0)).toHaveText('£605');
-  await scenario.press('Month before');
+  await scenario.press('Previous month');
   await expect(scenario.amount('Rent', 0)).toHaveText('£650');
   await page.setViewportSize(DESKTOP);
 });

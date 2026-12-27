@@ -1,31 +1,35 @@
 import styles from './EditorButtons.module.css';
-import { Button } from 'antd';
+import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx';
 import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
+import { scenarioWarning } from '#src/pages/ForecastPage/scenario/scenario-warning.ts';
 import type { useScenarioEditor } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/useScenarioEditor.ts';
 import type { ScenarioEditorProperties } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/types.ts';
 
 type EditorButtonsProperties = Readonly<
-  Pick<ReturnType<typeof useScenarioEditor>, 'setDeleting' | 'save' | 'submit'> & Pick<ScenarioEditorProperties, 'scenario' | 'onClose'>
+  Pick<ReturnType<typeof useScenarioEditor>, 'remove' | 'save' | 'submit' | 'name' | 'overlay'> &
+    Pick<ScenarioEditorProperties, 'scenario' | 'onClose'>
 >;
 
-export function EditorButtons({ setDeleting, save, submit, scenario, onClose }: EditorButtonsProperties) {
+export function EditorButtons({ remove, save, submit, name, overlay, scenario, onClose }: EditorButtonsProperties) {
   return (
     <div className={styles['scenarioActions']}>
       <FormButtons
+        needsConnection
         save={scenario ? 'Save' : 'Add'}
+        entered={[name, overlay]}
         isSaving={save.isPending}
         onCancel={onClose}
         onSave={submit}
         extra={
           scenario && (
-            <Button
-              danger
-              onClick={() => {
-                setDeleting(true);
+            <DeleteButton
+              hasLabel
+              label={`Delete ${scenario.name}`}
+              warning={scenarioWarning(scenario)}
+              onConfirm={() => {
+                remove(scenario);
               }}
-            >
-              Delete
-            </Button>
+            />
           )
         }
       />

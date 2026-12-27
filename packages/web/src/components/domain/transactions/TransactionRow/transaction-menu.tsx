@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons';
 import type { Transaction } from '@budget/core';
 import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
+import { openPayeeItems } from './open-payee-item.tsx';
 import type { RowContext } from './row-context.ts';
 
 const ITEMS = [
@@ -16,13 +17,18 @@ const ITEMS = [
   { key: 'schedule', icon: <ScheduleOutlined aria-hidden />, label: 'Add scheduled payment' },
   { key: 'split', icon: <SplitCellsOutlined aria-hidden />, label: 'Split across categories' },
   { key: 'why', icon: <QuestionCircleOutlined aria-hidden />, label: 'Why this category?' },
-  { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Delete', danger: true },
 ] as const;
 
-export const transactionMenu = (transaction: Transaction, { onDialog }: Pick<RowContext, 'onDialog'>): RowMenuItem[] =>
-  ITEMS.map((item) => ({
+const DELETE = { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Delete', danger: true } as const;
+
+type MenuContext = Pick<RowContext, 'onDialog' | 'payees' | 'openPayee'>;
+
+export function transactionMenu(transaction: Transaction, context: MenuContext): RowMenuItem[] {
+  const opening = (item: (typeof ITEMS)[number] | typeof DELETE): RowMenuItem => ({
     ...item,
     onClick: () => {
-      onDialog({ kind: item.key, transaction });
+      context.onDialog({ kind: item.key, transaction });
     },
-  }));
+  });
+  return [...ITEMS.map((item) => opening(item)), ...openPayeeItems(transaction.payee, context), opening(DELETE)];
+}

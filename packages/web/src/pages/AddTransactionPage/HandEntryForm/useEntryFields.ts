@@ -1,4 +1,5 @@
 import { toDecimalString, toIsoDate, type Account } from '@budget/core';
+import type { Direction } from '#src/components/domain/transactions/DirectionField.tsx';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { defaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
@@ -6,11 +7,11 @@ import { isTransferChoice } from '#src/components/domain/categories/CategorySele
 import { partOf, type Part } from '#src/components/domain/transactions/SplitParts/parts.ts';
 import type { HandEntryFormProperties, Pairing } from './types.ts';
 
-const blankEntry = { direction: 'out', amount: '', payee: '' } as const;
+const blankEntry = { direction: 'outflow', amount: '', payee: '' } as const;
 
 const pairedEntry = ({ typed, bank }: Pairing) =>
   ({
-    direction: typed.amount > 0 ? 'in' : 'out',
+    direction: typed.amount > 0 ? 'inflow' : 'outflow',
     amount: toDecimalString(Math.abs(bank.amount)),
     payee: typed.payee,
   }) as const;
@@ -26,13 +27,14 @@ const withoutTransfer = (choice: string | null) => (isTransferChoice(choice) ? n
 
 export function useEntryFields({ accounts, pairing }: Pick<HandEntryFormProperties, 'accounts' | 'pairing'>) {
   const start = pairing ? pairedEntry(pairing) : blankEntry;
-  const [direction, setDirection] = useState<'out' | 'in'>(start.direction);
+  const [direction, setDirection] = useState<Direction>(start.direction);
   const [amount, setAmount] = useState(start.amount);
   const [payee, setPayee] = useState(start.payee);
   const [choice, setChoice] = useState<string | null>(null);
   const [parts, setParts] = useState<Part[]>(() => pairing?.typed.splits.map((split) => partOf(split)) ?? []);
   const [date, setDate] = useState(toIsoDate(new Date()));
   const [note, setNote] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
   const what = { direction, setDirection, amount, setAmount, payee, setPayee };
   const { accountId, setAccountId } = useAccountChoice(accounts);
   const changeAccount = (next: string) => {
@@ -40,5 +42,7 @@ export function useEntryFields({ accounts, pairing }: Pick<HandEntryFormProperti
     setChoice(withoutTransfer(choice));
     setParts(parts.map((part) => ({ ...part, choice: withoutTransfer(part.choice) })));
   };
-  return { ...what, accountId, setAccountId: changeAccount, choice, setChoice, parts, setParts, date, setDate, note, setNote };
+  const extras = { note, setNote, tags, setTags };
+  const entered = [direction, amount, payee, choice, parts, accountId, date, note, tags];
+  return { ...what, ...extras, entered, accountId, setAccountId: changeAccount, choice, setChoice, parts, setParts, date, setDate };
 }

@@ -64,9 +64,9 @@ test('says so when access is refused at Monzo, linking nothing', async () => {
   await accounts.goto();
   await accounts.refuseAtMonzo();
   await accounts.linkMonzo();
-  await expect(page.getByText('Linking failed')).toBeVisible();
+  await expect(page.getByText('Couldn’t link Monzo')).toBeVisible();
   await expect(page.getByText('You declined access in Monzo')).toBeVisible();
-  await page.getByRole('link', { name: 'Go to accounts' }).click();
+  await page.getByRole('link', { name: 'Go to Accounts' }).click();
   await expect(accounts.account('Household')).toBeVisible();
   await expect(accounts.accountsNamedLike('Monzo')).toHaveCount(0);
 });

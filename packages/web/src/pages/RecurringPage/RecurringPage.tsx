@@ -26,7 +26,7 @@ export function RecurringPage() {
         checked={isShowingInactive}
         onChange={setIsShowingInactive}
       />
-      <ScheduleTable schedules={schedules} />
+      {!recurring.isLoadingError && <ScheduleTable schedules={schedules} />}
       <ScheduleEditor {...schedules} />
       {isFinding && (
         <FindSchedules

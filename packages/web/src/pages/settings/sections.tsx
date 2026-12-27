@@ -25,7 +25,7 @@ export const SETTINGS = [
   {
     to: '/settings/scheduled',
     group: 'Money',
-    label: 'Scheduled',
+    label: 'Scheduled payments',
     about: 'Bills, pay and other payments the app expects',
     icon: <ScheduleOutlined aria-hidden />,
   },
@@ -74,7 +74,7 @@ export const SETTINGS = [
   {
     to: '/settings/access',
     group: 'Automation',
-    label: 'Access from other programs',
+    label: 'Access from other apps',
     about: 'Connect Claude, or let a script use your budget',
     icon: <KeyOutlined aria-hidden />,
   },

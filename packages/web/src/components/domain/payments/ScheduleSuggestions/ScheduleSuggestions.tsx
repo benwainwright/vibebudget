@@ -17,15 +17,7 @@ export function ScheduleSuggestions({ suggestions }: ScheduleSuggestionsProperti
     <>
       <Flex component="ul" className="plain-list" vertical gap={12}>
         {suggestions.map((suggestion) => (
-          <Flex
-            component="li"
-            key={suggestion.key}
-            justify="space-between"
-            align="center"
-            gap={8}
-            wrap
-            data-testid={`suggestion-${suggestion.name}`}
-          >
+          <Flex component="li" key={suggestion.key} vertical gap={8} data-testid={`suggestion-${suggestion.name}`}>
             <SuggestionText suggestion={suggestion} />
             <SuggestionButtons setCreating={setCreating} dismiss={dismiss} suggestion={suggestion} />
           </Flex>

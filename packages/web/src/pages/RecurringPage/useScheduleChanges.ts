@@ -18,7 +18,7 @@ const useCancelSchedule = () =>
   useOptimistic({
     mutationFn: ({ id, query }: RecurringSummary) =>
       unwrap(client.recurring[':id'].$patch({ param: { id }, json: { query: endedToday(query) } }, sentOnce())),
-    kept: ({ name }) => ({ label: `Cancel the scheduled payment ${name}` }),
+    kept: ({ name }) => ({ label: `Stop the scheduled payment ${name}` }),
     affects: [RECURRING, ['budget'], ['dashboard'], ['transactions']],
     update: (queryClient, { id }) => {
       updateSchedules(queryClient, (list) =>
@@ -30,7 +30,7 @@ const useCancelSchedule = () =>
 const useReorderSchedules = () =>
   useOptimistic({
     mutationFn: (ids: string[]) => unwrap(client.recurring.order.$put({ json: { ids } }, sentOnce())),
-    kept: () => ({ label: 'Reorder the schedules' }),
+    kept: () => ({ label: 'Reorder the scheduled payments' }),
     affects: [RECURRING],
     update: (queryClient, ids) => {
       updateSchedules(queryClient, (list) => inOrder(list, ids));

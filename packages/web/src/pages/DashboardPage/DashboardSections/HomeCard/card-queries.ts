@@ -8,7 +8,7 @@ export const CARD_QUERIES: Record<DashboardSection, () => QueryKey[]> = {
   waiting: () => [queries.awaiting().queryKey],
   forecast: () => [queries.forecast({ months: String(FORECAST_MONTHS) }).queryKey],
   overspent: () => [queries.budget(currentMonth()).queryKey],
-  summary: () => [queries.budget(currentMonth()).queryKey],
+  summary: () => [queries.dashboardLayout().queryKey, queries.budget(currentMonth()).queryKey],
   uncategorised: () => [queries.dashboard().queryKey, queries.categories().queryKey],
   upcoming: () => [queries.dashboard().queryKey],
   schedules: () => [queries.scheduleSuggestions('recent').queryKey],

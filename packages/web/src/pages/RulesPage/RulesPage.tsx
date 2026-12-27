@@ -18,7 +18,7 @@ export function RulesPage() {
         rules does the same to the transactions you already have, and adds the categories of scheduled payments.
       </HowThisWorks>
       {page.rules.error && <LoadFailed what="your rules" />}
-      <RuleTable page={page} />
+      {!page.rules.isLoadingError && <RuleTable page={page} />}
       <RuleEditor {...page} />
     </Flex>
   );

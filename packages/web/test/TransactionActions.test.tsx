@@ -195,6 +195,7 @@ describe('split transactions', () => {
     expect(within(form).getByLabelText('Amount 2')).toHaveValue('');
     expect(within(form).getByLabelText('Amount 3')).toHaveValue('20.00');
     await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(await screen.findByRole('button', { name: 'Leave' }));
     await waitFor(() => {
       expect(screen.queryByRole('form', { name: 'Split' })).not.toBeInTheDocument();
     });

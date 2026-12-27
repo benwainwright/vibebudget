@@ -99,7 +99,7 @@ export class CategoriesStore {
       if (canUseReserved) {
         return;
       }
-      throw new BadRequestError(`Money cannot be assigned to "${categoryId}"`);
+      throw new BadRequestError('Money can’t be assigned to that category');
     }
     const [category] = await this.database
       .select({ id: schema.categories.id })

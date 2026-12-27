@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { assignInBudget, moveInBudget } from '#src/budget/assign-in-budget.ts';
 import { partlyFundedBy, shownGroups } from '#src/budget/shown-groups.ts';
 import { evaluateMoneyInput } from '#src/lib/money-input.ts';
-import { closeDialog, emptyBudget, mockApi, renderApp } from './support/harness.tsx';
+import { closeDialog, emptyBudget, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 
 const line = ({ id, name, extra = {} }: { id: string; name: string; extra?: Record<string, unknown> }) => ({
   id,
@@ -253,7 +253,7 @@ describe('the budget', () => {
       },
     });
     const { user } = renderApp('/budget/2026-12');
-    await user.click(await screen.findByRole('button', { name: 'Reset' }));
+    await pressOnceReady(user, 'Reset');
     await user.click(await screen.findByRole('menuitem', { name: 'Reset assigned' }));
     expect(await screen.findByText('Reset assigned in December 2026?')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset' }));
@@ -281,7 +281,7 @@ describe('the budget', () => {
       },
     });
     const { user } = renderApp('/budget/2026-12');
-    await user.click(await screen.findByRole('button', { name: 'Reset' }));
+    await pressOnceReady(user, 'Reset');
     await user.click(await screen.findByRole('menuitem', { name: 'Reset available' }));
     expect(await screen.findByText('Reset available in December 2026?')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset' }));

@@ -76,7 +76,7 @@ test('steps a report later, and takes dates chosen from the calendar', async () 
   await reports.earlier();
   await expect(page).toHaveURL(/from=/);
   const before = page.url();
-  await page.getByRole('button', { name: 'Later' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
   await expect(page).not.toHaveURL(before);
   const [from, to] = [page.getByLabel('From', { exact: true }), page.getByLabel('To', { exact: true })];
   await from.click();

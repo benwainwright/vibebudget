@@ -1,4 +1,5 @@
-import { Flex, Button, Typography } from 'antd';
+import { ConnectedButton } from '#src/components/core/ConnectedButton.tsx';
+import { Flex, Typography } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { parseQuery } from '@budget/core';
 import type { useMatchPreview } from './useMatchPreview.ts';
@@ -11,7 +12,7 @@ type PreviewButtonProperties = Readonly<
 export function PreviewButton({ preview, result, query }: PreviewButtonProperties) {
   return (
     <Flex gap={12} align="center" wrap>
-      <Button
+      <ConnectedButton
         size="small"
         icon={<SearchOutlined aria-hidden />}
         loading={preview.isPending}
@@ -21,7 +22,7 @@ export function PreviewButton({ preview, result, query }: PreviewButtonPropertie
         }}
       >
         Preview matches
-      </Button>
+      </ConnectedButton>
       {result && (
         <Typography.Text role="status" data-testid="match-count">
           Matches {result.count} saved transaction{result.count === 1 ? '' : 's'}

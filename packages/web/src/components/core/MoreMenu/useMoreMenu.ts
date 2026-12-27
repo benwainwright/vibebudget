@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
+import { useHasMouse } from '#src/lib/useHasMouse.ts';
 import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
 import type { Asked, MoreItem } from './more-item.ts';
 
 export function useMoreMenu(items: readonly MoreItem[]) {
   const [asked, setAsked] = useState<Asked | null>(null);
+  const hasMouse = useHasMouse();
   const opener = useRef<HTMLButtonElement>(null);
   const afterReturning = (act: () => void) => () => {
     opener.current?.focus({ preventScroll: true });
@@ -26,9 +28,7 @@ export function useMoreMenu(items: readonly MoreItem[]) {
     setAsked(null);
   };
   const closeBubble = (isOpen: boolean) => {
-    if (!isOpen) {
-      stopAsking();
-    }
+    setAsked((current) => (isOpen ? current : null));
   };
-  return { opener, asked, stopAsking, closeBubble, menuItems };
+  return { opener, hasMouse, asked, stopAsking, closeBubble, menuItems };
 }

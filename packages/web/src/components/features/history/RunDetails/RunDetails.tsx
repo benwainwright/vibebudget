@@ -26,7 +26,7 @@ export function RunDetails({ run }: RunDetailsProperties) {
       {outcome.periods.length > 0 && (
         <Muted small>
           It planned one pay period at a time: {periodsText(outcome.periods)}. Each period’s scheduled payments come before its month’s
-          targets, then any weekly or monthly ones due early the next month, before the next pay day.
+          targets, then any weekly or monthly ones due early the next month, before your next pay day.
         </Muted>
       )}
       {sections(outcome.steps).map((section) => (

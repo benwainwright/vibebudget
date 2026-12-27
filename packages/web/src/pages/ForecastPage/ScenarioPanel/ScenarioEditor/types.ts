@@ -3,7 +3,6 @@ import type { Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
 
 export interface EditorProperties {
   readonly scenario: Scenario | null;
-  readonly onChanged: () => void;
   readonly onClose: () => void;
   readonly onSaved: (id: string) => void;
   readonly onDeleted: () => void;

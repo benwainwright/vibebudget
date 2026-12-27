@@ -15,7 +15,7 @@ interface PaymentPanelProperties extends Change {
 
 export function PaymentPanel({ edited, base, overlay, onChange, onClose }: PaymentPanelProperties) {
   return (
-    <SlideIn open={edited !== null} title={edited && titleOf(edited)} onClose={onClose}>
+    <SlideIn isWide open={edited !== null} title={edited && titleOf(edited)} onClose={onClose}>
       {edited && (
         <ScenarioPaymentForm
           key={edited.payment.id}

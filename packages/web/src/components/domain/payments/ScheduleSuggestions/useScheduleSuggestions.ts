@@ -9,10 +9,10 @@ import { updateList } from '#src/cache/lists.ts';
 export function useScheduleSuggestions() {
   const [creating, setCreating] = useState<ScheduleSuggestion | null>(null);
   const dismiss = useOptimistic({
-    mutationFn: (key: string) => unwrap(client.recurring.suggestions.dismiss.$post({ json: { key } }, sentOnce())),
-    kept: () => ({ label: 'Dismiss a possible scheduled payment' }),
+    mutationFn: ({ key }: ScheduleSuggestion) => unwrap(client.recurring.suggestions.dismiss.$post({ json: { key } }, sentOnce())),
+    kept: ({ name }) => ({ label: `Dismiss the possible scheduled payment ${name}` }),
     affects: [['recurring', 'suggestions']],
-    update: (queryClient, key) => {
+    update: (queryClient, { key }) => {
       for (const scope of ['recent', 'all'] as const) {
         updateList<ScheduleSuggestion>({
           queryClient,

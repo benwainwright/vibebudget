@@ -29,7 +29,7 @@ const categories = [
 const pots = [
   { id: 'pot-bills', name: 'Bills pot', balance: 15_000 },
   { id: 'pot-holiday', name: 'Holiday', balance: 0 },
-  { id: 'pot-later', name: 'Later', balance: 0 },
+  { id: 'pot-later', name: 'Next', balance: 0 },
 ];
 const settings = {
   accountId: 'acc-1',
@@ -357,7 +357,7 @@ describe('the Monzo pots settings', () => {
     expect(within(panel).getByText(/2 pots that are chosen here/)).toBeInTheDocument();
 
     await choose({ user, container: panel, label: 'Account', option: 'Monzo Joint Account' });
-    await choose({ user, container: panel, label: 'Pot for later months', option: 'Later' });
+    await choose({ user, container: panel, label: 'Pot for later months', option: 'Next' });
     const days = within(panel).getByLabelText('Move next month’s money this many days early');
     await user.clear(days);
     await user.type(days, '3');

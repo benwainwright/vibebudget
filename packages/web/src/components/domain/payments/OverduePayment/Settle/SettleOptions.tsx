@@ -28,7 +28,7 @@ export function SettleOptions({ options, search, setSearch, found, choose, accou
             <SettleOption key={option.id} choose={choose} accountName={accountName} option={option} />
           ))}
         </div>
-        {found.length === 0 && <NoMatches what="transactions" search={search} />}
+        {found.length === 0 && <NoMatches what="transactions" search={search} onSearch={setSearch} />}
         {found.length > SHOWN && <Muted small>{found.length - SHOWN} more. Search to find them.</Muted>}
       </Flex>
     )

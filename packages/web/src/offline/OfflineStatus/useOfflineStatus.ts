@@ -3,7 +3,7 @@ import { oldestShown } from '#src/offline/heard.ts';
 import { sending } from '#src/offline/sending.ts';
 import { useCacheValue } from '#src/offline/useCacheValue.ts';
 import { useKeptChanges } from '#src/offline/useKeptChanges.ts';
-import { useIsOnline } from '#src/offline/useIsOnline.ts';
+import { useIsOnline } from '#src/lib/useIsOnline.ts';
 import { describeStatus } from './describe-status.ts';
 
 export function useOfflineStatus() {

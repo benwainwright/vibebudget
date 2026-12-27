@@ -8,7 +8,7 @@ type ScheduleHeaderProperties = Readonly<Pick<Schedules, 'setIsFinding' | 'setEd
 export function ScheduleHeader({ setIsFinding, setEditing }: ScheduleHeaderProperties) {
   return (
     <PageHeader
-      title="Scheduled"
+      title="Scheduled payments"
       extra={
         <>
           <Button

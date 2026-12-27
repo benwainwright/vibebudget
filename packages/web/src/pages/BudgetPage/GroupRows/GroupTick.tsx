@@ -13,7 +13,7 @@ export function GroupTick({ name, ids, count, onTick }: GroupTickProperties) {
   return (
     <Checkbox
       className={clsx(styles['categoryTick'])}
-      aria-label={`Select all of ${name}`}
+      aria-label={`Choose all of ${name}`}
       disabled={ids.length === 0}
       checked={count > 0 && count === ids.length}
       indeterminate={count > 0 && count < ids.length}

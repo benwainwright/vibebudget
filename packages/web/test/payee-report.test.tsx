@@ -120,7 +120,7 @@ describe('spending by payee', () => {
     const { user } = renderApp('/reports?tab=payees');
     expect(await screen.findByText(/^Nothing was spent or paid in between these dates/)).toBeInTheDocument();
     isFail = true;
-    await user.click(screen.getByRole('button', { name: 'Earlier' }));
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();
   });
 });

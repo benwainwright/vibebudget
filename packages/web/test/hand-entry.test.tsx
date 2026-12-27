@@ -2,7 +2,7 @@ import { toIsoDate } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
-import { choose, closeDialog, mockApi, renderApp } from './support/harness.tsx';
+import { choose, closeDialog, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 import { bankAccount, cash, tx, base, phone, submitButton } from './support/hand-entry.tsx';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -24,7 +24,7 @@ describe('adding a transaction by hand', () => {
     vi.unstubAllGlobals();
     base();
     renderApp('/');
-    await user.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    await pressOnceReady(user, 'Add transaction');
     expect(await screen.findByRole('heading', { name: 'Add transaction' })).toBeInTheDocument();
   });
 
@@ -62,6 +62,7 @@ describe('adding a transaction by hand', () => {
     });
     expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toEqual({
       accountId: 'bank',
+      tags: [],
       date: toIsoDate(new Date()),
       amount: -1250,
       payee: 'Pret',

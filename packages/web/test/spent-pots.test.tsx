@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { arrangeBudget } from '#src/budget/arrange-budget.ts';
-import { account, choose, emptyBudget, findOption, mockApi, openListOptions, renderApp } from './support/harness.tsx';
+import { account, choose, emptyBudget, findOption, mockApi, openListOptions, renderApp, chooseMore } from './support/harness.tsx';
 
 const groups = [{ id: 'g', name: 'Savings', sortOrder: 0, potId: null }];
 const categories = [{ id: 'invest', groupId: 'g', name: 'Investments', sortOrder: 0, hidden: false, potId: null }];
@@ -110,10 +110,7 @@ describe('a pot whose money counts as spent', () => {
       'GET /api/pots': { settings, accounts: [{ id: 'acc-1', name: 'Monzo' }], pots, plan: null, error: null, recent: [] },
     });
     const { user } = renderApp('/budget/2026-12');
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Edit Savings' })).toBeEnabled();
-    });
-    await user.click(screen.getByRole('button', { name: 'Edit Savings' }));
+    await chooseMore({ user, name: 'Savings', item: 'Edit' });
     await user.click(await screen.findByLabelText('Pot for Savings', { selector: 'input' }));
     await findOption('Rainy day');
     expect(screen.queryByTitle('Round-ups')).not.toBeInTheDocument();

@@ -19,7 +19,7 @@ test('opens the getting started guide from Settings, and goes from it to a page 
     await picture.scrollIntoViewIfNeeded();
     await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   }
-  await page.getByRole('link', { name: 'Settings, Scheduled' }).click();
+  await page.getByRole('link', { name: 'Settings, Scheduled payments' }).click();
   await expect(page).toHaveURL('/settings/scheduled');
-  await expect(shell.heading('Scheduled')).toBeVisible();
+  await expect(shell.heading('Scheduled payments')).toBeVisible();
 });

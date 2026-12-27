@@ -17,6 +17,8 @@ const placeUnder = ({ state }: Location<unknown>): Place | null => {
   return isPlace(under) ? under : null;
 };
 
+export const usePlaceUnder = () => placeUnder(useLocation());
+
 export function usePageLocation() {
   const location = useLocation();
   const isPanel = Object.values(PANEL_PATHS).some((path) => matchPath(path, location.pathname));

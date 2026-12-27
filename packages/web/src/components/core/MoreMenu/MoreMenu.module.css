@@ -1,0 +1,19 @@
+.onlyByKeyboard {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 2rem;
+}
+
+.onlyByKeyboard :global(.ant-btn) {
+  position: absolute;
+  bottom: 50%;
+  left: 0;
+  background: #fff;
+  transform: translateY(50%);
+}
+
+.onlyByKeyboard :global(.ant-btn):not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}

@@ -1,4 +1,7 @@
 .selectionBar {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
   position: sticky;
   bottom: 1rem;
   z-index: 5;
@@ -8,8 +11,17 @@
   border-radius: 8px;
 }
 
+.clear {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+}
+
 @media (max-width: 47.99875em) {
   .selectionBar {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
     bottom: calc(var(--tab-bar) + 0.75rem);
   }
 }

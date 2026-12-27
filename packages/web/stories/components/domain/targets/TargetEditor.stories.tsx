@@ -18,6 +18,7 @@ const meta = {
     givenUp: 0,
     onSave: fn(),
     onReset: fn(),
+    onDelete: fn(),
     onSnooze: fn(),
     onAskAgain: fn(),
   },

@@ -10,7 +10,7 @@ const UNLISTED = [
   { to: '/scheduled/coming-up', label: 'Coming up' },
   { to: '/settings/accounts/link', label: 'Link Monzo' },
   { to: '/bank/callback', label: 'Link Monzo' },
-  { to: '/connect', label: 'Connect a program' },
+  { to: '/connect', label: 'Connect an app' },
 ];
 
 const NAMED = [...UNLISTED, ...SETTINGS, USERS, ...PAGES];

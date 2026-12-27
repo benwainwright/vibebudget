@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fillSummary } from '#src/pages/AccountsPage/StatementForm/fill-summary.ts';
-import { account, mockApi, renderApp } from './support/harness.tsx';
+import { account, mockApi, renderApp, openMore } from './support/harness.tsx';
 
 const bank = {
   status: 'linked',
@@ -53,12 +53,12 @@ describe('filling gaps from a Monzo export', () => {
       },
     });
     const { user } = renderApp('/accounts');
-    await user.click(await screen.findByRole('button', { name: 'More for Other' }));
+    await openMore({ user, name: 'Other' });
     expect(screen.queryByRole('menuitem', { name: 'Fill gaps from a Monzo export' })).not.toBeInTheDocument();
     await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('button', { name: 'More for Monzo' }));
+    await openMore({ user, name: 'Monzo' });
     await user.click(await screen.findByRole('menuitem', { name: 'Fill gaps from a Monzo export' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Fill gaps in Monzo' });
+    const dialog = await screen.findByRole('dialog', { name: 'Fill gaps from a Monzo export' });
     const add = within(dialog).getByRole('button', { name: 'Add' });
     await user.click(add);
     expect(within(dialog).getByText('Choose a file')).toBeInTheDocument();
@@ -80,15 +80,16 @@ describe('filling gaps from a Monzo export', () => {
       'POST /api/accounts/mz/statement': { status: 400, body: { error: 'That isn’t a Monzo export.' } },
     });
     const { user } = renderApp('/accounts');
-    await user.click(await screen.findByRole('button', { name: 'More for Monzo' }));
+    await openMore({ user, name: 'Monzo' });
     await user.click(await screen.findByRole('menuitem', { name: 'Fill gaps from a Monzo export' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Fill gaps in Monzo' });
+    const dialog = await screen.findByRole('dialog', { name: 'Fill gaps from a Monzo export' });
     await user.upload(within(dialog).getByLabelText('Monzo export'), new File(['x'], 'other.csv', { type: 'text/csv' }));
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Add earlier moves to and from pots too' }));
+    await user.click(within(dialog).getByRole('switch', { name: 'Add earlier moves to and from pots too' }));
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('That isn’t a Monzo export.')).toBeInTheDocument();
     expect(api.sent('POST', '/api/accounts/mz/statement')[0]?.query.get('potMoves')).toBe('false');
-    await user.click(within(screen.getByRole('dialog', { name: 'Fill gaps in Monzo' })).getByRole('button', { name: 'Close' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Fill gaps from a Monzo export' })).getByRole('button', { name: 'Close' }));
+    await user.click(await screen.findByRole('button', { name: 'Leave' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });

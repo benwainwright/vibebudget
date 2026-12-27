@@ -11,7 +11,7 @@ const LAYOUT_KEY = ['dashboard-layout'];
 const DEFAULT_LAYOUT: DashboardLayout = { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
 
 export function useDashboardPage() {
-  const layout = useDashboardLayout().data ?? DEFAULT_LAYOUT;
+  const { data, isLoadingError } = useDashboardLayout();
   const [customising, setCustomising] = useState(false);
   const save = useOptimistic({
     mutationFn: (next: DashboardLayout) => unwrap(client.settings.dashboard.$put({ json: next }, sentOnce())),
@@ -21,7 +21,9 @@ export function useDashboardPage() {
     update: (queryClient, next) => queryClient.setQueryData(LAYOUT_KEY, next),
   });
   return {
-    layout,
+    layout: data ?? DEFAULT_LAYOUT,
+    chosen: data?.categories,
+    hasFailed: isLoadingError,
     customising,
     saving: save,
     startCustomising: () => {

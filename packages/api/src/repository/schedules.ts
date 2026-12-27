@@ -65,7 +65,7 @@ export class SchedulesStore {
       .where(eq(schema.recurringTransactions.id, recurringId))
       .returning(RECURRING_COLUMNS);
     if (!row) {
-      throw new NotFoundError('Recurring transaction', recurringId);
+      throw new NotFoundError('Scheduled payment', recurringId);
     }
     return row;
   }
@@ -76,7 +76,7 @@ export class SchedulesStore {
       .where(eq(schema.recurringTransactions.id, recurringId))
       .returning({ id: schema.recurringTransactions.id });
     if (deleted.length === 0) {
-      throw new NotFoundError('Recurring transaction', recurringId);
+      throw new NotFoundError('Scheduled payment', recurringId);
     }
   }
 
@@ -100,7 +100,7 @@ export class SchedulesStore {
     const [schedules, matches] = await Promise.all([this.listRecurring(), this.recurringMatches()]);
     const schedule = schedules.find((candidate) => candidate.id === recurringId);
     if (!schedule) {
-      throw new NotFoundError('Recurring transaction', recurringId);
+      throw new NotFoundError('Scheduled payment', recurringId);
     }
     return { schedule, settled: matches.filter((match) => match.recurringId === recurringId).map((match) => match.date) };
   }

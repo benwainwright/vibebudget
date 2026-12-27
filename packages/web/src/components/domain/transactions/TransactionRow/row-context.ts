@@ -17,6 +17,7 @@ export interface RowContext {
   onTag: (tag: string) => void;
   payees: ReadonlyMap<string, unknown>;
   onPayee: (payee: string) => void;
+  openPayee: (payee: string) => void;
   onDialog: (dialog: DialogChoice) => void;
   onMenu: (items: readonly RowMenuItem[], place: MenuPlace) => void;
   picked: ReadonlySet<string>;

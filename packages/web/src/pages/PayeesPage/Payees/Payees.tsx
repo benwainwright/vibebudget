@@ -25,7 +25,7 @@ export function Payees({ linked }: PayeesProperties) {
       {payees.error && <LoadFailed what="your payees" />}
       <Duplicates {...list} />
       <PayeeSearch {...list} />
-      <PayeeTable list={list} />
+      {!payees.isLoadingError && <PayeeTable list={list} />}
       <ChosenPayees {...list} />
       <MoreRows more={hasMore} onMore={showMore} />
       <MergePanel {...list} />

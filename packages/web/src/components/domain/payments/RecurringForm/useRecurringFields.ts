@@ -19,5 +19,18 @@ export function useRecurringFields(start: RecurringInput) {
   const followsOn = frequency !== 'once' && anchorDate ? addPeriod(anchorDate, frequency) : '';
   const nextShown = frequency === 'once' ? '' : (nextText ?? followsOn);
   const schedule = { name, setName, frequency, setFrequency, categoryId, setCategoryId, query, setQuery, anchorDate, setAnchorDate };
-  return { ...schedule, setNextText, followsOn, nextShown, direction, setDirection, amountText, setAmountText, isSalary, setIsSalary };
+  const entered = [name, frequency, categoryId, query, anchorDate, nextText, direction, amountText, isSalary];
+  return {
+    ...schedule,
+    entered,
+    setNextText,
+    followsOn,
+    nextShown,
+    direction,
+    setDirection,
+    amountText,
+    setAmountText,
+    isSalary,
+    setIsSalary,
+  };
 }

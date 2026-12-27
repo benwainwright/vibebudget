@@ -227,6 +227,7 @@ test('shows the tools that move and edit categories only when asked', async () =
   await expect(page.getByRole('button', { name: 'Edit Fun' })).toBeHidden();
   await page.getByRole('button', { name: 'Move and edit categories' }).tap();
   await expect(page.getByRole('button', { name: 'Move Fun' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit Fun' })).toBeVisible();
   await budget.rename('Fun', 'Treats');
   await budget.rename('Treats', 'Fun');
   await page.getByRole('button', { name: 'Move and edit categories' }).tap();

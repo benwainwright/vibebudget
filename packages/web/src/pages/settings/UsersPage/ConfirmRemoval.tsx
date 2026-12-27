@@ -16,8 +16,8 @@ export function ConfirmRemoval({ asked, close, remove }: ConfirmRemovalPropertie
         remove.mutate(required(asked).about);
       }}
     >
-      This deletes their whole budget as well, and can’t be undone. If they want to keep it, they can export it first, in Settings under
-      Import and export.
+      This deletes their whole budget as well. If they want to keep it, they can export it first, in Settings under Import and export. This
+      can’t be undone.
     </ConfirmPanel>
   );
 }

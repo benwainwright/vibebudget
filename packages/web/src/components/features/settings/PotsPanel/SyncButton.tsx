@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { ConnectedButton } from '#src/components/core/ConnectedButton.tsx';
 import type { usePotsPanel } from './usePotsPanel.ts';
 
 type SyncButtonProperties = Readonly<Pick<ReturnType<typeof usePotsPanel>, 'syncing' | 'sync'>>;
@@ -6,9 +6,9 @@ type SyncButtonProperties = Readonly<Pick<ReturnType<typeof usePotsPanel>, 'sync
 export function SyncButton({ syncing, sync }: SyncButtonProperties) {
   return (
     <div>
-      <Button size="small" loading={syncing} onClick={() => void sync()}>
+      <ConnectedButton size="small" loading={syncing} onClick={() => void sync()}>
         Sync pots now
-      </Button>
+      </ConnectedButton>
     </div>
   );
 }

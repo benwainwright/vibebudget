@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { addMonths, currentMonth, formatMonth } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { emptyBudget, mockApi, renderApp } from './support/harness.tsx';
+import { emptyBudget, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 import { month, budget, setup } from './support/budget-page.tsx';
 
 describe('BudgetPage', () => {
@@ -188,7 +188,7 @@ describe('BudgetPage', () => {
     await open('Power');
     const rows = await screen.findAllByTestId('activity');
     expect(rows.map((row) => row.textContent)).toEqual(['4 DecPower Co Current-£7.00', '2 DecBig shop Part of a splitCurrent£2.00']);
-    expect(screen.getByText('Activity in Power, December 2026')).toBeInTheDocument();
+    expect(screen.getByText('Power, December 2026')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open in Transactions' })).toHaveAttribute(
       'href',
       `/transactions?q=${encodeURIComponent('category = Power and month = 2026-12')}`,
@@ -222,14 +222,14 @@ describe('BudgetPage', () => {
   it('ticks everything between two rows with Shift, by the box or the row', async () => {
     setup(budget());
     const { user } = renderApp(`/budget/${month}`);
-    await user.click(await screen.findByRole('checkbox', { name: 'Select Rent' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Choose Rent' }));
     await user.keyboard('{Shift>}');
-    await user.click(screen.getByRole('checkbox', { name: 'Select Phone' }));
-    expect(screen.getByRole('checkbox', { name: 'Select Power' })).toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: 'Choose Phone' }));
+    expect(screen.getByRole('checkbox', { name: 'Choose Power' })).toBeChecked();
     await user.click(screen.getByTestId('category-Rent'));
     await user.keyboard('{/Shift}');
     for (const name of ['Rent', 'Power', 'Phone']) {
-      expect(screen.getByRole('checkbox', { name: `Select ${name}` })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: `Choose ${name}` })).not.toBeChecked();
     }
   });
 
@@ -255,10 +255,10 @@ describe('BudgetPage', () => {
         .getAllByRole('definition')
         .map((each) => each.textContent);
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Select Rent' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Choose Rent' }));
     expect(within(screen.getByRole('region', { name: 'Summary' })).getByText('1 chosen')).toBeInTheDocument();
     expect(totals()).toEqual(['£20.00', '£1,000.00', '-£900.00', '£120.00', '£30.00', '£5.00']);
-    const all = screen.getByRole('checkbox', { name: 'Select all of Bills' });
+    const all = screen.getByRole('checkbox', { name: 'Choose all of Bills' });
     expect(all).toBePartiallyChecked();
 
     await user.click(all);
@@ -269,14 +269,14 @@ describe('BudgetPage', () => {
     await user.click(screen.getByRole('button', { name: 'Bills' }));
     expect(screen.getByText('3 chosen')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Search categories'), 'power');
-    await user.click(screen.getByRole('checkbox', { name: 'Select Power' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Choose Power' }));
     expect(screen.getByText('2 chosen')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear selection' }));
     expect(screen.queryByRole('region', { name: 'Summary' })).not.toBeInTheDocument();
     await user.clear(screen.getByLabelText('Search categories'));
-    expect(screen.getByRole('checkbox', { name: 'Select all of Bills' })).not.toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Select all of Empty' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Choose all of Bills' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Choose all of Empty' })).toBeDisabled();
   });
 
   it('adds up the whole budget beside the table until something is ticked', async () => {
@@ -293,9 +293,9 @@ describe('BudgetPage', () => {
       ['Activity', '-£905.00'],
       ['Available', '£95.00'],
       ['To add', '£0.00'],
-      ['Overfunded', '—Not known'],
+      ['Overfunded', '–Not known'],
     ]);
-    await user.click(screen.getByRole('checkbox', { name: 'Select Rent' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Choose Rent' }));
     expect(screen.queryByRole('region', { name: 'Whole budget' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reset overfunded' })).toBeDisabled();
   });
@@ -308,7 +308,7 @@ describe('BudgetPage', () => {
       [`POST /api/budget/${month}/reset-available`]: { ok: true },
     });
     const { user } = renderApp(`/budget/${month}`);
-    await user.click(await screen.findByRole('checkbox', { name: 'Select Rent' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Choose Rent' }));
 
     await user.click(screen.getByRole('button', { name: 'Reset overfunded' }));
     const overfunding = await screen.findByRole('dialog', { name: 'Reset overfunded in Rent?' });
@@ -330,7 +330,7 @@ describe('BudgetPage', () => {
     setup(budget());
     const { user } = renderApp(`/budget/${month}`);
     const rent = await screen.findByTestId('category-Rent');
-    const box = within(rent).getByRole('checkbox', { name: 'Select Rent' });
+    const box = within(rent).getByRole('checkbox', { name: 'Choose Rent' });
     await user.click(rent);
     expect(box).toBeChecked();
     await user.click(rent);
@@ -338,7 +338,7 @@ describe('BudgetPage', () => {
 
     await user.click(screen.getByLabelText('Assigned to Rent'));
     await user.click(screen.getByRole('button', { name: /target for Rent$/ }));
-    await user.click(await screen.findByRole('dialog', { name: 'Target for Rent' }));
+    await user.click(await screen.findByRole('dialog', { name: 'Add target for Rent' }));
     expect(box).not.toBeChecked();
 
     const group = screen.getByTestId('group-Bills');
@@ -360,7 +360,7 @@ describe('BudgetPage', () => {
     }));
     setup(budget());
     const { user } = renderApp(`/budget/${month}`);
-    await user.click(await screen.findByRole('checkbox', { name: 'Select Power' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Choose Power' }));
     const summary = screen.getByRole('region', { name: 'Summary' });
     expect(summary).toHaveClass('below');
     const [activity, available] = within(summary).getAllByRole('definition').slice(2);
@@ -466,6 +466,9 @@ describe('auto budget', () => {
     const api = setup(budget(), { 'POST /api/budget/auto': () => replies.shift() });
     const { user } = renderApp(`/budget/${month}`);
     const button = await screen.findByRole('button', { name: 'Auto budget' });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
     for (const message of [
       'Auto budget assigned £500.00',
       'Every payment and target is already funded',
@@ -500,13 +503,11 @@ describe('auto budget', () => {
       },
     });
     const { user } = renderApp(`/budget/${month}`);
-    const button = await screen.findByRole('button', { name: 'Re-budget' });
-
-    await user.click(button);
+    await pressOnceReady(user, 'Re-budget');
     await user.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(api.sent('POST', '/api/budget/auto')).toHaveLength(0);
 
-    await user.click(button);
+    await pressOnceReady(user, 'Re-budget');
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/then runs auto budget to share it out again/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Re-budget' }));
@@ -522,7 +523,7 @@ describe('auto budget', () => {
       [`POST /api/budget/${currentMonth()}/reset-available`]: { status: 500, body: { error: 'Database is down' } },
     });
     const { user } = renderApp(`/budget/${month}`);
-    await user.click(await screen.findByRole('button', { name: 'Re-budget' }));
+    await pressOnceReady(user, 'Re-budget');
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Re-budget' }));
     expect(await screen.findByText('Database is down')).toBeInTheDocument();
     expect(api.sent('POST', '/api/budget/auto')).toHaveLength(0);

@@ -1,0 +1,13 @@
+.menu:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.menu:global(.ant-btn) {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  z-index: 1;
+  background: #fff;
+  transform: translateY(-50%);
+}

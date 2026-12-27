@@ -1,6 +1,6 @@
 import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
-import { TagsField } from './TagsField.tsx';
-import { NoteField } from './NoteField.tsx';
+import { TagsField } from '#src/components/domain/transactions/TagsField/TagsField.tsx';
+import { NoteField } from '#src/components/domain/transactions/EditTransactionForm/NoteField.tsx';
 import { EditCategory } from './EditCategory.tsx';
 import { DirectionAndAmount } from './DirectionAndAmount.tsx';
 import { EditDate } from './EditDate.tsx';
@@ -34,10 +34,11 @@ export function EditTransactionForm({ transaction, accounts, categories, onSplit
         <EditCategory {...form} onSplit={onSplit} transaction={transaction} categories={categories} accounts={accounts} />
         <EditDate {...form} />
         <TextField label="Memo" optional value={form.memo} onChange={form.setMemo} />
-        <NoteField {...form} />
-        <TagsField {...form} />
+        <NoteField value={form.note} onChange={form.setNote} />
+        <TagsField value={form.tags} onChange={form.setTags} />
         <FormButtons
           save="Save"
+          entered={form.entered}
           onCancel={onDone}
           extra={
             <Button danger onClick={onDelete}>

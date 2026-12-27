@@ -26,7 +26,7 @@ export function TokenRow({ token, onRevoke }: TokenRowProperties) {
         label={`Revoke ${token.name}`}
         verb="Revoke"
         hasLabel
-        warning={`Revoke ${token.name}? Anything using it stops working.`}
+        warning={`Revoke ${token.name}? Anything using it stops working. This can’t be undone.`}
         onConfirm={onRevoke}
       />
     </Flex>

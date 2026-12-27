@@ -5,7 +5,7 @@ import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 
 const meta = {
   component: FormButtons,
-  args: { save: 'Save', onCancel: fn(), onSave: fn() },
+  args: { save: 'Save', onCancel: fn(), onSave: fn(), entered: [] },
 } satisfies Meta<typeof FormButtons>;
 
 export default meta;

@@ -26,10 +26,7 @@ interface DeletableAccountProperties extends EditAccountFormProperties {
 }
 
 export function EditAccountForm({ account, onDone, onDelete }: DeletableAccountProperties) {
-  const { name, setName, type, setType, onBudget, setOnBudget, closed, setClosed, problems, show, submit } = useEditAccountForm({
-    account,
-    onDone,
-  });
+  const { name, setName, type, setType, switches, problems, show, submit } = useEditAccountForm({ account, onDone });
   return (
     <form onSubmit={submit} aria-label="Edit account">
       <Flex vertical gap={16}>
@@ -40,9 +37,11 @@ export function EditAccountForm({ account, onDone, onDelete }: DeletableAccountP
           value={type}
           onChange={setType}
         />
-        <AccountSwitches onBudget={onBudget} setOnBudget={setOnBudget} closed={closed} setClosed={setClosed} />
+        <AccountSwitches {...switches} />
         <FormButtons
+          needsConnection
           save="Save"
+          entered={[name, type, switches]}
           onCancel={onDone}
           extra={
             <Button danger onClick={onDelete}>

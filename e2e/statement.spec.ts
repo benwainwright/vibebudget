@@ -21,8 +21,10 @@ test('adds what a Monzo export has and the app doesn’t', async () => {
     'tx_pot_move,25/10/2026,12:00:00,Pot transfer,Savings Pot,,,-5.00,GBP,-5.00,GBP,,,,',
   ].join('\n');
   await app.accounts.menu(name, 'Fill gaps from a Monzo export');
-  const dialog = app.page.getByRole('dialog', { name: `Fill gaps in ${name}` });
-  await dialog.getByLabel('Monzo export').setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  const dialog = app.page.getByRole('dialog', { name: 'Fill gaps from a Monzo export' });
+  await dialog
+    .getByLabel('Monzo export', { exact: true })
+    .setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await dialog.getByRole('button', { name: 'Add' }).click();
   const result = dialog.getByTestId('statement-result');
   await expect(result).toContainText('Added 1 transaction the app didn’t have, coming to -£12.20.');

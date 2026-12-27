@@ -23,7 +23,7 @@ export function useSettlePayment({ recurringId, date, name }: ScheduledPayment) 
       return settled;
     },
     affects: SETTLING_AFFECTS,
-    kept: () => ({ label: `Settle ${name}, due ${formatDate(date)}` }),
+    kept: (transactionId) => ({ label: `${transactionId === null ? 'Dismiss' : 'Match'} ${name}, due ${formatDate(date)}` }),
     update: (queryClient) => {
       updateUpcoming(queryClient, (other) => (other.recurringId === recurringId && other.date === date ? null : other));
     },

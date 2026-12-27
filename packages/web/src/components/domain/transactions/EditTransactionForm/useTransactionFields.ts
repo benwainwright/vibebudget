@@ -12,5 +12,6 @@ export function useTransactionFields(transaction: Transaction) {
   const [amount, setAmount] = useState(toDecimalString(Math.abs(transaction.amount)));
   const [choice, setChoice] = useState(toChoice(transaction.categoryId, transaction.transferAccountId));
   const details = { date, setDate, payee, setPayee, memo, setMemo, note, setNote, tags, setTags };
-  return { ...details, direction, setDirection, amount, setAmount, choice, setChoice };
+  const entered = [date, payee, memo, note, tags, direction, amount, choice];
+  return { ...details, entered, direction, setDirection, amount, setAmount, choice, setChoice };
 }

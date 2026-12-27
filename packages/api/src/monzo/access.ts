@@ -41,7 +41,7 @@ export class MonzoAccess {
       return known;
     }
     if (!hasText(code)) {
-      throw new BadRequestError('Monzo did not send an authorisation code back.');
+      throw new BadRequestError('Monzo didn’t send an authorisation code back.');
     }
     const tokens = this.toTokens(await this.client.exchangeCode({ code, redirectUri: externalId }));
     await this.tokens.save(reference, tokens);

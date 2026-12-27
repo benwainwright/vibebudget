@@ -18,14 +18,14 @@ const api = () =>
 
 const PAGES = [
   'Accounts',
-  'Scheduled',
+  'Scheduled payments',
   'Rules',
   'Payees',
   'Monzo pots',
   'Auto budget',
   'Notifications',
   'Import and export',
-  'Access from other programs',
+  'Access from other apps',
   'Your account',
 ];
 
@@ -72,8 +72,8 @@ describe('settings', () => {
   it.each([
     ['/accounts', 'Accounts'],
     ['/rules', 'Rules'],
-    ['/scheduled', 'Scheduled'],
-    ['/recurring', 'Scheduled'],
+    ['/scheduled', 'Scheduled payments'],
+    ['/recurring', 'Scheduled payments'],
     ['/data', 'Import and export'],
     ['/payees', 'Payees'],
   ])('still opens %s', async (path, page) => {

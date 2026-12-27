@@ -23,10 +23,10 @@ export function BankCallbackPage() {
       {state.status === 'working' && <Working>Importing your accounts and transactions…</Working>}
       {state.status === 'approve' && <ApproveInApp complete={complete} reference={reference} state={state} />}
       {state.status === 'done' && <LinkedNote state={state} />}
-      {state.status === 'failed' && <Notice type="error" title="Linking failed" description={state.message} />}
+      {state.status === 'failed' && <Notice type="error" title="Couldn’t link Monzo" description={state.message} />}
       {(state.status === 'done' || state.status === 'failed') && (
         <div>
-          <Link to="/settings/accounts">Go to accounts</Link>
+          <Link to="/settings/accounts">Go to Accounts</Link>
         </div>
       )}
     </FormPage>

@@ -6,14 +6,15 @@ import { useBudgetActions } from './useBudgetActions.ts';
 
 interface BudgetActionsProperties {
   readonly month: Month;
+  readonly isDisabled: boolean;
 }
 
-export function BudgetActions({ month }: BudgetActionsProperties) {
+export function BudgetActions({ month, isDisabled }: BudgetActionsProperties) {
   const { auto, rebudget, isConfirming, setConfirming, confirmation, confirm } = useBudgetActions(month);
   return (
     <>
       <Flex gap={8} align="center" wrap data-testid="budget-actions">
-        <FundingButtons rebudget={rebudget} auto={auto} setConfirming={setConfirming} />
+        <FundingButtons rebudget={rebudget} auto={auto} setConfirming={setConfirming} isDisabled={isDisabled} />
       </Flex>
       <ConfirmPanel
         open={isConfirming}

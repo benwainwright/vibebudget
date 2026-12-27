@@ -12,7 +12,8 @@ export function UpcomingDates({ range, show }: UpcomingDatesProperties) {
     <ExplainedDates
       dates={<RangePicker range={range} presets={UPCOMING_PRESETS} onChange={show} first={today} last={lastUpcomingDay(today)} />}
     >
-      Changing a payment here changes just that one. Later ones stay as scheduled. To change every one, or to add another, open Scheduled.
+      Changing a payment here changes just that one. Later ones stay as scheduled. To change every one, or to add another, go to Scheduled
+      payments.
     </ExplainedDates>
   );
 }

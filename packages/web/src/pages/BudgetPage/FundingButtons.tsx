@@ -1,37 +1,38 @@
-import { tip } from '#src/lib/tip.ts';
-import { Button } from 'antd';
+import { ConnectedButton } from '#src/components/core/ConnectedButton.tsx';
 import { SyncOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { ResetMenu } from './ResetMenu.tsx';
 import type { useBudgetActions } from './BudgetActions/useBudgetActions.ts';
 
-type FundingButtonsProperties = Readonly<Pick<ReturnType<typeof useBudgetActions>, 'rebudget' | 'auto' | 'setConfirming'>>;
+interface FundingButtonsProperties extends Pick<ReturnType<typeof useBudgetActions>, 'rebudget' | 'auto' | 'setConfirming'> {
+  readonly isDisabled: boolean;
+}
 
-export function FundingButtons({ rebudget, auto, setConfirming }: FundingButtonsProperties) {
+export function FundingButtons({ rebudget, auto, setConfirming, isDisabled }: Readonly<FundingButtonsProperties>) {
   return (
     <>
-      <Button
+      <ConnectedButton
         icon={<SyncOutlined aria-hidden />}
         loading={rebudget.isPending}
-        disabled={auto.isPending}
+        disabled={isDisabled || auto.isPending}
         onClick={() => {
           setConfirming('rebudget');
         }}
-        {...tip('Resets what’s available this month, then runs auto budget')}
+        explains="Resets what’s available this month, then runs auto budget"
       >
         Re-budget
-      </Button>
-      <Button
+      </ConnectedButton>
+      <ConnectedButton
         icon={<ThunderboltOutlined aria-hidden />}
         loading={auto.isPending}
-        disabled={rebudget.isPending}
+        disabled={isDisabled || rebudget.isPending}
         onClick={() => {
           auto.mutate();
         }}
-        {...tip('Funds scheduled payments, then targets, one pay period at a time until the money runs out')}
+        explains="Funds scheduled payments, then targets, one pay period at a time until the money runs out"
       >
         Auto budget
-      </Button>
-      <ResetMenu setConfirming={setConfirming} />
+      </ConnectedButton>
+      <ResetMenu setConfirming={setConfirming} isDisabled={isDisabled} />
     </>
   );
 }

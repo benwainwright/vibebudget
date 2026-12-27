@@ -15,9 +15,9 @@ const updateRules = (queryClient: QueryClient, change: (rules: Rule[]) => Rule[]
 
 export function useRuleChanges() {
   const toggle = useOptimistic({
-    mutationFn: ({ id, enabled }: Pick<Rule, 'id' | 'enabled'>) =>
+    mutationFn: ({ id, enabled }: Pick<Rule, 'id' | 'enabled' | 'name'>) =>
       unwrap(client.rules[':id'].$patch({ param: { id }, json: { enabled } }, sentOnce())),
-    kept: ({ enabled }) => ({ label: `Turn a rule ${enabled ? 'on' : 'off'}` }),
+    kept: ({ enabled, name }) => ({ label: `Turn the rule ${name} ${enabled ? 'on' : 'off'}` }),
     affects: [RULES],
     update: (queryClient, { id, enabled }) => {
       updateRules(queryClient, (rules) => rules.map((rule) => (rule.id === id ? { ...rule, enabled } : rule)));

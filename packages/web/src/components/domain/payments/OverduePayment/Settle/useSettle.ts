@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useOverdueOptions, useAccounts } from '#src/queries/use-queries.ts';
 import { money } from '#src/lib/format.ts';
+import { payeeName } from '#src/lib/payee-name.ts';
 import { useSettlePayment } from './useSettlePayment.ts';
 import { type Transaction, originalPayee } from '@budget/core';
 import { type SettleProperties } from './Settle.tsx';
@@ -20,7 +21,7 @@ export function useSettle({ payment, onDone }: SettleProperties) {
   const wanted = search.trim().toLowerCase();
   const found = (options.data ?? []).filter(
     (option: Transaction) =>
-      `${originalPayee(option)} ${option.memo}`.toLowerCase().includes(wanted) ||
+      `${payeeName(option)} ${originalPayee(option)} ${option.memo}`.toLowerCase().includes(wanted) ||
       withoutCommas(money(Math.abs(option.amount))).includes(withoutCommas(wanted)),
   );
   return { search, setSearch, options, accountName, choose, found };

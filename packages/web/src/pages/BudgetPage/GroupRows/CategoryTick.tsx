@@ -7,7 +7,7 @@ export function CategoryTick({ category, tools: { ticked, onPick } }: RowPropert
   return (
     <Checkbox
       className={clsx(styles['categoryTick'])}
-      aria-label={`Select ${category.name}`}
+      aria-label={`Choose ${category.name}`}
       checked={ticked.has(category.id)}
       onChange={(event) => {
         onPick(category.id, { isOn: event.target.checked, isRange: event.nativeEvent.shiftKey });

@@ -26,7 +26,7 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
         type={rule && toGo === 0 && !snoozed ? 'success' : 'secondary'}
         style={{ fontSize: '0.75rem', textDecoration: rule === null ? undefined : 'underline dotted' }}
       >
-        {said ? shortTargetText(said) : 'Set target'}
+        {said ? shortTargetText(said) : 'Add target'}
       </Typography.Text>
       <SpokenOnly>{said ? `, target for ${name}` : ` for ${name}`}</SpokenOnly>
     </PlainButton>

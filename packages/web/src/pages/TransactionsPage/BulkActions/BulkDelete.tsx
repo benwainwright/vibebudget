@@ -11,7 +11,7 @@ interface BulkDeleteProperties extends Pick<ReturnType<typeof useBulkActions>, '
 
 const warningFor = (fromBank: number) =>
   fromBank > 0
-    ? `${String(fromBank)} came from the bank and won’t be imported again, so balances will no longer match the bank’s.`
+    ? `${String(fromBank)} came from the bank and won’t be imported again, so balances will no longer match the bank’s. This can’t be undone.`
     : 'This can’t be undone.';
 
 export function BulkDelete({ remove, isDeleting, setIsDeleting, selected }: Readonly<BulkDeleteProperties>) {

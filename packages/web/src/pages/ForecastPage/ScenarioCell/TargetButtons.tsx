@@ -28,7 +28,7 @@ export function TargetButtons({ own, setTarget, rule, onChange, overlay }: Targe
           setTarget(true);
         }}
       >
-        {rule ? 'Change target' : 'Set target'}
+        {rule ? 'Edit target' : 'Add target'}
       </Button>
     </Flex>
   );

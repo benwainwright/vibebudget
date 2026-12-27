@@ -78,7 +78,7 @@ describe('a transaction’s menu', () => {
     const row = await screen.findByTestId('transaction-Cafe');
     const category = within(row).getByRole('button', { name: /^Category for Cafe:/ });
     for (const part of [
-      within(row).getByRole('link', { name: 'Open Cafe in Payees' }),
+      within(row).getByRole('button', { name: 'Show only Cafe' }),
       getByTip(row, 'Edit this scheduled payment'),
       category,
     ]) {
@@ -152,7 +152,7 @@ describe('transactions on a phone', () => {
     const row = await screen.findByTestId('transaction-Cafe');
     expect(screen.getAllByRole('columnheader')[0]?.closest('thead')).toHaveClass(/spokenHead/);
     expect(row).not.toHaveTextContent('CAFE 123');
-    for (const hint of ['Scheduled: Recurring', 'Tagged fun', 'Note: With Sam']) {
+    for (const hint of ['Scheduled payment: unknown', 'Tagged fun', 'Note: With Sam']) {
       expect(within(row).getByLabelText(hint)).toBeInTheDocument();
     }
     expect(within(screen.getByTestId('transaction-Shop')).queryByLabelText(/^(Scheduled|Tagged|Note)/)).not.toBeInTheDocument();

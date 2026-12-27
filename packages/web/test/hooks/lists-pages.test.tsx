@@ -274,7 +274,7 @@ describe('useRuleChanges', () => {
     });
     const rules = () => hook.queryClient.getQueryData<Rule[]>(['rules'])?.map(({ id, enabled }) => ({ id, enabled }));
     hook.queryClient.setQueryData(['rules'], [londis, coffee]);
-    await hook.act(({ toggle }) => toggle.mutateAsync({ id: 'r1', enabled: false }));
+    await hook.act(({ toggle }) => toggle.mutateAsync({ id: 'r1', name: 'Londis', enabled: false }));
     expect(rules()).toEqual([
       { id: 'r1', enabled: false },
       { id: 'r2', enabled: false },

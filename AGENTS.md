@@ -273,26 +273,38 @@ The same thing looks, works and is worded the same everywhere.
 - Forms open in `SlideIn`. They check with the schemas in
   `packages/core/src/schemas`, show each problem under its field when
   the form is submitted, and end with `FormButtons`: Save for a
-  change, Add for something new.
+  change, Add for something new. Give `FormButtons` everything typed as
+  `entered`, so that closing the panel asks before losing it.
+- What only works with a connection is a `ConnectedButton`, or
+  `FormButtons` with `needsConnection`, which turns off offline and says
+  why. Everything else is kept and saved later.
 - Deleting asks first: in the small bubble (`DeleteButton`,
   `deleteItem`) for one thing in a list or form, and in `ConfirmPanel`
   for a transaction, account or user, or for many things at once.
-  Where it can be put back whole, such as a rule, schedule or target,
+  The question names the thing, and ends "This can't be undone." when
+  it can't. Where it can be put back whole, such as a rule, schedule or
+  target,
   also offer Undo afterwards (`notifyUndoable`). Moving money and
   settling a payment happen at once, with Undo.
 - Settings save as they are changed and show `SavedNote`.
 - An empty page is `EmptyPage`, with a button for the obvious next
-  step; a search with no results is `NoMatches`; a first load is
+  step; a search with no results is `NoMatches`, which can clear it; a
+  first load is
   `Loading`; and something that couldn't load is `LoadFailed`, with a
   way to try again.
 - Use one word for one thing: Delete (not Remove), Add (not Create or
-  New), Edit, Save, Cancel, payee, category, Ready to Assign, Overdue.
+  New), Edit, Save, Cancel, payee, category, scheduled
+  payment, Ready to Assign, Overdue. Stop is for ending a scheduled
+  payment, and Undo split for taking a split away. Links to a page say
+  "Go to" and its name.
   Revoke is only for access tokens.
 - Write buttons, headings and labels in sentence case, with curly
   apostrophes and quotation marks. Failures say "Couldn't" and what
   didn't happen.
-- A row's actions are in the same order in its ⋮ menu and its
-  right-click menu, with Delete last.
+- With a mouse, a row's actions are only in its right-click menu: no ⋮
+  and no icon buttons on any row that has one. `MoreMenu` and
+  `KeyboardMenu` do this, and keep a ⋮ that shows only when Tab reaches
+  it. On a touch screen the ⋮ shows. Delete is always last.
 - When you change how one place looks, works or is worded, change
   every other place that does the same thing in the same commit, and
   the getting started guide (`packages/web/public/guide.html`) if it

@@ -13,6 +13,7 @@ interface CategoryActivityProperties {
 
 export function CategoryActivity({ month, category, disabled }: CategoryActivityProperties) {
   const { isOpen, open, close } = useCategoryActivityPanel();
+  const title = `${category.name}, ${formatMonth(month)}`;
   return (
     <>
       <PlainButton
@@ -23,8 +24,8 @@ export function CategoryActivity({ month, category, disabled }: CategoryActivity
       >
         {cell(category.activity)}
       </PlainButton>
-      <SlideIn open={isOpen} onClose={close} title={`Activity in ${category.name}, ${formatMonth(month)}`} isWide>
-        <ActivityList month={month} category={category} />
+      <SlideIn open={isOpen} onClose={close} title={title} isWide>
+        <ActivityList month={month} category={category} title={title} />
       </SlideIn>
     </>
   );

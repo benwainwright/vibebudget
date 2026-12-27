@@ -3,7 +3,8 @@ import { useDrawnRows } from '#src/components/core/MoreRows/useDrawnRows.ts';
 import type { ActivityOf } from '#src/components/features/reports/ActivityPanel/ActivityPanel.tsx';
 
 export function useActivity({ kind, from, to, title, categories }: ActivityOf) {
-  const { error, data: items } = useReportActivity({ kind, from, to, categoryIds: categories.map((category) => category.id) });
+  const { error, data } = useReportActivity({ kind, from, to, categoryIds: categories.map((category) => category.id) });
+  const items = kind === 'spending' ? data?.map((item) => ({ ...item, amount: -item.amount })) : data;
   const { drawn, showMore } = useDrawnRows(`${kind} ${title}`);
   const sections = categories
     .map((category) => ({ ...category, items: (items ?? []).filter((item) => item.categoryId === category.id) }))

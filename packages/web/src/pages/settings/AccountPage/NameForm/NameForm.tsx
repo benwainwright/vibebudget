@@ -1,6 +1,7 @@
 import type { Me } from '@budget/core';
 
-import { Flex, Button } from 'antd';
+import { ConnectedButton } from '#src/components/core/ConnectedButton.tsx';
+import { Flex } from 'antd';
 import { TextField } from '#src/components/core/TextField.tsx';
 import { useNameForm } from './useNameForm.ts';
 
@@ -21,9 +22,9 @@ export function NameForm({ me }: NameFormProperties) {
           maxLength={100}
           error={show(problems['name'])}
         />
-        <Button type="primary" htmlType="submit" loading={save.isPending} disabled={name.trim() === me.name}>
+        <ConnectedButton type="primary" htmlType="submit" loading={save.isPending} disabled={name.trim() === me.name}>
           Save
-        </Button>
+        </ConnectedButton>
       </Flex>
     </form>
   );

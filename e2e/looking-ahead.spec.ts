@@ -92,12 +92,12 @@ test('forecasts a scenario that wakes a snoozed target and replaces a payment al
   await scenario.goto();
   await scenario.create();
   await scenario.amount('Gifts', 0).click();
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.press(/^Stop snoozing in/);
   await expect(scenario.amount('Gifts', 0)).toHaveText('£100');
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.press(/^Snooze in/);
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.press(/^Stop snoozing in/);
   await scenario.press('Close');
   await scenario.amount('Rent', 1).click();

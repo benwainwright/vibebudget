@@ -1,0 +1,16 @@
+.dataTable :global(.ant-table-column-sorters) {
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.dataTable :global(.ant-table-column-title) {
+  flex: none;
+}
+
+.dataTable :global(.ant-table-column-sort) {
+  background: inherit;
+}
+
+.dataTable :global(thead .ant-table-cell.ant-table-column-sort) {
+  background: #fafafa;
+}

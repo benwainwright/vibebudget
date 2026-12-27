@@ -40,7 +40,7 @@ const tagFor = (fields: Parameters<typeof line>[1]) => {
 const warnings = (month: string, { available = 0, ...fields }: Partial<BudgetMonth> = {}) =>
   textOf(<BudgetWarnings month={month} budget={{ ...budgetOf(month, { Bills: [line('rent', { available })] }), ...fields }} />);
 
-const shown = (amount: number | undefined) => textOf(<ReadyToAssign amount={amount} isOutdated={false} />);
+const shown = (amount: number | undefined) => textOf(<ReadyToAssign amount={amount} isOutdated={false} hasFailed={false} />);
 
 describe('what the Budget page shows', () => {
   it('colours what’s available by whether it’s overspent, left over or nothing', () => {
@@ -148,9 +148,9 @@ describe('what a scheduled payment’s row shows', () => {
   });
 });
 
-const after = () => screen.getByRole('button', { name: 'Month after' });
+const after = () => screen.getByRole('button', { name: 'Next month' });
 
-const before = () => screen.getByRole('button', { name: 'Month before' });
+const before = () => screen.getByRole('button', { name: 'Previous month' });
 
 describe('the scenario month picker', () => {
   it('steps a month at a time and stops at both ends', () => {

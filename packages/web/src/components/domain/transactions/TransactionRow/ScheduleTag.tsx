@@ -8,7 +8,7 @@ interface ScheduleTagProperties {
   readonly name: string | undefined;
 }
 
-export function ScheduleTag({ id, name = 'Recurring' }: ScheduleTagProperties) {
+export function ScheduleTag({ id, name = 'Scheduled payment' }: ScheduleTagProperties) {
   return (
     <Link to={`/settings/scheduled?edit=${id}`} {...tip('Edit this scheduled payment')}>
       <Tag color="purple" icon={<RetweetOutlined aria-hidden />} style={{ cursor: 'pointer' }}>

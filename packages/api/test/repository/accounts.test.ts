@@ -103,7 +103,7 @@ describe('the budget’s own records', () => {
     const food = await category('Food');
     expect(await testApp.call.status('DELETE', `/categories/${food.id}?moveTo=${id}`)).toBe(400);
     await expect(testApp.repository.targets.setGivenUp({ month: '2026-12', categoryId: id, amount: 1 })).rejects.toThrow(
-      'cannot be assigned',
+      'can’t be assigned',
     );
   });
 });

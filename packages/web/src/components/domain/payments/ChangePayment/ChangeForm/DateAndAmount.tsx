@@ -5,10 +5,10 @@ import { formatDate } from '#src/lib/format.ts';
 import type { useChangeForm } from './useChangeForm.ts';
 
 type DateAndAmountProperties = Readonly<
-  Pick<ReturnType<typeof useChangeForm>, 'date' | 'setDate' | 'due' | 'isComesIn' | 'amountText' | 'setAmountText' | 'show' | 'problems'>
+  Pick<ReturnType<typeof useChangeForm>, 'date' | 'setDate' | 'due' | 'amountText' | 'setAmountText' | 'show' | 'problems'>
 >;
 
-export function DateAndAmount({ date, setDate, due, isComesIn, amountText, setAmountText, show, problems }: DateAndAmountProperties) {
+export function DateAndAmount({ date, setDate, due, amountText, setAmountText, show, problems }: DateAndAmountProperties) {
   return (
     <Flex gap={12} align="flex-start">
       <DateField
@@ -20,7 +20,7 @@ export function DateAndAmount({ date, setDate, due, isComesIn, amountText, setAm
         description={date === due ? undefined : `Usually ${formatDate(due)}`}
       />
       <MoneyField
-        label={isComesIn ? 'Paid in' : 'Paid out'}
+        label="Amount"
         placeholder="Any amount"
         value={amountText}
         onChange={setAmountText}

@@ -2,7 +2,7 @@ import type { PendingTransaction, Transaction } from '@budget/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import { tokenStore } from '#src/api/token-store.ts';
 import { AppRoutes } from '#src/app/AppRoutes/AppRoutes.tsx';
 import { Providers } from '#src/app/Providers/Providers.tsx';
@@ -207,10 +207,30 @@ export function onPhone() {
 interface MoreChoice {
   user: UserEvent;
   name: string;
-  item: string;
+  item: string | RegExp;
+}
+
+export async function openMore({ user, name }: Pick<MoreChoice, 'user' | 'name'>) {
+  const opener = await screen.findByRole('button', { name: `More for ${name}` });
+  await waitFor(() => {
+    expect(opener).toBeEnabled();
+  });
+  if (getComputedStyle(opener).pointerEvents === 'none') {
+    await user.pointer({ keys: '[MouseRight]', target: opener.closest('tr, li, [role="listitem"], [data-testid]') as HTMLElement });
+  } else {
+    await user.click(opener);
+  }
 }
 
 export async function chooseMore({ user, name, item }: MoreChoice) {
-  await user.click(await screen.findByRole('button', { name: `More for ${name}` }));
+  await openMore({ user, name });
   await user.click(await screen.findByRole('menuitem', { name: item }));
+}
+
+export async function pressOnceReady(user: UserEvent, name: string) {
+  const button = await screen.findByRole('button', { name });
+  await waitFor(() => {
+    expect(button).toBeEnabled();
+  });
+  await user.click(button);
 }

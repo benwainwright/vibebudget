@@ -103,7 +103,7 @@ test('finds the transaction that settles an overdue payment by searching', async
   await api.transaction({ accountId: current, payee: 'Press Ltd', amount: -6.5, fields: { date: daysFromToday(-2) } });
   await home.goto();
   await home.openOverdue('Magazine');
-  await home.closePanel('Settle Magazine');
+  await home.closePanel('Magazine is overdue');
   await home.openOverdue('Magazine');
   await page.getByLabel('Search transactions').last().fill('nothing like it');
   await expect(page.getByText('No transactions match “nothing like it”.')).toBeVisible();

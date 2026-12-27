@@ -30,7 +30,7 @@ describe('BudgetPage', () => {
     const rent = await screen.findByTestId('category-Rent');
     expect(getByTip(rent, 'Target £50.00 by the last day of each month')).toBeInTheDocument();
     expect(getByTip(screen.getByTestId('category-Power'), 'Target £225.00 every Saturday · £900.00 to go')).toBeInTheDocument();
-    expect(within(screen.getByTestId('category-Phone')).getByText('Set target')).toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Phone')).getByText('Add target')).toBeInTheDocument();
   });
 
   it('shows how far through funding each target is, marking the steps of a longer one', async () => {
@@ -193,7 +193,7 @@ describe('BudgetPage', () => {
       expect(sent().at(-1)).toEqual({ amount: null });
     });
     expect(sent()).toHaveLength(8);
-    expect(await within(phone()).findByText('Set target')).toBeInTheDocument();
+    expect(await within(phone()).findByText('Add target')).toBeInTheDocument();
 
     expect(getByTip(screen.getByTestId('category-Rent'), /Target £50.00 by the 12th of each month/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /target for Rent$/ }));
@@ -252,7 +252,7 @@ describe('BudgetPage', () => {
     const power = await open('Power');
     await user.click(power.getByRole('button', reset));
     expect(await screen.findByText('Nope')).toBeInTheDocument();
-    expect(await within(screen.getByTestId('category-Power')).findByText('Set target')).toBeInTheDocument();
+    expect(await within(screen.getByTestId('category-Power')).findByText('Add target')).toBeInTheDocument();
     await closed();
 
     const phone = await open('Phone');

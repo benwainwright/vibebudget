@@ -6,13 +6,14 @@ import { SummaryLine } from './SummaryLine.tsx';
 import { useBudgetSummary } from './useBudgetSummary.ts';
 
 export interface BudgetSummaryProperties {
-  readonly categories: readonly string[];
+  readonly categories: readonly string[] | undefined;
+  readonly hasFailed: boolean;
   readonly onChoose: () => void;
 }
 
-export function BudgetSummary({ categories, onChoose }: BudgetSummaryProperties) {
-  const { error, isLoading, lines } = useBudgetSummary(categories);
-  if (categories.length === 0) {
+export function BudgetSummary({ categories, hasFailed, onChoose }: BudgetSummaryProperties) {
+  const { error, isLoading, lines } = useBudgetSummary(categories ?? []);
+  if (categories?.length === 0) {
     return (
       <Flex vertical gap={8} align="start">
         <Muted>Choose the categories to keep an eye on here.</Muted>
@@ -20,10 +21,10 @@ export function BudgetSummary({ categories, onChoose }: BudgetSummaryProperties)
       </Flex>
     );
   }
-  if (error) {
+  if (hasFailed || error) {
     return <LoadFailed what="your budget" />;
   }
-  if (isLoading) {
+  if (isLoading || !categories) {
     return <Loading rows={2} />;
   }
   return (

@@ -135,15 +135,17 @@ test('fills gaps from an export without the earlier pot moves', async () => {
   const testId = await accounts.accountsNamedLike('Monzo').first().getAttribute('data-testid');
   const name = String(testId).slice('account-'.length);
   await accounts.menu(name, 'Fill gaps from a Monzo export');
-  await accounts.closePanel(`Fill gaps in ${name}`);
+  await accounts.closePanel('Fill gaps from a Monzo export');
   await accounts.menu(name, 'Fill gaps from a Monzo export');
-  const dialog = accounts.dialog(`Fill gaps in ${name}`);
+  const dialog = accounts.dialog('Fill gaps from a Monzo export');
   await dialog.getByLabel('Add earlier moves to and from pots too').click();
   const csv = [
     'Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description',
     'tx_gap,24/10/2026,12:00:00,Card payment,Uber,,,-12.20,GBP,-12.20,GBP,,,,',
   ].join('\n');
-  await dialog.getByLabel('Monzo export').setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await dialog
+    .getByLabel('Monzo export', { exact: true })
+    .setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await dialog.getByRole('button', { name: 'Add' }).click();
   await expect(dialog.getByTestId('statement-result')).toContainText('Added 1 transaction');
 });

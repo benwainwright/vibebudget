@@ -45,7 +45,7 @@ export function ScenarioPaymentForm({ edited, today, onCancel, onSave }: Scenari
           />
         )}
         <FromTarget {...form} />
-        <FormButtons save={edited.payment.name === '' ? 'Add' : 'Save'} onCancel={onCancel} />
+        <FormButtons save={edited.payment.name === '' ? 'Add' : 'Save'} entered={form.entered} onCancel={onCancel} />
       </Flex>
     </form>
   );

@@ -292,7 +292,7 @@ describe('covering a category from the home page', () => {
     expect(order()).toEqual(['Games', 'Pub', 'Ready to Assign', 'Rent', 'Tax', 'Trip', 'Gift']);
   });
 
-  it('leaves this pay period’s bills out of another month, and goes back to the budget', async () => {
+  it('leaves this pay period’s bills out of another month', async () => {
     const api = setup({
       readyToAssign: 0,
       lines: [
@@ -313,7 +313,7 @@ describe('covering a category from the home page', () => {
     });
     unmount();
     renderApp('/cover/food?month=2026-11');
-    expect(await screen.findByRole('button', { name: 'Back to Budget' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Go to Home' })).toBeInTheDocument();
   });
 
   it('says when there’s nothing to cover, nothing to take it from, or no such category', async () => {
@@ -323,7 +323,7 @@ describe('covering a category from the home page', () => {
     });
     const { user, unmount } = renderApp('/cover/food');
     expect(await screen.findByText('Food has what it needs.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Back to Home' }));
+    await user.click(screen.getByRole('button', { name: 'Go to Home' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });

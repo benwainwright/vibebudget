@@ -105,6 +105,7 @@ describe('what can be undone', () => {
     });
     const { user } = renderApp('/budget');
     await rightClick({ user, row: 'category-Rent', item: 'Delete target' });
+    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Deleted the target for Rent')).toBeInTheDocument();
     await user.click(await undo());
     await waitFor(() => {
@@ -128,7 +129,7 @@ describe('what can be undone', () => {
     const { user } = renderApp('/transactions');
     await user.click(await screen.findByText(/^Split: /));
     await user.click(within(await screen.findByRole('form', { name: 'Split' })).getByRole('button', { name: 'Undo split' }));
-    expect(await screen.findByText('Removed the split from Shop')).toBeInTheDocument();
+    expect(await screen.findByText('Undid the split of Shop')).toBeInTheDocument();
     await user.click(await undo());
     await waitFor(() => {
       expect(api.bodies('PUT', '/api/transactions/Shop/splits')).toEqual([{ splits: [] }, { splits }]);
@@ -137,7 +138,7 @@ describe('what can be undone', () => {
 
   it('offers to delete a target only where there is one', () => {
     const labels = (deleteTarget?: () => void) => categoryItems({ edit: nothing, remove: nothing, deleteTarget }).map(({ label }) => label);
-    expect(labels()).toEqual(['Edit', 'Delete category']);
-    expect(labels(nothing)).toEqual(['Edit', 'Delete target', 'Delete category']);
+    expect(labels()).toEqual(['Edit', 'Delete']);
+    expect(labels(nothing)).toEqual(['Edit', 'Delete target', 'Delete']);
   });
 });

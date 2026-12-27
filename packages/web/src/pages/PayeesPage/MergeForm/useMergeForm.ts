@@ -1,4 +1,4 @@
-import { GIVE_A_NAME } from '#src/lib/problem-texts.ts';
+import { ENTER_NAME } from '#src/lib/problem-texts.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { required } from '@budget/core';
 import type { PayeeSummary } from '@budget/core';
@@ -35,7 +35,7 @@ export function useMergeForm({ payees, onDone }: Omit<MergeFormProperties, 'onCa
       updateTransactions(queryClient, (transaction) => withMergedPayee(transaction, request));
     },
   });
-  const { problems, show, isRight } = useProblems({ name: name.trim() === '' ? GIVE_A_NAME : undefined });
+  const { problems, show, isRight } = useProblems({ name: name.trim() === '' ? ENTER_NAME : undefined });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (!isRight()) {

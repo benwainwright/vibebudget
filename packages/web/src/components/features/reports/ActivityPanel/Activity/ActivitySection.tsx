@@ -1,5 +1,5 @@
 import type { ReportActivity } from '@budget/core';
-import { money } from '#src/lib/format.ts';
+import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { ActivityRow } from '#src/components/domain/transactions/ActivityRow.tsx';
 import { sum } from './sum.ts';
 
@@ -17,14 +17,16 @@ export function ActivitySection({ section, categories, shown }: ActivitySectionP
           <th scope="row" colSpan={2}>
             {section.name}
           </th>
-          <td className="num">{money(sum(section.items))}</td>
+          <td className="num">
+            <Amount value={sum(section.items)} />
+          </td>
         </tr>
       )}
       {section.items
         .filter((item) => shown.has(item))
         .map((item) => (
           <ActivityRow key={item.id} {...item}>
-            {money(item.amount)}
+            <Amount value={item.amount} />
           </ActivityRow>
         ))}
     </>

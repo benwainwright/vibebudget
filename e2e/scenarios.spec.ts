@@ -32,7 +32,7 @@ test('makes a scenario from the budget, and forecasts it', async () => {
   await expect(scenario.amount('Rent', 1)).toHaveText('£600');
   await expect(scenario.amount('Rent', 2)).toHaveText('£5,000');
   await scenario.amount('Groceries', 1).click();
-  await scenario.press('Change target');
+  await scenario.press('Edit target');
   await scenario.fill({ 'I need': '150' });
   await scenario.saveForm();
   await scenario.press('Close');
@@ -81,7 +81,7 @@ test('deletes a scenario, going back to the budget', async () => {
   const { scenario, reports } = app;
   await scenario.edit();
   await expect(scenario.amount('Rent', 2)).toHaveText('£700');
-  await scenario.press('Delete');
-  await scenario.press('Delete');
+  await scenario.press(/^Delete/);
+  await scenario.confirmBubble('Delete');
   await expect(reports.balance).toContainText('The budget balances');
 });

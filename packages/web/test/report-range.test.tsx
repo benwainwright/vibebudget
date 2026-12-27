@@ -56,7 +56,7 @@ describe('the reports’ dates', () => {
     const year = presetRange('this-year');
     expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(year.from);
 
-    await user.click(screen.getByRole('button', { name: 'Earlier' }));
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
     const before = stepRange(year, -1);
     await waitFor(() => {
       expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(before.from);
@@ -67,7 +67,7 @@ describe('the reports’ dates', () => {
     await waitFor(() => {
       expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(before.from);
     });
-    await user.click(screen.getByRole('button', { name: 'Later' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => {
       expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(year.from);
     });

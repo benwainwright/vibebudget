@@ -11,7 +11,8 @@ export interface Properties {
   readonly snoozed: boolean;
   readonly givenUp: Minor;
   readonly disabled?: boolean | undefined;
-  readonly onSave: (rule: TargetRule | null) => void;
+  readonly onSave: (rule: TargetRule) => void;
+  readonly onDelete: () => void;
   readonly onReset: (before: TargetRule) => void;
   readonly onSnooze: (isSnoozed: boolean) => void;
   readonly onAskAgain: () => void;

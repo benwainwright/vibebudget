@@ -35,14 +35,14 @@ export function TargetForm({ month, rule, setHere, extra, onCancel, onDelete, on
       <Flex vertical gap={16}>
         <StartNote month={month} rule={rule} setHere={setHere} />
         <KindChoice {...form} />
-        <TargetAmount {...form} />
+        <TargetAmount {...form} isNew={rule === null} />
         <WeekdayField {...form} />
         <MonthDayField {...form} />
         {form.kind === 'yearly' && <DateField label="By" value={form.date} onChange={form.setDate} error={form.show(form.problems.date)} />}
         <ModeField label={modeLabel(form.kind)} value={form.mode} onChange={form.setMode} options={modes} />
         <CustomDates {...form} />
         {extra?.(isShort)}
-        <TargetButtons save={rule ? 'Save' : 'Add'} onDelete={onDelete} onCancel={onCancel} />
+        <TargetButtons entered={form.entered} save={rule ? 'Save' : 'Add'} onDelete={onDelete} onCancel={onCancel} />
       </Flex>
     </form>
   );

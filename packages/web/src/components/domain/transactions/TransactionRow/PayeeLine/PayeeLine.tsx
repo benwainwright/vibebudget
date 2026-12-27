@@ -13,10 +13,9 @@ interface PayeeLineProperties {
   readonly name: ReactNode;
   readonly tags: ReactNode;
   readonly details: readonly Detail[];
-  readonly action?: ReactNode;
 }
 
-export function PayeeLine({ name, tags, details, action }: PayeeLineProperties) {
+export function PayeeLine({ name, tags, details }: PayeeLineProperties) {
   const told = details.filter(({ text }) => text !== '');
   return (
     <div className={styles['line']}>
@@ -33,7 +32,6 @@ export function PayeeLine({ name, tags, details, action }: PayeeLineProperties) 
           </Muted>
         </CutShort>
       )}
-      {action}
     </div>
   );
 }

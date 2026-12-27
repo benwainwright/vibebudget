@@ -29,7 +29,9 @@ export function PayeeReport() {
       )}
       {report.error && <LoadFailed what="your spending" error={report.error} />}
       {report.isPending && <Loading />}
-      {report.data && shown.length === 0 && (data.rows.length === 0 ? <NoSpending /> : <NoMatches what={`${what}s`} search={search} />)}
+      {report.data &&
+        shown.length === 0 &&
+        (data.rows.length === 0 ? <NoSpending /> : <NoMatches what={`${what}s`} search={search} onSearch={setSearch} />)}
       <Outdated isOutdated={report.isPlaceholderData}>
         <PayeeTable shown={shown} what={what} grouping={grouping} months={months} drawn={drawn} transactionsOf={transactionsOf} />
       </Outdated>

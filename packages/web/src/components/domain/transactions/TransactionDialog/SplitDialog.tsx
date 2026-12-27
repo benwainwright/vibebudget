@@ -18,7 +18,7 @@ export function SplitDialog({ transaction, accounts, onSplit, onClose }: SplitDi
         onSplit(transaction.id, splits);
         onClose();
         if (splits.length === 0) {
-          notifyUndoable(`Removed the split from ${transaction.payee}`, () => {
+          notifyUndoable(`Undid the split of ${transaction.payee}`, () => {
             onSplit(transaction.id, transaction.splits);
           });
         }

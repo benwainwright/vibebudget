@@ -1,7 +1,7 @@
 import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import { ApiOutlined, SyncOutlined } from '@ant-design/icons';
 import type { Account } from '@budget/core';
-import { Button } from 'antd';
+import { ConnectedButton } from '#src/components/core/ConnectedButton.tsx';
 import { wasSentToMonzo } from '#src/lib/sent-to-monzo.ts';
 import type { useAccountsPage } from './useAccountsPage.ts';
 
@@ -14,13 +14,13 @@ export function SyncButtons({ account, sync, syncing }: Readonly<SyncButtonsProp
   return (
     <>
       {account.bank?.status === 'expired' && (
-        <Button size="small" type="primary" icon={<ApiOutlined aria-hidden />} onClick={() => void wasSentToMonzo()}>
+        <ConnectedButton size="small" type="primary" icon={<ApiOutlined aria-hidden />} onClick={() => void wasSentToMonzo()}>
           Reconnect
           <SpokenOnly> {account.name}</SpokenOnly>
-        </Button>
+        </ConnectedButton>
       )}
       {account.bank?.status === 'linked' && (
-        <Button
+        <ConnectedButton
           size="small"
           icon={<SyncOutlined aria-hidden spin={isSyncing} />}
           disabled={isSyncing}
@@ -31,7 +31,7 @@ export function SyncButtons({ account, sync, syncing }: Readonly<SyncButtonsProp
         >
           Sync
           <SpokenOnly> {account.name}</SpokenOnly>
-        </Button>
+        </ConnectedButton>
       )}
     </>
   );

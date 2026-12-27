@@ -117,7 +117,8 @@ describe('a transaction’s payee', () => {
   it('opens on the Payees page, above others like it, ready for a tag', async () => {
     start();
     const { user } = renderApp('/transactions?accountId=acc-1');
-    await user.click(await screen.findByRole('link', { name: 'Open Landlord in Payees' }));
+    await openMenu(user, 'Landlord');
+    await user.click(await screen.findByRole('menuitem', { name: 'Open Landlord in Payees' }));
     await waitFor(() => {
       expect(screen.getByLabelText('Tags for Landlord')).toHaveFocus();
     });

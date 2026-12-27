@@ -24,10 +24,10 @@ export function RuleTable({ page }: RuleTableProperties) {
         rowKey="id"
         dataSource={shown}
         tableLayout="fixed"
-        loading={isLoading}
+        isLoading={isLoading}
         size={isNarrow ? 'small' : undefined}
         onRow={rowTestId((rule) => `rule-${rule.name}`)}
-        locale={{ emptyText: !isLoading && rules.data ? <NoRules setEditing={page.setEditing} /> : ' ' }}
+        empty={<NoRules setEditing={page.setEditing} />}
         columns={ruleColumns(page)}
       />
     </SortableList>

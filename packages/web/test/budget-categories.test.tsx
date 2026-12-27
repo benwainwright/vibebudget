@@ -7,7 +7,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { arrangeBudget } from '#src/budget/arrange-budget.ts';
 import { moveAmongShown } from '#src/budget/move-among-shown.ts';
 import { fillShown } from '#src/components/core/Sortable/lanes.ts';
-import { choose, clearSelect, emptyBudget, mockApi, moveItem, placeholderOf, renderApp } from './support/harness.tsx';
+import {
+  choose,
+  clearSelect,
+  emptyBudget,
+  mockApi,
+  moveItem,
+  placeholderOf,
+  renderApp,
+  chooseMore,
+  pressOnceReady,
+} from './support/harness.tsx';
 
 const lanes = vi.hoisted(() => ({ current: null as Record<string, (event: unknown) => void> | null }));
 vi.mock('@dnd-kit/core', async (original) => {
@@ -101,11 +111,19 @@ function setup(extra: Record<string, unknown> = {}) {
   return { api, data };
 }
 
-async function open({ user, button, dialog }: { user: UserEvent; button: string | RegExp; dialog: string }) {
-  await waitFor(() => {
-    expect(screen.getByRole('button', { name: button })).toBeEnabled();
-  });
-  await user.click(screen.getByRole('button', { name: button }));
+interface Opening {
+  user: UserEvent;
+  button: string;
+  dialog: string;
+}
+
+async function open({ user, button, dialog }: Opening) {
+  const [, item, name] = /^(Edit|Add category)(?: to)? (.+)/u.exec(button) ?? [];
+  if (item === undefined || name === undefined) {
+    await pressOnceReady(user, button);
+  } else {
+    await chooseMore({ user, name, item });
+  }
   return screen.findByRole('dialog', { name: dialog });
 }
 
@@ -144,6 +162,14 @@ describe('categories on the budget', () => {
     });
   });
 
+  it('starts an empty budget with its first group', async () => {
+    const none = { groups: [], categories: [] };
+    setup({ 'GET /api/categories': none, [`GET /api/budget/${month}`]: emptyBudget(month) });
+    const { user } = renderApp(`/budget/${month}`);
+    const panel = await open({ user, button: 'Add your first group', dialog: 'Add group' });
+    expect(within(panel).getByLabelText('Name')).toBeInTheDocument();
+  });
+
   it('adds a group and a category, which show at once', async () => {
     const { api } = setup({
       'POST /api/groups': () => new Promise(() => undefined),
@@ -152,11 +178,11 @@ describe('categories on the budget', () => {
     const { user } = renderApp(`/budget/${month}`);
     let panel = await open({ user, button: 'Add group', dialog: 'Add group' });
     await user.click(within(panel).getByRole('button', { name: 'Add' }));
-    expect(within(panel).getByText('Give it a name')).toBeInTheDocument();
+    expect(within(panel).getByText('Enter a name')).toBeInTheDocument();
     await user.type(within(panel).getByLabelText('Name'), ' Savings {Enter}');
     expect(await screen.findByTestId('group-Savings')).toBeInTheDocument();
     expect(api.sent('POST', '/api/groups')[0]?.body).toEqual({ name: 'Savings' });
-    expect(screen.getByRole('button', { name: 'Edit Savings' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'More for Savings' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Savings' })).toBeDisabled();
 
     panel = await open({ user, button: 'Add category to Bills', dialog: 'Add category to Bills' });
@@ -164,7 +190,7 @@ describe('categories on the budget', () => {
     await user.click(within(panel).getByRole('button', { name: 'Add' }));
     expect(await screen.findByTestId('category-Phone')).toBeInTheDocument();
     expect(api.sent('POST', '/api/categories')[0]?.body).toEqual({ groupId: 'g1', name: 'Phone' });
-    expect(screen.getByRole('button', { name: 'Edit Phone' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'More for Phone' })).toBeDisabled();
   });
 
   it('changes a category’s name, pot and group together', async () => {
@@ -175,7 +201,7 @@ describe('categories on the budget', () => {
     expect(placeholderOf(pot)).toBe('Bills pot (group’s pot)');
     await rename({ user, panel, name: '' });
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
-    expect(within(panel).getByText('Give it a name')).toBeInTheDocument();
+    expect(within(panel).getByText('Enter a name')).toBeInTheDocument();
     await rename({ user, panel, name: 'Mortgage' });
     await choose({ user, container: panel, label: 'Pot for Rent', option: 'Holiday pot' });
     await choose({ user, container: panel, label: 'Group', option: 'Fun' });
@@ -252,7 +278,7 @@ describe('categories on the budget', () => {
 
     await user.type(screen.getByLabelText('Search categories'), 'Power');
     expect(screen.getByRole('button', { name: 'Move Power' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Edit Power' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'More for Power' })).toBeEnabled();
   });
 
   it('drags a category into another group', async () => {
@@ -349,7 +375,7 @@ describe('categories on the budget', () => {
     panel = await open({ user, button: 'Edit Bills', dialog: 'Edit Bills' });
     expect(within(panel).getByRole('button', { name: 'Delete Bills' })).toHaveTextContent('Delete');
     await user.click(within(panel).getByRole('button', { name: 'Delete Bills' }));
-    expect(await screen.findByText('Delete Bills and its 2 categories? That includes 1 hidden.')).toBeInTheDocument();
+    expect(await screen.findByText('Delete Bills and its 2 categories? That includes 1 hidden. This can’t be undone.')).toBeInTheDocument();
     await user.click(await moveTo());
     await user.click(await screen.findByRole('option', { name: 'Games' }));
     await clearSelect(user, await moveTo());
@@ -361,7 +387,7 @@ describe('categories on the budget', () => {
 
     panel = await open({ user, button: 'Edit Fun', dialog: 'Edit Fun' });
     await user.click(within(panel).getByRole('button', { name: 'Delete Fun' }));
-    expect(await screen.findByText('Delete Fun and its 1 category?')).toBeInTheDocument();
+    expect(await screen.findByText('Delete Fun and its 1 category? This can’t be undone.')).toBeInTheDocument();
     await user.click(await moveTo());
     await user.click(await screen.findByRole('option', { name: 'Gym' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));

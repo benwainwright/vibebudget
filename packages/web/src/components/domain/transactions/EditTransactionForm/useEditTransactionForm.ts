@@ -3,7 +3,6 @@ import type { SubmitEvent } from 'react';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
-import { useTags } from '#src/queries/use-queries.ts';
 import type { EditTransactionFormProperties } from './EditTransactionForm.tsx';
 import { transactionChanges } from './transaction-changes.ts';
 import { useSaveTransaction } from './useSaveTransaction.ts';
@@ -13,7 +12,6 @@ type EditInput = Pick<EditTransactionFormProperties, 'transaction' | 'accounts' 
 
 export function useEditTransactionForm({ transaction, accounts, onDone }: EditInput) {
   const fields = useTransactionFields(transaction);
-  const known = useTags();
   const save = useSaveTransaction(transaction);
   const { categoryId, transferAccountId } = transaction;
   const other = hasText(transferAccountId) ? accounts.find((account) => account.id === transferAccountId) : undefined;
@@ -31,7 +29,6 @@ export function useEditTransactionForm({ transaction, accounts, onDone }: EditIn
     ...fields,
     problems,
     show,
-    known,
     isSplit: categoryId === SPLIT_CATEGORY_ID,
     isTransfer: categoryId === TRANSFER_CATEGORY_ID,
     other,

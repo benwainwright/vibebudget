@@ -22,9 +22,8 @@ export function PayeeTable({ list }: PayeeTableProperties) {
       tableLayout="fixed"
       rowKey="name"
       dataSource={shown}
-      loading={payees.isPending}
+      isLoading={payees.isPending}
       onChange={list.onChange}
-      showSorterTooltip={false}
       onRow={(payee) => ({
         ...payeeTestId(payee),
         ...(payee.name !== TRANSFER_PAYEE &&
@@ -32,7 +31,7 @@ export function PayeeTable({ list }: PayeeTableProperties) {
             toggle(payee.name, isRange);
           })),
       })}
-      locale={{ emptyText: payees.data ? <NoPayees isAny={payees.data.length > 0} search={list.search} /> : ' ' }}
+      empty={<NoPayees isAny={payees.data?.length !== 0} search={list.search} onSearch={list.searchFor} />}
       columns={payeeColumns(list)}
     />
   );

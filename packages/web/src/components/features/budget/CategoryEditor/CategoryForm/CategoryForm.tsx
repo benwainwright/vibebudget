@@ -23,13 +23,14 @@ export function CategoryForm({ category, isDeleting, data, edits, onClose }: Cat
       name={fields.name}
       setName={fields.setName}
       save="Save"
+      also={[fields.groupId, fields.potId, fields.hidden]}
       onSubmit={save}
       onClose={onClose}
       remove={
         <DeleteWithMove
           isAsking={isDeleting}
           label={`Delete ${category.name}`}
-          warning={`Delete ${category.name}? To keep its history but take it off the budget, hide it instead.`}
+          warning={`Delete ${category.name}? To keep its history but take it off the budget, hide it instead. This can’t be undone.`}
           exclude={(candidate) => candidate.id === category.id}
           {...data}
           onConfirm={remove}

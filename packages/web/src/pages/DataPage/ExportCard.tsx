@@ -1,4 +1,5 @@
-import { Card, Flex, Typography, Button } from 'antd';
+import { ConnectedButton } from '#src/components/core/ConnectedButton.tsx';
+import { Card, Flex, Typography } from 'antd';
 import { CardTitle } from '#src/components/core/CardTitle.tsx';
 import { DownloadOutlined } from '@ant-design/icons';
 import type { useDataPage } from './useDataPage.ts';
@@ -12,7 +13,7 @@ export function ExportCard({ exportData }: ExportCardProperties) {
         <Typography.Text>
           Saves a file with everything in this copy. Links to Monzo aren’t included: you link it again after importing.
         </Typography.Text>
-        <Button
+        <ConnectedButton
           type="primary"
           icon={<DownloadOutlined aria-hidden />}
           loading={exportData.isPending}
@@ -21,7 +22,7 @@ export function ExportCard({ exportData }: ExportCardProperties) {
           }}
         >
           Export everything
-        </Button>
+        </ConnectedButton>
       </Flex>
     </Card>
   );

@@ -12,7 +12,7 @@ export function RiskHeading({ risk }: BillRiskProperties) {
         <Typography.Text strong>{risk.name}</Typography.Text>
       </Flex>
       <Flex gap={12} align="center">
-        <Typography.Text type="danger">{money(risk.short)} short</Typography.Text>
+        <Typography.Text type="warning">{money(risk.short)} short</Typography.Text>
         <PanelLink to={`/cover/${risk.categoryId}`} aria-label={`Cover ${risk.name}`}>
           Cover
         </PanelLink>

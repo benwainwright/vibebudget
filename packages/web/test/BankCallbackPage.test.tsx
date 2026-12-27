@@ -9,7 +9,7 @@ describe('BankCallbackPage', () => {
     expect(screen.getByText(/Importing your accounts/)).toBeInTheDocument();
     expect(await screen.findByText(/Linked 2 accounts/)).toBeInTheDocument();
     expect(api.bodies('POST', '/api/bank/links/ref-1/complete')).toEqual([{ code: 'abc' }]);
-    await user.click(screen.getByRole('link', { name: 'Go to accounts' }));
+    await user.click(screen.getByRole('link', { name: 'Go to Accounts' }));
   });
 
   it('waits for approval in the Monzo app, then finishes', async () => {
@@ -23,7 +23,7 @@ describe('BankCallbackPage', () => {
     });
     const { user } = renderApp('/bank/callback?state=ref-3&code=xyz');
     expect(await screen.findByText('Open the Monzo app and allow access.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Go to accounts' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Go to Accounts' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();
     expect(api.bodies('POST', '/api/bank/links/ref-3/complete')).toEqual([{ code: 'xyz' }, { code: 'xyz' }]);
@@ -60,6 +60,6 @@ describe('BankCallbackPage', () => {
   it('needs a reference from Monzo', async () => {
     mockApi({ 'GET /api/accounts': [] });
     renderApp('/bank/callback');
-    expect(await screen.findByText(/did not send a reference/)).toBeInTheDocument();
+    expect(await screen.findByText(/didn’t send a reference/)).toBeInTheDocument();
   });
 });

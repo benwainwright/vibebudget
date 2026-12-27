@@ -44,14 +44,14 @@ const lineOf = (id: string) => bills?.categories.find((line) => line.id === id) 
 describe('useEntryFields', () => {
   it('starts blank, in the account asked for', () => {
     const fields = runHook(() => useEntryFields({ accounts, pairing: undefined }), { path: '/add?account=cash' }).current();
-    expect(fields).toMatchObject({ direction: 'out', amount: '', payee: '', accountId: 'cash' });
+    expect(fields).toMatchObject({ direction: 'outflow', amount: '', payee: '', accountId: 'cash' });
   });
 
   it('starts from what was typed, with the bank’s amount', () => {
     const fields = runHook(() => useEntryFields({ accounts, pairing })).current();
-    expect(fields).toMatchObject({ direction: 'out', amount: '11.00', payee: 'Pub' });
+    expect(fields).toMatchObject({ direction: 'outflow', amount: '11.00', payee: 'Pub' });
     const paidIn = { typed: transaction({ amount: 5 }), bank };
-    expect(runHook(() => useEntryFields({ accounts, pairing: paidIn })).current().direction).toBe('in');
+    expect(runHook(() => useEntryFields({ accounts, pairing: paidIn })).current().direction).toBe('inflow');
   });
 
   it('forgets a transfer when the account changes, as it may not be possible there', async () => {
@@ -113,8 +113,9 @@ describe('useSaveEntry', () => {
       date: '2026-12-01',
       payee: 'Pub',
       note: '',
+      tags: [],
       choice: null,
-      direction: 'out' as const,
+      direction: 'outflow' as const,
     };
     await hook.act(({ mutateAsync }) => mutateAsync({ ...entry, total: 1100, parts }));
     expect(hook.api.bodies('POST', '/api/transactions/typed/pair')).toEqual([
@@ -395,8 +396,7 @@ describe('useCoverForm', () => {
     const onClose = vi.fn();
     const line = lineOf('power');
     const hook = runHook(
-      () =>
-        useCoverForm({ month, budget: thisMonth, group: bills as never, line, known: undefined, isNow: false, fromBudget: true, onClose }),
+      () => useCoverForm({ month, budget: thisMonth, group: bills as never, line, known: undefined, isNow: false, onClose }),
       {
         routes: { [`POST ${MOVE}`]: ok },
       },
@@ -427,7 +427,7 @@ describe('useCoverPage', () => {
     });
     expect(hook.current()).toMatchObject({ isLoading: true, found: null });
     await waitFor(() => {
-      expect(hook.current()).toMatchObject({ isLoading: false, fromBudget: true, found: { line: { id: 'power' }, isNow: false } });
+      expect(hook.current()).toMatchObject({ isLoading: false, found: { line: { id: 'power' }, isNow: false } });
     });
     expect(hook.current().known).toBeUndefined();
   });

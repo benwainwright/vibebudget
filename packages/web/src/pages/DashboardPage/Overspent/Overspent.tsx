@@ -11,7 +11,7 @@ export function Overspent() {
     return null;
   }
   return (
-    <DashboardCard title="Overspent" extra={<Muted small>This month</Muted>}>
+    <DashboardCard title="Overspent categories" extra={<Muted small>This month</Muted>}>
       {error ? (
         <LoadFailed what="what’s overspent" />
       ) : (

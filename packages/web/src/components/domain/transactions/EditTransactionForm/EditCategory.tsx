@@ -3,6 +3,7 @@ import { Field } from '#src/components/core/Field.tsx';
 import { Button } from 'antd';
 import { splitNames } from '#src/lib/labels.ts';
 import { CategorySelect } from '#src/components/domain/categories/CategorySelect/CategorySelect.tsx';
+import { SplitItButton } from '#src/components/domain/transactions/SplitItButton.tsx';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 import type { EditTransactionFormProperties } from './EditTransactionForm.tsx';
 
@@ -26,12 +27,15 @@ export function EditCategory({ isSplit, choice, setChoice, onSplit, transaction,
       )}
     </Field>
   ) : (
-    <CategorySelect
-      label="Category"
-      value={choice}
-      transferAccounts={accounts.filter((account) => account.id !== transaction.accountId && !account.closed)}
-      onChange={setChoice}
-      onSplit={onSplit}
-    />
+    <>
+      <CategorySelect
+        label="Category"
+        value={choice}
+        transferAccounts={accounts.filter((account) => account.id !== transaction.accountId && !account.closed)}
+        onChange={setChoice}
+        onSplit={onSplit}
+      />
+      <SplitItButton onClick={onSplit} />
+    </>
   );
 }

@@ -18,8 +18,8 @@ export function ConfirmImport({ confirming, importData, file, setConfirming }: C
         setConfirming(false);
       }}
     >
-      Everything in this copy of the app is replaced by {file?.name}. This can’t be undone, so export this copy first if you might want it
-      back.
+      Everything in this copy of the app is replaced by {file?.name}. Export this copy first if you might want it back. This can’t be
+      undone.
     </ConfirmPanel>
   );
 }

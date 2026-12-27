@@ -57,7 +57,7 @@ test('sets a weekly target, then removes it', async () => {
   await budget.setTarget({ name: 'Fun', amount: '20', kind: 'Weekly' });
   await expect(budget.targetTip('Fun', 'Target £20.00 every Saturday')).toBeVisible();
   await budget.deleteTarget('Fun');
-  await expect(budget.category('Fun')).toContainText('Set target');
+  await expect(budget.category('Fun')).toContainText('Add target');
 });
 
 test('doesn’t ask a target for money moved out of it, until told to', async () => {
@@ -218,7 +218,7 @@ test('totals up the categories ticked, and keeps them from month to month', asyn
   await expect(budget.summary).toContainText(/Activity\s*-£250\.00/);
   await budget.nextMonth();
   await expect(budget.summary).toContainText('3 chosen');
-  await expect(budget.summary).toContainText(/Activity\s*£0\.00/);
+  await expect(budget.summary).toContainText(/Activity\s*–/);
   await budget.previousMonth();
   await budget.summary.getByRole('button', { name: 'Clear selection' }).click();
   await expect(budget.summary).toHaveCount(0);

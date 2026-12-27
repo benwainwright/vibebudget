@@ -35,7 +35,12 @@ export function Field({ label, description, error, optional = false, width, styl
         <label id={noteId(id, 'label')} htmlFor={id} style={{ fontWeight: 500 }}>
           {label}
         </label>
-        {optional && <span id={noteId(id, 'optional')}> (optional)</span>} {saving && <SavedNote saving={saving} />}
+        {optional && <span id={noteId(id, 'optional')}> (optional)</span>}{' '}
+        {saving && (
+          <span style={{ display: 'inline-block', width: 0, whiteSpace: 'nowrap' }}>
+            <SavedNote saving={saving} />
+          </span>
+        )}
       </div>
       {children(control)}
       {hasContent(description) && (

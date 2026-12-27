@@ -9,6 +9,7 @@ export function ConfirmButtons({ onClose, onConfirm, confirmText, danger }: Conf
   return (
     <FormButtons
       save={confirmText}
+      entered={[]}
       isDanger={danger}
       onCancel={onClose}
       onSave={() => {

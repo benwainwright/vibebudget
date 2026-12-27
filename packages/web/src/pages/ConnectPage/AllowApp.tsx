@@ -21,7 +21,7 @@ export function AllowApp({ app, canChange, setCanChange, answer }: Readonly<Allo
         <ChooseAccess canChange={canChange} setCanChange={setCanChange} />
         <Muted small>
           If it can change your budget, it does so without asking you again, and that includes moving real money between your Monzo pots.
-          You can stop its access at any time in Settings, Access from other programs.
+          You can stop its access at any time in Settings, Access from other apps.
         </Muted>
         <AnswerButtons answer={answer} />
       </Flex>

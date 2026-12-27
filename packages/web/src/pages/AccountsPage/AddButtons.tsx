@@ -1,6 +1,6 @@
-import { ButtonLink } from '#src/components/core/ButtonLink/ButtonLink.tsx';
+import { BankOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { WalletOutlined, PlusOutlined, BankOutlined } from '@ant-design/icons';
+import { ButtonLink } from '#src/components/core/ButtonLink/ButtonLink.tsx';
 import type { useAccountsPage } from './useAccountsPage.ts';
 
 type AddButtonsProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'setAdding' | 'isLinkable' | 'isLinked'>>;
@@ -9,22 +9,28 @@ export function AddButtons({ setAdding, isLinkable, isLinked }: AddButtonsProper
   const add = (what: 'cash' | 'account') => () => {
     setAdding(what);
   };
+  const account = (
+    <Button key="add" type={isLinked ? 'primary' : 'default'} icon={<PlusOutlined aria-hidden />} onClick={add('account')}>
+      Add account
+    </Button>
+  );
+  const linkMonzo = (
+    <ButtonLink
+      key="link"
+      to="/settings/accounts/link"
+      type={isLinked ? 'default' : 'primary'}
+      icon={<BankOutlined aria-hidden />}
+      disabled={!isLinkable}
+    >
+      Link Monzo
+    </ButtonLink>
+  );
   return (
     <>
-      <Button icon={<WalletOutlined aria-hidden />} onClick={add('cash')}>
+      <Button icon={<PlusOutlined aria-hidden />} onClick={add('cash')}>
         Add cash
       </Button>
-      <Button type={isLinked ? 'primary' : 'default'} icon={<PlusOutlined aria-hidden />} onClick={add('account')}>
-        Add account
-      </Button>
-      <ButtonLink
-        to="/settings/accounts/link"
-        type={isLinked ? 'default' : 'primary'}
-        icon={<BankOutlined aria-hidden />}
-        disabled={!isLinkable}
-      >
-        Link Monzo
-      </ButtonLink>
+      {isLinked ? [linkMonzo, account] : [account, linkMonzo]}
     </>
   );
 }

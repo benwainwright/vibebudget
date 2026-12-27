@@ -18,7 +18,7 @@ export function CategorySheet(properties: ChoosingProperties) {
           <SearchBox what="categories" found={shown.length} value={search} onChange={setSearch} />
         </FocusOnceOpen>
       </div>
-      <div className={styles['none']}>{shown.length === 0 && <NoMatches what="categories" search={search} />}</div>
+      <div className={styles['none']}>{shown.length === 0 && <NoMatches what="categories" search={search} onSearch={setSearch} />}</div>
       <div role="listbox" aria-label="Categories" className={styles['choices']}>
         {groups.map((group, index) => (
           <SheetGroup key={group.name} {...group} isFirst={index === 0} {...picking} />

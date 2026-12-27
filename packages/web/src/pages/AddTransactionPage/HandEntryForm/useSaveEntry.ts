@@ -15,13 +15,13 @@ import type { useEntryFields } from './useEntryFields.ts';
 
 export interface Entry extends Pick<
   ReturnType<typeof useEntryFields>,
-  'accountId' | 'date' | 'payee' | 'note' | 'choice' | 'parts' | 'direction'
+  'accountId' | 'date' | 'payee' | 'note' | 'tags' | 'choice' | 'parts' | 'direction'
 > {
   total: Minor | null;
   id: string;
 }
 
-const signOf = ({ direction }: Entry) => (direction === 'out' ? -1 : 1);
+const signOf = ({ direction }: Entry) => (direction === 'outflow' ? -1 : 1);
 
 const splitsOf = (entry: Entry) => splitsFrom({ ...entry, sign: signOf(entry) });
 
@@ -30,13 +30,14 @@ const payeeOf = ({ parts, choice, payee }: Entry) => (parts.length === 0 && isTr
 const wholeOf = ({ parts, choice }: Entry) => fromChoice(parts.length > 0 ? null : choice);
 
 const addEntry = (entry: Entry) => {
-  const { accountId, date, total, note } = entry;
+  const { accountId, date, total, note, tags } = entry;
   const json = {
     accountId: required(accountId),
     date,
     amount: signOf(entry) * required(total),
     payee: payeeOf(entry),
     note: note.trim(),
+    tags,
     ...wholeOf(entry),
     splits: splitsOf(entry),
   };
@@ -60,7 +61,7 @@ const typedIn = (entry: Entry): Transaction => ({
   memo: '',
   memoByHand: false,
   note: entry.note.trim(),
-  tags: [],
+  tags: entry.tags,
   ...wholeOf(entry),
   ...(entry.parts.length > 0 && { categoryId: SPLIT_CATEGORY_ID }),
   categoryByHand: true,

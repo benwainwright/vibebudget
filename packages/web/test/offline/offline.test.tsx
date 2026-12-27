@@ -57,7 +57,7 @@ describe('using the app offline', () => {
     const panel = await screen.findByRole('dialog', { name: 'You’re offline' });
     expect(within(panel).getByRole('listitem')).toHaveTextContent(/^Assign £1,200.00 to Rent in .*Waiting to be saved · made \d\d:\d\d$/);
     health.isBack = true;
-    await user.click(within(panel).getByRole('button', { name: 'Try to connect now' }));
+    await user.click(within(panel).getByRole('button', { name: 'Try again' }));
     await waitFor(() => {
       expect(status()).toBeEmptyDOMElement();
     });
@@ -65,15 +65,14 @@ describe('using the app offline', () => {
     expect(await screen.findByText('Saved 1 change made while you were offline')).toBeInTheDocument();
   });
 
-  it('refuses what needs a connection, and says nothing was changed', async () => {
+  it('turns off what needs a connection, and says why', async () => {
     mockApi(BUDGET);
-    const { user } = renderApp('/budget');
+    renderApp('/budget');
     await screen.findByLabelText('Assigned to Rent');
     act(goOffline);
-    await user.click(screen.getByRole('button', { name: 'Auto budget' }));
-    expect(
-      await screen.findByText('That needs a connection, so nothing was changed. Try it again once you’re back online.'),
-    ).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Auto budget' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription('You’re offline, and this needs a connection');
     expect(status()).toHaveTextContent('Offline');
   });
 

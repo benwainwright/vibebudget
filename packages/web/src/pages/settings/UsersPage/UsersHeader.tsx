@@ -1,4 +1,4 @@
-import { UserAddOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import type { useUsersPage } from './useUsersPage.ts';
@@ -12,7 +12,7 @@ export function UsersHeader({ setAdding }: UsersHeaderProperties) {
       extra={
         <Button
           type="primary"
-          icon={<UserAddOutlined aria-hidden />}
+          icon={<PlusOutlined aria-hidden />}
           onClick={() => {
             setAdding(true);
           }}

@@ -36,11 +36,11 @@ test('says so when everything has a category, and a category has all it needs', 
   await api.assign({ categoryId: ids['Food'] as string, amount: 20 });
   await page.goto('/categorise');
   await expect(page.getByText('Every transaction has a category.')).toBeVisible();
-  await page.getByRole('button', { name: 'Back to Home' }).click();
+  await page.getByRole('button', { name: 'Go to Home' }).click();
   await expect(home.heading).toBeVisible();
   await page.goto(`/cover/${String(ids['Food'])}`);
   await expect(page.getByText('Food has what it needs.')).toBeVisible();
-  await page.getByRole('button', { name: 'Back to Home' }).click();
+  await page.getByRole('button', { name: 'Go to Home' }).click();
   await expect(home.heading).toBeVisible();
   await page.goto('/cover/nothing');
   await expect(page.getByText('That category no longer exists.')).toBeVisible();

@@ -8,7 +8,7 @@ interface HomeHeaderProperties {
 }
 
 export function HomeHeader({ onCustomise }: HomeHeaderProperties) {
-  const { isWide, addTransaction } = useHomeHeader();
+  const { isWide, canAdd, addTransaction } = useHomeHeader();
   return (
     <PageHeader
       title="Home"
@@ -18,7 +18,7 @@ export function HomeHeader({ onCustomise }: HomeHeaderProperties) {
             Customise
           </Button>
           {isWide && (
-            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={addTransaction}>
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={!canAdd} onClick={addTransaction}>
               Add transaction
             </Button>
           )}

@@ -1,29 +1,25 @@
-import { Flex, Checkbox, Button } from 'antd';
+import { Flex } from 'antd';
+import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.tsx';
+import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
+import { SwitchField } from '#src/components/core/SwitchField.tsx';
 import { TextField } from '#src/components/core/TextField.tsx';
-import { KeyOutlined } from '@ant-design/icons';
 import type { useAccessTokens } from './useAccessTokens.ts';
 import { useTokenForm } from './useTokenForm.ts';
 
-type TokenFormProperties = Readonly<Pick<ReturnType<typeof useAccessTokens>, 'name' | 'setName' | 'canChange' | 'setCanChange' | 'create'>>;
+interface TokenFormProperties extends Readonly<Pick<ReturnType<typeof useAccessTokens>, 'create'>> {
+  readonly onCancel: () => void;
+}
 
-export function TokenForm({ name, setName, canChange, setCanChange, create }: TokenFormProperties) {
-  const { problem, submit } = useTokenForm({ name, create });
+export function TokenForm({ create, onCancel }: TokenFormProperties) {
+  const { name, setName, canChange, setCanChange, problem, submit } = useTokenForm({ create });
   return (
-    <form onSubmit={submit} aria-label="Add a token">
-      <Flex gap={12} align="center" wrap>
-        <TextField label="Name" placeholder="e.g. Statement check" value={name} onChange={setName} maxLength={100} error={problem} />
-        <Checkbox
-          checked={canChange}
-          onChange={(event) => {
-            setCanChange(event.target.checked);
-          }}
-          style={{ marginBottom: 6 }}
-        >
-          Can change data
-        </Checkbox>
-        <Button type="primary" icon={<KeyOutlined aria-hidden />} htmlType="submit" loading={create.isPending}>
-          Add
-        </Button>
+    <form onSubmit={submit} aria-label="Add token">
+      <Flex vertical gap={16}>
+        <FocusOnceOpen>
+          <TextField label="Name" placeholder="e.g. Statement check" value={name} onChange={setName} maxLength={100} error={problem} />
+        </FocusOnceOpen>
+        <SwitchField label="Can change data" description="Off, it can only read." checked={canChange} onChange={setCanChange} />
+        <FormButtons needsConnection save="Add" entered={[name, canChange]} onCancel={onCancel} isSaving={create.isPending} />
       </Flex>
     </form>
   );

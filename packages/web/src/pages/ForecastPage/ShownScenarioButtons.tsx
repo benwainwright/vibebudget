@@ -2,6 +2,7 @@ import { EditOutlined } from '@ant-design/icons';
 import type { Scenario } from '@budget/core';
 import { Button } from 'antd';
 import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx';
+import { scenarioWarning } from './scenario/scenario-warning.ts';
 import type { useForecastPage } from './useForecastPage.ts';
 
 interface ShownScenarioButtonsProperties extends Pick<ReturnType<typeof useForecastPage>, 'setEditing' | 'remove'> {
@@ -21,9 +22,9 @@ export function ShownScenarioButtons({ scenario, setEditing, remove }: Readonly<
       </Button>
       <DeleteButton
         label={`Delete ${scenario.name}`}
-        warning={`Delete ${scenario.name}? Your real budget stays as it is.`}
+        warning={scenarioWarning(scenario)}
         onConfirm={() => {
-          remove(scenario.id);
+          remove(scenario);
         }}
       />
     </>

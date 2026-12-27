@@ -7,7 +7,7 @@ type AddPanelProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'add
 
 export function AddPanel({ adding, close }: AddPanelProperties) {
   return (
-    <SlideIn open={adding !== null} onClose={close} title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}>
+    <SlideIn open={adding !== null} onClose={close} title={adding === 'cash' ? 'Add cash' : 'Add account'}>
       {adding === 'cash' && (
         <div style={{ marginBottom: 12 }}>
           <Muted>

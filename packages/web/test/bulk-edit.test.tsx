@@ -166,7 +166,7 @@ describe('bulk editing transactions', () => {
     expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText('Choose Shop'));
-    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(screen.getByRole('button', { name: 'Clear selection' }));
     expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument();
   });
 

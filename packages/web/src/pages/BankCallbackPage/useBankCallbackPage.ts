@@ -18,7 +18,7 @@ function initialState({ reference, error, description }: InitialStateInput): Sta
     return { status: 'failed', message: description ?? `Monzo refused access (${error}).` };
   }
   if (!hasText(reference)) {
-    return { status: 'failed', message: 'Monzo did not send a reference back.' };
+    return { status: 'failed', message: 'Monzo didn’t send a reference back.' };
   }
   return { status: 'working' };
 }

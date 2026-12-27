@@ -10,6 +10,7 @@ export function AutoBudgetPage() {
   return (
     <FormPage>
       <PageHeader title="Auto budget" />
+      {error && <LoadFailed what="the auto budget setting" />}
       <Card>
         <SwitchField
           label="Auto budget by itself"
@@ -19,7 +20,6 @@ export function AutoBudgetPage() {
           onChange={switchTo}
         />
       </Card>
-      {error && <LoadFailed what="the auto budget setting" />}
     </FormPage>
   );
 }

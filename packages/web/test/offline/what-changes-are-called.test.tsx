@@ -41,7 +41,15 @@ const series = { id: 's1', name: 'Rent', query: 'payee = Rent' } as RecurringSum
 const payment = { recurringId: 's1', name: 'Rent', date: '2026-12-28', due: '2026-12-28', usual: { amount: -5 } } as ExpectedPayment;
 const rule = { name: 'Coffee', enabled: true } as never;
 const toDo = { key: 't1', accountId: 'acc-1', importId: null, payee: 'Cafe', date: '2026-12-03', amount: -450 } as ToCategorise;
-const entry = { id: 'optimistic-1', accountId: 'acc-1', date: '2026-12-03', payee: ' Kiosk ', note: '', direction: 'out' as const };
+const entry = {
+  id: 'optimistic-1',
+  accountId: 'acc-1',
+  date: '2026-12-03',
+  payee: ' Kiosk ',
+  note: '',
+  tags: [],
+  direction: 'outflow' as const,
+};
 const none = { categoryId: null, transferAccountId: null };
 
 const known = {
@@ -284,15 +292,15 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    'Turn a rule on',
+    'Turn the rule Coffee on',
     labelOf(useRuleChanges, ({ toggle }) => {
-      toggle.mutate({ id: 'r1', enabled: true });
+      toggle.mutate({ id: 'r1', name: 'Coffee', enabled: true });
     }),
   ],
   [
-    'Turn a rule off',
+    'Turn the rule Coffee off',
     labelOf(useRuleChanges, ({ toggle }) => {
-      toggle.mutate({ id: 'r1', enabled: false });
+      toggle.mutate({ id: 'r1', name: 'Coffee', enabled: false });
     }),
   ],
   [
@@ -317,7 +325,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    'Cancel the scheduled payment Rent',
+    'Stop the scheduled payment Rent',
     labelOf(useScheduleChanges, ({ cancel }) => {
       cancel.mutate(series);
     }),
@@ -329,7 +337,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     }),
   ],
   [
-    'Reorder the schedules',
+    'Reorder the scheduled payments',
     labelOf(useScheduleChanges, ({ reorder }) => {
       reorder.mutate(['s1']);
     }),
@@ -353,7 +361,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    `Settle Rent, due ${formatDate('2026-12-28')}`,
+    `Dismiss Rent, due ${formatDate('2026-12-28')}`,
     labelOf(
       () => useSettlePayment(payment),
       ({ mutate }) => {
@@ -362,9 +370,9 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    'Dismiss a possible scheduled payment',
+    'Dismiss the possible scheduled payment Gym',
     labelOf(useScheduleSuggestions, ({ dismiss }) => {
-      dismiss.mutate('k');
+      dismiss.mutate({ key: 'k', name: 'Gym' } as never);
     }),
   ],
   [
@@ -386,9 +394,9 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    'Keep some payees apart',
+    'Not the same: Cafe, CAFE LTD',
     labelOf(useSimilarPayees, ({ notSame }) => {
-      notSame.mutate({ group: [] });
+      notSame.mutate({ group: [{ name: 'Cafe' }, { name: 'CAFE LTD' }] } as never);
     }),
   ],
   [
@@ -404,11 +412,11 @@ const NAMED: [string, () => Promise<string[]>][] = [
     }),
   ],
   [
-    'Delete a scenario',
+    'Delete the scenario New job',
     labelOf(
       () => useRemoveScenario(() => undefined),
       (remove) => {
-        remove('sc1');
+        remove({ id: 'sc1', name: 'New job' } as never);
       },
     ),
   ],

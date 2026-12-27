@@ -21,7 +21,7 @@ export function ResetPasswordForm({ user, onDone }: ResetPasswordFormProperties)
           <PasswordField label="New password" value={password} onChange={setPassword} error={show(problems['password'])} isNew />
         </FocusOnceOpen>
         <Muted small>It signs them out everywhere, so tell them what it is.</Muted>
-        <FormButtons save="Save" onCancel={onDone} isSaving={reset.isPending} />
+        <FormButtons needsConnection save="Save" entered={[password]} onCancel={onDone} isSaving={reset.isPending} />
       </Flex>
     </form>
   );

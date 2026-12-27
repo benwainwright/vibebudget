@@ -1,7 +1,7 @@
 import { Loading } from '#src/components/core/Loading.tsx';
 import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
-import { Link } from 'react-router';
+import { ButtonLink } from '#src/components/core/ButtonLink/ButtonLink.tsx';
 import { GuideLink } from '#src/components/domain/help/GuideLink.tsx';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { AccountBalances } from './AccountBalances/AccountBalances.tsx';
@@ -17,13 +17,12 @@ export function Balances() {
   }
   if (sections.length === 0) {
     return (
-      <Muted>
-        No accounts yet.{' '}
-        <Link to="/settings/accounts" style={{ textDecoration: 'underline' }}>
-          Add one
-        </Link>
-        . <GuideLink />
-      </Muted>
+      <Flex vertical gap={8} align="start">
+        <Muted>
+          No accounts yet. <GuideLink />
+        </Muted>
+        <ButtonLink to="/settings/accounts">Add an account</ButtonLink>
+      </Flex>
     );
   }
   return (

@@ -1,25 +1,27 @@
 import styles from './ScenarioEditor.module.css';
 import { CellPanel } from './CellPanel.tsx';
-import { ConfirmDeleting } from './ConfirmDeleting.tsx';
 import { EditorButtons } from './EditorButtons/EditorButtons.tsx';
 import { ScenarioName } from './ScenarioName.tsx';
 import type { ScenarioEditorProperties } from './types.ts';
 
 import { ScenarioIncome } from '#src/pages/ForecastPage/ScenarioIncome/ScenarioIncome.tsx';
 import { MonthPicker } from '#src/pages/ForecastPage/ScenarioPanel/MonthPicker.tsx';
+import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.tsx';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { ScenarioGrid } from '#src/pages/ForecastPage/ScenarioGrid/ScenarioGrid.tsx';
 
 import { useScenarioEditor } from './useScenarioEditor.ts';
 
 export function ScenarioEditor(properties: ScenarioEditorProperties) {
-  const { scenario, base, onChanged, onClose } = properties;
+  const { scenario, base, onClose } = properties;
   const editor = useScenarioEditor(properties);
   const { isNarrow, overlay, setCell } = editor;
   return (
     <div className={styles['scenarioEditor']}>
       <div className={styles['scenarioBody']}>
-        <ScenarioName {...editor} onChanged={onChanged} />
+        <FocusOnceOpen isWanted={scenario === null}>
+          <ScenarioName {...editor} />
+        </FocusOnceOpen>
         <ScenarioIncome base={base} overlay={overlay} applied={editor.applied} onChange={editor.change} />
         {isNarrow && <MonthPicker first={editor.thisMonth} value={editor.shown} onChange={editor.setShown} />}
         <Muted small>
@@ -37,7 +39,6 @@ export function ScenarioEditor(properties: ScenarioEditorProperties) {
       </div>
       <EditorButtons {...editor} scenario={scenario} onClose={onClose} />
       <CellPanel {...editor} base={base} />
-      {scenario && <ConfirmDeleting {...editor} scenario={scenario} />}
     </div>
   );
 }

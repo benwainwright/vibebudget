@@ -30,7 +30,7 @@ class StatementParser {
 
   private readSets(): RuleStatement['set'] {
     if (!this.reader.isNext('set')) {
-      this.reader.fail('Start with what the rule does, like set category = Groceries where payee ~ tesco');
+      this.reader.fail('Start with what the rule does, like set category = Groceries where payee ~~ tesco');
     }
     let set: RuleStatement['set'] = {};
     do {

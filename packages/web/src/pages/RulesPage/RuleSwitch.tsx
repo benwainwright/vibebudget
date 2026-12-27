@@ -16,7 +16,7 @@ export function RuleSwitch({ rule, toggle }: Readonly<RuleSwitchProperties>) {
         disabled={isUnsaved(rule.id)}
         checked={rule.enabled}
         onChange={(checked) => {
-          toggle.mutate({ id: rule.id, enabled: checked });
+          toggle.mutate({ id: rule.id, name: rule.name, enabled: checked });
         }}
       />
     </SavedUnder>

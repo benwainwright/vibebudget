@@ -1,8 +1,9 @@
 import { hasText } from '@budget/core';
+import { useNavigate } from 'react-router';
 import { shownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
 import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 import { useTransactionActions } from '#src/components/domain/transactions/TransactionRow/useTransactionActions.ts';
-import { clause } from '#src/lib/search-link.ts';
+import { clause, payeeLink } from '#src/lib/search-link.ts';
 import type { useColumnChoice } from '#src/components/domain/transactions/TransactionTable/useColumnChoice.ts';
 import type { usePicked } from './usePicked.ts';
 import type { useTransactionNames } from './useTransactionNames.ts';
@@ -22,6 +23,7 @@ interface RowContextInput
 
 export function useRowContext({ accountId, isReady, known, list, hidden, hasBalance, ...row }: RowContextInput): RowContext {
   const actions = useTransactionActions();
+  const navigate = useNavigate();
   const { names, ...lists } = known;
   return {
     ...row,
@@ -31,6 +33,9 @@ export function useRowContext({ accountId, isReady, known, list, hidden, hasBala
     scheduleName: names.schedules,
     payees: names.payeeTags,
     actions,
+    openPayee: (payee) => {
+      void navigate(payeeLink(payee));
+    },
     onTag: (tag) => {
       list.search(clause('tag', tag));
     },

@@ -24,7 +24,7 @@ export function SplitEditor({ transaction, transferAccounts, onSave, onCancel }:
           payee={transaction.payee}
           transferAccounts={transferAccounts}
         />
-        <SplitButtons transaction={transaction} onSave={onSave} onCancel={onCancel} />
+        <SplitButtons parts={parts} transaction={transaction} onSave={onSave} onCancel={onCancel} />
       </Flex>
     </form>
   );

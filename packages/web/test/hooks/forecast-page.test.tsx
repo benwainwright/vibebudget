@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { EMPTY_OVERLAY, scenarioMonth, valueFor, type Scenario, type ScenarioOverlay, type ScenarioPayment } from '@budget/core';
+import { EMPTY_OVERLAY, scenarioMonth, type Scenario, type ScenarioOverlay, type ScenarioPayment } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REAL } from '#src/pages/ForecastPage/real-budget.ts';
 import { useForecastPage } from '#src/pages/ForecastPage/useForecastPage.ts';
@@ -13,7 +13,6 @@ import { useRemoveScenario } from '#src/pages/ForecastPage/ScenarioPanel/Scenari
 import { useSaveScenario } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/useSaveScenario.ts';
 import { useScenarioEditor } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/useScenarioEditor.ts';
 import { useShownMonths } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/useShownMonths.ts';
-import { useScenarioPanel } from '#src/pages/ForecastPage/ScenarioPanel/useScenarioPanel.ts';
 import { usePaymentFields } from '#src/pages/ForecastPage/ScenarioPaymentForm/usePaymentFields.ts';
 import { useScenarioPaymentForm } from '#src/pages/ForecastPage/ScenarioPaymentForm/useScenarioPaymentForm.ts';
 import { onPhone } from '#test/support/harness.tsx';
@@ -139,7 +138,7 @@ describe('useScenarioGrid', () => {
 });
 
 const coming = (overlay: ScenarioOverlay) => {
-  const { applied } = renderHook(() => useOverlay({ scenario: { overlay } as Scenario, base, onChanged: vi.fn() })).result.current;
+  const { applied } = renderHook(() => useOverlay({ scenario: { overlay } as Scenario, base })).result.current;
   return renderHook(() => useScenarioIncome({ base, overlay, applied })).result;
 };
 
@@ -165,14 +164,12 @@ describe('useScenarioIncome', () => {
 });
 
 describe('useOverlay', () => {
-  it('applies each change, and says there’s been one', () => {
-    const onChanged = vi.fn();
-    const { result } = renderHook(() => useOverlay({ scenario: null, base, onChanged }));
+  it('applies each change', () => {
+    const { result } = renderHook(() => useOverlay({ scenario: null, base }));
     expect(result.current.applied).toHaveLength(base.recurring.length);
     act(() => {
       result.current.change({ ...EMPTY_OVERLAY, payments: [payment()] });
     });
-    expect(onChanged).toHaveBeenCalledOnce();
     expect(result.current.applied).toHaveLength(base.recurring.length + 1);
     expect([result.current.categoryName('food'), result.current.categoryName(null)]).toEqual(['Food', 'Uncategorised']);
   });
@@ -184,7 +181,7 @@ describe('useRemoveScenario', () => {
     const hook = runHook(() => useRemoveScenario(onDeleted), { routes: { 'DELETE /api/scenarios/s1': { ok: true } } });
     hook.queryClient.setQueryData(['scenarios'], [existing(), { ...existing(), id: 's2' }]);
     await hook.act((remove) => {
-      remove('s1');
+      remove(existing());
       expect(onDeleted).toHaveBeenCalledOnce();
     });
     expect(hook.queryClient.getQueryData(['scenarios'])).toMatchObject([{ id: 's2' }]);
@@ -211,12 +208,9 @@ describe('useSaveScenario', () => {
 
 describe('useScenarioEditor', () => {
   it('needs a name', async () => {
-    const hook = runHook(
-      () => useScenarioEditor({ scenario: null, base, onChanged: vi.fn(), onSaved: vi.fn(), onDeleted: vi.fn() } as never),
-      {
-        routes: { 'POST /api/scenarios': existing() },
-      },
-    );
+    const hook = runHook(() => useScenarioEditor({ scenario: null, base, onSaved: vi.fn(), onDeleted: vi.fn() } as never), {
+      routes: { 'POST /api/scenarios': existing() },
+    });
     expect(hook.current().isMissingName).toBe(false);
     await hook.act(({ submit }) => {
       submit();
@@ -245,30 +239,6 @@ describe('useShownMonths', () => {
       phone.current.setShown('2027-03');
     });
     expect(phone.current.months).toEqual(['2027-03']);
-  });
-});
-
-describe('useScenarioPanel', () => {
-  it('asks before throwing changes away', () => {
-    const [onClose, onSaved, onDeleted] = [vi.fn(), vi.fn(), vi.fn()];
-    const { result } = renderHook(() => useScenarioPanel({ onClose, onSaved, onDeleted }));
-    const tell = (name: 'onChanged' | 'onClose' | 'onDeleted') => {
-      act(() => {
-        valueFor(result.current.outcomes, name)();
-      });
-    };
-    tell('onChanged');
-    tell('onClose');
-    expect(result.current.leaving).toBe(true);
-    expect(onClose).not.toHaveBeenCalled();
-    act(() => {
-      result.current.outcomes.onSaved('s1');
-    });
-    expect(onSaved).toHaveBeenCalledWith('s1');
-    tell('onClose');
-    tell('onDeleted');
-    expect(onDeleted).toHaveBeenCalledOnce();
-    expect(onClose).toHaveBeenCalledTimes(3);
   });
 });
 

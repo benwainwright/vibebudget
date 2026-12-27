@@ -16,7 +16,7 @@ export function OverspentLine({ line }: OverspentLineProperties) {
         <Typography.Text>{line.name}</Typography.Text>
       </Flex>
       <Flex gap={12} align="center">
-        <Typography.Text type="danger">{money(-line.available)} over</Typography.Text>
+        <Typography.Text type="danger">{money(-line.available)} overspent</Typography.Text>
         <PanelLink to={`/cover/${line.id}`} aria-label={`Cover ${line.name}`}>
           Cover
         </PanelLink>

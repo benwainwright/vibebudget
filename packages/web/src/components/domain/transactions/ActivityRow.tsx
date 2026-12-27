@@ -3,6 +3,7 @@ import { Tag } from 'antd';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatDate } from '#src/lib/format.ts';
+import { payeeName } from '#src/lib/payee-name.ts';
 import { clause, searchLink } from '#src/lib/search-link.ts';
 import { Muted } from '#src/components/core/Muted.tsx';
 
@@ -21,7 +22,7 @@ export function ActivityRow({ date, payee, account, memo, isSplit = false, child
       <td style={{ whiteSpace: 'nowrap' }}>{formatDate(date)}</td>
       <th scope="row" style={{ width: '100%', overflowWrap: 'anywhere' }}>
         <Link to={searchLink(`${clause('payee', payee)} and date = ${date}`)} className="category-link">
-          {payee || 'No payee'}
+          {payeeName({ payee })}
         </Link>{' '}
         {isSplit && <Tag>Part of a split</Tag>}
         <div>

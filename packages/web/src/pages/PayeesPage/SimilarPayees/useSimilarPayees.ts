@@ -24,7 +24,7 @@ export function useSimilarPayees() {
   const [all, setAll] = useState(false);
   const notSame = useOptimistic({
     mutationFn: (input: NotSame) => unwrap(client.payees['not-same'].$post({ json: answerOf(input) }, sentOnce())),
-    kept: () => ({ label: 'Keep some payees apart' }),
+    kept: ({ group }) => ({ label: `Not the same: ${group.map(({ name }) => name).join(', ')}` }),
     affects: [SIMILAR],
     update: (queryClient, { group, leaveOut }) => {
       const answered = group[0]?.name;

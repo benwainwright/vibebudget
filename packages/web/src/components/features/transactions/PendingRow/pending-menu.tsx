@@ -1,5 +1,6 @@
 import { CheckOutlined, SearchOutlined } from '@ant-design/icons';
 import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
+import { openPayeeItems } from '#src/components/domain/transactions/TransactionRow/open-payee-item.tsx';
 import type { PendingRowProperties } from './PendingRow.tsx';
 
 export function pendingMenu({ payment, context }: Pick<PendingRowProperties, 'payment' | 'context'>): RowMenuItem[] {
@@ -20,5 +21,5 @@ export function pendingMenu({ payment, context }: Pick<PendingRowProperties, 'pa
       context.onPayee(payee);
     },
   };
-  return payee === '' ? [settle] : [settle, show];
+  return payee === '' ? [settle] : [settle, show, ...openPayeeItems(payee, context)];
 }

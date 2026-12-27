@@ -21,6 +21,7 @@ export interface TransactionRowProperties {
 
 export function TransactionRow({ transaction, context, inGroup = false }: TransactionRowProperties) {
   const isPicked = context.picked.has(transaction.id);
+  const items = transactionMenu(transaction, context);
   const cells = {
     ...sharedCells({ item: transaction, balance: transaction.balance, context }),
     payee: <PayeeCell transaction={transaction} context={context} />,
@@ -35,13 +36,13 @@ export function TransactionRow({ transaction, context, inGroup = false }: Transa
       data-testid={`transaction-${transaction.payee}`}
       className={inGroup ? styles['txInGroup'] : undefined}
       {...pressableRow(pick, CATEGORY_CELL)}
-      {...opensMenu({ items: transactionMenu(transaction, context), context })}
+      {...opensMenu({ items, context })}
     >
-      <PickCell transaction={transaction} context={context} isPicked={isPicked} />
+      <PickCell items={items} transaction={transaction} context={context} isPicked={isPicked} />
       <ColumnCells columns={context.columns} cells={cells} />
       {!context.hasMouse && (
         <td className={styles['cAct']}>
-          <MenuButton transaction={transaction} context={context} />
+          <MenuButton payee={transaction.payee} items={items} context={context} />
         </td>
       )}
     </tr>

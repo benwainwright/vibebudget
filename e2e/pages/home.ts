@@ -127,7 +127,7 @@ export class HomePage extends Component {
   }
 
   public async viewAllUpcoming() {
-    await this.page.getByRole('link', { name: 'View all' }).click();
+    await this.page.getByRole('link', { name: 'Go to Coming up' }).click();
   }
 
   public async openOverdue(name: string) {
@@ -135,11 +135,11 @@ export class HomePage extends Component {
   }
 
   public async matchOverdue(name: string, payee: string) {
-    await this.dialog(`Settle ${name}`).getByTestId(`option-${payee}`).click();
+    await this.dialog(`${name} is overdue`).getByTestId(`option-${payee}`).click();
   }
 
   public async dismissOverdue(name: string) {
-    await this.dialog(`Settle ${name}`)
+    await this.dialog(`${name} is overdue`)
       .getByRole('button', { name: /^Dismiss/ })
       .click();
   }

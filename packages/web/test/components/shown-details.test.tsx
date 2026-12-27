@@ -31,7 +31,7 @@ describe('the totals of chosen categories', () => {
   it('show income only for the whole budget, and a dash where there’s nothing to say', () => {
     render(<SummaryLines totals={totals} />);
     expect(screen.queryByText('Income')).not.toBeInTheDocument();
-    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getByText('–')).toBeInTheDocument();
     expect(textOf(<SummaryLines totals={totals} income={0} />)).toContain('Income£0.00');
   });
 

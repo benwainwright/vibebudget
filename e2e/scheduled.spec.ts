@@ -37,7 +37,7 @@ test('dismisses a payment the home page suggests scheduling', async () => {
 test('schedules a payment found in past transactions', async () => {
   const { app } = prepared();
   const { scheduled, shell } = app;
-  await shell.goToSetting('Scheduled');
+  await shell.goToSetting('Scheduled payments');
   const form = await scheduled.scheduleFound('Netflix');
   await expect(form.name).toHaveValue('Netflix');
   await expect(form.amount).toHaveValue('10.99');
@@ -81,7 +81,9 @@ test('keeps each schedule’s menu in view, however long its query', async () =>
   const { page, scheduled } = app;
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 1024, height: size.height });
-  await expect(scheduled.schedule('Car loan').getByRole('button', { name: 'More for Car loan' })).toBeInViewport({ ratio: 1 });
+  await scheduled.openMore('Car loan');
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
   await page.setViewportSize(size);
 });
 

@@ -7,15 +7,17 @@ import { ruleWarning } from '#src/pages/RulesPage/rule-warning.ts';
 
 interface SaveButtonsProperties {
   readonly rule: Rule | null;
+  readonly entered: readonly unknown[];
   readonly onCancel: () => void;
   readonly onDelete: (() => void) | undefined;
 }
 
-export function SaveButtons({ rule, onCancel, onDelete }: SaveButtonsProperties) {
+export function SaveButtons({ rule, entered, onCancel, onDelete }: SaveButtonsProperties) {
   const save = rule ? 'Save' : 'Add';
   return (
     <FormButtons
       save={save}
+      entered={entered}
       onCancel={onCancel}
       extra={
         <Flex gap={8}>

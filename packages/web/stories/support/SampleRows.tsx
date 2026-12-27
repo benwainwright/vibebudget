@@ -12,7 +12,7 @@ interface SampleRowsProperties {
   readonly children: (context: RowContext) => ReactNode;
 }
 
-const HANDLERS = { onTag: fn(), onPayee: fn(), onDialog: fn(), onMenu: fn(), onPick: fn() };
+const HANDLERS = { onTag: fn(), onPayee: fn(), onDialog: fn(), onMenu: fn(), onPick: fn(), openPayee: fn() };
 
 const NAMES = {
   accounts: ACCOUNTS,

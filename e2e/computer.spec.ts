@@ -92,7 +92,7 @@ test('assigns down the budget from the keyboard, and ticks a run of categories w
   await page.keyboard.down('Shift');
   await budget.pressRow(budget.category('Category 06'));
   await page.keyboard.up('Shift');
-  await expect(page.getByRole('checkbox', { name: /^Select Category/, checked: true })).toHaveCount(5);
+  await expect(page.getByRole('checkbox', { name: /^Choose Category/, checked: true })).toHaveCount(5);
 });
 
 for (const width of [1440, 1100, 800, 390]) {
@@ -169,7 +169,7 @@ test('opens the row’s menu wherever in a row it’s right-clicked, transfers i
   const edit = page.getByRole('menuitem', { name: 'Edit' });
   const bakery = transactions.transaction('Bakery');
   await bakery.hover();
-  for (const part of [transactions.category('Bakery'), bakery.getByRole('link', { name: 'Open Bakery in Payees' })]) {
+  for (const part of [transactions.category('Bakery'), bakery.getByRole('button', { name: 'Show only Bakery' })]) {
     await part.click({ button: 'right' });
     await expect(edit).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('listbox')).toHaveCount(0);
@@ -187,7 +187,7 @@ test('keeps the bar for ticked transactions clear of the bottom', async () => {
   await transactions.choose('Bakery');
   await expect(transactions.chosen).toBeVisible();
   expect(COMPUTER.height - (await bottomOf(transactions.chosen))).toBeGreaterThanOrEqual(16);
-  await expect(page.getByRole('button', { name: 'Clear' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Clear selection' })).toBeInViewport({ ratio: 1 });
 });
 
 test('keeps the headings of a long list of transactions in view', async () => {

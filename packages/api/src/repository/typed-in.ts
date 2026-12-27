@@ -83,7 +83,6 @@ export class TypedInStore {
       ...fields,
       categoryId: isSplit ? null : fields.categoryId,
       memo: '',
-      tags: [],
       transferAccountId: isSplit ? null : fields.transferAccountId,
     });
     if (isSplit) {

@@ -126,7 +126,7 @@ const BANK_MATCHING_TOOLS: Tool[] = [
     name: 'create_transaction_awaiting_bank',
     title: 'Type in a payment before the bank sends it',
     description:
-      'Add a payment to a linked account now. It pairs with the bank’s own transaction when that arrives. A transfer can only be typed in for an account that isn’t linked.',
+      'Add a payment to a linked account now, with any note and tags. It pairs with the bank’s own transaction when that arrives. A transfer can only be typed in for an account that isn’t linked.',
     method: 'POST',
     path: '/transactions/by-hand',
     body: handEntrySchema,

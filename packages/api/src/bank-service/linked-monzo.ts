@@ -11,7 +11,7 @@ export class LinkedMonzo {
 
   public require(): MonzoProvider {
     if (!this.monzo) {
-      throw new BadRequestError('Syncing with Monzo is not set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET to enable it.');
+      throw new BadRequestError('Syncing with Monzo isn’t set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET to enable it.');
     }
     return this.monzo;
   }

@@ -171,7 +171,7 @@ describe('PayeesPage', () => {
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
     expect(screen.getByRole('toolbar', { name: 'Chosen payees' })).toHaveTextContent('1 chosen');
     expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
-    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen payees' })).getByRole('button', { name: 'Clear' }));
+    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen payees' })).getByRole('button', { name: 'Clear selection' }));
     expect(screen.queryByRole('toolbar', { name: 'Chosen payees' })).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
     await user.click(within(screen.getByTestId('payee-Tesco')).getByText('Tesco'));
@@ -230,7 +230,7 @@ describe('PayeesPage', () => {
     expect(name).toHaveValue('Tesco Express');
     await user.clear(name);
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
-    expect(within(form).getByText('Give it a name')).toBeInTheDocument();
+    expect(within(form).getByText('Enter a name')).toBeInTheDocument();
     await user.type(name, 'Costa');
     await user.click(within(form).getByLabelText(/Add a rule/));
     await user.click(within(form).getByRole('button', { name: 'Merge' }));

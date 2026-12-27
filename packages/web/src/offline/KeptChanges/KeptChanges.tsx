@@ -23,12 +23,12 @@ export function KeptChanges({ kept, isOnline, isSending }: KeptChangesProperties
             Syncing with Monzo, moving money between pots, accounts, imports and anything that changes a lot at once need a connection.
           </Muted>
           <Button onClick={reconnectNow} loading={isSending} style={{ alignSelf: 'flex-start' }}>
-            Try to connect now
+            Try again
           </Button>
         </>
       )}
       {kept.length === 0 ? (
-        <Muted>{isOnline ? 'Everything is saved.' : 'Nothing is waiting to be saved.'}</Muted>
+        <Muted>Everything is saved.</Muted>
       ) : (
         <ul className={styles['list']} aria-label="Changes waiting to be saved">
           {kept.map((change) => (

@@ -252,7 +252,7 @@ describe('categorising from the home page', () => {
     setup({ items: [] });
     const { user } = renderApp('/categorise');
     expect(await screen.findByText('Every transaction has a category.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Back to Home' }));
+    await user.click(screen.getByRole('button', { name: 'Go to Home' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });

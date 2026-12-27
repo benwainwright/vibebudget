@@ -173,7 +173,7 @@ test('makes a rule and a recurring transaction for new bank transactions', async
   await rule.save();
   await expect(rules.rule('Coffee')).toContainText('payee ~~ "cofee shop" and direction = out and amount <= 10');
 
-  await shell.goToSetting('Scheduled');
+  await shell.goToSetting('Scheduled payments');
   const schedule = await scheduled.add();
   await schedule.name.fill('Gym');
   await schedule.date.fill(TODAY);
@@ -192,7 +192,7 @@ test('puts them in the right category as they arrive', async () => {
   await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
 
-  await shell.goToSetting('Scheduled');
+  await shell.goToSetting('Scheduled payments');
   await expect(scheduled.schedule('Gym')).toContainText('-£35.00');
   await scheduled.matches('Gym', '1 match');
   await expect(transactions.search).toHaveValue('schedule = Gym');
@@ -212,7 +212,7 @@ test('splits a transaction and schedules another from the transaction list', asy
   await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('35.00');
   await form.getByRole('button', { name: 'Add' }).click();
   await expect(form).toBeHidden();
-  await shell.goToSetting('Scheduled');
+  await shell.goToSetting('Scheduled payments');
   await expect(scheduled.schedule('PureGym')).toContainText('£35.00');
 });
 

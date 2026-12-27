@@ -85,9 +85,7 @@ describe('changing one payment', () => {
       'status',
       404,
     );
-    expect(errorIn(await change({ fields: { date: '2027-01-14' } }))).toBe(
-      'That’s too close to the payment on 2027-01-18 to tell them apart',
-    );
+    expect(errorIn(await change({ fields: { date: '2027-01-14' } }))).toBe('That’s too close to the payment on 18 Jan to tell them apart');
     await arrive({ importId: 'nov', amount: 300_000, date: '2026-11-25' });
     expect(errorIn(await change({ fields: { date: '2026-12-02' } }))).toBe('A payment has already arrived around that date');
     await arrive({ importId: 'dec', amount: 300_000 });

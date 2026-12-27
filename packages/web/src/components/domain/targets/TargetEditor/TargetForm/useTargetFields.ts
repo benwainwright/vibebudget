@@ -40,5 +40,6 @@ export function useTargetFields(rule: TargetRule | null, month: Month) {
   const [every, setEvery] = useState(start.every);
   const [unit, setUnit] = useState<TargetUnit>(start.kind === 'custom' ? start.unit : 'month');
   const basics = { kind, setKind, mode, setMode, text, setText, day, setDay, dayOfMonth, setDayOfMonth };
-  return { ...basics, date, setDate, repeat, setRepeat, every, setEvery, unit, setUnit };
+  const entered = [kind, mode, text, day, dayOfMonth, date, repeat, every, unit];
+  return { ...basics, entered, date, setDate, repeat, setRepeat, every, setEvery, unit, setUnit };
 }

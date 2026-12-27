@@ -31,6 +31,33 @@ test('renames a category and a group', async () => {
   await expect.poll(() => budget.groups()).toEqual(['Bills', 'Day to day', 'Treats']);
 });
 
+test('asks before losing a name that hasn’t been saved', async () => {
+  const { budget, page } = prepared().app;
+  const panel = await budget.edit('Rent');
+  await panel.getByLabel('Name').fill('Mortgage');
+  await page.keyboard.press('Escape');
+  const asking = budget.dialog('Leave without saving?');
+  await asking.getByRole('button', { name: 'Cancel' }).click();
+  await expect(panel.getByLabel('Name')).toHaveValue('Mortgage');
+  await budget.settled();
+  await page.keyboard.press('Escape');
+  await asking.getByRole('button', { name: 'Leave' }).click();
+  await expect(panel).toBeHidden();
+  await expect(budget.category('Rent')).toBeVisible();
+});
+
+test('shows no buttons on rows that can be right-clicked, until Tab reaches them', async () => {
+  const { budget, page } = prepared().app;
+  await budget.category('Rent').hover();
+  const more = page.getByRole('button', { name: 'More for Rent' });
+  await expect(more).toHaveCSS('opacity', '0');
+  await expect(page.getByRole('button', { name: 'Edit Rent' })).toHaveCount(0);
+  await budget.category('Rent').click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeHidden();
+});
+
 test('hides a category, and moves another past it', async () => {
   const { app } = prepared();
   const { budget } = app;

@@ -40,7 +40,7 @@ describe('useFocusOnceOpen', () => {
     document.body.append(box);
     const Holder = ({ children }: { readonly children: React.ReactNode }) => <Settled value={state.isSettled}>{children}</Settled>;
     const state = { isSettled: false };
-    const { result, rerender } = renderHook(useFocusOnceOpen, { wrapper: Holder });
+    const { result, rerender } = renderHook(() => useFocusOnceOpen(true), { wrapper: Holder });
     result.current.field.current = box;
     expect(document.body).toHaveFocus();
     state.isSettled = true;

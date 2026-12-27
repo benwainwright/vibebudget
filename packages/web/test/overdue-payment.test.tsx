@@ -52,7 +52,7 @@ function setup({ extra = {}, payment = gym }: { extra?: Record<string, unknown>;
 const open = async () => {
   const { user } = renderApp('/');
   await user.click(await screen.findByRole('button', { name: /match or dismiss/ }));
-  return { user, drawer: await screen.findByRole('dialog', { name: 'Settle Gym' }) };
+  return { user, drawer: await screen.findByRole('dialog', { name: 'Gym is overdue' }) };
 };
 
 describe('an overdue payment on the home page', () => {
@@ -116,7 +116,7 @@ describe('an overdue payment on the home page', () => {
     expect(drawer).toHaveTextContent(`Due on ${formatDate('2026-12-10')}`);
     await user.click(within(drawer).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Settle Gym' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Gym is overdue' })).not.toBeInTheDocument();
     });
     expect(api.sent('POST', PATH)).toHaveLength(0);
   });

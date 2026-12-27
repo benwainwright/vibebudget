@@ -19,13 +19,14 @@ export function GroupForm({ group, isDeleting, data, edits, onClose }: GroupForm
       name={name}
       setName={setName}
       save="Save"
+      also={[potId]}
       onSubmit={save}
       onClose={onClose}
       remove={
         <DeleteWithMove
           isAsking={isDeleting}
           label={`Delete ${group.name}`}
-          warning={`Delete ${group.name} and its ${String(own.length)} categor${own.length === 1 ? 'y' : 'ies'}?${hiddenNote}`}
+          warning={`Delete ${group.name} and its ${String(own.length)} categor${own.length === 1 ? 'y' : 'ies'}?${hiddenNote} This can’t be undone.`}
           exclude={(category) => category.groupId === group.id}
           {...data}
           onConfirm={(moveTo) => {

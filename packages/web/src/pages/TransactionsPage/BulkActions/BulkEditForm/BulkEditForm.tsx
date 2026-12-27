@@ -22,7 +22,7 @@ export function BulkEditForm({ selected, context, onDone, onCancel }: BulkEditFo
         <BulkPayee {...form} />
         <TagsToAdd {...form} />
         <TagsToRemove {...form} />
-        <FormButtons save="Save" onCancel={onCancel} />
+        <FormButtons save="Save" entered={[form.category, form.payee, form.tagsToAdd, form.tagsToRemove]} onCancel={onCancel} />
       </Flex>
     </form>
   );

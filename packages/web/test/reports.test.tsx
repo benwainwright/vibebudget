@@ -499,9 +499,9 @@ describe('spending report', () => {
     expect(bills.getByTestId('activity-category-Rent')).toHaveTextContent('£1,000.00');
     expect(bills.getByTestId('activity-category-Water')).toHaveTextContent('£25.00');
     expect(bills.getAllByTestId('activity').map((row) => row.textContent)).toEqual([
-      `${formatDate('2026-11-20')}Landlord Current£1,000.00`,
-      `${formatDate('2026-11-20')}Thames Bill · Current£30.00`,
-      `${formatDate('2026-11-20')}No payee Current-£5.00`,
+      `${formatDate('2026-11-20')}Landlord Current-£1,000.00`,
+      `${formatDate('2026-11-20')}Thames Bill · Current-£30.00`,
+      `${formatDate('2026-11-20')}No payee Current£5.00`,
     ]);
     expect(bills.getByTestId('activity-total')).toHaveTextContent('£1,025.00');
     expect(bills.getByRole('link', { name: 'Landlord' })).toHaveAttribute(
@@ -630,7 +630,8 @@ describe('pending card payments', () => {
       },
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
-    await user.click(within(await screen.findByTestId('pending-Coffee Cart')).getByRole('button', { name: 'Settle Coffee Cart now' }));
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByTestId('pending-Coffee Cart') });
+    await user.click(await screen.findByRole('menuitem', { name: 'Settle now' }));
     await waitFor(() => {
       expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
     });
@@ -656,7 +657,8 @@ describe('pending card payments', () => {
     await waitFor(() => {
       expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(1);
     });
-    await user.click(within(row).getByRole('button', { name: 'Settle Coffee Cart now' }));
+    await user.pointer({ keys: '[MouseRight]', target: row });
+    await user.click(await screen.findByRole('menuitem', { name: 'Settle now' }));
     await waitFor(() => {
       expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
     });
@@ -706,7 +708,7 @@ describe('pending card payments', () => {
     const { user } = renderApp('/transactions');
     const row = await screen.findByTestId('pending-Coffee Cart');
     expect(await within(screen.getByTestId('pending-Bus')).findByText('Bus pass')).toBeInTheDocument();
-    expect(within(screen.getByTestId('pending-Gym')).getByText('Recurring')).toBeInTheDocument();
+    expect(within(screen.getByTestId('pending-Gym')).getByText('Scheduled payment')).toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
     await user.click(await screen.findByRole('option', { name: 'Games' }));
     await waitFor(() => {

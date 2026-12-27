@@ -4,6 +4,7 @@ import type { RuleStart } from './types.ts';
 
 import { isSettingCategory } from '#src/pages/RulesPage/apply-rules.ts';
 
+import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.tsx';
 import { Flex } from 'antd';
 import { TextField } from '#src/components/core/TextField.tsx';
 import { QueryEditor } from '#src/components/domain/rules/QueryEditor/QueryEditor.tsx';
@@ -30,7 +31,9 @@ export function RuleForm({ rule, initial, onDone, onAdded, onDelete }: RuleFormP
   return (
     <form onSubmit={submit} aria-label="Rule">
       <Flex vertical gap={16}>
-        <TextField label="Name" value={name} onChange={setName} error={show(problems.name)} />
+        <FocusOnceOpen isWanted={rule === null}>
+          <TextField label="Name" value={name} onChange={setName} error={show(problems.name)} />
+        </FocusOnceOpen>
         <QueryEditor value={statement} onChange={setStatement} error={show(problems.statement)} rule />
         <SwitchField label="Rule is on" checked={enabled} onChange={setEnabled} />
         {isSettingCategory(statement) && (
@@ -41,7 +44,7 @@ export function RuleForm({ rule, initial, onDone, onAdded, onDelete }: RuleFormP
             onChange={setOverwrite}
           />
         )}
-        <SaveButtons rule={rule} onCancel={onDone} onDelete={onDelete} />
+        <SaveButtons entered={[name, statement, enabled, overwrite]} rule={rule} onCancel={onDone} onDelete={onDelete} />
       </Flex>
     </form>
   );

@@ -7,9 +7,10 @@ interface SummaryLineProperties {
   readonly label: string;
   readonly amount: Minor | null;
   readonly strong?: boolean;
+  readonly show?: (amount: Minor) => string;
 }
 
-export function SummaryLine({ label, amount, strong = false }: SummaryLineProperties) {
+export function SummaryLine({ label, amount, strong = false, show = money }: SummaryLineProperties) {
   return (
     <Flex justify="space-between" gap={12}>
       <dt>{label}</dt>
@@ -17,11 +18,11 @@ export function SummaryLine({ label, amount, strong = false }: SummaryLineProper
         <Typography.Text strong={strong} {...definedOnly({ type: strong && amount !== null && amount < 0 ? 'danger' : undefined })}>
           {amount === null ? (
             <>
-              <span aria-hidden>—</span>
+              <span aria-hidden>–</span>
               <SpokenOnly>Not known</SpokenOnly>
             </>
           ) : (
-            money(amount)
+            show(amount)
           )}
         </Typography.Text>
       </dd>

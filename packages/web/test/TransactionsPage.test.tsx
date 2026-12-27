@@ -121,7 +121,7 @@ describe('TransactionsPage', () => {
     expect(
       within(await screen.findByTestId('transaction-Landlord')).getByText('Rent', { selector: '.ant-tag, .ant-tag span' }),
     ).toBeInTheDocument();
-    expect(within(screen.getByTestId('transaction-Employer')).getByText('Recurring')).toBeInTheDocument();
+    expect(within(screen.getByTestId('transaction-Employer')).getByText('Scheduled payment')).toBeInTheDocument();
   });
 
   it('suggests payees already in use', async () => {

@@ -1,6 +1,6 @@
-import { CaretDownOutlined, CaretUpOutlined } from '@ant-design/icons';
 import { valueFor, type SortOrder, type TransactionSort } from '@budget/core';
 import { PlainButton } from '#src/components/core/PlainButton.tsx';
+import { SortArrows } from '#src/components/core/SortArrows.tsx';
 import { COLUMN_LABELS } from './columns.ts';
 
 export interface Sorting {
@@ -13,10 +13,9 @@ interface SortButtonProperties extends Sorting {
   readonly column: TransactionSort;
 }
 
-const FAINT = 0.5;
+const ARROWS = { asc: 'up', desc: 'down' } as const;
 
 export function SortButton({ column, sort, order, onSort }: SortButtonProperties) {
-  const direction = column === sort ? order : undefined;
   const label = valueFor(COLUMN_LABELS, column);
   return (
     <PlainButton
@@ -27,10 +26,7 @@ export function SortButton({ column, sort, order, onSort }: SortButtonProperties
       style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 'inherit' }}
     >
       {label}
-      <span style={{ display: 'inline-flex', flexDirection: 'column', fontSize: '0.625rem', lineHeight: 0.8 }}>
-        <CaretUpOutlined aria-hidden style={{ opacity: direction === 'asc' ? 1 : FAINT }} />
-        <CaretDownOutlined aria-hidden style={{ opacity: direction === 'desc' ? 1 : FAINT }} />
-      </span>
+      <SortArrows direction={column === sort ? valueFor(ARROWS, order) : null} />
     </PlainButton>
   );
 }

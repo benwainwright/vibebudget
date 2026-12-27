@@ -44,7 +44,7 @@ export class AccountsPage extends Component {
 
   public async addCash(): Promise<Locator> {
     await this.page.getByRole('button', { name: 'Add cash' }).click();
-    const dialog = this.dialog('Add cash on hand');
+    const dialog = this.dialog('Add cash');
     await dialog.getByRole('button', { name: 'Add' }).click();
     return dialog;
   }
@@ -99,7 +99,7 @@ export class AccountsPage extends Component {
 
   public async finishLinking() {
     await expect(this.page.getByText('Linked 1 account')).toBeVisible();
-    await this.page.getByRole('link', { name: 'Go to accounts' }).click();
+    await this.page.getByRole('link', { name: 'Go to Accounts' }).click();
   }
 
   public async continueInMonzo() {

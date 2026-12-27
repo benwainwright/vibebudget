@@ -27,7 +27,7 @@ export function AddUserForm({ onDone }: AddUserFormProperties) {
         </FocusOnceOpen>
         <PasswordField label="Password" value={password} onChange={setPassword} error={show(problems['password'])} isNew />
         <Muted small>Tell them both. They can change them in Settings, under Your account.</Muted>
-        <FormButtons save="Add" onCancel={onDone} isSaving={add.isPending} />
+        <FormButtons needsConnection save="Add" entered={[name, password]} onCancel={onDone} isSaving={add.isPending} />
       </Flex>
     </form>
   );

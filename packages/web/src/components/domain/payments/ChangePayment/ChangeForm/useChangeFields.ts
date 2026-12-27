@@ -16,5 +16,6 @@ export function useChangeFields(payment: ExpectedPayment) {
   );
   const isComesIn = isMoneyIn(payment);
   const sign = isComesIn ? 1 : -1;
-  return { due, usual, isComesIn, sign, date, setDate, amountText, setAmountText, parts, setParts };
+  const entered = [date, amountText, parts];
+  return { entered, due, usual, isComesIn, sign, date, setDate, amountText, setAmountText, parts, setParts };
 }

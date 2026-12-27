@@ -2,7 +2,7 @@ import { formatDate } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tokenStore } from '#src/api/token-store.ts';
-import { mockApi, renderApp, type ApiRequest } from './support/harness.tsx';
+import { mockApi, renderApp, type ApiRequest, openMore } from './support/harness.tsx';
 
 const user = ({ id, name, isAdmin = false }: { id: string; name: string; isAdmin?: boolean }) => ({
   id,
@@ -76,7 +76,7 @@ describe('users', () => {
   it('can be given a new password', async () => {
     const { api } = setup();
     const { user } = renderApp('/settings/users');
-    await user.click(await screen.findByRole('button', { name: 'More for Sam' }));
+    await openMore({ user, name: 'Sam' });
     await user.click(await screen.findByRole('menuitem', { name: 'Reset password' }));
     const panel = await screen.findByRole('dialog', { name: 'Reset password for Sam' });
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
@@ -97,14 +97,14 @@ describe('users', () => {
   it('are removed only once you’re sure', async () => {
     const { api } = setup();
     const { user } = renderApp('/settings/users');
-    await user.click(await screen.findByRole('button', { name: 'More for Sam' }));
+    await openMore({ user, name: 'Sam' });
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await user.click(within(await screen.findByRole('dialog', { name: 'Delete Sam?' })).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
     expect(api.sent('DELETE', '/api/users/u1')).toHaveLength(0);
-    await user.click(await screen.findByRole('button', { name: 'More for Sam' }));
+    await openMore({ user, name: 'Sam' });
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
@@ -139,7 +139,7 @@ describe('your account', () => {
     const save = within(name.closest('form')!).getByRole('button', { name: 'Save' });
     await user.clear(name);
     await user.click(save);
-    expect(screen.getByText('Give it a name')).toBeInTheDocument();
+    expect(screen.getByText('Enter a name')).toBeInTheDocument();
     await user.type(name, 'Sam');
     await user.click(save);
     expect(await screen.findByText('Someone is already called Sam')).toBeInTheDocument();
@@ -159,10 +159,14 @@ describe('your account', () => {
     });
     const { user } = renderApp('/settings/account');
     const current = await screen.findByLabelText(/^Current password/);
-    await user.click(within(current.closest('form')!).getByRole('button', { name: 'Save' }));
-    expect(screen.getByText('Enter your current password')).toBeInTheDocument();
+    expect(within(current.closest('form')!).getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(api.sent('POST', '/api/me/password')).toHaveLength(0);
     await user.type(current, 'wrong');
+    await user.type(screen.getByLabelText(/^New password/), 'short');
+    await user.click(within(current.closest('form')!).getByRole('button', { name: 'Save' }));
+    expect(api.sent('POST', '/api/me/password')).toHaveLength(0);
+    expect(screen.getByLabelText(/^New password/)).toBeInvalid();
+    await user.clear(screen.getByLabelText(/^New password/));
     await user.type(screen.getByLabelText(/^New password/), 'long password');
     await user.click(within(current.closest('form')!).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Your current password isn’t right')).toBeInTheDocument();
@@ -218,6 +222,11 @@ describe('linking Monzo with a client of your own', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(api.sent('PUT', '/api/me/monzo-client')).toHaveLength(0);
     await user.type(screen.getByLabelText(/^Client ID/), 'oauth2client_1');
+    await user.type(screen.getByLabelText(/^Client secret/), ' ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.sent('PUT', '/api/me/monzo-client')).toHaveLength(0);
+    expect(screen.getByLabelText(/^Client secret/)).toBeInvalid();
+    await user.clear(screen.getByLabelText(/^Client secret/));
     await user.type(screen.getByLabelText(/^Client secret/), 'wrong');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Not a secret')).toBeInTheDocument();

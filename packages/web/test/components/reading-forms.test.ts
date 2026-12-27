@@ -2,7 +2,7 @@ import { type Account, type Category, INCOME_CATEGORY_ID, type Rule, type Transa
 import { describe, expect, it } from 'vitest';
 import { changeOf, changeSums } from '#src/components/domain/payments/ChangePayment/ChangeForm/change-sums.ts';
 import { isChanged } from '#src/components/domain/payments/ChangePayment/ChangeForm/is-changed.ts';
-import { tidyTags } from '#src/components/domain/transactions/EditTransactionForm/tidy-tags.ts';
+import { tidyTags } from '#src/components/domain/transactions/TagsField/tidy-tags.ts';
 import { transactionChanges } from '#src/components/domain/transactions/EditTransactionForm/transaction-changes.ts';
 import { readSchedule } from '#src/components/domain/payments/RecurringForm/read-schedule.ts';
 import { blankSchedule } from '#src/components/domain/payments/RecurringForm/recurring-input.ts';
@@ -273,7 +273,7 @@ describe('the rule form', () => {
   it('says what’s wrong with the name and with the statement', () => {
     expect(read({})).toMatchObject({ problems: { name: undefined, statement: undefined }, fields: { categoryId: 'food' } });
     const statement = 'set category = Gone where payee = Shop';
-    expect(read({ name: ' ', statement }).problems).toEqual({ name: 'Give it a name', statement: 'There’s no category called Gone' });
+    expect(read({ name: ' ', statement }).problems).toEqual({ name: 'Enter a name', statement: 'There’s no category called Gone' });
   });
 });
 
@@ -317,7 +317,7 @@ describe('a payment in a scenario', () => {
     const none = { name: undefined, amount: undefined, date: undefined, until: undefined };
     expect(paymentProblems()).toEqual(none);
     expect(paymentProblems({ name: ' ', amount: 0, date: '' })).toEqual({
-      name: 'Give it a name',
+      name: 'Enter a name',
       amount: 'Enter an amount, like 12.50',
       date: 'Choose a date',
       until: undefined,

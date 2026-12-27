@@ -46,9 +46,10 @@ describe('access tokens', () => {
     const old = within(list).getByRole('listitem', { name: 'Old script' });
     expect(old).toHaveTextContent('Can change data');
     expect(old).toHaveTextContent(`Made ${formatDate('2026-12-10')} · last used ${formatDate('2026-12-17')}`);
-    const make = screen.getByRole('button', { name: 'Add' });
+    await user.click(screen.getByRole('button', { name: 'Add token' }));
+    const make = await screen.findByRole('button', { name: 'Add' });
     await user.click(make);
-    expect(screen.getByText('Give it a name')).toBeInTheDocument();
+    expect(screen.getByText('Enter a name')).toBeInTheDocument();
     expect(api.sent('POST', '/api/access-tokens')).toHaveLength(0);
     await user.type(screen.getByLabelText('Name'), 'Statement check');
     await user.click(make);
@@ -60,16 +61,29 @@ describe('access tokens', () => {
     const made = await within(list).findByRole('listitem', { name: 'Statement check' });
     expect(made).toHaveTextContent('Read only');
     expect(made).toHaveTextContent('never used');
-    expect(screen.getByLabelText('Name')).toHaveValue('');
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
+    });
     await user.click(screen.getByRole('button', { name: /^close$/i }));
     expect(screen.queryByTestId('new-token')).not.toBeInTheDocument();
+  });
+
+  it('closes the panel for adding one without making it', async () => {
+    const { api, user } = setup();
+    await user.click(await screen.findByRole('button', { name: 'Add token' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Add token' })).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(api.sent('POST', '/api/access-tokens')).toHaveLength(0);
   });
 
   it('makes one that can change data, and revokes one once confirmed', async () => {
     const { api, user } = setup();
     await screen.findByRole('list', { name: 'Access tokens' });
-    await user.type(screen.getByLabelText('Name'), 'Fixer');
-    await user.click(screen.getByRole('checkbox', { name: 'Can change data' }));
+    await user.click(screen.getByRole('button', { name: 'Add token' }));
+    await user.type(await screen.findByLabelText('Name'), 'Fixer');
+    await user.click(screen.getByRole('switch', { name: 'Can change data' }));
     await user.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Fixer', canChange: true });

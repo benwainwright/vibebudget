@@ -1,4 +1,4 @@
-import { GIVE_A_NAME } from '#src/lib/problem-texts.ts';
+import { ENTER_NAME } from '#src/lib/problem-texts.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { useState, type SubmitEvent } from 'react';
 import { type AccountType, type Account } from '@budget/core';
@@ -24,7 +24,7 @@ export function useEditAccountForm({ account, onDone }: EditAccountFormPropertie
       });
     },
   });
-  const { problems, show, isRight } = useProblems({ name: name.trim() === '' ? GIVE_A_NAME : undefined });
+  const { problems, show, isRight } = useProblems({ name: name.trim() === '' ? ENTER_NAME : undefined });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (!isRight()) {
@@ -33,5 +33,5 @@ export function useEditAccountForm({ account, onDone }: EditAccountFormPropertie
     save.mutate({ name: name.trim(), type, onBudget, closed });
     onDone();
   };
-  return { name, setName, type, setType, onBudget, setOnBudget, closed, setClosed, problems, show, submit };
+  return { name, setName, type, setType, switches: { onBudget, setOnBudget, closed, setClosed }, problems, show, submit };
 }

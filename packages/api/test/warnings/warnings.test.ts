@@ -111,7 +111,7 @@ describe('warnings that turn red', () => {
         badge: 5,
       },
     });
-    expect(monzoApp.pushes[2]?.payload).toMatchObject({ title: 'A bill might bounce', body: 'Rent is £500.00 short. Tap to fund it.' });
+    expect(monzoApp.pushes[2]?.payload).toMatchObject({ title: 'Bills at risk', body: 'Rent is £500.00 short. Tap to fund it.' });
     expect(seeded.logs).toContain('[push] Warning turned red {"card":"overspent","devices":2}');
   });
 
@@ -126,7 +126,7 @@ describe('warnings that turn red', () => {
       { card: 'overspent', title: 'Food is overspent', body: 'Food by £10.00. Tap to cover it.', url: '/', badge: 2 },
       {
         card: 'forecast',
-        title: 'Money is forecast to run out',
+        title: 'Money runs out',
         body: 'Your money drops below zero on 14 Dec. Tap to see the forecast.',
         url: '/',
         badge: 2,
@@ -167,7 +167,7 @@ describe('warnings that turn red', () => {
     await monzoApp.call('PUT', `/budget/2026-12/categories/${fun}/target`, { ...target, dueDate: '2027-12-01' });
     expect(await sync()).toEqual(['forecast']);
     expect(monzoApp.pushes[0]?.payload).toMatchObject({
-      title: 'Money is forecast to run out',
+      title: 'Money runs out',
       body: 'You’d be using money set aside for longer targets from 20 Jan. Your money drops below zero on 1 Dec. Tap to see the forecast.',
     });
   });

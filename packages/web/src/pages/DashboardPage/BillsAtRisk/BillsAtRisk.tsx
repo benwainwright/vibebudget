@@ -27,7 +27,7 @@ export function BillsAtRisk() {
             <BillRisk key={risk.categoryId} risk={risk} />
           ))}
         </Flex>
-        <Link to="/budget">Assign money in the budget</Link>
+        <Link to="/budget">Go to Budget</Link>
       </Flex>
     </DashboardCard>
   );

@@ -1,5 +1,6 @@
 import type { Account } from '@budget/core';
 import { HiddenLinks } from '#src/components/core/HiddenLinks/HiddenLinks.tsx';
+import { NavNote } from '#src/components/features/frame/PotsNav/NavNote.tsx';
 import { AccountLink } from './AccountLink.tsx';
 import { useAccountLinks } from './useAccountLinks.ts';
 
@@ -9,7 +10,10 @@ interface AccountLinksProperties {
 }
 
 export function AccountLinks({ shownAccount, close }: AccountLinksProperties) {
-  const { shown, hidden, warm } = useAccountLinks();
+  const { hasFailed, shown, hidden, warm } = useAccountLinks();
+  if (hasFailed) {
+    return <NavNote>Couldn’t load your accounts</NavNote>;
+  }
   const linkTo = (account: Account) => (
     <li key={account.id}>
       <AccountLink account={account} isActive={account.id === shownAccount} close={close} warm={warm} />

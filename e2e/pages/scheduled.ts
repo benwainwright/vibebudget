@@ -65,7 +65,7 @@ export class ScheduledPage extends Component {
 
   public async cancel(name: string) {
     await this.chooseMore(name, 'Stop');
-    await this.confirmBubble('Stop it');
+    await this.confirmBubble('Stop');
   }
 
   public async toggleInactive() {

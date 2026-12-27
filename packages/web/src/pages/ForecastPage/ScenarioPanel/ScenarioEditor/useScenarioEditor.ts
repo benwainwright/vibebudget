@@ -6,11 +6,10 @@ import { useSaveScenario } from './useSaveScenario.ts';
 import { useShownMonths } from './useShownMonths.ts';
 
 export function useScenarioEditor(properties: ScenarioEditorProperties) {
-  const { scenario, base, onChanged, onSaved, onDeleted } = properties;
+  const { scenario, base, onSaved, onDeleted } = properties;
   const [name, setName] = useState(scenario?.name ?? '');
   const [isTried, setIsTried] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const planning = useOverlay({ scenario, base, onChanged });
+  const planning = useOverlay({ scenario, base });
   const save = useSaveScenario({ scenario, onSaved });
   const remove = useRemoveScenario(onDeleted);
   const trimmed = name.trim();
@@ -21,5 +20,5 @@ export function useScenarioEditor(properties: ScenarioEditorProperties) {
     }
   };
   const naming = { name, setName, isMissingName: isTried && trimmed === '' };
-  return { ...naming, ...planning, ...useShownMonths(base.today), deleting, setDeleting, save, remove, submit };
+  return { ...naming, ...planning, ...useShownMonths(base.today), save, remove, submit };
 }

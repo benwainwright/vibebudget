@@ -1,9 +1,10 @@
 import { Flex } from 'antd';
 import { BigAmount } from './BigAmount/BigAmount.tsx';
-import { DirectionChoice } from './DirectionChoice.tsx';
+import { DirectionField } from '#src/components/domain/transactions/DirectionField.tsx';
 import { PaidTo } from './PaidTo.tsx';
 import { PairingNote } from './PairingNote.tsx';
 import { SaveEntry } from './SaveEntry.tsx';
+import { EntryNote } from './EntryNote.tsx';
 import { EntryCategory } from './EntryCategory.tsx';
 import type { HandEntryFormProperties } from './types.ts';
 import { useHandEntryForm } from './useHandEntryForm.ts';
@@ -14,7 +15,8 @@ export function HandEntryForm({ accounts, pairing, onDone }: HandEntryFormProper
   return (
     <form onSubmit={entry.submit}>
       <Flex vertical gap={16}>
-        {pairing ? <PairingNote pairing={pairing} /> : <DirectionChoice {...entry} />}
+        {!pairing && <EntryNote />}
+        {pairing ? <PairingNote pairing={pairing} /> : <DirectionField value={entry.direction} onChange={entry.setDirection} />}
         <BigAmount {...entry} />
         {!entry.isTransfer && <PaidTo {...entry} />}
         <EntryCategory entry={entry} />

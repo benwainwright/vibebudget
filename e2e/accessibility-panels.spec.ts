@@ -42,7 +42,7 @@ const MENUS: Opened[] = [
   { what: 'the transaction list’s menu', path: '/transactions', open: ({ transactions }) => transactions.openOptions() },
   { what: 'chosen transactions', path: '/transactions', open: ({ transactions }) => transactions.choose('Bakery') },
   { what: 'the search suggestions', path: '/transactions', open: ({ transactions }) => transactions.search.click() },
-  { what: 'an account’s menu', path: '/settings/accounts', open: press('More for Current') },
+  { what: 'an account’s menu', path: '/settings/accounts', open: ({ accounts }) => accounts.openMore('Current') },
   { what: 'ticked categories', path: '/budget', open: ({ budget }) => budget.tick('Groceries') },
   { what: 'a category’s scheduled payments', path: '/budget', open: openPopUp('scheduled payments for Rent') },
   { what: 'the category list', path: '/add', open: ({ page }) => page.getByLabel('Category', { exact: true }).click() },

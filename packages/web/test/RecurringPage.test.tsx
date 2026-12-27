@@ -111,7 +111,7 @@ describe('RecurringPage', () => {
     const { user } = renderApp('/settings/scheduled');
     await chooseMore({ user, name: 'Gym', item: 'Stop' });
     expect(await screen.findByText('Stop Gym? Its last payment becomes today, so nothing more is due.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Stop it' }));
+    await user.click(within(screen.getByRole('tooltip')).getByRole('button', { name: 'Stop' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toEqual({ query: 'day >= 1 and day <= 3 and date <= 2026-12-14' });
     });

@@ -1,4 +1,4 @@
-import { tip } from '#src/lib/tip.ts';
+import { ConnectedButton } from '#src/components/core/ConnectedButton.tsx';
 import { PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
@@ -15,16 +15,16 @@ export function RulesHeader({ apply, setEditing }: RulesHeaderProperties) {
       title="Rules"
       extra={
         <>
-          <Button
+          <ConnectedButton
             icon={<PlayCircleOutlined aria-hidden />}
             loading={apply.isPending}
             onClick={() => {
               apply.mutate();
             }}
-            {...tip(WHAT_APPLYING_DOES)}
+            explains={WHAT_APPLYING_DOES}
           >
             Apply rules
-          </Button>
+          </ConnectedButton>
           <Button
             type="primary"
             icon={<PlusOutlined aria-hidden />}

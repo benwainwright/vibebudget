@@ -6,7 +6,7 @@ type PaymentNameProperties = Readonly<Pick<ReturnType<typeof useScenarioPaymentF
 
 export function PaymentName({ kind, name, setName, problems, show }: PaymentNameProperties) {
   return (
-    <FocusOnceOpen>
+    <FocusOnceOpen isWanted={name === ''}>
       <TextField
         label="Name"
         placeholder={kind === 'income' ? 'e.g. Salary' : 'e.g. Gym'}

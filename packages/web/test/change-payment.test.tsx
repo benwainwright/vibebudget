@@ -1,6 +1,7 @@
+import type { UserEvent } from '@testing-library/user-event';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { account, choose, mockApi, onPhone, renderApp } from './support/harness.tsx';
+import { account, choose, mockApi, onPhone, renderApp, chooseMore } from './support/harness.tsx';
 
 type Payment = Record<string, unknown>;
 const pay: Payment = {
@@ -92,9 +93,13 @@ function setup(payment: Payment, extra: Record<string, unknown> = {}) {
   });
 }
 
-const open = async (path = '/') => {
-  const { user } = renderApp(path);
+const fromHome = async (user: UserEvent) => {
   await user.click(await screen.findByRole('button', { name: /^Change Salary/ }));
+};
+
+const open = async (path = '/', press = fromHome) => {
+  const { user } = renderApp(path);
+  await press(user);
   const dialog = await screen.findByRole('dialog', { name: 'Change Salary' });
   const sheet = within(dialog);
   const type = async (label: string, text: string) => {
@@ -137,13 +142,13 @@ describe('changing one payment that’s coming up', () => {
   it('says what’s wrong, and takes a part away again', async () => {
     const api = setup(pay);
     const { user, dialog, sheet, type, save } = await open();
-    await type('Paid in', 'lots');
+    await type('Amount', 'lots');
     await user.click(save());
     expect(sheet.getByText('Enter an amount, like 12.50')).toBeInTheDocument();
-    await type('Paid in', '');
+    await type('Amount', '');
     await user.click(sheet.getByRole('button', { name: /Split it/ }));
     expect(sheet.getByText('Enter the whole amount to split it')).toBeInTheDocument();
-    await type('Paid in', '100');
+    await type('Amount', '100');
     await type('Amount 1', 'x');
     await user.click(save());
     expect(sheet.getByText('Enter an amount, like 12.50')).toBeInTheDocument();
@@ -154,7 +159,7 @@ describe('changing one payment that’s coming up', () => {
     await choose({ user, container: dialog, label: 'Category 3', option: 'Fun' });
     await user.click(sheet.getByRole('button', { name: 'Delete part 2' }));
     await user.click(sheet.getByRole('button', { name: 'Delete part 1' }));
-    await type('Paid in', '3000');
+    await type('Amount', '3000');
     await user.click(save());
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -164,7 +169,9 @@ describe('changing one payment that’s coming up', () => {
 
   it('opens with what you chose, and puts it back as scheduled', async () => {
     const api = setup({ ...pay, ...early });
-    const { user, sheet } = await open('/settings/scheduled');
+    const { user, sheet } = await open('/settings/scheduled', async (from) => {
+      await chooseMore({ user: from, name: 'Salary', item: /^Change the payment due/ });
+    });
     expect(screen.getByText(NOTE)).toBeInTheDocument();
     expect(sheet.getByLabelText('Amount 1')).toHaveValue('1400.00');
     expect(sheet.getByTestId('part-2')).toHaveTextContent('Ready to Assign');
@@ -179,7 +186,7 @@ describe('changing one payment that’s coming up', () => {
     const any = { ...pay, amount: null, usual: { amount: null, categoryId: null, isSalary: false } };
     const api = setup(any);
     const { user, type, save } = await open();
-    await type('Paid out', '50');
+    await type('Amount', '50');
     await user.click(save());
     await waitFor(() => {
       expect(api.sent('PUT', PATH)[0]?.body).toEqual({ date: '2026-12-27', amount: -5000, splits: [] });
@@ -190,7 +197,7 @@ describe('changing one payment that’s coming up', () => {
   it('can be left for any amount, and closed without saving', async () => {
     const api = setup(pay);
     const { user, type, save } = await open();
-    await type('Paid in', '');
+    await type('Amount', '');
     await user.click(save());
     await waitFor(() => {
       expect(api.sent('PUT', PATH)[0]?.body).toEqual({ date: '2026-12-27', amount: null, splits: [] });

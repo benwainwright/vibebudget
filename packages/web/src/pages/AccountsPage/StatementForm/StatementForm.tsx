@@ -21,7 +21,7 @@ export function StatementForm({ account, onDone }: StatementFormProperties) {
     return <FilledIn account={account} onDone={onDone} filled={fill.data} />;
   }
   return (
-    <form onSubmit={submit} aria-label="Fill gaps from an export">
+    <form onSubmit={submit} aria-label="Fill gaps from a Monzo export">
       <Flex vertical gap={12}>
         <Typography.Text>
           Adds any transaction in the export that the app doesn’t have, such as card payments the bank never marked as settled. Rules and
@@ -30,7 +30,7 @@ export function StatementForm({ account, onDone }: StatementFormProperties) {
         <Muted small>Ones you deleted stay deleted. In the Monzo app, export the account’s transactions as a CSV file.</Muted>
         <ExportField file={file} setFile={setFile} error={show(problems.file)} />
         <PotMovesChoice potMoves={potMoves} setPotMoves={setPotMoves} />
-        <FormButtons save="Add" onCancel={onDone} isSaving={fill.isPending} />
+        <FormButtons needsConnection save="Add" entered={[file?.name, potMoves]} onCancel={onDone} isSaving={fill.isPending} />
       </Flex>
     </form>
   );

@@ -10,7 +10,7 @@ interface RiskNoteProperties {
 export function RiskNote({ risk }: RiskNoteProperties) {
   if (risk.atRisk) {
     return (
-      <Typography.Text type="danger" style={{ fontSize: '0.75rem' }}>
+      <Typography.Text type="warning" style={{ fontSize: '0.75rem' }}>
         <WarningOutlined aria-hidden /> Puts {risk.atRisk.name} at risk, due {formatDate(risk.atRisk.date)}: its bills would be{' '}
         {money(risk.short)} short
       </Typography.Text>

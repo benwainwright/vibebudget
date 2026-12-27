@@ -1,6 +1,6 @@
 import { TRANSFER_CATEGORY_ID, type Minor, type Transaction } from '@budget/core';
 import { fromChoice, toChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
-import { tidyTags } from './tidy-tags.ts';
+import { tidyTags } from '#src/components/domain/transactions/TagsField/tidy-tags.ts';
 import type { TransactionChanges } from './useSaveTransaction.ts';
 import type { useTransactionFields } from './useTransactionFields.ts';
 

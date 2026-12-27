@@ -69,7 +69,7 @@ export class BudgetPage extends Component {
   }
 
   public async tick(name: string, { group = false } = {}) {
-    await this.page.getByRole('checkbox', { name: group ? `Select all of ${name}` : `Select ${name}`, exact: true }).click();
+    await this.page.getByRole('checkbox', { name: group ? `Choose all of ${name}` : `Choose ${name}`, exact: true }).click();
   }
 
   public async pressRow(row: Locator) {
@@ -85,17 +85,17 @@ export class BudgetPage extends Component {
   }
 
   public async addGroup(name: string) {
-    await this.page.getByRole('button', { name: 'Add group' }).click();
+    await this.page.getByRole('button', { name: /^Add (your first )?group$/ }).click();
     await this.addNamed('Add group', name);
   }
 
   public async addCategory(group: string, name: string) {
-    await this.page.getByRole('button', { name: `Add category to ${group}`, exact: true }).click();
+    await this.chooseMore(group, 'Add category');
     await this.addNamed(`Add category to ${group}`, name);
   }
 
   public async edit(name: string): Promise<Locator> {
-    await this.page.getByRole('button', { name: `Edit ${name}`, exact: true }).click();
+    await this.chooseMore(name, 'Edit');
     return this.dialog(`Edit ${name}`);
   }
 
@@ -180,7 +180,7 @@ export class BudgetPage extends Component {
   }
 
   public targetDialog(name: string): Locator {
-    return this.dialog(`Target for ${name}`);
+    return this.dialog(`target for ${name}`);
   }
 
   public async openTarget(name: string): Promise<Locator> {
@@ -262,7 +262,7 @@ export class BudgetPage extends Component {
 
   public async openActivity(name: string): Promise<Locator> {
     await this.page.getByRole('button', { name: `What makes up activity in ${name}` }).click();
-    return this.page.getByRole('dialog', { name: `Activity in ${name}` });
+    return this.page.getByRole('dialog', { name: `${name}, ` });
   }
 
   public async nextMonth() {

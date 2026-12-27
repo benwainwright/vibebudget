@@ -18,9 +18,10 @@ interface SwitchFieldProperties {
 
 export function SwitchField({ label, description, checked, onChange, disabled, saving }: SwitchFieldProperties) {
   const id = useId();
+  const isDescribed = hasContent(description);
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-      <div style={{ marginTop: 2 }}>
+    <div style={{ display: 'flex', gap: 8, alignItems: isDescribed ? 'flex-start' : 'center' }}>
+      <div style={{ marginTop: isDescribed ? 2 : 0 }}>
         {checked === undefined ? (
           <UnknownSwitch />
         ) : (
@@ -32,7 +33,7 @@ export function SwitchField({ label, description, checked, onChange, disabled, s
           <label htmlFor={id}>{label}</label>
           {saving && <SavedNote saving={saving} />}
         </div>
-        {hasContent(description) && <Muted small>{description}</Muted>}
+        {isDescribed && <Muted small>{description}</Muted>}
       </div>
     </div>
   );

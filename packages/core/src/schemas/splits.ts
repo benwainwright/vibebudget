@@ -11,6 +11,7 @@ import {
   hasTransferAccount,
   TRANSFER_NEEDS_ACCOUNT,
 } from './fields.ts';
+import { tagsSchema } from './tags.ts';
 
 const splitPartSchema = z
   .object({
@@ -33,6 +34,7 @@ export const handEntrySchema = z
     amount: amountSchema,
     payee: payeeSchema.min(1, 'Who was it paid to?'),
     note: noteSchema.default(''),
+    tags: tagsSchema.default([]),
     categoryId: nullableIdSchema.default(null),
     transferAccountId: nullableIdSchema.default(null),
     splits: splitPartsSchema.default([]),

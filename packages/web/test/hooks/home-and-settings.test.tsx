@@ -314,8 +314,8 @@ describe('useSettingsLayout', () => {
   it('sorts the sections into groups', () => {
     const { groups, isNarrow } = runHook(useSettingsLayout).current();
     expect(groups.map(({ name, sections }) => [name, sections.map(({ label }) => label)])).toEqual([
-      ['Money', ['Accounts', 'Scheduled', 'Monzo pots']],
-      ['Automation', ['Rules', 'Payees', 'Auto budget', 'Notifications', 'Access from other programs']],
+      ['Money', ['Accounts', 'Scheduled payments', 'Monzo pots']],
+      ['Automation', ['Rules', 'Payees', 'Auto budget', 'Notifications', 'Access from other apps']],
       ['Account', ['Import and export', 'Your account']],
     ]);
     expect(isNarrow).toBe(false);

@@ -94,9 +94,7 @@ export class TransactionsPage extends Component {
   }
 
   public async openPayee(payee: string) {
-    await this.transaction(payee)
-      .getByRole('link', { name: `Open ${payee} in Payees` })
-      .click();
+    await this.menu(payee, `Open ${payee} in Payees`);
   }
 
   public note(payee: string): Locator {
@@ -112,9 +110,8 @@ export class TransactionsPage extends Component {
   }
 
   public async settle(payee: string) {
-    await this.pending(payee)
-      .getByRole('button', { name: `Settle ${payee} now` })
-      .click();
+    await this.pending(payee).click({ button: 'right' });
+    await this.page.getByRole('menuitem', { name: 'Settle now' }).click();
   }
 
   public pendingCategory(payee: string): Locator {

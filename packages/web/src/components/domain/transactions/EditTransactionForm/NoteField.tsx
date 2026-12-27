@@ -1,10 +1,12 @@
-import { Field } from '#src/components/core/Field.tsx';
 import { Input } from 'antd';
-import type { useEditTransactionForm } from './useEditTransactionForm.ts';
+import { Field } from '#src/components/core/Field.tsx';
 
-type NoteFieldProperties = Readonly<Pick<ReturnType<typeof useEditTransactionForm>, 'note' | 'setNote'>>;
+interface NoteFieldProperties {
+  readonly value: string;
+  readonly onChange: (note: string) => void;
+}
 
-export function NoteField({ note, setNote }: NoteFieldProperties) {
+export function NoteField({ value, onChange }: NoteFieldProperties) {
   return (
     <Field label="Note" optional>
       {(control) => (
@@ -13,9 +15,9 @@ export function NoteField({ note, setNote }: NoteFieldProperties) {
           placeholder="Anything you want to remember about this"
           autoSize={{ minRows: 2 }}
           maxLength={2000}
-          value={note}
+          value={value}
           onChange={(event) => {
-            setNote(event.currentTarget.value);
+            onChange(event.currentTarget.value);
           }}
         />
       )}

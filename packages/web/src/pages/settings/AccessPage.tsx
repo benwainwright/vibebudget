@@ -6,7 +6,7 @@ import { AccessTokens } from '#src/components/features/settings/AccessTokens/Acc
 export function AccessPage() {
   return (
     <FormPage>
-      <PageHeader title="Access from other programs" />
+      <PageHeader title="Access from other apps" />
       <ConnectClaude />
       <AccessTokens />
     </FormPage>

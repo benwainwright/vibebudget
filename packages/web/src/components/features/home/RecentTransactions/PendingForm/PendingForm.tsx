@@ -33,7 +33,7 @@ export function PendingForm({ payment, accounts, actions, onDone }: PendingFormP
           onChange={setChoice}
         />
         <Muted small>The bank hasn’t settled this yet. Once it has, you can change everything else about it here too.</Muted>
-        <FormButtons save="Save" onCancel={onDone} />
+        <FormButtons save="Save" entered={[choice]} onCancel={onDone} />
       </Flex>
     </form>
   );

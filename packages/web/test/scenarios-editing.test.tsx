@@ -194,7 +194,7 @@ describe('scenarios editingx', () => {
     });
 
     it('edits a scenario, and deletes it', async () => {
-      const { api, user, press, fill, dialog } = setUp({ saved: [existing()], routes: {}, path: '/forecast?scenario=s1' });
+      const { api, user, press, fill, remove } = setUp({ saved: [existing()], routes: {}, path: '/forecast?scenario=s1' });
       await user.click(await screen.findByRole('button', { name: /^Edit scenario/ }));
       await screen.findByRole('table', { name: 'What each category needs' });
       fill('Name', 'Better job');
@@ -203,18 +203,14 @@ describe('scenarios editingx', () => {
       expect(api.sent('PUT', '/api/scenarios/s1')).toHaveLength(1);
       await user.click(screen.getByRole('button', { name: /^Edit scenario/ }));
       await screen.findByRole('table', { name: 'What each category needs' });
-      await press('Delete');
-      await press('Cancel');
-      await press('Delete');
-      expect(dialog()).toHaveTextContent('Your real budget stays as it is.');
-      await press('Delete');
+      await remove('Better job');
       expect(await screen.findByText('The budget balances')).toBeInTheDocument();
       expect(screen.queryByLabelText('Forecast of')).not.toBeInTheDocument();
     });
 
     it('says when the budget can’t be read, or a scenario can’t be saved or deleted', async () => {
       const no = { status: 500, body: { error: 'Database is down' } };
-      const { user, press } = setUp({
+      const { user, press, remove } = setUp({
         saved: [existing()],
         routes: { 'PUT /api/scenarios/s1': no, 'DELETE /api/scenarios/s1': no },
         path: '/forecast?scenario=s1',
@@ -223,8 +219,7 @@ describe('scenarios editingx', () => {
       await screen.findByRole('table', { name: 'What each category needs' });
       await press('Save');
       expect(await screen.findByText('Database is down')).toBeInTheDocument();
-      await press('Delete');
-      await press('Delete');
+      await remove('New job');
       await waitFor(() => {
         expect(screen.getAllByText('Database is down').length).toBeGreaterThan(1);
       });
@@ -244,10 +239,10 @@ describe('scenarios editingx', () => {
       const table = screen.getByRole('table', { name: 'What each category needs' });
       expect(within(table).getAllByRole('columnheader', { name: /\d\d$/ })).toHaveLength(1);
       expect(screen.queryByLabelText('Months')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Month before' })).toBeDisabled();
-      await user.click(screen.getByRole('button', { name: 'Month after' }));
+      expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Next month' }));
       expect(amount('Rent, January 2027')).toBe('£1,000');
-      await user.click(screen.getByRole('button', { name: 'Month before' }));
+      await user.click(screen.getByRole('button', { name: 'Previous month' }));
       await choose({ user, container: dialog(), label: 'Month', option: 'April 2027' });
       expect(amount('Food, April 2027')).toBe('£400');
     });

@@ -23,11 +23,10 @@ export function ScheduleTable({ schedules }: ScheduleTableProperties) {
         tableLayout="fixed"
         rowKey="id"
         dataSource={drawn}
-        loading={recurring.isPending}
+        isLoading={recurring.isPending}
         onChange={onChange}
-        showSorterTooltip={false}
         onRow={rowTestId((series) => `recurring-${series.name}`)}
-        locale={{ emptyText: recurring.data ? <NoSchedules setEditing={schedules.setEditing} /> : ' ' }}
+        empty={<NoSchedules setEditing={schedules.setEditing} />}
         columns={scheduleColumns(schedules)}
       />
     </SortableList>

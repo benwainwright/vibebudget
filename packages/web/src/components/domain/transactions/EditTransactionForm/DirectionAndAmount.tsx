@@ -1,5 +1,6 @@
 import { MoneyField } from '#src/components/domain/money/MoneyField.tsx';
-import { Flex, Segmented } from 'antd';
+import { DirectionField } from '#src/components/domain/transactions/DirectionField.tsx';
+import { Flex } from 'antd';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
 type DirectionAndAmountProperties = Readonly<
@@ -9,19 +10,7 @@ type DirectionAndAmountProperties = Readonly<
 export function DirectionAndAmount({ direction, isSplit, setDirection, amount, setAmount, problems, show }: DirectionAndAmountProperties) {
   return (
     <Flex vertical gap={16}>
-      <Segmented<'outflow' | 'inflow'>
-        block
-        aria-label="Paid out or in"
-        value={direction}
-        disabled={isSplit}
-        onChange={(value) => {
-          setDirection(value);
-        }}
-        options={[
-          { value: 'outflow', label: 'Paid out' },
-          { value: 'inflow', label: 'Paid in' },
-        ]}
-      />
+      <DirectionField value={direction} onChange={setDirection} disabled={isSplit} />
       <MoneyField label="Amount" value={amount} disabled={isSplit} onChange={setAmount} error={show(problems.amount)} />
     </Flex>
   );

@@ -14,7 +14,7 @@ export function StatementPanel({ confirming, setConfirming, account }: Statement
       onClose={() => {
         setConfirming(null);
       }}
-      title={`Fill gaps in ${account.name}`}
+      title="Fill gaps from a Monzo export"
     >
       <StatementForm
         account={account}

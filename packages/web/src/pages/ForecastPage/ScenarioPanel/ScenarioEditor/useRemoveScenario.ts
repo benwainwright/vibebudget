@@ -9,15 +9,15 @@ import { useOptimistic } from '#src/queries/useOptimistic.ts';
 export function useRemoveScenario(onDeleted: () => void) {
   const { queryKey } = queries.scenarios();
   const { mutate } = useOptimistic({
-    mutationFn: (id: string) => unwrap(client.scenarios[':id'].$delete({ param: { id } }, sentOnce())),
-    kept: () => ({ label: 'Delete a scenario' }),
+    mutationFn: ({ id }: Scenario) => unwrap(client.scenarios[':id'].$delete({ param: { id } }, sentOnce())),
+    kept: ({ name }) => ({ label: `Delete the scenario ${name}` }),
     affects: [queryKey],
-    update: (queryClient, id) => {
+    update: (queryClient, { id }) => {
       updateList<Scenario>({ queryClient, queryKey, change: (list) => list.filter((each) => each.id !== id) });
     },
   });
-  return (id: string) => {
-    mutate(id);
+  return (scenario: Scenario) => {
+    mutate(scenario);
     onDeleted();
   };
 }

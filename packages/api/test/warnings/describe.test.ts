@@ -10,12 +10,12 @@ describe('a warning', () => {
   it('names one bill, or counts several', () => {
     expect(billsWarning([bill('Rent', 5000)])).toEqual({
       keys: ['rent'],
-      title: 'A bill might bounce',
+      title: 'Bills at risk',
       body: 'Rent is £50.00 short. Tap to fund it.',
     });
     expect(billsWarning([bill('Rent', 5000), bill('Power', 100), bill('Gym', 200)])).toEqual({
       keys: ['rent', 'power', 'gym'],
-      title: '3 bills might bounce',
+      title: 'Bills at risk',
       body: 'Rent is £50.00 short, Power is £1.00 short and Gym is £2.00 short. Tap to fund it.',
     });
   });

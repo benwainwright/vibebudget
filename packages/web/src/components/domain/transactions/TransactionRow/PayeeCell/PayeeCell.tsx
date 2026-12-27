@@ -17,7 +17,7 @@ export function PayeeCell({ transaction, context }: PayeeCellProperties) {
   if (context.layout === 'phone') {
     return (
       <PayeeLine
-        name={<PayeeName payee={payee} listed={false} context={context} />}
+        name={<PayeeName payee={payee} context={context} />}
         tags={<PayeeHints transaction={transaction} context={context} />}
         details={[]}
       />
@@ -26,7 +26,7 @@ export function PayeeCell({ transaction, context }: PayeeCellProperties) {
   const came = { kind: 'came-as', text: cameAs(transaction, context) } as const;
   return (
     <PayeeLine
-      name={<PayeeName payee={payee} listed context={context} />}
+      name={<PayeeName payee={payee} context={context} />}
       tags={
         <>
           {hasText(recurringId) && <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />}

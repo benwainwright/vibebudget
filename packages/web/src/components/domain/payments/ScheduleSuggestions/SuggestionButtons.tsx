@@ -23,7 +23,7 @@ export function SuggestionButtons({ setCreating, dismiss, suggestion }: Readonly
         size="small"
         aria-label={`Dismiss ${suggestion.name}`}
         onClick={() => {
-          dismiss.mutate(suggestion.key);
+          dismiss.mutate(suggestion);
         }}
       >
         Dismiss

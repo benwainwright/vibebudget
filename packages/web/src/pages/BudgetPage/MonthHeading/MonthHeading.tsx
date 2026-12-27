@@ -12,10 +12,11 @@ interface MonthHeadingProperties {
   readonly month: Month;
   readonly budget: BudgetMonth | undefined;
   readonly isOutdated: boolean;
+  readonly hasFailed: boolean;
   readonly children?: ReactNode;
 }
 
-export function MonthHeading({ month, budget, isOutdated, children }: MonthHeadingProperties) {
+export function MonthHeading({ month, budget, isOutdated, hasFailed, children }: MonthHeadingProperties) {
   const { goBack, goOn } = useMonthHeading(month);
   return (
     <div className={styles['monthHeading']}>
@@ -28,7 +29,7 @@ export function MonthHeading({ month, budget, isOutdated, children }: MonthHeadi
         <Button icon={<RightOutlined aria-hidden />} aria-label="Next month" onClick={goOn} />
       </div>
       {hasContent(children) && <div className={styles['actions']}>{children}</div>}
-      <ReadyToAssign amount={budget?.readyToAssign} isOutdated={isOutdated} />
+      <ReadyToAssign amount={budget?.readyToAssign} isOutdated={isOutdated} hasFailed={hasFailed} />
     </div>
   );
 }

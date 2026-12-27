@@ -1,7 +1,6 @@
-import { PlusOutlined } from '@ant-design/icons';
-import { Button } from 'antd';
 import { CategorySelect } from '#src/components/domain/categories/CategorySelect/CategorySelect.tsx';
 import { startSplit } from '#src/components/domain/transactions/SplitParts/parts.ts';
+import { SplitItButton } from '#src/components/domain/transactions/SplitItButton.tsx';
 import type { HandEntry } from './useHandEntryForm.ts';
 
 interface WholeCategoryProperties {
@@ -20,14 +19,11 @@ export function WholeCategory({ entry }: WholeCategoryProperties) {
         transferAccounts={transferAccounts}
         error={show(problems.category)}
       />
-      <Button
-        icon={<PlusOutlined aria-hidden />}
+      <SplitItButton
         onClick={() => {
           setParts(startSplit(choice));
         }}
-      >
-        Split it
-      </Button>
+      />
     </>
   );
 }

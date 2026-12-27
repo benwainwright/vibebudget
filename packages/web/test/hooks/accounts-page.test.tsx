@@ -188,7 +188,7 @@ describe('useBankCallbackPage', () => {
   });
 
   it.each([
-    { search: '', message: 'Monzo did not send a reference back.' },
+    { search: '', message: 'Monzo didn’t send a reference back.' },
     { search: 'error=denied', message: 'Monzo refused access (denied).' },
     { search: 'state=link-1&error=denied&error_description=No thanks', message: 'No thanks' },
   ])('goes no further with “$search”', ({ search, message }) => {

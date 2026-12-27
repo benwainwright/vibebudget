@@ -1,5 +1,7 @@
-import { AimOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons';
-import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
+import { AimOutlined, DeleteOutlined } from '@ant-design/icons';
+import type { MoreItem } from '#src/components/core/MoreMenu/more-item.ts';
+import { editItem } from '#src/components/core/MoreMenu/usual-items.tsx';
+import { TARGET_WARNING } from '#src/lib/target-warning.ts';
 
 interface CategoryItems {
   readonly edit: () => void;
@@ -7,10 +9,18 @@ interface CategoryItems {
   readonly deleteTarget: (() => void) | undefined;
 }
 
-export const categoryItems = ({ edit, remove, deleteTarget }: CategoryItems): RowMenuItem[] => [
-  { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit', onClick: edit },
+export const categoryItems = ({ edit, remove, deleteTarget }: CategoryItems): MoreItem[] => [
+  editItem(edit),
   ...(deleteTarget
-    ? [{ key: 'target', icon: <AimOutlined aria-hidden />, label: 'Delete target', danger: true, onClick: deleteTarget }]
+    ? [
+        {
+          key: 'target',
+          icon: <AimOutlined aria-hidden />,
+          label: 'Delete target',
+          danger: true,
+          ask: { warning: TARGET_WARNING, onConfirm: deleteTarget },
+        },
+      ]
     : []),
-  { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Delete category', danger: true, onClick: remove },
+  { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Delete', danger: true, onChoose: remove },
 ];

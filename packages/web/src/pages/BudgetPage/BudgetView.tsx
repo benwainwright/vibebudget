@@ -6,11 +6,10 @@ import { clsx } from 'clsx';
 import { CategoryEditor } from '#src/components/features/budget/CategoryEditor/CategoryEditor.tsx';
 import { CategorySummary } from '#src/components/features/budget/CategorySummary/CategorySummary.tsx';
 import { DrawnAfter } from '#src/components/core/FirstRows/DrawnAfter.tsx';
-import { GuideLink } from '#src/components/domain/help/GuideLink.tsx';
 import { NoMatches } from '#src/components/core/NoMatches.tsx';
-import { Muted } from '#src/components/core/Muted.tsx';
 import { BudgetTable } from './BudgetTable/BudgetTable.tsx';
 import { BudgetToolbar } from './BudgetToolbar.tsx';
+import { NoGroups } from './NoGroups.tsx';
 import { EditButtons } from './EditButtons.tsx';
 import type { BudgetView as View } from './useBudgetView.ts';
 
@@ -28,6 +27,9 @@ export function BudgetView({ month, budget, view }: BudgetViewWithWarnings) {
   const closeEditor = () => {
     setEditing(null);
   };
+  const addGroup = () => {
+    setEditing({ kind: 'new-group' });
+  };
   return (
     <>
       <BudgetToolbar month={month} budget={budget} view={view} />
@@ -37,15 +39,14 @@ export function BudgetView({ month, budget, view }: BudgetViewWithWarnings) {
         </div>
         <CategorySummary budget={budget} categories={chosen} onClear={clear} />
       </Flex>
-      {isSearching && found.length === 0 && <NoMatches what="categories" search={view.search} />}
-      {!hasGroups && (
-        <Muted>
-          Start by adding a category group, such as “Bills” or “Everyday spending”. <GuideLink />
-        </Muted>
+      {isSearching && found.length === 0 && <NoMatches what="categories" search={view.search} onSearch={view.setSearch} />}
+      {hasGroups ? (
+        <DrawnAfter>
+          <EditButtons list={list} onEdit={setEditing} />
+        </DrawnAfter>
+      ) : (
+        <NoGroups isReady={list !== undefined} onAdd={addGroup} />
       )}
-      <DrawnAfter>
-        <EditButtons list={list} onEdit={setEditing} />
-      </DrawnAfter>
       {list && <CategoryEditor data={list} edits={edits} editing={editing} onClose={closeEditor} />}
     </>
   );

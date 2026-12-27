@@ -9,22 +9,23 @@ export interface NameFormProperties {
   readonly name: string;
   readonly setName: (name: string) => void;
   readonly save: string;
+  readonly also?: readonly unknown[];
   readonly onSubmit: (name: string) => void;
   readonly onClose: () => void;
   readonly remove?: ReactNode;
   readonly children?: ReactNode;
 }
 
-export function NameForm({ name, setName, save, onSubmit, onClose, remove, children }: NameFormProperties) {
+export function NameForm({ name, setName, save, also = [], onSubmit, onClose, remove, children }: NameFormProperties) {
   const { error, submit } = useNameForm({ name, onSubmit, onClose });
   return (
     <form onSubmit={submit}>
       <Flex vertical gap={16}>
-        <FocusOnceOpen>
+        <FocusOnceOpen isWanted={save === 'Add'}>
           <TextField label="Name" value={name} onChange={setName} error={error} />
         </FocusOnceOpen>
         {children}
-        <FormButtons save={save} onCancel={onClose} extra={remove} />
+        <FormButtons save={save} entered={[name, ...also]} onCancel={onClose} extra={remove} />
       </Flex>
     </form>
   );

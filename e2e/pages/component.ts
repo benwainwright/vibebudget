@@ -1,4 +1,4 @@
-import { middleOf, boxOf, type Box } from './box.ts';
+import { middleOf, boxOf, spot, type Box } from './box.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 const PHONE_BELOW = 576;
@@ -73,8 +73,20 @@ export class Component {
     await this.page.mouse.down();
   }
 
+  public async openMore(name: string) {
+    const button = this.page.getByRole('button', { name: `More for ${name}`, exact: true });
+    await expect(button).toBeEnabled();
+    const isForKeyboard = await button.evaluate((element) => getComputedStyle(element).pointerEvents === 'none');
+    if (isForKeyboard) {
+      const row = button.locator('xpath=ancestor::*[self::tr or @role="listitem"][1]');
+      await row.click({ button: 'right', position: spot(3, 3) });
+    } else {
+      await button.click();
+    }
+  }
+
   public async chooseMore(name: string, item: string | RegExp) {
-    await this.page.getByRole('button', { name: `More for ${name}`, exact: true }).click();
+    await this.openMore(name);
     await this.page.getByRole('menuitem', { name: item }).click();
   }
 
@@ -86,7 +98,7 @@ export class Component {
     return this.page.locator('.ant-message, .ant-notification').getByText(text);
   }
 
-  public dialog(name: string): Locator {
+  public dialog(name: string | RegExp): Locator {
     return this.page.getByRole('dialog', { name });
   }
 

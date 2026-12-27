@@ -10,16 +10,14 @@ const KEY = ['access-tokens'];
 export function useAccessTokens() {
   const queryClient = useQueryClient();
   const tokens = useQuery({ queryKey: KEY, queryFn: () => unwrap(client['access-tokens'].$get()) });
-  const [name, setName] = useState('');
-  const [canChange, setCanChange] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
   const [made, setMade] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
   const create = useMutation({
-    mutationFn: () => unwrap(client['access-tokens'].$post({ json: { name: name.trim(), canChange } })),
+    mutationFn: (json: { name: string; canChange: boolean }) => unwrap(client['access-tokens'].$post({ json })),
     onSuccess: async (token) => {
       setMade(token.token);
-      setName('');
-      setCanChange(false);
+      setIsAdding(false);
       await refresh();
     },
     onError: notifyError,
@@ -29,5 +27,11 @@ export function useAccessTokens() {
     onSuccess: refresh,
     onError: notifyError,
   });
-  return { tokens, name, setName, canChange, setCanChange, made, setMade, create, revoke };
+  const startAdding = () => {
+    setIsAdding(true);
+  };
+  const stopAdding = () => {
+    setIsAdding(false);
+  };
+  return { tokens, made, setMade, isAdding, startAdding, stopAdding, create, revoke };
 }

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { reportApplied } from '#src/pages/RulesPage/report-applied.ts';
 import { byDay } from '#src/pages/HistoryPage/by-day.ts';
 import { budgetOf, line, savedCategory, savedGroup } from './support/budget-lines.ts';
-import { account, chooseMore, mockApi, renderApp, transaction } from './support/harness.tsx';
+import { account, chooseMore, mockApi, renderApp, transaction, openMore } from './support/harness.tsx';
 import { setup as setupSchedules } from './support/recurring-page.tsx';
 import { setup as setupRules } from './support/rules-page.tsx';
 import { existing, setUp as setupScenarios } from './support/scenarios.tsx';
@@ -72,7 +72,7 @@ describe('deleting from the form a thing is changed in', () => {
     unmount();
 
     const accounts = renderApp('/accounts');
-    await accounts.user.click(await screen.findByRole('button', { name: 'More for Current' }));
+    await openMore({ user: accounts.user, name: 'Current' });
     await accounts.user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     await pressIn({ user: accounts.user, name: 'Edit Current', button: /^Delete/ });
     expect(await screen.findByRole('dialog', { name: 'Delete Current?' })).toBeInTheDocument();

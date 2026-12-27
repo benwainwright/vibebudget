@@ -16,7 +16,7 @@ export function PaymentList({ name, payments, late }: PaymentListProperties) {
       {late > 0 && (
         <div style={{ maxWidth: 320 }}>
           <Muted small>
-            “Overdue” means no matching transaction arrived around its date. It may be late, or paid in a way the schedule doesn’t
+            “Overdue” means no matching transaction arrived around its date. It may be late, or paid in a way the scheduled payment doesn’t
             recognise.
           </Muted>
         </div>

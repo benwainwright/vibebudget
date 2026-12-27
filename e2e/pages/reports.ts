@@ -40,7 +40,7 @@ export class ReportsPage extends Component {
   }
 
   public async earlier() {
-    await this.page.getByRole('button', { name: 'Earlier' }).click();
+    await this.page.getByRole('button', { name: 'Previous' }).click();
   }
 
   public async tab(name: string) {
