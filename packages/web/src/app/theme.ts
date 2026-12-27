@@ -5,6 +5,7 @@ const FAINT_TEXT = 'rgba(0, 0, 0, 0.6)';
 const DARK_GREEN = '#237804';
 const DARK_ORANGE = '#ad4e00';
 const DARK_GOLD = '#874d00';
+const DARK_CYAN = '#006d75';
 
 const BLUE = '#0f63e6';
 const BLUE_POINTED_AT = '#0958d9';
@@ -35,6 +36,8 @@ const READABLE = {
 const READABLE_TAGS = {
   'green-7': DARK_GREEN,
   green7: DARK_GREEN,
+  'cyan-7': DARK_CYAN,
+  cyan7: DARK_CYAN,
   'gold-7': DARK_GOLD,
   gold7: DARK_GOLD,
   'orange-7': DARK_ORANGE,

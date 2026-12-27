@@ -26,4 +26,6 @@ export const NoCategory: Story = { args: { transaction: { ...SHOPPING, categoryI
 
 export const Transfer: Story = { args: { transaction: required(TRANSFERS[0]) } };
 
+export const PayeeTagged: Story = { args: { transaction: { ...SHOPPING, payee: 'Landlord' } } };
+
 export const Scheduled: Story = { args: { transaction: { ...SHOPPING, payee: 'Landlord', categoryId: 'rent', recurringId: 'rent' } } };

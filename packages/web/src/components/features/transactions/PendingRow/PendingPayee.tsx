@@ -4,6 +4,7 @@ import { Tag } from 'antd';
 import { cameAs } from '#src/components/domain/transactions/TransactionRow/came-as.ts';
 import { PayeeLine } from '#src/components/domain/transactions/TransactionRow/PayeeLine/PayeeLine.tsx';
 import { PayeeName } from '#src/components/domain/transactions/TransactionRow/PayeeName/PayeeName.tsx';
+import { PayeeTagButtons } from '#src/components/domain/transactions/TransactionRow/PayeeTagButtons.tsx';
 import { ScheduleTag } from '#src/components/domain/transactions/TransactionRow/ScheduleTag.tsx';
 import type { PendingRowProperties } from './PendingRow.tsx';
 
@@ -17,6 +18,7 @@ export function PendingPayee({ payment, context }: PendingPayeeProperties) {
       name={<PayeeName payee={payee} context={context} />}
       tags={
         <>
+          {isRoomy && <PayeeTagButtons payee={payee} context={context} />}
           <Tag>Pending</Tag>
           {hasText(typedId) && (
             <Explained label="Typed in" text="Paired with what you typed in, which it becomes when it settles.">

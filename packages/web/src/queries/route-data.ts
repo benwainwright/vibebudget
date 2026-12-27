@@ -45,6 +45,7 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
     fetchAccountTransactions(queryClient),
     fetchPending(queryClient),
     queryClient.query(queries.tags()),
+    queryClient.query(queries.payees()),
     queryClient.query(queries.categories()),
     queryClient.query(queries.recurring()),
   ],

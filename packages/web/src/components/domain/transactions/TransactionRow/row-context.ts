@@ -15,7 +15,8 @@ export interface RowContext {
   categories: Category[];
   actions: TransactionActions;
   onTag: (tag: string) => void;
-  payees: ReadonlyMap<string, unknown>;
+  onPayeeTag: (tag: string) => void;
+  payees: ReadonlyMap<string, readonly string[]>;
   onPayee: (payee: string) => void;
   openPayee: (payee: string) => void;
   onDialog: (dialog: DialogChoice) => void;

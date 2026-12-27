@@ -21,6 +21,11 @@
 
 .tags > * {
   display: flex;
+  min-width: 0;
+}
+
+.tags > :not(:last-child) {
+  flex-shrink: 0;
 }
 
 .tags:empty {

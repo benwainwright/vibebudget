@@ -2,6 +2,7 @@ import { hasText, type Transaction } from '@budget/core';
 import { cameAs } from '#src/components/domain/transactions/TransactionRow/came-as.ts';
 import { PayeeLine } from '#src/components/domain/transactions/TransactionRow/PayeeLine/PayeeLine.tsx';
 import { PayeeName } from '#src/components/domain/transactions/TransactionRow/PayeeName/PayeeName.tsx';
+import { PayeeTagButtons } from '#src/components/domain/transactions/TransactionRow/PayeeTagButtons.tsx';
 import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 import { ScheduleTag } from '#src/components/domain/transactions/TransactionRow/ScheduleTag.tsx';
 import { PayeeHints } from './PayeeHints.tsx';
@@ -29,6 +30,7 @@ export function PayeeCell({ transaction, context }: PayeeCellProperties) {
       name={<PayeeName payee={payee} context={context} />}
       tags={
         <>
+          <PayeeTagButtons payee={payee} context={context} />
           {hasText(recurringId) && <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />}
           <TagButtons transaction={transaction} context={context} />
         </>

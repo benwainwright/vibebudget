@@ -39,6 +39,9 @@ export function useRowContext({ accountId, isReady, known, list, hidden, hasBala
     onTag: (tag) => {
       list.search(clause('tag', tag));
     },
+    onPayeeTag: (tag) => {
+      list.search(clause('payee.tag', tag));
+    },
     onPayee: (payee) => {
       const query = clause('payee', payee);
       if (query !== list.queryText.trim()) {

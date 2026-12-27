@@ -62,6 +62,24 @@ describe('a transaction’s payee', () => {
     });
   });
 
+  it('has its payee’s tags beside it, settled or pending, which show every transaction with that tag', async () => {
+    setup({
+      'GET /api/transactions': page(transactions),
+      'GET /api/pending': [coffee],
+      'GET /api/payees': [
+        { name: 'Landlord', count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: ['home'] },
+        { name: 'Coffee Cart', count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: ['treats'] },
+      ],
+    });
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    const coffeeRow = await screen.findByTestId('pending-Coffee Cart');
+    expect(within(coffeeRow).getByRole('button', { name: 'Show transactions with a payee tagged treats' })).toHaveTextContent('treats');
+    await user.click(screen.getByRole('button', { name: 'Show transactions with a payee tagged home' }));
+    await waitFor(() => {
+      expect(search()).toHaveValue('payee.tag = home');
+    });
+  });
+
   it('is what pressing a pending payment shows too, quoted if it needs it', async () => {
     start();
     const { user } = renderApp('/transactions?accountId=acc-1');

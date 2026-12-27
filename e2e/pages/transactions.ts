@@ -105,6 +105,10 @@ export class TransactionsPage extends Component {
     return this.transaction(payee).getByRole('button', { name: `Show transactions tagged ${tag}` });
   }
 
+  public payeeTag(payee: string, tag: string): Locator {
+    return this.transaction(payee).getByRole('button', { name: `Show transactions with a payee tagged ${tag}` });
+  }
+
   public pending(payee: string): Locator {
     return this.page.getByTestId(`pending-${payee}`);
   }

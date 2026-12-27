@@ -12,14 +12,14 @@ interface SampleRowsProperties {
   readonly children: (context: RowContext) => ReactNode;
 }
 
-const HANDLERS = { onTag: fn(), onPayee: fn(), onDialog: fn(), onMenu: fn(), onPick: fn(), openPayee: fn() };
+const HANDLERS = { onTag: fn(), onPayeeTag: fn(), onPayee: fn(), onDialog: fn(), onMenu: fn(), onPick: fn(), openPayee: fn() };
 
 const NAMES = {
   accounts: ACCOUNTS,
   accountName: new Map(ACCOUNTS.map(({ id, name }) => [id, name])),
   scheduleName: new Map([['rent', 'Landlord']]),
   categories: CATEGORIES,
-  payees: new Map<string, unknown>(),
+  payees: new Map([['Landlord', ['home']]]),
   picked: new Set<string>(),
 };
 

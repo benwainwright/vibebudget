@@ -545,6 +545,22 @@ describe('useFetchedRows', () => {
     });
     expect([hook.current().rows.length, hook.current().payments.length]).toEqual([2, 1]);
   });
+
+  it('waits for the payees, so that their tags are there from the start', async () => {
+    const answer = Promise.withResolvers<unknown>();
+    const search = { queryText: '', sort: 'date', order: 'desc' } as const;
+    const hook = runHook(() => useFetchedRows({ shown: { accountId: 'acc-1', isReady: true }, list: search }), {
+      routes: { 'GET /api/payees': () => answer.promise, 'GET /api/pending': [], 'GET /api/transactions': page([first, second]) },
+    });
+    await waitFor(() => {
+      expect(hook.current().transactions.isSuccess).toBe(true);
+    });
+    expect(hook.current()).toMatchObject({ isLoading: true, rows: [] });
+    answer.resolve([]);
+    await waitFor(() => {
+      expect(hook.current().rows).toHaveLength(2);
+    });
+  });
 });
 
 describe('useTransactionList', () => {

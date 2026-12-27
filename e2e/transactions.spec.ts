@@ -80,8 +80,11 @@ test('shows only a payee’s transactions by pressing its name, and opens the pa
   await expect(payees.payee('Village Bakery')).toContainText('bread');
   await app.page.screenshot({ path: 'test-results/payee-opened.png' });
   await transactions.goto(current);
-  await expect(transactions.transaction('Village Bakery')).toBeVisible();
+  await expect(transactions.payeeTag('Village Bakery', 'bread')).toBeVisible();
   await app.page.screenshot({ path: 'test-results/payee-list.png' });
+  await transactions.payeeTag('Village Bakery', 'bread').click();
+  await expect(transactions.search).toHaveValue('payee.tag = bread');
+  await expect.poll(() => transactions.payees()).toEqual(['Village Bakery']);
 });
 
 test('sorts by a column, both ways', async () => {
