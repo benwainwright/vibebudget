@@ -2,7 +2,9 @@ import { CHANGE_KEY_HEADER, CHANGED_ELSEWHERE, STILL_SAVING } from '@budget/core
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tokenStore } from '#src/api/token-store.ts';
+import { createQueryClient } from '#src/app/query-client.ts';
 import { reconnectNow, watchConnection } from '#src/offline/connection.ts';
+import { fetchOrKeep } from '#src/offline/fetch-or-keep.ts';
 import { keptChanges } from '#src/offline/kept-changes.ts';
 import { sending } from '#src/offline/sending.ts';
 import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
@@ -25,6 +27,11 @@ const watch = () => {
 const isOnline = () => onlineManager.isOnline();
 
 const later = (milliseconds = 0) => vi.advanceTimersByTimeAsync(milliseconds);
+
+const askForAccounts = async (): Promise<unknown> => {
+  const response = await fetchOrKeep(new URL('/api/accounts', location.origin), { method: 'GET' });
+  return response.json();
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -80,6 +87,20 @@ describe('the connection', () => {
     );
     await later(1000);
     expect(isOnline()).toBe(false);
+  });
+
+  it('fetches what was lost when it dropped once it’s back', async () => {
+    const api = mockApi({ 'GET /api/accounts': [{ id: 'bank' }] });
+    api.fetch.mockRejectedValueOnce(new TypeError('Load failed'));
+    const queryClient = createQueryClient();
+    queryClient.mount();
+    const loaded = queryClient.query({ queryKey: ['accounts'], queryFn: askForAccounts });
+    await later();
+    expect(isOnline()).toBe(false);
+    expect(api.sent('GET', '/api/accounts')).toHaveLength(0);
+    onlineManager.setOnline(true);
+    await expect(loaded).resolves.toEqual([{ id: 'bank' }]);
+    queryClient.unmount();
   });
 
   it('starts offline when the browser says so', async () => {
