@@ -26,7 +26,10 @@ const option = ({ id, payee, amount }: { id: string; payee: string; amount: numb
 });
 const PATH = '/api/recurring/gym/payments/2026-12-10';
 
-function setup({ extra = {}, payment = gym }: { extra?: Record<string, unknown>; payment?: typeof gym } = {}) {
+function setup({
+  extra = {},
+  payment = gym,
+}: { extra?: Record<string, unknown>; payment?: typeof gym } = {}) {
   let isSettled = false;
   return mockApi({
     'GET /api/accounts': [account({ name: 'Current' })],
@@ -39,7 +42,10 @@ function setup({ extra = {}, payment = gym }: { extra?: Record<string, unknown>;
       recent: [],
       month: '2026-12',
     }),
-    [`GET ${PATH}/options`]: [option({ id: 't1', payee: 'PURE GYM', amount: -3700 }), option({ id: 't2', payee: 'Coffee', amount: -300 })],
+    [`GET ${PATH}/options`]: [
+      option({ id: 't1', payee: 'PURE GYM', amount: -3700 }),
+      option({ id: 't2', payee: 'Coffee', amount: -300 }),
+    ],
     [`DELETE ${PATH}`]: { ok: true },
     [`POST ${PATH}`]: () => {
       isSettled = true;
@@ -65,7 +71,9 @@ describe('an overdue payment on the home page', () => {
       expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
     });
     expect(screen.getByTestId('upcoming')).toHaveTextContent(`${formatDate('2026-12-17')}Gym`);
-    expect(await screen.findByText(`Dismissed Gym, due ${formatDate('2026-12-10')}`, { exact: false })).toBeInTheDocument();
+    expect(
+      await screen.findByText(`Dismissed Gym, due ${formatDate('2026-12-10')}`, { exact: false }),
+    ).toBeInTheDocument();
     expect(api.sent('POST', PATH)[0]?.body).toEqual({ transactionId: null });
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => {
@@ -76,7 +84,9 @@ describe('an overdue payment on the home page', () => {
   it('is matched to a transaction, found by payee or amount', async () => {
     const api = setup();
     const { user, drawer } = await open();
-    expect(await within(drawer).findByTestId('option-PURE GYM')).toHaveTextContent(`${formatDate('2026-12-12')} · Current`);
+    expect(await within(drawer).findByTestId('option-PURE GYM')).toHaveTextContent(
+      `${formatDate('2026-12-12')} · Current`,
+    );
     const search = within(drawer).getByRole('textbox', { name: 'Search transactions' });
     await user.type(search, 'nothing');
     expect(within(drawer).getByText('No transactions match “nothing”.')).toBeInTheDocument();
@@ -84,7 +94,9 @@ describe('an overdue payment on the home page', () => {
     await user.type(search, '37.00');
     expect(within(drawer).queryByTestId('option-Coffee')).not.toBeInTheDocument();
     await user.click(within(drawer).getByTestId('option-PURE GYM'));
-    expect(await screen.findByText(`Matched Gym, due ${formatDate('2026-12-10')}`, { exact: false })).toBeInTheDocument();
+    expect(
+      await screen.findByText(`Matched Gym, due ${formatDate('2026-12-10')}`, { exact: false }),
+    ).toBeInTheDocument();
     expect(api.sent('POST', PATH)[0]?.body).toEqual({ transactionId: 't1' });
   });
 
@@ -112,11 +124,15 @@ describe('an overdue payment on the home page', () => {
   it('says when nothing could be it, or the list can’t be read', async () => {
     setup({ extra: { [`GET ${PATH}/options`]: [] } });
     const { drawer } = await open();
-    expect(await within(drawer).findByText(/^No transaction since a month before/)).toBeInTheDocument();
+    expect(
+      await within(drawer).findByText(/^No transaction since a month before/),
+    ).toBeInTheDocument();
   });
 
   it('shows why the list can’t be read', async () => {
-    setup({ extra: { [`GET ${PATH}/options`]: { status: 400, body: { error: 'Already matched' } } } });
+    setup({
+      extra: { [`GET ${PATH}/options`]: { status: 400, body: { error: 'Already matched' } } },
+    });
     const { drawer } = await open();
     expect(await within(drawer).findByText('Already matched')).toBeInTheDocument();
   });

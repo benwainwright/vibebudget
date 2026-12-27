@@ -13,9 +13,18 @@ export interface PopUpProperties {
   readonly children: ReactElement;
 }
 
-export const opensPopUp = (isOpen: boolean) => ({ 'aria-haspopup': 'dialog', 'aria-expanded': isOpen }) as const;
+export const opensPopUp = (isOpen: boolean) =>
+  ({ 'aria-haspopup': 'dialog', 'aria-expanded': isOpen }) as const;
 
-export function PopUp({ label, content, placement, isOpen, setIsOpen, opener, children }: PopUpProperties) {
+export function PopUp({
+  label,
+  content,
+  placement,
+  isOpen,
+  setIsOpen,
+  opener,
+  children,
+}: PopUpProperties) {
   const { enter, panel, leaveAtEdge } = usePopUp({
     isOpen,
     opener,
@@ -32,7 +41,15 @@ export function PopUp({ label, content, placement, isOpen, setIsOpen, opener, ch
       destroyOnHidden
       placement={placement}
       content={
-        <Flex vertical ref={panel} role="dialog" aria-label={label} tabIndex={-1} className={styles['panel']} onKeyDown={leaveAtEdge}>
+        <Flex
+          vertical
+          ref={panel}
+          role="dialog"
+          aria-label={label}
+          tabIndex={-1}
+          className={styles['panel']}
+          onKeyDown={leaveAtEdge}
+        >
           {content}
         </Flex>
       }

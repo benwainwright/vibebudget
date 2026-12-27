@@ -2,9 +2,13 @@ import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-const toApi = { target: `http://localhost:${process.env['API_PORT'] ?? '3001'}`, changeOrigin: false };
+const toApi = {
+  target: `http://localhost:${process.env['API_PORT'] ?? '3001'}`,
+  changeOrigin: false,
+};
 const buildId = process.env['VERCEL_GIT_COMMIT_SHA'] ?? String(Date.now());
-const isMeasuringCoverage = process.argv.includes('--coverage') || process.env['E2E_COVERAGE'] === '1';
+const isMeasuringCoverage =
+  process.argv.includes('--coverage') || process.env['E2E_COVERAGE'] === '1';
 const reactCompiler = isMeasuringCoverage ? [] : [babel({ presets: [reactCompilerPreset()] })];
 
 export default defineConfig({
@@ -17,8 +21,14 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
-            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
-            { name: 'antd-base', test: /node_modules[\\/](@ant-design|@rc-component|rc-[a-z-]+)[\\/]/ },
+            {
+              name: 'react',
+              test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+            },
+            {
+              name: 'antd-base',
+              test: /node_modules[\\/](@ant-design|@rc-component|rc-[a-z-]+)[\\/]/,
+            },
             { name: 'antd', test: /node_modules[\\/]antd[\\/]/ },
             {
               name: 'charts',

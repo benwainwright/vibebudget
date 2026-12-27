@@ -4,7 +4,9 @@ const PROTECTED_FILES = new Set(['eslint.config.js', 'eslint.components.js', 'ts
 
 export const findUnapprovedPaths = (staged: StagedFile[], approvedPaths: string): string[] => {
   const approved = new Set(approvedPaths.split(' '));
-  return staged.map(({ path }) => path).filter((path) => PROTECTED_FILES.has(path) && !approved.has(path));
+  return staged
+    .map(({ path }) => path)
+    .filter((path) => PROTECTED_FILES.has(path) && !approved.has(path));
 };
 
 export const describeUnapproved = (paths: string[]): string =>

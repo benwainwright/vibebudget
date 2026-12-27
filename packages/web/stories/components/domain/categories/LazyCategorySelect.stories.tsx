@@ -6,7 +6,13 @@ import { ACCOUNTS, CATEGORIES } from '#stories/support/sample-money.ts';
 
 const meta = {
   component: LazyCategorySelect,
-  args: { label: 'Category for Corner Shop', value: 'food', categories: CATEGORIES, accounts: ACCOUNTS, onChange: fn() },
+  args: {
+    label: 'Category for Corner Shop',
+    value: 'food',
+    categories: CATEGORIES,
+    accounts: ACCOUNTS,
+    onChange: fn(),
+  },
   render: ({ value, onChange, ...rest }) => (
     <Remembered start={value} onChange={onChange}>
       {(chosen, choose) => <LazyCategorySelect {...rest} value={chosen} onChange={choose} />}

@@ -14,7 +14,11 @@ export function ColumnCells({ columns, cells }: ColumnCellsProperties) {
         {valueFor(cells, column)}
       </th>
     ) : (
-      <td key={column} className={cellClass(column)} data-category-cell={column === 'category' ? true : undefined}>
+      <td
+        key={column}
+        className={cellClass(column)}
+        data-category-cell={column === 'category' ? true : undefined}
+      >
         {valueFor(cells, column)}
       </td>
     ),

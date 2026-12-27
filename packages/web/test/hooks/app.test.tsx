@@ -72,7 +72,10 @@ describe('useSessionEvents', () => {
 
 describe('useMoved', () => {
   it('keeps what follows the old address', () => {
-    expect(runHook(useMoved, { path: '/rules?search=tea#top' }).current()).toEqual({ search: '?search=tea', hash: '#top' });
+    expect(runHook(useMoved, { path: '/rules?search=tea#top' }).current()).toEqual({
+      search: '?search=tea',
+      hash: '#top',
+    });
   });
 });
 

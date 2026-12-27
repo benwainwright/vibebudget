@@ -5,7 +5,9 @@ import { popupStyle } from './shared-style.ts';
 import { SuggestionList } from './SuggestionList.tsx';
 import type { useQueryInput } from './useQueryInput.ts';
 
-type SuggestionsProperties = Readonly<Pick<ReturnType<typeof useQueryInput>, 'listId' | 'choices' | 'accept' | 'completion'>>;
+type SuggestionsProperties = Readonly<
+  Pick<ReturnType<typeof useQueryInput>, 'listId' | 'choices' | 'accept' | 'completion'>
+>;
 
 export function Suggestions({ listId, choices, accept, completion }: SuggestionsProperties) {
   const { token } = theme.useToken();

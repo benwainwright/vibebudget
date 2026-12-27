@@ -8,7 +8,15 @@ import type { TokenStore } from '#src/token-store.ts';
 import { MonzoError } from './monzo-error.ts';
 import type { MonzoClient } from './client.ts';
 import type { MonzoTransaction } from './types.ts';
-import { accountName, isBooked, isCardPayment, isPending, isPotTransfer, isStuckPending, mapTransaction } from './mapping.ts';
+import {
+  accountName,
+  isBooked,
+  isCardPayment,
+  isPending,
+  isPotTransfer,
+  isStuckPending,
+  mapTransaction,
+} from './mapping.ts';
 
 export const WEBHOOK_PATH = '/api/webhooks/monzo/';
 
@@ -88,10 +96,14 @@ export class MonzoProvider {
     const tokens = await this.access.begin(input);
     let accounts;
     try {
-      accounts = await this.access.withToken(input.reference, (token) => this.client.accounts(token));
+      accounts = await this.access.withToken(input.reference, (token) =>
+        this.client.accounts(token),
+      );
     } catch (error) {
       if (isForbidden(error)) {
-        throw new ApprovalPendingError('Open the Monzo app and allow access to your account, then press Continue.');
+        throw new ApprovalPendingError(
+          'Open the Monzo app and allow access to your account, then press Continue.',
+        );
       }
       throw error;
     }
@@ -99,29 +111,48 @@ export class MonzoProvider {
       externalId: tokens.userId,
       accounts: accounts
         .filter((account) => account.closed !== true)
-        .map((account) => ({ externalId: account.id, name: accountName(account), currency: account.currency ?? 'GBP' })),
+        .map((account) => ({
+          externalId: account.id,
+          name: accountName(account),
+          currency: account.currency ?? 'GBP',
+        })),
     };
   }
 
   public async read({ accountId, dateFrom, linkId }: ReadInput): Promise<AccountReading> {
     const since = hasText(dateFrom) ? `${dateFrom}T00:00:00Z` : BEGINNING;
     const [{ balance }, listed] = await this.access.whileApproved(linkId, (token) =>
-      Promise.all([this.client.balance(token, accountId), this.client.transactions({ accessToken: token, accountId, since })]),
+      Promise.all([
+        this.client.balance(token, accountId),
+        this.client.transactions({ accessToken: token, accountId, since }),
+      ]),
     );
     const stuckBefore = this.now() - PENDING_DAYS * MS_PER_DAY;
-    const waiting = listed.filter((transaction) => isPending(transaction) && Date.parse(transaction.created) >= stuckBefore);
+    const waiting = listed.filter(
+      (transaction) => isPending(transaction) && Date.parse(transaction.created) >= stuckBefore,
+    );
     const owed = waiting.filter((transaction) => transaction.amount < 0);
     const arriving = listed.filter(
-      (transaction) => isBooked(transaction) && Date.parse(required(transaction.settled)) > this.now() && transaction.amount > 0,
+      (transaction) =>
+        isBooked(transaction) &&
+        Date.parse(required(transaction.settled)) > this.now() &&
+        transaction.amount > 0,
     );
     return {
       transactions: listed
-        .filter((transaction) => isBooked(transaction) || (isStuckPending(transaction, stuckBefore) && !isPotTransfer(transaction)))
+        .filter(
+          (transaction) =>
+            isBooked(transaction) ||
+            (isStuckPending(transaction, stuckBefore) && !isPotTransfer(transaction)),
+        )
         .map((transaction) => mapTransaction(transaction)),
       pending: waiting
         .filter((transaction) => transaction.amount !== 0 && !isPotTransfer(transaction))
         .map((transaction) => mapTransaction(transaction)),
-      balance: balance - sum(owed.map((transaction) => transaction.amount)) + sum(arriving.map((transaction) => transaction.amount)),
+      balance:
+        balance -
+        sum(owed.map((transaction) => transaction.amount)) +
+        sum(arriving.map((transaction) => transaction.amount)),
     };
   }
 
@@ -133,7 +164,9 @@ export class MonzoProvider {
   }
 
   public async mainBalance(accountId: string, linkId: string): Promise<number> {
-    const { balance } = await this.access.whileApproved(linkId, (token) => this.client.balance(token, accountId));
+    const { balance } = await this.access.whileApproved(linkId, (token) =>
+      this.client.balance(token, accountId),
+    );
     return balance;
   }
 
@@ -144,10 +177,15 @@ export class MonzoProvider {
   }
 
   public async allPots(accountId: string, linkId: string): Promise<(Pot & { deleted: boolean })[]> {
-    const pots = await this.access.whileApproved(linkId, (token) => this.client.pots(token, accountId));
+    const pots = await this.access.whileApproved(linkId, (token) =>
+      this.client.pots(token, accountId),
+    );
     const kept = pots.filter((pot) => !pot.deleted);
     if (kept.length === 0) {
-      log.warn({ area: 'pots', accountId, listed: pots.length, deleted: pots.length - kept.length }, 'Monzo listed no pots in use');
+      log.warn(
+        { area: 'pots', accountId, listed: pots.length, deleted: pots.length - kept.length },
+        'Monzo listed no pots in use',
+      );
     }
     return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted: deleted }));
   }
@@ -165,20 +203,44 @@ export class MonzoProvider {
         pot: pot.id,
         since,
         cardPayments: cards.length,
-        leftOut: transactions.filter((transaction) => !isCardPayment(transaction)).map(({ scheme = null, amount }) => ({ scheme, amount })),
+        leftOut: transactions
+          .filter((transaction) => !isCardPayment(transaction))
+          .map(({ scheme = null, amount }) => ({ scheme, amount })),
       },
     });
-    return potPaymentsIn({ cards, potId: pot.id, stuckBefore: this.now() - PENDING_DAYS * MS_PER_DAY });
+    return potPaymentsIn({
+      cards,
+      potId: pot.id,
+      stuckBefore: this.now() - PENDING_DAYS * MS_PER_DAY,
+    });
   }
 
-  public async movePot({ accountId, linkId, potId, amount, dedupeId }: MovePotInput): Promise<void> {
-    await this.access.whileApproved(linkId, (token) => this.client.movePot(token, { potId, accountId, amount, dedupeId }));
+  public async movePot({
+    accountId,
+    linkId,
+    potId,
+    amount,
+    dedupeId,
+  }: MovePotInput): Promise<void> {
+    await this.access.whileApproved(linkId, (token) =>
+      this.client.movePot(token, { potId, accountId, amount, dedupeId }),
+    );
   }
 
-  public async ensureWebhook({ accountId, linkId, url }: { accountId: string; linkId: string; url: string }): Promise<WebhookChanges> {
+  public async ensureWebhook({
+    accountId,
+    linkId,
+    url,
+  }: {
+    accountId: string;
+    linkId: string;
+    url: string;
+  }): Promise<WebhookChanges> {
     return this.access.whileApproved(linkId, async (token) => {
       const existing = await this.client.webhooks(token, accountId);
-      const old = existing.filter((candidate) => candidate.url !== url && candidate.url.includes(WEBHOOK_PATH));
+      const old = existing.filter(
+        (candidate) => candidate.url !== url && candidate.url.includes(WEBHOOK_PATH),
+      );
       for (const webhook of old) {
         await this.client.deleteWebhook(token, webhook.id);
       }
@@ -186,11 +248,19 @@ export class MonzoProvider {
       if (isAdded) {
         await this.client.registerWebhook({ accessToken: token, accountId, url });
       }
-      return { found: existing.map((webhook) => webhook.url), removed: old.map((webhook) => webhook.url), added: isAdded };
+      return {
+        found: existing.map((webhook) => webhook.url),
+        removed: old.map((webhook) => webhook.url),
+        added: isAdded,
+      };
     });
   }
 
-  private async potTransactions({ pot, since, linkId }: PotPaymentsInput): Promise<MonzoTransaction[] | null> {
+  private async potTransactions({
+    pot,
+    since,
+    linkId,
+  }: PotPaymentsInput): Promise<MonzoTransaction[] | null> {
     try {
       return await this.access.withToken(linkId, (token) =>
         this.client.transactions({ accessToken: token, accountId: pot.potAccountId, since }),

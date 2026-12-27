@@ -10,7 +10,11 @@ export function CategoryDetails({ category, tools }: RowProperties) {
     <div style={{ flex: 1, minWidth: 0 }}>
       <CategoryLink category={category} tools={tools} />
       {category.targetRule && category.targetProgress && (
-        <TargetProgressBar name={category.name} rule={category.targetRule} progress={category.targetProgress} />
+        <TargetProgressBar
+          name={category.name}
+          rule={category.targetRule}
+          progress={category.targetProgress}
+        />
       )}
       <div className={styles['asked']}>
         <CategoryTarget category={category} tools={tools} />

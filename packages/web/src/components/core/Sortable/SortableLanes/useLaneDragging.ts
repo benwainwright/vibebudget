@@ -38,7 +38,8 @@ function dropItem({ lanes, shown, event, onMoveItem }: ItemDrop) {
   }
 }
 
-const copyLanes = (lanes: readonly Lane[]): Lane[] => lanes.map((lane) => ({ ...lane, items: [...lane.items] }));
+const copyLanes = (lanes: readonly Lane[]): Lane[] =>
+  lanes.map((lane) => ({ ...lane, items: [...lane.items] }));
 
 const dragAfter = (lanes: readonly Lane[], { active, over }: DragOverEvent) => ({
   item: String(active.id),

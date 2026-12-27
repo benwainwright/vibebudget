@@ -1,4 +1,10 @@
-import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, Dashboard, Month } from '@budget/core';
+import type {
+  BudgetCategoryLine,
+  BudgetGroupLine,
+  BudgetMonth,
+  Dashboard,
+  Month,
+} from '@budget/core';
 import { Flex, Typography } from 'antd';
 import { MoneyField } from '#src/components/domain/money/MoneyField.tsx';
 import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
@@ -30,15 +36,26 @@ export function CoverForm(properties: CoverFormProperties) {
   return (
     <Flex vertical gap={16}>
       <Typography.Text data-testid="cover-need">{shortfallText(line, need)}</Typography.Text>
-      <MoneyField label="Amount to move" value={text} onChange={setText} error={isWrong ? ENTER_AMOUNT : undefined} />
+      <MoneyField
+        label="Amount to move"
+        value={text}
+        onChange={setText}
+        error={isWrong ? ENTER_AMOUNT : undefined}
+      />
       <FindCategory found={sources.length} value={find} onChange={setFind}>
         Choose where it comes from. If that has less, it gives what it has.
-        {isNow && ' Each says whether its own bills due before your next pay would still be covered.'}
+        {isNow &&
+          ' Each says whether its own bills due before your next pay would still be covered.'}
       </FindCategory>
       {sources.length === 0 ? (
         <NoSources find={find} />
       ) : (
-        <CategoryChoices label="Take it from" choices={sources} disabled={isWrong} onChoose={take} />
+        <CategoryChoices
+          label="Take it from"
+          choices={sources}
+          disabled={isWrong}
+          onChoose={take}
+        />
       )}
     </Flex>
   );

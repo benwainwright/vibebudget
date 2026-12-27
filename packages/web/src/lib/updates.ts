@@ -2,7 +2,8 @@ const FILES = /\/assets\/[^"' )]+\.js/g;
 
 function isBusy(): boolean {
   const field = document.activeElement;
-  const isTyping = field instanceof HTMLElement && field.matches('input, textarea, select, [contenteditable]');
+  const isTyping =
+    field instanceof HTMLElement && field.matches('input, textarea, select, [contenteditable]');
   return isTyping || document.querySelector('.ant-drawer-open') !== null;
 }
 

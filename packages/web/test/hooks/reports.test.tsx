@@ -4,7 +4,10 @@ import type { Forecast, Scenario } from '@budget/core';
 import { useAgeChart } from '#src/components/features/forecast/ForecastCharts/AgeChart/useAgeChart.ts';
 import { useBalanceChart } from '#src/components/features/forecast/ForecastCharts/BalanceChart/useBalanceChart.ts';
 import { useLowestChart } from '#src/components/features/forecast/ForecastCharts/LowestChart/useLowestChart.ts';
-import { useLabelled, useLabelledDays } from '#src/components/features/forecast/ForecastCharts/useLabelled.ts';
+import {
+  useLabelled,
+  useLabelledDays,
+} from '#src/components/features/forecast/ForecastCharts/useLabelled.ts';
 import { useLedger } from '#src/components/features/forecast/ForecastReport/Ledger/useLedger.ts';
 import { useForecastReport } from '#src/components/features/forecast/ForecastReport/useForecastReport.ts';
 import { ROWS_AT_ONCE } from '#src/components/core/MoreRows/useDrawnRows.ts';
@@ -15,8 +18,12 @@ import { day, event, short, trend } from '#test/support/forecast.tsx';
 import { onPhone } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
 
-const forecastOf = (fields: Record<string, unknown> = {}) => ({ ...short, ...fields }) as unknown as Forecast;
-const YEAR = Array.from({ length: 12 }, (_item, index) => `2027-${String(index + 1).padStart(2, '0')}`);
+const forecastOf = (fields: Record<string, unknown> = {}) =>
+  ({ ...short, ...fields }) as unknown as Forecast;
+const YEAR = Array.from(
+  { length: 12 },
+  (_item, index) => `2027-${String(index + 1).padStart(2, '0')}`,
+);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -40,13 +47,19 @@ describe('useAgeChart', () => {
 });
 
 const chart = (...balances: number[]) => {
-  const days = balances.map((balance, index) => day({ date: `2027-01-0${String(index + 1)}`, balance }));
+  const days = balances.map((balance, index) =>
+    day({ date: `2027-01-0${String(index + 1)}`, balance }),
+  );
   return renderHook(() => useBalanceChart(forecastOf({ days }))).result.current;
 };
 
 describe('useBalanceChart', () => {
   it('changes colour where the balance goes below zero', () => {
-    expect(chart(300, -100)).toMatchObject({ isEverBelow: true, zero: 0.75, colour: 'url(#on-hand-line)' });
+    expect(chart(300, -100)).toMatchObject({
+      isEverBelow: true,
+      zero: 0.75,
+      colour: 'url(#on-hand-line)',
+    });
   });
 
   it('keeps to one colour on either side of zero', () => {
@@ -60,7 +73,8 @@ describe('useBalanceChart', () => {
 describe('useLowestChart', () => {
   it('leaves out the months before the trend, and draws the trend across the rest', () => {
     const forecast = forecastOf({ trend: trend({ perMonth: 100, to: '2027-03' }) });
-    const { months, isEverBelow, isLabelled } = renderHook(() => useLowestChart(forecast)).result.current;
+    const { months, isEverBelow, isLabelled } = renderHook(() => useLowestChart(forecast)).result
+      .current;
     expect(months.map(({ month, balance, trend: on }) => ({ month, balance, on }))).toEqual([
       { month: '2027-01', balance: -9500, on: 100_000 },
     ]);
@@ -68,7 +82,9 @@ describe('useLowestChart', () => {
   });
 
   it('has no trend to draw without one', () => {
-    expect(renderHook(() => useLowestChart(forecastOf())).result.current.months[0]?.trend).toBeNull();
+    expect(
+      renderHook(() => useLowestChart(forecastOf())).result.current.months[0]?.trend,
+    ).toBeNull();
   });
 });
 
@@ -76,7 +92,14 @@ describe('useLabelled', () => {
   it('labels every month where there’s room, and fewer on a phone', () => {
     expect(renderHook(() => useLabelled(YEAR)).result.current).toEqual(YEAR);
     onPhone();
-    expect(renderHook(() => useLabelled(YEAR)).result.current).toEqual(['2027-01', '2027-03', '2027-05', '2027-07', '2027-09', '2027-11']);
+    expect(renderHook(() => useLabelled(YEAR)).result.current).toEqual([
+      '2027-01',
+      '2027-03',
+      '2027-05',
+      '2027-07',
+      '2027-09',
+      '2027-11',
+    ]);
   });
 });
 
@@ -90,7 +113,10 @@ describe('useForecastReport', () => {
   const routes = { 'GET /api/reports/forecast': short };
 
   it('asks for the dates in the address, and can change them', async () => {
-    const hook = runHook(() => useForecastReport({ scenario: { id: 's1' } } as never), { path: '/reports/forecast?months=6', routes });
+    const hook = runHook(() => useForecastReport({ scenario: { id: 's1' } } as never), {
+      path: '/reports/forecast?months=6',
+      routes,
+    });
     await waitFor(() => {
       expect(hook.current().data).toBeDefined();
     });
@@ -112,7 +138,8 @@ describe('switching the forecast to a scenario', () => {
     const chosen: { current: Scenario | null } = { current: null };
     const hook = runHook(() => useForecastReport({ scenario: chosen.current }), {
       routes: {
-        'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) => (query.has('scenario') ? scenario.promise : short),
+        'GET /api/reports/forecast': ({ query }: { query: URLSearchParams }) =>
+          query.has('scenario') ? scenario.promise : short,
       },
     });
     await waitFor(() => {
@@ -130,7 +157,9 @@ describe('switching the forecast to a scenario', () => {
 
 describe('useLedger', () => {
   it('draws a few payments at first, then more, starting again for other dates', async () => {
-    const events = Array.from({ length: ROWS_AT_ONCE + 1 }, (_item, index) => event({ name: `Payment ${String(index)}` }));
+    const events = Array.from({ length: ROWS_AT_ONCE + 1 }, (_item, index) =>
+      event({ name: `Payment ${String(index)}` }),
+    );
     const shown = { current: forecastOf({ events }) };
     const hook = runHook(() => useLedger(shown.current));
     expect(hook.current()).toMatchObject({ hasMore: true, events: { length: ROWS_AT_ONCE } });
@@ -169,7 +198,9 @@ describe('usePayeeReport', () => {
   });
 
   it('links to the transactions behind a payee', () => {
-    const { transactionsOf } = runHook(usePayeeReport, { path: '/?from=2026-01-01&to=2026-01-31' }).current();
+    const { transactionsOf } = runHook(usePayeeReport, {
+      path: '/?from=2026-01-01&to=2026-01-31',
+    }).current();
     expect(decodeURIComponent(transactionsOf('payee = Cafe')).replaceAll('+', ' ')).toContain(
       'payee = Cafe and date >= 2026-01-01 and date <= 2026-01-31',
     );

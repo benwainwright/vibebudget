@@ -3,10 +3,21 @@ import { Flex, Segmented } from 'antd';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
 type DirectionAndAmountProperties = Readonly<
-  Pick<ReturnType<typeof useEditTransactionForm>, 'direction' | 'isSplit' | 'setDirection' | 'amount' | 'setAmount' | 'problems' | 'show'>
+  Pick<
+    ReturnType<typeof useEditTransactionForm>,
+    'direction' | 'isSplit' | 'setDirection' | 'amount' | 'setAmount' | 'problems' | 'show'
+  >
 >;
 
-export function DirectionAndAmount({ direction, isSplit, setDirection, amount, setAmount, problems, show }: DirectionAndAmountProperties) {
+export function DirectionAndAmount({
+  direction,
+  isSplit,
+  setDirection,
+  amount,
+  setAmount,
+  problems,
+  show,
+}: DirectionAndAmountProperties) {
   return (
     <Flex vertical gap={16}>
       <Segmented<'outflow' | 'inflow'>
@@ -22,7 +33,13 @@ export function DirectionAndAmount({ direction, isSplit, setDirection, amount, s
           { value: 'inflow', label: 'Paid in' },
         ]}
       />
-      <MoneyField label="Amount" value={amount} disabled={isSplit} onChange={setAmount} error={show(problems.amount)} />
+      <MoneyField
+        label="Amount"
+        value={amount}
+        disabled={isSplit}
+        onChange={setAmount}
+        error={show(problems.amount)}
+      />
     </Flex>
   );
 }

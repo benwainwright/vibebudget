@@ -18,9 +18,12 @@ interface MergeRequest extends Merge {
 }
 
 async function mergePayees({ names, name, shouldAddRules }: MergeRequest) {
-  const { renamed, rules } = await unwrap(client.payees.merge.$post({ json: { payees: [...names], name, addRules: shouldAddRules } }));
+  const { renamed, rules } = await unwrap(
+    client.payees.merge.$post({ json: { payees: [...names], name, addRules: shouldAddRules } }),
+  );
   notifySuccess(
-    `Renamed ${String(renamed)} transaction${renamed === 1 ? '' : 's'} to ${name}` + (rules.length > 0 ? ' and added a rule' : ''),
+    `Renamed ${String(renamed)} transaction${renamed === 1 ? '' : 's'} to ${name}` +
+      (rules.length > 0 ? ' and added a rule' : ''),
   );
 }
 
@@ -31,11 +34,17 @@ export function useMergeForm({ payees, onDone }: Omit<MergeFormProperties, 'onCa
     mutationFn: mergePayees,
     affects: [...IMPORTED_DATA, ['rules']],
     update: (queryClient, request) => {
-      updateList<PayeeSummary>({ queryClient, queryKey: ['payees'], change: (list) => mergedPayees(list, request) });
+      updateList<PayeeSummary>({
+        queryClient,
+        queryKey: ['payees'],
+        change: (list) => mergedPayees(list, request),
+      });
       updateTransactions(queryClient, (transaction) => withMergedPayee(transaction, request));
     },
   });
-  const { problems, show, isRight } = useProblems({ name: name.trim() === '' ? GIVE_A_NAME : undefined });
+  const { problems, show, isRight } = useProblems({
+    name: name.trim() === '' ? GIVE_A_NAME : undefined,
+  });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (!isRight()) {

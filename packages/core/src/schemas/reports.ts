@@ -6,7 +6,10 @@ import { MONTHS_PER_YEAR } from '#src/units.ts';
 export const MAX_REPORT_MONTHS = 60;
 
 export const reportQuerySchema = z
-  .object({ from: z.union([isoDateSchema, monthSchema]), to: z.union([isoDateSchema, monthSchema]) })
+  .object({
+    from: z.union([isoDateSchema, monthSchema]),
+    to: z.union([isoDateSchema, monthSchema]),
+  })
   .transform(({ from, to }) => ({
     from: isMonth(from) ? `${from}-01` : from,
     to: isMonth(to) ? lastDayOf(to) : to,
@@ -42,7 +45,9 @@ export const reportActivityQuerySchema = z.intersection(
   reportQuerySchema,
   z.object({
     kind: z.enum(['spending', 'income']),
-    categories: idSchema.transform((ids) => ids.split(',').map((id) => (id === NO_CATEGORY ? null : id))),
+    categories: idSchema.transform((ids) =>
+      ids.split(',').map((id) => (id === NO_CATEGORY ? null : id)),
+    ),
   }),
 );
 
@@ -56,5 +61,8 @@ export const forecastQuerySchema = z
 
     scenario: idSchema.optional(),
   })
-  .refine(({ from, to }) => (from === undefined) === (to === undefined), 'Pick both the first day and the last')
+  .refine(
+    ({ from, to }) => (from === undefined) === (to === undefined),
+    'Pick both the first day and the last',
+  )
   .refine(({ from = '', to = '' }) => from <= to, 'The first day must come before the last');

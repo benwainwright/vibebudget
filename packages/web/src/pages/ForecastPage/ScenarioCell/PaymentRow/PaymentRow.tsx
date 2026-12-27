@@ -16,7 +16,14 @@ export interface PaymentRowProperties {
   readonly onPutBack: (recurringId: string) => void;
 }
 
-export function PaymentRow({ item, month, today, onEdit, onRemove, onPutBack }: PaymentRowProperties) {
+export function PaymentRow({
+  item,
+  month,
+  today,
+  onEdit,
+  onRemove,
+  onPutBack,
+}: PaymentRowProperties) {
   const { name, frequency, replaced, amount, isPast, detail } = describePayment(item, today);
   const isStopped = item.kind === 'stopped';
   return (

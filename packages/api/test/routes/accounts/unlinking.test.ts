@@ -40,7 +40,9 @@ describe('unlinking and deleting accounts', () => {
     const accounts = await monzoApp.call.body('GET', '/accounts');
     expect(accounts.map((account) => account.bank)).toEqual([null, null, null, null]);
     expect(await monzoApp.call.body('GET', '/transactions')).toHaveProperty('items.length', before);
-    await expect(monzoApp.repository.bankLinks.getBankLink(linkId as string)).rejects.toThrow(/not found/);
+    await expect(monzoApp.repository.bankLinks.getBankLink(linkId as string)).rejects.toThrow(
+      /not found/,
+    );
     expect(await monzoApp.repository.bankLinks.getBankToken(linkId as string)).toBeNull();
     expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('accounts', []);
     expect(await monzoApp.call.status('POST', `/accounts/${accountId}/sync`)).toBe(404);
@@ -63,7 +65,10 @@ describe('unlinking and deleting accounts', () => {
       bankLinkId: linkId as string,
     });
     await monzoApp.call('POST', `/accounts/${accountId}/unlink`);
-    expect(await monzoApp.repository.bankLinks.getBankLink(linkId as string)).toHaveProperty('id', linkId);
+    expect(await monzoApp.repository.bankLinks.getBankLink(linkId as string)).toHaveProperty(
+      'id',
+      linkId,
+    );
   });
 
   it('deletes a linked account with its transactions and bank access', async () => {
@@ -82,11 +87,14 @@ describe('unlinking and deleting accounts', () => {
       transferAccountId: pot!.id,
     });
     expect(await monzoApp.call.status('DELETE', `/accounts/${accountId}`)).toBe(200);
-    expect(await monzoApp.call.body('GET', `/transactions?accountId=${manual.id}`)).toHaveProperty('items', [
-      expect.objectContaining({ id: toPot.id, categoryId: null, transferAccountId: null }),
-    ]);
+    expect(await monzoApp.call.body('GET', `/transactions?accountId=${manual.id}`)).toHaveProperty(
+      'items',
+      [expect.objectContaining({ id: toPot.id, categoryId: null, transferAccountId: null })],
+    );
     const updatedAccounts = await monzoApp.call.body('GET', '/accounts');
     expect(updatedAccounts.map((account) => account.id)).toEqual([manual.id]);
-    await expect(monzoApp.repository.bankLinks.getBankLink(linkId as string)).rejects.toThrow(/not found/);
+    await expect(monzoApp.repository.bankLinks.getBankLink(linkId as string)).rejects.toThrow(
+      /not found/,
+    );
   });
 });

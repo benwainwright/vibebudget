@@ -13,9 +13,14 @@ interface EventRowProperties {
 }
 
 export function EventRow({ data, isNarrow, event }: EventRowProperties) {
-  const isShort = data.shortPayments.some((short) => short.date === event.date && short.name === event.name);
+  const isShort = data.shortPayments.some(
+    (short) => short.date === event.date && short.name === event.name,
+  );
   return (
-    <tr data-testid={`event-${event.name}-${event.date}`} style={isShort ? { background: '#fff1f0' } : undefined}>
+    <tr
+      data-testid={`event-${event.name}-${event.date}`}
+      style={isShort ? { background: '#fff1f0' } : undefined}
+    >
       <td style={{ whiteSpace: 'nowrap' }}>{formatDate(event.date)}</td>
       <th scope="row">
         {event.name} <EventTags event={event} isShort={isShort} />
@@ -28,7 +33,9 @@ export function EventRow({ data, isNarrow, event }: EventRowProperties) {
       <td className="num">
         <Amount value={event.amount} />
       </td>
-      {!isNarrow && <td className="num">{event.age !== null && <Muted>{days(event.age)}</Muted>}</td>}
+      {!isNarrow && (
+        <td className="num">{event.age !== null && <Muted>{days(event.age)}</Muted>}</td>
+      )}
       <td className="num">
         <Amount value={event.balance} />
         {isNarrow && event.setAside > 0 && <SetAside amount={event.setAside} />}

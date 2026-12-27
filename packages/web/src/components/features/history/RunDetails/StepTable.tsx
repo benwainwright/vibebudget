@@ -1,7 +1,12 @@
 import type { Section } from '#src/auto-budget/sections.ts';
 import { StepRow } from './StepRow.tsx';
 
-const COLUMN = { overfunded: 'Why', overspend: 'Why', payment: 'Payment', target: 'Target' } as const;
+const COLUMN = {
+  overfunded: 'Why',
+  overspend: 'Why',
+  payment: 'Payment',
+  target: 'Target',
+} as const;
 
 interface StepTableProperties {
   readonly section: Section;

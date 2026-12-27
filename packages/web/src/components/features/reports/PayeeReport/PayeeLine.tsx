@@ -4,7 +4,10 @@ import { Link } from 'react-router';
 import { TotalCells } from '#src/components/features/reports/ReportTable/TotalCells.tsx';
 import type { usePayeeReport } from './usePayeeReport.ts';
 
-interface PayeeLineProperties extends Pick<ReturnType<typeof usePayeeReport>, 'what' | 'transactionsOf'> {
+interface PayeeLineProperties extends Pick<
+  ReturnType<typeof usePayeeReport>,
+  'what' | 'transactionsOf'
+> {
   readonly line: Line;
 }
 

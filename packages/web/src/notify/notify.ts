@@ -13,7 +13,11 @@ export const holdNotification = (notification: NotificationInstance) => {
 };
 
 export function notifyError(error: unknown) {
-  holder.notification?.error({ title: 'Something went wrong', description: messageOf(error), placement: 'topRight' });
+  holder.notification?.error({
+    title: 'Something went wrong',
+    description: messageOf(error),
+    placement: 'topRight',
+  });
 }
 
 export function notifySuccess(message: string) {
@@ -32,7 +36,13 @@ export function notifyUndoable(message: string, undo: () => void) {
     undo();
   };
   const actions = createElement(UndoButton, { onUndo, timer });
-  holder.notification?.success({ key, title: message, placement: 'topRight', duration: 0, actions });
+  holder.notification?.success({
+    key,
+    title: message,
+    placement: 'topRight',
+    duration: 0,
+    actions,
+  });
 }
 
 export function notifyInfo(message: string) {

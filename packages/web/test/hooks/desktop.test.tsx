@@ -31,7 +31,10 @@ describe('usePageTitle', () => {
   beforeEach(noAccounts);
 
   it('names the tab after the page, until you leave the app', () => {
-    const { rerender, unmount } = renderHook(usePageTitle, { initialProps: '/transactions', wrapper: withAccounts });
+    const { rerender, unmount } = renderHook(usePageTitle, {
+      initialProps: '/transactions',
+      wrapper: withAccounts,
+    });
     expect(document.title).toBe('Transactions · Budget');
     rerender('/settings/payees');
     expect(document.title).toBe('Payees · Budget');
@@ -49,7 +52,9 @@ describe('usePageTitle', () => {
     { path: '/pots/acc/other', title: 'Budget' },
     { path: '/nowhere', title: 'Budget' },
   ])('calls $path “$title”', ({ path, title }) => {
-    expect(pageTitle(path, [{ name: 'Holiday', pot: { accountId: 'acc', potId: 'pot' } } as Account])).toBe(title);
+    expect(
+      pageTitle(path, [{ name: 'Holiday', pot: { accountId: 'acc', potId: 'pot' } } as Account]),
+    ).toBe(title);
   });
 });
 
@@ -73,7 +78,9 @@ describe('usePageTable', () => {
   beforeEach(() => {
     watchers.length = 0;
     vi.stubGlobal('ResizeObserver', FakeObserver);
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function widthOf(this: HTMLElement) {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function widthOf(
+      this: HTMLElement,
+    ) {
       return this.tagName === 'TABLE' ? widths.table : widths.around;
     });
   });
@@ -129,7 +136,9 @@ describe('useRangePick', () => {
 
   it('picks only one when the last isn’t shown any more', () => {
     const pick = vi.fn();
-    const { result, rerender } = renderHook((ids: string[]) => useRangePick({ ids, pick }), { initialProps: ['a', 'b', 'c'] });
+    const { result, rerender } = renderHook((ids: string[]) => useRangePick({ ids, pick }), {
+      initialProps: ['a', 'b', 'c'],
+    });
     act(() => {
       result.current('a', { isOn: true });
     });
@@ -180,14 +189,18 @@ describe('useFileField', () => {
       result.current.open();
     }).not.toThrow();
     const onChoose = vi.fn();
-    const { rerender } = render(<FileField label="Statement" description="" accept=".csv" file={null} onChoose={onChoose} />);
+    const { rerender } = render(
+      <FileField label="Statement" description="" accept=".csv" file={null} onChoose={onChoose} />,
+    );
     const input = screen.getByLabelText('Statement');
     const click = vi.spyOn(input, 'click');
     fireEvent.click(screen.getByRole('button', { name: 'Choose file for Statement' }));
     expect(click).toHaveBeenCalledOnce();
     expect(screen.getByText('No file chosen')).toBeInTheDocument();
     const file = new File(['a'], 'december.csv');
-    rerender(<FileField label="Statement" description="" accept=".csv" file={file} onChoose={onChoose} />);
+    rerender(
+      <FileField label="Statement" description="" accept=".csv" file={file} onChoose={onChoose} />,
+    );
     expect(screen.getByText('december.csv')).toBeInTheDocument();
   });
 });
@@ -195,9 +208,17 @@ describe('useFileField', () => {
 describe('a panel’s buttons', () => {
   it('come in the same order in every panel', () => {
     const [onCancel, onSave] = [vi.fn(), vi.fn()];
-    render(<FormButtons save="Save" onCancel={onCancel} onSave={onSave} extra={<button type="button">Delete</button>} />, {
-      wrapper: MemoryRouter,
-    });
+    render(
+      <FormButtons
+        save="Save"
+        onCancel={onCancel}
+        onSave={onSave}
+        extra={<button type="button">Delete</button>}
+      />,
+      {
+        wrapper: MemoryRouter,
+      },
+    );
     expect(names()).toEqual(['Delete', 'Cancel', 'Save']);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

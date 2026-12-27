@@ -14,7 +14,11 @@ export interface ScenarioPanelProperties {
 }
 
 export function ScenarioPanel({ editing, onClose, onSaved, onDeleted }: ScenarioPanelProperties) {
-  const { outcomes, leaving, setLeaving, close } = useScenarioPanel({ onClose, onSaved, onDeleted });
+  const { outcomes, leaving, setLeaving, close } = useScenarioPanel({
+    onClose,
+    onSaved,
+    onDeleted,
+  });
   const scenario = editing?.scenario ?? null;
   return (
     <>

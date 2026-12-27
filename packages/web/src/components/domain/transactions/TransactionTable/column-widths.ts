@@ -19,7 +19,8 @@ const USUAL_WIDTHS: Record<TransactionColumn, number> = {
 
 const KEEPS_ITS_WIDTH = new Set<TransactionColumn>(['date', 'amount', 'balance']);
 
-export const widthOf = (widths: ColumnWidths, column: TransactionColumn) => valueFor(widths, column) ?? valueFor(USUAL_WIDTHS, column);
+export const widthOf = (widths: ColumnWidths, column: TransactionColumn) =>
+  valueFor(widths, column) ?? valueFor(USUAL_WIDTHS, column);
 
 interface ColumnStylesInput {
   readonly columns: readonly TransactionColumn[];
@@ -28,8 +29,12 @@ interface ColumnStylesInput {
 }
 
 export function columnStyles({ columns, widths, hasMenu }: ColumnStylesInput) {
-  const total = (some: readonly TransactionColumn[]) => sum(some.map((column) => widthOf(widths, column)));
-  const taken = PICK_WIDTH + (hasMenu ? MENU_WIDTH : 0) + total(columns.filter((column) => KEEPS_ITS_WIDTH.has(column)));
+  const total = (some: readonly TransactionColumn[]) =>
+    sum(some.map((column) => widthOf(widths, column)));
+  const taken =
+    PICK_WIDTH +
+    (hasMenu ? MENU_WIDTH : 0) +
+    total(columns.filter((column) => KEEPS_ITS_WIDTH.has(column)));
   const shared = total(columns.filter((column) => !KEEPS_ITS_WIDTH.has(column)));
   return columns.map((column) => {
     const width = widthOf(widths, column);

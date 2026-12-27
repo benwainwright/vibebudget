@@ -11,7 +11,11 @@ interface QuietMinuteInput {
   watch: BankWatch | null;
 }
 
-export async function quietMinute({ request, cronSecret, watch }: QuietMinuteInput): Promise<Response | null> {
+export async function quietMinute({
+  request,
+  cronSecret,
+  watch,
+}: QuietMinuteInput): Promise<Response | null> {
   if (
     !watch ||
     !hasText(cronSecret) ||

@@ -12,7 +12,8 @@ const findImportersIn = (sources: Record<string, string>) => {
 test('finds who imports a file, stylesheets included, but not packages or missing files', () => {
   expect(
     findImportersIn({
-      'src/page.ts': "import './page.css';\nimport { useThing } from '../hooks/thing.ts';\nimport 'react';\nimport './gone.ts';",
+      'src/page.ts':
+        "import './page.css';\nimport { useThing } from '../hooks/thing.ts';\nimport 'react';\nimport './gone.ts';",
       'src/page.css': '',
       'hooks/thing.ts': 'export const useThing = () => 1;',
     }),
@@ -62,12 +63,19 @@ test('counts an index with code of its own, and stops at files that pass each ot
 
 test('can follow just the imports used as a file loads', () => {
   const sources = new Map([
-    ['card.ts', "import { wrap } from './wrap.ts';\nimport { later } from './later.ts';\nexport const Card = wrap(() => later());"],
+    [
+      'card.ts',
+      "import { wrap } from './wrap.ts';\nimport { later } from './later.ts';\nexport const Card = wrap(() => later());",
+    ],
     ['wrap.ts', 'export const wrap = (inner: unknown) => inner;'],
     ['later.ts', 'export const later = () => 1;'],
   ]);
   const paths = Array.from(sources, ([path]) => path);
   const modules = readModules(paths, (path) => sources.get(path) ?? '');
   expect(findDependencies({ paths, modules }).get('card.ts')).toEqual(['wrap.ts', 'later.ts']);
-  expect(findDependencies({ paths, modules }, ({ importsUsedOnLoad }) => importsUsedOnLoad).get('card.ts')).toEqual(['wrap.ts']);
+  expect(
+    findDependencies({ paths, modules }, ({ importsUsedOnLoad }) => importsUsedOnLoad).get(
+      'card.ts',
+    ),
+  ).toEqual(['wrap.ts']);
 });

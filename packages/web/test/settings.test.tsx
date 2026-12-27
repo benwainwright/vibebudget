@@ -6,7 +6,13 @@ const api = () =>
   mockApi({
     'GET /api/accounts': [],
     'GET /api/categories': { groups: [], categories: [] },
-    'GET /api/me': { id: 'u1', name: 'Sam', isAdmin: false, createdAt: '2026-12-25T09:00:00.000Z', ownMonzoClient: true },
+    'GET /api/me': {
+      id: 'u1',
+      name: 'Sam',
+      isAdmin: false,
+      createdAt: '2026-12-25T09:00:00.000Z',
+      ownMonzoClient: true,
+    },
     'GET /api/bank/status': { enabled: true },
     'GET /api/rules': [],
     'GET /api/recurring': [],
@@ -42,13 +48,21 @@ describe('settings', () => {
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     const list = screen.getByRole('navigation', { name: 'Settings' });
     expect(within(list).getAllByRole('link')).toHaveLength(PAGES.length + 1);
-    expect(within(list).getByRole('link', { name: /^Getting started guide/ })).toHaveAttribute('href', '/guide.html');
+    expect(within(list).getByRole('link', { name: /^Getting started guide/ })).toHaveAttribute(
+      'href',
+      '/guide.html',
+    );
     await user.click(within(list).getByRole('link', { name: /^Scheduled/ }));
     for (const page of PAGES) {
       const links = screen.getByRole('navigation', { name: 'Settings' });
       await user.click(within(links).getByRole('link', { name: page }));
-      expect(await screen.findByRole('heading', { level: 1, name: (title) => title.startsWith(page) })).toBeInTheDocument();
-      expect(within(links).getByRole('link', { name: page })).toHaveAttribute('aria-current', 'page');
+      expect(
+        await screen.findByRole('heading', { level: 1, name: (title) => title.startsWith(page) }),
+      ).toBeInTheDocument();
+      expect(within(links).getByRole('link', { name: page })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
     }
   }, 20_000);
 
@@ -82,11 +96,14 @@ describe('settings', () => {
     expect(await screen.findByRole('link', { name: page, current: 'page' })).toBeInTheDocument();
   });
 
-  it.each(['/categories', '/settings/categories'])('opens the budget from %s, where categories are changed now', async (path) => {
-    api();
-    renderApp(path);
-    expect(await screen.findByRole('button', { name: 'Previous month' })).toBeInTheDocument();
-  });
+  it.each(['/categories', '/settings/categories'])(
+    'opens the budget from %s, where categories are changed now',
+    async (path) => {
+      api();
+      renderApp(path);
+      expect(await screen.findByRole('button', { name: 'Previous month' })).toBeInTheDocument();
+    },
+  );
 
   it('keeps what an old address asked for', async () => {
     api();

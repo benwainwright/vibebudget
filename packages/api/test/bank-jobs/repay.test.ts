@@ -7,7 +7,8 @@ import { NOW } from '#test/support/now.ts';
 import { queryOf } from '#test/support/query-of.ts';
 import { link, monzoApp, seeded, send } from '#test/support/webhooks-fixtures.ts';
 
-const assign = (categoryId: string, amount: number) => monzoApp.call('PUT', `/budget/2026-12/categories/${categoryId}`, { amount });
+const assign = (categoryId: string, amount: number) =>
+  monzoApp.call('PUT', `/budget/2026-12/categories/${categoryId}`, { amount });
 
 const pots = async () => {
   const { pots } = await monzoApp.call.body('GET', '/pots');
@@ -22,10 +23,26 @@ describe('Monzo webhooks', () => {
   describe('paying from the wrong pot', () => {
     let accountId: string;
     let ids: Record<'junk' | 'rent' | 'loose', string>;
-    const pay = ({ id, amount, data = {} }: { id: string; amount: number; data?: Record<string, unknown> }) =>
+    const pay = ({
+      id,
+      amount,
+      data = {},
+    }: {
+      id: string;
+      amount: number;
+      data?: Record<string, unknown>;
+    }) =>
       send({
         type: 'transaction.created',
-        data: { account_id: 'acc_mock_monzo', id, amount, created: '2026-12-14T09:00:00Z', description: 'KEBAB', settled: '', ...data },
+        data: {
+          account_id: 'acc_mock_monzo',
+          id,
+          amount,
+          created: '2026-12-14T09:00:00Z',
+          description: 'KEBAB',
+          settled: '',
+          ...data,
+        },
       });
     const settled = { settled: '2026-12-14T09:00:00Z' };
 
@@ -70,7 +87,11 @@ describe('Monzo webhooks', () => {
       expect(await pay({ id: 'tx_1', amount: -500 })).toHaveProperty('status', 200);
       expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
       expect(await monzoApp.bank.mainBalance(accountId)).toBe(main + 500);
-      expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[pots\] Repaid a payment from its pot .*"amount":-500,"status":"done"/));
+      expect(seeded.logs).toContainEqual(
+        expect.stringMatching(
+          /^\[pots\] Repaid a payment from its pot .*"amount":-500,"status":"done"/,
+        ),
+      );
 
       await pay({ id: 'tx_1', amount: -500 });
       expect(await monzoApp.call.body('POST', '/pots/sync')).toHaveProperty('made', []);
@@ -101,11 +122,24 @@ describe('Monzo webhooks', () => {
       expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
       await assign(ids.rent, 5000);
 
-      await monzoApp.bank.movePot({ accountId, potId: 'pot_mock_bills', amount: -700, dedupeId: 'paid-from-bills' });
-      await pay({ id: 'tx_2', amount: -700, data: { ...settled, metadata: { pot_id: 'pot_mock_bills' } } });
+      await monzoApp.bank.movePot({
+        accountId,
+        potId: 'pot_mock_bills',
+        amount: -700,
+        dedupeId: 'paid-from-bills',
+      });
+      await pay({
+        id: 'tx_2',
+        amount: -700,
+        data: { ...settled, metadata: { pot_id: 'pot_mock_bills' } },
+      });
       expect(await pots()).toMatchObject({ Holiday: 8800, Bills: 5000 });
       const move = vi.spyOn(monzoApp.bank, 'movePot');
-      await pay({ id: 'tx_3', amount: -300, data: { ...settled, description: 'LANDLADY', metadata: { pot_id: 'pot_mock_bills' } } });
+      await pay({
+        id: 'tx_3',
+        amount: -300,
+        data: { ...settled, description: 'LANDLADY', metadata: { pot_id: 'pot_mock_bills' } },
+      });
       expect(move).not.toHaveBeenCalled();
     });
 
@@ -120,7 +154,11 @@ describe('Monzo webhooks', () => {
     });
 
     const repaid = (importId: string, potId: string | null = null) => {
-      const potSync = new PotSync({ repository: monzoApp.repository, bank: monzoApp.bank, now: () => NOW });
+      const potSync = new PotSync({
+        repository: monzoApp.repository,
+        bank: monzoApp.bank,
+        now: () => NOW,
+      });
       return potSync.repay({ accountId, importId, potId });
     };
 
@@ -129,7 +167,9 @@ describe('Monzo webhooks', () => {
       await pay({ id: 'tx_over', amount: -500, data: { description: 'LOOSE' } });
       await pay({ id: 'tx_1', amount: -500 });
       expect(await pots()).toMatchObject({ Holiday: 10_000, Bills: 5000 });
-      expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[pots\] Didn’t repay a payment yet: a category is overspent/));
+      expect(seeded.logs).toContainEqual(
+        expect.stringMatching(/^\[pots\] Didn’t repay a payment yet: a category is overspent/),
+      );
 
       await assign(ids.loose, 500);
       await monzoApp.call('POST', '/pots/sync');
@@ -139,7 +179,10 @@ describe('Monzo webhooks', () => {
     it('takes nothing out of a pot to cover the payment that overspends its category', async () => {
       await pay({ id: 'tx_1', amount: -10_500 });
       expect(await pots()).toMatchObject({ Holiday: 10_000, Bills: 5000 });
-      expect(await monzoApp.call.body('POST', '/pots/sync')).toMatchObject({ plan: { overspent: ['Junk food'], transfers: [] }, made: [] });
+      expect(await monzoApp.call.body('POST', '/pots/sync')).toMatchObject({
+        plan: { overspent: ['Junk food'], transfers: [] },
+        made: [],
+      });
     });
 
     it('has nothing to say about a payment with nothing to pay back', async () => {
@@ -179,17 +222,29 @@ describe('Monzo webhooks', () => {
       expect(typed.status).toBe(201);
       await pay({ id: 'tx_split', amount: -900 });
       expect(await pots()).toMatchObject({ Holiday: 9400, Bills: 4700 });
-      expect(await monzoApp.repository.pending.spentCategories(accountId, 'tx_split')).toEqual([ids.junk, ids.rent]);
+      expect(await monzoApp.repository.pending.spentCategories(accountId, 'tx_split')).toEqual([
+        ids.junk,
+        ids.rent,
+      ]);
       await pay({ id: 'tx_split', amount: -900, data: settled });
-      const spentCategoriesResult = await monzoApp.repository.pending.spentCategories(accountId, 'tx_split');
-      expect(spentCategoriesResult.toSorted(inTextOrder)).toEqual([ids.junk, ids.rent].toSorted(inTextOrder));
+      const spentCategoriesResult = await monzoApp.repository.pending.spentCategories(
+        accountId,
+        'tx_split',
+      );
+      expect(spentCategoriesResult.toSorted(inTextOrder)).toEqual(
+        [ids.junk, ids.rent].toSorted(inTextOrder),
+      );
       expect(await monzoApp.call.body('POST', '/pots/sync')).toHaveProperty('made', []);
     });
 
     it('still records the payment when the money can’t be moved, and tries again when it settles', async () => {
-      const read = vi.spyOn(monzoApp.bank, 'pots').mockRejectedValueOnce(new Error('Monzo is down'));
+      const read = vi
+        .spyOn(monzoApp.bank, 'pots')
+        .mockRejectedValueOnce(new Error('Monzo is down'));
       expect(await pay({ id: 'tx_1', amount: -500 })).toHaveProperty('status', 200);
-      expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[pots\] Couldn’t repay a payment from its pot .*Monzo is down/));
+      expect(seeded.logs).toContainEqual(
+        expect.stringMatching(/^\[pots\] Couldn’t repay a payment from its pot .*Monzo is down/),
+      );
       read.mockRestore();
       expect(await pots()).toMatchObject({ Holiday: 10_000 });
 
@@ -208,7 +263,11 @@ describe('Monzo webhooks', () => {
           until: new Date(NOW.getTime() + 60_000).toISOString(),
         });
         await pay({ id: 'tx_1', amount: -500 });
-        expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[pots\] Didn’t repay a payment: another pot sync was still going/));
+        expect(seeded.logs).toContainEqual(
+          expect.stringMatching(
+            /^\[pots\] Didn’t repay a payment: another pot sync was still going/,
+          ),
+        );
         expect(await pots()).toMatchObject({ Holiday: 10_000 });
       } finally {
         POT_SYNC_LOCK.waitMs = wait;
@@ -218,7 +277,9 @@ describe('Monzo webhooks', () => {
     it('leaves it to auto budget when that ran, as it brings every pot into line', async () => {
       await monzoApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
       const repay = vi.spyOn(PotSync.prototype, 'repay');
-      vi.spyOn(AutoBudgeter.prototype, 'afterSync').mockResolvedValueOnce({ id: 'run' } as AutoBudgetRun);
+      vi.spyOn(AutoBudgeter.prototype, 'afterSync').mockResolvedValueOnce({
+        id: 'run',
+      } as AutoBudgetRun);
       await pay({ id: 'tx_1', amount: -500, data: settled });
       expect(repay).not.toHaveBeenCalled();
     });

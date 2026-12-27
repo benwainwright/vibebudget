@@ -1,4 +1,11 @@
-import { addMonths, type BudgetMonth, currentMonth, type Dashboard, type RecurringSummary, required } from '@budget/core';
+import {
+  addMonths,
+  type BudgetMonth,
+  currentMonth,
+  type Dashboard,
+  type RecurringSummary,
+  required,
+} from '@budget/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -38,9 +45,15 @@ const tagFor = (fields: Parameters<typeof line>[1]) => {
 };
 
 const warnings = (month: string, { available = 0, ...fields }: Partial<BudgetMonth> = {}) =>
-  textOf(<BudgetWarnings month={month} budget={{ ...budgetOf(month, { Bills: [line('rent', { available })] }), ...fields }} />);
+  textOf(
+    <BudgetWarnings
+      month={month}
+      budget={{ ...budgetOf(month, { Bills: [line('rent', { available })] }), ...fields }}
+    />,
+  );
 
-const shown = (amount: number | undefined) => textOf(<ReadyToAssign amount={amount} isOutdated={false} />);
+const shown = (amount: number | undefined) =>
+  textOf(<ReadyToAssign amount={amount} isOutdated={false} />);
 
 describe('what the Budget page shows', () => {
   it('colours what’s available by whether it’s overspent, left over or nothing', () => {
@@ -99,7 +112,18 @@ describe('what History says of a budget change', () => {
 });
 
 const bill = (available: number) =>
-  textOf(<BillRisk risk={{ name: 'Rent', available, needed: 900, payments: [] } as unknown as Dashboard['billsAtRisk'][number]} />);
+  textOf(
+    <BillRisk
+      risk={
+        {
+          name: 'Rent',
+          available,
+          needed: 900,
+          payments: [],
+        } as unknown as Dashboard['billsAtRisk'][number]
+      }
+    />,
+  );
 
 describe('what the home page warns of', () => {
   it('says what a category has for its bills, or how far it’s overspent', () => {
@@ -112,8 +136,12 @@ describe('what the home page warns of', () => {
     expect(textOf(<ShortWarning shortDay="2026-12-20" emptyDay={null} />)).toMatch(
       /^You’d need money set aside for longer targets on [^.]+$/u,
     );
-    expect(textOf(<ShortWarning shortDay="2026-12-20" emptyDay="2026-12-24" />)).toMatch(/^Money runs out on .*You’d be using/u);
-    expect(textOf(<ShortWarning shortDay="2026-12-24" emptyDay="2026-12-24" />)).not.toContain(first);
+    expect(textOf(<ShortWarning shortDay="2026-12-20" emptyDay="2026-12-24" />)).toMatch(
+      /^Money runs out on .*You’d be using/u,
+    );
+    expect(textOf(<ShortWarning shortDay="2026-12-24" emptyDay="2026-12-24" />)).not.toContain(
+      first,
+    );
   });
 });
 
@@ -129,9 +157,11 @@ const series = (fields: object) =>
     ...fields,
   }) as unknown as RecurringSummary;
 
-const queriedTextOf = (element: ReactNode) => textOf(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
+const queriedTextOf = (element: ReactNode) =>
+  textOf(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
 
-const nextDue = (due: string | null) => textOf(<NextDue series={series({ nextDue: due })} today="2026-12-14" />);
+const nextDue = (due: string | null) =>
+  textOf(<NextDue series={series({ nextDue: due })} today="2026-12-14" />);
 
 describe('what a scheduled payment’s row shows', () => {
   it('is late only once its day has passed', () => {
@@ -141,7 +171,10 @@ describe('what a scheduled payment’s row shows', () => {
   });
 
   it('counts the payments it matched', () => {
-    const seen = (matched: number) => queriedTextOf(<LastSeen series={series({ matched, lastDate: '2026-12-01', lastAmount: -900 })} />);
+    const seen = (matched: number) =>
+      queriedTextOf(
+        <LastSeen series={series({ matched, lastDate: '2026-12-01', lastAmount: -900 })} />,
+      );
     expect(queriedTextOf(<LastSeen series={series({})} />)).toContain('Not seen yet');
     expect(seen(1)).toMatch(/1 match$/u);
     expect(seen(2)).toMatch(/2 matches$/u);
@@ -155,7 +188,9 @@ const before = () => screen.getByRole('button', { name: 'Month before' });
 describe('the scenario month picker', () => {
   it('steps a month at a time and stops at both ends', () => {
     const onChange = vi.fn();
-    const { rerender } = render(<MonthPicker first="2026-12" value="2026-12" onChange={onChange} />);
+    const { rerender } = render(
+      <MonthPicker first="2026-12" value="2026-12" onChange={onChange} />,
+    );
     expect(before()).toBeDisabled();
     fireEvent.click(after());
     expect(onChange).toHaveBeenLastCalledWith('2027-01');
@@ -198,9 +233,14 @@ describe('where money to cover overspending can come from', () => {
     const home = required(budget.groups.at(-1));
     const lamp = required(home.categories.at(-1));
     const known = { billsDue } as unknown as Dashboard;
-    return coverSources({ budget: { ...budget, readyToAssign }, group: home, line: lamp, known, taking: 50, find: '' }).map(
-      ({ name }) => name,
-    );
+    return coverSources({
+      budget: { ...budget, readyToAssign },
+      group: home,
+      line: lamp,
+      known,
+      taking: 50,
+      find: '',
+    }).map(({ name }) => name);
   };
 
   it('lists its own group first and leaves out itself and anything empty', () => {

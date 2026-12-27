@@ -12,7 +12,11 @@ export function UpcomingPayments({ payments }: UpcomingPaymentsProperties) {
   return (
     <SlimList testId="upcoming">
       {payments.map((payment) => (
-        <UpcomingRow key={`${payment.recurringId}-${payment.due}`} payment={payment} category={categoryOf(payment)} />
+        <UpcomingRow
+          key={`${payment.recurringId}-${payment.due}`}
+          payment={payment}
+          category={categoryOf(payment)}
+        />
       ))}
     </SlimList>
   );

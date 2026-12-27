@@ -3,7 +3,9 @@ import { EllipsisOutlined } from '@ant-design/icons';
 import { TABS } from './menu-pages.tsx';
 import type { useLayout } from './useLayout.ts';
 
-type MoreTabProperties = Readonly<Pick<ReturnType<typeof useLayout>, 'opened' | 'page' | 'setOpened'>>;
+type MoreTabProperties = Readonly<
+  Pick<ReturnType<typeof useLayout>, 'opened' | 'page' | 'setOpened'>
+>;
 
 export function MoreTab({ opened, page, setOpened }: MoreTabProperties) {
   return (

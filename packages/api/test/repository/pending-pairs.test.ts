@@ -1,6 +1,13 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { awaiting, bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
+import {
+  awaiting,
+  bankSends,
+  inAccount,
+  seeded,
+  testApp,
+  typeIn,
+} from '#test/support/hand-entered-fixtures.ts';
 
 const pending = (importId: string, fields: Record<string, unknown> = {}) => ({
   importId,
@@ -29,7 +36,11 @@ describe('pairing with a pending payment', () => {
       accountId: seeded.bankAccount,
       importId: 'near',
     });
-    expect(paired.body).toMatchObject({ id: typed.id, awaitingBank: true, pendingImportId: 'near' });
+    expect(paired.body).toMatchObject({
+      id: typed.id,
+      awaitingBank: true,
+      pendingImportId: 'near',
+    });
     expect(await awaiting()).toEqual([]);
     const updatedPending = await listPending();
     expect(updatedPending.find((payment) => payment.importId === 'near')).toMatchObject({
@@ -37,7 +48,10 @@ describe('pairing with a pending payment', () => {
       categoryId: seeded.food,
       typedId: typed.id,
     });
-    const pendingOptions = await testApp.call.body('GET', `/transactions/${typed.id}/pending-options`);
+    const pendingOptions = await testApp.call.body(
+      'GET',
+      `/transactions/${typed.id}/pending-options`,
+    );
     expect(pendingOptions.map((payment) => payment.importId)).toEqual(['far']);
     expect(await testApp.call.body('GET', '/dashboard')).toHaveProperty('toCategorise', [
       {
@@ -61,13 +75,22 @@ describe('pairing with a pending payment', () => {
     ]);
     expect(await inAccount()).toEqual([]);
 
-    await testApp.repository.pending.replacePending(seeded.bankAccount, [pending('near', { payee: 'COSTA', amount: -1990 })]);
+    await testApp.repository.pending.replacePending(seeded.bankAccount, [
+      pending('near', { payee: 'COSTA', amount: -1990 }),
+    ]);
     expect(await awaiting()).toEqual([]);
 
     expect(await bankSends('near', { payee: 'COSTA', amount: -2100 })).toEqual([]);
     await testApp.repository.pending.replacePending(seeded.bankAccount, []);
     expect(await inAccount()).toEqual([
-      expect.objectContaining({ id: typed.id, payee: 'Lunch', amount: -2100, note: 'With Sam', awaitingBank: false, source: 'bank' }),
+      expect.objectContaining({
+        id: typed.id,
+        payee: 'Lunch',
+        amount: -2100,
+        note: 'With Sam',
+        awaitingBank: false,
+        source: 'bank',
+      }),
     ]);
   });
 
@@ -98,14 +121,19 @@ describe('pairing with a pending payment', () => {
   });
 
   it('waits for the bank again when the payment goes without settling, or settles under a new id', async () => {
-    await testApp.repository.pending.replacePending(seeded.bankAccount, [pending('p1'), pending('p2', { payee: 'COSTA', amount: -330 })]);
+    await testApp.repository.pending.replacePending(seeded.bankAccount, [
+      pending('p1'),
+      pending('p2', { payee: 'COSTA', amount: -330 }),
+    ]);
     const { body: pret } = await typeIn({});
     const { body: costa } = await typeIn({ payee: 'Costa', amount: -330 });
     expect(pret.pendingImportId).toBe('p1');
     expect(costa.pendingImportId).toBe('p2');
     expect(await bankSends('booked', {})).toEqual([]);
     expect(await awaiting()).toEqual([]);
-    await testApp.repository.pending.replacePending(seeded.bankAccount, [pending('other', { payee: 'TFL', amount: -280 })]);
+    await testApp.repository.pending.replacePending(seeded.bankAccount, [
+      pending('other', { payee: 'TFL', amount: -280 }),
+    ]);
     expect(await awaiting()).toEqual(['Costa']);
     await testApp.repository.pending.replacePending(seeded.bankAccount, []);
     expect(await awaiting()).toEqual(['Costa']);
@@ -114,7 +142,10 @@ describe('pairing with a pending payment', () => {
   it('changes the category of what was typed in when the payment’s is chosen', async () => {
     const { body: typed } = await typeIn({});
     await testApp.repository.pending.replacePending(seeded.bankAccount, [pending('p1')]);
-    const chosen = await testApp.call('PUT', `/pending/${seeded.bankAccount}/p1`, { categoryId: seeded.fun, transferAccountId: null });
+    const chosen = await testApp.call('PUT', `/pending/${seeded.bankAccount}/p1`, {
+      categoryId: seeded.fun,
+      transferAccountId: null,
+    });
     expect(chosen.body).toMatchObject({ categoryId: seeded.fun, typedId: typed.id });
     expect(
       await testApp.call.status('PUT', `/pending/${seeded.bankAccount}/p1`, {
@@ -132,7 +163,10 @@ describe('pairing with a pending payment', () => {
         { categoryId: seeded.fun, amount: -1000, payee: '' },
       ],
     });
-    await testApp.repository.pending.replacePending(seeded.bankAccount, [pending('p1'), pending('p2', { payee: 'TESCO', amount: -3000 })]);
+    await testApp.repository.pending.replacePending(seeded.bankAccount, [
+      pending('p1'),
+      pending('p2', { payee: 'TESCO', amount: -3000 }),
+    ]);
     expect(await testApp.call.body('GET', '/transactions/awaiting')).toEqual([]);
     const updatedPending = await listPending();
     expect(updatedPending.find((payment) => payment.importId === 'p2')).toMatchObject({
@@ -140,7 +174,10 @@ describe('pairing with a pending payment', () => {
       typedId: split.id,
     });
     expect(
-      await testApp.call.status('PUT', `/pending/${seeded.bankAccount}/p2`, { categoryId: seeded.food, transferAccountId: null }),
+      await testApp.call.status('PUT', `/pending/${seeded.bankAccount}/p2`, {
+        categoryId: seeded.food,
+        transferAccountId: null,
+      }),
     ).toBe(400);
   });
 
@@ -153,7 +190,10 @@ describe('pairing with a pending payment', () => {
       pending('big', { amount: -9999 }),
     ]);
     const pairPending = (id: string, importId: string) =>
-      testApp.call('POST', `/transactions/${id}/pair-pending`, { accountId: seeded.bankAccount, importId });
+      testApp.call('POST', `/transactions/${id}/pair-pending`, {
+        accountId: seeded.bankAccount,
+        importId,
+      });
     expect(await pairPending(typed.id, 'nope')).toHaveProperty('status', 404);
     expect(await pairPending(typed.id, 'in')).toHaveProperty('status', 400);
     expect(await pairPending(other.id, 'p1')).toHaveProperty('status', 400);
@@ -176,20 +216,27 @@ describe('pairing with a pending payment', () => {
       pending('even', { amount: -3000, date: '2026-11-01', payee: 'X' }),
     ]);
     expect(await pairPending(split.id, 'even')).toHaveProperty('status', 200);
-    expect(await bankSends('even', { amount: -3100, date: '2026-11-01', payee: 'X' })).toEqual(['even']);
+    expect(await bankSends('even', { amount: -3100, date: '2026-11-01', payee: 'X' })).toEqual([
+      'even',
+    ]);
     await testApp.repository.pending.replacePending(seeded.bankAccount, [pending('p1')]);
     expect(await awaiting()).toEqual(['Tesco', 'Other']);
   });
 
   it('stops waiting for the payment when kept or paired with a settled transaction instead', async () => {
-    await testApp.repository.pending.replacePending(seeded.bankAccount, [pending('p1'), pending('p2', { payee: 'COSTA', amount: -330 })]);
+    await testApp.repository.pending.replacePending(seeded.bankAccount, [
+      pending('p1'),
+      pending('p2', { payee: 'COSTA', amount: -330 }),
+    ]);
     const { body: pret } = await typeIn({});
     const { body: costa } = await typeIn({ payee: 'Costa', amount: -330 });
     const { pendingImportId } = await testApp.call.body('POST', `/transactions/${pret.id}/keep`);
     expect(pendingImportId).toBeUndefined();
     await bankSends('b1', { payee: 'SOMEWHERE', amount: -330, date: '2026-12-20' });
     const settled = await testApp.call.body('GET', `/transactions/${costa.id}/pair-options`);
-    const paired = await testApp.call.body('POST', `/transactions/${costa.id}/pair`, { bankTransactionId: settled[0]!.id });
+    const paired = await testApp.call.body('POST', `/transactions/${costa.id}/pair`, {
+      bankTransactionId: settled[0]!.id,
+    });
     expect(paired.pendingImportId).toBeUndefined();
     const updatedPending = await listPending();
     expect(updatedPending.every((payment) => payment.typedId === undefined)).toBe(true);

@@ -9,7 +9,9 @@ export class Component {
   public option(name: string | RegExp): Locator {
     return typeof name === 'string'
       ? this.page.locator(`.ant-select-dropdown:visible .ant-select-item-option[title="${name}"]`)
-      : this.page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: name });
+      : this.page
+          .locator('.ant-select-dropdown:visible .ant-select-item-option')
+          .filter({ hasText: name });
   }
 
   public async settled() {
@@ -18,7 +20,15 @@ export class Component {
     );
   }
 
-  public async pick({ within, label, name }: { within: Locator | Page; label: string; name: string | RegExp }) {
+  public async pick({
+    within,
+    label,
+    name,
+  }: {
+    within: Locator | Page;
+    label: string;
+    name: string | RegExp;
+  }) {
     await expect(this.page.locator('.ant-select-dropdown:visible')).toHaveCount(0);
     await this.settled();
     await within.getByLabel(label, { exact: true }).click();
@@ -50,7 +60,9 @@ export class Component {
     await this.page.mouse.move(left, top - box.height, { steps: 10 });
     await this.page.mouse.up();
     await expect(item).toHaveAttribute('data-dragging', 'false');
-    await expect.poll(async () => middleOf(await boxOf(handle)).top).toBeLessThan(top - box.height / 2);
+    await expect
+      .poll(async () => middleOf(await boxOf(handle)).top)
+      .toBeLessThan(top - box.height / 2);
     await this.settled();
   }
 
@@ -109,7 +121,10 @@ export class Component {
   public names(within: Locator | Page, prefix: string): Promise<(string | undefined)[]> {
     return within
       .locator(`[data-testid^="${prefix}"]`)
-      .evaluateAll((rows, length) => rows.map((row) => (row as HTMLElement).dataset['testid']?.slice(length)), prefix.length);
+      .evaluateAll(
+        (rows, length) => rows.map((row) => (row as HTMLElement).dataset['testid']?.slice(length)),
+        prefix.length,
+      );
   }
 }
 

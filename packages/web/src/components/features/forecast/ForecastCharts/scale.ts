@@ -19,5 +19,8 @@ export function scale(values: readonly number[], smallest: number): Scale {
   const step = roundStep(Math.max((top - bottom) / MOST_STEPS, smallest));
   const from = Math.floor(bottom / step);
   const to = Math.max(Math.ceil(top / step), 1);
-  return { ticks: Array.from({ length: to - from + 1 }, (_item, index) => (from + index) * step), domain: [from * step, to * step] };
+  return {
+    ticks: Array.from({ length: to - from + 1 }, (_item, index) => (from + index) * step),
+    domain: [from * step, to * step],
+  };
 }

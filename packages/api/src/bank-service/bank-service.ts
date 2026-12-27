@@ -48,7 +48,14 @@ export class BankService {
     this.linking = new Linking({ repository, linked: this.linked, now });
     this.potPayments = new PotPaymentsImport({ repository, linked: this.linked, automation, now });
     const potAccounts = new PotAccounts(repository, now);
-    this.accountSync = new AccountSync({ repository, linked: this.linked, automation, potAccounts, potPayments: this.potPayments, now });
+    this.accountSync = new AccountSync({
+      repository,
+      linked: this.linked,
+      automation,
+      potAccounts,
+      potPayments: this.potPayments,
+      now,
+    });
     this.webhookPayments = new WebhookPayments(repository, automation);
   }
 
@@ -72,7 +79,10 @@ export class BankService {
     return this.accountSync.sync(accountId, options);
   }
 
-  public async syncAll({ only, ...options }: SyncOptions & { only?: readonly string[] } = {}): Promise<SyncResult[]> {
+  public async syncAll({
+    only,
+    ...options
+  }: SyncOptions & { only?: readonly string[] } = {}): Promise<SyncResult[]> {
     const results: SyncResult[] = [];
     const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
     for (const { id } of linkedAccounts) {
@@ -91,8 +101,16 @@ export class BankService {
 
   public async syncPotPayments(accountId: string): Promise<number> {
     const { account } = await this.linked.withPots(accountId);
-    const [pots, oldestPending] = await Promise.all([this.repository.pots.potAccounts(accountId), this.repository.pending.oldestPending()]);
-    const { imported } = await this.potPayments.import({ account, pots, oldestPending, quick: account.lastSyncedAt !== null });
+    const [pots, oldestPending] = await Promise.all([
+      this.repository.pots.potAccounts(accountId),
+      this.repository.pending.oldestPending(),
+    ]);
+    const { imported } = await this.potPayments.import({
+      account,
+      pots,
+      oldestPending,
+      quick: account.lastSyncedAt !== null,
+    });
     return imported;
   }
 
@@ -123,22 +141,36 @@ export class BankService {
 
   public async pots(accountId: string): Promise<Pot[]> {
     const { account, monzo } = await this.linked.withPots(accountId);
-    return this.linked.ask(account.bankLinkId, () => monzo.pots(account.externalId, account.bankLinkId));
+    return this.linked.ask(account.bankLinkId, () =>
+      monzo.pots(account.externalId, account.bankLinkId),
+    );
   }
 
   public async mainBalance(accountId: string): Promise<Minor> {
     const { account, monzo } = await this.linked.withPots(accountId);
-    return this.linked.ask(account.bankLinkId, () => monzo.mainBalance(account.externalId, account.bankLinkId));
+    return this.linked.ask(account.bankLinkId, () =>
+      monzo.mainBalance(account.externalId, account.bankLinkId),
+    );
   }
 
   public async movePot({ accountId, potId, amount, dedupeId }: MovePotInput): Promise<void> {
     const { account, monzo } = await this.linked.withPots(accountId);
     await this.linked.ask(account.bankLinkId, () =>
-      monzo.movePot({ accountId: account.externalId, linkId: account.bankLinkId, potId, amount, dedupeId }),
+      monzo.movePot({
+        accountId: account.externalId,
+        linkId: account.bankLinkId,
+        potId,
+        amount,
+        dedupeId,
+      }),
     );
   }
 
-  public async recordFromBank({ accountId, payment, settled }: RecordFromBankInput): Promise<SyncResult | null> {
+  public async recordFromBank({
+    accountId,
+    payment,
+    settled,
+  }: RecordFromBankInput): Promise<SyncResult | null> {
     return this.webhookPayments.record({ accountId, payment, settled });
   }
 
@@ -151,7 +183,10 @@ export class BankService {
     return results;
   }
 
-  private async ensureWebhook({ id, externalId, bankLinkId }: LinkedAccount, url: string): Promise<WebhookResult> {
+  private async ensureWebhook(
+    { id, externalId, bankLinkId }: LinkedAccount,
+    url: string,
+  ): Promise<WebhookResult> {
     try {
       const changes = await this.linked.ask(bankLinkId, () =>
         this.linked.require().ensureWebhook({ accountId: externalId, linkId: bankLinkId, url }),

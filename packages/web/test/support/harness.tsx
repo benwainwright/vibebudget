@@ -20,14 +20,19 @@ const hasStatus = (reply: unknown): reply is { status: number; body: unknown } =
 
 type Handler = (request: ApiRequest) => unknown;
 
-const replyFrom = (handler: unknown, request: ApiRequest) => (typeof handler === 'function' ? (handler as Handler)(request) : handler);
+const replyFrom = (handler: unknown, request: ApiRequest) =>
+  typeof handler === 'function' ? (handler as Handler)(request) : handler;
 
 const budgetsFrom =
   (routes: Record<string, unknown>): Handler =>
   async (request) => {
-    const paths = request.query.getAll('months').flatMap((months) => months.split(',').map((month) => `/api/budget/${month}`));
+    const paths = request.query
+      .getAll('months')
+      .flatMap((months) => months.split(',').map((month) => `/api/budget/${month}`));
     const mocked = paths.filter((path) => routes[`GET ${path}`] !== undefined);
-    const replies = await Promise.all(mocked.map((path) => replyFrom(routes[`GET ${path}`], { ...request, path })));
+    const replies = await Promise.all(
+      mocked.map((path) => replyFrom(routes[`GET ${path}`], { ...request, path })),
+    );
     return replies.filter((reply) => !hasStatus(reply));
   };
 
@@ -54,7 +59,8 @@ export function mockApi(mocked: Record<string, unknown>) {
     return Response.json(body, { status, headers: { 'content-type': 'application/json' } });
   });
   vi.stubGlobal('fetch', fetch);
-  const sent = (method: string, path: string) => requests.filter((request) => request.method === method && request.path === path);
+  const sent = (method: string, path: string) =>
+    requests.filter((request) => request.method === method && request.path === path);
   return {
     fetch,
     requests,
@@ -126,7 +132,9 @@ export const transaction = (overrides: Partial<Transaction> = {}): Transaction =
   ...overrides,
 });
 
-export const pendingPayment = (overrides: Partial<PendingTransaction> = {}): PendingTransaction => ({
+export const pendingPayment = (
+  overrides: Partial<PendingTransaction> = {},
+): PendingTransaction => ({
   accountId: 'acc-1',
   importId: 'p1',
   date: '2026-12-13',
@@ -142,7 +150,9 @@ export const pendingPayment = (overrides: Partial<PendingTransaction> = {}): Pen
 
 export function findOption(option: string) {
   return waitFor(() => {
-    const found = screen.queryAllByTitle(option, { exact: true }).filter((element) => element.classList.contains('ant-select-item-option'));
+    const found = screen
+      .queryAllByTitle(option, { exact: true })
+      .filter((element) => element.classList.contains('ant-select-item-option'));
     if (found.length === 0) {
       throw new Error(`No option “${option}” is open`);
     }
@@ -176,7 +186,8 @@ export async function openListOptions(user: UserEvent) {
 
 export const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
 
-export const placeholderOf = (input: HTMLElement) => input.closest('.ant-select')?.querySelector('.ant-select-placeholder')?.textContent;
+export const placeholderOf = (input: HTMLElement) =>
+  input.closest('.ant-select')?.querySelector('.ant-select-placeholder')?.textContent;
 
 export async function closeDialog(user: UserEvent) {
   const dialogs = screen.getAllByRole('dialog');
@@ -187,7 +198,15 @@ export async function clearSelect(user: UserEvent, input: HTMLElement) {
   await user.click(input.closest('.ant-select')?.querySelector('.ant-select-clear') as HTMLElement);
 }
 
-export async function moveItem({ user, name, direction }: { user: UserEvent; name: string; direction: 'up' | 'down' }) {
+export async function moveItem({
+  user,
+  name,
+  direction,
+}: {
+  user: UserEvent;
+  name: string;
+  direction: 'up' | 'down';
+}) {
   const handle = await screen.findByRole('button', { name: `Move ${name}` });
   handle.focus();
   await user.keyboard(direction === 'up' ? '{ArrowUp}' : '{ArrowDown}');

@@ -10,26 +10,37 @@ import { endedToday } from './sorting.ts';
 
 const RECURRING = ['recurring'];
 
-const updateSchedules = (queryClient: QueryClient, change: (list: RecurringSummary[]) => RecurringSummary[]) => {
+const updateSchedules = (
+  queryClient: QueryClient,
+  change: (list: RecurringSummary[]) => RecurringSummary[],
+) => {
   updateList<RecurringSummary>({ queryClient, queryKey: RECURRING, change });
 };
 
 const useCancelSchedule = () =>
   useOptimistic({
     mutationFn: ({ id, query }: RecurringSummary) =>
-      unwrap(client.recurring[':id'].$patch({ param: { id }, json: { query: endedToday(query) } }, sentOnce())),
+      unwrap(
+        client.recurring[':id'].$patch(
+          { param: { id }, json: { query: endedToday(query) } },
+          sentOnce(),
+        ),
+      ),
     kept: ({ name }) => ({ label: `Cancel the scheduled payment ${name}` }),
     affects: [RECURRING, ['budget'], ['dashboard'], ['transactions']],
     update: (queryClient, { id }) => {
       updateSchedules(queryClient, (list) =>
-        list.map((series) => (series.id === id ? { ...series, query: endedToday(series.query), nextDue: null } : series)),
+        list.map((series) =>
+          series.id === id ? { ...series, query: endedToday(series.query), nextDue: null } : series,
+        ),
       );
     },
   });
 
 const useReorderSchedules = () =>
   useOptimistic({
-    mutationFn: (ids: string[]) => unwrap(client.recurring.order.$put({ json: { ids } }, sentOnce())),
+    mutationFn: (ids: string[]) =>
+      unwrap(client.recurring.order.$put({ json: { ids } }, sentOnce())),
     kept: () => ({ label: 'Reorder the schedules' }),
     affects: [RECURRING],
     update: (queryClient, ids) => {
@@ -38,5 +49,9 @@ const useReorderSchedules = () =>
   });
 
 export function useScheduleChanges() {
-  return { cancel: useCancelSchedule(), remove: useRemoveSchedule(), reorder: useReorderSchedules() };
+  return {
+    cancel: useCancelSchedule(),
+    remove: useRemoveSchedule(),
+    reorder: useReorderSchedules(),
+  };
 }

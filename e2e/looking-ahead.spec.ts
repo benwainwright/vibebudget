@@ -10,7 +10,9 @@ const DESKTOP = { width: 1280, height: 720 };
 
 const monthsFromNow = (count: number): string => {
   const [year, month] = MONTH.split('-').map(Number);
-  return new Date(Date.UTC(required(year), required(month) - 1 + count, 1)).toISOString().slice(0, 7);
+  return new Date(Date.UTC(required(year), required(month) - 1 + count, 1))
+    .toISOString()
+    .slice(0, 7);
 };
 
 const NEXT_MONTH = monthsFromNow(1);
@@ -18,8 +20,16 @@ const NEXT_MONTH = monthsFromNow(1);
 const prepared = prepare(async ({ browser, playwright }) => {
   const api = await Api.fresh(playwright);
   const { id: current } = await api.account({ name: 'Current', startingBalance: 6000 });
-  const ids = await api.categories({ Everyday: ['Food', 'Gym', 'Gifts', 'Holiday', 'Fun', 'Rent'] });
-  await api.schedule({ name: 'Wages', amount: pounds(2000), anchorDate: daysFromToday(10), categoryId: 'income', isSalary: true });
+  const ids = await api.categories({
+    Everyday: ['Food', 'Gym', 'Gifts', 'Holiday', 'Fun', 'Rent'],
+  });
+  await api.schedule({
+    name: 'Wages',
+    amount: pounds(2000),
+    anchorDate: daysFromToday(10),
+    categoryId: 'income',
+    isSalary: true,
+  });
   const app = await signedIn({ browser, api });
   await app.home.goto();
   await app.home.heading.waitFor();
@@ -30,7 +40,11 @@ const prepared = prepare(async ({ browser, playwright }) => {
 test('auto budgets for weekly spending, and for later months taken below nothing', async () => {
   const { app, api, idOf } = prepared();
   const { budget, page } = app;
-  await api.target({ categoryId: idOf('Food'), amount: 30, extra: { kind: 'weekly', mode: 'add', unit: 'week', dueDate: TODAY } });
+  await api.target({
+    categoryId: idOf('Food'),
+    amount: 30,
+    extra: { kind: 'weekly', mode: 'add', unit: 'week', dueDate: TODAY },
+  });
   await api.target({ categoryId: idOf('Gym'), amount: 40 });
   await api.target({
     categoryId: idOf('Holiday'),
@@ -61,7 +75,14 @@ test('forecasts schedules only between the dates in their own searches', async (
     Always: `payee = always and date != ${daysFromToday(20)}`,
   };
   for (const [name, query] of Object.entries(bounded)) {
-    await api.schedule({ name, amount: pounds(-1), frequency: 'every 10 days', anchorDate: TODAY, query, categoryId: idOf('Fun') });
+    await api.schedule({
+      name,
+      amount: pounds(-1),
+      frequency: 'every 10 days',
+      anchorDate: TODAY,
+      query,
+      categoryId: idOf('Fun'),
+    });
   }
   await page.goto('/scheduled/coming-up');
   await expect(comingUp.heading).toBeVisible();
@@ -75,7 +96,11 @@ test('forecasts a scenario that wakes a snoozed target and replaces a payment al
   const { app, api, current, idOf } = prepared();
   const { scenario, page, reports } = app;
   await api.target({ categoryId: idOf('Gifts'), amount: 100 });
-  await api.call({ method: 'PUT', path: `/budget/${MONTH}/categories/${idOf('Gifts')}/target/snooze`, data: { snoozed: true } });
+  await api.call({
+    method: 'PUT',
+    path: `/budget/${MONTH}/categories/${idOf('Gifts')}/target/snooze`,
+    data: { snoozed: true },
+  });
   await api.transaction({
     accountId: current,
     payee: 'Landlord',
@@ -108,7 +133,9 @@ test('forecasts a scenario that wakes a snoozed target and replaces a payment al
   await expect(scenario.amount('Rent', 1)).toHaveText('£80');
   await scenario.save('Dearer rent');
   await expect(reports.balance).toContainText('“Dearer rent”');
-  await expect(page.locator(`[data-testid^="event-Landlord-${NEXT_MONTH}"]`).first()).toContainText('£80.00');
+  await expect(page.locator(`[data-testid^="event-Landlord-${NEXT_MONTH}"]`).first()).toContainText(
+    '£80.00',
+  );
 });
 
 test('says on a phone what is set aside, and makes up what a long target missed', async () => {

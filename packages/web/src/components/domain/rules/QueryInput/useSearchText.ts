@@ -55,5 +55,12 @@ export function useSearchText({ value, onSearch, onChange, rule = false }: Searc
     setPaused(true);
     searchFor({ isWanted: parsed.ok, text, onSearch });
   };
-  return { grammar, text, setText, setPaused, problem: text !== '' && paused && !parsed.ok ? parsed.error.message : null, search };
+  return {
+    grammar,
+    text,
+    setText,
+    setPaused,
+    problem: text !== '' && paused && !parsed.ok ? parsed.error.message : null,
+    search,
+  };
 }

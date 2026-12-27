@@ -15,14 +15,18 @@ async function exportEverything() {
 
 async function importEverything(file: File) {
   const { body, type } = await packFile(file);
-  return unwrap(client.import.$post(undefined, { init: { body, headers: { 'content-type': type } } }));
+  return unwrap(
+    client.import.$post(undefined, { init: { body, headers: { 'content-type': type } } }),
+  );
 }
 
 const importMutation = (queryClient: QueryClient, onImported: () => void) => ({
   mutationFn: importEverything,
   onSuccess: async (summary: Awaited<ReturnType<typeof importEverything>>) => {
     onImported();
-    notifySuccess(`Imported ${String(summary.transactions)} transactions in ${String(summary.accounts)} accounts`);
+    notifySuccess(
+      `Imported ${String(summary.transactions)} transactions in ${String(summary.accounts)} accounts`,
+    );
     await queryClient.invalidateQueries();
   },
   onError: notifyError,
@@ -45,11 +49,23 @@ export function useDataPage() {
     setImports((count) => count + 1);
   };
   const importData = useMutation(importMutation(queryClient, forgetFile));
-  const { problems, show, isRight } = useProblems({ file: file === null ? 'Choose a file' : undefined });
+  const { problems, show, isRight } = useProblems({
+    file: file === null ? 'Choose a file' : undefined,
+  });
   const askToImport = () => {
     if (isRight()) {
       setConfirming(true);
     }
   };
-  return { problem: show(problems.file), askToImport, file, setFile, confirming, setConfirming, imports, exportData, importData };
+  return {
+    problem: show(problems.file),
+    askToImport,
+    file,
+    setFile,
+    confirming,
+    setConfirming,
+    imports,
+    exportData,
+    importData,
+  };
 }

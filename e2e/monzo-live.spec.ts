@@ -18,7 +18,11 @@ test('shows a card payment as soon as Monzo says so, and once only when it settl
   const { app, api, monzo } = prepared();
   const { transactions } = app;
   await expect(transactions.pending('Coffee Cart')).toBeVisible();
-  const payment = await api.monzoPayment({ amount: '-6.40', name: 'Noodle Bar', options: { pending: true } });
+  const payment = await api.monzoPayment({
+    amount: '-6.40',
+    name: 'Noodle Bar',
+    options: { pending: true },
+  });
   await app.reload();
   await expect(transactions.pending('Noodle Bar')).toContainText('-£6.40');
   await transactions.categorisePending('Noodle Bar', 'Fun');
@@ -105,7 +109,12 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   await expect(transactions.transaction('Noodle Bar')).toContainText('-£4.00');
   await expect(transactions.category('Noodle Bar')).toHaveText('Fun');
 
-  await api.payFromPot({ potId: 'pot_mock_holiday', amount: '-2.50', name: 'Tea Room', pending: true });
+  await api.payFromPot({
+    potId: 'pot_mock_holiday',
+    amount: '-2.50',
+    name: 'Tea Room',
+    pending: true,
+  });
   await api.call({ method: 'POST', path: '/pots/sync' });
   await app.reload();
   await expect(transactions.pending('Tea Room')).toContainText('-£2.50');
@@ -113,7 +122,10 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   await expect(transactions.pendingCategory('Tea Room')).toHaveText('Fun');
   await expect
     .poll(async () => {
-      const pending = await api.call<{ payee: string; categoryId: string }[]>({ method: 'GET', path: '/pending' });
+      const pending = await api.call<{ payee: string; categoryId: string }[]>({
+        method: 'GET',
+        path: '/pending',
+      });
       return pending.find((payment) => payment.payee === 'Tea Room');
     })
     .toMatchObject({ categoryId: ids['Fun'] });
@@ -126,19 +138,27 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
 
 async function isAutoBudgetOn(): Promise<boolean> {
   const { api } = prepared();
-  const { settings } = await api.call<{ settings: { autoBudgetOnIncome: boolean } }>({ method: 'GET', path: '/pots' });
+  const { settings } = await api.call<{ settings: { autoBudgetOnIncome: boolean } }>({
+    method: 'GET',
+    path: '/pots',
+  });
   return settings.autoBudgetOnIncome;
 }
 
 async function unseenRuns(): Promise<number> {
   const { api } = prepared();
-  const { unseen } = await api.call<{ unseen: number }>({ method: 'GET', path: '/budget/auto/runs' });
+  const { unseen } = await api.call<{ unseen: number }>({
+    method: 'GET',
+    path: '/budget/auto/runs',
+  });
   return unseen;
 }
 
 async function holidayBalance(): Promise<number> {
   const { api } = prepared();
-  const { accounts } = await api.call<{ accounts: { pots: { name: string; balance: number }[] }[] }>({ method: 'GET', path: '/pots/all' });
+  const { accounts } = await api.call<{
+    accounts: { pots: { name: string; balance: number }[] }[];
+  }>({ method: 'GET', path: '/pots/all' });
   return accounts.flatMap((account) => account.pots).find((pot) => pot.name === 'Holiday')!.balance;
 }
 

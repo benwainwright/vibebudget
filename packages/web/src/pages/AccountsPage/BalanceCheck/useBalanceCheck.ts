@@ -16,7 +16,10 @@ export function useBalanceCheck({ account }: UseBalanceCheckInput) {
       updateList<Account>({
         queryClient,
         queryKey: ['accounts'],
-        change: (accounts) => accounts.map((item) => (item.id === id ? { ...item, balance: required(account.bankBalance) } : item)),
+        change: (accounts) =>
+          accounts.map((item) =>
+            item.id === id ? { ...item, balance: required(account.bankBalance) } : item,
+          ),
       });
     },
   });

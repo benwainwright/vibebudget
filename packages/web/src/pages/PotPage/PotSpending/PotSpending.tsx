@@ -22,7 +22,13 @@ export function PotSpending({ pot }: PotSpendingProperties) {
       />
       {isOn && (
         <div style={{ maxWidth: 320 }}>
-          <CategorySelect label="Spent on" isOwnOnly isRequired value={spentOn} onChange={save.mutate} />
+          <CategorySelect
+            label="Spent on"
+            isOwnOnly
+            isRequired
+            value={spentOn}
+            onChange={save.mutate}
+          />
         </div>
       )}
     </Flex>

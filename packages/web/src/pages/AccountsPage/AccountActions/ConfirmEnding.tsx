@@ -7,7 +7,13 @@ type ConfirmEndingProperties = Readonly<
     Pick<AccountActionsProperties, 'account'>
 >;
 
-export function ConfirmEnding({ confirming, unlink, remove, setConfirming, account }: ConfirmEndingProperties) {
+export function ConfirmEnding({
+  confirming,
+  unlink,
+  remove,
+  setConfirming,
+  account,
+}: ConfirmEndingProperties) {
   return (
     <ConfirmPanel
       open={confirming === 'unlink' || confirming === 'delete'}

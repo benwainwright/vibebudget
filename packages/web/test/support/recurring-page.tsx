@@ -47,7 +47,15 @@ export const netflix = {
   query: 'date <= 2026-11-30',
 };
 
-export const waiting = { ...gym, id: 's4', name: 'Window cleaner', matched: 0, lastDate: null, lastAmount: null, nextDue: null };
+export const waiting = {
+  ...gym,
+  id: 's4',
+  name: 'Window cleaner',
+  matched: 0,
+  lastDate: null,
+  lastAmount: null,
+  nextDue: null,
+};
 
 export function setup(extra: Record<string, unknown> = {}) {
   return mockApi({

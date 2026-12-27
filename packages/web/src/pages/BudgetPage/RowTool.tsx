@@ -13,7 +13,14 @@ interface RowToolProperties {
 export function RowTool({ label, icon, disabled, onClick }: RowToolProperties) {
   return (
     <span className={styles['rowTool']}>
-      <Button type="text" size="small" icon={icon} {...nameTip(label)} disabled={disabled} onClick={onClick} />
+      <Button
+        type="text"
+        size="small"
+        icon={icon}
+        {...nameTip(label)}
+        disabled={disabled}
+        onClick={onClick}
+      />
     </span>
   );
 }

@@ -40,11 +40,18 @@ async function readDashboard(repository: Repository, today: IsoDate): Promise<Da
 
 export function dashboardRoutes({ repository, today }: AppContext) {
   return new Hono()
-    .get('/dashboard', async (request) => request.json(await readDashboard(repository, today()), HttpStatus.Ok))
+    .get('/dashboard', async (request) =>
+      request.json(await readDashboard(repository, today()), HttpStatus.Ok),
+    )
 
-    .get('/settings/dashboard', async (request) => request.json(await repository.settings.dashboardLayout(), HttpStatus.Ok))
+    .get('/settings/dashboard', async (request) =>
+      request.json(await repository.settings.dashboardLayout(), HttpStatus.Ok),
+    )
 
     .put('/settings/dashboard', zValidator('json', dashboardLayoutSchema), async (request) =>
-      request.json(await repository.settings.setDashboardLayout(request.req.valid('json')), HttpStatus.Ok),
+      request.json(
+        await repository.settings.setDashboardLayout(request.req.valid('json')),
+        HttpStatus.Ok,
+      ),
     );
 }

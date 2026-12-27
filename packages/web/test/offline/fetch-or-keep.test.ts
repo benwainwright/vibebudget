@@ -31,7 +31,10 @@ const addGroup = () => unwrap(client.groups.$post({ json: { name: 'Bills' } }, s
 
 describe('asking the server', () => {
   it('goes offline when it can’t be reached, or takes too long', async () => {
-    for (const error of [new TypeError('Failed to fetch'), new DOMException('Too slow', 'TimeoutError')]) {
+    for (const error of [
+      new TypeError('Failed to fetch'),
+      new DOMException('Too slow', 'TimeoutError'),
+    ]) {
       onlineManager.setOnline(true);
       failWith(error);
       expect(await failure(accounts())).toEqual(new UnreachableError());
@@ -68,7 +71,8 @@ describe('a change while offline', () => {
     const error = await failure(addGroup());
     expect(error).toMatchObject({
       wasTried: false,
-      message: 'That needs a connection, so nothing was changed. Try it again once you’re back online.',
+      message:
+        'That needs a connection, so nothing was changed. Try it again once you’re back online.',
       changes: [{ method: 'POST', path: '/api/groups', body: { name: 'Bills' } }],
     });
     expect((error as NotSentError).changes[0]?.id).toMatch(/^[\da-f-]{36}$/);
@@ -78,8 +82,13 @@ describe('a change while offline', () => {
   it('may have been made when the connection drops on the way', async () => {
     const fetch = failWith(new TypeError('Failed to fetch'));
     signInAs('ben');
-    const error = await failure(unwrap(client.groups[':id'].$delete({ param: { id: 'g1' }, query: { moveTo: 'g2' } })));
-    expect(error).toMatchObject({ wasTried: true, changes: [{ id: null, path: '/api/groups/g1?moveTo=g2', body: undefined }] });
+    const error = await failure(
+      unwrap(client.groups[':id'].$delete({ param: { id: 'g1' }, query: { moveTo: 'g2' } })),
+    );
+    expect(error).toMatchObject({
+      wasTried: true,
+      changes: [{ id: null, path: '/api/groups/g1?moveTo=g2', body: undefined }],
+    });
     expect(fetch).toHaveBeenCalledOnce();
   });
 
@@ -88,7 +97,9 @@ describe('a change while offline', () => {
     signInAs('ben');
     const error = await failure(addGroup());
     const [[, init]] = fetch.mock.calls as unknown as [[string, RequestInit]];
-    expect((error as NotSentError).changes[0]?.id).toBe(new Headers(init.headers).get(CHANGE_KEY_HEADER));
+    expect((error as NotSentError).changes[0]?.id).toBe(
+      new Headers(init.headers).get(CHANGE_KEY_HEADER),
+    );
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 });
@@ -106,7 +117,9 @@ describe('changes made in turn', () => {
     signInAs('ben');
     await expect(inTurn([addGroup, addGroup])).resolves.toBeUndefined();
     const second = vi.fn(addGroup);
-    await expect(inTurn([() => Promise.reject(new Error('Refused')), second])).rejects.toThrow('Refused');
+    await expect(inTurn([() => Promise.reject(new Error('Refused')), second])).rejects.toThrow(
+      'Refused',
+    );
     expect(second).not.toHaveBeenCalled();
   });
 });

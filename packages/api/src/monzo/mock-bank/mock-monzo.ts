@@ -8,7 +8,8 @@ export const ACCOUNT_ID = 'acc_mock_monzo';
 const STARTING_BALANCE = 30_000;
 const PENCE = 100;
 
-export type NewTransaction = Partial<MonzoTransaction> & Pick<MonzoTransaction, 'amount' | 'created' | 'description'>;
+export type NewTransaction = Partial<MonzoTransaction> &
+  Pick<MonzoTransaction, 'amount' | 'created' | 'description'>;
 
 export interface NewPotPayment {
   pot: MonzoPot;
@@ -65,7 +66,13 @@ export class MockMonzo {
     if (!hasText(transaction.decline_reason)) {
       this.balance += transaction.amount;
     }
-    const added = { id: this.nextId('tx_mock'), currency: 'GBP', notes: '', ...transaction, settled };
+    const added = {
+      id: this.nextId('tx_mock'),
+      currency: 'GBP',
+      notes: '',
+      ...transaction,
+      settled,
+    };
     this.transactions.push(added);
     return added;
   }
@@ -80,7 +87,13 @@ export class MockMonzo {
 
   public addPotMove(pot: MonzoPot, amount: number): void {
     const created = this.daysFromNow(0);
-    this.add({ created, amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: potMove(pot.id) });
+    this.add({
+      created,
+      amount: -amount,
+      description: pot.id,
+      scheme: 'uk_retail_pot',
+      metadata: potMove(pot.id),
+    });
   }
 
   public addPotPayment({ pot, amount, name, created, pending }: NewPotPayment): void {
@@ -121,14 +134,24 @@ export class MockMonzo {
     return this.dedupeIds.has(dedupeId);
   }
 
-  public moveOnce({ pot, amount, dedupeId }: { pot: MonzoPot; amount: number; dedupeId: string }): void {
+  public moveOnce({
+    pot,
+    amount,
+    dedupeId,
+  }: {
+    pot: MonzoPot;
+    amount: number;
+    dedupeId: string;
+  }): void {
     this.dedupeIds.add(dedupeId);
     this.changePotBalance(pot.id, amount);
     this.addPotMove(pot, amount);
   }
 
   public transactionsOf(accountId: string): readonly MonzoTransaction[] {
-    return accountId.startsWith(potAccountId('pot_')) ? (this.potPayments.get(accountId) ?? []) : this.transactions;
+    return accountId.startsWith(potAccountId('pot_'))
+      ? (this.potPayments.get(accountId) ?? [])
+      : this.transactions;
   }
 
   private changePotBalance(potId: string, amount: number): void {

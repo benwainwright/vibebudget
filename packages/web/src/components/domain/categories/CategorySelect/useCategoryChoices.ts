@@ -1,4 +1,9 @@
-import { currentMonth, type BudgetCategoryLine, type Category, type CategoryGroup } from '@budget/core';
+import {
+  currentMonth,
+  type BudgetCategoryLine,
+  type Category,
+  type CategoryGroup,
+} from '@budget/core';
 import { partlyFundedBy } from '#src/budget/shown-groups.ts';
 import { useBudget, useCategories } from '#src/queries/use-queries.ts';
 import { NONE, READY_TO_ASSIGN, SPLIT, transferChoice, type Choice } from './category-choice.ts';
@@ -10,7 +15,8 @@ interface OwnInput {
   readonly lines: ReadonlyMap<string, BudgetCategoryLine>;
 }
 
-const byOrder = (first: { sortOrder: number }, second: { sortOrder: number }) => first.sortOrder - second.sortOrder;
+const byOrder = (first: { sortOrder: number }, second: { sortOrder: number }) =>
+  first.sortOrder - second.sortOrder;
 
 function ownChoices({ groups, categories, lines }: OwnInput): Choice[] {
   return groups.toSorted(byOrder).flatMap((group) =>
@@ -19,7 +25,13 @@ function ownChoices({ groups, categories, lines }: OwnInput): Choice[] {
       .toSorted(byOrder)
       .map(({ id, name }) => {
         const line = lines.get(id);
-        return { id, name, group: group.name, available: line?.available ?? null, needs: line ? partlyFundedBy(line, currentMonth()) : 0 };
+        return {
+          id,
+          name,
+          group: group.name,
+          available: line?.available ?? null,
+          needs: line ? partlyFundedBy(line, currentMonth()) : 0,
+        };
       }),
   );
 }
@@ -29,10 +41,19 @@ const noneFor = ({ value, isRequired }: Pick<ChoosingProperties, 'value' | 'isRe
 
 type WantedChoices = Omit<ChoosingProperties, 'onChange'>;
 
-export function useCategoryChoices({ value, first, transferAccounts = [], isRequired, isOwnOnly, onSplit }: WantedChoices): Choice[] {
+export function useCategoryChoices({
+  value,
+  first,
+  transferAccounts = [],
+  isRequired,
+  isOwnOnly,
+  onSplit,
+}: WantedChoices): Choice[] {
   const { groups = [], categories = [] } = useCategories().data ?? {};
   const budget = useBudget(currentMonth());
-  const lines = new Map(budget.data?.groups.flatMap((group) => group.categories).map((line) => [line.id, line]));
+  const lines = new Map(
+    budget.data?.groups.flatMap((group) => group.categories).map((line) => [line.id, line]),
+  );
   return [
     ...(first ?? noneFor({ value, isRequired })),
     ...(isOwnOnly === true ? [] : [READY_TO_ASSIGN]),

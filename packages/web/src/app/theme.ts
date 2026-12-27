@@ -48,7 +48,14 @@ const withReadableTags: typeof antTheme.defaultAlgorithm = (seed) => ({
 
 const EDGED = { colorBorder: '#8c8c8c' };
 
-const BOXES = { Input: EDGED, InputNumber: EDGED, Select: EDGED, DatePicker: EDGED, Checkbox: EDGED, Radio: EDGED };
+const BOXES = {
+  Input: EDGED,
+  InputNumber: EDGED,
+  Select: EDGED,
+  DatePicker: EDGED,
+  Checkbox: EDGED,
+  Radio: EDGED,
+};
 
 const TEXT_SIZE = 14;
 const CONTROL_HEIGHT = 32;

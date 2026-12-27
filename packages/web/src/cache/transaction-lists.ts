@@ -15,7 +15,10 @@ function isListedWith(transaction: Transaction, accountId: unknown): boolean {
   return accountId === undefined || transaction.accountId === accountId;
 }
 
-function eachTransactionList(queryClient: QueryClient, change: (pages: TransactionPages, accountId: unknown) => TransactionPages) {
+function eachTransactionList(
+  queryClient: QueryClient,
+  change: (pages: TransactionPages, accountId: unknown) => TransactionPages,
+) {
   const lists = queryClient.getQueriesData<TransactionPages>({ queryKey: TRANSACTION_LISTS });
   for (const [queryKey, data] of lists) {
     if (data) {
@@ -24,7 +27,10 @@ function eachTransactionList(queryClient: QueryClient, change: (pages: Transacti
   }
 }
 
-export function updateTransactions(queryClient: QueryClient, change: (transaction: Transaction) => Transaction | null) {
+export function updateTransactions(
+  queryClient: QueryClient,
+  change: (transaction: Transaction) => Transaction | null,
+) {
   eachTransactionList(queryClient, (data, accountId) => ({
     ...data,
     pages: data.pages.map((page) => ({
@@ -39,10 +45,13 @@ export function updateTransactions(queryClient: QueryClient, change: (transactio
 
 export function findTransaction(queryClient: QueryClient, id: string): Transaction | undefined {
   const lists = queryClient.getQueriesData<TransactionPages>({ queryKey: TRANSACTION_LISTS });
-  return lists.flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? []).find((transaction) => transaction.id === id);
+  return lists
+    .flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? [])
+    .find((transaction) => transaction.id === id);
 }
 
-const newestFirst = (first: Transaction, second: Transaction) => second.date.localeCompare(first.date);
+const newestFirst = (first: Transaction, second: Transaction) =>
+  second.date.localeCompare(first.date);
 
 export function addTransaction(queryClient: QueryClient, added: Transaction) {
   const lists = queryClient.getQueriesData<TransactionPages>({ queryKey: TRANSACTION_LISTS });
@@ -50,7 +59,9 @@ export function addTransaction(queryClient: QueryClient, added: Transaction) {
     if (!data || isSearch(queryKey) || !isListedWith(added, propertyOf(queryKey[2], 'accountId'))) {
       continue;
     }
-    const pages = data.pages.map((page, index) => (index === 0 ? { ...page, items: [added, ...page.items].toSorted(newestFirst) } : page));
+    const pages = data.pages.map((page, index) =>
+      index === 0 ? { ...page, items: [added, ...page.items].toSorted(newestFirst) } : page,
+    );
     queryClient.setQueryData(queryKey, { ...data, pages });
   }
 }

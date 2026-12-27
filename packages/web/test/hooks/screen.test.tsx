@@ -34,7 +34,12 @@ describe('useIsAtLeast', () => {
 function drawn() {
   const counts: number[] = [];
   renderHook(() => {
-    counts.push(useShownSections({ order: ['accounts', 'forecast', 'overspent', 'summary', 'upcoming'], hidden: ['forecast'] }).length);
+    counts.push(
+      useShownSections({
+        order: ['accounts', 'forecast', 'overspent', 'summary', 'upcoming'],
+        hidden: ['forecast'],
+      }).length,
+    );
   });
   return [...new Set(counts)];
 }

@@ -30,7 +30,8 @@ type Kept = z.infer<typeof keptSchema>;
 const NOTHING_KEPT = 'nothing to compare with';
 
 const hasAccessRunOut = (error: unknown): boolean =>
-  error instanceof MonzoError && (error.status === HttpStatus.Unauthorized || error.status === HttpStatus.Forbidden);
+  error instanceof MonzoError &&
+  (error.status === HttpStatus.Unauthorized || error.status === HttpStatus.Forbidden);
 
 export type Due = (personId: string) => string | null;
 
@@ -59,7 +60,9 @@ export class BankWatch {
     if (!people) {
       return () => NOTHING_KEPT;
     }
-    const answers = await Promise.all(Object.entries(people).map(async ([id, kept]) => [id, await this.why(kept)] as const));
+    const answers = await Promise.all(
+      Object.entries(people).map(async ([id, kept]) => [id, await this.why(kept)] as const),
+    );
     if (answers.every(([, reason]) => reason === null)) {
       return null;
     }
@@ -69,7 +72,10 @@ export class BankWatch {
       if (!kept) {
         return NOTHING_KEPT;
       }
-      return reasons.get(personId) ?? (this.now() >= kept.syncBy - SOON_MS ? 'soon due, along with someone else' : null);
+      return (
+        reasons.get(personId) ??
+        (this.now() >= kept.syncBy - SOON_MS ? 'soon due, along with someone else' : null)
+      );
     };
   }
 
@@ -78,7 +84,15 @@ export class BankWatch {
     return { accounts, holding: JSON.stringify(holding) };
   }
 
-  public async remember({ personId, seen, waitMs }: { personId: string; seen: Seen | null; waitMs: number }): Promise<void> {
+  public async remember({
+    personId,
+    seen,
+    waitMs,
+  }: {
+    personId: string;
+    seen: Seen | null;
+    waitMs: number;
+  }): Promise<void> {
     await this.save({
       ...(await this.kept()),
       [personId]: { ...(seen ?? { accounts: [], holding: '[]' }), syncBy: this.now() + waitMs },
@@ -110,7 +124,11 @@ export class BankWatch {
       if (hasAccessRunOut(error)) {
         return 'access ran out';
       }
-      logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: messageOf(error) } });
+      logEvent({
+        area: 'sync',
+        message: 'Couldn’t check the bank for changes',
+        details: { error: messageOf(error) },
+      });
       return null;
     }
   }

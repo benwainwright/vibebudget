@@ -11,7 +11,9 @@ export const monzoApp = perTest(() => createTestApp({ cronSecret: 'cron-secret' 
 export const seeded = perTest(async () => {
   const monzo = await linkMonzo(monzoApp);
   const database = databaseOf(monzoApp.repository);
-  await database.execute(sql`update accounts set created_at = ${NOW.toISOString()} where pot_of is not null`);
+  await database.execute(
+    sql`update accounts set created_at = ${NOW.toISOString()} where pot_of is not null`,
+  );
   at('2026-12-14T13:00:00Z');
   return { monzo };
 });
@@ -26,7 +28,13 @@ export const at = (time: string) => {
 export const sync = async () => await monzoApp.call.body('POST', `/accounts/${seeded.monzo}/sync`);
 
 export const accounts = async () =>
-  (await monzoApp.call.body('GET', '/accounts')) as { id: string; name: string; balance: number; bankBalance: number; pot: unknown }[];
+  (await monzoApp.call.body('GET', '/accounts')) as {
+    id: string;
+    name: string;
+    balance: number;
+    bankBalance: number;
+    pot: unknown;
+  }[];
 
 export const payment = (id: string, changes: Partial<MonzoTransaction>): MonzoTransaction => ({
   id,

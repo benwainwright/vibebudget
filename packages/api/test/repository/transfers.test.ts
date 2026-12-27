@@ -60,13 +60,20 @@ describe('transfers', () => {
 
   it('refuses a transfer that can’t be made', async () => {
     const { atm } = await atmTransfer();
-    expect(await patch(atm.id, { transferAccountId: seeded.current })).toHaveProperty('status', 400);
+    expect(await patch(atm.id, { transferAccountId: seeded.current })).toHaveProperty(
+      'status',
+      400,
+    );
     expect(await patch(atm.id, { transferAccountId: 'missing' })).toHaveProperty('status', 404);
     expect(await patch('missing', { memo: 'x' })).toHaveProperty('status', 404);
   });
 
   it('pairs with a transaction already in the other account', async () => {
-    const out = await spend({ accountId: seeded.current, amount: -50_000, extra: { payee: 'To savings' } });
+    const out = await spend({
+      accountId: seeded.current,
+      amount: -50_000,
+      extra: { payee: 'To savings' },
+    });
     await testApp.repository.imports.importTransactions(seeded.savings, [
       { importId: 'early', date: '2026-12-07', amount: 50_000, payee: 'From current', memo: '' },
       { importId: 'near', date: '2026-12-12', amount: 50_000, payee: 'From current', memo: '' },
@@ -75,12 +82,17 @@ describe('transfers', () => {
     const imported = async (importId: string) => {
       const inAccountResult = await inAccount(seeded.savings);
       return inAccountResult.find(
-        (tx) => (tx.originalPayee ?? tx.payee) === 'From current' && tx.date === (importId === 'near' ? '2026-12-12' : '2026-12-07'),
+        (tx) =>
+          (tx.originalPayee ?? tx.payee) === 'From current' &&
+          tx.date === (importId === 'near' ? '2026-12-12' : '2026-12-07'),
       );
     };
     await patch(out.id, { transferAccountId: seeded.savings });
     const near = await imported('near');
-    expect(near).toMatchObject({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.current });
+    expect(near).toMatchObject({
+      categoryId: TRANSFER_CATEGORY_ID,
+      transferAccountId: seeded.current,
+    });
     expect(await imported('early')).toMatchObject({ categoryId: null });
     expect(await inAccount(seeded.savings)).toHaveLength(3);
 
@@ -96,7 +108,11 @@ describe('transfers', () => {
   });
 
   it('is undone by deleting or splitting either side', async () => {
-    const atm = await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash } });
+    const atm = await spend({
+      accountId: seeded.current,
+      amount: -2000,
+      extra: { transferAccountId: seeded.cash },
+    });
     expect(atm).toMatchObject({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.cash });
     const [made] = await inAccount(seeded.cash);
 
@@ -110,8 +126,15 @@ describe('transfers', () => {
     expect(await testApp.call.status('DELETE', '/transactions/missing')).toBe(404);
 
     const bills = await testApp.call.body('POST', '/groups', { name: 'Bills' });
-    const rent = await testApp.call.body('POST', '/categories', { groupId: bills.id, name: 'Rent' });
-    const shop = await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash } });
+    const rent = await testApp.call.body('POST', '/categories', {
+      groupId: bills.id,
+      name: 'Rent',
+    });
+    const shop = await spend({
+      accountId: seeded.current,
+      amount: -2000,
+      extra: { transferAccountId: seeded.cash },
+    });
     const split = await testApp.call('PUT', `/transactions/${shop.id}/splits`, {
       splits: [
         { categoryId: rent.id, amount: -1500, payee: 'Landlord' },
@@ -126,15 +149,37 @@ describe('transfers', () => {
   });
 
   it('counts money moved out of the budget, but not between budget accounts', async () => {
-    await spend({ accountId: seeded.current, amount: 100_000, extra: { payee: 'Pay', categoryId: 'income' } });
-    await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash } });
-    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('readyToAssign', 100_000);
-    await spend({ accountId: seeded.current, amount: -30_000, extra: { transferAccountId: seeded.savings } });
-    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('readyToAssign', 70_000);
+    await spend({
+      accountId: seeded.current,
+      amount: 100_000,
+      extra: { payee: 'Pay', categoryId: 'income' },
+    });
+    await spend({
+      accountId: seeded.current,
+      amount: -2000,
+      extra: { transferAccountId: seeded.cash },
+    });
+    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty(
+      'readyToAssign',
+      100_000,
+    );
+    await spend({
+      accountId: seeded.current,
+      amount: -30_000,
+      extra: { transferAccountId: seeded.savings },
+    });
+    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty(
+      'readyToAssign',
+      70_000,
+    );
   });
 
   it('leaves transfers to a deleted account needing a category', async () => {
-    const atm = await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash } });
+    const atm = await spend({
+      accountId: seeded.current,
+      amount: -2000,
+      extra: { transferAccountId: seeded.cash },
+    });
     await testApp.call('DELETE', `/accounts/${seeded.cash}`);
     const [first] = await inAccount(seeded.current);
     expect(first).toMatchObject({ id: atm.id, categoryId: null, transferAccountId: null });
@@ -143,14 +188,25 @@ describe('transfers', () => {
   it('hides accounts', async () => {
     const accounts = await testApp.call.body('GET', '/accounts');
     expect(accounts.find((first) => first.id === seeded.cash)!.hidden).toBe(false);
-    expect(await testApp.call.body('PATCH', `/accounts/${seeded.cash}`, { hidden: true })).toHaveProperty('hidden', true);
+    expect(
+      await testApp.call.body('PATCH', `/accounts/${seeded.cash}`, { hidden: true }),
+    ).toHaveProperty('hidden', true);
   });
 });
 
 describe('a transfer from the bank', () => {
-  const move: ImportedTransaction = { importId: 'pot-1', date: '2026-12-12', amount: -20, payee: 'Needs', memo: '' };
+  const move: ImportedTransaction = {
+    importId: 'pot-1',
+    date: '2026-12-12',
+    amount: -20,
+    payee: 'Needs',
+    memo: '',
+  };
 
-  const importing = () => testApp.repository.imports.importTransactions(seeded.current, [{ ...move, transferAccountId: seeded.savings }]);
+  const importing = () =>
+    testApp.repository.imports.importTransactions(seeded.current, [
+      { ...move, transferAccountId: seeded.savings },
+    ]);
 
   it('is saved with its other side, or not at all', async () => {
     const other = vi.spyOn(TransfersStore.prototype, 'otherSide');
@@ -160,8 +216,12 @@ describe('a transfer from the bank', () => {
       expect(await inAccount(seeded.current)).toEqual([]);
 
       expect(await importing()).toBe(1);
-      expect(await inAccount(seeded.current)).toMatchObject([{ amount: -20, transferAccountId: seeded.savings }]);
-      expect(await inAccount(seeded.savings)).toMatchObject([{ amount: 20, transferAccountId: seeded.current }]);
+      expect(await inAccount(seeded.current)).toMatchObject([
+        { amount: -20, transferAccountId: seeded.savings },
+      ]);
+      expect(await inAccount(seeded.savings)).toMatchObject([
+        { amount: 20, transferAccountId: seeded.current },
+      ]);
       expect(await importing()).toBe(0);
       expect(await inAccount(seeded.savings)).toHaveLength(1);
     } finally {
@@ -183,10 +243,15 @@ describe('the payee of transfers', () => {
     expect(body).toMatchObject({ originalPayee: 'ATM', memo: 'one' });
     const { body: updatedBody } = await patch(atm.id, { payee: 'ATM', memo: 'two' });
     expect(updatedBody).toMatchObject({ payee: 'Transfer', memo: 'two' });
-    const bulk = await testApp.call.body('POST', '/transactions/bulk', { ids: [atm.id], payee: 'Cash machine' });
+    const bulk = await testApp.call.body('POST', '/transactions/bulk', {
+      ids: [atm.id],
+      payee: 'Cash machine',
+    });
     expect(bulk).toEqual({ changed: 0, skipped: [{ id: atm.id, reason: TRANSFER_PAYEE_FIXED }] });
     const other = await spend({ accountId: seeded.current, amount: -100 });
-    expect(await patch(other.id, { payee: 'Cash machine', transferAccountId: seeded.cash })).toHaveProperty('status', 400);
+    expect(
+      await patch(other.id, { payee: 'Cash machine', transferAccountId: seeded.cash }),
+    ).toHaveProperty('status', 400);
 
     const { body: back } = await patch(atm.id, { categoryId: null, payee: 'Cash machine' });
     expect(back.payee).toBe('Cash machine');
@@ -196,8 +261,16 @@ describe('the payee of transfers', () => {
   });
 
   it('is one payee to list, search and sort by, which can’t be merged', async () => {
-    await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash } });
-    await spend({ accountId: seeded.current, amount: -3000, extra: { payee: 'To savings', transferAccountId: seeded.savings } });
+    await spend({
+      accountId: seeded.current,
+      amount: -2000,
+      extra: { transferAccountId: seeded.cash },
+    });
+    await spend({
+      accountId: seeded.current,
+      amount: -3000,
+      extra: { payee: 'To savings', transferAccountId: seeded.savings },
+    });
     await spend({ accountId: seeded.current, amount: -500, extra: { payee: 'Zoo' } });
     await spend({ accountId: seeded.current, amount: -500, extra: { payee: 'Transfers' } });
     const updatedPayees = await testApp.call.body('GET', '/payees');
@@ -208,25 +281,49 @@ describe('the payee of transfers', () => {
       ['Zoo', 1],
     ]);
     expect(await testApp.call.body('GET', '/payees/similar')).toEqual([]);
-    expect(await testApp.call.status('POST', '/payees/merge', { payees: ['Transfer', 'Zoo'], name: 'Zoo' })).toBe(400);
-    expect(await testApp.call.status('POST', '/payees/merge', { payees: ['Zoo'], name: 'Transfer' })).toBe(400);
+    expect(
+      await testApp.call.status('POST', '/payees/merge', {
+        payees: ['Transfer', 'Zoo'],
+        name: 'Zoo',
+      }),
+    ).toBe(400);
+    expect(
+      await testApp.call.status('POST', '/payees/merge', { payees: ['Zoo'], name: 'Transfer' }),
+    ).toBe(400);
 
     const found = async (query: string) => {
-      const { items } = await testApp.call.body('GET', `/transactions?accountId=${seeded.current}&${query}`);
+      const { items } = await testApp.call.body(
+        'GET',
+        `/transactions?accountId=${seeded.current}&${query}`,
+      );
       return items.map((tx) => `${tx.payee} ${String(tx.amount)}`);
     };
     const foundResult = await found('q=payee%20%3D%20Transfer');
     expect(foundResult.toSorted(inTextOrder)).toEqual(['Transfer -2000', 'Transfer -3000']);
     expect(await found('q=atm')).toEqual(['Transfer -2000']);
     const updatedFoundResult = await found('sort=payee&order=asc');
-    expect(updatedFoundResult.map((row) => row.split(' ', 1)[0])).toEqual(['Transfer', 'Transfer', 'Transfers', 'Zoo']);
+    expect(updatedFoundResult.map((row) => row.split(' ', 1)[0])).toEqual([
+      'Transfer',
+      'Transfer',
+      'Transfers',
+      'Zoo',
+    ]);
   });
 
   it('leaves rules going by the name it came with, without renaming it', async () => {
-    const atm = await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash } });
+    const atm = await spend({
+      accountId: seeded.current,
+      amount: -2000,
+      extra: { transferAccountId: seeded.cash },
+    });
     const query = queryOf([{ type: 'text', field: 'payee', operator: 'is', value: 'ATM' }]);
     await testApp.call('POST', '/rules', { name: 'Name', query, payee: 'Cash machine' });
-    await testApp.call('POST', '/rules', { name: 'To cash', query, categoryId: 'transfer', transferAccountId: seeded.cash });
+    await testApp.call('POST', '/rules', {
+      name: 'To cash',
+      query,
+      categoryId: 'transfer',
+      transferAccountId: seeded.cash,
+    });
     expect(await new Automation(testApp.repository).apply()).toMatchObject({ renamed: 0 });
     const why = await testApp.call.body('GET', `/transactions/${atm.id}/category-explanation`);
     expect(why.rules.map((rule) => rule.name)).toEqual(['Name', 'To cash']);

@@ -15,7 +15,11 @@ export interface ScenarioIncomeProperties extends Change {
 }
 
 export function ScenarioIncome({ base, overlay, applied, onChange }: ScenarioIncomeProperties) {
-  const { edited, stopEditing, today, edit, real, own } = useScenarioIncome({ base, overlay, applied });
+  const { edited, stopEditing, today, edit, real, own } = useScenarioIncome({
+    base,
+    overlay,
+    applied,
+  });
   const scenario = { base, overlay, onChange };
   return (
     <Flex vertical gap={8}>
@@ -26,7 +30,13 @@ export function ScenarioIncome({ base, overlay, applied, onChange }: ScenarioInc
       {real.length + own.length === 0 && <Muted>No income is scheduled.</Muted>}
       <div className={styles['scenarioIncomes']}>
         {real.map((income) => (
-          <RealIncome key={income.schedule.id} income={income} edit={edit} today={today} {...scenario} />
+          <RealIncome
+            key={income.schedule.id}
+            income={income}
+            edit={edit}
+            today={today}
+            {...scenario}
+          />
         ))}
         {own.map(({ payment, next }) => (
           <OwnIncome key={payment.id} payment={payment} next={next} edit={edit} {...scenario} />

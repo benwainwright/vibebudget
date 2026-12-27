@@ -4,11 +4,17 @@ import { tidyTags } from './tidy-tags.ts';
 import { MAX_TAGS } from '@budget/core';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
-type TagsFieldProperties = Readonly<Pick<ReturnType<typeof useEditTransactionForm>, 'known' | 'tags' | 'setTags'>>;
+type TagsFieldProperties = Readonly<
+  Pick<ReturnType<typeof useEditTransactionForm>, 'known' | 'tags' | 'setTags'>
+>;
 
 export function TagsField({ known, tags, setTags }: TagsFieldProperties) {
   return (
-    <Field label="Tags" optional description="Press Enter or comma after each tag. To find tagged transactions, search for tag = holiday.">
+    <Field
+      label="Tags"
+      optional
+      description="Press Enter or comma after each tag. To find tagged transactions, search for tag = holiday."
+    >
       {(control) => (
         <ChoiceList
           {...control}

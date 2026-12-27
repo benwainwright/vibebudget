@@ -18,7 +18,12 @@ export function CategoryFields({ fields, category }: CategoryFieldsProperties) {
         options={groups.map((group) => ({ value: group.id, label: group.name }))}
         onChange={setGroupId}
       />
-      <PotField name={category.name} value={potId} groupPotId={groups.find((group) => group.id === groupId)?.potId} onChange={setPotId} />
+      <PotField
+        name={category.name}
+        value={potId}
+        groupPotId={groups.find((group) => group.id === groupId)?.potId}
+        onChange={setPotId}
+      />
       <SwitchField
         label="Hide from the budget"
         description="It keeps its money and history. Get it back from “Hidden categories” under the budget."

@@ -4,7 +4,9 @@ import type { ChangeFormProperties } from './change-form-types.ts';
 import { isChanged } from './is-changed.ts';
 import type { useChangeForm } from './useChangeForm.ts';
 
-type SaveChangeProperties = Readonly<Pick<ReturnType<typeof useChangeForm>, 'finish'> & ChangeFormProperties>;
+type SaveChangeProperties = Readonly<
+  Pick<ReturnType<typeof useChangeForm>, 'finish'> & ChangeFormProperties
+>;
 
 export function SaveChange({ finish, payment, onDone }: SaveChangeProperties) {
   const putBack = isChanged(payment) && (

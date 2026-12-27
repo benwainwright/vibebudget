@@ -8,11 +8,18 @@ export interface BudgetChange<Input> {
   readonly kept?: OptimisticOptions<Input, unknown>['kept'];
 }
 
-export function useBudgetChange<Input>(month: Month, { save, show, alsoAffects = [], kept }: BudgetChange<Input>) {
+export function useBudgetChange<Input>(
+  month: Month,
+  { save, show, alsoAffects = [], kept }: BudgetChange<Input>,
+) {
   return useOptimistic({
     mutationFn: save,
     ...(kept && { kept }),
     affects: [['budget'], ...alsoAffects],
-    update: (queryClient, input) => queryClient.setQueryData<BudgetMonth>(['budget', month], (budget) => budget && show(budget, input)),
+    update: (queryClient, input) =>
+      queryClient.setQueryData<BudgetMonth>(
+        ['budget', month],
+        (budget) => budget && show(budget, input),
+      ),
   });
 }

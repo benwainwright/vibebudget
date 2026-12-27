@@ -6,7 +6,13 @@ import { budgetSchemaName, dropBudget } from './db/budget-schema.ts';
 import type { Database } from './db/client.ts';
 import { users } from './db/shared-schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
-import { KEY_BYTES, SALT_BYTES, hashPassword, isPasswordCorrect, savedPassword } from './passwords.ts';
+import {
+  KEY_BYTES,
+  SALT_BYTES,
+  hashPassword,
+  isPasswordCorrect,
+  savedPassword,
+} from './passwords.ts';
 import { toIso } from './repository/shared.ts';
 import { Seal } from './seal.ts';
 
@@ -57,7 +63,11 @@ export class People {
     const [person] = await this.db
       .select()
       .from(users)
-      .where(name === undefined ? eq(users.id, OWNER_ID) : eq(sql`lower(${users.name})`, name.toLowerCase()));
+      .where(
+        name === undefined
+          ? eq(users.id, OWNER_ID)
+          : eq(sql`lower(${users.name})`, name.toLowerCase()),
+      );
     if (!person) {
       await isPasswordCorrect(password, NOBODY);
       return null;
@@ -71,11 +81,24 @@ export class People {
       : isPasswordCorrect(password, person.passwordHash);
   }
 
-  public async add({ name, password, now }: { name: string; password: string; now: Date }): Promise<Person> {
+  public async add({
+    name,
+    password,
+    now,
+  }: {
+    name: string;
+    password: string;
+    now: Date;
+  }): Promise<Person> {
     await this.nameIsFree(name);
     const [person] = await this.db
       .insert(users)
-      .values({ id: crypto.randomUUID(), name, passwordHash: await hashPassword(password), createdAt: now.toISOString() })
+      .values({
+        id: crypto.randomUUID(),
+        name,
+        passwordHash: await hashPassword(password),
+        createdAt: now.toISOString(),
+      })
       .returning();
     return required(person);
   }
@@ -115,7 +138,11 @@ export class People {
 
   public async setMonzoClient(id: string, credentials: MonzoCredentials): Promise<Person> {
     const monzoClient = this.seal.close(JSON.stringify(credentials));
-    const [person] = await this.db.update(users).set({ monzoClient }).where(eq(users.id, id)).returning();
+    const [person] = await this.db
+      .update(users)
+      .set({ monzoClient })
+      .where(eq(users.id, id))
+      .returning();
     return required(person);
   }
 
@@ -129,7 +156,12 @@ export class People {
   }
 
   public summary(person: Person): User {
-    return { id: person.id, name: person.name, isAdmin: person.isAdmin, createdAt: toIso(person.createdAt) };
+    return {
+      id: person.id,
+      name: person.name,
+      isAdmin: person.isAdmin,
+      createdAt: toIso(person.createdAt),
+    };
   }
 
   public async summaries(): Promise<User[]> {

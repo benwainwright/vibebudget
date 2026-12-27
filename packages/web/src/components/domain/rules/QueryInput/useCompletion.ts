@@ -21,7 +21,9 @@ const completeAsIfSpaced = ({ complete, text, cursor }: CompletionInput): QueryC
 export function useCompletion({ complete, text, cursor }: CompletionInput) {
   const [taken, setTaken] = useState<Position | null>(null);
   const isJustTaken = taken?.text === text && taken.cursor === cursor;
-  const completion = isJustTaken ? completeAsIfSpaced({ complete, text, cursor }) : complete(text, cursor);
+  const completion = isJustTaken
+    ? completeAsIfSpaced({ complete, text, cursor })
+    : complete(text, cursor);
   const take = (suggestion: Pick<QuerySuggestion, 'insert'>) => {
     const next = joinSuggestion({ text, completion, suggestion });
     setTaken(next);

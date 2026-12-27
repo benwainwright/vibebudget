@@ -5,7 +5,13 @@ import { OnSidebar } from '#stories/support/OnSidebar.tsx';
 
 const meta = {
   component: SideLink,
-  args: { to: '/transactions', active: false, label: 'Current account', right: '£1,842.50', onClick: fn() },
+  args: {
+    to: '/transactions',
+    active: false,
+    label: 'Current account',
+    right: '£1,842.50',
+    onClick: fn(),
+  },
   decorators: [
     (Story) => (
       <OnSidebar>

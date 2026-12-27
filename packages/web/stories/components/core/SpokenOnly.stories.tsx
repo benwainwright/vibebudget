@@ -6,7 +6,8 @@ const meta = {
   args: { children: 'Only screen readers read this' },
   render: ({ children }) => (
     <>
-      The words after this can’t be seen, but a screen reader reads them. <SpokenOnly>{children}</SpokenOnly>
+      The words after this can’t be seen, but a screen reader reads them.{' '}
+      <SpokenOnly>{children}</SpokenOnly>
     </>
   ),
 } satisfies Meta<typeof SpokenOnly>;

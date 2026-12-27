@@ -15,7 +15,13 @@ export function PotsNav({ onNavigate }: PotsNavProperties) {
   }
   return (
     <>
-      <NavHeading beside={!error && <PotChoice {...choice} allPots={accounts.flatMap((account) => account.pots)} />}>Pots</NavHeading>
+      <NavHeading
+        beside={
+          !error && <PotChoice {...choice} allPots={accounts.flatMap((account) => account.pots)} />
+        }
+      >
+        Pots
+      </NavHeading>
       {error ? (
         <NavNote>Couldn’t load your pots</NavNote>
       ) : (

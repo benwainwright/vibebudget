@@ -5,10 +5,13 @@ import { nextFocus } from './next-focus.ts';
 
 const focused = () => {
   const element = document.activeElement;
-  return element instanceof HTMLElement && !isFocusLost() ? { element, isRinged: element.matches(':focus-visible') } : null;
+  return element instanceof HTMLElement && !isFocusLost()
+    ? { element, isRinged: element.matches(':focus-visible') }
+    : null;
 };
 
-const isInNotice = (target: EventTarget | null) => target instanceof Element && target.closest(NOTICE) !== null;
+const isInNotice = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(NOTICE) !== null;
 
 function watchFocus() {
   let last = focused();
@@ -23,7 +26,9 @@ function watchFocus() {
     remember();
   };
   const comingFrom = (element: HTMLElement) =>
-    beforeNotice instanceof HTMLElement && beforeNotice.isConnected && isInNotice(element) ? beforeNotice : null;
+    beforeNotice instanceof HTMLElement && beforeNotice.isConnected && isInNotice(element)
+      ? beforeNotice
+      : null;
   const keep = (records: readonly MutationRecord[]) => {
     if (last === null || !isFocusLost()) {
       return;

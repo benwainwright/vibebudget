@@ -14,12 +14,16 @@ function fakeCache() {
   const files = new Map<string, Response>();
   return {
     files,
-    match: (request: string | { url: string }) => Promise.resolve(files.get(pathOf(request))?.clone()),
+    match: (request: string | { url: string }) =>
+      Promise.resolve(files.get(pathOf(request))?.clone()),
     put: (request: string | { url: string }, response: Response) => {
       files.set(pathOf(request), response);
       return Promise.resolve();
     },
-    keys: () => Promise.resolve(Array.from(files.keys(), (pathname) => ({ url: `${location.origin}${pathname}` }))),
+    keys: () =>
+      Promise.resolve(
+        Array.from(files.keys(), (pathname) => ({ url: `${location.origin}${pathname}` })),
+      ),
     delete: ({ url }: { url: string }) => Promise.resolve(files.delete(pathOf(url))),
   };
 }
@@ -43,7 +47,9 @@ async function serviceWorker(online: Answer) {
   vi.stubGlobal('skipWaiting', vi.fn());
   const fetch = vi.fn(async (request: string | { url: string }) => await answer(pathOf(request)));
   vi.stubGlobal('fetch', fetch);
-  vi.stubGlobal('addEventListener', (type: string, listener: Listener) => listeners.set(type, listener));
+  vi.stubGlobal('addEventListener', (type: string, listener: Listener) =>
+    listeners.set(type, listener),
+  );
   vi.resetModules();
   await import(SCRIPT);
   const send = (type: string, request: object = {}) => {
@@ -60,7 +66,8 @@ async function serviceWorker(online: Answer) {
     });
     return { response, settled: Promise.allSettled(work) };
   };
-  const get = (pathname: string, mode = 'no-cors') => send('fetch', { url: `${location.origin}${pathname}`, method: 'GET', mode });
+  const get = (pathname: string, mode = 'no-cors') =>
+    send('fetch', { url: `${location.origin}${pathname}`, method: 'GET', mode });
   return {
     cache,
     didDelete,
@@ -76,7 +83,9 @@ async function serviceWorker(online: Answer) {
 
 const build = (name: string): Answer =>
   function answer(pathname) {
-    return pathname.startsWith('/assets/') ? new Response(name, JS) : new Response(pageWith(name), HTML);
+    return pathname.startsWith('/assets/')
+      ? new Response(name, JS)
+      : new Response(pageWith(name), HTML);
   };
 
 const offline: Answer = () => Promise.reject(new TypeError('Failed to fetch'));
@@ -133,14 +142,23 @@ describe('a newer build', () => {
 
   it('is kept with the files it only asks for later', async () => {
     const { cache, open, answerWith } = await installed();
-    answerWith((pathname) => (pathname === '/assets/two.js' ? new Response('import("assets/charts.js")', JS) : build('two')(pathname)));
+    answerWith((pathname) =>
+      pathname === '/assets/two.js'
+        ? new Response('import("assets/charts.js")', JS)
+        : build('two')(pathname),
+    );
     await open().settled;
-    expect(new Set(cache.files.keys())).toEqual(new Set(['/', '/assets/two.js', '/assets/charts.js']));
+    expect(new Set(cache.files.keys())).toEqual(
+      new Set(['/', '/assets/two.js', '/assets/charts.js']),
+    );
   });
 
   it.each<[string, Answer]>([
     ['one of its files is missing', () => new Response(pageWith('two'), HTML)],
-    ['the server answers with an error', () => new Response(pageWith('two'), { ...HTML, status: 500 })],
+    [
+      'the server answers with an error',
+      () => new Response(pageWith('two'), { ...HTML, status: 500 }),
+    ],
     ['the page isn’t the app', () => new Response('Sign in to this Wi-Fi', HTML)],
   ])('leaves the kept one alone when %s', async (_why, answer) => {
     const { answerWith, open } = await installed();
@@ -159,8 +177,12 @@ describe('a newer build', () => {
 
 describe('the app’s files', () => {
   it('are asked for again when a page comes back instead, and kept once right', async () => {
-    const { answerWith, get, fetch, cache } = await serviceWorker(() => new Response('a page', HTML));
-    fetch.mockResolvedValueOnce(new Response('a page', HTML)).mockResolvedValueOnce(new Response('late', JS));
+    const { answerWith, get, fetch, cache } = await serviceWorker(
+      () => new Response('a page', HTML),
+    );
+    fetch
+      .mockResolvedValueOnce(new Response('a page', HTML))
+      .mockResolvedValueOnce(new Response('late', JS));
     const { response, settled } = get('/assets/late.js');
     expect(await textOf(response)).toBe('late');
     await settled;
@@ -179,11 +201,29 @@ describe('the app’s files', () => {
 
   it('are the only requests it answers', async () => {
     const { get, send } = await installed();
-    for (const pathname of ['/api/accounts', '/guide.html', '/storybook', '/storybook/index.html', '/icons/icon-192.png']) {
+    for (const pathname of [
+      '/api/accounts',
+      '/guide.html',
+      '/storybook',
+      '/storybook/index.html',
+      '/icons/icon-192.png',
+    ]) {
       expect(get(pathname).response).toBeUndefined();
     }
-    expect(send('fetch', { url: `${location.origin}/storybook/iframe.html`, method: 'GET', mode: 'navigate' }).response).toBeUndefined();
-    expect(send('fetch', { url: `${location.origin}/budget`, method: 'POST', mode: 'navigate' }).response).toBeUndefined();
-    expect(send('fetch', { url: 'https://elsewhere.test/assets/a.js', method: 'GET', mode: 'cors' }).response).toBeUndefined();
+    expect(
+      send('fetch', {
+        url: `${location.origin}/storybook/iframe.html`,
+        method: 'GET',
+        mode: 'navigate',
+      }).response,
+    ).toBeUndefined();
+    expect(
+      send('fetch', { url: `${location.origin}/budget`, method: 'POST', mode: 'navigate' })
+        .response,
+    ).toBeUndefined();
+    expect(
+      send('fetch', { url: 'https://elsewhere.test/assets/a.js', method: 'GET', mode: 'cors' })
+        .response,
+    ).toBeUndefined();
   });
 });

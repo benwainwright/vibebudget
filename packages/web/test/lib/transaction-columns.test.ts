@@ -1,7 +1,10 @@
 import { TRANSACTION_COLUMNS } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tokenStore } from '#src/api/token-store.ts';
-import { columnStyles, tradeWidth } from '#src/components/domain/transactions/TransactionTable/column-widths.ts';
+import {
+  columnStyles,
+  tradeWidth,
+} from '#src/components/domain/transactions/TransactionTable/column-widths.ts';
 import { shownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
 import { measuredWidths } from '#src/components/domain/transactions/TransactionTable/measured-widths.ts';
 import { formatDate } from '#src/lib/format.ts';
@@ -16,22 +19,41 @@ describe('the columns shown', () => {
 
   it('are all of them in a table, less the hidden ones and those with nothing to say', () => {
     expect(shownColumns({ ...all, layout: 'table' })).toEqual(TRANSACTION_COLUMNS);
-    expect(shownColumns({ layout: 'table', hidden: ['memo', 'date'], hasAccount: false, hasBalance: false })).toEqual([
-      'payee',
-      'category',
-      'note',
-      'amount',
-    ]);
+    expect(
+      shownColumns({
+        layout: 'table',
+        hidden: ['memo', 'date'],
+        hasAccount: false,
+        hasBalance: false,
+      }),
+    ).toEqual(['payee', 'category', 'note', 'amount']);
   });
 
   it('are a fixed few where there’s no room for a table', () => {
-    expect(shownColumns({ ...all, layout: 'two-line', hidden: ['date'] })).toEqual(['date', 'payee', 'category', 'amount', 'balance']);
-    expect(shownColumns({ ...all, layout: 'two-line', hasBalance: false })).toEqual(['date', 'payee', 'category', 'amount']);
-    expect(shownColumns({ ...all, layout: 'phone' })).toEqual(['payee', 'amount', 'category', 'date']);
+    expect(shownColumns({ ...all, layout: 'two-line', hidden: ['date'] })).toEqual([
+      'date',
+      'payee',
+      'category',
+      'amount',
+      'balance',
+    ]);
+    expect(shownColumns({ ...all, layout: 'two-line', hasBalance: false })).toEqual([
+      'date',
+      'payee',
+      'category',
+      'amount',
+    ]);
+    expect(shownColumns({ ...all, layout: 'phone' })).toEqual([
+      'payee',
+      'amount',
+      'category',
+      'date',
+    ]);
   });
 });
 
-const trade = (by: number) => tradeWidth({ widths: { date: 100, payee: 200, memo: 50 }, before: 'date', after: 'payee', by });
+const trade = (by: number) =>
+  tradeWidth({ widths: { date: 100, payee: 200, memo: 50 }, before: 'date', after: 'payee', by });
 
 describe('column widths', () => {
   it('keep dates and money as they are, and share out the rest of the table', () => {

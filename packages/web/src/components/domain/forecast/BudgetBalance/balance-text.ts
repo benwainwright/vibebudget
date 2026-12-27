@@ -27,9 +27,11 @@ export function balanceReason({ to, gaps, trend }: Funding): string {
     const funded = `Every target and payment in the next ${String(BALANCE_MONTHS)} months is funded, up to ${formatDate(to)}`;
     return `${funded}, ${isFalling ? 'but' : 'and'} ${trendText(trend)}.`;
   }
-  const what = count === 1 ? '1 target or payment isn’t' : `${String(count)} targets and payments aren’t`;
+  const what =
+    count === 1 ? '1 target or payment isn’t' : `${String(count)} targets and payments aren’t`;
   const short = `${what} fully funded in the next ${String(BALANCE_MONTHS)} months`;
   return isFalling ? `${short}, and ${trendText(trend)}.` : `${short}.`;
 }
 
-export const firstShort = ({ name, short, date }: FundingGap) => `The first is ${name}, ${money(short)} short on ${formatDate(date)}.`;
+export const firstShort = ({ name, short, date }: FundingGap) =>
+  `The first is ${name}, ${money(short)} short on ${formatDate(date)}.`;

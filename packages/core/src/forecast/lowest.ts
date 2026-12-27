@@ -17,10 +17,14 @@ export function lowestOf(days: readonly ForecastDay[]): ForecastDay | null {
 
 export function trendOf(months: readonly Pick<ForecastMonth, 'month' | 'lowest'>[]): LowestTrend {
   const middle = (months.length - 1) / HALVES;
-  const points = months.map(({ lowest }, index) => ({ fromMiddle: index - middle, balance: lowest.balance }));
+  const points = months.map(({ lowest }, index) => ({
+    fromMiddle: index - middle,
+    balance: lowest.balance,
+  }));
   const mean = sum(points.map(({ balance }) => balance)) / months.length;
   const spread = sum(points.map(({ fromMiddle }) => fromMiddle * fromMiddle));
-  const slope = sum(points.map(({ fromMiddle, balance }) => fromMiddle * (balance - mean))) / spread;
+  const slope =
+    sum(points.map(({ fromMiddle, balance }) => fromMiddle * (balance - mean))) / spread;
   return {
     from: required(months[0]).month,
     to: required(months.at(-1)).month,

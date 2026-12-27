@@ -29,10 +29,15 @@ const resolveSpecifier = (from: string, specifier: string) => {
   if (specifier.startsWith('#')) {
     return `${PACKAGE_ROOT.exec(from)?.[0] ?? ''}${specifier.slice(1)}`;
   }
-  return specifier.startsWith('.') ? path.posix.join(path.posix.dirname(from), specifier) : specifier;
+  return specifier.startsWith('.')
+    ? path.posix.join(path.posix.dirname(from), specifier)
+    : specifier;
 };
 
-const findReExported = (modules: Modules, { reExports, ...lookup }: Lookup & Pick<ModuleSummary, 'reExports'>): string[] => {
+const findReExported = (
+  modules: Modules,
+  { reExports, ...lookup }: Lookup & Pick<ModuleSummary, 'reExports'>,
+): string[] => {
   const { names } = lookup.imported;
   return reExports.flatMap((reExport) => {
     if (names === 'all' || reExport.isStar) {
@@ -57,17 +62,29 @@ const findImportedFiles = (modules: Modules, { from, imported, visited }: Lookup
     return [target];
   }
   const isImportedDirectly = visited.size === 1;
-  const own = summary.hasOwnCode && (isImportedDirectly || canComeFrom(summary, imported.names)) ? [target] : [];
+  const own =
+    summary.hasOwnCode && (isImportedDirectly || canComeFrom(summary, imported.names))
+      ? [target]
+      : [];
   return [
     ...own,
-    ...findReExported(modules, { from: target, imported, visited: new Set([...visited, target]), reExports: summary.reExports }),
+    ...findReExported(modules, {
+      from: target,
+      imported,
+      visited: new Set([...visited, target]),
+      reExports: summary.reExports,
+    }),
   ];
 };
 
 const isScript = (file: string) => /\.tsx?$/.test(file);
 
 export const readModules = (paths: string[], readSource: (path: string) => string): ModulesByPath =>
-  new Map(paths.filter((file) => isScript(file)).map((file) => [file, readModule(file, readSource(file))]));
+  new Map(
+    paths
+      .filter((file) => isScript(file))
+      .map((file) => [file, readModule(file, readSource(file))]),
+  );
 
 type ReadImports = (summary: ModuleSummary) => ImportedNames[];
 
@@ -84,7 +101,9 @@ export const findDependencies = (
   return new Map(
     Array.from(byPath, ([from, summary]) => [
       from,
-      readImports(summary).flatMap((imported) => findImportedFiles(modules, { from, imported, visited: new Set([from]) })),
+      readImports(summary).flatMap((imported) =>
+        findImportedFiles(modules, { from, imported, visited: new Set([from]) }),
+      ),
     ]),
   );
 };

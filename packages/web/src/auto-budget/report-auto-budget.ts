@@ -18,7 +18,9 @@ export function reportAutoBudget(run: AutoBudgetRun) {
   } else if (run.freed > 0) {
     notifySuccess(`Auto budget put ${money(run.freed)} back in Ready to Assign`);
   } else {
-    notifySuccess(run.left > 0 ? 'Every payment and target is already funded' : 'There’s no money to assign');
+    notifySuccess(
+      run.left > 0 ? 'Every payment and target is already funded' : 'There’s no money to assign',
+    );
   }
   reportPotSync(run.pots);
 }

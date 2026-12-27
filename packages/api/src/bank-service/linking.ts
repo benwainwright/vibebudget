@@ -23,8 +23,14 @@ export class Linking {
   public async start(redirectOrigin: string): Promise<{ link: string }> {
     const reference = crypto.randomUUID();
     const redirectUrl = new URL('/bank/callback', redirectOrigin).href;
-    const { url, ...started } = this.linked.require().startLink({ reference, redirectUrl, now: this.now() });
-    await this.repository.bankLinks.createBankLink({ id: reference, status: 'pending', ...started });
+    const { url, ...started } = this.linked
+      .require()
+      .startLink({ reference, redirectUrl, now: this.now() });
+    await this.repository.bankLinks.createBankLink({
+      id: reference,
+      status: 'pending',
+      ...started,
+    });
     return { link: url };
   }
 
@@ -33,9 +39,14 @@ export class Linking {
     const completed = await this.askMonzo(link, code);
     const accountIds: string[] = [];
     for (const account of completed.accounts) {
-      accountIds.push(await this.repository.bankLinks.createLinkedAccount({ ...account, bankLinkId: link.id }));
+      accountIds.push(
+        await this.repository.bankLinks.createLinkedAccount({ ...account, bankLinkId: link.id }),
+      );
     }
-    await this.repository.bankLinks.updateBankLink(reference, { status: 'linked', externalId: completed.externalId });
+    await this.repository.bankLinks.updateBankLink(reference, {
+      status: 'linked',
+      externalId: completed.externalId,
+    });
     return { accountIds };
   }
 

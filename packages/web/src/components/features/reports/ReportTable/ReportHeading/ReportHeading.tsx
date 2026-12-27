@@ -11,5 +11,9 @@ interface ReportHeadingProperties {
 
 export function ReportHeading({ children }: ReportHeadingProperties) {
   const { range, change } = useReportHeading();
-  return <ExplainedDates dates={<RangePicker presets={RANGE_PRESETS} range={range} onChange={change} />}>{children}</ExplainedDates>;
+  return (
+    <ExplainedDates dates={<RangePicker presets={RANGE_PRESETS} range={range} onChange={change} />}>
+      {children}
+    </ExplainedDates>
+  );
 }

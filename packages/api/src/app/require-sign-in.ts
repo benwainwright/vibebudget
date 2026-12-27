@@ -18,7 +18,10 @@ export interface SignInCheck {
   budgetOf: (person: Person) => Promise<OpenBudget>;
 }
 
-async function personOfSession(token: string, { people, authSecret }: SignInCheck): Promise<Person | null> {
+async function personOfSession(
+  token: string,
+  { people, authSecret }: SignInCheck,
+): Promise<Person | null> {
   const session = await readSessionToken(token, authSecret);
   const person = session && (await people.find(session.personId));
   return person?.sessionVersion === session?.version ? person : null;
@@ -49,7 +52,8 @@ function accessRefusal({ path, method }: Context['req'], canChange: boolean): st
   return canChange || READING.has(method) ? null : 'This access token can only read';
 }
 
-const answerNotSignedIn = (request: Context) => request.json({ error: 'Not signed in' }, HttpStatus.Unauthorized);
+const answerNotSignedIn = (request: Context) =>
+  request.json({ error: 'Not signed in' }, HttpStatus.Unauthorized);
 
 export function requireSignIn(check: SignInCheck): MiddlewareHandler<SignedIn> {
   return async (request, next) => {

@@ -16,9 +16,23 @@ interface PickerOptionProperties {
   readonly onChoose: () => void;
 }
 
-export function PickerOption({ action, name, note, warn, available, needs, disabled, onChoose }: PickerOptionProperties) {
+export function PickerOption({
+  action,
+  name,
+  note,
+  warn,
+  available,
+  needs,
+  disabled,
+  onChoose,
+}: PickerOptionProperties) {
   return (
-    <button type="button" className={warn ? 'picker-option picker-option-risk' : 'picker-option'} disabled={disabled} onClick={onChoose}>
+    <button
+      type="button"
+      className={warn ? 'picker-option picker-option-risk' : 'picker-option'}
+      disabled={disabled}
+      onClick={onChoose}
+    >
       <Flex vertical align="start" gap={2} style={{ textAlign: 'left' }}>
         <span>
           <SpokenOnly>{action} </SpokenOnly>

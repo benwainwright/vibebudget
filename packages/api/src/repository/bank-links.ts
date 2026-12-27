@@ -1,5 +1,12 @@
 import { required } from '@budget/core';
-import { type NewLinkedAccount, id, type LinkedAccount, toIso, type NewBankLink, type BankLink } from './shared.ts';
+import {
+  type NewLinkedAccount,
+  id,
+  type LinkedAccount,
+  toIso,
+  type NewBankLink,
+  type BankLink,
+} from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { eq, and, sql, isNull, or } from 'drizzle-orm';
 import type { Account } from '@budget/core';
@@ -26,7 +33,9 @@ export class BankLinksStore {
       return existing.id;
     }
     const accountId = id();
-    await this.database.insert(schema.accounts).values({ id: accountId, type: 'current', ...input });
+    await this.database
+      .insert(schema.accounts)
+      .values({ id: accountId, type: 'current', ...input });
     return accountId;
   }
 
@@ -54,8 +63,18 @@ export class BankLinksStore {
       })
       .from(schema.accounts)
       .innerJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
-      .where(and(eq(schema.accounts.closed, false), sql`${schema.accounts.externalId} is not null`, isNull(schema.accounts.potOf)));
-    return rows.map((row) => ({ ...row, externalId: required(row.externalId), lastSyncedAt: toIso(row.lastSyncedAt) }));
+      .where(
+        and(
+          eq(schema.accounts.closed, false),
+          sql`${schema.accounts.externalId} is not null`,
+          isNull(schema.accounts.potOf),
+        ),
+      );
+    return rows.map((row) => ({
+      ...row,
+      externalId: required(row.externalId),
+      lastSyncedAt: toIso(row.lastSyncedAt),
+    }));
   }
 
   public async unlinkAccount(accountId: string): Promise<Account> {
@@ -100,7 +119,10 @@ export class BankLinksStore {
   }
 
   public async getBankLink(linkId: string): Promise<BankLink> {
-    const [row] = await this.database.select().from(schema.bankLinks).where(eq(schema.bankLinks.id, linkId));
+    const [row] = await this.database
+      .select()
+      .from(schema.bankLinks)
+      .where(eq(schema.bankLinks.id, linkId));
     if (!row) {
       throw new NotFoundError('Bank link', linkId);
     }
@@ -108,7 +130,10 @@ export class BankLinksStore {
   }
 
   public async updateBankLink(linkId: string, changes: Partial<NewBankLink>): Promise<void> {
-    await this.database.update(schema.bankLinks).set(changes).where(eq(schema.bankLinks.id, linkId));
+    await this.database
+      .update(schema.bankLinks)
+      .set(changes)
+      .where(eq(schema.bankLinks.id, linkId));
   }
 
   public async getBankToken(linkId: string): Promise<string | null> {
@@ -123,6 +148,9 @@ export class BankLinksStore {
     await this.database
       .insert(schema.bankTokens)
       .values({ bankLinkId: linkId, encrypted })
-      .onConflictDoUpdate({ target: schema.bankTokens.bankLinkId, set: { encrypted, updatedAt: sql`now()` } });
+      .onConflictDoUpdate({
+        target: schema.bankTokens.bankLinkId,
+        set: { encrypted, updatedAt: sql`now()` },
+      });
   }
 }

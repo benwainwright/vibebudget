@@ -19,12 +19,18 @@ export function useConnectPage() {
   });
   const answer = useMutation({
     mutationFn: (isAllowed: boolean) =>
-      unwrap(client.oauth.answer.$post({ json: { request: required(asked), allow: isAllowed, canChange } })),
+      unwrap(
+        client.oauth.answer.$post({
+          json: { request: required(asked), allow: isAllowed, canChange },
+        }),
+      ),
     onSuccess: ({ address }) => {
       browser.go(address);
     },
     onError: notifyError,
   });
-  const problem = asked ? app.error?.message : 'This link isn’t complete. Start again from the app you want to connect.';
+  const problem = asked
+    ? app.error?.message
+    : 'This link isn’t complete. Start again from the app you want to connect.';
   return { app: app.data, problem, canChange, setCanChange, answer };
 }

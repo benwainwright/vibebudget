@@ -4,10 +4,21 @@ import { FrequencyField } from '#src/components/domain/payments/FrequencyField/F
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 
 type PaymentAmountProperties = Readonly<
-  Pick<ReturnType<typeof useScenarioPaymentForm>, 'kind' | 'text' | 'setText' | 'frequency' | 'setFrequency' | 'problems' | 'show'>
+  Pick<
+    ReturnType<typeof useScenarioPaymentForm>,
+    'kind' | 'text' | 'setText' | 'frequency' | 'setFrequency' | 'problems' | 'show'
+  >
 >;
 
-export function PaymentAmount({ kind, text, setText, frequency, setFrequency, problems, show }: PaymentAmountProperties) {
+export function PaymentAmount({
+  kind,
+  text,
+  setText,
+  frequency,
+  setFrequency,
+  problems,
+  show,
+}: PaymentAmountProperties) {
   return (
     <>
       <MoneyField label="Amount" value={text} onChange={setText} error={show(problems.amount)} />

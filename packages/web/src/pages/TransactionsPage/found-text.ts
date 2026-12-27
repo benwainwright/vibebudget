@@ -11,5 +11,7 @@ export function foundText({ isLoading, count, hasMore, queryText }: Found) {
   if (isLoading || count === 0 || !hasText(queryText)) {
     return '';
   }
-  return hasMore ? `Showing the first ${String(count)} transactions` : `Showing ${String(count)} transactions`;
+  return hasMore
+    ? `Showing the first ${String(count)} transactions`
+    : `Showing ${String(count)} transactions`;
 }

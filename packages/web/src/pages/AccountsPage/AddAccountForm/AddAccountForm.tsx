@@ -18,11 +18,24 @@ export interface NewAccount {
 
 export interface AddAccountFormProperties {
   readonly onDone: () => void;
-  readonly preset?: { readonly name: string; readonly type: 'current' | 'savings' | 'credit' | 'cash' } | undefined;
+  readonly preset?:
+    { readonly name: string; readonly type: 'current' | 'savings' | 'credit' | 'cash' } | undefined;
 }
 
 export function AddAccountForm({ onDone, preset }: AddAccountFormProperties) {
-  const { name, setName, type, setType, balance, setBalance, onBudget, setOnBudget, problems, show, submit } = useAddAccountForm({
+  const {
+    name,
+    setName,
+    type,
+    setType,
+    balance,
+    setBalance,
+    onBudget,
+    setOnBudget,
+    problems,
+    show,
+    submit,
+  } = useAddAccountForm({
     onDone,
     preset,
   });
@@ -37,7 +50,12 @@ export function AddAccountForm({ onDone, preset }: AddAccountFormProperties) {
           value={type}
           onChange={setType}
         />
-        <StartingBalance type={type} balance={balance} setBalance={setBalance} error={show(problems.balance)} />
+        <StartingBalance
+          type={type}
+          balance={balance}
+          setBalance={setBalance}
+          error={show(problems.balance)}
+        />
         <SwitchField
           label="Include in budget"
           description="Turn off for tracking accounts such as pensions or investments."

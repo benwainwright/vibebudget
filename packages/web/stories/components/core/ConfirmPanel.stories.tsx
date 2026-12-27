@@ -47,5 +47,10 @@ type Story = StoryObj<typeof meta>;
 export const Dangerous: Story = {};
 
 export const Usual: Story = {
-  args: { title: 'Move these payments?', confirmText: 'Move', danger: false, children: 'You can move them back afterwards.' },
+  args: {
+    title: 'Move these payments?',
+    confirmText: 'Move',
+    danger: false,
+    children: 'You can move them back afterwards.',
+  },
 };

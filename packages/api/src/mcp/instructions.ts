@@ -5,7 +5,9 @@ const listed = (meanings: Record<string, string>): string =>
     .map(([name, meaning]) => `${name} (${meaning})`)
     .join(', ');
 
-const fields = Object.fromEntries(Object.entries(QUERY_FIELDS).map(([name, { description }]) => [name, description]));
+const fields = Object.fromEntries(
+  Object.entries(QUERY_FIELDS).map(([name, { description }]) => [name, description]),
+);
 
 export const instructionsFor = (origin: string): string =>
   [

@@ -3,17 +3,35 @@ import { Socket } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { describeRequest } from './api-request.ts';
 
-const requestWith = (fields: Partial<IncomingMessage>) => ({ request: Object.assign(new IncomingMessage(new Socket()), fields) });
+const requestWith = (fields: Partial<IncomingMessage>) => ({
+  request: Object.assign(new IncomingMessage(new Socket()), fields),
+});
 
 describe('describing a request to the API', () => {
   it('knows one from the browser, and drops its query', () => {
-    const message = requestWith({ method: 'GET', url: '/api/budget?month=2026-12', headers: { 'sec-fetch-mode': 'cors' } });
-    expect(describeRequest(message)).toEqual({ method: 'GET', path: '/api/budget', isFromBrowser: true });
+    const message = requestWith({
+      method: 'GET',
+      url: '/api/budget?month=2026-12',
+      headers: { 'sec-fetch-mode': 'cors' },
+    });
+    expect(describeRequest(message)).toEqual({
+      method: 'GET',
+      path: '/api/budget',
+      isFromBrowser: true,
+    });
   });
 
   it('knows one that a test made itself', () => {
-    const message = requestWith({ method: 'POST', url: '/api/import', headers: { 'user-agent': 'Chrome' } });
-    expect(describeRequest(message)).toEqual({ method: 'POST', path: '/api/import', isFromBrowser: false });
+    const message = requestWith({
+      method: 'POST',
+      url: '/api/import',
+      headers: { 'user-agent': 'Chrome' },
+    });
+    expect(describeRequest(message)).toEqual({
+      method: 'POST',
+      path: '/api/import',
+      isFromBrowser: false,
+    });
   });
 
   it('copes with a request that has no method or address', () => {

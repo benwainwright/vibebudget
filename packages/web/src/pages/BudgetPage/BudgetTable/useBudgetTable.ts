@@ -19,14 +19,21 @@ export function useBudgetTable({ found, lines, list, edits, isSearching }: Budge
   });
   const byId = new Map(lines.map((category) => [category.id, category]));
   const lanes = useUnchanged<Lane[]>(
-    drawn.map((group) => ({ id: group.id, name: group.name, items: group.categories.map((category) => category.id) })),
+    drawn.map((group) => ({
+      id: group.id,
+      name: group.name,
+      items: group.categories.map((category) => category.id),
+    })),
   );
   const { mutate: saveGroupOrder } = edits.reorderGroups;
   const { mutate: saveMove } = edits.moveCategory;
   const nameOf = (id: string) => required(byId.get(id)).name;
   const inLane = (group: BudgetGroupLine, shown: readonly Lane[]): BudgetGroupLine => {
     const { items } = required(shown.find((lane) => lane.id === group.id));
-    return { ...group, categories: items.map((id) => byId.get(id)).filter((line) => line !== undefined) };
+    return {
+      ...group,
+      categories: items.map((id) => byId.get(id)).filter((line) => line !== undefined),
+    };
   };
   const reorderGroups = (order: string[]) => {
     const all = sorted(required(list).groups).map((group) => group.id);

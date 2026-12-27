@@ -7,12 +7,21 @@ const DUE = '2026-12-18';
 const testApp = perTest(() => createTestApp());
 
 const seeded = perTest(async () => {
-  const account = await testApp.call.body('POST', '/accounts', { name: 'Current', type: 'current' });
+  const account = await testApp.call.body('POST', '/accounts', {
+    name: 'Current',
+    type: 'current',
+  });
   const accountId = account.id;
   const group = await testApp.call.body('POST', '/groups', { name: 'All' });
-  const category = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Expenses' });
+  const category = await testApp.call.body('POST', '/categories', {
+    groupId: group.id,
+    name: 'Expenses',
+  });
   const expenses = category.id;
-  const updatedCategory = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Fun' });
+  const updatedCategory = await testApp.call.body('POST', '/categories', {
+    groupId: group.id,
+    name: 'Fun',
+  });
   const fun = updatedCategory.id;
   const recurring = await testApp.call.body('POST', '/recurring', {
     name: 'Salary',
@@ -35,7 +44,11 @@ const planned = () => ({
     { categoryId: seeded.expenses, amount: 140_000 },
   ],
 });
-const change = ({ fields = {}, due = DUE, id = seeded.pay }: { fields?: Record<string, unknown>; due?: string; id?: string } = {}) =>
+const change = ({
+  fields = {},
+  due = DUE,
+  id = seeded.pay,
+}: { fields?: Record<string, unknown>; due?: string; id?: string } = {}) =>
   testApp.call('PUT', `/recurring/${id}/changes/${due}`, { ...planned(), ...fields });
 const unchange = () => testApp.call('DELETE', `/recurring/${seeded.pay}/changes/${DUE}`);
 const summary = async () => {
@@ -62,7 +75,16 @@ const arrive = ({
   extra?: Record<string, unknown>;
 }) =>
   testApp.repository.imports.importNew(seeded.accountId, [
-    { importId, date, amount, payee: 'ACME LTD', memo: '', categoryId: 'income', recurringId: seeded.pay, ...extra },
+    {
+      importId,
+      date,
+      amount,
+      payee: 'ACME LTD',
+      memo: '',
+      categoryId: 'income',
+      recurringId: seeded.pay,
+      ...extra,
+    },
   ]);
 const parts = (transaction: { splits: { categoryId: string; amount: number }[] }) =>
   transaction.splits.map((part) => [part.categoryId, part.amount]);
@@ -70,8 +92,13 @@ const parts = (transaction: { splits: { categoryId: string; amount: number }[] }
 describe('changing one payment', () => {
   it('changes that one, and can be put back', async () => {
     expect(await change()).toHaveProperty('status', 200);
-    expect(await upcoming()).toMatchObject([{ date: '2026-12-15', due: DUE, amount: 440_000, splits: planned().splits }]);
-    expect(await summary()).toMatchObject({ nextDue: '2026-12-15', next: { due: DUE, usual: { amount: 300_000 } } });
+    expect(await upcoming()).toMatchObject([
+      { date: '2026-12-15', due: DUE, amount: 440_000, splits: planned().splits },
+    ]);
+    expect(await summary()).toMatchObject({
+      nextDue: '2026-12-15',
+      next: { due: DUE, usual: { amount: 300_000 } },
+    });
     await change({ fields: { date: '2026-12-16', amount: 310_000, splits: [] } });
     expect(await upcoming()).toMatchObject([{ date: '2026-12-16', amount: 310_000, splits: [] }]);
     expect(await unchange()).toHaveProperty('status', 200);
@@ -79,24 +106,30 @@ describe('changing one payment', () => {
   });
 
   it('refuses one that isn’t scheduled, is settled, or would run into another', async () => {
-    expect(errorIn(await change({ fields: {}, due: '2026-12-19' }))).toBe('Salary has no payment on that date');
-    expect(await change({ fields: {}, due: DUE, id: 'missing' })).toHaveProperty('status', 404);
-    expect(await change({ fields: { splits: [planned().splits[0], { categoryId: 'missing', amount: 140_000 }] } })).toHaveProperty(
-      'status',
-      404,
+    expect(errorIn(await change({ fields: {}, due: '2026-12-19' }))).toBe(
+      'Salary has no payment on that date',
     );
+    expect(await change({ fields: {}, due: DUE, id: 'missing' })).toHaveProperty('status', 404);
+    expect(
+      await change({
+        fields: { splits: [planned().splits[0], { categoryId: 'missing', amount: 140_000 }] },
+      }),
+    ).toHaveProperty('status', 404);
     expect(errorIn(await change({ fields: { date: '2027-01-14' } }))).toBe(
       'That’s too close to the payment on 2027-01-18 to tell them apart',
     );
     await arrive({ importId: 'nov', amount: 300_000, date: '2026-11-25' });
-    expect(errorIn(await change({ fields: { date: '2026-12-02' } }))).toBe('A payment has already arrived around that date');
+    expect(errorIn(await change({ fields: { date: '2026-12-02' } }))).toBe(
+      'A payment has already arrived around that date',
+    );
     await arrive({ importId: 'dec', amount: 300_000 });
     expect(errorIn(await change())).toBe('That payment has already been matched or dismissed');
     expect(await unchange()).toHaveProperty('status', 400);
   });
 });
 
-const between = (from: string, to: string) => testApp.call('GET', `/recurring/upcoming?from=${from}&to=${to}`);
+const between = (from: string, to: string) =>
+  testApp.call('GET', `/recurring/upcoming?from=${from}&to=${to}`);
 
 describe('payments further ahead', () => {
   it('are listed between two days, and changed like any other', async () => {
@@ -119,7 +152,11 @@ describe('when a changed payment arrives', () => {
     await change();
     await arrive({ importId: 'b1', amount: 435_000 });
     const [first] = await transactions();
-    expect(first).toMatchObject({ categoryId: 'split', categoryByHand: true, recurringId: seeded.pay });
+    expect(first).toMatchObject({
+      categoryId: 'split',
+      categoryByHand: true,
+      recurringId: seeded.pay,
+    });
     expect(parts(first!)).toEqual([
       ['income', 295_000],
       [seeded.expenses, 140_000],
@@ -129,16 +166,28 @@ describe('when a changed payment arrives', () => {
 
     await arrive({ importId: 'b2', amount: 435_000, date: '2026-12-16' });
     const transactionsResult = await transactions();
-    expect(transactionsResult.map((transaction) => transaction.categoryId)).toEqual(['income', 'split']);
+    expect(transactionsResult.map((transaction) => transaction.categoryId)).toEqual([
+      'income',
+      'split',
+    ]);
   });
 
   it('is left alone when you chose its category, it can’t be split that way, or it’s another month’s', async () => {
     await change();
     await arrive({ importId: 'oct', amount: 435_000, date: '2026-10-18' });
     await arrive({ importId: 'small', amount: 140_000, date: '2026-12-14' });
-    await arrive({ importId: 'mine', amount: 435_000, date: '2026-12-15', extra: { categoryId: seeded.fun, categoryByHand: true } });
+    await arrive({
+      importId: 'mine',
+      amount: 435_000,
+      date: '2026-12-15',
+      extra: { categoryId: seeded.fun, categoryByHand: true },
+    });
     const transactionsResult = await transactions();
-    expect(transactionsResult.map((transaction) => transaction.categoryId)).toEqual([seeded.fun, 'income', 'income']);
+    expect(transactionsResult.map((transaction) => transaction.categoryId)).toEqual([
+      seeded.fun,
+      'income',
+      'income',
+    ]);
   });
 
   it('is split when you match it yourself', async () => {

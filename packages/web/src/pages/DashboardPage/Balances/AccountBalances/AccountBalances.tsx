@@ -7,10 +7,16 @@ import { Amount } from '#src/components/domain/money/Amount.tsx';
 import type { AccountSection } from '#src/pages/DashboardPage/Balances/useBalances.ts';
 import { totalBalance } from './total-balance.ts';
 
-const accountLink = ({ id, pot }: Account) => (pot ? potPath(pot) : `/transactions?accountId=${id}`);
+const accountLink = ({ id, pot }: Account) =>
+  pot ? potPath(pot) : `/transactions?accountId=${id}`;
 
 const columns = ({ title, accounts }: AccountSection): TableColumnsType<Account> => [
-  { title, key: 'name', rowScope: 'row', render: (_item, account) => <Link to={accountLink(account)}>{account.name}</Link> },
+  {
+    title,
+    key: 'name',
+    rowScope: 'row',
+    render: (_item, account) => <Link to={accountLink(account)}>{account.name}</Link>,
+  },
   {
     title: totalBalance(accounts),
     key: 'balance',
@@ -21,6 +27,12 @@ const columns = ({ title, accounts }: AccountSection): TableColumnsType<Account>
 
 export function AccountBalances({ title, accounts }: AccountSection) {
   return (
-    <DataTable<Account> label={`${title} accounts`} size="small" rowKey="id" dataSource={accounts} columns={columns({ title, accounts })} />
+    <DataTable<Account>
+      label={`${title} accounts`}
+      size="small"
+      rowKey="id"
+      dataSource={accounts}
+      columns={columns({ title, accounts })}
+    />
   );
 }

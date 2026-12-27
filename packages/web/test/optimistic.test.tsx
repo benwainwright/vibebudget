@@ -13,7 +13,15 @@ import { queries } from '#src/queries/queries.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { chooseMore, account, emptyBudget, mockApi, page, renderApp } from './support/harness.tsx';
 
-const tx = ({ id, date, extra = {} }: { id: string; date: string; extra?: Partial<Transaction> }): Transaction => ({
+const tx = ({
+  id,
+  date,
+  extra = {},
+}: {
+  id: string;
+  date: string;
+  extra?: Partial<Transaction>;
+}): Transaction => ({
   id,
   accountId: 'acc-1',
   date,
@@ -32,10 +40,13 @@ const tx = ({ id, date, extra = {} }: { id: string; date: string; extra?: Partia
   ...extra,
 });
 
-const pages = (...list: { items: Transaction[]; nextCursor: string | null }[]) => ({ pages: list, pageParams: list.map(() => null) });
+const pages = (...list: { items: Transaction[]; nextCursor: string | null }[]) => ({
+  pages: list,
+  pageParams: list.map(() => null),
+});
 const ids = (client: QueryClient, filters: object) =>
-  (client.getQueryData(['transactions', 'list', filters]) as ReturnType<typeof pages>).pages.map((page) =>
-    page.items.map((item) => item.id),
+  (client.getQueryData(['transactions', 'list', filters]) as ReturnType<typeof pages>).pages.map(
+    (page) => page.items.map((item) => item.id),
   );
 
 describe('cache helpers', () => {
@@ -43,9 +54,15 @@ describe('cache helpers', () => {
     const client = new QueryClient();
     client.setQueryData(
       ['transactions', 'list', {}],
-      pages({ items: [tx({ id: 'a', date: '2026-12-02' }), tx({ id: 'b', date: '2026-12-01' })], nextCursor: null }),
+      pages({
+        items: [tx({ id: 'a', date: '2026-12-02' }), tx({ id: 'b', date: '2026-12-01' })],
+        nextCursor: null,
+      }),
     );
-    client.setQueryData(['transactions', 'list', { accountId: 'acc-2' }], pages({ items: [], nextCursor: null }));
+    client.setQueryData(
+      ['transactions', 'list', { accountId: 'acc-2' }],
+      pages({ items: [], nextCursor: null }),
+    );
     client.setQueryData(
       ['transactions', 'list', { accountId: 'acc-1' }],
       pages({
@@ -58,11 +75,18 @@ describe('cache helpers', () => {
     client.setQueryData(queries.categoryActivity('2026-12', 'rent').queryKey, activity as never);
 
     updateTransactions(client, (transaction) =>
-      transaction.id === 'b' ? null : { ...transaction, ...(transaction.id === 'a' && { categoryId: 'rent', accountId: 'acc-2' }) },
+      transaction.id === 'b'
+        ? null
+        : {
+            ...transaction,
+            ...(transaction.id === 'a' && { categoryId: 'rent', accountId: 'acc-2' }),
+          },
     );
     expect(ids(client, { accountId: 'acc-1' })).toEqual([['c']]);
     expect(ids(client, {})).toEqual([['a']]);
-    expect(client.getQueryData(queries.categoryActivity('2026-12', 'rent').queryKey)).toBe(activity);
+    expect(client.getQueryData(queries.categoryActivity('2026-12', 'rent').queryKey)).toBe(
+      activity,
+    );
   });
 
   it('adjusts balances, edits lists and orders items', () => {
@@ -71,8 +95,14 @@ describe('cache helpers', () => {
     expect(client.getQueryData(['accounts'])).toBeUndefined();
     client.setQueryData(['accounts'], [account(), account({ id: 'acc-2' })]);
     adjustBalance({ queryClient: client, accountId: 'acc-1', delta: 100 });
-    expect((client.getQueryData(['accounts']) as { balance: number }[]).map((first) => first.balance)).toEqual([10_100, 10_000]);
-    updateList<number>({ queryClient: client, queryKey: ['numbers'], change: (list) => [...list, 1] });
+    expect(
+      (client.getQueryData(['accounts']) as { balance: number }[]).map((first) => first.balance),
+    ).toEqual([10_100, 10_000]);
+    updateList<number>({
+      queryClient: client,
+      queryKey: ['numbers'],
+      change: (list) => [...list, 1],
+    });
     expect(client.getQueryData(['numbers'])).toBeUndefined();
     expect(inOrder([{ id: 'a' }, { id: 'b' }], ['b', 'a'])).toEqual([{ id: 'b' }, { id: 'a' }]);
     expect(isUnsaved(temporaryId())).toBe(true);
@@ -100,7 +130,15 @@ describe('cache helpers', () => {
               targetSnoozed: false,
               targetFunded: 0,
               targetRule: null,
-              scheduled: [{ recurringId: 'r', name: 'Bill', date: '2026-12-20', amount: -500, status: 'due' as const }],
+              scheduled: [
+                {
+                  recurringId: 'r',
+                  name: 'Bill',
+                  date: '2026-12-20',
+                  amount: -500,
+                  status: 'due' as const,
+                },
+              ],
               billsShort: 500,
               assigned: 0,
               activity: 0,
@@ -114,7 +152,11 @@ describe('cache helpers', () => {
     const after = assignInBudget({ budget, categoryId: 'c1', amount: 300 });
     expect(after).toMatchObject({ readyToAssign: 700, assigned: 300, available: 300 });
     expect(after.groups[0]).toMatchObject({ assigned: 300, available: 300 });
-    expect(after.groups[0]?.categories[0]).toMatchObject({ assigned: 300, available: 300, billsShort: 200 });
+    expect(after.groups[0]?.categories[0]).toMatchObject({
+      assigned: 300,
+      available: 300,
+      billsShort: 200,
+    });
     expect(after.groups[1]).toBe(budget.groups[1]);
     expect(assignInBudget({ budget, categoryId: 'missing', amount: 1 })).toBe(budget);
   });
@@ -166,10 +208,19 @@ describe('optimistic writes', () => {
       'GET /api/budget/2026-11': { status: 500, body: { error: 'No' } },
       'GET /api/budget/2027-01': emptyBudget('2027-01'),
       'GET /api/accounts': [],
-      'GET /api/categories': { groups: [{ id: 'g1', name: 'Bills', sortOrder: 1 }], categories: [] },
+      'GET /api/categories': {
+        groups: [{ id: 'g1', name: 'Bills', sortOrder: 1 }],
+        categories: [],
+      },
       'PUT /api/budget/2026-12/categories/rent': later({}),
       'POST /api/groups': later({ id: 'g2', name: 'Fun', sortOrder: 2 }),
-      'POST /api/categories': later({ id: 'c2', groupId: 'g1', name: 'Water', sortOrder: 2, hidden: false }),
+      'POST /api/categories': later({
+        id: 'c2',
+        groupId: 'g1',
+        name: 'Water',
+        sortOrder: 2,
+        hidden: false,
+      }),
     });
     const { user } = renderApp('/budget/2026-12');
     const rent = await screen.findByLabelText('Assigned to Rent');
@@ -178,7 +229,9 @@ describe('optimistic writes', () => {
     await waitFor(() => {
       expect(screen.getByTestId('ready-to-assign')).toHaveTextContent('£300.00');
     });
-    expect(within(screen.getByTestId('category-Rent')).getByTestId('available')).toHaveTextContent('£200.00');
+    expect(within(screen.getByTestId('category-Rent')).getByTestId('available')).toHaveTextContent(
+      '£200.00',
+    );
 
     for (const finish of waiting) {
       finish(undefined);
@@ -193,7 +246,10 @@ describe('optimistic writes', () => {
         groups: [{ id: 'g1', name: 'Bills', sortOrder: 1 }],
         categories: [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false }],
       },
-      'GET /api/transactions': page([tx({ id: 'Landlord', date: '2026-12-02' }), tx({ id: 'Shop', date: '2026-12-01' })]),
+      'GET /api/transactions': page([
+        tx({ id: 'Landlord', date: '2026-12-02' }),
+        tx({ id: 'Shop', date: '2026-12-01' }),
+      ]),
       'PATCH /api/transactions/Landlord': () =>
         new Promise((resolve) => {
           finishers.push(() => {
@@ -209,10 +265,14 @@ describe('optimistic writes', () => {
     });
     const { user } = renderApp('/transactions');
     for (const payee of ['Landlord', 'Shop']) {
-      await user.click(await screen.findByRole('button', { name: `Category for ${payee}: Choose category` }));
+      await user.click(
+        await screen.findByRole('button', { name: `Category for ${payee}: Choose category` }),
+      );
       await user.click(await screen.findByRole('option', { name: 'Rent' }));
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: `Category for ${payee}: Rent` })).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: `Category for ${payee}: Rent` }),
+        ).toBeInTheDocument();
       });
     }
     await waitFor(() => {
@@ -248,7 +308,16 @@ describe('optimistic writes', () => {
     const api = mockApi({
       'GET /api/budget/2026-12': {
         ...emptyBudget('2026-12'),
-        groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: -100, available: -100, categories: [line] }],
+        groups: [
+          {
+            id: 'g1',
+            name: 'Bills',
+            assigned: 0,
+            activity: -100,
+            available: -100,
+            categories: [line],
+          },
+        ],
       },
       'GET /api/budget/2026-12/categories/rent/activity': [],
       'GET /api/accounts': [account()],
@@ -260,10 +329,13 @@ describe('optimistic writes', () => {
         ],
       },
       'GET /api/transactions': () => page([saved]),
-      'PATCH /api/transactions/Landlord': ({ body }: { body: Partial<Transaction> }) => (saved = { ...saved, ...body }),
+      'PATCH /api/transactions/Landlord': ({ body }: { body: Partial<Transaction> }) =>
+        (saved = { ...saved, ...body }),
     });
     const { user } = renderApp('/budget/2026-12');
-    await user.click(await screen.findByRole('button', { name: /^What makes up activity in Rent/ }));
+    await user.click(
+      await screen.findByRole('button', { name: /^What makes up activity in Rent/ }),
+    );
     await waitFor(() => {
       expect(api.sent('GET', '/api/budget/2026-12/categories/rent/activity')).toHaveLength(1);
     });
@@ -275,7 +347,9 @@ describe('optimistic writes', () => {
       expect(api.sent('PATCH', '/api/transactions/Landlord')).toHaveLength(1);
     });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Category for Landlord: Fun' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Category for Landlord: Fun' }),
+      ).toBeInTheDocument();
     });
   }, 20_000);
 
@@ -314,8 +388,13 @@ describe('optimistic writes', () => {
   it('shows saved category names, including hidden ones', async () => {
     mockApi({
       'GET /api/accounts': [],
-      'GET /api/categories': { groups: [], categories: [{ id: 'old', groupId: 'g', name: 'Old', sortOrder: 1, hidden: true }] },
-      'GET /api/transactions': page([tx({ id: 'Shop', date: '2026-12-01', extra: { categoryId: 'old' } })]),
+      'GET /api/categories': {
+        groups: [],
+        categories: [{ id: 'old', groupId: 'g', name: 'Old', sortOrder: 1, hidden: true }],
+      },
+      'GET /api/transactions': page([
+        tx({ id: 'Shop', date: '2026-12-01', extra: { categoryId: 'old' } }),
+      ]),
     });
     renderApp('/transactions');
     await waitFor(() => {
@@ -375,7 +454,11 @@ describe('more optimistic writes', () => {
       'GET /api/recurring': () => (isDeleted ? [] : [gym]),
       'GET /api/transactions': () =>
         page([
-          tx({ id: 'PureGym', date: '2026-12-01', extra: { recurringId: isDeleted ? null : 's1' } }),
+          tx({
+            id: 'PureGym',
+            date: '2026-12-01',
+            extra: { recurringId: isDeleted ? null : 's1' },
+          }),
           tx({ id: 'Shop', date: '2026-11-01' }),
         ]),
       'DELETE /api/recurring/s1': () => {
@@ -391,7 +474,9 @@ describe('more optimistic writes', () => {
     });
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
     expect(await screen.findByTestId('transaction-PureGym')).toBeInTheDocument();
-    expect(within(screen.getByTestId('transaction-PureGym')).queryByText('Gym')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('transaction-PureGym')).queryByText('Gym'),
+    ).not.toBeInTheDocument();
   }, 20_000);
 
   it('closes the rule form without saving', async () => {

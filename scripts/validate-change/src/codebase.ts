@@ -23,7 +23,15 @@ export interface CodebaseTools {
 }
 
 export const LIST_TRACKED_FILES = ['ls-files', '-z', '--', ':!e2e'];
-export const LIST_ALL_FILES = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ':!e2e'];
+export const LIST_ALL_FILES = [
+  'ls-files',
+  '-z',
+  '--cached',
+  '--others',
+  '--exclude-standard',
+  '--',
+  ':!e2e',
+];
 
 const readOnce = (readSource: CodebaseTools['readSource']) => {
   const sources = new Map<string, string>();
@@ -34,7 +42,10 @@ const readOnce = (readSource: CodebaseTools['readSource']) => {
   };
 };
 
-export const readCodebase = async (tools: CodebaseTools, listFiles: string[]): Promise<Codebase> => {
+export const readCodebase = async (
+  tools: CodebaseTools,
+  listFiles: string[],
+): Promise<Codebase> => {
   const paths = splitOnNulls(await tools.readGit(listFiles)).filter((path) => tools.isThere(path));
   const readSource = readOnce(tools.readSource);
   const modules = readModules(paths, readSource);

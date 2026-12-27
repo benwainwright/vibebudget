@@ -11,10 +11,18 @@ describe('rules', () => {
       await spend('Gym', -3000, date);
     }
     const [netflix, gym] = await testApp.call.body('GET', '/recurring/suggestions');
-    expect(netflix).toMatchObject({ name: 'Netflix', frequency: 'monthly', amount: -1099, count: 4, nextDate: '2027-01-05' });
+    expect(netflix).toMatchObject({
+      name: 'Netflix',
+      frequency: 'monthly',
+      amount: -1099,
+      count: 4,
+      nextDate: '2027-01-05',
+    });
     expect(gym).toMatchObject({ name: 'Gym' });
 
-    expect(await testApp.call.status('POST', '/recurring/suggestions/dismiss', { key: gym!.key })).toBe(200);
+    expect(
+      await testApp.call.status('POST', '/recurring/suggestions/dismiss', { key: gym!.key }),
+    ).toBe(200);
     await testApp.call('POST', '/recurring/suggestions/dismiss', { key: gym!.key });
     await testApp.call('POST', '/recurring', {
       name: 'Netflix',
@@ -24,7 +32,9 @@ describe('rules', () => {
       anchorDate: netflix!.lastDate,
     });
     expect(await testApp.call.body('GET', '/recurring/suggestions')).toEqual([]);
-    expect(await testApp.call.status('POST', '/recurring/suggestions/dismiss', { key: '' })).toBe(400);
+    expect(await testApp.call.status('POST', '/recurring/suggestions/dismiss', { key: '' })).toBe(
+      400,
+    );
   });
 
   it('keeps each scan for the day, and looks only at the last six months for the home page', async () => {

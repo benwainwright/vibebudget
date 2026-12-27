@@ -13,7 +13,8 @@ interface TransactionListInput {
   readonly known: ReturnType<typeof useTransactionNames>;
 }
 
-const isNewestFirst = ({ sort, order }: Pick<ReturnType<typeof useRowsSearch>, 'sort' | 'order'>) => sort === 'date' && order === 'desc';
+const isNewestFirst = ({ sort, order }: Pick<ReturnType<typeof useRowsSearch>, 'sort' | 'order'>) =>
+  sort === 'date' && order === 'desc';
 
 export function useTransactionList({ shown, list, known }: TransactionListInput) {
   const { transactions, isLoading, rows, payments } = useFetchedRows({ shown, list });

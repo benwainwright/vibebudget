@@ -30,8 +30,17 @@ export function Settle({ payment, onDone }: SettleProperties) {
       </Button>
       {options.error && <LoadFailed what="what this payment could be" error={options.error} />}
       {options.isPending && <Loading />}
-      {options.data?.length === 0 && <Muted>No transaction since a month before it was due could be it.</Muted>}
-      <SettleOptions options={options} search={search} setSearch={setSearch} found={found} choose={choose} accountName={accountName} />
+      {options.data?.length === 0 && (
+        <Muted>No transaction since a month before it was due could be it.</Muted>
+      )}
+      <SettleOptions
+        options={options}
+        search={search}
+        setSearch={setSearch}
+        found={found}
+        choose={choose}
+        accountName={accountName}
+      />
     </Flex>
   );
 }

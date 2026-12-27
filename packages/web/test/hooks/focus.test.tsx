@@ -1,4 +1,12 @@
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -41,7 +49,15 @@ function List({ names }: ListProperties) {
   );
 }
 
-const afterRemoving = async ({ from, to, focus }: { from: string[]; to: string[]; focus: string }) => {
+const afterRemoving = async ({
+  from,
+  to,
+  focus,
+}: {
+  from: string[];
+  to: string[];
+  focus: string;
+}) => {
   const { rerender, unmount } = render(<List names={from} />);
   act(() => {
     screen.getByText(focus).focus();
@@ -57,15 +73,25 @@ const afterRemoving = async ({ from, to, focus }: { from: string[]; to: string[]
 
 describe('useKeptFocus', () => {
   it('goes to what comes next when what has the focus disappears, or to the last there is', async () => {
-    expect(await afterRemoving({ from: ['One', 'Two', 'Three'], to: ['One', 'Three'], focus: 'Two' })).toBe('Three');
-    expect(await afterRemoving({ from: ['One', 'Two', 'Three'], to: ['Two', 'Three'], focus: 'One' })).toBe('Two');
-    expect(await afterRemoving({ from: ['One', 'Two', 'Three'], to: ['One', 'Two'], focus: 'Three' })).toBe('Two');
+    expect(
+      await afterRemoving({ from: ['One', 'Two', 'Three'], to: ['One', 'Three'], focus: 'Two' }),
+    ).toBe('Three');
+    expect(
+      await afterRemoving({ from: ['One', 'Two', 'Three'], to: ['Two', 'Three'], focus: 'One' }),
+    ).toBe('Two');
+    expect(
+      await afterRemoving({ from: ['One', 'Two', 'Three'], to: ['One', 'Two'], focus: 'Three' }),
+    ).toBe('Two');
   });
 
   it('follows something drawn again somewhere else, by its name', async () => {
-    expect(await afterRemoving({ from: ['Rent here', 'Fun', 'Car'], to: ['Fun', 'Car', 'Rent there'], focus: 'Rent here' })).toBe(
-      'Rent there',
-    );
+    expect(
+      await afterRemoving({
+        from: ['Rent here', 'Fun', 'Car'],
+        to: ['Fun', 'Car', 'Rent there'],
+        focus: 'Rent here',
+      }),
+    ).toBe('Rent there');
   });
 
   it('leaves the focus alone when something else disappears, or it was never placed', async () => {
@@ -80,7 +106,10 @@ describe('useKeptFocus', () => {
 
   it('opens a keyboard on a phone only for someone using one', async () => {
     const { rerender } = render(<List names={['One']} />);
-    vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function isMatching(this: HTMLElement, selector) {
+    vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function isMatching(
+      this: HTMLElement,
+      selector,
+    ) {
       return selector !== ':focus-visible' && Element.prototype.matches.call(this, selector);
     });
     act(() => {
@@ -113,7 +142,14 @@ function Opener({ content }: { readonly content: React.ReactNode }) {
   const { opener, isOpen, setIsOpen } = usePopUpOpener();
   return (
     <>
-      <PopUp label="More" content={content} placement="bottom" isOpen={isOpen} setIsOpen={setIsOpen} opener={opener}>
+      <PopUp
+        label="More"
+        content={content}
+        placement="bottom"
+        isOpen={isOpen}
+        setIsOpen={setIsOpen}
+        opener={opener}
+      >
         <button {...opensPopUp(isOpen)} ref={opener}>
           Open
         </button>
@@ -167,7 +203,9 @@ describe('usePopUp', () => {
     const inside = document.createElement('div');
     inside.append(document.createElement('button'));
     document.body.append(inside);
-    const { result } = renderHook(() => usePopUp({ isOpen: true, close: vi.fn(), opener: { current: null } }));
+    const { result } = renderHook(() =>
+      usePopUp({ isOpen: true, close: vi.fn(), opener: { current: null } }),
+    );
     result.current.panel.current = inside;
     inside.querySelector('button')!.focus();
     result.current.enter(true);
@@ -178,7 +216,9 @@ describe('usePopUp', () => {
 
 describe('a pop-up that isn’t drawn yet', () => {
   it('has nowhere to put the focus', () => {
-    const { result } = renderHook(() => usePopUp({ isOpen: true, close: vi.fn(), opener: { current: null } }));
+    const { result } = renderHook(() =>
+      usePopUp({ isOpen: true, close: vi.fn(), opener: { current: null } }),
+    );
     result.current.enter(true);
     expect(document.body).toHaveFocus();
   });
@@ -380,7 +420,8 @@ describe('useAnnounced', () => {
 });
 
 const described = (value: unknown, describedBy?: string) => {
-  const { describedBy: ids, idOf } = renderHook(() => useChoiceList({ value, describedBy })).result.current;
+  const { describedBy: ids, idOf } = renderHook(() => useChoiceList({ value, describedBy })).result
+    .current;
   return { ids: ids?.split(' '), idOf };
 };
 

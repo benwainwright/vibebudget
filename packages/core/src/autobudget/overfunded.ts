@@ -15,10 +15,18 @@ import type { AutoBudgetInput, AutoBudgetStep } from './types.ts';
 
 type OverfundedStep = AutoBudgetStep & { reason: { kind: 'overfunded' } };
 
-function owedUntil({ schedules, paid, today }: AutoBudgetInput, until: IsoDate): Map<string, Minor> {
+function owedUntil(
+  { schedules, paid, today }: AutoBudgetInput,
+  until: IsoDate,
+): Map<string, Minor> {
   const owed = new Map<string, Minor>();
   for (const schedule of schedules) {
-    const unpaid = unpaidPayments({ schedule, paid: paid.get(schedule.id) ?? [], from: addDays(today, -LATE_DAYS), to: until });
+    const unpaid = unpaidPayments({
+      schedule,
+      paid: paid.get(schedule.id) ?? [],
+      from: addDays(today, -LATE_DAYS),
+      to: until,
+    });
     const parts = unpaid.flatMap((payment) => shares(schedule, payment));
     for (const { categoryId, amount } of parts) {
       if (categoryId !== null && amount !== null && amount < 0) {
@@ -50,7 +58,17 @@ interface Surplus {
 }
 
 function surplusWithoutTarget(line: BudgetCategoryLine, need: Minor | null): Surplus[] {
-  return need === null ? [] : [{ categoryId: line.id, amount: line.available - need, rule: null, goal: need, had: line.available }];
+  return need === null
+    ? []
+    : [
+        {
+          categoryId: line.id,
+          amount: line.available - need,
+          rule: null,
+          goal: need,
+          had: line.available,
+        },
+      ];
 }
 
 interface NeedWithoutTargetInput {
@@ -60,8 +78,15 @@ interface NeedWithoutTargetInput {
   month: Month;
 }
 
-function needWithoutTarget({ needs, budget, categoryId, month }: NeedWithoutTargetInput): Minor | null {
-  const isStartsLater = budget.targets.some((target) => target.categoryId === categoryId && target.month > month && target.amount !== null);
+function needWithoutTarget({
+  needs,
+  budget,
+  categoryId,
+  month,
+}: NeedWithoutTargetInput): Minor | null {
+  const isStartsLater = budget.targets.some(
+    (target) => target.categoryId === categoryId && target.month > month && target.amount !== null,
+  );
   const need = needs.get(categoryId);
   if (need !== undefined) {
     return need;
@@ -79,14 +104,20 @@ function surpluses({ input, nextPayDay, lines }: SurplusesInput): Surplus[] {
   const { budget, today } = input;
   const month = monthOf(today);
   const monthEnd = lastDayOfMonthWith(today);
-  const owed = owedUntil(input, hasText(nextPayDay) && nextPayDay > monthEnd ? addDays(nextPayDay, -1) : monthEnd);
+  const owed = owedUntil(
+    input,
+    hasText(nextPayDay) && nextPayDay > monthEnd ? addDays(nextPayDay, -1) : monthEnd,
+  );
   const needs = paymentsNeed(input, ownNextMonth({ budget, month, lines }));
   return lines.flatMap((line): Surplus[] => {
     if (line.targetRule && isShortTarget(line.targetRule) && line.targetSnoozed) {
       return [];
     }
     if (!line.targetRule || !line.targetProgress) {
-      return surplusWithoutTarget(line, needWithoutTarget({ needs, budget, categoryId: line.id, month }));
+      return surplusWithoutTarget(
+        line,
+        needWithoutTarget({ needs, budget, categoryId: line.id, month }),
+      );
     }
     const { saved, total } = line.targetProgress;
     const amount = Math.min(saved - total, line.available - (owed.get(line.id) ?? 0));
@@ -94,12 +125,20 @@ function surpluses({ input, nextPayDay, lines }: SurplusesInput): Surplus[] {
   });
 }
 
-export function overfunded(input: AutoBudgetInput, nextPayDay: IsoDate | undefined): OverfundedStep[] {
+export function overfunded(
+  input: AutoBudgetInput,
+  nextPayDay: IsoDate | undefined,
+): OverfundedStep[] {
   const month = monthOf(input.today);
   const lines = linesOf(computeBudget({ input: input.budget, month }));
   return surpluses({ input, nextPayDay, lines })
     .filter(({ amount }) => amount > 0)
-    .map(({ categoryId, amount, ...why }) => ({ month, categoryId, amount: -amount, reason: { kind: 'overfunded', ...why } }));
+    .map(({ categoryId, amount, ...why }) => ({
+      month,
+      categoryId,
+      amount: -amount,
+      reason: { kind: 'overfunded', ...why },
+    }));
 }
 
 export function withSurplus(budget: BudgetMonth, input: AutoBudgetInput): BudgetMonth {
@@ -111,7 +150,10 @@ export function withSurplus(budget: BudgetMonth, input: AutoBudgetInput): Budget
   const amounts = new Map(found.map(({ categoryId, amount }) => [categoryId, amount]));
   const groups = budget.groups.map((group) => ({
     ...group,
-    categories: group.categories.map((line) => ({ ...line, surplus: amounts.get(line.id) ?? null })),
+    categories: group.categories.map((line) => ({
+      ...line,
+      surplus: amounts.get(line.id) ?? null,
+    })),
   }));
   return { ...budget, groups };
 }
@@ -121,7 +163,11 @@ export function newlyOverfunded(
   before: { transactions: BudgetInput['transactions']; paid: AutoBudgetInput['paid'] },
 ): { categoryId: string; amount: Minor }[] {
   const [nextPayDay] = payDaysAfter(input.schedules, input.today);
-  const earlier = { ...input, paid: before.paid, budget: { ...input.budget, transactions: before.transactions } };
+  const earlier = {
+    ...input,
+    paid: before.paid,
+    budget: { ...input.budget, transactions: before.transactions },
+  };
   const already = new Set(overfunded(earlier, nextPayDay).map((step) => step.categoryId));
   return overfunded(input, nextPayDay)
     .filter((step) => !already.has(step.categoryId))

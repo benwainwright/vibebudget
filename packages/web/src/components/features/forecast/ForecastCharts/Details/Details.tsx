@@ -7,14 +7,21 @@ import { Typography, Flex } from 'antd';
 
 interface DetailsProperties {
   readonly title: string;
-  readonly rows: readonly { readonly name: string; readonly value: string; readonly colour?: string }[];
+  readonly rows: readonly {
+    readonly name: string;
+    readonly value: string;
+    readonly colour?: string;
+  }[];
   readonly children?: ReactNode;
 }
 
 export function Details({ title, rows, children }: DetailsProperties) {
   return (
     <div className={styles['chartDetails']}>
-      <Announced atOnce text={[title, ...rows.map(({ name, value }) => `${name}: ${value}`)].join(', ')} />
+      <Announced
+        atOnce
+        text={[title, ...rows.map(({ name, value }) => `${name}: ${value}`)].join(', ')}
+      />
       <Typography.Text strong>{title}</Typography.Text>
       {rows.map((row, index) => (
         <Flex key={index} justify="space-between" gap={16}>

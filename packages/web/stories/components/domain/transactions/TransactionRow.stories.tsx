@@ -5,9 +5,9 @@ import { TransactionRow } from '#src/components/domain/transactions/TransactionR
 import { SampleRows } from '#stories/support/SampleRows.tsx';
 import { SHOPPING, SPLIT, TRANSFERS } from '#stories/support/sample-money.ts';
 
-const SampleRow = (properties: Readonly<Omit<ComponentProps<typeof TransactionRow>, 'context'>>) => (
-  <SampleRows>{(context) => <TransactionRow {...properties} context={context} />}</SampleRows>
-);
+const SampleRow = (
+  properties: Readonly<Omit<ComponentProps<typeof TransactionRow>, 'context'>>,
+) => <SampleRows>{(context) => <TransactionRow {...properties} context={context} />}</SampleRows>;
 
 const meta = {
   component: SampleRow,
@@ -22,8 +22,14 @@ export const Usual: Story = {};
 
 export const Split: Story = { args: { transaction: SPLIT } };
 
-export const NoCategory: Story = { args: { transaction: { ...SHOPPING, categoryId: null, note: '', tags: [] } } };
+export const NoCategory: Story = {
+  args: { transaction: { ...SHOPPING, categoryId: null, note: '', tags: [] } },
+};
 
 export const Transfer: Story = { args: { transaction: required(TRANSFERS[0]) } };
 
-export const Scheduled: Story = { args: { transaction: { ...SHOPPING, payee: 'Landlord', categoryId: 'rent', recurringId: 'rent' } } };
+export const Scheduled: Story = {
+  args: {
+    transaction: { ...SHOPPING, payee: 'Landlord', categoryId: 'rent', recurringId: 'rent' },
+  },
+};

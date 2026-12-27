@@ -15,20 +15,35 @@ export function PendingPayee({ payment, context }: PendingPayeeProperties) {
   const isRoomy = context.layout !== 'phone';
   return (
     <PayeeLine
-      name={<PayeeName payee={payee} listed={isRoomy && context.payees.has(payee)} context={context} />}
+      name={
+        <PayeeName payee={payee} listed={isRoomy && context.payees.has(payee)} context={context} />
+      }
       tags={
         <>
           <Tag>Pending</Tag>
           {hasText(typedId) && (
-            <Explained label="Typed in" text="Paired with what you typed in, which it becomes when it settles.">
+            <Explained
+              label="Typed in"
+              text="Paired with what you typed in, which it becomes when it settles."
+            >
               <Tag color="green">Typed in</Tag>
             </Explained>
           )}
-          {isRoomy && hasText(recurringId) && <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />}
+          {isRoomy && hasText(recurringId) && (
+            <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />
+          )}
         </>
       }
       details={isRoomy ? [{ kind: 'came-as', text: cameAs(payment, context) }] : []}
-      action={context.hasMouse && <SettleButton className="row-action" payment={payment} onSettle={context.actions.settle} />}
+      action={
+        context.hasMouse && (
+          <SettleButton
+            className="row-action"
+            payment={payment}
+            onSettle={context.actions.settle}
+          />
+        )
+      }
     />
   );
 }

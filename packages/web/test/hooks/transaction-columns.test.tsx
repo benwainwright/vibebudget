@@ -54,7 +54,10 @@ describe('useColumnChoice', () => {
 
   it('goes back to how they came, also when what’s saved makes no sense', () => {
     signInAs('ben');
-    localStorage.setItem('budget.transaction-columns.ben', JSON.stringify({ hidden: ['nonsense'], widths: {} }));
+    localStorage.setItem(
+      'budget.transaction-columns.ben',
+      JSON.stringify({ hidden: ['nonsense'], widths: {} }),
+    );
     const { result } = renderHook(useColumnChoice);
     expect(result.current.hidden).toEqual([]);
     act(() => {
@@ -85,21 +88,34 @@ describe('useTransactionTable', () => {
 });
 
 const point = (type: string, clientX: number) => {
-  fireEvent(screen.getAllByRole('slider')[0]!, Object.assign(new MouseEvent(type, { clientX, bubbles: true }), { pointerId: 1 }));
+  fireEvent(
+    screen.getAllByRole('slider')[0]!,
+    Object.assign(new MouseEvent(type, { clientX, bubbles: true }), { pointerId: 1 }),
+  );
 };
 
 describe('useColumnHandle', () => {
-  const [onDrag, onDone] = [vi.fn<(widths: ColumnWidths) => void>(), vi.fn<(widths: ColumnWidths) => void>()];
+  const [onDrag, onDone] = [
+    vi.fn<(widths: ColumnWidths) => void>(),
+    vi.fn<(widths: ColumnWidths) => void>(),
+  ];
 
   function Handle() {
-    const { width, ...handlers } = useColumnHandle({ before: 'payee', after: 'category', onDrag, onDone });
+    const { width, ...handlers } = useColumnHandle({
+      before: 'payee',
+      after: 'category',
+      onDrag,
+      onDone,
+    });
     return <button type="button" role="slider" aria-valuenow={width} {...handlers} />;
   }
 
   beforeEach(() => {
     vi.clearAllMocks();
     HTMLElement.prototype.setPointerCapture = vi.fn();
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 40));
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 200, 40),
+    );
     render(
       <table>
         <thead>
@@ -136,7 +152,10 @@ describe('useColumnHandle', () => {
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     fireEvent.keyDown(handle, { key: 'ArrowLeft' });
     fireEvent.keyDown(handle, { key: 'Enter' });
-    expect(onDone.mock.calls).toEqual([[{ payee: 210, category: 190 }], [{ payee: 190, category: 210 }]]);
+    expect(onDone.mock.calls).toEqual([
+      [{ payee: 210, category: 190 }],
+      [{ payee: 190, category: 210 }],
+    ]);
   });
 
   it('says how wide the column is, and goes between handles with the up and down arrows', () => {

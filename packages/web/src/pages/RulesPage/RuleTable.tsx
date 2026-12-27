@@ -27,7 +27,9 @@ export function RuleTable({ page }: RuleTableProperties) {
         loading={isLoading}
         size={isNarrow ? 'small' : undefined}
         onRow={rowTestId((rule) => `rule-${rule.name}`)}
-        locale={{ emptyText: !isLoading && rules.data ? <NoRules setEditing={page.setEditing} /> : ' ' }}
+        locale={{
+          emptyText: !isLoading && rules.data ? <NoRules setEditing={page.setEditing} /> : ' ',
+        }}
         columns={ruleColumns(page)}
       />
     </SortableList>

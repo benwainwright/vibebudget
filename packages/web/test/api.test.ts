@@ -18,7 +18,9 @@ describe('api client', () => {
     tokenStore.set('abc');
     const listener = vi.fn();
     addEventListener(SIGNED_OUT_EVENT, listener);
-    await expect(unwrap(client.accounts.$get())).rejects.toEqual(new ApiError({ status: 401, message: 'Not signed in' }));
+    await expect(unwrap(client.accounts.$get())).rejects.toEqual(
+      new ApiError({ status: 401, message: 'Not signed in' }),
+    );
     expect(tokenStore.get()).toBeNull();
     expect(listener).toHaveBeenCalledOnce();
     removeEventListener(SIGNED_OUT_EVENT, listener);
@@ -44,15 +46,21 @@ describe('api client', () => {
     mockApi({ 'POST /api/auth/login': { status: 401, body: { error: 'Wrong password' } } });
     const listener = vi.fn();
     addEventListener(SIGNED_OUT_EVENT, listener);
-    await expect(unwrap(client.auth.login.$post({ json: { password: 'x' } }))).rejects.toThrow('Wrong password');
+    await expect(unwrap(client.auth.login.$post({ json: { password: 'x' } }))).rejects.toThrow(
+      'Wrong password',
+    );
     expect(listener).not.toHaveBeenCalled();
     removeEventListener(SIGNED_OUT_EVENT, listener);
   });
 
   it('explains validation errors and unreadable responses', async () => {
-    mockApi({ 'POST /api/groups': { status: 400, body: { success: false, error: { issues: [] } } } });
+    mockApi({
+      'POST /api/groups': { status: 400, body: { success: false, error: { issues: [] } } },
+    });
     tokenStore.set('abc');
-    await expect(unwrap(client.groups.$post({ json: { name: '' } }))).rejects.toThrow(/check what you entered/);
+    await expect(unwrap(client.groups.$post({ json: { name: '' } }))).rejects.toThrow(
+      /check what you entered/,
+    );
 
     vi.stubGlobal(
       'fetch',

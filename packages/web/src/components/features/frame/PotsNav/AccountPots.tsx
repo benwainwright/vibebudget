@@ -11,7 +11,13 @@ interface AccountPotsProperties extends Pick<ReturnType<typeof usePotsNav>, 'hid
   readonly onNavigate: (() => void) | undefined;
 }
 
-export function AccountPots({ account, isOnlyAccount, hidden, pathname, onNavigate }: Readonly<AccountPotsProperties>) {
+export function AccountPots({
+  account,
+  isOnlyAccount,
+  hidden,
+  pathname,
+  onNavigate,
+}: Readonly<AccountPotsProperties>) {
   const { accountId, accountName, error, pots } = account;
   const shown = pots.filter((pot) => !hidden.has(pot.id));
   const rest = pots.filter((pot) => hidden.has(pot.id));
@@ -24,7 +30,11 @@ export function AccountPots({ account, isOnlyAccount, hidden, pathname, onNaviga
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {!isOnlyAccount && <NavNote>{accountName}</NavNote>}
       {hasText(error) && <NavNote>Couldn’t read the pots: {error}</NavNote>}
-      <ul className="plain-list" aria-label={`Pots of ${accountName}`} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <ul
+        className="plain-list"
+        aria-label={`Pots of ${accountName}`}
+        style={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+      >
         {shown.map((pot) => linkTo(pot))}
       </ul>
       {!hasText(error) && pots.length === 0 && <NavNote>No pots.</NavNote>}

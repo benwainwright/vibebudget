@@ -5,7 +5,10 @@ import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { seed as seedAutomation, testApp } from '#test/support/automation-fixtures.ts';
 import { perTest } from '#test/support/per-test.ts';
 
-const held = perTest(async () => ({ automation: new Automation(testApp.repository), ...(await seedAutomation()) }));
+const held = perTest(async () => ({
+  automation: new Automation(testApp.repository),
+  ...(await seedAutomation()),
+}));
 
 const rule = (name: string, fields: Record<string, unknown>) =>
   testApp.call.body('POST', '/rules', { name, query: `payee ~ "${name}"`, ...fields });
@@ -58,8 +61,14 @@ describe('applying rules and schedules', () => {
       { categoryId: rent, amount: -400, payee: '', transferAccountId: null },
       { categoryId: groceries, amount: -600, payee: '', transferAccountId: null },
     ]);
-    const { id: savings } = await testApp.call.body('POST', '/accounts', { name: 'Savings', type: 'savings' });
-    const { id: joint } = await testApp.call.body('POST', '/accounts', { name: 'Joint', type: 'current' });
+    const { id: savings } = await testApp.call.body('POST', '/accounts', {
+      name: 'Savings',
+      type: 'savings',
+    });
+    const { id: joint } = await testApp.call.body('POST', '/accounts', {
+      name: 'Joint',
+      type: 'current',
+    });
     const move = await spend('Shop', -1000);
     await testApp.call('PATCH', `/transactions/${move.id}`, { transferAccountId: savings });
     const plain = await spend('Shop', -1000);
@@ -68,8 +77,14 @@ describe('applying rules and schedules', () => {
     expect(await reload(chosen.id)).toHaveProperty('categoryId', rent);
     expect(await reload(split.id)).toHaveProperty('categoryId', SPLIT_CATEGORY_ID);
     expect(await reload(move.id)).toHaveProperty('transferAccountId', savings);
-    expect(await reload(plain.id)).toMatchObject({ accountId: account.id, transferAccountId: joint });
-    const { id: snacking } = await rule('Shop again', { query: 'payee ~ "Shop"', categoryId: snacks });
+    expect(await reload(plain.id)).toMatchObject({
+      accountId: account.id,
+      transferAccountId: joint,
+    });
+    const { id: snacking } = await rule('Shop again', {
+      query: 'payee ~ "Shop"',
+      categoryId: snacks,
+    });
     expect(await automation.recategorise(snacking)).toBe(0);
   });
 
@@ -92,7 +107,12 @@ describe('applying rules and schedules', () => {
     const id = await schedule('Gym');
     await rule('Cafe', { categoryId: snacks });
     await rule('Gym', { categoryId: snacks });
-    expect(await automation.relink(id)).toEqual({ categorised: 0, linked: 1, renamed: 0, memos: 0 });
+    expect(await automation.relink(id)).toEqual({
+      categorised: 0,
+      linked: 1,
+      renamed: 0,
+      memos: 0,
+    });
     expect(await reload(gym.id)).toMatchObject({ recurringId: id, categoryId: null });
     expect(await reload(cafe.id)).toHaveProperty('categoryId', null);
   });
@@ -108,7 +128,9 @@ describe('applying rules and schedules', () => {
     ]);
     expect(await automation.apply()).toMatchObject({ categorised: 2 });
     const listed = await pending.listPending();
-    expect(listed.map(({ importId, categoryId, recurringId }) => [importId, categoryId, recurringId])).toEqual([
+    expect(
+      listed.map(({ importId, categoryId, recurringId }) => [importId, categoryId, recurringId]),
+    ).toEqual([
       ['p1', snacks, gym],
       ['p2', snacks, pool],
       ['p3', snacks, null],
@@ -117,7 +139,9 @@ describe('applying rules and schedules', () => {
 
   it('shows ten of the transactions a rule would match, and counts them all', async () => {
     const { automation, account } = held;
-    const payments = Array.from({ length: 12 }, (_item, index) => imported({ importId: `p${String(index)}` }));
+    const payments = Array.from({ length: 12 }, (_item, index) =>
+      imported({ importId: `p${String(index)}` }),
+    );
     await testApp.repository.imports.importNew(account.id, payments);
     const { count, examples } = await automation.preview('payee = "Gym"');
     expect(count).toBe(12);
@@ -128,7 +152,10 @@ describe('applying rules and schedules', () => {
 describe('payments as they’re imported', () => {
   it('keep a category they came with, and otherwise take a rule’s, transfers included', async () => {
     const { automation, account, snacks, groceries } = held;
-    const { id: savings } = await testApp.call.body('POST', '/accounts', { name: 'Savings', type: 'savings' });
+    const { id: savings } = await testApp.call.body('POST', '/accounts', {
+      name: 'Savings',
+      type: 'savings',
+    });
     await rule('Gym', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: savings });
     await rule('Cafe', { categoryId: snacks });
     const prepared = await automation.forImport(account.id, [
@@ -137,7 +164,9 @@ describe('payments as they’re imported', () => {
       imported({ payee: 'Cafe' }),
       imported({ payee: 'Unknown' }),
     ]);
-    expect(prepared.map(({ categoryId, transferAccountId }) => [categoryId, transferAccountId])).toEqual([
+    expect(
+      prepared.map(({ categoryId, transferAccountId }) => [categoryId, transferAccountId]),
+    ).toEqual([
       [TRANSFER_CATEGORY_ID, savings],
       [groceries, null],
       [snacks, null],
@@ -149,7 +178,10 @@ describe('payments as they’re imported', () => {
     const { automation, account, snacks, groceries, spend } = held;
     const earlier = await spend('Gym', -500);
     await testApp.call('PATCH', `/transactions/${earlier.id}`, { categoryId: snacks });
-    const prepared = await automation.forImport(account.id, [imported({ payee: 'GYM' }), imported({ categoryId: groceries })]);
+    const prepared = await automation.forImport(account.id, [
+      imported({ payee: 'GYM' }),
+      imported({ categoryId: groceries }),
+    ]);
     expect(prepared.map(({ categoryId }) => categoryId)).toEqual([snacks, groceries]);
   });
 });
@@ -159,7 +191,13 @@ describe('a schedule’s summary', () => {
     const { automation, account } = held;
     const { schedulePayments, imports } = testApp.repository;
     const id = await schedule('Gym', { anchorDate: '2026-09-01' });
-    const dismiss = (due: string) => schedulePayments.settlePayment({ recurringId: id, due, today: '2026-12-14', transactionId: null });
+    const dismiss = (due: string) =>
+      schedulePayments.settlePayment({
+        recurringId: id,
+        due,
+        today: '2026-12-14',
+        transactionId: null,
+      });
     await dismiss('2026-09-01');
     await dismiss('2026-10-01');
     await imports.importNew(account.id, [imported({ date: '2026-11-01', recurringId: id })]);
@@ -178,7 +216,12 @@ describe('a schedule’s summary', () => {
     const { automation } = held;
     const id = await schedule('Gym', { anchorDate: '2026-01-01', frequency: 'once' });
     const { schedulePayments } = testApp.repository;
-    await schedulePayments.settlePayment({ recurringId: id, due: '2026-01-01', today: '2026-12-14', transactionId: null });
+    await schedulePayments.settlePayment({
+      recurringId: id,
+      due: '2026-01-01',
+      today: '2026-12-14',
+      transactionId: null,
+    });
     const [summary] = await automation.recurringSummaries('2026-12-14');
     expect(summary).toMatchObject({ next: null, nextDue: null });
   });
@@ -188,6 +231,9 @@ describe('a schedule’s summary', () => {
     await automation.dismissSuggestion('gym');
     await automation.dismissSuggestion('gym');
     await automation.dismissSuggestion('pool');
-    expect(await testApp.repository.settings.getSetting('dismissedScheduleSuggestions')).toEqual(['gym', 'pool']);
+    expect(await testApp.repository.settings.getSetting('dismissedScheduleSuggestions')).toEqual([
+      'gym',
+      'pool',
+    ]);
   });
 });

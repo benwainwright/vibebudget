@@ -23,7 +23,10 @@ export class CategoriesStore {
   ) {}
 
   public async listGroups(): Promise<CategoryGroup[]> {
-    return this.database.select().from(schema.categoryGroups).orderBy(asc(schema.categoryGroups.sortOrder));
+    return this.database
+      .select()
+      .from(schema.categoryGroups)
+      .orderBy(asc(schema.categoryGroups.sortOrder));
   }
 
   public async createGroup(name: string): Promise<CategoryGroup> {
@@ -37,7 +40,11 @@ export class CategoriesStore {
 
   public async updateGroup(groupId: string, changes: UpdateGroupInput): Promise<CategoryGroup> {
     await this.repository.pots.requirePotToHold(changes.potId);
-    const [group] = await this.database.update(schema.categoryGroups).set(changes).where(eq(schema.categoryGroups.id, groupId)).returning();
+    const [group] = await this.database
+      .update(schema.categoryGroups)
+      .set(changes)
+      .where(eq(schema.categoryGroups.id, groupId))
+      .returning();
     if (!group) {
       throw new NotFoundError('Category group', groupId);
     }
@@ -74,7 +81,14 @@ export class CategoriesStore {
       .select({ next: sql<number>`coalesce(max(${schema.categories.sortOrder}), 0) + 1` })
       .from(schema.categories)
       .where(eq(schema.categories.groupId, groupId));
-    const category = { id: id(), groupId, name, sortOrder: required(last).next, hidden: false, potId: null };
+    const category = {
+      id: id(),
+      groupId,
+      name,
+      sortOrder: required(last).next,
+      hidden: false,
+      potId: null,
+    };
     await this.database.insert(schema.categories).values(category);
     return category;
   }
@@ -84,14 +98,21 @@ export class CategoriesStore {
       await this.requireGroup(changes.groupId);
     }
     await this.repository.pots.requirePotToHold(changes.potId);
-    const [category] = await this.database.update(schema.categories).set(changes).where(eq(schema.categories.id, categoryId)).returning();
+    const [category] = await this.database
+      .update(schema.categories)
+      .set(changes)
+      .where(eq(schema.categories.id, categoryId))
+      .returning();
     if (!category) {
       throw new NotFoundError('Category', categoryId);
     }
     return category;
   }
 
-  public async requireCategory(categoryId: string | null | undefined, canUseReserved: boolean): Promise<void> {
+  public async requireCategory(
+    categoryId: string | null | undefined,
+    canUseReserved: boolean,
+  ): Promise<void> {
     if (categoryId === null || categoryId === undefined) {
       return;
     }

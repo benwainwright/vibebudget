@@ -7,7 +7,8 @@ export function PushSwitch() {
   if (!isSupported) {
     return (
       <Muted small>
-        To get notifications on this device, add the app to your home screen, open it from there, and switch them on here.
+        To get notifications on this device, add the app to your home screen, open it from there,
+        and switch them on here.
       </Muted>
     );
   }

@@ -6,7 +6,15 @@ import { temporaryId } from '#src/cache/temporary-id.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { NewAccount } from './AddAccountForm.tsx';
 
-const UNLINKED = { closed: false, hidden: false, currency: 'GBP', bankBalance: null, lastSyncedAt: null, bank: null, pot: null };
+const UNLINKED = {
+  closed: false,
+  hidden: false,
+  currency: 'GBP',
+  bankBalance: null,
+  lastSyncedAt: null,
+  bank: null,
+  pot: null,
+};
 
 export function useCreateAccount() {
   return useOptimistic({
@@ -14,7 +22,11 @@ export function useCreateAccount() {
     affects: [['accounts'], ['budget'], ['transactions']],
     update: (queryClient, { startingBalance, ...input }) => {
       const added: Account = { id: temporaryId(), ...input, ...UNLINKED, balance: startingBalance };
-      updateList<Account>({ queryClient, queryKey: ['accounts'], change: (accounts) => [...accounts, added] });
+      updateList<Account>({
+        queryClient,
+        queryKey: ['accounts'],
+        change: (accounts) => [...accounts, added],
+      });
     },
   });
 }

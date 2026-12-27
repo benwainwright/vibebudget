@@ -21,7 +21,12 @@ export interface ScenarioBase {
   recurring: readonly RecurringTransaction[];
 }
 
-export const EMPTY_OVERLAY: ScenarioOverlay = { targets: [], snoozes: [], payments: [], stopped: [] };
+export const EMPTY_OVERLAY: ScenarioOverlay = {
+  targets: [],
+  snoozes: [],
+  payments: [],
+  stopped: [],
+};
 
 export const PREFIX = 'scenario:';
 

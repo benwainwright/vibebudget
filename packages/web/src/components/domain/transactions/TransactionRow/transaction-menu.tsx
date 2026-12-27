@@ -19,7 +19,10 @@ const ITEMS = [
   { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Delete', danger: true },
 ] as const;
 
-export const transactionMenu = (transaction: Transaction, { onDialog }: Pick<RowContext, 'onDialog'>): RowMenuItem[] =>
+export const transactionMenu = (
+  transaction: Transaction,
+  { onDialog }: Pick<RowContext, 'onDialog'>,
+): RowMenuItem[] =>
   ITEMS.map((item) => ({
     ...item,
     onClick: () => {

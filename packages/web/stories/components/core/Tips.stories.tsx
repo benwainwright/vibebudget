@@ -5,7 +5,11 @@ import { Tips } from '#src/components/core/Tips/Tips.tsx';
 
 const meta = {
   component: Tips,
-  render: () => <Button {...tip('Funds scheduled payments, then targets, until the money runs out')}>Auto budget</Button>,
+  render: () => (
+    <Button {...tip('Funds scheduled payments, then targets, until the money runs out')}>
+      Auto budget
+    </Button>
+  ),
 } satisfies Meta<typeof Tips>;
 
 export default meta;

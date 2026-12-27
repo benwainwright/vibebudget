@@ -75,15 +75,37 @@ test('deletes a category without moving what was in it', async () => {
   const { app, api, cash, ids, splitBetween } = prepared();
   const { budget, transactions, rules, scheduled, page } = app;
   const old = ids['Old'];
-  const { id: split } = await api.transaction({ accountId: cash, payee: 'Department store', amount: -30 });
+  const { id: split } = await api.transaction({
+    accountId: cash,
+    payee: 'Department store',
+    amount: -30,
+  });
   await splitBetween(split, [
     { categoryId: old, amount: pounds(-10) },
     { categoryId: ids['Fun'], amount: pounds(-20) },
   ]);
-  await api.transaction({ accountId: cash, payee: 'Kiosk', amount: -3, fields: { categoryId: old } });
-  await api.call({ method: 'POST', path: '/rules', data: { name: 'Only the category', query: 'payee = kiosk', categoryId: old } });
-  await api.call({ method: 'POST', path: '/rules', data: { name: 'Memo too', query: 'payee = kiosk', categoryId: old, memo: 'Paper' } });
-  const { id: schedule } = await api.schedule({ name: 'Papers', amount: pounds(-10), anchorDate: TODAY, categoryId: old });
+  await api.transaction({
+    accountId: cash,
+    payee: 'Kiosk',
+    amount: -3,
+    fields: { categoryId: old },
+  });
+  await api.call({
+    method: 'POST',
+    path: '/rules',
+    data: { name: 'Only the category', query: 'payee = kiosk', categoryId: old },
+  });
+  await api.call({
+    method: 'POST',
+    path: '/rules',
+    data: { name: 'Memo too', query: 'payee = kiosk', categoryId: old, memo: 'Paper' },
+  });
+  const { id: schedule } = await api.schedule({
+    name: 'Papers',
+    amount: pounds(-10),
+    anchorDate: TODAY,
+    categoryId: old,
+  });
   const splits = [old, ids['Fun']].map((categoryId) => ({ categoryId, amount: pounds(-5) }));
   const change = { date: TODAY, amount: pounds(-10), splits };
   await api.call({ method: 'PUT', path: `/recurring/${schedule}/changes/${TODAY}`, data: change });
@@ -104,14 +126,20 @@ test('deletes a category without moving what was in it', async () => {
 test('puts what a rule already categorised in its new category', async () => {
   const { app, api, cash, ids } = prepared();
   const { rules, transactions } = app;
-  await api.call({ method: 'POST', path: '/rules', data: { name: 'Films', query: 'payee ~ cinema', categoryId: ids['Groceries'] } });
+  await api.call({
+    method: 'POST',
+    path: '/rules',
+    data: { name: 'Films', query: 'payee ~ cinema', categoryId: ids['Groceries'] },
+  });
   await api.transaction({ accountId: cash, payee: 'Cinema', amount: -9 });
   await api.call({ method: 'POST', path: '/rules/apply' });
   await rules.goto();
   const form = await rules.edit('Films');
   await form.statement.fill('set category = Fun where payee ~ cinema');
   await form.name.click();
-  await form.dialog.getByRole('switch', { name: 'Apply to transactions that already have a category' }).click();
+  await form.dialog
+    .getByRole('switch', { name: 'Apply to transactions that already have a category' })
+    .click();
   await form.saveAndApply();
   await expect(form.dialog).toBeHidden();
   await transactions.goto(cash);
@@ -123,7 +151,12 @@ test('merges payees with quotes in their names, adding to an earlier merge', asy
   const { payees, rules } = app;
   const names = ['Joe "The" Baker', 'Joes', 'Joe Ltd'];
   for (const payee of names) {
-    await api.transaction({ accountId: cash, payee, amount: -4, fields: { categoryId: ids['Groceries'] } });
+    await api.transaction({
+      accountId: cash,
+      payee,
+      amount: -4,
+      fields: { categoryId: ids['Groceries'] },
+    });
   }
   await payees.goto();
   await payees.merge(['Joe "The" Baker', 'Joes'], 'Joe');
@@ -143,7 +176,12 @@ test('lists split and whole transactions behind a category and a report, newest 
     ['Cafe', daysFromToday(-1)],
     ['Cafe', TODAY],
   ] as const) {
-    await api.transaction({ accountId: cash, payee, amount: -4, fields: { categoryId: ids['Phone'], date } });
+    await api.transaction({
+      accountId: cash,
+      payee,
+      amount: -4,
+      fields: { categoryId: ids['Phone'], date },
+    });
   }
   const { id } = await api.transaction({ accountId: cash, payee: 'Stall', amount: -10 });
   await splitBetween(id, [
@@ -219,9 +257,18 @@ test('imports a backup from before rules and schedules were written as searches'
     Others: [{ ...text, value: 'Shop', not: true }],
   };
   for (const name of Object.keys(conditionsOf)) {
-    await api.call({ method: 'POST', path: '/rules', data: { name, query: 'amount > 1', memo: name } });
+    await api.call({
+      method: 'POST',
+      path: '/rules',
+      data: { name, query: 'amount > 1', memo: name },
+    });
   }
-  await api.schedule({ name: 'Loan', amount: pounds(-50), anchorDate: '2026-01-10', query: 'payee = Lender' });
+  await api.schedule({
+    name: 'Loan',
+    amount: pounds(-50),
+    anchorDate: '2026-01-10',
+    query: 'payee = Lender',
+  });
 
   await data.goto();
   const download = await data.export();
@@ -231,7 +278,10 @@ test('imports a backup from before rules and schedules were written as searches'
     ...backup,
     tables: {
       ...backup.tables,
-      rules: backup.tables['rules']?.map((rule) => ({ ...rule, conditions: conditionsOf[String(rule['name'])] })),
+      rules: backup.tables['rules']?.map((rule) => ({
+        ...rule,
+        conditions: conditionsOf[String(rule['name'])],
+      })),
       recurringTransactions: backup.tables['recurringTransactions']?.map((schedule) => ({
         ...schedule,
         matchFrom: '2026-01-05',
@@ -245,10 +295,16 @@ test('imports a backup from before rules and schedules were written as searches'
   await expect(data.notice(/^Imported \d+ transactions? in/)).toBeVisible();
 
   await rules.goto();
-  await expect(rules.rule('Shops')).toContainText('(payee = Shop and direction = out and amount >= 5.00) or payee ~ "Corner store"');
-  await expect(rules.rule('Early')).toContainText('day >= 1 and day <= 5 and date >= 2020-01-01 and date <= 2030-01-01 and account = Cash');
+  await expect(rules.rule('Shops')).toContainText(
+    '(payee = Shop and direction = out and amount >= 5.00) or payee ~ "Corner store"',
+  );
+  await expect(rules.rule('Early')).toContainText(
+    'day >= 1 and day <= 5 and date >= 2020-01-01 and date <= 2030-01-01 and account = Cash',
+  );
   await expect(rules.rule('Others')).toContainText('not payee = Shop');
   await scheduled.goto();
-  await expect(scheduled.schedule('Loan')).toContainText('payee = Lender and date >= 2026-01-05 and date <= 2040-01');
+  await expect(scheduled.schedule('Loan')).toContainText(
+    'payee = Lender and date >= 2026-01-05 and date <= 2040-01',
+  );
   await expect(page.getByText('couldn’t be shown')).toHaveCount(0);
 });

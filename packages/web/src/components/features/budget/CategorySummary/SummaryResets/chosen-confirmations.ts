@@ -18,7 +18,8 @@ export function chosenConfirmations({ categories, overfunded }: ChosenConfirmati
     },
     available: {
       title: `Reset available in ${name}?`,
-      description: 'Nothing is left available. Money not yet spent goes back to Ready to Assign, and any overspending is taken out of it.',
+      description:
+        'Nothing is left available. Money not yet spent goes back to Ready to Assign, and any overspending is taken out of it.',
     },
   };
 }

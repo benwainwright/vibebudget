@@ -34,7 +34,9 @@ const CLASS_MEMBER_ORDER = [
   'private-method',
 ];
 
-const FOCUS_ON_OPENING = { rules: { 'jsx-a11y-x/no-autofocus': ['error', { ignoreNonDOM: true }] } };
+const FOCUS_ON_OPENING = {
+  rules: { 'jsx-a11y-x/no-autofocus': ['error', { ignoreNonDOM: true }] },
+};
 
 const NO_PARENT_IMPORTS = {
   regex: String.raw`^\.\./`,
@@ -49,11 +51,13 @@ const keepToSharedPieces = (home) => [
     patterns: [NO_PARENT_IMPORTS, ...refusedIn(home)],
     paths: [
       ...namesOnlyFor(home),
-      ...SHARED_PIECES.filter(({ homes }) => !homes.includes(home)).map(({ from = 'antd', names, use }) => ({
-        name: from,
-        ...(names && { importNames: names }),
-        message: `Use ${use}, so that it looks and works the same everywhere.`,
-      })),
+      ...SHARED_PIECES.filter(({ homes }) => !homes.includes(home)).map(
+        ({ from = 'antd', names, use }) => ({
+          name: from,
+          ...(names && { importNames: names }),
+          message: `Use ${use}, so that it looks and works the same everywhere.`,
+        }),
+      ),
     ],
   },
 ];
@@ -65,11 +69,13 @@ const HOME_MADE_FORMATS = {
     "NewExpression[callee.object.name='Intl'][callee.property.name=/^(DateTimeFormat|NumberFormat)$/]",
     'CallExpression[callee.property.name=/^(toLocaleString|toLocaleDateString|toLocaleTimeString|toFixed)$/]',
   ].join(', '),
-  message: 'Write dates, times and money with the functions in #src/lib/format.ts, and add one there if none fits.',
+  message:
+    'Write dates, times and money with the functions in #src/lib/format.ts, and add one there if none fits.',
 };
 
 const DOM_TITLE = "JSXAttribute[name.name='title']";
-const WITH_A_TITLE = '/^([a-z].*|Button|Tag|Text|Paragraph|Link|PlainButton|SlimPill|.*(Outlined|Filled|TwoTone))$/';
+const WITH_A_TITLE =
+  '/^([a-z].*|Button|Tag|Text|Paragraph|Link|PlainButton|SlimPill|.*(Outlined|Filled|TwoTone))$/';
 
 const HOVER_ONLY = {
   selector: `JSXOpeningElement[name.name=${WITH_A_TITLE}] > ${DOM_TITLE}, JSXOpeningElement[name.property.name=${WITH_A_TITLE}] > ${DOM_TITLE}`,
@@ -78,12 +84,24 @@ const HOVER_ONLY = {
 };
 
 const NAMELESS_TABLE = {
-  selector: "JSXOpeningElement[name.name='table']:not(:has(> JSXAttribute[name.name=/^aria-label(ledby)?$/]))",
+  selector:
+    "JSXOpeningElement[name.name='table']:not(:has(> JSXAttribute[name.name=/^aria-label(ledby)?$/]))",
   message: 'Say what the table lists with an aria-label.',
 };
 
 export default tseslint.config(
-  { ignores: ['**/dist', '**/coverage', '**/.vercel', '**/.data', 'playwright-report', 'test-results', '.worktrees', 'api'] },
+  {
+    ignores: [
+      '**/dist',
+      '**/coverage',
+      '**/.vercel',
+      '**/.data',
+      'playwright-report',
+      'test-results',
+      '.worktrees',
+      'api',
+    ],
+  },
   { plugins: { 'only-error': onlyError } },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -92,10 +110,17 @@ export default tseslint.config(
   security.configs.recommended,
   { files: ['e2e/**'], ...playwright.configs['flat/recommended'] },
   {
-    plugins: { 'no-comments': noComments, 'better-max-params': betterMaxParams, 'import-x': importX },
+    plugins: {
+      'no-comments': noComments,
+      'better-max-params': betterMaxParams,
+      'import-x': importX,
+    },
     settings: {
       'import-x/resolver-next': [
-        createTypeScriptImportResolver({ project: ['tsconfig.json', 'packages/*/tsconfig.json'], noWarnOnMultipleProjects: true }),
+        createTypeScriptImportResolver({
+          project: ['tsconfig.json', 'packages/*/tsconfig.json'],
+          noWarnOnMultipleProjects: true,
+        }),
       ],
       'import-x/parsers': { '@typescript-eslint/parser': ['.ts', '.tsx'] },
     },
@@ -107,13 +132,22 @@ export default tseslint.config(
       'no-comments/disallowComments': 'error',
       'better-max-params/better-max-params': ['error', { func: 2, constructor: 2 }],
       'max-lines': ['error', { max: MOST_LINES_IN_A_FILE, skipBlankLines: true }],
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' },
+      ],
       '@typescript-eslint/explicit-member-accessibility': 'error',
       '@typescript-eslint/member-ordering': 'error',
       'max-lines-per-function': ['error', { max: MOST_LINES_IN_A_FUNCTION, skipBlankLines: true }],
       'no-magic-numbers': [
         'error',
-        { ignore: [0, 1, -1, 2], ignoreArrayIndexes: true, enforceConst: true, ignoreEnums: true, detectObjects: false },
+        {
+          ignore: [0, 1, -1, 2],
+          ignoreArrayIndexes: true,
+          enforceConst: true,
+          ignoreEnums: true,
+          detectObjects: false,
+        },
       ],
       complexity: ['error', MOST_BRANCHES_IN_A_FUNCTION],
       'max-depth': ['error', DEEPEST_NESTING],
@@ -132,7 +166,10 @@ export default tseslint.config(
       'unicorn/no-null': 'off',
       'unicorn/consistent-class-member-order': ['error', { order: CLASS_MEMBER_ORDER }],
       'sonarjs/redundant-type-aliases': 'off',
-      'unicorn/filename-case': ['error', { cases: { kebabCase: true, pascalCase: true, camelCase: true } }],
+      'unicorn/filename-case': [
+        'error',
+        { cases: { kebabCase: true, pascalCase: true, camelCase: true } },
+      ],
     },
   },
   {
@@ -140,7 +177,11 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
-  ...[jsxA11y.configs.recommended, FOCUS_ON_OPENING, ...tanstackQuery.configs['flat/recommended']].map((config) => ({
+  ...[
+    jsxA11y.configs.recommended,
+    FOCUS_ON_OPENING,
+    ...tanstackQuery.configs['flat/recommended'],
+  ].map((config) => ({
     ...config,
     files: ['packages/web/src/**/*.{ts,tsx}'],
   })),
@@ -156,8 +197,14 @@ export default tseslint.config(
     files: [inWeb(`${folder}**/*.{ts,tsx}`)],
     rules: { 'no-restricted-imports': keepToSharedPieces(folder) },
   })),
-  ...HOMES.map((home) => ({ files: [inWeb(home)], rules: { 'no-restricted-imports': keepToSharedPieces(home) } })),
-  { files: [inWeb('components/core/CutShort.tsx')], rules: { 'no-restricted-syntax': ['error', HOME_MADE_FORMATS] } },
+  ...HOMES.map((home) => ({
+    files: [inWeb(home)],
+    rules: { 'no-restricted-imports': keepToSharedPieces(home) },
+  })),
+  {
+    files: [inWeb('components/core/CutShort.tsx')],
+    rules: { 'no-restricted-syntax': ['error', HOME_MADE_FORMATS] },
+  },
   { files: [inWeb('lib/format.ts')], rules: { 'no-restricted-syntax': 'off' } },
   { files: ['packages/*/test/**', 'scripts/**/*.test.ts'], ...vitest.configs.recommended },
   {

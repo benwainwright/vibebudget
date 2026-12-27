@@ -35,12 +35,22 @@ export function useSpendingTable() {
   const categories = useCategories();
   const [opened, setOpened] = useState<ActivityOf | null>(null);
   const isLoading = report.isPending || isAwaited(categories);
-  const { months, ...data } = (isLoading ? undefined : report.data) ?? { months: [], rows: [], income: [] };
+  const { months, ...data } = (isLoading ? undefined : report.data) ?? {
+    months: [],
+    rows: [],
+    income: [],
+  };
   const income = incomeRows(data.income);
-  const sections = arrange({ rows: data.rows, groups: categories.data?.groups ?? [], categories: categories.data?.categories ?? [] });
+  const sections = arrange({
+    rows: data.rows,
+    groups: categories.data?.groups ?? [],
+    categories: categories.data?.categories ?? [],
+  });
   const isAny = income.length + sections.length > 0;
   const spent = add(data.rows, months.length);
-  const left = add(data.income, months.length).map((amount, index) => amount - required(spent.at(index)));
+  const left = add(data.income, months.length).map(
+    (amount, index) => amount - required(spent.at(index)),
+  );
   const drill = ({ kind, name, items }: Drilled) => ({
     name,
     months,
@@ -56,6 +66,22 @@ export function useSpendingTable() {
   const close = () => {
     setOpened(null);
   };
-  const drawn = useFirstRows({ items: sections, count: ROWS_ON_SCREEN, rowsIn: (section) => section.rows.length + 1 });
-  return { report, isLoading, opened, close, months, income, sections: drawn, isAny, spent, left, drill };
+  const drawn = useFirstRows({
+    items: sections,
+    count: ROWS_ON_SCREEN,
+    rowsIn: (section) => section.rows.length + 1,
+  });
+  return {
+    report,
+    isLoading,
+    opened,
+    close,
+    months,
+    income,
+    sections: drawn,
+    isAny,
+    spent,
+    left,
+    drill,
+  };
 }

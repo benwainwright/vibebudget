@@ -14,7 +14,9 @@ export function useSyncAccount() {
     mutationKey: SYNC_KEY,
     mutationFn: (id: string) => unwrap(client.accounts[':id'].sync.$post({ param: { id } })),
     onSuccess: (result) => {
-      notifySuccess(`Imported ${String(result.imported)} new transaction${result.imported === 1 ? '' : 's'}`);
+      notifySuccess(
+        `Imported ${String(result.imported)} new transaction${result.imported === 1 ? '' : 's'}`,
+      );
       if ('autoBudget' in result) {
         reportAutoBudget(result.autoBudget);
       }
@@ -22,10 +24,15 @@ export function useSyncAccount() {
     onError: notifyError,
     onSettled: () => {
       schedulePotSync(queryClient);
-      return Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+      return Promise.all(
+        IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
     },
   });
 }
 
 export const useSyncingAccounts = () =>
-  useMutationState({ filters: { mutationKey: SYNC_KEY, status: 'pending' }, select: (mutation) => String(mutation.state.variables) });
+  useMutationState({
+    filters: { mutationKey: SYNC_KEY, status: 'pending' },
+    select: (mutation) => String(mutation.state.variables),
+  });

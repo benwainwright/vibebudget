@@ -8,12 +8,15 @@ export function ConnectClaude() {
     <Card title={<CardTitle>Use your budget from Claude</CardTitle>}>
       <Flex vertical gap={12}>
         <Typography.Text>
-          In Claude’s settings, open Connectors, add a custom connector with this address, then connect it and say what it can do here.
+          In Claude’s settings, open Connectors, add a custom connector with this address, then
+          connect it and say what it can do here.
         </Typography.Text>
         <Typography.Text code copyable={{ text: address }} data-testid="mcp-address">
           {address}
         </Typography.Text>
-        <Muted small>Once connected, Claude shows in the list below, where you can stop its access.</Muted>
+        <Muted small>
+          Once connected, Claude shows in the list below, where you can stop its access.
+        </Muted>
       </Flex>
     </Card>
   );

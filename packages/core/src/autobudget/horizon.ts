@@ -22,5 +22,7 @@ export function periodMonth(start: IsoDate, end: IsoDate): Month {
   return best;
 }
 
-export const payDaysAfter = (schedules: readonly RecurringTransaction[], today: IsoDate): IsoDate[] =>
-  payDays({ schedules, from: addDays(today, 1), to: addDays(today, HORIZON_DAYS) });
+export const payDaysAfter = (
+  schedules: readonly RecurringTransaction[],
+  today: IsoDate,
+): IsoDate[] => payDays({ schedules, from: addDays(today, 1), to: addDays(today, HORIZON_DAYS) });

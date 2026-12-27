@@ -16,7 +16,10 @@ export function areSecretsEqual(provided: string, expected: string): boolean {
 
 export function webhookSecret(authSecret: string, personId: string): string {
   const about = personId === OWNER_ID ? 'monzo-webhook' : `monzo-webhook:${personId}`;
-  return createHmac('sha256', authSecret).update(about).digest('hex').slice(0, WEBHOOK_SECRET_LENGTH);
+  return createHmac('sha256', authSecret)
+    .update(about)
+    .digest('hex')
+    .slice(0, WEBHOOK_SECRET_LENGTH);
 }
 
 export interface Session {
@@ -32,9 +35,17 @@ interface CreateSessionTokenInput {
   now: Date;
 }
 
-export async function createSessionToken({ session: { personId, version }, secret, now }: CreateSessionTokenInput): Promise<string> {
+export async function createSessionToken({
+  session: { personId, version },
+  secret,
+  now,
+}: CreateSessionTokenInput): Promise<string> {
   const issuedAt = Math.floor(now.getTime() / MS_PER_SECOND);
-  return sign({ sub: personId, ver: version, iat: issuedAt, exp: issuedAt + SESSION_DAYS * SECONDS_PER_DAY }, secret, 'HS256');
+  return sign(
+    { sub: personId, ver: version, iat: issuedAt, exp: issuedAt + SESSION_DAYS * SECONDS_PER_DAY },
+    secret,
+    'HS256',
+  );
 }
 
 export async function readSessionToken(token: string, secret: string): Promise<Session | null> {

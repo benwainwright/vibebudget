@@ -1,6 +1,14 @@
 import { vi } from 'vitest';
 
-export const day = ({ date, balance, setAside = 0 }: { date: string; balance: number; setAside?: number }) => ({ date, balance, setAside });
+export const day = ({
+  date,
+  balance,
+  setAside = 0,
+}: {
+  date: string;
+  balance: number;
+  setAside?: number;
+}) => ({ date, balance, setAside });
 
 export const event = (fields: Record<string, unknown>) => ({
   kind: 'scheduled',
@@ -19,7 +27,15 @@ export const event = (fields: Record<string, unknown>) => ({
   ...fields,
 });
 
-export const trend = ({ perMonth, from = '2027-01', to = '2027-12' }: { perMonth: number; from?: string; to?: string }) => ({
+export const trend = ({
+  perMonth,
+  from = '2027-01',
+  to = '2027-12',
+}: {
+  perMonth: number;
+  from?: string;
+  to?: string;
+}) => ({
   from,
   to,
   start: 100_000,
@@ -41,7 +57,14 @@ export const short = {
   ],
   events: [
     event({ date: '2026-12-30', name: 'Gym', amount: -3000, late: true, balance: 2000 }),
-    event({ date: '2027-01-01', name: 'Rent', amount: -10_000, balance: -9000, age: 20, short: 9000 }),
+    event({
+      date: '2027-01-01',
+      name: 'Rent',
+      amount: -10_000,
+      balance: -9000,
+      age: 20,
+      short: 9000,
+    }),
     event({
       date: '2027-01-01',
       name: 'Car',
@@ -53,7 +76,16 @@ export const short = {
       balance: -9500,
       age: 1,
     }),
-    event({ date: '2027-01-01', name: 'Food', amount: -100, kind: 'target', recurringId: null, target: -100, funded: 100, balance: -9600 }),
+    event({
+      date: '2027-01-01',
+      name: 'Food',
+      amount: -100,
+      kind: 'target',
+      recurringId: null,
+      target: -100,
+      funded: 100,
+      balance: -9600,
+    }),
     event({ date: '2027-01-02', name: 'Pay', amount: 300_000, balance: 290_000 }),
   ],
   months: [
@@ -104,7 +136,15 @@ export const onPhone = () => {
   }));
 };
 
-export const target = ({ name, funded, alreadySpent }: { name: string; funded: number; alreadySpent: number }) =>
+export const target = ({
+  name,
+  funded,
+  alreadySpent,
+}: {
+  name: string;
+  funded: number;
+  alreadySpent: number;
+}) =>
   event({
     date: '2026-12-30',
     name,

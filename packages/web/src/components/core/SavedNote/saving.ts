@@ -6,4 +6,7 @@ export interface Saving {
 export const savingOf = <T extends object>(
   { isSuccess, submittedAt, variables }: Saving & { readonly variables: T | undefined },
   key: keyof T,
-): Saving => ({ isSuccess: isSuccess && variables !== undefined && Object.hasOwn(variables, key), submittedAt });
+): Saving => ({
+  isSuccess: isSuccess && variables !== undefined && Object.hasOwn(variables, key),
+  submittedAt,
+});

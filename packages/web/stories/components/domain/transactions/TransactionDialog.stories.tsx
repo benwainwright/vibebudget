@@ -15,7 +15,11 @@ const meta = {
     onClose: fn(),
   },
   render: ({ dialog, ...rest }) => (
-    <Opened by="Open it">{(isOpen, close) => <TransactionDialog {...rest} dialog={isOpen ? dialog : null} onClose={close} />}</Opened>
+    <Opened by="Open it">
+      {(isOpen, close) => (
+        <TransactionDialog {...rest} dialog={isOpen ? dialog : null} onClose={close} />
+      )}
+    </Opened>
   ),
 } satisfies Meta<typeof TransactionDialog>;
 

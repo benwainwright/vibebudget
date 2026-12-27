@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { firstDifference } from '#src/collections.ts';
 import { definedOnly } from '#src/defined.ts';
-import { isAnyOf, isKeyOf, keysOf, narrowed, required, valueFor, valueIfKnown } from '#src/lookup.ts';
+import {
+  isAnyOf,
+  isKeyOf,
+  keysOf,
+  narrowed,
+  required,
+  valueFor,
+  valueIfKnown,
+} from '#src/lookup.ts';
 
 describe('definedOnly', () => {
   it('drops what has no value, and keeps nulls and other empty values', () => {

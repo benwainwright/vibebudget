@@ -4,7 +4,8 @@ import type { useChangePayment } from './useChangePayment.ts';
 import type { ChangePaymentProperties } from './ChangePayment.tsx';
 
 type ChangePanelProperties = Readonly<
-  Pick<ReturnType<typeof useChangePayment>, 'open' | 'setOpen'> & Pick<ChangePaymentProperties, 'payment'>
+  Pick<ReturnType<typeof useChangePayment>, 'open' | 'setOpen'> &
+    Pick<ChangePaymentProperties, 'payment'>
 >;
 
 export function ChangePanel({ open, setOpen, payment }: ChangePanelProperties) {

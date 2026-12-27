@@ -49,7 +49,9 @@ describe('pots', () => {
       }),
     ]);
     await monzoApp.call('PATCH', '/pots/settings', { hiddenPotIds: ['pot_mock_bills'] });
-    expect(await monzoApp.call.body('GET', '/pots/all')).toHaveProperty('hiddenPotIds', ['pot_mock_bills']);
+    expect(await monzoApp.call.body('GET', '/pots/all')).toHaveProperty('hiddenPotIds', [
+      'pot_mock_bills',
+    ]);
     expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('pots.length', 3);
     expect(warn).toEqual([]);
   });
@@ -61,8 +63,12 @@ describe('pots', () => {
     expect(await monzoApp.call.body('GET', '/pots/all')).toHaveProperty('accounts[0].pots', []);
     expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('pots', []);
     expect(warn).toHaveLength(4);
-    expect(warn).toContainEqual(expect.stringMatching(/^\[pots\] The bank returned no pots .*"name":"Monzo Current Account/));
-    expect(warn).toContainEqual(expect.stringMatching(/^\[pots\] Monzo listed no pots in use .*"listed":0,"deleted":0/));
+    expect(warn).toContainEqual(
+      expect.stringMatching(/^\[pots\] The bank returned no pots .*"name":"Monzo Current Account/),
+    );
+    expect(warn).toContainEqual(
+      expect.stringMatching(/^\[pots\] Monzo listed no pots in use .*"listed":0,"deleted":0/),
+    );
     none.mockRestore();
   });
 
@@ -70,7 +76,9 @@ describe('pots', () => {
     await linkMonzo(monzoApp);
     const cron = async () =>
       ownersReport<{ pots: { error?: string } }>(
-        await monzoApp.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } }),
+        await monzoApp.app.request('/api/cron/sync', {
+          headers: { authorization: 'Bearer cron-secret' },
+        }),
       );
     const { pots } = await cron();
     expect(pots).toMatchObject({ live: false, made: [] });
@@ -125,19 +133,33 @@ describe('pots', () => {
   it('keeps an account chosen for pots, and falls back when it goes', async () => {
     const accountId = await linkMonzo(monzoApp);
     await monzoApp.call('PATCH', '/pots/settings', { accountId: 'gone' });
-    expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('settings.accountId', accountId);
+    expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty(
+      'settings.accountId',
+      accountId,
+    );
     await monzoApp.call('PATCH', '/pots/settings', { accountId });
-    expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('settings.accountId', accountId);
+    expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty(
+      'settings.accountId',
+      accountId,
+    );
   });
 
   it('refuses pots for an account without them, and passes on what the bank refuses', async () => {
     const accountId = await linkMonzo(monzoApp);
-    const manual = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash', balance: 0 });
-    await expect(monzoApp.bank.pots(manual.id)).rejects.toThrow('That account has no pots the app can use.');
-    await expect(monzoApp.bank.movePot({ accountId, potId: 'pot_missing', amount: 100, dedupeId: 'a' })).rejects.toBeInstanceOf(MonzoError);
-    await expect(monzoApp.bank.movePot({ accountId, potId: 'pot_mock_bills', amount: -100, dedupeId: 'b' })).rejects.toThrow(
-      /Insufficient funds/,
+    const manual = await monzoApp.call.body('POST', '/accounts', {
+      name: 'Cash',
+      type: 'cash',
+      balance: 0,
+    });
+    await expect(monzoApp.bank.pots(manual.id)).rejects.toThrow(
+      'That account has no pots the app can use.',
     );
+    await expect(
+      monzoApp.bank.movePot({ accountId, potId: 'pot_missing', amount: 100, dedupeId: 'a' }),
+    ).rejects.toBeInstanceOf(MonzoError);
+    await expect(
+      monzoApp.bank.movePot({ accountId, potId: 'pot_mock_bills', amount: -100, dedupeId: 'b' }),
+    ).rejects.toThrow(/Insufficient funds/);
     await monzoApp.bank.movePot({ accountId, potId: 'pot_mock_bills', amount: 100, dedupeId: 'c' });
     await monzoApp.bank.movePot({ accountId, potId: 'pot_mock_bills', amount: 100, dedupeId: 'c' });
     expect(await potBalances()).toHaveProperty('Bills', 100);

@@ -22,11 +22,21 @@ describe('RulesPage', () => {
     expect(await within(row).findByText('Groceries')).toHaveAttribute('data-role', 'value');
     expect(within(row).getByText('set')).toHaveAttribute('data-role', 'keyword');
     expect(within(row).getByText('direction')).toHaveAttribute('data-role', 'field');
-    expect(row).toHaveTextContent('set category = Groceries where payee ~~ londis and direction = out');
-    expect(within(screen.getByTestId('rule-Coffee')).getByLabelText('Coffee is on')).not.toBeChecked();
-    expect(screen.getByTestId('rule-Tesco')).toHaveTextContent('set payee = Tesco where payee = "TESCO STORES 123"');
-    expect(screen.getByTestId('rule-Cash')).toHaveTextContent('set transfer = Savings where payee ~ atm');
-    expect(screen.getByTestId('rule-Wages')).toHaveTextContent('set category = "Ready to Assign" where payee ~ acme');
+    expect(row).toHaveTextContent(
+      'set category = Groceries where payee ~~ londis and direction = out',
+    );
+    expect(
+      within(screen.getByTestId('rule-Coffee')).getByLabelText('Coffee is on'),
+    ).not.toBeChecked();
+    expect(screen.getByTestId('rule-Tesco')).toHaveTextContent(
+      'set payee = Tesco where payee = "TESCO STORES 123"',
+    );
+    expect(screen.getByTestId('rule-Cash')).toHaveTextContent(
+      'set transfer = Savings where payee ~ atm',
+    );
+    expect(screen.getByTestId('rule-Wages')).toHaveTextContent(
+      'set category = "Ready to Assign" where payee ~ acme',
+    );
   });
 
   it('edits the name a rule renames payees to', async () => {
@@ -36,7 +46,9 @@ describe('RulesPage', () => {
     const form = await screen.findByRole('form', { name: 'Rule' });
     const statement = within(form).getByRole('combobox', { name: 'Rule' });
     expect(statement).toHaveValue('set payee = Tesco where payee = "TESCO STORES 123"');
-    expect(within(form).queryByLabelText('Apply to transactions that already have a category')).not.toBeInTheDocument();
+    expect(
+      within(form).queryByLabelText('Apply to transactions that already have a category'),
+    ).not.toBeInTheDocument();
     await user.clear(statement);
     await user.type(statement, 'set payee = "Tesco Express" where payee ~ tesco');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
@@ -52,7 +64,13 @@ describe('RulesPage', () => {
 
   it('keeps a rule’s own category when another has the same name', async () => {
     const api = setup({
-      'GET /api/categories': { groups, categories: [{ ...categories[1], id: 'other', name: 'Snacks', sortOrder: 0 }, ...categories] },
+      'GET /api/categories': {
+        groups,
+        categories: [
+          { ...categories[1], id: 'other', name: 'Snacks', sortOrder: 0 },
+          ...categories,
+        ],
+      },
       'PATCH /api/rules/r2': coffee,
     });
     const { user } = renderApp('/settings/rules');
@@ -61,15 +79,27 @@ describe('RulesPage', () => {
     await user.type(within(form).getByRole('combobox', { name: 'Rule' }), ' or payee ~ cafe');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/rules/r2')[0]?.body).toMatchObject({ categoryId: 'snacks', query: 'payee ~ coffee or payee ~ cafe' });
+      expect(api.sent('PATCH', '/api/rules/r2')[0]?.body).toMatchObject({
+        categoryId: 'snacks',
+        query: 'payee ~ coffee or payee ~ cafe',
+      });
     });
   });
 
   it('sets a memo, or clears it with ""', async () => {
-    const film = { ...tesco, id: 'r6', name: 'Film', query: 'payee ~ odeon', payee: null, memo: 'Film night' };
+    const film = {
+      ...tesco,
+      id: 'r6',
+      name: 'Film',
+      query: 'payee ~ odeon',
+      payee: null,
+      memo: 'Film night',
+    };
     const api = setup({ 'GET /api/rules': [film], 'PATCH /api/rules/r6': film });
     const { user } = renderApp('/settings/rules');
-    expect(await screen.findByTestId('rule-Film')).toHaveTextContent('set memo = "Film night" where payee ~ odeon');
+    expect(await screen.findByTestId('rule-Film')).toHaveTextContent(
+      'set memo = "Film night" where payee ~ odeon',
+    );
     for (const [written, memo] of [
       ['" Date night "', 'Date night'],
       ['""', ''],
@@ -81,7 +111,11 @@ describe('RulesPage', () => {
       await user.type(statement, `set memo = ${String(written)} where payee ~ odeon`);
       await user.click(within(form).getByRole('button', { name: 'Save' }));
       await waitFor(() => {
-        expect(api.sent('PATCH', '/api/rules/r6').at(-1)?.body).toMatchObject({ memo, payee: null, categoryId: null });
+        expect(api.sent('PATCH', '/api/rules/r6').at(-1)?.body).toMatchObject({
+          memo,
+          payee: null,
+          categoryId: null,
+        });
       });
       await waitFor(() => {
         expect(screen.queryByRole('form', { name: 'Rule' })).not.toBeInTheDocument();
@@ -98,7 +132,9 @@ describe('RulesPage', () => {
     const { user } = renderApp('/settings/rules');
     await moveItem({ user, name: 'Londis', direction: 'down' });
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['r2', 'r1', 'r3', 'r4', 'r5'] });
+      expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({
+        ids: ['r2', 'r1', 'r3', 'r4', 'r5'],
+      });
     });
     await moveItem({ user, name: 'Coffee', direction: 'up' });
     await waitFor(() => {
@@ -120,10 +156,14 @@ describe('RulesPage', () => {
     const api = setup({ 'POST /api/rules/apply': () => result });
     const { user } = renderApp('/settings/rules');
     await user.click(await screen.findByRole('button', { name: 'Apply rules' }));
-    expect(await screen.findByText('Categorised 3 transactions and linked 1 to scheduled payments')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Categorised 3 transactions and linked 1 to scheduled payments'),
+    ).toBeInTheDocument();
     result = { categorised: 1, linked: 0, renamed: 2, memos: 4 };
     await user.click(screen.getByRole('button', { name: 'Apply rules' }));
-    expect(await screen.findByText('Categorised 1 transaction, renamed 2 and set the memo of 4')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Categorised 1 transaction, renamed 2 and set the memo of 4'),
+    ).toBeInTheDocument();
     expect(api.sent('POST', '/api/rules/apply')).toHaveLength(2);
   });
 
@@ -145,7 +185,9 @@ describe('RulesPage', () => {
   it('lists rules before categories and accounts load, by the ids they have', async () => {
     mockApi({ 'GET /api/rules': [londis, atm] });
     renderApp('/settings/rules');
-    expect(await screen.findByTestId('rule-Londis')).toHaveTextContent('set category = groceries where');
+    expect(await screen.findByTestId('rule-Londis')).toHaveTextContent(
+      'set category = groceries where',
+    );
     expect(screen.getByTestId('rule-Cash')).toHaveTextContent('set transfer = acc-2 where');
   });
 });

@@ -8,5 +8,9 @@ export function GroupHeading({ before, group }: GroupHeadingProperties) {
   if (before === group || isFirstUngrouped) {
     return null;
   }
-  return group === '' ? <div className="picker-break" /> : <div className="picker-group">{group}</div>;
+  return group === '' ? (
+    <div className="picker-break" />
+  ) : (
+    <div className="picker-group">{group}</div>
+  );
 }

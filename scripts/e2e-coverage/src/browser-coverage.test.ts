@@ -14,7 +14,9 @@ describe('turning what the browser ran into source files', () => {
     const source = withMap({ version: 3, sources: ['cache.ts'], mappings: 'AAAA' });
     const functions = [{ functionName: 'run' }];
 
-    expect(toSourceFiles([{ url: 'http://localhost:5174/src/cache/cache.ts', source, functions }])).toEqual([
+    expect(
+      toSourceFiles([{ url: 'http://localhost:5174/src/cache/cache.ts', source, functions }]),
+    ).toEqual([
       {
         url: 'packages/web/src/cache/cache.ts',
         source,
@@ -33,7 +35,9 @@ describe('turning what the browser ran into source files', () => {
   });
 
   it('leaves out scripts that aren’t the app’s own', () => {
-    expect(toSourceFiles([{ url: 'http://localhost:5174/@vite/client', source: withMap({}) }])).toEqual([]);
+    expect(
+      toSourceFiles([{ url: 'http://localhost:5174/@vite/client', source: withMap({}) }]),
+    ).toEqual([]);
   });
 
   it.each([{ source: 'export {};' }, { source: withMap(null) }, { source: withMap('map') }, {}])(

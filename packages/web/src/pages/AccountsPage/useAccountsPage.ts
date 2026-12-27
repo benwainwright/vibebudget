@@ -18,5 +18,17 @@ export function useAccountsPage() {
   const syncing = useSyncingAccounts();
   const isExpired = (accounts.data ?? []).some((account) => account.bank?.status === 'expired');
   const isLinked = (accounts.data ?? []).some((account) => Boolean(account.bank));
-  return { isLinked, isNarrow, accounts, isLinkable, isServerWithoutMonzo, adding, setAdding, close, sync, syncing, isExpired };
+  return {
+    isLinked,
+    isNarrow,
+    accounts,
+    isLinkable,
+    isServerWithoutMonzo,
+    adding,
+    setAdding,
+    close,
+    sync,
+    syncing,
+    isExpired,
+  };
 }

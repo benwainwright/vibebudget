@@ -11,7 +11,9 @@
       "includeFiles": "api/_lib/**"
     }
   },
-  "redirects": [{ "source": "/storybook", "destination": "/storybook/index.html", "permanent": false }],
+  "redirects": [
+    { "source": "/storybook", "destination": "/storybook/index.html", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api" },
     { "source": "/.well-known/(oauth-.*)", "destination": "/api" },

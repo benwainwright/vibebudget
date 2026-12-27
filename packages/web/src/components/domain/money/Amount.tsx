@@ -11,7 +11,11 @@ interface AmountProperties {
 
 export function Amount({ value, currency, strong, show = money }: AmountProperties) {
   return (
-    <Typography.Text type={amountType(value)} {...definedOnly({ strong })} style={{ whiteSpace: 'nowrap' }}>
+    <Typography.Text
+      type={amountType(value)}
+      {...definedOnly({ strong })}
+      style={{ whiteSpace: 'nowrap' }}
+    >
       {show(value, currency)}
     </Typography.Text>
   );

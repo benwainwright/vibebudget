@@ -16,11 +16,29 @@ export function usePayeeReport() {
   const lines: Line[] =
     grouping === 'tag'
       ? byTag(data.rows, new Map(payees.data?.map((payee) => [payee.name, payee.tags])))
-      : data.rows.map(({ payee, ...row }) => ({ ...row, name: payee, query: clause('payee', payee) }));
+      : data.rows.map(({ payee, ...row }) => ({
+          ...row,
+          name: payee,
+          query: clause('payee', payee),
+        }));
   const shown = lines.filter((line) => line.name.toLowerCase().includes(typed));
   const { drawn, showMore } = useDrawnRows(`${grouping} ${search} ${range.from} ${range.to}`);
   const { months } = data;
   const what = grouping === 'tag' ? 'tag' : 'payee';
-  const transactionsOf = (query: string) => searchLink(`${query} and date >= ${range.from} and date <= ${range.to}`);
-  return { report, search, setSearch, grouping, setGrouping, data, shown, drawn, showMore, months, what, transactionsOf };
+  const transactionsOf = (query: string) =>
+    searchLink(`${query} and date >= ${range.from} and date <= ${range.to}`);
+  return {
+    report,
+    search,
+    setSearch,
+    grouping,
+    setGrouping,
+    data,
+    shown,
+    drawn,
+    showMore,
+    months,
+    what,
+    transactionsOf,
+  };
 }

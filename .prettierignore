@@ -8,3 +8,4 @@ playwright-report
 test-results
 package-lock.json
 packages/api/drizzle/meta
+.worktrees

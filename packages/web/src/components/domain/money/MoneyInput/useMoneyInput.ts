@@ -14,7 +14,8 @@ const STEPS = new Map([
 ]);
 
 function goToOther(from: HTMLInputElement, step: number) {
-  const inputs = from.closest('table')?.querySelectorAll<HTMLInputElement>('input[data-money]:enabled') ?? [];
+  const inputs =
+    from.closest('table')?.querySelectorAll<HTMLInputElement>('input[data-money]:enabled') ?? [];
   const all = [...inputs];
   const to = all[all.indexOf(from) + step];
   if (to) {

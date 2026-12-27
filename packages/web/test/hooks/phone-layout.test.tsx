@@ -23,7 +23,9 @@ describe('useTitleSlot', () => {
   it('gives where the page’s title goes, if not on the page itself', () => {
     expect(renderHook(useTitleSlot).result.current).toBeNull();
     const slot = document.createElement('div');
-    const { result } = renderHook(useTitleSlot, { wrapper: ({ children }) => <TitleSlot value={slot}>{children}</TitleSlot> });
+    const { result } = renderHook(useTitleSlot, {
+      wrapper: ({ children }) => <TitleSlot value={slot}>{children}</TitleSlot>,
+    });
     expect(result.current).toBe(slot);
   });
 });

@@ -6,11 +6,17 @@ import { HttpStatus } from '#src/http-status.ts';
 
 export function payeeRoutes({ repository }: AppContext) {
   return new Hono()
-    .get('/tags', async (request) => request.json(await repository.transactions.listTags(), HttpStatus.Ok))
+    .get('/tags', async (request) =>
+      request.json(await repository.transactions.listTags(), HttpStatus.Ok),
+    )
 
-    .get('/payees', async (request) => request.json(await repository.payees.listPayees(), HttpStatus.Ok))
+    .get('/payees', async (request) =>
+      request.json(await repository.payees.listPayees(), HttpStatus.Ok),
+    )
 
-    .get('/payees/similar', async (request) => request.json(await repository.payees.similarPayees(), HttpStatus.Ok))
+    .get('/payees/similar', async (request) =>
+      request.json(await repository.payees.similarPayees(), HttpStatus.Ok),
+    )
 
     .post('/payees/not-same', zValidator('json', notSamePayeesSchema), async (request) => {
       await repository.payees.markNotSame(request.req.valid('json'));

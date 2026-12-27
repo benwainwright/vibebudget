@@ -18,15 +18,18 @@ export function RunDetails({ run }: RunDetailsProperties) {
     return <Muted>It’s sharing out your money now. This will fill in when it’s done.</Muted>;
   }
   if (!outcome) {
-    return <Notice type="warning" title={`It stopped part of the way through: ${String(run.error)}`} />;
+    return (
+      <Notice type="warning" title={`It stopped part of the way through: ${String(run.error)}`} />
+    );
   }
   return (
     <Flex vertical gap={16}>
       <Typography.Text>{summary(outcome)}</Typography.Text>
       {outcome.periods.length > 0 && (
         <Muted small>
-          It planned one pay period at a time: {periodsText(outcome.periods)}. Each period’s scheduled payments come before its month’s
-          targets, then any weekly or monthly ones due early the next month, before the next pay day.
+          It planned one pay period at a time: {periodsText(outcome.periods)}. Each period’s
+          scheduled payments come before its month’s targets, then any weekly or monthly ones due
+          early the next month, before the next pay day.
         </Muted>
       )}
       {sections(outcome.steps).map((section) => (

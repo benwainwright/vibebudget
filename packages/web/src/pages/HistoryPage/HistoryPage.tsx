@@ -13,7 +13,8 @@ import { useHistoryPage } from './useHistoryPage.ts';
 const NOTHING: Record<HistoryShow, string> = {
   all: 'Nothing has happened yet.',
   auto: 'Auto budget hasn’t run yet.',
-  budget: 'No changes yet. Amounts you assign, move or reset on the budget are listed here from now on.',
+  budget:
+    'No changes yet. Amounts you assign, move or reset on the budget are listed here from now on.',
   pots: 'The app hasn’t moved money between pots yet.',
 };
 
@@ -33,7 +34,11 @@ export function HistoryPage() {
           ))}
         </Flex>
       </Outdated>
-      <MoreRows more={history.hasNextPage} loading={history.isFetchingNextPage} onMore={() => void history.fetchNextPage()} />
+      <MoreRows
+        more={history.hasNextPage}
+        loading={history.isFetchingNextPage}
+        onMore={() => void history.fetchNextPage()}
+      />
     </Flex>
   );
 }

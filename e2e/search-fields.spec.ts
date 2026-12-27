@@ -17,9 +17,19 @@ const prepared = prepare(async ({ browser, playwright }) => {
     accountId,
     payee: 'Bakery',
     amount: -4,
-    fields: { categoryId: ids['Groceries'], memo: 'Sourdough loaf', note: 'Birthday cake', tags: ['treat'] },
+    fields: {
+      categoryId: ids['Groceries'],
+      memo: 'Sourdough loaf',
+      note: 'Birthday cake',
+      tags: ['treat'],
+    },
   });
-  await api.transaction({ accountId, payee: 'Cinema', amount: -12, fields: { date: daysFromToday(-1), categoryId: ids['Fun'] } });
+  await api.transaction({
+    accountId,
+    payee: 'Cinema',
+    amount: -12,
+    fields: { date: daysFromToday(-1), categoryId: ids['Fun'] },
+  });
   await api.transaction({ accountId, payee: 'Old shop', amount: -30, fields: { date: LONG_AGO } });
   await api.transaction({ accountId: savings, payee: 'Interest', amount: 2 });
   const { id: market } = await api.transaction({ accountId, payee: 'Market', amount: -10 });
@@ -28,13 +38,23 @@ const prepared = prepare(async ({ browser, playwright }) => {
     path: `/transactions/${market}/splits`,
     data: {
       splits: [
-        { categoryId: ids['Groceries'], amount: pounds(-6), payee: 'Fishmonger', transferAccountId: null },
+        {
+          categoryId: ids['Groceries'],
+          amount: pounds(-6),
+          payee: 'Fishmonger',
+          transferAccountId: null,
+        },
         { categoryId: ids['Fun'], amount: pounds(-4), payee: '', transferAccountId: null },
       ],
     },
   });
   await api.payeeTags('Cinema', ['outings']);
-  await api.schedule({ name: 'Films', amount: pounds(-12), anchorDate: daysFromToday(-1), query: 'payee = cinema' });
+  await api.schedule({
+    name: 'Films',
+    amount: pounds(-12),
+    anchorDate: daysFromToday(-1),
+    query: 'payee = cinema',
+  });
   const [monzo] = (await api.linkMonzo()) as [string];
   await api.bankSendsPending('-3.50', 'Kiosk');
   await api.sync(monzo);

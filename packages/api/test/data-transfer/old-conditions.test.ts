@@ -9,10 +9,12 @@ const testApp = perTest(() => createTestApp());
 
 const oldConditions = async ({ database, account }: { database: Database; account: string }) => {
   await database.execute(
-    sql`insert into rules (id, name, sort_order, enabled, conditions, payee) values ('r1', 'Coffee', 0, true, ${JSON.stringify([
-      { type: 'text', field: 'payee', operator: 'fuzzy', value: 'Bee Barbers' },
-      { type: 'account', accountId: account, not: true },
-    ])}::jsonb, 'Barber')`,
+    sql`insert into rules (id, name, sort_order, enabled, conditions, payee) values ('r1', 'Coffee', 0, true, ${JSON.stringify(
+      [
+        { type: 'text', field: 'payee', operator: 'fuzzy', value: 'Bee Barbers' },
+        { type: 'account', accountId: account, not: true },
+      ],
+    )}::jsonb, 'Barber')`,
   );
   await database.execute(
     sql`insert into recurring_transactions (id, name, frequency, sort_order, conditions) values ('s1', 'Rent', 'monthly', 0, ${JSON.stringify(
@@ -35,9 +37,16 @@ const oldConditions = async ({ database, account }: { database: Database; accoun
 
 const conditionsConverted = async (database: Database) => {
   expect(await convertConditions(database)).toBe(4);
-  const schedules = (await testApp.call.body('GET', '/recurring')) as { name: string; query: string }[];
-  expect(schedules.find((schedule) => schedule.name === 'Gym')?.query).toBe('payee = Gym and date >= 2026-01-01');
-  expect(schedules.find((schedule) => schedule.name === 'Pool')?.query).toBe('(payee = Pool or payee = Swim) and date <= 2026-02-01');
+  const schedules = (await testApp.call.body('GET', '/recurring')) as {
+    name: string;
+    query: string;
+  }[];
+  expect(schedules.find((schedule) => schedule.name === 'Gym')?.query).toBe(
+    'payee = Gym and date >= 2026-01-01',
+  );
+  expect(schedules.find((schedule) => schedule.name === 'Pool')?.query).toBe(
+    '(payee = Pool or payee = Swim) and date <= 2026-02-01',
+  );
   expect(await testApp.call.body('GET', '/rules')).toHaveProperty('[0]', {
     id: 'r1',
     name: 'Coffee',
@@ -57,7 +66,9 @@ const conditionsConverted = async (database: Database) => {
 };
 
 const oldFile = async () => {
-  const response = await testApp.app.request('/api/export', { headers: { authorization: `Bearer ${testApp.call.token}` } });
+  const response = await testApp.app.request('/api/export', {
+    headers: { authorization: `Bearer ${testApp.call.token}` },
+  });
   const file = (await response.json()) as { tables: Record<string, Record<string, unknown>[]> };
   const [rule] = file.tables['rules'] as [Record<string, unknown>];
   delete rule['query'];
@@ -67,8 +78,17 @@ const oldFile = async () => {
     Record<string, unknown>,
     Record<string, unknown>,
   ];
-  Object.assign(rent, { query: 'payee ~ a or payee ~ b', matchFrom: '2026-01-01', endDate: '2026-06-30' });
-  Object.assign(gym, { frequency: 'weekly', query: 'payee = Gym', matchFrom: null, endDate: '2026-06-30' });
+  Object.assign(rent, {
+    query: 'payee ~ a or payee ~ b',
+    matchFrom: '2026-01-01',
+    endDate: '2026-06-30',
+  });
+  Object.assign(gym, {
+    frequency: 'weekly',
+    query: 'payee = Gym',
+    matchFrom: null,
+    endDate: '2026-06-30',
+  });
   delete pool['query'];
   return file;
 };
@@ -88,12 +108,18 @@ describe('rules and schedules from before the query language', () => {
     expect(
       await testApp.app.request('/api/import', {
         method: 'POST',
-        headers: { authorization: `Bearer ${testApp.call.token}`, 'content-type': 'application/json' },
+        headers: {
+          authorization: `Bearer ${testApp.call.token}`,
+          'content-type': 'application/json',
+        },
         body: JSON.stringify(file),
       }),
     ).toHaveProperty('status', 200);
     expect(await testApp.call.body('GET', '/rules')).toHaveProperty('[0].query', 'memo = Haircut');
-    const imported = (await testApp.call.body('GET', '/recurring')) as { name: string; query: string }[];
+    const imported = (await testApp.call.body('GET', '/recurring')) as {
+      name: string;
+      query: string;
+    }[];
     expect(imported.map((schedule) => [schedule.name, schedule.query])).toEqual([
       ['Rent', '(payee ~ a or payee ~ b) and date >= 2026-01-01 and date <= 2026-07-07'],
       ['Gym', 'payee = Gym and date <= 2026-07-03'],

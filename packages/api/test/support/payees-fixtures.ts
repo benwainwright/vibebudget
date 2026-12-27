@@ -7,7 +7,10 @@ export const is = (value: string) => ({ type: 'text', field: 'payee', operator: 
 
 export async function seed() {
   const group = await monzoApp.call.body('POST', '/groups', { name: 'Spending' });
-  const { id: food } = await monzoApp.call.body('POST', '/categories', { groupId: group.id, name: 'Food' });
+  const { id: food } = await monzoApp.call.body('POST', '/categories', {
+    groupId: group.id,
+    name: 'Food',
+  });
   const account = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash' });
   const spend = (payee: string, date = '2026-12-01') =>
     monzoApp.call('POST', '/transactions', { accountId: account.id, date, payee, amount: -100 });

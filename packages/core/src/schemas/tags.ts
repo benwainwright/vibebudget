@@ -4,7 +4,8 @@ const MAX_TAG_LENGTH = 40;
 
 export const MAX_TAGS = 20;
 
-export const normaliseTag = (tag: string) => tag.trim().replace(/^#+/, '').replaceAll(/\s+/g, ' ').toLowerCase();
+export const normaliseTag = (tag: string) =>
+  tag.trim().replace(/^#+/, '').replaceAll(/\s+/g, ' ').toLowerCase();
 
 export const tagSchema = z
   .string()

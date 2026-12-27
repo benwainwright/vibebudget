@@ -15,4 +15,5 @@ const REVALIDATED = [
   /^\/api\/payees\/similar$/,
 ];
 
-export const isRevalidated = (path: string): boolean => REVALIDATED.some((pattern) => pattern.test(path));
+export const isRevalidated = (path: string): boolean =>
+  REVALIDATED.some((pattern) => pattern.test(path));

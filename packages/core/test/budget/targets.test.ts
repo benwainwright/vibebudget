@@ -37,7 +37,15 @@ const input = (targets: CategoryTarget[], income = 100_000): BudgetInput => ({
   targets,
   transactions: [{ date: '2026-12-01', amount: income, categoryId: INCOME_CATEGORY_ID }],
 });
-const weekly = ({ categoryId, amount, dueDate }: { categoryId: string; amount: number; dueDate: string }): CategoryTarget => ({
+const weekly = ({
+  categoryId,
+  amount,
+  dueDate,
+}: {
+  categoryId: string;
+  amount: number;
+  dueDate: string;
+}): CategoryTarget => ({
   categoryId,
   month: '2026-01',
   kind: 'weekly',
@@ -51,9 +59,15 @@ const weekly = ({ categoryId, amount, dueDate }: { categoryId: string; amount: n
 
 describe('targets on the budget and in auto budget', () => {
   it('shows what the month asks for and has', () => {
-    const line = computeBudget({ input: input([weekly({ categoryId: 'food', amount: 4600, dueDate: '2026-12-05' })]), month: '2026-12' })
-      .groups[0]!.categories[0]!;
-    expect(line).toMatchObject({ target: 18_400, targetFunded: 0, targetRule: { kind: 'weekly', amount: 4600 } });
+    const line = computeBudget({
+      input: input([weekly({ categoryId: 'food', amount: 4600, dueDate: '2026-12-05' })]),
+      month: '2026-12',
+    }).groups[0]!.categories[0]!;
+    expect(line).toMatchObject({
+      target: 18_400,
+      targetFunded: 0,
+      targetRule: { kind: 'weekly', amount: 4600 },
+    });
   });
 
   it('funds weekly targets a week at a time, in date order, then shares of longer ones', () => {
@@ -62,7 +76,12 @@ describe('targets on the budget and in auto budget', () => {
         [
           weekly({ categoryId: 'food', amount: 4600, dueDate: '2026-12-05' }),
           weekly({ categoryId: 'fuel', amount: 2000, dueDate: '2026-12-03' }),
-          { ...weekly({ categoryId: 'holiday', amount: 60_000, dueDate: '2027-05-31' }), month: '2026-12', kind: 'yearly', unit: 'year' },
+          {
+            ...weekly({ categoryId: 'holiday', amount: 60_000, dueDate: '2027-05-31' }),
+            month: '2026-12',
+            kind: 'yearly',
+            unit: 'year',
+          },
         ],
         24_000,
       ),
@@ -70,7 +89,13 @@ describe('targets on the budget and in auto budget', () => {
       paid: new Map(),
       today: '2026-12-01',
     });
-    expect(result.steps.map((step) => [step.categoryId, step.amount, step.reason.kind === 'target' && step.reason.date])).toEqual([
+    expect(
+      result.steps.map((step) => [
+        step.categoryId,
+        step.amount,
+        step.reason.kind === 'target' && step.reason.date,
+      ]),
+    ).toEqual([
       ['fuel', 2000, '2026-12-03'],
       ['food', 4600, '2026-12-05'],
       ['fuel', 2000, '2026-12-10'],
@@ -87,7 +112,11 @@ describe('targets on the budget and in auto budget', () => {
     const result = autoBudget({
       budget: input([
         weekly({ categoryId: 'food', amount: 1000, dueDate: '2026-12-05' }),
-        { ...weekly({ categoryId: 'holiday', amount: 60_000, dueDate: '2027-05-31' }), month: '2026-12', unit: 'year' },
+        {
+          ...weekly({ categoryId: 'holiday', amount: 60_000, dueDate: '2027-05-31' }),
+          month: '2026-12',
+          unit: 'year',
+        },
       ]),
       schedules: [],
       paid: new Map(),
@@ -107,7 +136,12 @@ describe('targets on the budget and in auto budget', () => {
       unit: 'year' as const,
     };
     const run = (assignments: BudgetInput['assignments']) =>
-      autoBudget({ budget: { ...input([holiday]), assignments }, schedules: [], paid: new Map(), today: '2026-12-01' }).assignments;
+      autoBudget({
+        budget: { ...input([holiday]), assignments },
+        schedules: [],
+        paid: new Map(),
+        today: '2026-12-01',
+      }).assignments;
 
     expect(run([{ month: '2026-09', categoryId: 'holiday', amount: 30_000 }])).toEqual([
       { month: '2026-12', categoryId: 'holiday', amount: 5000 },
@@ -117,7 +151,9 @@ describe('targets on the budget and in auto budget', () => {
 });
 
 const line = (budget: BudgetInput, month: string) =>
-  computeBudget({ input: budget, month }).groups[0]!.categories.find((found) => found.id === 'holiday')!;
+  computeBudget({ input: budget, month }).groups[0]!.categories.find(
+    (found) => found.id === 'holiday',
+  )!;
 
 const run = (budget: BudgetInput, schedules: RecurringTransaction[] = []) =>
   autoBudget({ budget, schedules, paid: new Map(), today: '2026-12-01' });
@@ -148,7 +184,9 @@ describe('snoozing a target', () => {
       targetProgress: { due: 22_500 },
     });
 
-    expect(line({ ...budget, targets: [{ ...holiday, mode: 'refill' }] }, '2027-02').target).toBe(12_500);
+    expect(line({ ...budget, targets: [{ ...holiday, mode: 'refill' }] }, '2027-02').target).toBe(
+      12_500,
+    );
   });
 
   it('spreads a longer target around a month snoozed ahead of time', () => {
@@ -158,11 +196,18 @@ describe('snoozing a target', () => {
       targetProgress: { steps: 5, step: 1, due: 12_000 },
     });
 
-    expect(line({ ...budget, snoozes: [{ categoryId: 'food', month: '2027-02' }] }, '2026-12').target).toBe(10_000);
+    expect(
+      line({ ...budget, snoozes: [{ categoryId: 'food', month: '2027-02' }] }, '2026-12').target,
+    ).toBe(10_000);
 
     const once = rule({ repeat: false, dueDate: '2026-12-20' });
     expect(
-      targetMonth({ rule: once, setIn: '2026-12', month: '2026-12', funding: { ...nothing, snoozedIn: () => true, givenUpIn: () => 0 } }),
+      targetMonth({
+        rule: once,
+        setIn: '2026-12',
+        month: '2026-12',
+        funding: { ...nothing, snoozedIn: () => true, givenUpIn: () => 0 },
+      }),
     ).toEqual({
       need: 0,
       funded: 0,
@@ -189,7 +234,10 @@ describe('snoozing a target', () => {
       weekly({ categoryId: 'fuel', amount: 2000, dueDate: '2026-12-03' }),
       holiday,
     ];
-    const snoozes = ['food', 'fuel', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' }));
+    const snoozes = ['food', 'fuel', 'holiday'].map((categoryId) => ({
+      categoryId,
+      month: '2026-12',
+    }));
     expect(run({ ...input(targets), snoozes }, [bill]).steps).toEqual([
       expect.objectContaining({
         categoryId: 'fuel',
@@ -216,8 +264,16 @@ describe('snoozing a target', () => {
       expect(run(budget('holiday', { ...holiday, month: '2026-11', mode })).assignments).toEqual([
         { month: '2026-12', categoryId: 'holiday', amount: 30_000 },
       ]);
-      const [step] = run(budget('food', { ...weekly({ categoryId: 'food', amount: 1000, dueDate: '2026-12-05' }), mode })).steps;
-      expect(step).toMatchObject({ amount: 30_000, reason: { kind: 'target', goal: 0, had: -30_000, snoozed: true } });
+      const [step] = run(
+        budget('food', {
+          ...weekly({ categoryId: 'food', amount: 1000, dueDate: '2026-12-05' }),
+          mode,
+        }),
+      ).steps;
+      expect(step).toMatchObject({
+        amount: 30_000,
+        reason: { kind: 'target', goal: 0, had: -30_000, snoozed: true },
+      });
     }
   });
 
@@ -229,7 +285,10 @@ describe('snoozing a target', () => {
       recurring: [],
       matches: [],
       budget: {
-        ...input([weekly({ categoryId: 'food', amount: 1000, dueDate: '2026-12-05' }), { ...holiday, dueDate: '2026-12-28' }]),
+        ...input([
+          weekly({ categoryId: 'food', amount: 1000, dueDate: '2026-12-05' }),
+          { ...holiday, dueDate: '2026-12-28' },
+        ]),
         snoozes,
       },
     }).events.map((event) => [event.name, event.date]);
@@ -239,6 +298,8 @@ describe('snoozing a target', () => {
       ['food', '2026-12-26'],
       ['holiday', '2026-12-28'],
     ]);
-    expect(events(['food', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' })))).toEqual([]);
+    expect(
+      events(['food', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' }))),
+    ).toEqual([]);
   });
 });

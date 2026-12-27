@@ -15,10 +15,19 @@ import { categoryOptionsFor } from '#src/pages/CategorisePage/CategoriseForm/cat
 import { nextToCategorise, toCategorise } from '#src/pages/CategorisePage/to-categorise.ts';
 import { shortfall, shortfallText } from '#src/pages/CoverPage/shortfall.ts';
 import { totalBalance } from '#src/pages/DashboardPage/Balances/AccountBalances/total-balance.ts';
-import { addedPayment, changedPayment } from '#src/pages/ForecastPage/ScenarioCell/edited-payment.ts';
+import {
+  addedPayment,
+  changedPayment,
+} from '#src/pages/ForecastPage/ScenarioCell/edited-payment.ts';
 import { describePayment } from '#src/pages/ForecastPage/ScenarioCell/PaymentRow/describe-payment.ts';
 import { nextIn } from '#src/pages/ForecastPage/scenario/next-in.ts';
-import { type Base, blankPayment, cellPayments, isIncome, standIn } from '#src/pages/ForecastPage/scenario/scenario.ts';
+import {
+  type Base,
+  blankPayment,
+  cellPayments,
+  isIncome,
+  standIn,
+} from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { byDay } from '#src/pages/HistoryPage/by-day.ts';
 import { movePlaces } from '#src/pages/MovePage/MoveForm/move-places.ts';
 import { matchingPayees, tagsOf } from '#src/pages/PayeesPage/Payees/arrange-payees.ts';
@@ -40,7 +49,14 @@ const budget = budgetOf('2026-12', {
 });
 
 const account = (fields: Partial<Account>) =>
-  ({ closed: false, onBudget: true, bank: null, currency: 'GBP', balance: 0, ...fields }) as Account;
+  ({
+    closed: false,
+    onBudget: true,
+    bank: null,
+    currency: 'GBP',
+    balance: 0,
+    ...fields,
+  }) as Account;
 
 describe('accounts', () => {
   it('add up only when they share a currency', () => {
@@ -78,7 +94,9 @@ const rows = (queryText: string, settled?: number) =>
     payments: [payment('Shop', -100), payment('Cafe', -20)],
     settled,
     queryText,
-    names: { category: () => '', account: () => '' } as unknown as Parameters<typeof pendingRows>[0]['names'],
+    names: { category: () => '', account: () => '' } as unknown as Parameters<
+      typeof pendingRows
+    >[0]['names'],
   });
 
 describe('payments still pending', () => {
@@ -88,7 +106,9 @@ describe('payments still pending', () => {
   });
 
   it('are searched too, keeping the balance each had', () => {
-    expect(rows('payee = Cafe', 1000).map(({ payment: { importId }, balance }) => [importId, balance])).toEqual([['Cafe', 980]]);
+    expect(
+      rows('payee = Cafe', 1000).map(({ payment: { importId }, balance }) => [importId, balance]),
+    ).toEqual([['Cafe', 980]]);
     expect(rows('payee = Gone')).toEqual([]);
     expect(rows('payee =')).toHaveLength(2);
   });
@@ -96,10 +116,18 @@ describe('payments still pending', () => {
 
 const recent = (id: string, categoryId: string | null) => ({ id, categoryId, amount: -1 });
 
-const item = (amount: number) => ({ key: 'a', amount }) as Parameters<typeof categoryOptionsFor>[0]['item'];
+const item = (amount: number) =>
+  ({ key: 'a', amount }) as Parameters<typeof categoryOptionsFor>[0]['item'];
 
 const options = (fields: Partial<Parameters<typeof categoryOptionsFor>[0]> = {}) =>
-  categoryOptionsFor({ budget, billsDue: [], item: item(-100), isOnBudget: true, find: '', ...fields });
+  categoryOptionsFor({
+    budget,
+    billsDue: [],
+    item: item(-100),
+    isOnBudget: true,
+    find: '',
+    ...fields,
+  });
 
 describe('choosing a category', () => {
   it('says what each would have left', () => {
@@ -109,7 +137,9 @@ describe('choosing a category', () => {
       ['games', -60],
     ]);
     expect(options({ isOnBudget: false })[0]).toMatchObject({ left: 300, risk: null });
-    const [rent] = options({ billsDue: [{ categoryId: 'rent', needed: 250, payments: [] }] as never });
+    const [rent] = options({
+      billsDue: [{ categoryId: 'rent', needed: 250, payments: [] }] as never,
+    });
     expect(rent?.risk).toMatchObject({ spare: -50, short: 50 });
   });
 
@@ -122,22 +152,36 @@ describe('choosing a category', () => {
   });
 
   it('goes on to the next, then back to the first', () => {
-    const list = [{ key: 'a' }, { key: 'b' }, { key: 'c' }] as unknown as Parameters<typeof nextToCategorise>[0];
+    const list = [{ key: 'a' }, { key: 'b' }, { key: 'c' }] as unknown as Parameters<
+      typeof nextToCategorise
+    >[0];
     expect(nextToCategorise(list, list[1]!)).toBe(list[2]);
     expect(nextToCategorise(list, list[2]!)).toBe(list[0]);
     expect(nextToCategorise([list[0]!], list[0]!)).toBeUndefined();
   });
 
   it('adds what’s recent and has no category, once each', () => {
-    const found = toCategorise({ toCategorise: [], recent: [recent('a', null), recent('b', 'food'), recent('c', null)] } as never);
+    const found = toCategorise({
+      toCategorise: [],
+      recent: [recent('a', null), recent('b', 'food'), recent('c', null)],
+    } as never);
     expect(found).toHaveLength(2);
-    expect(toCategorise({ toCategorise: found, recent: [recent('a', null)] } as never)).toEqual(found);
+    expect(toCategorise({ toCategorise: found, recent: [recent('a', null)] } as never)).toEqual(
+      found,
+    );
   });
 
   it('for moved money leaves out the one it’s moved to', () => {
     const places = (find: string) => movePlaces({ budget, categoryId: 'rent', find });
     expect(ids(places(''))).toEqual([INCOME_CATEGORY_ID, 'power', 'games']);
-    expect(places(' READY ')).toEqual([{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign }]);
+    expect(places(' READY ')).toEqual([
+      {
+        id: INCOME_CATEGORY_ID,
+        name: 'Ready to Assign',
+        group: '',
+        available: budget.readyToAssign,
+      },
+    ]);
   });
 });
 
@@ -153,10 +197,26 @@ const short = (available: number, needed: number) => {
 
 describe('what a category is short of', () => {
   it('is the more of what’s overspent and what its bills need', () => {
-    expect(short(-300, 0)).toEqual({ over: 300, bills: 0, short: 300, text: 'rent has spent £3.00 more than it had.' });
-    expect(short(200, 500)).toMatchObject({ over: 0, short: 300, text: 'rent has £2.00 for £5.00 of bills still to pay, £3.00 short.' });
-    expect(short(-300, 500)).toMatchObject({ short: 500, text: 'rent is £3.00 overspent, and £5.00 short with its bills still to pay.' });
-    expect(shortfall(line('rent', { available: -1 }), undefined)).toEqual({ over: 1, bills: 0, short: 1 });
+    expect(short(-300, 0)).toEqual({
+      over: 300,
+      bills: 0,
+      short: 300,
+      text: 'rent has spent £3.00 more than it had.',
+    });
+    expect(short(200, 500)).toMatchObject({
+      over: 0,
+      short: 300,
+      text: 'rent has £2.00 for £5.00 of bills still to pay, £3.00 short.',
+    });
+    expect(short(-300, 500)).toMatchObject({
+      short: 500,
+      text: 'rent is £3.00 overspent, and £5.00 short with its bills still to pay.',
+    });
+    expect(shortfall(line('rent', { available: -1 }), undefined)).toEqual({
+      over: 1,
+      bills: 0,
+      short: 1,
+    });
   });
 });
 
@@ -181,12 +241,21 @@ const entryOn = (day: string, id: string) => ({ id, at: `2026-12-${day}T12:00:00
 describe('the history', () => {
   it('is gathered by day', () => {
     expect(
-      byDay([entryOn('14', 'a'), entryOn('14', 'b'), entryOn('13', 'c'), entryOn('14', 'd')]).map(({ entries }) => ids(entries)),
+      byDay([entryOn('14', 'a'), entryOn('14', 'b'), entryOn('13', 'c'), entryOn('14', 'd')]).map(
+        ({ entries }) => ids(entries),
+      ),
     ).toEqual([['a', 'b'], ['c'], ['d']]);
   });
 });
 
-const series = (fields: object) => ({ name: 'Rent', query: '', nextDue: null, lastDate: null, ...fields }) as unknown as RecurringSummary;
+const series = (fields: object) =>
+  ({
+    name: 'Rent',
+    query: '',
+    nextDue: null,
+    lastDate: null,
+    ...fields,
+  }) as unknown as RecurringSummary;
 
 describe('scheduled payments', () => {
   it('are over once they’ve ended, or been paid with nothing to come', () => {
@@ -209,7 +278,8 @@ describe('scheduled payments', () => {
       series({ name: 'A', nextDue: '2027-01-01', lastDate: '2026-12-01' }),
     ];
     type Order = Parameters<typeof inSortedOrder>[1];
-    const sorted = (key: Order['key'], order: Order['order']) => names(inSortedOrder(list, { key, order })).join('');
+    const sorted = (key: Order['key'], order: Order['order']) =>
+      names(inSortedOrder(list, { key, order })).join('');
     expect(sorted('order', 'descend')).toBe('BCA');
     expect(sorted('name', 'ascend')).toBe('ABC');
     expect(sorted('name', 'descend')).toBe('CBA');
@@ -219,7 +289,8 @@ describe('scheduled payments', () => {
   });
 });
 
-const row = (categoryId: string | null, ...amounts: number[]) => ({ categoryId, amounts }) as unknown as SpendingRow;
+const row = (categoryId: string | null, ...amounts: number[]) =>
+  ({ categoryId, amounts }) as unknown as SpendingRow;
 
 describe('the spending report', () => {
   const categories: Category[] = [
@@ -274,9 +345,14 @@ const recurring = (id: string, fields: Partial<RecurringTransaction> = {}) =>
   }) as unknown as RecurringTransaction;
 
 const base = (...schedules: RecurringTransaction[]) =>
-  ({ today: TODAY, budget: { categories: [{ id: 'rent' }, { id: 'games' }] }, recurring: schedules }) as unknown as Base;
+  ({
+    today: TODAY,
+    budget: { categories: [{ id: 'rent' }, { id: 'games' }] },
+    recurring: schedules,
+  }) as unknown as Base;
 
-const overlayOf = (fields: object = {}) => ({ payments: [], stopped: [], ...fields }) as unknown as ScenarioOverlay;
+const overlayOf = (fields: object = {}) =>
+  ({ payments: [], stopped: [], ...fields }) as unknown as ScenarioOverlay;
 
 const inCell = ({
   from,
@@ -290,7 +366,12 @@ const inCell = ({
   categoryId?: string | null;
 }) => cellPayments({ base: from, overlay, applied, categoryId, month: '2027-01' });
 
-const cell = (month: string) => ({ base: base(recurring('other'), recurring('house')), categoryId: 'rent', month, rule: null });
+const cell = (month: string) => ({
+  base: base(recurring('other'), recurring('house')),
+  categoryId: 'rent',
+  month,
+  rule: null,
+});
 
 describe('payments in a scenario', () => {
   it('are the category’s own, in that month, and money out', () => {
@@ -300,7 +381,9 @@ describe('payments in a scenario', () => {
       recurring('pay', { amount: 900 }),
       recurring('gone', { categoryId: 'deleted' }),
     );
-    expect(inCell({ from })).toMatchObject([{ kind: 'real', schedule: { id: 'house' }, payments: [{ date: '2027-01-20' }] }]);
+    expect(inCell({ from })).toMatchObject([
+      { kind: 'real', schedule: { id: 'house' }, payments: [{ date: '2027-01-20' }] },
+    ]);
     expect(inCell({ from, categoryId: null })).toMatchObject([{ schedule: { id: 'gone' } }]);
     const once = base(recurring('once', { frequency: 'once', anchorDate: '2026-12-20' }));
     expect(inCell({ from: once })).toEqual([]);
@@ -322,18 +405,32 @@ describe('payments in a scenario', () => {
   });
 
   it('come next from today on', () => {
-    const next = (schedule: RecurringTransaction) => nextIn({ schedule, months: ['2026-12', '2027-01'], today: TODAY })?.date;
+    const next = (schedule: RecurringTransaction) =>
+      nextIn({ schedule, months: ['2026-12', '2027-01'], today: TODAY })?.date;
     expect(next(recurring('house', { anchorDate: '2026-11-13' }))).toBe('2027-01-13');
     expect(next(recurring('house', { anchorDate: `2026-11-14` }))).toBe(TODAY);
   });
 
   it('stand in for a real one from its due date, unless it was moved to another month', () => {
     const from = (fields: object, schedule = recurring('house')) =>
-      standIn({ schedule, paymentChange: { date: '2027-01-22', due: '2027-01-20', ...fields } as never, today: TODAY });
-    expect(from({})).toMatchObject({ date: '2027-01-20', amount: -500, recurringId: 'house', fromTarget: false, until: null });
+      standIn({
+        schedule,
+        paymentChange: { date: '2027-01-22', due: '2027-01-20', ...fields } as never,
+        today: TODAY,
+      });
+    expect(from({})).toMatchObject({
+      date: '2027-01-20',
+      amount: -500,
+      recurringId: 'house',
+      fromTarget: false,
+      until: null,
+    });
     expect(from({ due: '2026-12-20' })).toHaveProperty('date', '2027-01-22');
     expect(from({ due: '2026-12-10', date: '2026-12-20' })).toHaveProperty('date', '2026-12-20');
-    expect(from({}, recurring('house', { frequency: 'once' }))).toHaveProperty('date', '2027-01-22');
+    expect(from({}, recurring('house', { frequency: 'once' }))).toHaveProperty(
+      'date',
+      '2027-01-22',
+    );
   });
 
   it('are described with what happens to them', () => {
@@ -341,7 +438,11 @@ describe('payments in a scenario', () => {
       { date: '2026-12-13', amount: -100 },
       { date: '2026-12-14', amount: -200 },
     ] as never;
-    const own = (fields: object) => describePayment({ kind: 'own', payment: blankPayment({ date: TODAY, ...fields }), payments }, TODAY);
+    const own = (fields: object) =>
+      describePayment(
+        { kind: 'own', payment: blankPayment({ date: TODAY, ...fields }), payments },
+        TODAY,
+      );
     expect(own({ recurringId: 'house' })).toMatchObject({
       replaced: 'house',
       amount: -300,
@@ -360,8 +461,12 @@ describe('payments in a scenario', () => {
       isPast: true,
       amount: null,
     });
-    expect(describePayment({ kind: 'real', schedule: recurring('house'), payments: past }, TODAY)).toHaveProperty('isPast', false);
-    expect(describePayment({ kind: 'stopped', schedule: once, payments: past }, TODAY)).toMatchObject({ replaced: 'house' });
+    expect(
+      describePayment({ kind: 'real', schedule: recurring('house'), payments: past }, TODAY),
+    ).toHaveProperty('isPast', false);
+    expect(
+      describePayment({ kind: 'stopped', schedule: once, payments: past }, TODAY),
+    ).toMatchObject({ replaced: 'house' });
   });
 
   it('are added from today or the start of the month, and changed as what they are', () => {
@@ -370,11 +475,32 @@ describe('payments in a scenario', () => {
       payment: { date: TODAY, frequency: 'once' },
       replaces: null,
     });
-    expect(addedPayment('recurring', cell('2027-01'))).toMatchObject({ payment: { date: '2027-01-01', frequency: 'monthly' } });
-    const rule = { kind: 'monthly', every: 1, unit: 'month', repeat: true, dueDate: null, amount: 100, mode: 'add' } as never;
+    expect(addedPayment('recurring', cell('2027-01'))).toMatchObject({
+      payment: { date: '2027-01-01', frequency: 'monthly' },
+    });
+    const rule = {
+      kind: 'monthly',
+      every: 1,
+      unit: 'month',
+      repeat: true,
+      dueDate: null,
+      amount: 100,
+      mode: 'add',
+    } as never;
     const change = (fields: object) =>
-      changedPayment({ kind: 'own', payment: blankPayment({ date: TODAY, ...fields }), payments: [] }, { ...cell('2027-01'), rule });
-    expect(change({ recurringId: 'house' })).toMatchObject({ kind: 'recurring', replaces: { id: 'house' }, target: null });
-    expect(change({ frequency: 'once' })).toMatchObject({ kind: 'one-off', replaces: null, target: { rule } });
+      changedPayment(
+        { kind: 'own', payment: blankPayment({ date: TODAY, ...fields }), payments: [] },
+        { ...cell('2027-01'), rule },
+      );
+    expect(change({ recurringId: 'house' })).toMatchObject({
+      kind: 'recurring',
+      replaces: { id: 'house' },
+      target: null,
+    });
+    expect(change({ frequency: 'once' })).toMatchObject({
+      kind: 'one-off',
+      replaces: null,
+      target: { rule },
+    });
   });
 });

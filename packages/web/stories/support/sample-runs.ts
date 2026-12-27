@@ -10,7 +10,11 @@ export const RUNS: InferResponseType<typeof client.budget.auto.runs.$get> = {
   runs: [
     {
       id: 'run',
-      trigger: { kind: 'income', via: 'webhook', income: [{ date: TODAY, payee: 'Employer', amount: 210_000 }] },
+      trigger: {
+        kind: 'income',
+        via: 'webhook',
+        income: [{ date: TODAY, payee: 'Employer', amount: 210_000 }],
+      },
       status: 'done',
       startedAt: `${TODAY}T08:00:00Z`,
       finishedAt: `${TODAY}T08:00:02Z`,
@@ -26,7 +30,13 @@ export const RUNS: InferResponseType<typeof client.budget.auto.runs.$get> = {
             categoryId: 'rent',
             categoryName: 'Rent',
             amount: 95_000,
-            reason: { kind: 'payment', name: 'Landlord', date: `${THIS_MONTH}-01`, cost: 95_000, had: 0 },
+            reason: {
+              kind: 'payment',
+              name: 'Landlord',
+              date: `${THIS_MONTH}-01`,
+              cost: 95_000,
+              had: 0,
+            },
           },
           {
             month: THIS_MONTH,

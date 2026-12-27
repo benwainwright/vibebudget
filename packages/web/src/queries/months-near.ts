@@ -20,7 +20,12 @@ export async function fetchMonthsNear(queryClient: QueryClient, month: Month) {
     return;
   }
   const load = (nearby: Month) =>
-    quietly(queryClient.query({ ...queries.budget(nearby), queryFn: () => loadMonthWithOthers(queryClient, nearby) }));
+    quietly(
+      queryClient.query({
+        ...queries.budget(nearby),
+        queryFn: () => loadMonthWithOthers(queryClient, nearby),
+      }),
+    );
   await Promise.all(
     monthsAround(month, FETCHED_AROUND)
       .filter((nearby) => isOutOfDate(nearby))

@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { hasText } from '@budget/core';
 import { Seal } from './seal.ts';
 
-const tokensSchema = z.object({ accessToken: z.string(), refreshToken: z.string(), expiresAt: z.number(), userId: z.string() });
+const tokensSchema = z.object({
+  accessToken: z.string(),
+  refreshToken: z.string(),
+  expiresAt: z.number(),
+  userId: z.string(),
+});
 
 export type OAuthTokens = z.infer<typeof tokensSchema>;
 

@@ -6,7 +6,9 @@ export function usePanelCategory() {
   const { categoryId = '' } = useParams();
   const { month, fromBudget } = usePanelMonth();
   const { data: budget, error } = useBudget(month);
-  const group = budget?.groups.find(({ categories }) => categories.some((category) => category.id === categoryId));
+  const group = budget?.groups.find(({ categories }) =>
+    categories.some((category) => category.id === categoryId),
+  );
   const line = group?.categories.find((category) => category.id === categoryId);
   return { categoryId, month, fromBudget, budget, error, group, line };
 }

@@ -9,10 +9,25 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const api = await Api.fresh(playwright);
   const { id: current } = await api.account({ name: 'Current', startingBalance: 100 });
   const ids = await api.categories({ Everyday: ['Groceries', 'Haircut'] });
-  await api.transaction({ accountId: current, payee: 'Bee Barbers', amount: -12, fields: { categoryId: ids['Groceries'] } });
-  await api.transaction({ accountId: current, payee: 'Bee Barbers', amount: -20, fields: { categoryId: ids['Haircut'] } });
+  await api.transaction({
+    accountId: current,
+    payee: 'Bee Barbers',
+    amount: -12,
+    fields: { categoryId: ids['Groceries'] },
+  });
+  await api.transaction({
+    accountId: current,
+    payee: 'Bee Barbers',
+    amount: -20,
+    fields: { categoryId: ids['Haircut'] },
+  });
   await api.transaction({ accountId: current, payee: 'Bee Network', amount: -2.5 });
-  await api.transaction({ accountId: current, payee: 'Tesco', amount: -40, fields: { categoryId: ids['Groceries'] } });
+  await api.transaction({
+    accountId: current,
+    payee: 'Tesco',
+    amount: -40,
+    fields: { categoryId: ids['Groceries'] },
+  });
   const app = await signedIn({ browser, api });
   await app.transactions.goto();
   return { app, api };
@@ -54,5 +69,7 @@ test('says what’s wrong with a query that doesn’t read', async () => {
   await expect(app.page.getByRole('alert')).toHaveText('Expected an amount for amount, like 12.50');
   await app.page.screenshot({ path: 'test-results/search-error.png' });
   await transactions.search.fill('bee');
-  await expect.poll(() => transactions.payees()).toEqual(['Bee Network', 'Bee Barbers', 'Bee Barbers']);
+  await expect
+    .poll(() => transactions.payees())
+    .toEqual(['Bee Network', 'Bee Barbers', 'Bee Barbers']);
 });

@@ -14,7 +14,15 @@ const run = (id: string, overrides: Record<string, unknown> = {}) => ({
   error: null,
   ...overrides,
 });
-const auto = ({ id, at, overrides = {} }: { id: string; at: string; overrides?: Record<string, unknown> }) => ({
+const auto = ({
+  id,
+  at,
+  overrides = {},
+}: {
+  id: string;
+  at: string;
+  overrides?: Record<string, unknown>;
+}) => ({
   id,
   at,
   kind: 'auto',
@@ -35,7 +43,17 @@ const budget = ({ id, at, how, changes }: BudgetEntry) => ({
   how,
   changes,
 });
-const pot = ({ id, at, amount, error = null }: { id: string; at: string; amount: number; error?: string | null }) => ({
+const pot = ({
+  id,
+  at,
+  amount,
+  error = null,
+}: {
+  id: string;
+  at: string;
+  amount: number;
+  error?: string | null;
+}) => ({
   id,
   at,
   kind: 'pot',
@@ -73,8 +91,18 @@ describe('history', () => {
             { name: 'Food', amount: 2000 },
           ],
         }),
-        budget({ id: 'b2', at: '2026-12-14T14:00:00Z', how: 'assign', changes: [{ name: 'Food', amount: 1500 }] }),
-        budget({ id: 'b3', at: '2026-12-14T13:00:00Z', how: 'assign', changes: [{ name: 'Food', amount: -500 }] }),
+        budget({
+          id: 'b2',
+          at: '2026-12-14T14:00:00Z',
+          how: 'assign',
+          changes: [{ name: 'Food', amount: 1500 }],
+        }),
+        budget({
+          id: 'b3',
+          at: '2026-12-14T13:00:00Z',
+          how: 'assign',
+          changes: [{ name: 'Food', amount: -500 }],
+        }),
         auto({ id: 'a1', at: '2026-12-14T12:00:00Z' }),
         pot({ id: 'p1', at: '2026-12-13T12:00:00Z', amount: 2000 }),
         { ...pot({ id: 'p2', at: '2026-12-13T11:00:00Z', amount: -300 }), name: null },
@@ -116,17 +144,33 @@ describe('history', () => {
             { name: 'Food', amount: -100 },
           ],
         }),
-        budget({ id: 'b2', at: '2026-12-14T14:00:00Z', how: 'reset assigned', changes: [{ name: 'Fun', amount: -900 }] }),
-        budget({ id: 'b3', at: '2026-12-14T13:00:00Z', how: 'reset overfunded', changes: [{ name: 'Fun', amount: -50 }] }),
+        budget({
+          id: 'b2',
+          at: '2026-12-14T14:00:00Z',
+          how: 'reset assigned',
+          changes: [{ name: 'Fun', amount: -900 }],
+        }),
+        budget({
+          id: 'b3',
+          at: '2026-12-14T13:00:00Z',
+          how: 'reset overfunded',
+          changes: [{ name: 'Fun', amount: -50 }],
+        }),
       ],
       next: null,
     });
     const { user } = renderApp('/history');
-    await user.click(await screen.findByRole('button', { name: /Reset what’s available in December 2026/ }));
+    await user.click(
+      await screen.findByRole('button', { name: /Reset what’s available in December 2026/ }),
+    );
     const cells = cellsIn(screen.getByRole('table', { name: 'Put back in Ready to Assign' }));
     expect(cells.map((cell) => cell.textContent)).toEqual(['Fun', '£20.00', 'Food', '£1.00']);
-    expect(screen.getByRole('button', { name: /Reset what’s assigned in December 2026/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Reset what’s overfunded in December 2026/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Reset what’s assigned in December 2026/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Reset what’s overfunded in December 2026/ }),
+    ).toBeInTheDocument();
   });
 
   it('shows only one kind when asked, and fetches earlier entries', async () => {
@@ -136,7 +180,10 @@ describe('history', () => {
         return { entries: [], next: null };
       }
       if (hasText(query.get('beforeId'))) {
-        return { entries: [pot({ id: 'p2', at: '2026-12-14T14:00:00Z', amount: 100 })], next: null };
+        return {
+          entries: [pot({ id: 'p2', at: '2026-12-14T14:00:00Z', amount: 100 })],
+          next: null,
+        };
       }
       return { entries: [pot({ id: 'p1', at: '2026-12-14T15:00:00Z', amount: 200 })], next };
     });
@@ -148,7 +195,10 @@ describe('history', () => {
     await user.click(await screen.findByRole('button', { name: 'Load more' }));
     expect(await screen.findByText('Moved £1.00 into the Bills pot')).toBeInTheDocument();
     expect(screen.getByText('Moved £2.00 into the Bills pot')).toBeInTheDocument();
-    expect(Object.fromEntries(api.sent('GET', '/api/history').at(-1)?.query ?? [])).toEqual({ show: 'pots', ...next });
+    expect(Object.fromEntries(api.sent('GET', '/api/history').at(-1)?.query ?? [])).toEqual({
+      show: 'pots',
+      ...next,
+    });
 
     await user.click(screen.getByText('Budget', { selector: '.ant-segmented-item-label' }));
     expect(await screen.findByText(/^No changes yet\./)).toBeInTheDocument();
@@ -157,19 +207,34 @@ describe('history', () => {
   });
 
   it('looks again while auto budget is running', async () => {
-    const running = auto({ id: 'a1', at: '2026-12-14T12:00:00Z', overrides: { status: 'running', finishedAt: null, outcome: null } });
+    const running = auto({
+      id: 'a1',
+      at: '2026-12-14T12:00:00Z',
+      overrides: { status: 'running', finishedAt: null, outcome: null },
+    });
     let asked = 0;
-    setUp(() => ({ entries: [asked++ === 0 ? running : auto({ id: 'a1', at: '2026-12-14T12:00:00Z' })], next: null }));
+    setUp(() => ({
+      entries: [asked++ === 0 ? running : auto({ id: 'a1', at: '2026-12-14T12:00:00Z' })],
+      next: null,
+    }));
     renderApp('/history');
     expect(await screen.findByText('Running')).toBeInTheDocument();
-    expect(await screen.findByText('Auto budget assigned £50.00', {}, { timeout: 6000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText('Auto budget assigned £50.00', {}, { timeout: 6000 }),
+    ).toBeInTheDocument();
   }, 20_000);
 
   it('leaves auto budget’s news unseen while its runs aren’t listed', async () => {
-    const news = { runs: [run('a1', { trigger: { kind: 'income', via: 'webhook', income: [] } })], running: false, unseen: 1 };
+    const news = {
+      runs: [run('a1', { trigger: { kind: 'income', via: 'webhook', income: [] } })],
+      running: false,
+      unseen: 1,
+    };
     const api = setUp({ entries: [], next: null }, news);
     const { user } = renderApp('/history?show=pots');
-    expect(await screen.findByText('The app hasn’t moved money between pots yet.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('The app hasn’t moved money between pots yet.'),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('a1');
     });
@@ -182,7 +247,10 @@ describe('history', () => {
 
   it('opens the run an older notification was about', async () => {
     const api = setUp({
-      entries: [auto({ id: 'a2', at: '2026-12-14T13:00:00Z' }), auto({ id: 'a1', at: '2026-12-14T12:00:00Z' })],
+      entries: [
+        auto({ id: 'a2', at: '2026-12-14T13:00:00Z' }),
+        auto({ id: 'a1', at: '2026-12-14T12:00:00Z' }),
+      ],
       next: null,
     });
     renderApp('/auto-budget?run=a1');

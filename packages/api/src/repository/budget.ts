@@ -53,30 +53,51 @@ export class BudgetStore {
   public async budgetInput(today: IsoDate): Promise<BudgetInput> {
     const start = await this.repository.assignments.budgetStart(today);
     const from = `${start}-01`;
-    const [groups, categories, assignments, targets, snoozes, givenUp, whole, parts, opening] = await Promise.all([
-      this.repository.categories.listGroups(),
-      this.repository.categories.listCategories(),
-      this.repository.assignments.listAssignments(),
-      this.repository.targets.listTargets(),
-      this.repository.targets.listSnoozes(),
-      this.repository.targets.listGivenUp(),
-      this.monthTotals(from),
-      this.splitMonthTotals(from),
-      this.totalBefore(from),
-    ]);
-    const openingRows = opening === 0 ? [] : [{ month: start, categoryId: INCOME_CATEGORY_ID, amount: String(opening), count: '1' }];
-    const transactions = [...whole, ...parts, ...openingRows].map((row) => toBudgetTransaction(row));
+    const [groups, categories, assignments, targets, snoozes, givenUp, whole, parts, opening] =
+      await Promise.all([
+        this.repository.categories.listGroups(),
+        this.repository.categories.listCategories(),
+        this.repository.assignments.listAssignments(),
+        this.repository.targets.listTargets(),
+        this.repository.targets.listSnoozes(),
+        this.repository.targets.listGivenUp(),
+        this.monthTotals(from),
+        this.splitMonthTotals(from),
+        this.totalBefore(from),
+      ]);
+    const openingRows =
+      opening === 0
+        ? []
+        : [{ month: start, categoryId: INCOME_CATEGORY_ID, amount: String(opening), count: '1' }];
+    const transactions = [...whole, ...parts, ...openingRows].map((row) =>
+      toBudgetTransaction(row),
+    );
     return { groups, categories, assignments, targets, snoozes, givenUp, transactions };
   }
 
-  public async categoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
+  public async categoryActivity({
+    month,
+    categoryId,
+    today,
+  }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (month < (await this.repository.assignments.budgetStart(today))) {
       return [];
     }
-    const [whole, parts] = await Promise.all([this.wholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);
-    return [...whole.map((row) => ({ ...row, split: false })), ...parts.map((row) => ({ ...row, split: true }))]
-      .toSorted((first, second) => firstDifference(second.date.localeCompare(first.date), second.createdAt.localeCompare(first.createdAt)))
+    const [whole, parts] = await Promise.all([
+      this.wholeActivity(month, categoryId),
+      this.splitActivity(month, categoryId),
+    ]);
+    return [
+      ...whole.map((row) => ({ ...row, split: false })),
+      ...parts.map((row) => ({ ...row, split: true })),
+    ]
+      .toSorted((first, second) =>
+        firstDifference(
+          second.date.localeCompare(first.date),
+          second.createdAt.localeCompare(first.createdAt),
+        ),
+      )
       .map(({ createdAt: _createdAt, ...item }) => item);
   }
 
@@ -91,7 +112,13 @@ export class BudgetStore {
       })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .where(and(ON_BUDGET, gte(transactions.date, from), sql`${transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`))
+      .where(
+        and(
+          ON_BUDGET,
+          gte(transactions.date, from),
+          sql`${transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
+        ),
+      )
       .groupBy(sql`month`, transactions.categoryId);
   }
 
@@ -124,7 +151,12 @@ export class BudgetStore {
   private wholeActivity(month: Month, categoryId: string) {
     const { transactions, accounts } = schema;
     return this.database
-      .select({ ...ACTIVITY_COLUMNS, id: transactions.id, payee: transactions.payee, amount: transactions.amount })
+      .select({
+        ...ACTIVITY_COLUMNS,
+        id: transactions.id,
+        payee: transactions.payee,
+        amount: transactions.amount,
+      })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, eq(transactions.categoryId, categoryId)))
@@ -134,7 +166,12 @@ export class BudgetStore {
   private splitActivity(month: Month, categoryId: string) {
     const { transactions, transactionSplits, accounts } = schema;
     return this.database
-      .select({ ...ACTIVITY_COLUMNS, id: transactionSplits.id, payee: PART_PAYEE, amount: transactionSplits.amount })
+      .select({
+        ...ACTIVITY_COLUMNS,
+        id: transactionSplits.id,
+        payee: PART_PAYEE,
+        amount: transactionSplits.amount,
+      })
       .from(transactionSplits)
       .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))

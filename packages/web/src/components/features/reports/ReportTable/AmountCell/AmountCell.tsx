@@ -15,16 +15,24 @@ interface AmountCellProperties {
 export function AmountCell({ amount, strong = false, press }: AmountCellProperties) {
   if (amount === 0) {
     return (
-      <td className="num" style={{ fontWeight: strong ? STRONG_WEIGHT : undefined, color: 'rgba(0,0,0,0.6)' }}>
+      <td
+        className="num"
+        style={{ fontWeight: strong ? STRONG_WEIGHT : undefined, color: 'rgba(0,0,0,0.6)' }}
+      >
         <AmountOrDash amount={0} />
       </td>
     );
   }
-  const text = amount < 0 ? <Typography.Text type="danger">{money(amount)}</Typography.Text> : money(amount);
+  const text =
+    amount < 0 ? <Typography.Text type="danger">{money(amount)}</Typography.Text> : money(amount);
   return (
     <td className="num" style={{ fontWeight: strong ? STRONG_WEIGHT : undefined }}>
       {press ? (
-        <PlainButton className={styles['reportAmount']} aria-label={`${press.label}: ${money(amount)}`} onClick={press.open}>
+        <PlainButton
+          className={styles['reportAmount']}
+          aria-label={`${press.label}: ${money(amount)}`}
+          onClick={press.open}
+        >
           {text}
         </PlainButton>
       ) : (

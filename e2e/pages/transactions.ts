@@ -48,7 +48,9 @@ export class TransactionsPage extends Component {
   }
 
   public async goto(accountId?: string) {
-    await this.page.goto(hasText(accountId) ? `/transactions?accountId=${accountId}` : '/transactions');
+    await this.page.goto(
+      hasText(accountId) ? `/transactions?accountId=${accountId}` : '/transactions',
+    );
   }
 
   public async typeSearch(text: string) {
@@ -146,7 +148,9 @@ export class TransactionsPage extends Component {
 
   public async delete(payee: string) {
     await this.menu(payee, 'Delete');
-    await this.dialog(`Delete ${payee}?`).getByRole('button', { name: 'Delete', exact: true }).click();
+    await this.dialog(`Delete ${payee}?`)
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
   }
 
   public async choose(payee: string) {
@@ -179,7 +183,10 @@ export class TransactionsPage extends Component {
       .click();
   }
 
-  public async edit(payee: string, { tags = [], ...change }: { payee?: string; amount?: string; note?: string; tags?: string[] }) {
+  public async edit(
+    payee: string,
+    { tags = [], ...change }: { payee?: string; amount?: string; note?: string; tags?: string[] },
+  ) {
     await this.menu(payee, 'Edit');
     const form = this.page.getByRole('form', { name: 'Edit transaction' });
     if (hasText(change.payee)) {
@@ -205,7 +212,11 @@ export class TransactionsPage extends Component {
     for (const [index, part] of parts.entries()) {
       const number = String(index + 1);
       if (hasText(part.category)) {
-        await this.pick({ within: form.getByTestId(`part-${number}`), label: `Category ${number}`, name: part.category });
+        await this.pick({
+          within: form.getByTestId(`part-${number}`),
+          label: `Category ${number}`,
+          name: part.category,
+        });
       }
       if (index < parts.length - 1) {
         await form.getByLabel(`Amount ${number}`).fill(part.amount);

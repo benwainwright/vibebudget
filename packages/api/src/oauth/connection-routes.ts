@@ -1,4 +1,8 @@
-import { type ConnectionRequest, connectionAnswerSchema, connectionRequestSchema } from '@budget/core';
+import {
+  type ConnectionRequest,
+  connectionAnswerSchema,
+  connectionRequestSchema,
+} from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import type { SignInCheck } from '#src/app/require-sign-in.ts';
@@ -9,10 +13,15 @@ import { originOf } from './addresses.ts';
 import { type Client, Clients } from './clients.ts';
 import { Codes } from './codes.ts';
 
-function clientOf({ client_id: clientId, redirect_uri: redirect }: ConnectionRequest, authSecret: string): Client {
+function clientOf(
+  { client_id: clientId, redirect_uri: redirect }: ConnectionRequest,
+  authSecret: string,
+): Client {
   const client = new Clients(authSecret).find(clientId, redirect);
   if (!client) {
-    throw new BadRequestError('This app didn’t ask to connect in a way that can be trusted. Try again from the app.');
+    throw new BadRequestError(
+      'This app didn’t ask to connect in a way that can be trusted. Try again from the app.',
+    );
   }
   return client;
 }
@@ -38,10 +47,25 @@ export function connectionRoutes({ authSecret, now }: SignInCheck) {
 
     .post('/oauth/answer', zValidator('json', connectionAnswerSchema), (request) => {
       const { request: asked, allow, canChange } = request.req.valid('json');
-      const { client_id: clientId, redirect_uri: redirect, code_challenge: challenge, state } = asked;
+      const {
+        client_id: clientId,
+        redirect_uri: redirect,
+        code_challenge: challenge,
+        state,
+      } = asked;
       const { name: clientName } = clientOf(asked, authSecret);
-      const grant = { personId: request.get('person').id, clientId, clientName, redirect, challenge, canChange };
+      const grant = {
+        personId: request.get('person').id,
+        clientId,
+        clientName,
+        redirect,
+        challenge,
+        canChange,
+      };
       const answer = allow ? { code: codes.issue(grant) } : { error: 'access_denied' };
-      return request.json({ address: addressWith(redirect, { ...answer, state, iss: originOf(request) }) }, HttpStatus.Ok);
+      return request.json(
+        { address: addressWith(redirect, { ...answer, state, iss: originOf(request) }) },
+        HttpStatus.Ok,
+      );
     });
 }

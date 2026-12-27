@@ -7,8 +7,13 @@ import { type RecurringTransaction, longestPeriod, toleranceDays } from '#src/ma
 
 import { SHORTEST_MONTH_DAYS } from '#src/units.ts';
 
-export function setScenarioTarget(overlay: ScenarioOverlay, target: ScenarioTarget): ScenarioOverlay {
-  const others = overlay.targets.filter((each) => each.categoryId !== target.categoryId || each.month !== target.month);
+export function setScenarioTarget(
+  overlay: ScenarioOverlay,
+  target: ScenarioTarget,
+): ScenarioOverlay {
+  const others = overlay.targets.filter(
+    (each) => each.categoryId !== target.categoryId || each.month !== target.month,
+  );
   return { ...overlay, targets: inMonthOrder([...others, target]) };
 }
 
@@ -18,14 +23,24 @@ interface ScenarioTargetInInput {
   month: Month;
 }
 
-export function scenarioTargetIn({ overlay, categoryId, month }: ScenarioTargetInInput): ScenarioTarget | null {
+export function scenarioTargetIn({
+  overlay,
+  categoryId,
+  month,
+}: ScenarioTargetInInput): ScenarioTarget | null {
   const own = overlay.targets.filter(
-    (target) => target.categoryId === categoryId && target.month <= month && (target.until === null || target.until >= month),
+    (target) =>
+      target.categoryId === categoryId &&
+      target.month <= month &&
+      (target.until === null || target.until >= month),
   );
   return inMonthOrder(own).at(-1) ?? null;
 }
 
-export const removeScenarioTarget = (overlay: ScenarioOverlay, target: ScenarioTarget): ScenarioOverlay => ({
+export const removeScenarioTarget = (
+  overlay: ScenarioOverlay,
+  target: ScenarioTarget,
+): ScenarioOverlay => ({
   ...overlay,
   targets: overlay.targets.filter((each) => each !== target),
 });
@@ -38,8 +53,16 @@ interface SetScenarioSnoozeInput {
   snoozed: boolean;
 }
 
-export function setScenarioSnooze({ overlay, budget, categoryId, month, snoozed }: SetScenarioSnoozeInput): ScenarioOverlay {
-  const others = overlay.snoozes.filter((each) => each.categoryId !== categoryId || each.month !== month);
+export function setScenarioSnooze({
+  overlay,
+  budget,
+  categoryId,
+  month,
+  snoozed,
+}: SetScenarioSnoozeInput): ScenarioOverlay {
+  const others = overlay.snoozes.filter(
+    (each) => each.categoryId !== categoryId || each.month !== month,
+  );
   const isAsIs = isSnoozed({ snoozes: budget.snoozes, categoryId, month }) === snoozed;
   return { ...overlay, snoozes: isAsIs ? others : [...others, { categoryId, month, snoozed }] };
 }
@@ -57,11 +80,17 @@ export function stopSchedule({ overlay, schedule, month }: StopScheduleInput): S
   return {
     ...overlay,
     payments: overlay.payments.filter((payment) => payment.recurringId !== schedule.id),
-    stopped: [...overlay.stopped.filter((stop) => stop.recurringId !== schedule.id), { recurringId: schedule.id, from }],
+    stopped: [
+      ...overlay.stopped.filter((stop) => stop.recurringId !== schedule.id),
+      { recurringId: schedule.id, from },
+    ],
   };
 }
 
-export const restoreSchedule = (overlay: ScenarioOverlay, recurringId: string): ScenarioOverlay => ({
+export const restoreSchedule = (
+  overlay: ScenarioOverlay,
+  recurringId: string,
+): ScenarioOverlay => ({
   ...overlay,
   payments: overlay.payments.filter((payment) => payment.recurringId !== recurringId),
   stopped: overlay.stopped.filter((stop) => stop.recurringId !== recurringId),
@@ -74,9 +103,16 @@ interface SavePaymentInput {
   month: Month | null;
 }
 
-export function savePayment({ overlay, payment, replaces, month }: SavePaymentInput): ScenarioOverlay {
+export function savePayment({
+  overlay,
+  payment,
+  replaces,
+  month,
+}: SavePaymentInput): ScenarioOverlay {
   const isKnown = overlay.payments.some((each) => each.id === payment.id);
-  const payments = isKnown ? overlay.payments.map((each) => (each.id === payment.id ? payment : each)) : [...overlay.payments, payment];
+  const payments = isKnown
+    ? overlay.payments.map((each) => (each.id === payment.id ? payment : each))
+    : [...overlay.payments, payment];
   if (replaces === null) {
     return { ...overlay, payments };
   }
@@ -84,12 +120,17 @@ export function savePayment({ overlay, payment, replaces, month }: SavePaymentIn
   let from = ALWAYS;
   if (frequency !== 'once') {
     from =
-      longestPeriod(frequency) >= SHORTEST_MONTH_DAYS ? `${monthOf(payment.date)}-01` : addDays(payment.date, -toleranceDays(frequency));
+      longestPeriod(frequency) >= SHORTEST_MONTH_DAYS
+        ? `${monthOf(payment.date)}-01`
+        : addDays(payment.date, -toleranceDays(frequency));
     if (month !== null && `${month}-01` < from) {
       from = `${month}-01`;
     }
   }
-  const stopped = [...overlay.stopped.filter((stop) => stop.recurringId !== replaces.id), { recurringId: replaces.id, from }];
+  const stopped = [
+    ...overlay.stopped.filter((stop) => stop.recurringId !== replaces.id),
+    { recurringId: replaces.id, from },
+  ];
   return { ...overlay, payments, stopped };
 }
 

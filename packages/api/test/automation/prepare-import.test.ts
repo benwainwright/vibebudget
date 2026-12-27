@@ -6,7 +6,11 @@ import { queryOf } from '#test/support/query-of.ts';
 describe('bank imports', () => {
   it('categorises and links imported transactions, with rules ahead of payee history', async () => {
     const { groceries, rent } = await seed();
-    await testApp.call('POST', '/rules', { name: 'Grocer', query: queryOf([fuzzy('grocer')]), categoryId: groceries });
+    await testApp.call('POST', '/rules', {
+      name: 'Grocer',
+      query: queryOf([fuzzy('grocer')]),
+      categoryId: groceries,
+    });
     const series = await testApp.call.body('POST', '/recurring', {
       name: 'Rent',
       frequency: 'monthly',
@@ -29,20 +33,30 @@ describe('bank imports', () => {
       categoryId: rent,
     });
 
-    const started = await testApp.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
+    const started = await testApp.call('POST', '/bank/links', {
+      redirectOrigin: 'http://localhost:5173',
+    });
     const auth = new URL(started.body.link);
     const { headers } = await testApp.monzoMock.request(`${auth.pathname}${auth.search}`);
     const callback = new URL(headers.get('location') as string);
     const reference = callback.searchParams.get('state') as string;
     const code = callback.searchParams.get('code');
     await testApp.call('POST', `/bank/links/${reference}/complete`, { code });
-    const { accountIds } = await testApp.call.body('POST', `/bank/links/${reference}/complete`, { code });
+    const { accountIds } = await testApp.call.body('POST', `/bank/links/${reference}/complete`, {
+      code,
+    });
 
-    const { items: imported } = await testApp.call.body('GET', `/transactions?accountId=${String(accountIds[0])}`);
+    const { items: imported } = await testApp.call.body(
+      'GET',
+      `/transactions?accountId=${String(accountIds[0])}`,
+    );
     const find = (payee: string) => imported.find((tx) => tx.payee === payee);
     expect(find('Grocer & Co')).toMatchObject({ categoryId: groceries, recurringId: null });
     expect(find('Landlord Ltd')).toMatchObject({ categoryId: rent, recurringId: series.id });
     expect(find('ACME Payroll')).toMatchObject({ categoryId: null, recurringId: salary.id });
-    expect(find('Starting balance')).toMatchObject({ categoryId: INCOME_CATEGORY_ID, recurringId: null });
+    expect(find('Starting balance')).toMatchObject({
+      categoryId: INCOME_CATEGORY_ID,
+      recurringId: null,
+    });
   });
 });

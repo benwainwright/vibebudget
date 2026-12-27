@@ -23,7 +23,9 @@ export class MockSignIn {
   }
 
   public exchange(code: string | undefined) {
-    return code !== undefined && this.codes.delete(code) ? this.issue({ isApproved: false, isExpired: false }) : null;
+    return code !== undefined && this.codes.delete(code)
+      ? this.issue({ isApproved: false, isExpired: false })
+      : null;
   }
 
   public refresh(refreshToken = '') {

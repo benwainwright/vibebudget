@@ -1,5 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { toIsoDate, TRANSFER_CATEGORY_ID, type PayeeSummary, type RecurringSummary, type Rule, type Transaction } from '@budget/core';
+import {
+  toIsoDate,
+  TRANSFER_CATEGORY_ID,
+  type PayeeSummary,
+  type RecurringSummary,
+  type Rule,
+  type Transaction,
+} from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { mergedPayees, withMergedPayee } from '#src/pages/PayeesPage/MergeForm/merged.ts';
@@ -23,16 +30,20 @@ import { coffee, londis } from '#test/support/rules-page.tsx';
 import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
-const payee = (name: string, tags: string[] = []) => ({ name, tags, count: 1, lastDate: '2026-12-01' }) as unknown as PayeeSummary;
-const [tesco, express, cafe] = [payee('Tesco'), payee('Tesco Express'), payee('Cafe', ['treats'])] as [
-  PayeeSummary,
-  PayeeSummary,
-  PayeeSummary,
-];
+const payee = (name: string, tags: string[] = []) =>
+  ({ name, tags, count: 1, lastDate: '2026-12-01' }) as unknown as PayeeSummary;
+const [tesco, express, cafe] = [
+  payee('Tesco'),
+  payee('Tesco Express'),
+  payee('Cafe', ['treats']),
+] as [PayeeSummary, PayeeSummary, PayeeSummary];
 const names = (payees: readonly PayeeSummary[]) => payees.map(({ name }) => name);
 const schedules = [rent, gym, netflix] as unknown as RecurringSummary[];
 
-const from = (name: string, fields = {}): Transaction => ({ ...transaction({ payee: name }), ...fields });
+const from = (name: string, fields = {}): Transaction => ({
+  ...transaction({ payee: name }),
+  ...fields,
+});
 
 describe('useMergeForm', () => {
   it.each([
@@ -40,9 +51,14 @@ describe('useMergeForm', () => {
     { renamed: 2, rules: ['r1'], said: 'Renamed 2 transactions to Tesco and added a rule' },
   ])('says “$said”', async ({ said, ...reply }) => {
     const onDone = vi.fn();
-    const hook = runHook(() => useMergeForm({ payees: [tesco, express], onDone }), { routes: { 'POST /api/payees/merge': reply } });
+    const hook = runHook(() => useMergeForm({ payees: [tesco, express], onDone }), {
+      routes: { 'POST /api/payees/merge': reply },
+    });
     const list = [...TRANSACTION_LISTS, {}];
-    hook.queryClient.setQueryData(list, { pages: [{ items: [from('Tesco Express')], nextCursor: null }], pageParams: [null] });
+    hook.queryClient.setQueryData(list, {
+      pages: [{ items: [from('Tesco Express')], nextCursor: null }],
+      pageParams: [null],
+    });
     await hook.act(({ submit }) => {
       submit(submitted());
       expect(onDone).toHaveBeenCalledOnce();
@@ -50,12 +66,20 @@ describe('useMergeForm', () => {
     await waitFor(() => {
       expect(document.body).toHaveTextContent(said);
     });
-    expect(hook.queryClient.getQueryData(list)).toMatchObject({ pages: [{ items: [{ payee: 'Tesco' }] }] });
-    expect(hook.api.bodies('POST', '/api/payees/merge')).toEqual([{ payees: ['Tesco', 'Tesco Express'], name: 'Tesco', addRules: true }]);
+    expect(hook.queryClient.getQueryData(list)).toMatchObject({
+      pages: [{ items: [{ payee: 'Tesco' }] }],
+    });
+    expect(hook.api.bodies('POST', '/api/payees/merge')).toEqual([
+      { payees: ['Tesco', 'Tesco Express'], name: 'Tesco', addRules: true },
+    ]);
   });
 });
 
-const seen = (known: PayeeSummary, details: Partial<PayeeSummary>) => ({ ...known, renamedFrom: 0, ...details });
+const seen = (known: PayeeSummary, details: Partial<PayeeSummary>) => ({
+  ...known,
+  renamedFrom: 0,
+  ...details,
+});
 
 describe('merging payees before the server has', () => {
   const merge = { names: ['Tesco Express', 'Cafe'], name: 'Tesco' };
@@ -76,7 +100,9 @@ describe('merging payees before the server has', () => {
   it('renames their transactions, but not transfers', () => {
     expect(withMergedPayee(from('Cafe'), merge).payee).toBe('Tesco');
     expect(withMergedPayee(from('Other'), merge).payee).toBe('Other');
-    expect(withMergedPayee(from('Cafe', { categoryId: TRANSFER_CATEGORY_ID }), merge).payee).toBe('Cafe');
+    expect(withMergedPayee(from('Cafe', { categoryId: TRANSFER_CATEGORY_ID }), merge).payee).toBe(
+      'Cafe',
+    );
   });
 });
 
@@ -110,11 +136,17 @@ describe('useMerging', () => {
 
 describe('usePayeeList', () => {
   it('starts at the payee linked to, then searches', async () => {
-    const hook = runHook(() => usePayeeList({ linked: 'Cafe' }), { routes: { 'GET /api/payees': [tesco, express, cafe] } });
+    const hook = runHook(() => usePayeeList({ linked: 'Cafe' }), {
+      routes: { 'GET /api/payees': [tesco, express, cafe] },
+    });
     await waitFor(() => {
       expect(names(hook.current().shown)).toEqual(['Cafe']);
     });
-    expect(hook.current()).toMatchObject({ isSearched: false, knownTags: ['treats'], hasMore: false });
+    expect(hook.current()).toMatchObject({
+      isSearched: false,
+      knownTags: ['treats'],
+      hasMore: false,
+    });
     await hook.act(({ searchFor }) => {
       searchFor('tesco');
     });
@@ -125,18 +157,27 @@ describe('usePayeeList', () => {
 
 describe('usePayeesPage', () => {
   it('takes the payee from the address', () => {
-    expect(runHook(usePayeesPage, { path: '/settings/payees?payee=Cafe' }).current().linked).toBe('Cafe');
+    expect(runHook(usePayeesPage, { path: '/settings/payees?payee=Cafe' }).current().linked).toBe(
+      'Cafe',
+    );
     expect(runHook(usePayeesPage).current().linked).toBe('');
   });
 });
 
 describe('usePayeeTags', () => {
   it('shows the tags on that payee at once', async () => {
-    const hook = runHook(() => usePayeeTags({ payee: tesco }), { routes: { 'PUT /api/payees/tags': ok } });
+    const hook = runHook(() => usePayeeTags({ payee: tesco }), {
+      routes: { 'PUT /api/payees/tags': ok },
+    });
     hook.queryClient.setQueryData(['payees'], [tesco, cafe]);
     await hook.act(({ save }) => save.mutateAsync(['food']));
-    expect(hook.queryClient.getQueryData(['payees'])).toMatchObject([{ tags: ['food'] }, { tags: ['treats'] }]);
-    expect(hook.api.bodies('PUT', '/api/payees/tags')).toEqual([{ payee: 'Tesco', tags: ['food'] }]);
+    expect(hook.queryClient.getQueryData(['payees'])).toMatchObject([
+      { tags: ['food'] },
+      { tags: ['treats'] },
+    ]);
+    expect(hook.api.bodies('PUT', '/api/payees/tags')).toEqual([
+      { payee: 'Tesco', tags: ['food'] },
+    ]);
   });
 });
 
@@ -146,7 +187,9 @@ describe('useSimilarPayees', () => {
     const hook = runHook(useSimilarPayees, { routes: { 'POST /api/payees/not-same': ok } });
     hook.queryClient.setQueryData(['payees', 'similar'], [input.group, [cafe, payee('Cafes')]]);
     await hook.act(({ notSame }) => notSame.mutateAsync(input));
-    const left = hook.queryClient.getQueryData<PayeeSummary[][]>(['payees', 'similar'])?.map((group) => names(group));
+    const left = hook.queryClient
+      .getQueryData<PayeeSummary[][]>(['payees', 'similar'])
+      ?.map((group) => names(group));
     return { left, sent: hook.api.bodies('POST', '/api/payees/not-same') };
   };
 
@@ -170,7 +213,9 @@ describe('useSimilarPayees', () => {
 
 describe('useEditedSchedule', () => {
   it('opens the one in the address, and forgets it once closed', async () => {
-    const hook = runHook(() => useEditedSchedule(schedules), { path: '/settings/scheduled?edit=s2' });
+    const hook = runHook(() => useEditedSchedule(schedules), {
+      path: '/settings/scheduled?edit=s2',
+    });
     expect(hook.current().editing).toMatchObject({ name: 'Gym' });
     await hook.act(({ closeEditor }) => {
       closeEditor();
@@ -194,13 +239,20 @@ describe('useRecurringPage', () => {
     await hook.act(({ setIsShowingInactive }) => {
       setIsShowingInactive(true);
     });
-    expect(hook.current()).toMatchObject({ canReorder: true, list: [{ name: 'Rent' }, { name: 'Gym' }, { name: 'Netflix' }] });
+    expect(hook.current()).toMatchObject({
+      canReorder: true,
+      list: [{ name: 'Rent' }, { name: 'Gym' }, { name: 'Netflix' }],
+    });
   });
 });
 
 const changing = () => {
   const hook = runHook(useScheduleChanges, {
-    routes: { 'PATCH /api/recurring/s1': ok, 'DELETE /api/recurring/s1': ok, 'PUT /api/recurring/order': ok },
+    routes: {
+      'PATCH /api/recurring/s1': ok,
+      'DELETE /api/recurring/s1': ok,
+      'PUT /api/recurring/order': ok,
+    },
   });
   hook.queryClient.setQueryData(['recurring'], [rent, gym]);
   const listed = () => hook.queryClient.getQueryData<RecurringSummary[]>(['recurring']);
@@ -212,20 +264,31 @@ describe('useScheduleChanges', () => {
     const today = toIsoDate(new Date());
     const hook = changing();
     await hook.act(({ cancel }) => cancel.mutateAsync(rent as never));
-    expect(hook.listed()?.[0]).toMatchObject({ nextDue: null, query: expect.stringContaining(today) as unknown });
+    expect(hook.listed()?.[0]).toMatchObject({
+      nextDue: null,
+      query: expect.stringContaining(today) as unknown,
+    });
     expect(hook.listed()?.[1]).toEqual(gym);
   });
 
   it('unlinks the transactions of one that’s deleted', async () => {
     const hook = changing();
     const list = ['transactions', 'list', {}];
-    const items = [transaction({ id: 't1', recurringId: 's1' }), transaction({ id: 't2', recurringId: 's2' })];
-    hook.queryClient.setQueryData(list, { pages: [{ items, nextCursor: null }], pageParams: [null] });
+    const items = [
+      transaction({ id: 't1', recurringId: 's1' }),
+      transaction({ id: 't2', recurringId: 's2' }),
+    ];
+    hook.queryClient.setQueryData(list, {
+      pages: [{ items, nextCursor: null }],
+      pageParams: [null],
+    });
     await hook.act(({ remove }) => {
       remove(rent as never);
     });
     expect(hook.listed()).toEqual([gym]);
-    expect(hook.queryClient.getQueryData(list)).toMatchObject({ pages: [{ items: [{ recurringId: null }, { recurringId: 's2' }] }] });
+    expect(hook.queryClient.getQueryData(list)).toMatchObject({
+      pages: [{ items: [{ recurringId: null }, { recurringId: 's2' }] }],
+    });
   });
 
   it('puts them in a new order', async () => {
@@ -237,7 +300,9 @@ describe('useScheduleChanges', () => {
 
 describe('useSorting', () => {
   it('sorts by a column, and goes back to its own order', () => {
-    const { result } = renderHook(() => useSorting(['order', 'name', 'last'], { key: 'order', order: 'ascend' }));
+    const { result } = renderHook(() =>
+      useSorting(['order', 'name', 'last'], { key: 'order', order: 'ascend' }),
+    );
     const sort = (order: 'descend' | null) => {
       act(() => {
         result.current.onChange({}, {}, { columnKey: 'name', order });
@@ -245,7 +310,10 @@ describe('useSorting', () => {
     };
     sort('descend');
     expect(result.current.sorted).toEqual({ key: 'name', order: 'descend' });
-    expect([result.current.sortable('name').sortOrder, result.current.sortable('last').sortOrder]).toEqual(['descend', null]);
+    expect([
+      result.current.sortable('name').sortOrder,
+      result.current.sortable('last').sortOrder,
+    ]).toEqual(['descend', null]);
     sort(null);
     expect(result.current.sorted.key).toBe('order');
   });
@@ -253,7 +321,9 @@ describe('useSorting', () => {
 
 describe('useUndoSettled', () => {
   it('forgets what was settled by hand', async () => {
-    const hook = runHook(() => useUndoSettled('s1'), { routes: { 'DELETE /api/recurring/s1/payments/2026-12-01': ok } });
+    const hook = runHook(() => useUndoSettled('s1'), {
+      routes: { 'DELETE /api/recurring/s1/payments/2026-12-01': ok },
+    });
     const settledByHand = { date: '2026-12-01', dismissed: true };
     hook.queryClient.setQueryData(
       ['recurring'],
@@ -263,7 +333,10 @@ describe('useUndoSettled', () => {
       ],
     );
     await hook.act(({ mutateAsync }) => mutateAsync('2026-12-01'));
-    expect(hook.queryClient.getQueryData(['recurring'])).toMatchObject([{ settledByHand: null }, { settledByHand }]);
+    expect(hook.queryClient.getQueryData(['recurring'])).toMatchObject([
+      { settledByHand: null },
+      { settledByHand },
+    ]);
   });
 });
 
@@ -272,7 +345,8 @@ describe('useRuleChanges', () => {
     const hook = runHook(useRuleChanges, {
       routes: { 'PATCH /api/rules/r1': ok, 'DELETE /api/rules/r1': ok, 'PUT /api/rules/order': ok },
     });
-    const rules = () => hook.queryClient.getQueryData<Rule[]>(['rules'])?.map(({ id, enabled }) => ({ id, enabled }));
+    const rules = () =>
+      hook.queryClient.getQueryData<Rule[]>(['rules'])?.map(({ id, enabled }) => ({ id, enabled }));
     hook.queryClient.setQueryData(['rules'], [londis, coffee]);
     await hook.act(({ toggle }) => toggle.mutateAsync({ id: 'r1', enabled: false }));
     expect(rules()).toEqual([
@@ -291,7 +365,9 @@ describe('useRuleChanges', () => {
 describe('useRulesPage', () => {
   it('applies the rules and says what they did', async () => {
     const done = { categorised: 1, linked: 0, renamed: 2, memos: 0 };
-    const hook = runHook(useRulesPage, { routes: { 'GET /api/rules': [londis], 'POST /api/rules/apply': done } });
+    const hook = runHook(useRulesPage, {
+      routes: { 'GET /api/rules': [londis], 'POST /api/rules/apply': done },
+    });
     await waitFor(() => {
       expect(hook.current().rules.data).toHaveLength(1);
     });

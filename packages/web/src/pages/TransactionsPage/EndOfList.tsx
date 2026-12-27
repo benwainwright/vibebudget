@@ -12,10 +12,19 @@ interface EndOfListProperties extends Pick<
   readonly isPot: boolean;
 }
 
-export function EndOfList({ transactions, isLoading, rows, hasMore, drawMore, ...list }: Readonly<EndOfListProperties>) {
+export function EndOfList({
+  transactions,
+  isLoading,
+  rows,
+  hasMore,
+  drawMore,
+  ...list
+}: Readonly<EndOfListProperties>) {
   return (
     <>
-      <Announced text={foundText({ isLoading, count: rows.length, hasMore, queryText: list.queryText })} />
+      <Announced
+        text={foundText({ isLoading, count: rows.length, hasMore, queryText: list.queryText })}
+      />
       {isLoading && <Loading />}
       <MoreRows more={hasMore} loading={transactions.isFetchingNextPage} onMore={drawMore} />
       {transactions.data && !isLoading && rows.length === 0 && <EmptyList {...list} />}

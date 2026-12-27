@@ -4,7 +4,8 @@ import type { useAccountActions } from './useAccountActions.ts';
 import type { AccountActionsProperties } from './AccountActions.tsx';
 
 type EditPanelProperties = Readonly<
-  Pick<ReturnType<typeof useAccountActions>, 'confirming' | 'setConfirming'> & Pick<AccountActionsProperties, 'account'>
+  Pick<ReturnType<typeof useAccountActions>, 'confirming' | 'setConfirming'> &
+    Pick<AccountActionsProperties, 'account'>
 >;
 
 export function EditPanel({ confirming, setConfirming, account }: EditPanelProperties) {

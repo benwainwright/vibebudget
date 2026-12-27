@@ -41,7 +41,13 @@ async function seed() {
   };
   const account = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash' });
   const spend = (categoryId: string, amount: number) =>
-    monzoApp.call('POST', '/transactions', { accountId: account.id, date: '2026-12-10', payee: 'Shop', amount, categoryId });
+    monzoApp.call('POST', '/transactions', {
+      accountId: account.id,
+      date: '2026-12-10',
+      payee: 'Shop',
+      amount,
+      categoryId,
+    });
   return { category, spend, account };
 }
 
@@ -53,15 +59,25 @@ describe('push subscriptions', () => {
     expect(vapidKeys('auth-secret')).toEqual(vapidKeys('auth-secret'));
     expect(vapidKeys('other').publicKey).not.toBe(publicKey);
 
-    expect(await monzoApp.call.status('POST', '/push/subscriptions', { ...phone, endpoint: 'http://push.example/x' })).toBe(400);
+    expect(
+      await monzoApp.call.status('POST', '/push/subscriptions', {
+        ...phone,
+        endpoint: 'http://push.example/x',
+      }),
+    ).toBe(400);
     expect(await monzoApp.call.status('POST', '/push/subscriptions', phone)).toBe(201);
-    await monzoApp.call('POST', '/push/subscriptions', { ...phone, keys: { p256dh: 'new', auth: 'new' } });
+    await monzoApp.call('POST', '/push/subscriptions', {
+      ...phone,
+      keys: { p256dh: 'new', auth: 'new' },
+    });
     await monzoApp.call('POST', '/push/subscriptions', laptop);
     expect(await monzoApp.repository.settings.getSetting('pushSubscriptions')).toEqual([
       { ...phone, keys: { p256dh: 'new', auth: 'new' } },
       laptop,
     ]);
-    expect(await monzoApp.call.status('DELETE', '/push/subscriptions', { endpoint: phone.endpoint })).toBe(200);
+    expect(
+      await monzoApp.call.status('DELETE', '/push/subscriptions', { endpoint: phone.endpoint }),
+    ).toBe(200);
     expect(await monzoApp.repository.settings.getSetting('pushSubscriptions')).toEqual([laptop]);
   });
 });
@@ -111,7 +127,10 @@ describe('warnings that turn red', () => {
         badge: 5,
       },
     });
-    expect(monzoApp.pushes[2]?.payload).toMatchObject({ title: 'A bill might bounce', body: 'Rent is £500.00 short. Tap to fund it.' });
+    expect(monzoApp.pushes[2]?.payload).toMatchObject({
+      title: 'A bill might bounce',
+      body: 'Rent is £500.00 short. Tap to fund it.',
+    });
     expect(seeded.logs).toContain('[push] Warning turned red {"card":"overspent","devices":2}');
   });
 
@@ -123,7 +142,13 @@ describe('warnings that turn red', () => {
     await spend(food, -1000);
     expect(await sync()).toEqual(['overspent', 'forecast']);
     expect(monzoApp.pushes.map((push) => push.payload)).toEqual([
-      { card: 'overspent', title: 'Food is overspent', body: 'Food by £10.00. Tap to cover it.', url: '/', badge: 2 },
+      {
+        card: 'overspent',
+        title: 'Food is overspent',
+        body: 'Food by £10.00. Tap to cover it.',
+        url: '/',
+        badge: 2,
+      },
       {
         card: 'forecast',
         title: 'Money is forecast to run out',
@@ -145,7 +170,15 @@ describe('warnings that turn red', () => {
       categoryId: 'income',
     });
     const fun = await category('Fun');
-    const target = { amount: 100_000, kind: 'custom', mode: 'add', dueDate: '2028-03-01', repeat: false, every: 1, unit: 'month' };
+    const target = {
+      amount: 100_000,
+      kind: 'custom',
+      mode: 'add',
+      dueDate: '2028-03-01',
+      repeat: false,
+      every: 1,
+      unit: 'month',
+    };
     await monzoApp.call('PUT', `/budget/2026-12/categories/${fun}/target`, target);
     await monzoApp.call('PUT', `/budget/2026-12/categories/${fun}`, { amount: 90_000 });
     await sync();
@@ -164,7 +197,10 @@ describe('warnings that turn red', () => {
       body: 'You’d be using money set aside for longer targets from 20 Jan. Tap to see the forecast.',
     });
     monzoApp.pushes.length = 0;
-    await monzoApp.call('PUT', `/budget/2026-12/categories/${fun}/target`, { ...target, dueDate: '2027-12-01' });
+    await monzoApp.call('PUT', `/budget/2026-12/categories/${fun}/target`, {
+      ...target,
+      dueDate: '2027-12-01',
+    });
     expect(await sync()).toEqual(['forecast']);
     expect(monzoApp.pushes[0]?.payload).toMatchObject({
       title: 'Money is forecast to run out',
@@ -188,11 +224,18 @@ describe('warnings that turn red', () => {
     await monzoApp.call('POST', '/push/subscriptions', laptop);
     expect(await sync()).toEqual([]);
     await spend(await category('Food'), -1000);
-    monzoApp.pushFailures.push(Object.assign(new Error('Gone'), { statusCode: 410 }), new Error('Timed out'));
+    monzoApp.pushFailures.push(
+      Object.assign(new Error('Gone'), { statusCode: 410 }),
+      new Error('Timed out'),
+    );
     expect(await sync()).toEqual(['overspent', 'forecast']);
     expect(await monzoApp.repository.settings.getSetting('pushSubscriptions')).toEqual([laptop]);
-    expect(seeded.logs).toContain('[push] Couldn’t send a notification {"card":"overspent","error":"Timed out"}');
-    expect(monzoApp.pushes.map((push) => [push.endpoint, push.payload['card']])).toEqual([[laptop.endpoint, 'forecast']]);
+    expect(seeded.logs).toContain(
+      '[push] Couldn’t send a notification {"card":"overspent","error":"Timed out"}',
+    );
+    expect(monzoApp.pushes.map((push) => [push.endpoint, push.payload['card']])).toEqual([
+      [laptop.endpoint, 'forecast'],
+    ]);
   });
 
   it('says when a sync brings in transactions no rule could categorise, pending ones too', async () => {
@@ -200,7 +243,12 @@ describe('warnings that turn red', () => {
     await monzoApp.call('POST', '/push/subscriptions', phone);
     expect(await sync()).toEqual([]);
     const income = (payee: string) =>
-      monzoApp.call('POST', '/transactions', { accountId: account.id, date: '2026-12-10', payee, amount: 1000 });
+      monzoApp.call('POST', '/transactions', {
+        accountId: account.id,
+        date: '2026-12-10',
+        payee,
+        amount: 1000,
+      });
     await income('Mystery');
     expect(await sync()).toEqual(['uncategorised']);
     expect(monzoApp.pushes.at(-1)?.payload).toEqual({
@@ -230,7 +278,11 @@ describe('warnings that turn red', () => {
   it('leaves it to a check that’s still going after half a minute', async () => {
     vi.spyOn(monzoApp.repository.settings, 'claimLock').mockResolvedValue(false);
     vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(30_000);
-    const warnings = new Warnings({ repository: monzoApp.repository, now: () => NOW, send: vi.fn() });
+    const warnings = new Warnings({
+      repository: monzoApp.repository,
+      now: () => NOW,
+      send: vi.fn(),
+    });
     expect(await warnings.check('https://budget.test')).toEqual([]);
   });
 
@@ -242,7 +294,9 @@ describe('warnings that turn red', () => {
   });
 
   it('never stops a sync when the warnings can’t be worked out', async () => {
-    vi.spyOn(monzoApp.repository.accounts, 'listAccounts').mockRejectedValueOnce(new Error('Database down'));
+    vi.spyOn(monzoApp.repository.accounts, 'listAccounts').mockRejectedValueOnce(
+      new Error('Database down'),
+    );
     expect(await sync()).toEqual([]);
     expect(seeded.logs).toContain('[push] Couldn’t check the warnings {"error":"Database down"}');
   });
@@ -261,12 +315,21 @@ describe('choosing what to be told about', () => {
       autoBudget: { notify: true, badge: true },
     });
     const bills = { notify: false, badge: true };
-    expect(await monzoApp.call.body('PUT', '/settings/notifications/bills', bills)).toEqual({ ...all, bills });
+    expect(await monzoApp.call.body('PUT', '/settings/notifications/bills', bills)).toEqual({
+      ...all,
+      bills,
+    });
     const forecast = { notify: true, badge: false };
     await monzoApp.call('PUT', '/settings/notifications/forecast', forecast);
-    expect(await monzoApp.call.body('GET', '/settings/notifications')).toEqual({ ...all, bills, forecast });
+    expect(await monzoApp.call.body('GET', '/settings/notifications')).toEqual({
+      ...all,
+      bills,
+      forecast,
+    });
     expect(await monzoApp.call.status('PUT', '/settings/notifications/weather', bills)).toBe(400);
-    expect(await monzoApp.call.status('PUT', '/settings/notifications/bills', { notify: true })).toBe(400);
+    expect(
+      await monzoApp.call.status('PUT', '/settings/notifications/bills', { notify: true }),
+    ).toBe(400);
   });
 
   it('says nothing of a kind that’s off, nor brings it up once it’s on again', async () => {
@@ -276,7 +339,9 @@ describe('choosing what to be told about', () => {
     await monzoApp.call('PUT', '/settings/notifications/overspent', { notify: false, badge: true });
     await spend(await category('Food'), -1000);
     expect(await sync()).toEqual(['forecast']);
-    expect(monzoApp.pushes.map((push) => push.payload)).toEqual([expect.objectContaining({ card: 'forecast', badge: 2 })]);
+    expect(monzoApp.pushes.map((push) => push.payload)).toEqual([
+      expect.objectContaining({ card: 'forecast', badge: 2 }),
+    ]);
     await monzoApp.call('PUT', '/settings/notifications/overspent', { notify: true, badge: true });
     expect(await sync()).toEqual([]);
   });
@@ -299,15 +364,27 @@ describe('choosing what to be told about', () => {
     expect(await monzoApp.call.body('GET', '/notifications/counts')).toEqual(NO_COUNTS);
     await spend(await category('Food'), -1000);
     await spend(await category('Fun'), -1000);
-    expect(await monzoApp.call.body('GET', '/notifications/counts')).toEqual({ ...NO_COUNTS, overspent: 2, forecast: 1 });
+    expect(await monzoApp.call.body('GET', '/notifications/counts')).toEqual({
+      ...NO_COUNTS,
+      overspent: 2,
+      forecast: 1,
+    });
   });
 });
 
 describe('a notice about auto budget', () => {
-  const message = { card: 'autoBudget', title: 'Auto budget ran', body: '', url: '/history' } as const;
+  const message = {
+    card: 'autoBudget',
+    title: 'Auto budget ran',
+    body: '',
+    url: '/history',
+  } as const;
   const notifyFrom = async () => {
     const send = vi.fn(() => Promise.resolve());
-    await new Warnings({ repository: monzoApp.repository, now: () => NOW, send }).notify(message, 'https://budget.test');
+    await new Warnings({ repository: monzoApp.repository, now: () => NOW, send }).notify(
+      message,
+      'https://budget.test',
+    );
     return send;
   };
 
@@ -325,17 +402,26 @@ describe('a notice about auto budget', () => {
     const accounts = vi.spyOn(monzoApp.repository.accounts, 'listAccounts');
     expect(await notifyFrom()).not.toHaveBeenCalled();
     await monzoApp.call('POST', '/push/subscriptions', phone);
-    await monzoApp.call('PUT', '/settings/notifications/autoBudget', { notify: false, badge: true });
+    await monzoApp.call('PUT', '/settings/notifications/autoBudget', {
+      notify: false,
+      badge: true,
+    });
     expect(await notifyFrom()).not.toHaveBeenCalled();
     expect(accounts).not.toHaveBeenCalled();
   });
 
   it('is still sent when the number can’t be worked out', async () => {
     await monzoApp.call('POST', '/push/subscriptions', phone);
-    vi.spyOn(monzoApp.repository.accounts, 'listAccounts').mockRejectedValueOnce(new Error('Database down'));
+    vi.spyOn(monzoApp.repository.accounts, 'listAccounts').mockRejectedValueOnce(
+      new Error('Database down'),
+    );
     const send = await notifyFrom();
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({ payload: JSON.stringify({ ...message, badge: null }) }));
-    expect(seeded.logs).toContain('[push] Couldn’t count what needs a look {"error":"Database down"}');
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ payload: JSON.stringify({ ...message, badge: null }) }),
+    );
+    expect(seeded.logs).toContain(
+      '[push] Couldn’t count what needs a look {"error":"Database down"}',
+    );
   });
 });
 

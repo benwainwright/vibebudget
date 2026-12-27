@@ -6,4 +6,6 @@ export const [queryByTip, , getByTip, , findByTip] = buildQueries(
   (_container, tip) => `Unable to find an element with the tip ${String(tip)}`,
 );
 
-export const cellsIn = (part: HTMLElement) => [...part.querySelectorAll<HTMLElement>('td, th[scope="row"]')];
+export const cellsIn = (part: HTMLElement) => [
+  ...part.querySelectorAll<HTMLElement>('td, th[scope="row"]'),
+];

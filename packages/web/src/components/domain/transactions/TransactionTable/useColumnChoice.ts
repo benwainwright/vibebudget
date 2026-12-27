@@ -14,7 +14,10 @@ const choiceKey = () => `budget.transaction-columns.${signedInPerson()}`;
 
 function savedChoice(): ColumnChoice {
   const saved = localStorage.getItem(choiceKey());
-  return (hasText(saved) ? columnChoiceSchema.safeParse(JSON.parse(saved)).data : undefined) ?? AS_THEY_CAME;
+  return (
+    (hasText(saved) ? columnChoiceSchema.safeParse(JSON.parse(saved)).data : undefined) ??
+    AS_THEY_CAME
+  );
 }
 
 export function useColumnChoice() {

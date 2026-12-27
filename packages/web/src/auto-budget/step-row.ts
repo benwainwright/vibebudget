@@ -17,12 +17,16 @@ function overfundedDetail({ rule, had, goal }: ReasonOf<'overfunded'>): string {
 }
 
 function overspentDetail({ ahead, overspent }: ReasonOf<'overspend'>, month: Month): string {
-  return ahead ? `Had ${money(overspent)} less than nothing in ${formatMonth(month)}` : `Overspent by ${money(overspent)}`;
+  return ahead
+    ? `Had ${money(overspent)} less than nothing in ${formatMonth(month)}`
+    : `Overspent by ${money(overspent)}`;
 }
 
 function targetDetail(reason: ReasonOf<'target'>, month: Month): string {
   const detail = fullTargetDetail(reason, month);
-  return reason.givenUp === undefined ? detail : `${detail}. Asks for ${money(reason.givenUp)} less, as you moved that out.`;
+  return reason.givenUp === undefined
+    ? detail
+    : `${detail}. Asks for ${money(reason.givenUp)} less, as you moved that out.`;
 }
 
 function fullTargetDetail({ rule, snoozed, goal, date }: ReasonOf<'target'>, month: Month): string {
@@ -49,7 +53,11 @@ export function row(step: Step): Section['rows'][number] {
       return { step, short: reason.overspent, detail: overspentDetail(reason, month) };
     }
     case 'payment': {
-      return { step, short: reason.cost - reason.had, detail: `${reason.name}, ${money(reason.cost)} due ${formatDate(reason.date)}` };
+      return {
+        step,
+        short: reason.cost - reason.had,
+        detail: `${reason.name}, ${money(reason.cost)} due ${formatDate(reason.date)}`,
+      };
     }
     case 'target': {
       return { step, short: reason.goal - reason.had, detail: targetDetail(reason, month) };

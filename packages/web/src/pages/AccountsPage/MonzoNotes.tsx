@@ -1,13 +1,18 @@
 import { Notice } from '#src/components/core/Notice.tsx';
 import type { useAccountsPage } from './useAccountsPage.ts';
 
-type MonzoNotesProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'isServerWithoutMonzo' | 'isExpired'>>;
+type MonzoNotesProperties = Readonly<
+  Pick<ReturnType<typeof useAccountsPage>, 'isServerWithoutMonzo' | 'isExpired'>
+>;
 
 export function MonzoNotes({ isServerWithoutMonzo, isExpired }: MonzoNotesProperties) {
   return (
     <>
       {isServerWithoutMonzo && (
-        <Notice type="info" title="Syncing with Monzo is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET on the server to link it." />
+        <Notice
+          type="info"
+          title="Syncing with Monzo is off. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET on the server to link it."
+        />
       )}
       {isExpired && (
         <Notice

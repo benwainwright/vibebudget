@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { autoBudget, type BudgetInput, type CategoryTarget, forecast, INCOME_CATEGORY_ID } from '#src/index.ts';
+import {
+  autoBudget,
+  type BudgetInput,
+  type CategoryTarget,
+  forecast,
+  INCOME_CATEGORY_ID,
+} from '#src/index.ts';
 import { income, simpleBudget, simpleSchedule } from '#test/support/fixtures.ts';
 
 const today = '2026-12-10';
-const monthly: CategoryTarget = { categoryId: 'fun', month: '2026-12', amount: 10_000, mode: 'refill' };
-const weekly: CategoryTarget = { ...monthly, amount: 2500, mode: 'add', kind: 'weekly', unit: 'week', dueDate: '2026-12-06' };
+const monthly: CategoryTarget = {
+  categoryId: 'fun',
+  month: '2026-12',
+  amount: 10_000,
+  mode: 'refill',
+};
+const weekly: CategoryTarget = {
+  ...monthly,
+  amount: 2500,
+  mode: 'add',
+  kind: 'weekly',
+  unit: 'week',
+  dueDate: '2026-12-06',
+};
 
 const budgetWith = (fields: Parameters<typeof simpleBudget>[0] = {}): BudgetInput =>
   simpleBudget({
@@ -19,7 +37,9 @@ const run = (budget: BudgetInput, schedules: Parameters<typeof autoBudget>[0]['s
   autoBudget({ budget, schedules, paid: new Map(), today, maxPeriods: 1 });
 
 const inDecember = (result: ReturnType<typeof autoBudget>) =>
-  result.steps.filter(({ month }) => month === '2026-12').map(({ categoryId, amount, reason }) => ({ categoryId, amount, reason }));
+  result.steps
+    .filter(({ month }) => month === '2026-12')
+    .map(({ categoryId, amount, reason }) => ({ categoryId, amount, reason }));
 
 const inJanuary = (givenUp: number) => {
   const budget = budgetWith({
@@ -27,9 +47,18 @@ const inJanuary = (givenUp: number) => {
     assignments: [{ month: '2027-01', categoryId: 'fun', amount: -2000 }],
     givenUp: [{ month: '2027-01', categoryId: 'fun', amount: givenUp }],
   });
-  const schedules = [simpleSchedule('Pay', { isSalary: true, amount: 100, anchorDate: '2027-01-20', categoryId: INCOME_CATEGORY_ID })];
+  const schedules = [
+    simpleSchedule('Pay', {
+      isSalary: true,
+      amount: 100,
+      anchorDate: '2027-01-20',
+      categoryId: INCOME_CATEGORY_ID,
+    }),
+  ];
   const { steps } = run(budget, schedules);
-  return steps.filter(({ month }) => month === '2027-01').map(({ amount, reason }) => [amount, 'goal' in reason ? reason.goal : null]);
+  return steps
+    .filter(({ month }) => month === '2027-01')
+    .map(({ amount, reason }) => [amount, 'goal' in reason ? reason.goal : null]);
 };
 
 const gapsWith = (budget: BudgetInput) =>
@@ -49,16 +78,29 @@ describe('auto budget, after money was moved out of a target', () => {
   });
 
   it('still tops it up for a scheduled payment, and doesn’t take that back', () => {
-    const bill = simpleSchedule('Show', { categoryId: 'fun', amount: -9000, anchorDate: '2026-12-20', frequency: 'once' });
+    const bill = simpleSchedule('Show', {
+      categoryId: 'fun',
+      amount: -9000,
+      anchorDate: '2026-12-20',
+      frequency: 'once',
+    });
     const first = run(budgetWith(), [bill]);
-    expect(inDecember(first)).toMatchObject([{ categoryId: 'fun', amount: 2000, reason: { kind: 'payment', cost: 9000, had: 7000 } }]);
-    const after = budgetWith({ assignments: [{ month: '2026-12', categoryId: 'fun', amount: 9000 }] });
+    expect(inDecember(first)).toMatchObject([
+      { categoryId: 'fun', amount: 2000, reason: { kind: 'payment', cost: 9000, had: 7000 } },
+    ]);
+    const after = budgetWith({
+      assignments: [{ month: '2026-12', categoryId: 'fun', amount: 9000 }],
+    });
     expect(inDecember(run(after, [bill]))).toEqual([]);
   });
 
   it('tops up only the part that wasn’t given up', () => {
-    const budget = budgetWith({ assignments: [{ month: '2026-12', categoryId: 'fun', amount: 2000 }] });
-    expect(inDecember(run(budget))).toMatchObject([{ amount: 5000, reason: { kind: 'target', goal: 7000, had: 2000, givenUp: 3000 } }]);
+    const budget = budgetWith({
+      assignments: [{ month: '2026-12', categoryId: 'fun', amount: 2000 }],
+    });
+    expect(inDecember(run(budget))).toMatchObject([
+      { amount: 5000, reason: { kind: 'target', goal: 7000, had: 2000, givenUp: 3000 } },
+    ]);
   });
 
   it('leaves it off the last of a weekly target’s dates', () => {
@@ -68,9 +110,17 @@ describe('auto budget, after money was moved out of a target', () => {
   });
 
   it('gives a longer target the rest of its share', () => {
-    const yearly: CategoryTarget = { ...monthly, amount: 60_000, kind: 'yearly', unit: 'year', dueDate: '2027-05-31' };
+    const yearly: CategoryTarget = {
+      ...monthly,
+      amount: 60_000,
+      kind: 'yearly',
+      unit: 'year',
+      dueDate: '2027-05-31',
+    };
     const unfunded = run(budgetWith({ targets: [yearly], assignments: [] }));
-    expect(inDecember(unfunded)).toMatchObject([{ amount: 7000, reason: { goal: 7000, had: 0, givenUp: 3000 } }]);
+    expect(inDecember(unfunded)).toMatchObject([
+      { amount: 7000, reason: { goal: 7000, had: 0, givenUp: 3000 } },
+    ]);
     const funded = run(budgetWith({ targets: [yearly] }));
     expect(inDecember(funded)).toEqual([]);
   });
@@ -85,12 +135,19 @@ describe('auto budget, after money was moved out of a target', () => {
 
 describe('the forecast, after money was moved out of a target', () => {
   it('counts it as funded', () => {
-    expect(gapsWith(budgetWith())).toEqual([{ target: -7000, funded: 7000, short: 0, alreadySpent: 0 }]);
+    expect(gapsWith(budgetWith())).toEqual([
+      { target: -7000, funded: 7000, short: 0, alreadySpent: 0 },
+    ]);
   });
 
   it('still says what was spent early', () => {
-    const transactions = [income(100_000), { date: '2026-12-05', amount: -6000, categoryId: 'fun' }];
-    expect(gapsWith(budgetWith({ transactions }))).toEqual([{ target: -7000, funded: 1000, short: 0, alreadySpent: 6000 }]);
+    const transactions = [
+      income(100_000),
+      { date: '2026-12-05', amount: -6000, categoryId: 'fun' },
+    ];
+    expect(gapsWith(budgetWith({ transactions }))).toEqual([
+      { target: -7000, funded: 1000, short: 0, alreadySpent: 6000 },
+    ]);
   });
 
   it('takes it off only once when the target is due several times', () => {

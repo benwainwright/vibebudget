@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { completeQuery, highlightQuery } from '#src/query/complete.ts';
 
-const roles = (text: string) => highlightQuery(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
+const roles = (text: string) =>
+  highlightQuery(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
 
 const at = (text: string) => completeQuery(text, text.length);
 
@@ -25,7 +26,13 @@ describe('what each part of a query is', () => {
   });
 
   it('reads words after a date as text once the date is finished', () => {
-    expect(roles('date = 2026-01-01 last week')).toEqual(['date:field', '=:operator', '2026-01-01:value', 'last:text', 'week:text']);
+    expect(roles('date = 2026-01-01 last week')).toEqual([
+      'date:field',
+      '=:operator',
+      '2026-01-01:value',
+      'last:text',
+      'week:text',
+    ]);
   });
 
   it('marks whatever follows the direction to order by as an error', () => {
@@ -61,7 +68,13 @@ describe('what a query could go on to say', () => {
   });
 
   it('leaves a relative date unfinished only while nothing follows it', () => {
-    expect(at('(date >= last) ')).toEqual({ expect: 'next', prefix: '', from: 15, to: 15, open: 0 });
+    expect(at('(date >= last) ')).toEqual({
+      expect: 'next',
+      prefix: '',
+      from: 15,
+      to: 15,
+      open: 0,
+    });
   });
 
   it('expects no list value until the list has been started', () => {
@@ -69,8 +82,18 @@ describe('what a query could go on to say', () => {
   });
 
   it('suggests from the cursor when it’s just before a word', () => {
-    expect(completeQuery('payee = tesco', 8)).toMatchObject({ expect: 'value', prefix: '', from: 8, to: 8 });
-    expect(completeQuery('payee  = tesco', 6)).toMatchObject({ expect: 'operator', prefix: '', from: 6, to: 6 });
+    expect(completeQuery('payee = tesco', 8)).toMatchObject({
+      expect: 'value',
+      prefix: '',
+      from: 8,
+      to: 8,
+    });
+    expect(completeQuery('payee  = tesco', 6)).toMatchObject({
+      expect: 'operator',
+      prefix: '',
+      from: 6,
+      to: 6,
+    });
   });
 
   it('goes by what’s before the cursor inside quotes', () => {

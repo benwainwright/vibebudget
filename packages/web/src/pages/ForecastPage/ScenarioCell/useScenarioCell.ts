@@ -5,7 +5,13 @@ import type { EditedPayment } from '#src/pages/ForecastPage/ScenarioPaymentForm/
 import { addedPayment, changedPayment } from './edited-payment.ts';
 import type { ScenarioCellProperties } from './ScenarioCell.tsx';
 
-export function useScenarioCell({ base, overlay, applied, categoryId, month }: Omit<ScenarioCellProperties, 'onChange'>) {
+export function useScenarioCell({
+  base,
+  overlay,
+  applied,
+  categoryId,
+  month,
+}: Omit<ScenarioCellProperties, 'onChange'>) {
   const [target, setTarget] = useState(false);
   const [edited, setEdited] = useState<EditedPayment | null>(null);
   const planned = scenarioMonth({ base, overlay, month, today: base.today });
@@ -26,5 +32,14 @@ export function useScenarioCell({ base, overlay, applied, categoryId, month }: O
       setEdited(null);
     },
   };
-  return { target, setTarget, ...editing, need: cell ? cell.need : planned.other, cell, rule, own, list };
+  return {
+    target,
+    setTarget,
+    ...editing,
+    need: cell ? cell.need : planned.other,
+    cell,
+    rule,
+    own,
+    list,
+  };
 }

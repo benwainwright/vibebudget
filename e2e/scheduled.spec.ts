@@ -6,7 +6,8 @@ import { Api, TODAY } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-const days = (count: number) => new Date(Date.parse(TODAY) + count * 86_400_000).toISOString().slice(0, 10);
+const days = (count: number) =>
+  new Date(Date.parse(TODAY) + count * 86_400_000).toISOString().slice(0, 10);
 const monthsAgo = (count: number) => {
   const date = new Date(Date.parse(days(-2)));
   date.setUTCMonth(date.getUTCMonth() - count);
@@ -18,8 +19,18 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const { id } = await api.account({ name: 'Current', startingBalance: 500 });
   await api.categories({ Bills: ['Subscriptions', 'Loans'] });
   for (const count of [2, 1, 0]) {
-    await api.transaction({ accountId: id, payee: 'Netflix', amount: -10.99, fields: { date: monthsAgo(count) } });
-    await api.transaction({ accountId: id, payee: 'Spotify', amount: -11.99, fields: { date: monthsAgo(count) } });
+    await api.transaction({
+      accountId: id,
+      payee: 'Netflix',
+      amount: -10.99,
+      fields: { date: monthsAgo(count) },
+    });
+    await api.transaction({
+      accountId: id,
+      payee: 'Spotify',
+      amount: -11.99,
+      fields: { date: monthsAgo(count) },
+    });
   }
   const app = await signedIn({ browser, api });
   await app.home.goto();
@@ -81,7 +92,9 @@ test('keeps each schedule’s menu in view, however long its query', async () =>
   const { page, scheduled } = app;
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 1024, height: size.height });
-  await expect(scheduled.schedule('Car loan').getByRole('button', { name: 'More for Car loan' })).toBeInViewport({ ratio: 1 });
+  await expect(
+    scheduled.schedule('Car loan').getByRole('button', { name: 'More for Car loan' }),
+  ).toBeInViewport({ ratio: 1 });
   await page.setViewportSize(size);
 });
 
@@ -120,9 +133,13 @@ test('sorts the schedules by any column', async () => {
   const { app } = prepared();
   const { scheduled } = app;
   await scheduled.sortBy('Scheduled payment');
-  await expect.poll(() => scheduled.scheduleNames()).toEqual(['Car loan', 'Netflix', 'Window cleaner']);
+  await expect
+    .poll(() => scheduled.scheduleNames())
+    .toEqual(['Car loan', 'Netflix', 'Window cleaner']);
   await scheduled.sortBy('Scheduled payment');
-  await expect.poll(() => scheduled.scheduleNames()).toEqual(['Window cleaner', 'Netflix', 'Car loan']);
+  await expect
+    .poll(() => scheduled.scheduleNames())
+    .toEqual(['Window cleaner', 'Netflix', 'Car loan']);
   await expect(scheduled.handle('Netflix')).toBeDisabled();
   await scheduled.sortBy('Scheduled payment');
   await expect(scheduled.handle('Netflix')).toBeEnabled();
@@ -132,7 +149,11 @@ test('opens a schedule from a transaction it matched', async () => {
   const { app } = prepared();
   const { transactions, scheduled } = app;
   await transactions.goto();
-  await transactions.transaction('Netflix').first().locator('[data-tip="Edit this scheduled payment"]').click();
+  await transactions
+    .transaction('Netflix')
+    .first()
+    .locator('[data-tip="Edit this scheduled payment"]')
+    .click();
   await expect(scheduled.form('Edit Netflix').name).toHaveValue('Netflix');
   await scheduled.form('Edit Netflix').dialog.getByRole('button', { name: 'Close' }).click();
 });
@@ -157,9 +178,24 @@ test('matches an overdue payment to the transaction that paid it, and dismisses 
   const { app, api } = prepared();
   const { home } = app;
   const [account] = await api.call<{ id: string }[]>({ method: 'GET', path: '/accounts' });
-  await api.schedule({ name: 'Boiler cover', amount: -1800, anchorDate: days(-4), query: 'payee = boiler' });
-  await api.schedule({ name: 'Magazine', amount: -600, anchorDate: days(-3), query: 'payee = magazine' });
-  await api.transaction({ accountId: account!.id, payee: 'BC Services', amount: -18.5, fields: { date: days(-2) } });
+  await api.schedule({
+    name: 'Boiler cover',
+    amount: -1800,
+    anchorDate: days(-4),
+    query: 'payee = boiler',
+  });
+  await api.schedule({
+    name: 'Magazine',
+    amount: -600,
+    anchorDate: days(-3),
+    query: 'payee = magazine',
+  });
+  await api.transaction({
+    accountId: account!.id,
+    payee: 'BC Services',
+    amount: -18.5,
+    fields: { date: days(-2) },
+  });
   await home.goto();
   await home.openOverdue('Boiler cover');
   await home.matchOverdue('Boiler cover', 'BC Services');
@@ -185,11 +221,20 @@ test('undoes the dismissal of an overdue payment', async () => {
 test('changes the date and split of one payment coming up, and puts it back', async () => {
   const { app, api } = prepared();
   const { home, scheduled } = app;
-  await api.schedule({ name: 'Salary', amount: 300_000, anchorDate: days(5), categoryId: 'income', isSalary: true, query: 'payee = acme' });
+  await api.schedule({
+    name: 'Salary',
+    amount: 300_000,
+    anchorDate: days(5),
+    categoryId: 'income',
+    isSalary: true,
+    query: 'payee = acme',
+  });
   await home.goto();
   await home.changeUpcoming('Salary', { date: days(1), onTop: '1400', category: 'Subscriptions' });
   await expect(home.upcoming).toContainText('£4,400.00');
-  await expect(home.upcoming).toContainText('£3,000.00 to Ready to Assign, £1,400.00 to Subscriptions');
+  await expect(home.upcoming).toContainText(
+    '£3,000.00 to Ready to Assign, £1,400.00 to Subscriptions',
+  );
 
   await scheduled.goto();
   const row = scheduled.schedule('Salary');
@@ -202,7 +247,10 @@ test('changes the date and split of one payment coming up, and puts it back', as
 test('changes a payment months ahead, from the page of everything coming up', async () => {
   const { app, api } = prepared();
   const { home, comingUp } = app;
-  const { categories } = await api.call<{ categories: { id: string; name: string }[] }>({ method: 'GET', path: '/categories' });
+  const { categories } = await api.call<{ categories: { id: string; name: string }[] }>({
+    method: 'GET',
+    path: '/categories',
+  });
   const categoryId = categories.find((category) => category.name === 'Subscriptions')!.id;
   await api.schedule({
     name: 'Insurance',

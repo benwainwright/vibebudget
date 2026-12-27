@@ -3,12 +3,16 @@ import { PlusOutlined } from '@ant-design/icons';
 import { ShownScenarioButtons } from './ShownScenarioButtons.tsx';
 import type { useForecastPage } from './useForecastPage.ts';
 
-type ScenarioButtonsProperties = Readonly<Pick<ReturnType<typeof useForecastPage>, 'scenario' | 'setEditing' | 'remove'>>;
+type ScenarioButtonsProperties = Readonly<
+  Pick<ReturnType<typeof useForecastPage>, 'scenario' | 'setEditing' | 'remove'>
+>;
 
 export function ScenarioButtons({ scenario, setEditing, remove }: ScenarioButtonsProperties) {
   return (
     <>
-      {scenario && <ShownScenarioButtons scenario={scenario} setEditing={setEditing} remove={remove} />}
+      {scenario && (
+        <ShownScenarioButtons scenario={scenario} setEditing={setEditing} remove={remove} />
+      )}
       <Button
         type="primary"
         icon={<PlusOutlined aria-hidden />}

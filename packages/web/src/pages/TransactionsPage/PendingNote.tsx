@@ -11,8 +11,9 @@ export function PendingNote({ context }: PendingNoteProperties) {
     <tr className={styles['txNote']}>
       <td colSpan={1 + context.columns.length + Number(!context.hasMouse)}>
         <Muted small>
-          Pending card payments aren’t in the account’s balance or the budget until the bank settles them, usually within a few days. A
-          category you choose for one is kept for when it settles.
+          Pending card payments aren’t in the account’s balance or the budget until the bank settles
+          them, usually within a few days. A category you choose for one is kept for when it
+          settles.
         </Muted>
       </td>
     </tr>

@@ -1,6 +1,12 @@
 import { readCodebase, type CodebaseTools } from './codebase.ts';
 import { prepareFingerprints } from './fingerprint.ts';
-import { describePasses, splitTests, type FingerprintedCode, type PassStore, type SplitTests } from './passed-tests.ts';
+import {
+  describePasses,
+  splitTests,
+  type FingerprintedCode,
+  type PassStore,
+  type SplitTests,
+} from './passed-tests.ts';
 import type { TestRun } from './run-collector.ts';
 import type { Command } from './run-command.ts';
 import { haveAllPassed, type Runner } from './run-commands.ts';
@@ -18,13 +24,23 @@ export interface CheckedCode extends FingerprintedCode {
   tools: TestTools;
 }
 
-export const readCheckedCode = async (tools: TestTools, listFiles: string[]): Promise<CheckedCode> => {
+export const readCheckedCode = async (
+  tools: TestTools,
+  listFiles: string[],
+): Promise<CheckedCode> => {
   const codebase = await readCodebase(tools, listFiles);
-  return { codebase, listFiles, tools, takeFingerprint: prepareFingerprints(codebase, tools.describeSurroundings()) };
+  return {
+    codebase,
+    listFiles,
+    tools,
+    takeFingerprint: prepareFingerprints(codebase, tools.describeSurroundings()),
+  };
 };
 
-export const splitByPasses = (tests: string[], { takeFingerprint, tools: { passes } }: CheckedCode): SplitTests =>
-  splitTests(tests, { readPass: passes.read, takeFingerprint });
+export const splitByPasses = (
+  tests: string[],
+  { takeFingerprint, tools: { passes } }: CheckedCode,
+): SplitTests => splitTests(tests, { readPass: passes.read, takeFingerprint });
 
 const rememberPasses = async (code: CheckedCode) => {
   const { tools, listFiles } = code;
@@ -46,7 +62,10 @@ export interface Checks {
   limits?: string[];
 }
 
-export const haveChecksPassed = async ({ quickChecks, toRun: tests, limits }: Checks, code: CheckedCode): Promise<boolean> => {
+export const haveChecksPassed = async (
+  { quickChecks, toRun: tests, limits }: Checks,
+  code: CheckedCode,
+): Promise<boolean> => {
   const { folderForRuns } = code.tools;
   const unitTests = tests.length === 0 ? [] : [planUnitTests({ tests, limits, folderForRuns })];
   const hasPassed = await haveAllPassed([...quickChecks, ...unitTests], code.tools);

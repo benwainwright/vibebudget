@@ -1,5 +1,10 @@
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
-import { CATEGORY_ADDITION, CATEGORY_CHANGE, CATEGORY_MOVE, CATEGORY_REMOVAL } from './category-edits.ts';
+import {
+  CATEGORY_ADDITION,
+  CATEGORY_CHANGE,
+  CATEGORY_MOVE,
+  CATEGORY_REMOVAL,
+} from './category-edits.ts';
 import { GROUP_ADDITION, GROUP_CHANGE, GROUP_ORDER, GROUP_REMOVAL } from './group-edits.ts';
 
 export function useCategoryEdits() {

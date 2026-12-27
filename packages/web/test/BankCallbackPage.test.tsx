@@ -4,7 +4,10 @@ import { mockApi, renderApp } from './support/harness.tsx';
 
 describe('BankCallbackPage', () => {
   it('finishes linking and reports how many accounts were added', async () => {
-    const api = mockApi({ 'GET /api/accounts': [], 'POST /api/bank/links/ref-1/complete': { accountIds: ['a', 'b'] } });
+    const api = mockApi({
+      'GET /api/accounts': [],
+      'POST /api/bank/links/ref-1/complete': { accountIds: ['a', 'b'] },
+    });
     const { user } = renderApp('/bank/callback?state=ref-1&code=abc');
     expect(screen.getByText(/Importing your accounts/)).toBeInTheDocument();
     expect(await screen.findByText(/Linked 2 accounts/)).toBeInTheDocument();
@@ -18,7 +21,10 @@ describe('BankCallbackPage', () => {
       'GET /api/accounts': [],
       'POST /api/bank/links/ref-3/complete': () =>
         ++calls === 1
-          ? { status: 409, body: { error: 'Open the Monzo app and allow access.', code: 'approval_pending' } }
+          ? {
+              status: 409,
+              body: { error: 'Open the Monzo app and allow access.', code: 'approval_pending' },
+            }
           : { accountIds: ['a'] },
     });
     const { user } = renderApp('/bank/callback?state=ref-3&code=xyz');
@@ -26,11 +32,17 @@ describe('BankCallbackPage', () => {
     expect(screen.queryByRole('link', { name: 'Go to accounts' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();
-    expect(api.bodies('POST', '/api/bank/links/ref-3/complete')).toEqual([{ code: 'xyz' }, { code: 'xyz' }]);
+    expect(api.bodies('POST', '/api/bank/links/ref-3/complete')).toEqual([
+      { code: 'xyz' },
+      { code: 'xyz' },
+    ]);
   });
 
   it('uses the singular for one account', async () => {
-    mockApi({ 'GET /api/accounts': [], 'POST /api/bank/links/ref-1/complete': { accountIds: ['a'] } });
+    mockApi({
+      'GET /api/accounts': [],
+      'POST /api/bank/links/ref-1/complete': { accountIds: ['a'] },
+    });
     renderApp('/bank/callback?state=ref-1&code=abc');
     expect(await screen.findByText(/Linked 1 account\./)).toBeInTheDocument();
   });
@@ -38,7 +50,10 @@ describe('BankCallbackPage', () => {
   it('explains failures', async () => {
     mockApi({
       'GET /api/accounts': [],
-      'POST /api/bank/links/ref-1/complete': { status: 400, body: { error: 'Monzo did not send an authorisation code back.' } },
+      'POST /api/bank/links/ref-1/complete': {
+        status: 400,
+        body: { error: 'Monzo did not send an authorisation code back.' },
+      },
     });
     renderApp('/bank/callback?state=ref-1&code=abc');
     expect(await screen.findByText(/did not send an authorisation code/)).toBeInTheDocument();

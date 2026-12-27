@@ -12,7 +12,10 @@ export function AddIncome({ edit, today }: AddIncomeProperties) {
       size="small"
       icon={<PlusOutlined aria-hidden />}
       onClick={() => {
-        edit({ payment: blankPayment({ date: today, categoryId: INCOME_CATEGORY_ID }), replaces: null });
+        edit({
+          payment: blankPayment({ date: today, categoryId: INCOME_CATEGORY_ID }),
+          replaces: null,
+        });
       }}
     >
       Add income

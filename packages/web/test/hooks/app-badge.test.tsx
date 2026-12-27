@@ -16,7 +16,12 @@ function useBadgeAndChange() {
 }
 
 function run({ settings = DEFAULT_NOTIFICATION_SETTINGS, counts = () => COUNTS } = {}) {
-  return runHook(useBadgeAndChange, { routes: { 'GET /api/settings/notifications': settings, 'GET /api/notifications/counts': counts } });
+  return runHook(useBadgeAndChange, {
+    routes: {
+      'GET /api/settings/notifications': settings,
+      'GET /api/notifications/counts': counts,
+    },
+  });
 }
 
 afterEach(forgetBrowser);

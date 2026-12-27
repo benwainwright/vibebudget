@@ -10,7 +10,9 @@ import { SETTLING_AFFECTS } from '#src/components/domain/payments/OverduePayment
 
 const withNext = (list: readonly RecurringSummary[], changed: ExpectedPayment) =>
   list.map((series) =>
-    series.id === changed.recurringId && series.next?.due === changed.due ? { ...series, nextDue: changed.date, next: changed } : series,
+    series.id === changed.recurringId && series.next?.due === changed.due
+      ? { ...series, nextDue: changed.date, next: changed }
+      : series,
   );
 
 export function useSaveChange(payment: ExpectedPayment) {
@@ -26,9 +28,18 @@ export function useSaveChange(payment: ExpectedPayment) {
     affects: SETTLING_AFFECTS,
     kept: () => ({ label: `Change ${payment.name}, due ${formatDate(due)}` }),
     update: (queryClient, change) => {
-      const changed = { ...payment, ...(change ?? { date: due, amount: usual.amount, splits: [] }) };
-      updateUpcoming(queryClient, (other) => (other.recurringId === recurringId && other.due === due ? changed : other));
-      updateList<RecurringSummary>({ queryClient, queryKey: ['recurring'], change: (list) => withNext(list, changed) });
+      const changed = {
+        ...payment,
+        ...(change ?? { date: due, amount: usual.amount, splits: [] }),
+      };
+      updateUpcoming(queryClient, (other) =>
+        other.recurringId === recurringId && other.due === due ? changed : other,
+      );
+      updateList<RecurringSummary>({
+        queryClient,
+        queryKey: ['recurring'],
+        change: (list) => withNext(list, changed),
+      });
     },
   });
 }

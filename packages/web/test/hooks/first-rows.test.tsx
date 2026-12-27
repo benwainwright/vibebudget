@@ -11,9 +11,13 @@ import { useStartAtTop } from '#src/components/features/frame/Layout/useStartAtT
 
 const items = ['a', 'b', 'c', 'd'];
 
-const Back = ({ children }: { readonly children: ReactNode }) => <Returning.Provider value>{children}</Returning.Provider>;
+const Back = ({ children }: { readonly children: ReactNode }) => (
+  <Returning.Provider value>{children}</Returning.Provider>
+);
 
-const Router = ({ children }: { readonly children: ReactNode }) => <MemoryRouter initialEntries={['/']}>{children}</MemoryRouter>;
+const Router = ({ children }: { readonly children: ReactNode }) => (
+  <MemoryRouter initialEntries={['/']}>{children}</MemoryRouter>
+);
 
 function drawnBy(wrapper?: typeof Back) {
   const drawn: string[] = [];
@@ -46,7 +50,10 @@ describe('useFirstRows', () => {
 
 describe('useIsReturning', () => {
   it('tells going back from opening a page', async () => {
-    const { result } = renderHook(() => ({ isReturning: useIsReturning(), navigate: useNavigate() }), { wrapper: Router });
+    const { result } = renderHook(
+      () => ({ isReturning: useIsReturning(), navigate: useNavigate() }),
+      { wrapper: Router },
+    );
     expect(result.current.isReturning).toBe(false);
     await act(() => result.current.navigate('/rules'));
     expect(result.current.isReturning).toBe(false);

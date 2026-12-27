@@ -8,7 +8,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const payment = (categoryId: string | null, splits: { categoryId: string; amount: number }[] = []) => ({
+const payment = (
+  categoryId: string | null,
+  splits: { categoryId: string; amount: number }[] = [],
+) => ({
   splits,
   usual: { amount: -100, categoryId, isSalary: false },
 });
@@ -18,7 +21,10 @@ describe('useUpcomingPayments', () => {
     const hook = runHook(useUpcomingPayments, {
       routes: {
         'GET /api/accounts': [account({ id: 'acc-2', name: 'Savings' })],
-        'GET /api/categories': { groups: [], categories: [{ id: 'food', groupId: 'g1', name: 'Food', sortOrder: 0 }] },
+        'GET /api/categories': {
+          groups: [],
+          categories: [{ id: 'food', groupId: 'g1', name: 'Food', sortOrder: 0 }],
+        },
       },
     });
     const { categoryOf } = hook.current();
@@ -32,6 +38,9 @@ describe('useUpcomingPayments', () => {
       { categoryId: 'food', amount: -60 },
       { categoryId: 'income', amount: -40 },
     ];
-    expect(hook.current().categoryOf(payment('food', parts))).toEqual({ name: 'Split', parts: 'Food, Ready to Assign' });
+    expect(hook.current().categoryOf(payment('food', parts))).toEqual({
+      name: 'Split',
+      parts: 'Food, Ready to Assign',
+    });
   });
 });

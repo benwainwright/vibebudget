@@ -1,5 +1,9 @@
 import type { Forecast } from '@budget/core';
-import { BELOW_ZERO, ON_HAND, POUND } from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
+import {
+  BELOW_ZERO,
+  ON_HAND,
+  POUND,
+} from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
 import { scale } from '#src/components/features/forecast/ForecastCharts/scale.ts';
 import { useLabelledDays } from '#src/components/features/forecast/ForecastCharts/useLabelled.ts';
 
@@ -24,5 +28,11 @@ export function useBalanceChart(forecast: Forecast) {
   const balances = forecast.days.map((day) => day.balance);
   const range = { top: Math.max(...balances), bottom: Math.min(...balances) };
   const upright = scale([...balances, ...forecast.days.map((day) => day.setAside)], POUND);
-  return { ticks, upright, isEverBelow: range.bottom < 0, zero: zeroOf(range), colour: colourOf(range) };
+  return {
+    ticks,
+    upright,
+    isEverBelow: range.bottom < 0,
+    zero: zeroOf(range),
+    colour: colourOf(range),
+  };
 }

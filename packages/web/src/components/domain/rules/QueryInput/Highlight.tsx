@@ -15,14 +15,20 @@ export function Highlight({ text, rule, mirror, isWrong }: HighlightProperties) 
   const { token } = theme.useToken();
   const colours = useQueryColours();
   return (
-    <div ref={mirror} aria-hidden data-testid="query-highlight" className={styles['queryHighlight']}>
+    <div
+      ref={mirror}
+      aria-hidden
+      data-testid="query-highlight"
+      className={styles['queryHighlight']}
+    >
       {pieces(text, rule).map((piece, index) => (
         <span
           key={index}
           data-role={piece.role}
           style={{
             color: colours[piece.role],
-            textDecoration: isWrong && piece.role === 'error' ? `wavy underline ${token.colorError}` : undefined,
+            textDecoration:
+              isWrong && piece.role === 'error' ? `wavy underline ${token.colorError}` : undefined,
           }}
         >
           {piece.text}

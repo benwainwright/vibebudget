@@ -25,8 +25,18 @@ export function MoreMenu({ name, items, disabled = false }: MoreMenuProperties) 
       content={asked && <ConfirmBubble {...asked} onClose={stopAsking} />}
     >
       <span>
-        <DropMenu placement="bottomRight" disabled={disabled} menu={{ items: menuItems.map((item) => ({ ...item })) }}>
-          <Button ref={opener} type="text" icon={<MoreOutlined aria-hidden />} aria-label={`More for ${name}`} disabled={disabled} />
+        <DropMenu
+          placement="bottomRight"
+          disabled={disabled}
+          menu={{ items: menuItems.map((item) => ({ ...item })) }}
+        >
+          <Button
+            ref={opener}
+            type="text"
+            icon={<MoreOutlined aria-hidden />}
+            aria-label={`More for ${name}`}
+            disabled={disabled}
+          />
         </DropMenu>
         {!disabled && <RowContextMenu items={menuItems} />}
       </span>

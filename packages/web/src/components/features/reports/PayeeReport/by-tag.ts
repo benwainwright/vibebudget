@@ -1,4 +1,10 @@
-import { required, inTextOrder, type PayeeSpendingRow, hasText, firstDifference } from '@budget/core';
+import {
+  required,
+  inTextOrder,
+  type PayeeSpendingRow,
+  hasText,
+  firstDifference,
+} from '@budget/core';
 import { clause } from '#src/lib/search-link.ts';
 
 export interface Line extends Omit<PayeeSpendingRow, 'payee'> {

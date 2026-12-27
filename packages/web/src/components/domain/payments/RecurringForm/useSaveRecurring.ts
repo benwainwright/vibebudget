@@ -22,7 +22,9 @@ export function useSaveRecurring(series: RecurringSummary | null) {
   return useOptimistic({
     mutationFn: (input: SavedSchedule) =>
       series
-        ? unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: input }, sentOnce()))
+        ? unwrap(
+            client.recurring[':id'].$patch({ param: { id: series.id }, json: input }, sentOnce()),
+          )
         : unwrap(client.recurring.$post({ json: input }, sentOnce())),
     kept: ({ name }) => ({ label: `Save the scheduled payment ${name}` }),
     affects: [['recurring'], ['transactions'], ['budget']],
@@ -32,7 +34,9 @@ export function useSaveRecurring(series: RecurringSummary | null) {
         queryKey: ['recurring'],
         change: (list) =>
           series
-            ? list.map((existing) => (existing.id === series.id ? { ...existing, ...input } : existing))
+            ? list.map((existing) =>
+                existing.id === series.id ? { ...existing, ...input } : existing,
+              )
             : [...list, newSummary(input)],
       });
     },

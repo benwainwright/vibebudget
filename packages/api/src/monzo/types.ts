@@ -1,4 +1,11 @@
-export type { MonzoAccount, MonzoBalance, MonzoPot, MonzoTokenResponse, MonzoTransaction, MonzoWebhook } from './schemas.ts';
+export type {
+  MonzoAccount,
+  MonzoBalance,
+  MonzoPot,
+  MonzoTokenResponse,
+  MonzoTransaction,
+  MonzoWebhook,
+} from './schemas.ts';
 
 export interface MonzoConfig {
   clientId: string;

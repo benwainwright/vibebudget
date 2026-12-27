@@ -10,7 +10,12 @@ import { MAIN } from './SkipLink.tsx';
 import type { useLayout } from './useLayout.ts';
 
 type PageContentProperties = Behind &
-  Readonly<Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'canAdd' | 'pathname' | 'isFullWidth' | 'shownAccount' | 'close'>>;
+  Readonly<
+    Pick<
+      ReturnType<typeof useLayout>,
+      'isNarrow' | 'canAdd' | 'pathname' | 'isFullWidth' | 'shownAccount' | 'close'
+    >
+  >;
 
 const GAP = 12;
 
@@ -24,10 +29,19 @@ const WIDEST_PAGE = 1400;
 
 const widePadding = (isFullWidth: boolean) => ({
   padding: PADDING,
-  ...(!isFullWidth && ({ boxSizing: 'border-box', maxWidth: WIDEST_PAGE + PADDING + PADDING } as const)),
+  ...(!isFullWidth &&
+    ({ boxSizing: 'border-box', maxWidth: WIDEST_PAGE + PADDING + PADDING } as const)),
 });
 
-export function PageContent({ isBehind, isNarrow, canAdd, pathname, isFullWidth, shownAccount, close }: PageContentProperties) {
+export function PageContent({
+  isBehind,
+  isNarrow,
+  canAdd,
+  pathname,
+  isFullWidth,
+  shownAccount,
+  close,
+}: PageContentProperties) {
   return (
     <AppLayout.Content
       id={MAIN}

@@ -9,10 +9,22 @@ const TARGET_PATH = '/budget/:month/categories/:id/target';
 
 export function targetRoutes({ repository }: AppContext) {
   return new Hono()
-    .put(TARGET_PATH, zValidator('param', categoryMonthParameter), zValidator('json', targetSchema), async (request) => {
-      const { month, id } = request.req.valid('param');
-      return request.json(await repository.targets.setTarget({ month, categoryId: id, target: request.req.valid('json') }), HttpStatus.Ok);
-    })
+    .put(
+      TARGET_PATH,
+      zValidator('param', categoryMonthParameter),
+      zValidator('json', targetSchema),
+      async (request) => {
+        const { month, id } = request.req.valid('param');
+        return request.json(
+          await repository.targets.setTarget({
+            month,
+            categoryId: id,
+            target: request.req.valid('json'),
+          }),
+          HttpStatus.Ok,
+        );
+      },
+    )
 
     .delete(TARGET_PATH, zValidator('param', categoryMonthParameter), async (request) => {
       const { month, id } = request.req.valid('param');
@@ -20,11 +32,15 @@ export function targetRoutes({ repository }: AppContext) {
       return request.json({ ok: true }, HttpStatus.Ok);
     })
 
-    .delete(`${TARGET_PATH}/given-up` as const, zValidator('param', categoryMonthParameter), async (request) => {
-      const { month, id } = request.req.valid('param');
-      await repository.targets.setGivenUp({ month, categoryId: id, amount: 0 });
-      return request.json({ ok: true }, HttpStatus.Ok);
-    })
+    .delete(
+      `${TARGET_PATH}/given-up` as const,
+      zValidator('param', categoryMonthParameter),
+      async (request) => {
+        const { month, id } = request.req.valid('param');
+        await repository.targets.setGivenUp({ month, categoryId: id, amount: 0 });
+        return request.json({ ok: true }, HttpStatus.Ok);
+      },
+    )
 
     .put(
       `${TARGET_PATH}/snooze` as const,
@@ -32,7 +48,11 @@ export function targetRoutes({ repository }: AppContext) {
       zValidator('json', snoozeSchema),
       async (request) => {
         const { month, id } = request.req.valid('param');
-        await repository.targets.snoozeTarget({ month, categoryId: id, snoozed: request.req.valid('json').snoozed });
+        await repository.targets.snoozeTarget({
+          month,
+          categoryId: id,
+          snoozed: request.req.valid('json').snoozed,
+        });
         return request.json({ ok: true }, HttpStatus.Ok);
       },
     );

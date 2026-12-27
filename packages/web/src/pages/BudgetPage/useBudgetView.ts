@@ -18,7 +18,10 @@ export function useBudgetView(groups: BudgetGroupLine[]) {
   const isSearching = sought.trim() !== '';
   const found = searchGroups(visible, sought);
   const lines = visible.flatMap((group) => group.categories);
-  const pick = useRangePick({ ids: found.flatMap((group) => group.categories.map(({ id }) => id)), pick: tick });
+  const pick = useRangePick({
+    ids: found.flatMap((group) => group.categories.map(({ id }) => id)),
+    pick: tick,
+  });
   return {
     search,
     setSearch,

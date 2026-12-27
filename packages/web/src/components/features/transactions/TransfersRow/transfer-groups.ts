@@ -1,4 +1,10 @@
-import { required, groupBy, type SortOrder, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
+import {
+  required,
+  groupBy,
+  type SortOrder,
+  type Transaction,
+  TRANSFER_CATEGORY_ID,
+} from '@budget/core';
 
 interface Transfers {
   kind: 'transfers';
@@ -20,8 +26,11 @@ export function collapseTransfers(transactions: Transaction[], order: SortOrder)
       return [{ kind: 'transaction', transaction }];
     }
     const latest = required(transfers.at(order === 'desc' ? 0 : -1));
-    return transfers[0] === transaction ? [{ kind: 'transfers', date: transaction.date, transfers, balance: latest.balance }] : [];
+    return transfers[0] === transaction
+      ? [{ kind: 'transfers', date: transaction.date, transfers, balance: latest.balance }]
+      : [];
   });
 }
 
-export const entryTransactions = (entry: Entry): Transaction[] => (entry.kind === 'transfers' ? entry.transfers : [entry.transaction]);
+export const entryTransactions = (entry: Entry): Transaction[] =>
+  entry.kind === 'transfers' ? entry.transfers : [entry.transaction];

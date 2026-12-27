@@ -32,10 +32,13 @@ const PARTS_IN_A_DATE = 3;
 export function parseMonzoExport(text: string): StatementRow[] {
   const [header = [], ...rows] = parseCsv(text.replace(/^\u{FEFF}/u, ''));
   if (MONZO_COLUMNS.some((name) => !header.includes(name))) {
-    throw new Error('That isn’t a Monzo export. In the Monzo app, export your transactions as a CSV file.');
+    throw new Error(
+      'That isn’t a Monzo export. In the Monzo app, export your transactions as a CSV file.',
+    );
   }
   return rows.map((cells, line) => {
-    const cell = (name: (typeof MONZO_COLUMNS)[number] | typeof NOTES) => (cells[header.indexOf(name)] ?? '').trim();
+    const cell = (name: (typeof MONZO_COLUMNS)[number] | typeof NOTES) =>
+      (cells[header.indexOf(name)] ?? '').trim();
     const [day, month, year] = cell('Date').split('/', PARTS_IN_A_DATE);
     if (!hasText(day) || !hasText(month) || !hasText(year)) {
       throw new Error(`Row ${String(line + FIRST_ROW)} has no date`);

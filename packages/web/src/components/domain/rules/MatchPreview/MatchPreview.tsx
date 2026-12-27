@@ -28,9 +28,23 @@ export function MatchPreview({ query }: MatchPreviewProperties) {
           rowKey="id"
           dataSource={result.examples}
           columns={[
-            { title: 'Date', key: 'date', render: (_item, transaction) => formatDate(transaction.date) },
-            { title: 'Payee', key: 'payee', rowScope: 'row', render: (_item, transaction) => originalPayee(transaction) },
-            { title: 'Amount', key: 'amount', align: 'right', render: (_item, transaction) => <Amount value={transaction.amount} /> },
+            {
+              title: 'Date',
+              key: 'date',
+              render: (_item, transaction) => formatDate(transaction.date),
+            },
+            {
+              title: 'Payee',
+              key: 'payee',
+              rowScope: 'row',
+              render: (_item, transaction) => originalPayee(transaction),
+            },
+            {
+              title: 'Amount',
+              key: 'amount',
+              align: 'right',
+              render: (_item, transaction) => <Amount value={transaction.amount} />,
+            },
           ]}
         />
       )}

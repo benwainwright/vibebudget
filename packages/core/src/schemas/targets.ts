@@ -18,7 +18,10 @@ export const targetSchema = z
     path: ['dueDate'],
   })
 
-  .refine((target) => target.kind === 'monthly' || target.amount === null || target.dueDate !== null, {
-    error: 'Choose when the target is due',
-    path: ['dueDate'],
-  });
+  .refine(
+    (target) => target.kind === 'monthly' || target.amount === null || target.dueDate !== null,
+    {
+      error: 'Choose when the target is due',
+      path: ['dueDate'],
+    },
+  );

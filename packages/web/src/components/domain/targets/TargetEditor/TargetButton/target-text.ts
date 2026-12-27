@@ -15,7 +15,8 @@ export function targetText({ rule, snoozed, toGo, givenUp }: TargetTextInput): s
   if (snoozed) {
     return `${target} · snoozed this month`;
   }
-  const stillAsked = toGo === 0 ? [] : [`${money(toGo)} ${isShortTarget(rule) ? 'to go' : 'to add this month'}`];
+  const stillAsked =
+    toGo === 0 ? [] : [`${money(toGo)} ${isShortTarget(rule) ? 'to go' : 'to add this month'}`];
   const notAsked = givenUp === 0 ? [] : [`${money(givenUp)} given up this month`];
   return [target, ...stillAsked, ...notAsked].join(' · ');
 }

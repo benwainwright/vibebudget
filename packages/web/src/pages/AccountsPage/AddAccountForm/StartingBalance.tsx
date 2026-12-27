@@ -1,7 +1,9 @@
 import { MoneyField } from '#src/components/domain/money/MoneyField.tsx';
 import type { useAddAccountForm } from './useAddAccountForm.ts';
 
-interface StartingBalanceProperties extends Readonly<Pick<ReturnType<typeof useAddAccountForm>, 'type' | 'balance' | 'setBalance'>> {
+interface StartingBalanceProperties extends Readonly<
+  Pick<ReturnType<typeof useAddAccountForm>, 'type' | 'balance' | 'setBalance'>
+> {
   readonly error: string | undefined;
 }
 

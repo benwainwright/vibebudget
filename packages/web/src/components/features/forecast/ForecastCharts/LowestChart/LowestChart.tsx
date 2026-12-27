@@ -1,5 +1,15 @@
 import type { Forecast, Month } from '@budget/core';
-import { Bar, CartesianGrid, ComposedChart, LabelList, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  LabelList,
+  Line,
+  ReferenceLine,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { monthLabel, whole } from '#src/lib/format.ts';
 import {
   GRID,
@@ -47,7 +57,11 @@ export function LowestChart({ forecast }: LowestChartProperties) {
   }
   const legend = trend && <LowestKeys trend={trend} />;
   return (
-    <Chart title="Lowest on hand each month" note="The least there’d be at the end of any day" legend={legend}>
+    <Chart
+      title="Lowest on hand each month"
+      note="The least there’d be at the end of any day"
+      legend={legend}
+    >
       <ComposedChart data={months} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="month" ticks={ticks} tickFormatter={labelOf} {...X_AXIS} />

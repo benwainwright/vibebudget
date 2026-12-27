@@ -20,7 +20,11 @@ export function useOptionKeys(shown: readonly Choice[], chosen: string | null) {
     const within = required(sheet.current);
     const onKey = (event: KeyboardEvent) => {
       const options = [...within.querySelectorAll<HTMLElement>('[role="option"]')];
-      if (!isAnyOf(KEYS, event.key) || options.length === 0 || (isTyping() && event.key !== 'ArrowDown')) {
+      if (
+        !isAnyOf(KEYS, event.key) ||
+        options.length === 0 ||
+        (isTyping() && event.key !== 'ArrowDown')
+      ) {
         return;
       }
       event.preventDefault();
@@ -33,6 +37,7 @@ export function useOptionKeys(shown: readonly Choice[], chosen: string | null) {
       within.removeEventListener('keydown', onKey);
     };
   }, []);
-  const stop = [reached, chosen].find((id) => shown.some((choice) => choice.id === id)) ?? shown[0]?.id;
+  const stop =
+    [reached, chosen].find((id) => shown.some((choice) => choice.id === id)) ?? shown[0]?.id;
   return { sheet, stop, onReach: setReached };
 }

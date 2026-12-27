@@ -6,7 +6,13 @@ import { useMarkAutoBudgetSeen } from '#src/auto-budget/useMarkAutoBudgetSeen.ts
 import { useAutoBudgetNotice } from '#src/components/features/frame/AutoBudgetNotice/useAutoBudgetNotice.ts';
 import { runHook } from '#test/support/run-hook.tsx';
 
-const DONE = { id: 'r9', assigned: 2500, freed: 0, left: 0, pots: { made: [], plan: null, busy: false } };
+const DONE = {
+  id: 'r9',
+  assigned: 2500,
+  freed: 0,
+  left: 0,
+  pots: { made: [], plan: null, busy: false },
+};
 const run = (id: string, fields: Record<string, unknown> = {}) => ({
   id,
   status: 'done',
@@ -26,7 +32,9 @@ describe('useAutoBudget', () => {
   });
 
   it('says why it failed', async () => {
-    const hook = runHook(useAutoBudget, { routes: { 'POST /api/budget/auto': { status: 500, body: { error: 'Out of puff' } } } });
+    const hook = runHook(useAutoBudget, {
+      routes: { 'POST /api/budget/auto': { status: 500, body: { error: 'Out of puff' } } },
+    });
     await hook.act(({ mutate }) => {
       mutate();
     });
@@ -39,10 +47,16 @@ describe('useAutoBudget', () => {
 describe('useRebudget', () => {
   it('empties the month before it budgets again', async () => {
     const hook = runHook(useRebudget, {
-      routes: { 'POST /api/budget/2026-12/reset-available': { ok: true }, 'POST /api/budget/auto': DONE },
+      routes: {
+        'POST /api/budget/2026-12/reset-available': { ok: true },
+        'POST /api/budget/auto': DONE,
+      },
     });
     await hook.act(({ mutateAsync }) => mutateAsync('2026-12'));
-    expect(hook.api.requests.map(({ path }) => path)).toEqual(['/api/budget/2026-12/reset-available', '/api/budget/auto']);
+    expect(hook.api.requests.map(({ path }) => path)).toEqual([
+      '/api/budget/2026-12/reset-available',
+      '/api/budget/auto',
+    ]);
   });
 });
 
@@ -68,17 +82,25 @@ describe('useAutoBudgetRuns', () => {
 
 describe('useMarkAutoBudgetSeen', () => {
   it('counts only later runs it started by itself as unseen', async () => {
-    const hook = runHook(useMarkAutoBudgetSeen, { routes: { 'POST /api/budget/auto/runs/seen': { ok: true } } });
+    const hook = runHook(useMarkAutoBudgetSeen, {
+      routes: { 'POST /api/budget/auto/runs/seen': { ok: true } },
+    });
     const runs = [run('r3'), run('r4', { trigger: { kind: 'manual' } }), run('r2'), run('r1')];
     hook.queryClient.setQueryData(['auto-budget-runs'], { runs, unseen: 3 });
     await hook.act(({ mutateAsync }) => mutateAsync('2026-12-12T00:00:00Z'));
     expect(hook.queryClient.getQueryData(['auto-budget-runs'])).toMatchObject({ unseen: 1 });
-    expect(hook.api.bodies('POST', '/api/budget/auto/runs/seen')).toEqual([{ startedAt: '2026-12-12T00:00:00Z' }]);
+    expect(hook.api.bodies('POST', '/api/budget/auto/runs/seen')).toEqual([
+      { startedAt: '2026-12-12T00:00:00Z' },
+    ]);
   });
 });
 
 describe('useAutoBudgetNotice', () => {
-  const runs = [run('r3', { status: 'running' }), run('r2', { trigger: { kind: 'manual' } }), run('r1')];
+  const runs = [
+    run('r3', { status: 'running' }),
+    run('r2', { trigger: { kind: 'manual' } }),
+    run('r1'),
+  ];
   const noticeRoutes = () => {
     const seen = new Set<string>();
     return {

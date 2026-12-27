@@ -3,7 +3,9 @@ import { Button } from 'antd';
 import { WalletOutlined, PlusOutlined, BankOutlined } from '@ant-design/icons';
 import type { useAccountsPage } from './useAccountsPage.ts';
 
-type AddButtonsProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'setAdding' | 'isLinkable' | 'isLinked'>>;
+type AddButtonsProperties = Readonly<
+  Pick<ReturnType<typeof useAccountsPage>, 'setAdding' | 'isLinkable' | 'isLinked'>
+>;
 
 export function AddButtons({ setAdding, isLinkable, isLinked }: AddButtonsProperties) {
   const add = (what: 'cash' | 'account') => () => {
@@ -14,7 +16,11 @@ export function AddButtons({ setAdding, isLinkable, isLinked }: AddButtonsProper
       <Button icon={<WalletOutlined aria-hidden />} onClick={add('cash')}>
         Add cash
       </Button>
-      <Button type={isLinked ? 'primary' : 'default'} icon={<PlusOutlined aria-hidden />} onClick={add('account')}>
+      <Button
+        type={isLinked ? 'primary' : 'default'}
+        icon={<PlusOutlined aria-hidden />}
+        onClick={add('account')}
+      >
         Add account
       </Button>
       <ButtonLink

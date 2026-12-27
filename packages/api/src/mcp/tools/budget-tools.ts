@@ -45,7 +45,8 @@ const MONTH_TOOLS: Tool[] = [
   {
     name: 'assign_to_category',
     title: 'Set what a category is assigned',
-    description: 'Set the total assigned to a category in a month, in place of what it had. id is the category.',
+    description:
+      'Set the total assigned to a category in a month, in place of what it had. id is the category.',
     method: 'PUT',
     path: '/budget/:month/categories/:id',
     params: categoryMonthParameter,
@@ -107,7 +108,8 @@ const TARGET_TOOLS: Tool[] = [
   {
     name: 'reset_category_target',
     title: 'Undo a month’s own target',
-    description: 'Drop the target set in this month, so the category goes back to the earlier one. id is the category.',
+    description:
+      'Drop the target set in this month, so the category goes back to the earlier one. id is the category.',
     method: 'DELETE',
     path: TARGET_PATH,
     params: categoryMonthParameter,
@@ -115,7 +117,8 @@ const TARGET_TOOLS: Tool[] = [
   {
     name: 'snooze_category_target',
     title: 'Snooze a category’s target',
-    description: 'Have a target ask for nothing in one month, or stop snoozing it. id is the category.',
+    description:
+      'Have a target ask for nothing in one month, or stop snoozing it. id is the category.',
     method: 'PUT',
     path: `${TARGET_PATH}/snooze`,
     params: categoryMonthParameter,
@@ -136,14 +139,16 @@ const AUTO_BUDGET_TOOLS: Tool[] = [
   {
     name: 'run_auto_budget',
     title: 'Run auto budget',
-    description: 'Share out Ready to Assign between categories by their payments and targets, then move money between pots to match.',
+    description:
+      'Share out Ready to Assign between categories by their payments and targets, then move money between pots to match.',
     method: 'POST',
     path: '/budget/auto',
   },
   {
     name: 'list_auto_budget_runs',
     title: 'See what auto budget did',
-    description: 'The latest auto budget runs: what set each off, what it gave or took back and why, and the pots it moved.',
+    description:
+      'The latest auto budget runs: what set each off, what it gave or took back and why, and the pots it moved.',
     method: 'GET',
     path: '/budget/auto/runs',
   },
@@ -169,7 +174,8 @@ const HOME_TOOLS: Tool[] = [
   {
     name: 'set_notification_choice',
     title: 'Change what the app notifies about',
-    description: 'Set whether one kind notifies, and whether it counts towards the number on the app’s icon. Give both.',
+    description:
+      'Set whether one kind notifies, and whether it counts towards the number on the app’s icon. Give both.',
     method: 'PUT',
     path: '/settings/notifications/:kind',
     params: notificationKindParameterSchema,
@@ -178,21 +184,24 @@ const HOME_TOOLS: Tool[] = [
   {
     name: 'get_dashboard',
     title: 'See the home page',
-    description: 'The pay period, bills at risk and due, payments coming up, transactions to categorise and recent ones.',
+    description:
+      'The pay period, bills at risk and due, payments coming up, transactions to categorise and recent ones.',
     method: 'GET',
     path: '/dashboard',
   },
   {
     name: 'get_dashboard_layout',
     title: 'See how the home page is laid out',
-    description: 'Which cards the home page shows, in what order, and the categories picked for it.',
+    description:
+      'Which cards the home page shows, in what order, and the categories picked for it.',
     method: 'GET',
     path: '/settings/dashboard',
   },
   {
     name: 'set_dashboard_layout',
     title: 'Change how the home page is laid out',
-    description: 'Set which cards the home page shows, in what order, and the categories picked for it.',
+    description:
+      'Set which cards the home page shows, in what order, and the categories picked for it.',
     method: 'PUT',
     path: '/settings/dashboard',
     body: dashboardLayoutSchema,
@@ -208,4 +217,9 @@ const HOME_TOOLS: Tool[] = [
   },
 ];
 
-export const BUDGET_TOOLS: Tool[] = [...MONTH_TOOLS, ...TARGET_TOOLS, ...AUTO_BUDGET_TOOLS, ...HOME_TOOLS];
+export const BUDGET_TOOLS: Tool[] = [
+  ...MONTH_TOOLS,
+  ...TARGET_TOOLS,
+  ...AUTO_BUDGET_TOOLS,
+  ...HOME_TOOLS,
+];

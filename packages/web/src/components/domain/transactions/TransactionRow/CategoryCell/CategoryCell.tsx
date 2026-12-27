@@ -2,7 +2,10 @@ import { type Transaction, SPLIT_CATEGORY_ID } from '@budget/core';
 import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 import { SplitCell } from './SplitCell.tsx';
 import { LazyCategorySelect } from '#src/components/domain/categories/LazyCategorySelect/LazyCategorySelect.tsx';
-import { toChoice, fromChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import {
+  toChoice,
+  fromChoice,
+} from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import { transferTargets } from '#src/components/domain/transactions/TransactionRow/transfer-targets.ts';
 
 export interface CategoryCellProperties {

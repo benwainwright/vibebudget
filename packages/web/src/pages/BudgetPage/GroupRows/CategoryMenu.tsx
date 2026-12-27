@@ -8,7 +8,11 @@ interface CategoryMenuProperties extends RowProperties {
   readonly saved: Category;
 }
 
-export function CategoryMenu({ category, saved, tools: { onEdit, lineEdits } }: CategoryMenuProperties) {
+export function CategoryMenu({
+  category,
+  saved,
+  tools: { onEdit, lineEdits },
+}: CategoryMenuProperties) {
   const categoryId = category.id;
   const deleteTarget = (rule: TargetRule) => () => {
     lineEdits.setTarget.mutate({ categoryId, rule: null });

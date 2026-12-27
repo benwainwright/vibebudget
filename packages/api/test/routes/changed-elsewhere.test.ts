@@ -35,11 +35,19 @@ describe('changing a transaction that has changed since it was seen', () => {
       const answer = await testApp.call('PATCH', `/transactions/${id}`, body);
       return { status: answer.status, body: answer.body as unknown };
     };
-    expect(await change({ categoryId: power.id, note: 'Eggs', was: { categoryId: null, note: 'Milk' } })).toEqual({
+    expect(
+      await change({ categoryId: power.id, note: 'Eggs', was: { categoryId: null, note: 'Milk' } }),
+    ).toEqual({
       status: 409,
-      body: { error: 'These were changed in the meantime: note, category', code: CHANGED_ELSEWHERE },
+      body: {
+        error: 'These were changed in the meantime: note, category',
+        code: CHANGED_ELSEWHERE,
+      },
     });
-    expect(await change({ categoryId: rent.id, was: { categoryId: null } })).toHaveProperty('status', 200);
+    expect(await change({ categoryId: rent.id, was: { categoryId: null } })).toHaveProperty(
+      'status',
+      200,
+    );
     expect(await change({ payee: 'Grocer', was: { payee: 'Shop' } })).toMatchObject({
       status: 200,
       body: { payee: 'Grocer', note: 'Bread', categoryId: rent.id },

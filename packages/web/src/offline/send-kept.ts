@@ -14,14 +14,17 @@ interface Sent {
 function laterEditsTo(change: KeptChange): readonly KeptChange[] {
   const waiting = keptChanges.waiting();
   return waiting.filter(
-    ({ id, method, path, was }) => id !== change.id && was !== undefined && method === change.method && path === change.path,
+    ({ id, method, path, was }) =>
+      id !== change.id && was !== undefined && method === change.method && path === change.path,
   );
 }
 
 function flag(change: KeptChange, trouble: NonNullable<KeptChange['trouble']>) {
   const later = trouble.isClash ? laterEditsTo(change) : [];
   const last = later.at(-1) ?? change;
-  const body = Object.fromEntries([change, ...later].flatMap((edit) => Object.entries(edit.body ?? {})));
+  const body = Object.fromEntries(
+    [change, ...later].flatMap((edit) => Object.entries(edit.body ?? {})),
+  );
   keptChanges.remove(later.map(({ id }) => id));
   keptChanges.change(change.id, { trouble, label: last.label, ...(change.body && { body }) });
 }
@@ -63,7 +66,9 @@ export async function sendKept(): Promise<Sent> {
   }
   sending.set(true);
   try {
-    return await ('locks' in navigator ? navigator.locks.request(LOCK, sendInOrder) : sendInOrder());
+    return await ('locks' in navigator
+      ? navigator.locks.request(LOCK, sendInOrder)
+      : sendInOrder());
   } finally {
     sending.set(false);
   }

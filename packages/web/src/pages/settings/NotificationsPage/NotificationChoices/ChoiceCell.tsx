@@ -9,5 +9,13 @@ interface ChoiceCellProperties {
 }
 
 export function ChoiceCell({ label, isOn, isReady, onChange }: ChoiceCellProperties) {
-  return <td>{isReady ? <Switch aria-label={label} checked={isOn} onChange={onChange} /> : <UnknownSwitch />}</td>;
+  return (
+    <td>
+      {isReady ? (
+        <Switch aria-label={label} checked={isOn} onChange={onChange} />
+      ) : (
+        <UnknownSwitch />
+      )}
+    </td>
+  );
 }

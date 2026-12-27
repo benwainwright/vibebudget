@@ -20,7 +20,13 @@ function moveOn(next: ToCategorise | undefined, { open, onClose }: WaysOn) {
   }
 }
 
-export function useCategoriseForm({ dashboard, budget, list, item, onClose }: CategoriseFormProperties) {
+export function useCategoriseForm({
+  dashboard,
+  budget,
+  list,
+  item,
+  onClose,
+}: CategoriseFormProperties) {
   const [find, setFind] = useState('');
   const account = useAccounts().data?.find((candidate) => candidate.id === item.accountId);
   const navigate = useNavigate();
@@ -29,7 +35,10 @@ export function useCategoriseForm({ dashboard, budget, list, item, onClose }: Ca
   const next = nextToCategorise(list, item);
   const isOnBudget = account?.onBudget !== false;
   const open = (other: ToCategorise) => {
-    void navigate(`/categorise/${encodeURIComponent(other.key)}`, { replace: true, state: location.state });
+    void navigate(`/categorise/${encodeURIComponent(other.key)}`, {
+      replace: true,
+      state: location.state,
+    });
   };
   const choose = (option: CategoryOptionDetails) => {
     categorise.mutate({ item, categoryId: option.id, isOnBudget });

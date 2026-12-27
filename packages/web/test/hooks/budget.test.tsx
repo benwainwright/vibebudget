@@ -14,7 +14,15 @@ import { budget, month } from '#test/support/budget-page.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
 
 const LINE = `/api/budget/${month}/categories/rent`;
-const RULE = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' } as const;
+const RULE = {
+  kind: 'monthly',
+  mode: 'add',
+  amount: 5000,
+  dueDate: null,
+  repeat: true,
+  every: 1,
+  unit: 'month',
+} as const;
 
 type Runner = Pick<ReturnType<typeof runHook>, 'queryClient'>;
 const keepBudget = ({ queryClient }: Runner) => {
@@ -30,7 +38,10 @@ describe('useBudgetChange', () => {
   it('shows a change to the month straight away, and puts it back if it can’t be saved', async () => {
     const saving = Promise.withResolvers();
     const hook = runHook(() =>
-      useBudgetChange(month, { save: () => saving.promise, show: (shown, readyToAssign: number) => ({ ...shown, readyToAssign }) }),
+      useBudgetChange(month, {
+        save: () => saving.promise,
+        show: (shown, readyToAssign: number) => ({ ...shown, readyToAssign }),
+      }),
     );
     keepBudget(hook);
     await hook.act(({ mutate }) => {
@@ -40,7 +51,9 @@ describe('useBudgetChange', () => {
     await hook.act(() => {
       saving.reject(new Error('No'));
     });
-    expect(hook.queryClient.getQueryData(['budget', month])).toMatchObject({ readyToAssign: 150_000 });
+    expect(hook.queryClient.getQueryData(['budget', month])).toMatchObject({
+      readyToAssign: 150_000,
+    });
   });
 
   it('leaves a month that isn’t loaded alone', async () => {
@@ -66,13 +79,24 @@ describe('useCategoryEdits', () => {
         'PUT /api/categories/order': ok,
       },
     });
-    const category = { id: 'c1', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null };
+    const category = {
+      id: 'c1',
+      groupId: 'g1',
+      name: 'Rent',
+      sortOrder: 1,
+      hidden: false,
+      potId: null,
+    };
     hook.queryClient.setQueryData(['categories'], {
       groups: [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }],
       categories: [category],
     });
-    await hook.act(({ updateCategory }) => updateCategory.mutateAsync({ id: 'c1', name: 'Mortgage' }));
-    expect(hook.queryClient.getQueryData(['categories'])).toMatchObject({ categories: [{ name: 'Mortgage' }] });
+    await hook.act(({ updateCategory }) =>
+      updateCategory.mutateAsync({ id: 'c1', name: 'Mortgage' }),
+    );
+    expect(hook.queryClient.getQueryData(['categories'])).toMatchObject({
+      categories: [{ name: 'Mortgage' }],
+    });
     await hook.act(({ removeCategory }) => removeCategory.mutateAsync({ id: 'c1', moveTo: null }));
     expect(hook.queryClient.getQueryData(['categories'])).toMatchObject({ categories: [] });
     expect(hook.api.bodies('PATCH', '/api/categories/c1')).toEqual([{ name: 'Mortgage' }]);
@@ -95,7 +119,12 @@ describe('useCollapsedGroups', () => {
 describe('useLineEdits', () => {
   it('saves what’s assigned, the target and whether it’s snoozed, showing each at once', async () => {
     const ok = { ok: true };
-    const routes = { [`PUT ${LINE}`]: ok, [`PUT ${LINE}/target`]: ok, [`DELETE ${LINE}/target`]: ok, [`PUT ${LINE}/target/snooze`]: ok };
+    const routes = {
+      [`PUT ${LINE}`]: ok,
+      [`PUT ${LINE}/target`]: ok,
+      [`DELETE ${LINE}/target`]: ok,
+      [`PUT ${LINE}/target/snooze`]: ok,
+    };
     const hook = runHook(() => useLineEdits(month), { routes });
     keepBudget(hook);
     await hook.act(({ assign }) => assign.mutateAsync({ categoryId: 'rent', amount: 90_000 }));
@@ -104,7 +133,9 @@ describe('useLineEdits', () => {
     expect(rentIn(hook)).toMatchObject({ targetRule: RULE });
     await hook.act(({ snooze }) => snooze.mutateAsync({ categoryId: 'rent', snoozed: true }));
     expect(rentIn(hook)).toMatchObject({ targetSnoozed: true });
-    await hook.act(({ resetTarget }) => resetTarget.mutateAsync({ categoryId: 'rent', before: { ...RULE, amount: 700 } }));
+    await hook.act(({ resetTarget }) =>
+      resetTarget.mutateAsync({ categoryId: 'rent', before: { ...RULE, amount: 700 } }),
+    );
     expect(rentIn(hook)).toMatchObject({ targetRule: { amount: 700 } });
     await hook.act(({ setTarget }) => setTarget.mutateAsync({ categoryId: 'rent', rule: null }));
     expect(hook.api.bodies('PUT', `${LINE}/target`)).toEqual([RULE, { amount: null }]);
@@ -114,7 +145,9 @@ describe('useLineEdits', () => {
 
 describe('useMoveMoney', () => {
   it('moves money between two categories', async () => {
-    const hook = runHook(() => useMoveMoney(month), { routes: { [`POST /api/budget/${month}/move`]: { ok: true } } });
+    const hook = runHook(() => useMoveMoney(month), {
+      routes: { [`POST /api/budget/${month}/move`]: { ok: true } },
+    });
     keepBudget(hook);
     const move = { fromCategoryId: 'rent', toCategoryId: 'power', amount: 500 };
     await hook.act(({ mutateAsync }) => mutateAsync(move));
@@ -136,40 +169,73 @@ describe('money moved out of a target', () => {
   };
   const start = () => {
     const hook = runHook(
-      () => ({ move: useMoveMoney(month), edits: useLineEdits(month), reset: useBudgetChange(month, assignedReset(month)) }),
+      () => ({
+        move: useMoveMoney(month),
+        edits: useLineEdits(month),
+        reset: useBudgetChange(month, assignedReset(month)),
+      }),
       { routes },
     );
     const shown = budget();
     const groups = shown.groups.map((group) => ({
       ...group,
       categories: group.categories.map((line) =>
-        line.id === 'rent' ? { ...line, target: 100_000, targetFunded: 100_000, targetRule: { ...RULE, amount: 100_000 } } : line,
+        line.id === 'rent'
+          ? {
+              ...line,
+              target: 100_000,
+              targetFunded: 100_000,
+              targetRule: { ...RULE, amount: 100_000 },
+            }
+          : line,
       ),
     }));
     hook.queryClient.setQueryData(['budget', month], { ...shown, groups });
     return hook;
   };
   const lower = (hook: ReturnType<typeof start>) =>
-    hook.act(({ move }) => move.mutateAsync({ fromCategoryId: 'rent', toCategoryId: 'power', amount: 3000 }));
+    hook.act(({ move }) =>
+      move.mutateAsync({ fromCategoryId: 'rent', toCategoryId: 'power', amount: 3000 }),
+    );
 
   it('is taken off what the target asks for at once, until it’s moved back', async () => {
     const hook = start();
     await lower(hook);
-    expect(rentIn(hook)).toMatchObject({ assigned: 97_000, target: 97_000, targetFunded: 97_000, targetGivenUp: 3000 });
-    await hook.act(({ move }) => move.mutateAsync({ fromCategoryId: 'income', toCategoryId: 'rent', amount: 1000 }));
+    expect(rentIn(hook)).toMatchObject({
+      assigned: 97_000,
+      target: 97_000,
+      targetFunded: 97_000,
+      targetGivenUp: 3000,
+    });
+    await hook.act(({ move }) =>
+      move.mutateAsync({ fromCategoryId: 'income', toCategoryId: 'rent', amount: 1000 }),
+    );
     expect(rentIn(hook)).toMatchObject({ assigned: 98_000, target: 98_000, targetGivenUp: 2000 });
-    await hook.act(({ move }) => move.mutateAsync({ fromCategoryId: 'rent', toCategoryId: 'income', amount: 500 }));
+    await hook.act(({ move }) =>
+      move.mutateAsync({ fromCategoryId: 'rent', toCategoryId: 'income', amount: 500 }),
+    );
     expect(rentIn(hook)).toMatchObject({ assigned: 97_500, target: 97_500, targetGivenUp: 2500 });
   });
 
   it('is asked for again once typed back in, asked for or started over', async () => {
     const hook = start();
     await lower(hook);
-    await hook.act(({ edits }) => edits.assign.mutateAsync({ categoryId: 'rent', amount: 100_000 }));
-    expect(rentIn(hook)).toMatchObject({ target: 100_000, targetFunded: 100_000, targetGivenUp: 0 });
+    await hook.act(({ edits }) =>
+      edits.assign.mutateAsync({ categoryId: 'rent', amount: 100_000 }),
+    );
+    expect(rentIn(hook)).toMatchObject({
+      target: 100_000,
+      targetFunded: 100_000,
+      targetGivenUp: 0,
+    });
     await lower(hook);
     await hook.act(({ edits }) => edits.askAgain.mutateAsync({ categoryId: 'rent' }));
-    expect(rentIn(hook)).toMatchObject({ assigned: 97_000, target: 100_000, targetFunded: 97_000, targetGivenUp: 0 });
+    expect(rentIn(hook)).toMatchObject({
+      assigned: 97_000,
+      target: 100_000,
+      targetFunded: 97_000,
+      targetGivenUp: 0,
+    });
     expect(hook.api.sent('DELETE', `${LINE}/target/given-up`)).toHaveLength(1);
     await lower(hook);
     await hook.act(({ reset }) => reset.mutateAsync());
@@ -182,7 +248,9 @@ describe('money moved out of a target', () => {
     await hook.act(({ edits }) => edits.setTarget.mutateAsync({ categoryId: 'rent', rule: RULE }));
     expect(rentIn(hook)).toMatchObject({ target: 5000, targetGivenUp: 0 });
     await lower(hook);
-    await hook.act(({ edits }) => edits.resetTarget.mutateAsync({ categoryId: 'rent', before: RULE }));
+    await hook.act(({ edits }) =>
+      edits.resetTarget.mutateAsync({ categoryId: 'rent', before: RULE }),
+    );
     expect(rentIn(hook)).toMatchObject({ target: 5000, targetGivenUp: 0 });
   });
 
@@ -195,7 +263,10 @@ describe('money moved out of a target', () => {
 
 describe('usePanelMonth', () => {
   it('goes by the address, or today without one', () => {
-    expect(runHook(usePanelMonth, { path: '/cover/rent?month=2026-11' }).current()).toEqual({ month: '2026-11', fromBudget: true });
+    expect(runHook(usePanelMonth, { path: '/cover/rent?month=2026-11' }).current()).toEqual({
+      month: '2026-11',
+      fromBudget: true,
+    });
     expect(runHook(usePanelMonth).current()).toEqual({ month: currentMonth(), fromBudget: false });
   });
 });
@@ -208,12 +279,20 @@ describe('usePanelCategory', () => {
       routes: { [`GET /api/budget/${month}`]: budget() },
     });
     await waitFor(() => {
-      expect(hook.current()).toMatchObject({ categoryId: 'rent', line: { name: 'Rent' }, group: { name: 'Bills' } });
+      expect(hook.current()).toMatchObject({
+        categoryId: 'rent',
+        line: { name: 'Rent' },
+        group: { name: 'Bills' },
+      });
     });
   });
 
   it('finds nothing without one', () => {
-    expect(runHook(usePanelCategory).current()).toMatchObject({ categoryId: '', line: undefined, group: undefined });
+    expect(runHook(usePanelCategory).current()).toMatchObject({
+      categoryId: '',
+      line: undefined,
+      group: undefined,
+    });
   });
 });
 

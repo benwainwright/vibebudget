@@ -7,11 +7,17 @@ interface Route {
   path: string;
 }
 
-const isSameRoute = (one: Route, other: Route) => one.method === other.method && one.path === other.path;
+const isSameRoute = (one: Route, other: Route) =>
+  one.method === other.method && one.path === other.path;
 
 export function apiRoutes(): Route[] {
   const dependencies = {} as AppDependencies;
-  const routes = [...createApp(dependencies).routes, ...budgetRoutesFor({ deps: dependencies } as AppContext).routes];
+  const routes = [
+    ...createApp(dependencies).routes,
+    ...budgetRoutesFor({ deps: dependencies } as AppContext).routes,
+  ];
   const own = routes.filter(({ method, path }) => method !== 'ALL' || !path.endsWith('*'));
-  return own.filter((route, index) => own.findIndex((other) => isSameRoute(route, other)) === index);
+  return own.filter(
+    (route, index) => own.findIndex((other) => isSameRoute(route, other)) === index,
+  );
 }

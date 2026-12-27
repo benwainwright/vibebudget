@@ -14,9 +14,13 @@ await build({
   format: 'esm',
   target: 'node22',
   external: ['@electric-sql/pglite', 'pg-native'],
-  banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+  banner: {
+    js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+  },
   sourcemap: true,
   logLevel: 'warning',
 });
-await cp(fileURLToPath(new URL('../drizzle', import.meta.url)), `${out}drizzle`, { recursive: true });
+await cp(fileURLToPath(new URL('../drizzle', import.meta.url)), `${out}drizzle`, {
+  recursive: true,
+});
 process.stdout.write('Bundled the API into api/_lib/server.mjs\n');

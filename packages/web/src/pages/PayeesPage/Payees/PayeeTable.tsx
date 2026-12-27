@@ -32,7 +32,13 @@ export function PayeeTable({ list }: PayeeTableProperties) {
             toggle(payee.name, isRange);
           })),
       })}
-      locale={{ emptyText: payees.data ? <NoPayees isAny={payees.data.length > 0} search={list.search} /> : ' ' }}
+      locale={{
+        emptyText: payees.data ? (
+          <NoPayees isAny={payees.data.length > 0} search={list.search} />
+        ) : (
+          ' '
+        ),
+      }}
       columns={payeeColumns(list)}
     />
   );

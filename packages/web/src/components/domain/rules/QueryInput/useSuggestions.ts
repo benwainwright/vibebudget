@@ -10,7 +10,8 @@ interface SuggestionsInput {
 
 const NONE_CHOSEN = -1;
 
-const canPick = ({ expect, field }: QueryCompletion) => ['value', 'assigned'].includes(expect) && isDateField(field);
+const canPick = ({ expect, field }: QueryCompletion) =>
+  ['value', 'assigned'].includes(expect) && isDateField(field);
 
 const stepped = ({ from, by, count }: { from: number; by: 1 | -1; count: number }) =>
   from === NONE_CHOSEN && by === -1 ? count - 1 : (from + by + count) % count;

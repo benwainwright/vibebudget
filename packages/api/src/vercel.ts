@@ -17,7 +17,13 @@ const watch = createWatch(config, {
   set: (value) => getCache().set(WATCH_KEY, value, { ttl: SECONDS_PER_DAY }),
 });
 
-const start = startOnce(() => bootstrap({ config, migrationsFolder: fileURLToPath(new URL('drizzle', import.meta.url)), watch }));
+const start = startOnce(() =>
+  bootstrap({
+    config,
+    migrationsFolder: fileURLToPath(new URL('drizzle', import.meta.url)),
+    watch,
+  }),
+);
 
 export default getRequestListener(async (request) => {
   const quiet = await quietMinute({ request, cronSecret: config.cronSecret, watch });

@@ -7,7 +7,11 @@ test.describe.configure({ mode: 'serial' });
 
 const prepared = prepare(async ({ browser, playwright }) => {
   const api = await Api.fresh(playwright);
-  await api.call({ method: 'POST', path: '/accounts', data: { name: 'Admin’s savings', type: 'savings', startingBalance: pounds(5000) } });
+  await api.call({
+    method: 'POST',
+    path: '/accounts',
+    data: { name: 'Admin’s savings', type: 'savings', startingBalance: pounds(5000) },
+  });
   const app = await signedIn({ browser, api });
   await app.page.goto('/');
   return { api, app };

@@ -1,4 +1,10 @@
-import { type Frequency, type Repeat, MAX_REPEAT, type RepeatUnit, REPEAT_UNITS } from '@budget/core';
+import {
+  type Frequency,
+  type Repeat,
+  MAX_REPEAT,
+  type RepeatUnit,
+  REPEAT_UNITS,
+} from '@budget/core';
 import { Flex } from 'antd';
 import { NumberField } from '#src/components/core/NumberField/NumberField.tsx';
 import { SelectField } from '#src/components/core/SelectField.tsx';
@@ -27,7 +33,10 @@ export function CustomRepeat({ onChange, isCustomRepeat, repeat }: CustomRepeatP
         />
         <SelectField<RepeatUnit>
           label="Unit"
-          options={REPEAT_UNITS.map((unit) => ({ value: unit, label: `${unit.charAt(0).toUpperCase()}${unit.slice(1)}` }))}
+          options={REPEAT_UNITS.map((unit) => ({
+            value: unit,
+            label: `${unit.charAt(0).toUpperCase()}${unit.slice(1)}`,
+          }))}
           value={repeat.unit}
           onChange={(unit) => {
             onChange(every(repeat.count, unit));

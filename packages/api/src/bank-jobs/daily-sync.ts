@@ -9,7 +9,11 @@ interface DailySyncInput {
   address: string;
 }
 
-export async function dailySync({ jobContext: { bank, autoBudgeter, pots, warnings }, webhooks, address }: DailySyncInput) {
+export async function dailySync({
+  jobContext: { bank, autoBudgeter, pots, warnings },
+  webhooks,
+  address,
+}: DailySyncInput) {
   if (!bank.enabled) {
     return { results: [] };
   }
@@ -20,7 +24,13 @@ export async function dailySync({ jobContext: { bank, autoBudgeter, pots, warnin
   const potResult = autoBudget ? autoBudget.pots : await syncPots(pots);
   const registered = await webhooks.register(address, 'daily sync');
   const warned = await warnings.check(origin);
-  return { results, pots: potResult, webhooks: registered, warned, ...(autoBudget && { autoBudget }) };
+  return {
+    results,
+    pots: potResult,
+    webhooks: registered,
+    warned,
+    ...(autoBudget && { autoBudget }),
+  };
 }
 
 const syncPots = (pots: JobContext['pots']) =>

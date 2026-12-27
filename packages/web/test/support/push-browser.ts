@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 
-export const SUBSCRIBED_AS = { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } };
+export const SUBSCRIBED_AS = {
+  endpoint: 'https://push.example/phone',
+  keys: { p256dh: 'key', auth: 'auth' },
+};
 
 interface BrowserOptions {
   subscribed?: boolean;
@@ -8,7 +11,11 @@ interface BrowserOptions {
   subscribe?: () => Promise<unknown>;
 }
 
-export function pushBrowser({ subscribed = false, permission = 'granted', subscribe }: BrowserOptions = {}) {
+export function pushBrowser({
+  subscribed = false,
+  permission = 'granted',
+  subscribe,
+}: BrowserOptions = {}) {
   const subscription = {
     endpoint: SUBSCRIBED_AS.endpoint,
     toJSON: () => SUBSCRIBED_AS,
@@ -30,7 +37,10 @@ export function pushBrowser({ subscribed = false, permission = 'granted', subscr
   const registration = { pushManager };
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,
-    value: { ready: Promise.resolve(registration), getRegistration: () => Promise.resolve(registration) },
+    value: {
+      ready: Promise.resolve(registration),
+      getRegistration: () => Promise.resolve(registration),
+    },
   });
   return { pushManager, subscription, forget: () => (current = null) };
 }

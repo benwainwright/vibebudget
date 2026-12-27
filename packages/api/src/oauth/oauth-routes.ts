@@ -19,7 +19,8 @@ interface OAuthProblem {
   error_description: string;
 }
 
-const refuse = (request: Context, problem: OAuthProblem) => request.json(problem, HttpStatus.BadRequest);
+const refuse = (request: Context, problem: OAuthProblem) =>
+  request.json(problem, HttpStatus.BadRequest);
 
 async function bodyOf(request: Context): Promise<unknown> {
   try {
@@ -29,7 +30,10 @@ async function bodyOf(request: Context): Promise<unknown> {
   }
 }
 
-async function accessFor(exchange: CodeExchange, { people, authSecret, now, budgetOf }: SignInCheck) {
+async function accessFor(
+  exchange: CodeExchange,
+  { people, authSecret, now, budgetOf }: SignInCheck,
+) {
   const grant = new Codes(authSecret, now).open(exchange);
   if (!grant) {
     return null;
@@ -40,7 +44,12 @@ async function accessFor(exchange: CodeExchange, { people, authSecret, now, budg
     return null;
   }
   const { repository } = await budgetOf(person);
-  return repository.accessTokens.createAccessTokenOnce({ input: { name, canChange }, now: now(), personId, tokenId });
+  return repository.accessTokens.createAccessTokenOnce({
+    input: { name, canChange },
+    now: now(),
+    personId,
+    tokenId,
+  });
 }
 
 const registerRoutes = ({ authSecret }: SignInCheck) =>
@@ -69,16 +78,26 @@ const tokenRoutes = (check: SignInCheck) =>
     request.header('Cache-Control', 'no-store');
     const form = await request.req.parseBody();
     if (form['grant_type'] !== GRANT_TYPE) {
-      return refuse(request, { error: 'unsupported_grant_type', error_description: `Only ${GRANT_TYPE} works here` });
+      return refuse(request, {
+        error: 'unsupported_grant_type',
+        error_description: `Only ${GRANT_TYPE} works here`,
+      });
     }
     const { data } = exchangeSchema.safeParse(form);
     if (!data) {
-      return refuse(request, { error: 'invalid_request', error_description: 'code, code_verifier and client_id are needed' });
+      return refuse(request, {
+        error: 'invalid_request',
+        error_description: 'code, code_verifier and client_id are needed',
+      });
     }
     const access = await accessFor(data, check);
     return access
       ? request.json({ access_token: access.token, token_type: 'Bearer' }, HttpStatus.Ok)
-      : refuse(request, { error: 'invalid_grant', error_description: 'This code isn’t right, was used already or ran out' });
+      : refuse(request, {
+          error: 'invalid_grant',
+          error_description: 'This code isn’t right, was used already or ran out',
+        });
   });
 
-export const oauthRoutes = (check: SignInCheck) => new Hono().route('/', registerRoutes(check)).route('/', tokenRoutes(check));
+export const oauthRoutes = (check: SignInCheck) =>
+  new Hono().route('/', registerRoutes(check)).route('/', tokenRoutes(check));

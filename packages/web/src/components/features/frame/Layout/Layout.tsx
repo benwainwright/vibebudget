@@ -20,7 +20,8 @@ export interface LayoutProperties {
 }
 
 export function Layout({ onSignOut }: LayoutProperties) {
-  const { opened, setOpened, shownAccount, titleSlot, setTitleSlot, canAdd, ...layout } = useLayout();
+  const { opened, setOpened, shownAccount, titleSlot, setTitleSlot, canAdd, ...layout } =
+    useLayout();
   const { toLose, askToSignOut, stay } = useSignOutWarning(onSignOut);
   const { isNarrow, close, page } = layout;
   const isMenuOver = isNarrow && opened;
@@ -29,13 +30,36 @@ export function Layout({ onSignOut }: LayoutProperties) {
     <TitleSlot.Provider value={titleSlot}>
       <SkipLink />
       <AppLayout style={{ minHeight: '100vh' }}>
-        <TopBar isBehind={isMenuOver} isNarrow={isNarrow} page={page} setTitleSlot={setTitleSlot} onSignOut={askToSignOut} />
+        <TopBar
+          isBehind={isMenuOver}
+          isNarrow={isNarrow}
+          page={page}
+          setTitleSlot={setTitleSlot}
+          onSignOut={askToSignOut}
+        />
         <NotLoadedNotice />
         <SignOutWarning toLose={toLose} onSignOut={onSignOut} onStay={stay} />
         <AppLayout hasSider>
-          <Sidebar {...layout} opened={opened} shownAccount={shownAccount} onSignOut={askToSignOut} />
-          {isMenuOver && <button type="button" aria-label="Close menu" className={styles['navBackdrop']} onClick={close} />}
-          <PageContent {...layout} isBehind={isMenuOver} canAdd={canAdd} shownAccount={shownAccount} />
+          <Sidebar
+            {...layout}
+            opened={opened}
+            shownAccount={shownAccount}
+            onSignOut={askToSignOut}
+          />
+          {isMenuOver && (
+            <button
+              type="button"
+              aria-label="Close menu"
+              className={styles['navBackdrop']}
+              onClick={close}
+            />
+          )}
+          <PageContent
+            {...layout}
+            isBehind={isMenuOver}
+            canAdd={canAdd}
+            shownAccount={shownAccount}
+          />
         </AppLayout>
         {isNarrow && <TabBar close={close} opened={opened} page={page} setOpened={setOpened} />}
       </AppLayout>

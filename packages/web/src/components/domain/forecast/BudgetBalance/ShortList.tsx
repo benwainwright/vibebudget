@@ -11,7 +11,16 @@ export function ShortList({ short }: ShortListProperties) {
     <ul className={styles['shortList']} aria-label="Not fully funded">
       {short.map((gaps) => {
         const { kind, name, short: missing, date } = required(gaps[0]);
-        return <ShortItem key={`${kind} ${name}`} kind={kind} name={name} missing={missing} date={date} gaps={gaps} />;
+        return (
+          <ShortItem
+            key={`${kind} ${name}`}
+            kind={kind}
+            name={name}
+            missing={missing}
+            date={date}
+            gaps={gaps}
+          />
+        );
       })}
     </ul>
   );

@@ -80,7 +80,10 @@ export interface TransactionLinks {
   memo?: string | undefined;
 }
 
-export function withoutConditions<T extends { conditions: unknown }>({ conditions: _conditions, ...columns }: T): Omit<T, 'conditions'> {
+export function withoutConditions<T extends { conditions: unknown }>({
+  conditions: _conditions,
+  ...columns
+}: T): Omit<T, 'conditions'> {
   return columns;
 }
 export const RULE_COLUMNS = withoutConditions(getTableColumns(schema.rules));
@@ -88,7 +91,8 @@ export const RECURRING_COLUMNS = withoutConditions(getTableColumns(schema.recurr
 
 export const TRANSFER_MATCH_DAYS = 5;
 
-export const daysApart = (first: string, second: string) => Math.abs(Date.parse(first) - Date.parse(second)) / MS_PER_DAY;
+export const daysApart = (first: string, second: string) =>
+  Math.abs(Date.parse(first) - Date.parse(second)) / MS_PER_DAY;
 
 export interface LinkedAccount {
   id: string;
@@ -116,7 +120,9 @@ export const id = () => crypto.randomUUID();
 
 export function toIso<Time extends string | null>(value: Time): string | Extract<Time, null>;
 export function toIso(value: string | null): string | null {
-  return value === null ? null : new Date(value.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString();
+  return value === null
+    ? null
+    : new Date(value.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString();
 }
 
 const asLiteral = (text: string): SQL => sql.raw(`'${text}'`);
@@ -150,13 +156,18 @@ export const pendingKey = ({ accountId, importId }: PendingKey) => `${accountId}
 
 export const ON_BOOKS = eq(schema.transactions.awaitingBank, false);
 
-export const NEWEST_FIRST = [desc(schema.transactions.date), desc(schema.transactions.createdAt), desc(schema.transactions.id)];
+export const NEWEST_FIRST = [
+  desc(schema.transactions.date),
+  desc(schema.transactions.createdAt),
+  desc(schema.transactions.id),
+];
 
 export type Cursor = NewestFirstCursor | OffsetCursor;
 
 export const CURSOR_COLUMNS = 3;
 
-export const encodeCursor = (parts: Cursor) => Buffer.from(JSON.stringify(parts)).toString('base64url');
+export const encodeCursor = (parts: Cursor) =>
+  Buffer.from(JSON.stringify(parts)).toString('base64url');
 
 type NewestFirstCursor = [date: string, createdAt: string, id: string];
 type OffsetCursor = [offset: number];
@@ -187,7 +198,10 @@ export function decodeCursor(cursor: string, isKeyed: boolean): Cursor {
   throw new BadRequestError('That page link is no longer valid');
 }
 
-export const SORT_COLUMNS: Record<Exclude<TransactionSort, 'date'>, SQL | typeof schema.transactions.amount> = {
+export const SORT_COLUMNS: Record<
+  Exclude<TransactionSort, 'date'>,
+  SQL | typeof schema.transactions.amount
+> = {
   amount: schema.transactions.amount,
   payee: sql`lower(${SHOWN_PAYEE})`,
   category: sql`lower(${schema.categories.name})`,
@@ -213,4 +227,8 @@ export const FIRST_KNOWN_PAYEE = sql<string>`coalesce(${schema.transactions.bank
 
 export const PART_PAYEE = sql<string>`coalesce(nullif(${schema.transactionSplits.payee}, ''), ${schema.transactions.payee})`;
 
-export const wholePart = (part: PaymentPart): Split => ({ ...part, payee: '', transferAccountId: null });
+export const wholePart = (part: PaymentPart): Split => ({
+  ...part,
+  payee: '',
+  transferAccountId: null,
+});

@@ -4,7 +4,12 @@ import { describeBranchCommit, isOffMain, SHOW_CURRENT_BRANCH } from './only-mai
 import { planChecks } from './plan-checks.ts';
 import { describeUnapproved, findUnapprovedPaths } from './protected-files.ts';
 import { haveChecksPassed, readCheckedCode, splitByPasses, type TestTools } from './run-tests.ts';
-import { findPartlyStagedPaths, LIST_STAGED_FILES, LIST_UNSTAGED_FILES, parseStagedFiles } from './staged-files.ts';
+import {
+  findPartlyStagedPaths,
+  LIST_STAGED_FILES,
+  LIST_UNSTAGED_FILES,
+  parseStagedFiles,
+} from './staged-files.ts';
 
 export interface HookTools extends TestTools {
   approvedConfig: string;
@@ -32,6 +37,8 @@ export const isStagedChangeValid = async (tools: HookTools): Promise<boolean> =>
   const partlyStagedPaths = findPartlyStagedPaths(staged, await tools.readGit(LIST_UNSTAGED_FILES));
   tools.print(`${describePlan({ staged, partlyStagedPaths, tests, isShared })}\n`);
   const hasPassed = await haveChecksPassed({ quickChecks, toRun: tests.toRun }, code);
-  tools.print(hasPassed ? '\n✓ The staged change passes' : '\n✗ The staged change has problems, shown above');
+  tools.print(
+    hasPassed ? '\n✓ The staged change passes' : '\n✗ The staged change has problems, shown above',
+  );
   return hasPassed;
 };

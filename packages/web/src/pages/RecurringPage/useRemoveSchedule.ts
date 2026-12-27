@@ -12,7 +12,10 @@ import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 const AFFECTS = [['recurring'], ['transactions'], ['budget']];
 
-const updateSchedules = (queryClient: QueryClient, change: (list: RecurringSummary[]) => RecurringSummary[]) => {
+const updateSchedules = (
+  queryClient: QueryClient,
+  change: (list: RecurringSummary[]) => RecurringSummary[],
+) => {
   updateList<RecurringSummary>({ queryClient, queryKey: ['recurring'], change });
 };
 
@@ -21,7 +24,16 @@ interface PutBack {
   readonly order: readonly string[];
 }
 
-const inputOf = ({ name, frequency, categoryId, query, amount, anchorDate, nextDate, isSalary }: RecurringSummary): RecurringInput => ({
+const inputOf = ({
+  name,
+  frequency,
+  categoryId,
+  query,
+  amount,
+  anchorDate,
+  nextDate,
+  isSalary,
+}: RecurringSummary): RecurringInput => ({
   name,
   frequency,
   categoryId,
@@ -42,7 +54,9 @@ const useRestoreSchedule = () =>
     kept: ({ series }) => ({ label: `Put back the scheduled payment ${series.name}` }),
     affects: AFFECTS,
     update: (queryClient, { series, order }) => {
-      updateSchedules(queryClient, (list) => list.toSpliced(order.indexOf(series.id), 0, { ...series, id: temporaryId() }));
+      updateSchedules(queryClient, (list) =>
+        list.toSpliced(order.indexOf(series.id), 0, { ...series, id: temporaryId() }),
+      );
     },
   });
 
@@ -50,16 +64,21 @@ export function useRemoveSchedule() {
   const queryClient = useQueryClient();
   const restore = useRestoreSchedule();
   const remove = useOptimistic({
-    mutationFn: ({ id }: RecurringSummary) => unwrap(client.recurring[':id'].$delete({ param: { id } }, sentOnce())),
+    mutationFn: ({ id }: RecurringSummary) =>
+      unwrap(client.recurring[':id'].$delete({ param: { id } }, sentOnce())),
     kept: ({ name }) => ({ label: `Delete the scheduled payment ${name}` }),
     affects: AFFECTS,
     update: (cache, { id }) => {
       updateSchedules(cache, (list) => list.filter((series) => series.id !== id));
-      updateTransactions(cache, (transaction) => (transaction.recurringId === id ? { ...transaction, recurringId: null } : transaction));
+      updateTransactions(cache, (transaction) =>
+        transaction.recurringId === id ? { ...transaction, recurringId: null } : transaction,
+      );
     },
   });
   return (series: RecurringSummary) => {
-    const order = (queryClient.getQueryData(queries.recurring().queryKey) ?? []).map(({ id }) => id);
+    const order = (queryClient.getQueryData(queries.recurring().queryKey) ?? []).map(
+      ({ id }) => id,
+    );
     remove.mutate(series);
     notifyUndoable(`Deleted ${series.name}`, () => {
       restore.mutate({ series, order });

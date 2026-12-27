@@ -1,11 +1,24 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
+import {
+  bankSends,
+  inAccount,
+  seeded,
+  testApp,
+  typeIn,
+} from '#test/support/hand-entered-fixtures.ts';
 
 const pendingIn = (payments: Record<string, unknown>[], accountId = seeded.bankAccount) =>
   testApp.repository.pending.replacePending(
     accountId,
-    payments.map((payment) => ({ importId: 'p1', date: '2026-12-14', amount: -1250, payee: 'PRET A MANGER', memo: '', ...payment })),
+    payments.map((payment) => ({
+      importId: 'p1',
+      date: '2026-12-14',
+      amount: -1250,
+      payee: 'PRET A MANGER',
+      memo: '',
+      ...payment,
+    })),
   );
 
 const typed = async (fields: Record<string, unknown> = {}) => {
@@ -37,15 +50,22 @@ describe('which one typed in the bank’s becomes', () => {
       await typed({ date, note: date });
     }
     await bankSends('b1');
-    expect(await inAccount()).toEqual([expect.objectContaining({ note: '2026-12-14', date: '2026-12-15' })]);
+    expect(await inAccount()).toEqual([
+      expect.objectContaining({ note: '2026-12-14', date: '2026-12-15' }),
+    ]);
   });
 
   it('is the split paired with it while pending, once it settles for the same amount', async () => {
     const split = await typed({ amount: -3000, payee: 'Weekly shop', splits: HALVES() });
     await pendingIn([{ importId: 'tesco', payee: 'TESCO', amount: -3000 }]);
-    await testApp.repository.pendingPairs.pairWithPending(split.id, { accountId: seeded.bankAccount, importId: 'tesco' });
+    await testApp.repository.pendingPairs.pairWithPending(split.id, {
+      accountId: seeded.bankAccount,
+      importId: 'tesco',
+    });
     expect(await bankSends('tesco', { payee: 'TESCO', amount: -3000 })).toEqual([]);
-    expect(await inAccount()).toEqual([expect.objectContaining({ id: split.id, categoryId: SPLIT_CATEGORY_ID, awaitingBank: false })]);
+    expect(await inAccount()).toEqual([
+      expect.objectContaining({ id: split.id, categoryId: SPLIT_CATEGORY_ID, awaitingBank: false }),
+    ]);
   });
 });
 
@@ -57,12 +77,22 @@ describe('typing in one the bank has sent', () => {
     for (const date of dates) {
       await bankSends(date, { date, memo: date });
     }
-    expect(await typed()).toMatchObject({ awaitingBank: false, date: '2026-12-14', memo: '2026-12-14' });
+    expect(await typed()).toMatchObject({
+      awaitingBank: false,
+      date: '2026-12-14',
+      memo: '2026-12-14',
+    });
   });
 
   it('waits when the bank sent it to another account', async () => {
     await testApp.repository.imports.importNew(seeded.cashAccount, [
-      { importId: 'elsewhere', date: '2026-12-14', amount: -1250, payee: 'PRET A MANGER', memo: '' },
+      {
+        importId: 'elsewhere',
+        date: '2026-12-14',
+        amount: -1250,
+        payee: 'PRET A MANGER',
+        memo: '',
+      },
     ]);
     expect(await typed()).toHaveProperty('awaitingBank', true);
   });
@@ -77,15 +107,25 @@ describe('typing in one the bank has sent', () => {
       await testApp.call('PATCH', `/transactions/${id}`, { note: 'From the bank' });
     }
     const [first, second] = sent;
-    expect(await testApp.repository.typedIn.pair({ typedId: noted.id, bankId: first!.id })).toHaveProperty('note', 'With Sam');
-    expect(await testApp.repository.typedIn.pair({ typedId: plain.id, bankId: second!.id })).toHaveProperty('note', 'From the bank');
+    expect(
+      await testApp.repository.typedIn.pair({ typedId: noted.id, bankId: first!.id }),
+    ).toHaveProperty('note', 'With Sam');
+    expect(
+      await testApp.repository.typedIn.pair({ typedId: plain.id, bankId: second!.id }),
+    ).toHaveProperty('note', 'From the bank');
   });
 });
 
 describe('the bank’s transactions to pick from', () => {
   it('lists those in the same account first, nearest first', async () => {
     const lunch = await typed({ payee: 'Lunch', amount: -2000 });
-    const elsewhere = { importId: 'x', date: '2026-12-14', amount: -2000, payee: 'LUNCH', memo: 'elsewhere' };
+    const elsewhere = {
+      importId: 'x',
+      date: '2026-12-14',
+      amount: -2000,
+      payee: 'LUNCH',
+      memo: 'elsewhere',
+    };
     await testApp.repository.imports.importNew(seeded.cashAccount, [elsewhere]);
     await bankSends('b2', { payee: 'B', amount: -2100, date: '2026-12-16', memo: 'near' });
     await bankSends('b3', { payee: 'C', amount: -2100, date: '2026-12-20', memo: 'far' });
@@ -148,7 +188,12 @@ describe('pairing with pending payments', () => {
       { importId: 'middling', payee: 'D', amount: -2500, date: '2026-12-16' },
     ]);
     const options = await testApp.repository.pendingPairs.pendingPairOptions(lunch.id);
-    expect(options.map(({ importId }) => importId)).toEqual(['near', 'middling', 'far', 'elsewhere']);
+    expect(options.map(({ importId }) => importId)).toEqual([
+      'near',
+      'middling',
+      'far',
+      'elsewhere',
+    ]);
     const refund = await typed({ payee: 'Refund', amount: 9000 });
     const refunds = await testApp.repository.pendingPairs.pendingPairOptions(refund.id);
     expect(refunds.map(({ importId }) => importId)).toEqual(['refund']);
@@ -163,10 +208,20 @@ describe('pairing with pending payments', () => {
         importId: 'p1',
         choice: { categoryId, transferAccountId: null },
       });
-    expect(await choose(seeded.fun)).toMatchObject({ importId: 'p1', categoryId: seeded.fun, typedId: pret.id });
-    expect(await testApp.repository.transactions.getTransaction(pret.id)).toMatchObject({ categoryId: seeded.fun, categoryByHand: true });
+    expect(await choose(seeded.fun)).toMatchObject({
+      importId: 'p1',
+      categoryId: seeded.fun,
+      typedId: pret.id,
+    });
+    expect(await testApp.repository.transactions.getTransaction(pret.id)).toMatchObject({
+      categoryId: seeded.fun,
+      categoryByHand: true,
+    });
     expect(await choose(null)).toMatchObject({ importId: 'p1', categoryId: null });
-    expect(await testApp.repository.transactions.getTransaction(pret.id)).toMatchObject({ categoryId: null, categoryByHand: false });
+    expect(await testApp.repository.transactions.getTransaction(pret.id)).toMatchObject({
+      categoryId: null,
+      categoryByHand: false,
+    });
   });
 });
 
@@ -193,7 +248,11 @@ describe('what’s known of pending payments', () => {
   });
 
   it('counts money going out of budget accounts as spending, a split part by part', async () => {
-    const { id: savings } = await testApp.call.body('POST', '/accounts', { name: 'Savings', type: 'savings', onBudget: false });
+    const { id: savings } = await testApp.call.body('POST', '/accounts', {
+      name: 'Savings',
+      type: 'savings',
+      onBudget: false,
+    });
     await typed({ amount: -3000, payee: 'Tesco', splits: HALVES() });
     await typed({
       amount: -500,
@@ -208,9 +267,14 @@ describe('what’s known of pending payments', () => {
       { importId: 'boots', payee: 'BOOTS', amount: -500 },
       { importId: 'refund', payee: 'ASDA', amount: 700, categoryId: seeded.food },
     ]);
-    await pendingIn([{ importId: 'tesco', payee: 'X', amount: -10, categoryId: seeded.fun }], savings);
+    await pendingIn(
+      [{ importId: 'tesco', payee: 'X', amount: -10, categoryId: seeded.fun }],
+      savings,
+    );
     const spending = await testApp.repository.pending.pendingSpending();
-    expect(spending.map(({ importId, categoryId, amount }) => [importId, categoryId, amount])).toEqual([
+    expect(
+      spending.map(({ importId, categoryId, amount }) => [importId, categoryId, amount]),
+    ).toEqual([
       ['boots', seeded.food, -100],
       ['boots', seeded.fun, -400],
       ['tesco', seeded.food, -2000],
@@ -221,7 +285,8 @@ describe('what’s known of pending payments', () => {
   it('finds the categories a payment was spent on, whether pending or settled, in its own account', async () => {
     await pendingIn([{ categoryId: seeded.food }]);
     await pendingIn([{ categoryId: seeded.fun }], seeded.cashAccount);
-    const spentOn = (importId: string) => testApp.repository.pending.spentCategories(seeded.bankAccount, importId);
+    const spentOn = (importId: string) =>
+      testApp.repository.pending.spentCategories(seeded.bankAccount, importId);
     expect(await spentOn('p1')).toEqual([seeded.food]);
     await bankSends('settled', { categoryId: seeded.fun });
     expect(await spentOn('settled')).toEqual([seeded.fun]);

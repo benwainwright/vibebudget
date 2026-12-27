@@ -9,7 +9,9 @@ interface WhyStepProperties {
 export function WhyStep({ step: { label, isDecider, findings } }: WhyStepProperties) {
   return (
     <li className={[styles['step'], isDecider && styles['decided']].filter(Boolean).join(' ')}>
-      <span className={styles['mark']}>{isDecider && <CheckCircleFilled role="img" aria-label="This decided it" />}</span>
+      <span className={styles['mark']}>
+        {isDecider && <CheckCircleFilled role="img" aria-label="This decided it" />}
+      </span>
       <span className={styles['label']}>{label}</span>
       <span className={styles['findings']}>
         {findings.map(({ key, text, isUsed }) => (

@@ -24,7 +24,16 @@ interface PotSelectProperties {
   readonly onChange: (potId: string | null) => void;
 }
 
-export function PotSelect({ control, label, value, placeholder, pots, problem = null, size = 'small', onChange }: PotSelectProperties) {
+export function PotSelect({
+  control,
+  label,
+  value,
+  placeholder,
+  pots,
+  problem = null,
+  size = 'small',
+  onChange,
+}: PotSelectProperties) {
   const { spent } = usePotSelect();
   return (
     <ChoiceList
@@ -38,7 +47,9 @@ export function PotSelect({ control, label, value, placeholder, pots, problem = 
       placeholder={problem ?? placeholder}
       disabled={problem !== null}
 
-      options={pots.filter((pot) => !spent.has(pot.id)).map((pot) => ({ value: pot.id, label: pot.name }))}
+      options={pots
+        .filter((pot) => !spent.has(pot.id))
+        .map((pot) => ({ value: pot.id, label: pot.name }))}
 
       onChange={(potId: string | undefined) => {
         onChange(potId ?? null);

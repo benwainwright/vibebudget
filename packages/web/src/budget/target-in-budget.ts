@@ -34,7 +34,11 @@ interface ResetTargetInBudgetInput {
   before: TargetRule;
 }
 
-export function resetTargetInBudget({ budget, categoryId, before }: ResetTargetInBudgetInput): BudgetMonth {
+export function resetTargetInBudget({
+  budget,
+  categoryId,
+  before,
+}: ResetTargetInBudgetInput): BudgetMonth {
   return {
     ...budget,
     groups: budget.groups.map((group) => ({

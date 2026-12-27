@@ -1,4 +1,9 @@
-import { type UniqueIdentifier, type CollisionDetection, closestCenter, pointerWithin } from '@dnd-kit/core';
+import {
+  type UniqueIdentifier,
+  type CollisionDetection,
+  closestCenter,
+  pointerWithin,
+} from '@dnd-kit/core';
 import { required } from '@budget/core';
 import { movedBy } from './reorder.ts';
 import { arrayMove } from '@dnd-kit/sortable';
@@ -19,7 +24,17 @@ export function laneOf(lanes: readonly Lane[], item: UniqueIdentifier): Lane | u
   return lanes.find((lane) => lane.items.includes(String(item)));
 }
 
-export function movedAcross({ lanes, item, to, index }: { lanes: readonly Lane[]; item: string; to: string; index: number }): Lane[] {
+export function movedAcross({
+  lanes,
+  item,
+  to,
+  index,
+}: {
+  lanes: readonly Lane[];
+  item: string;
+  to: string;
+  index: number;
+}): Lane[] {
   return lanes.map((lane) => {
     const items = lane.items.filter((id) => id !== item);
     if (lane.id === to) {
@@ -29,7 +44,15 @@ export function movedAcross({ lanes, item, to, index }: { lanes: readonly Lane[]
   });
 }
 
-export function steppedBy({ lanes, item, by }: { lanes: readonly Lane[]; item: string; by: -1 | 1 }): Lane[] | null {
+export function steppedBy({
+  lanes,
+  item,
+  by,
+}: {
+  lanes: readonly Lane[];
+  item: string;
+  by: -1 | 1;
+}): Lane[] | null {
   const from = required(laneOf(lanes, item));
   const within = movedBy({ ids: from.items, id: item, by });
   if (within) {
@@ -50,7 +73,8 @@ interface DraggedOverInput {
 
 export function draggedOver({ lanes, item, over }: DraggedOverInput): Lane[] {
   const from = laneOf(lanes, item);
-  const to = lanes.find((lane) => lane.id === over) ?? (over === null ? undefined : laneOf(lanes, over));
+  const to =
+    lanes.find((lane) => lane.id === over) ?? (over === null ? undefined : laneOf(lanes, over));
   if (!from || !to || from === to) {
     return [...lanes];
   }
@@ -58,10 +82,25 @@ export function draggedOver({ lanes, item, over }: DraggedOverInput): Lane[] {
   return movedAcross({ lanes, item: String(item), to: to.id, index });
 }
 
-export function droppedOn({ lanes, item, over }: { lanes: readonly Lane[]; item: UniqueIdentifier; over: UniqueIdentifier }): Lane[] {
+export function droppedOn({
+  lanes,
+  item,
+  over,
+}: {
+  lanes: readonly Lane[];
+  item: UniqueIdentifier;
+  over: UniqueIdentifier;
+}): Lane[] {
   return lanes.map((lane) =>
     lane.items.includes(String(item)) && lane.items.includes(String(over))
-      ? { ...lane, items: arrayMove(lane.items, lane.items.indexOf(String(item)), lane.items.indexOf(String(over))) }
+      ? {
+          ...lane,
+          items: arrayMove(
+            lane.items,
+            lane.items.indexOf(String(item)),
+            lane.items.indexOf(String(over)),
+          ),
+        }
       : lane,
   );
 }
@@ -80,6 +119,8 @@ export function laneCollisions(lanes: readonly Lane[]): CollisionDetection {
     }
     const items = required(lanes.find((lane) => lane.id === under.id)).items;
     const inLane = itemTargets.filter((container) => items.includes(String(container.id)));
-    return inLane.length > 0 ? closestCenter({ ...arguments_, droppableContainers: inLane }) : [under];
+    return inLane.length > 0
+      ? closestCenter({ ...arguments_, droppableContainers: inLane })
+      : [under];
   };
 }

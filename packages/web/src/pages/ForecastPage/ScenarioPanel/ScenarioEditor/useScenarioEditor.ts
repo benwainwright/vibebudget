@@ -21,5 +21,14 @@ export function useScenarioEditor(properties: ScenarioEditorProperties) {
     }
   };
   const naming = { name, setName, isMissingName: isTried && trimmed === '' };
-  return { ...naming, ...planning, ...useShownMonths(base.today), deleting, setDeleting, save, remove, submit };
+  return {
+    ...naming,
+    ...planning,
+    ...useShownMonths(base.today),
+    deleting,
+    setDeleting,
+    save,
+    remove,
+    submit,
+  };
 }

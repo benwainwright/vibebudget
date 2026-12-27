@@ -29,7 +29,12 @@ export function TotalCells({ amounts, strong = false, drill }: TotalCellsPropert
   return (
     <>
       {amounts.map((amount, index) => (
-        <AmountCell key={index} amount={amount} strong={strong} press={pressFor(drill, drill?.months.at(index) ?? null)} />
+        <AmountCell
+          key={index}
+          amount={amount}
+          strong={strong}
+          press={pressFor(drill, drill?.months.at(index) ?? null)}
+        />
       ))}
       <AmountCell amount={total} strong press={pressFor(drill, null)} />
       <AmountCell amount={Math.round(total / amounts.length)} strong={strong} />

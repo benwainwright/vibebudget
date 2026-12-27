@@ -9,7 +9,10 @@ import { Settled } from '#src/components/core/SlideIn/useSettled.ts';
 
 describe('useDatePanel', () => {
   it('shows the month of what’s typed, once it’s a date', () => {
-    const { result, rerender } = renderHook((typed: string) => useDatePanel({ typed, onPick: vi.fn() }), { initialProps: '2026-03-04' });
+    const { result, rerender } = renderHook(
+      (typed: string) => useDatePanel({ typed, onPick: vi.fn() }),
+      { initialProps: '2026-03-04' },
+    );
     expect(result.current.shown.format('YYYY-MM')).toBe('2026-03');
     rerender('2026-0');
     expect(result.current.shown.format('YYYY-MM')).toBe('2026-03');
@@ -37,7 +40,9 @@ describe('useFocusOnceOpen', () => {
     const box = document.createElement('div');
     box.append(document.createElement('input'));
     document.body.append(box);
-    const Holder = ({ children }: { readonly children: React.ReactNode }) => <Settled value={state.isSettled}>{children}</Settled>;
+    const Holder = ({ children }: { readonly children: React.ReactNode }) => (
+      <Settled value={state.isSettled}>{children}</Settled>
+    );
     const state = { isSettled: false };
     const { result, rerender } = renderHook(useFocusOnceOpen, { wrapper: Holder });
     result.current.field.current = box;
@@ -51,7 +56,9 @@ describe('useFocusOnceOpen', () => {
 
 const typing = (text: string) => {
   const onCommit = vi.fn();
-  const hook = renderHook((value: number) => useMoneyInput({ label: 'Fun', value, onCommit }), { initialProps: 1000 });
+  const hook = renderHook((value: number) => useMoneyInput({ label: 'Fun', value, onCommit }), {
+    initialProps: 1000,
+  });
   act(() => {
     hook.result.current.setText(text);
   });
@@ -93,7 +100,11 @@ describe('useMoneyInput', () => {
     const blur = vi.fn();
     const press = (key: string) => {
       act(() => {
-        result.current.onKeyDown({ key, currentTarget: { blur, closest: () => null }, preventDefault: vi.fn() } as never);
+        result.current.onKeyDown({
+          key,
+          currentTarget: { blur, closest: () => null },
+          preventDefault: vi.fn(),
+        } as never);
       });
     };
     act(() => {

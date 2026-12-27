@@ -33,7 +33,15 @@ class SignInLimiter {
   }
 }
 
-export function authRoutes({ people, authSecret, now }: { people: People; authSecret: string; now: () => Date }) {
+export function authRoutes({
+  people,
+  authSecret,
+  now,
+}: {
+  people: People;
+  authSecret: string;
+  now: () => Date;
+}) {
   const signIns = new SignInLimiter();
   return new Hono()
     .get('/health', (context) => context.json({ ok: true }))
@@ -41,7 +49,10 @@ export function authRoutes({ people, authSecret, now }: { people: People; authSe
     .post('/auth/login', zValidator('json', loginSchema), async (context) => {
       const caller = clientAddress(context.req.header('x-forwarded-for'));
       if (signIns.blocked(caller, now())) {
-        return context.json({ error: 'Too many wrong passwords. Try again in a few minutes.' }, HttpStatus.TooManyRequests);
+        return context.json(
+          { error: 'Too many wrong passwords. Try again in a few minutes.' },
+          HttpStatus.TooManyRequests,
+        );
       }
       const { name, password } = context.req.valid('json');
       const person = await people.signIn(name, password);

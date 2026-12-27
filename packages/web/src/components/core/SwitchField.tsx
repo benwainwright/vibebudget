@@ -16,7 +16,14 @@ interface SwitchFieldProperties {
   readonly saving?: Saving;
 }
 
-export function SwitchField({ label, description, checked, onChange, disabled, saving }: SwitchFieldProperties) {
+export function SwitchField({
+  label,
+  description,
+  checked,
+  onChange,
+  disabled,
+  saving,
+}: SwitchFieldProperties) {
   const id = useId();
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>

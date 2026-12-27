@@ -14,7 +14,8 @@ export function ShortItem({ kind, name, missing, date, gaps }: ShortItemProperti
     <li>
       {name}
       {kind === 'saving' && ' (saving)'}: {money(missing)} short on {formatDate(date)}
-      {gaps.length > 1 && `, and ${String(gaps.length - 1)} more ${gaps.length === 2 ? 'time' : 'times'}`}
+      {gaps.length > 1 &&
+        `, and ${String(gaps.length - 1)} more ${gaps.length === 2 ? 'time' : 'times'}`}
     </li>
   );
 }

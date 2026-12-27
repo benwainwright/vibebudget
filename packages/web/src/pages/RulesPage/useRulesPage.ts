@@ -22,7 +22,18 @@ export function useRulesPage() {
   const queryClient = useQueryClient();
   const apply = useMutation({ mutationFn: () => applyRules({ queryClient }) });
   const shown = useFirstRows({ items: isLoading ? [] : (rules.data ?? []), count: ROWS_ON_SCREEN });
-  return { isNarrow, isLoading, rules, shown, accounts, categories, editing, setEditing, apply, ...useRuleChanges() };
+  return {
+    isNarrow,
+    isLoading,
+    rules,
+    shown,
+    accounts,
+    categories,
+    editing,
+    setEditing,
+    apply,
+    ...useRuleChanges(),
+  };
 }
 
 export type Rules = ReturnType<typeof useRulesPage>;

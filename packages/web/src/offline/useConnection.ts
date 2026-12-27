@@ -6,5 +6,8 @@ import { watchWhatIsHeard } from './heard.ts';
 export function useConnection(isSignedIn: boolean) {
   const queryClient = useQueryClient();
   useEffect(() => watchWhatIsHeard(queryClient), [queryClient]);
-  useEffect(() => (isSignedIn ? watchConnection(queryClient) : undefined), [isSignedIn, queryClient]);
+  useEffect(
+    () => (isSignedIn ? watchConnection(queryClient) : undefined),
+    [isSignedIn, queryClient],
+  );
 }

@@ -25,7 +25,9 @@ describe('sorting the API’s routes by who called them', () => {
   });
 
   it('gives a request to the first route that takes it, as the API does', () => {
-    const { byBrowser } = sortByUse(routes, [{ method: 'GET', path: '/api/transactions/export', isFromBrowser: true }]);
+    const { byBrowser } = sortByUse(routes, [
+      { method: 'GET', path: '/api/transactions/export', isFromBrowser: true },
+    ]);
     expect(byBrowser).toEqual(['GET /api/transactions/export']);
   });
 });

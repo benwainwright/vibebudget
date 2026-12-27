@@ -6,7 +6,14 @@ export interface FeatureArea {
 export const FEATURE_AREAS: FeatureArea[] = [
   {
     name: 'accounts',
-    phrases: ['account', 'accounts page', 'link bank', 'bank callback', 'linking', 'monzo client form'],
+    phrases: [
+      'account',
+      'accounts page',
+      'link bank',
+      'bank callback',
+      'linking',
+      'monzo client form',
+    ],
   },
   {
     name: 'auto budget',
@@ -42,7 +49,14 @@ export const FEATURE_AREAS: FeatureArea[] = [
   },
   {
     name: 'categorising',
-    phrases: ['categorise', 'category picker', 'category choice', 'category select', 'recent', 'recent transaction'],
+    phrases: [
+      'categorise',
+      'category picker',
+      'category choice',
+      'category select',
+      'recent',
+      'recent transaction',
+    ],
   },
   { name: 'covering', phrases: ['cover', 'cover page', 'warning'] },
   {
@@ -66,20 +80,58 @@ export const FEATURE_AREAS: FeatureArea[] = [
   },
   {
     name: 'home and reports',
-    phrases: ['home', 'dashboard', 'forecast', 'report', 'payee report', 'money age', 'budget balance'],
+    phrases: [
+      'home',
+      'dashboard',
+      'forecast',
+      'report',
+      'payee report',
+      'money age',
+      'budget balance',
+    ],
   },
   {
     name: 'Monzo',
-    phrases: ['monzo', 'mock bank', 'bank job', 'bank service', 'bank watch', 'webhook', 'cron', 'quick sync', 'pending', 'settle', 'push'],
+    phrases: [
+      'monzo',
+      'mock bank',
+      'bank job',
+      'bank service',
+      'bank watch',
+      'webhook',
+      'cron',
+      'quick sync',
+      'pending',
+      'settle',
+      'push',
+    ],
   },
   { name: 'payees', phrases: ['payee', 'payees page', 'payee field', 'similar'] },
   {
     name: 'pots',
-    phrases: ['pot', 'pot page', 'pots page', 'pots nav', 'pots panel', 'pot sync', 'pot sync notice', 'spent pot'],
+    phrases: [
+      'pot',
+      'pot page',
+      'pots page',
+      'pots nav',
+      'pots panel',
+      'pot sync',
+      'pot sync notice',
+      'spent pot',
+    ],
   },
   {
     name: 'rules',
-    phrases: ['rule', 'rules page', 'automation', 'explain', 'why category', 'condition', 'matching', 'match preview'],
+    phrases: [
+      'rule',
+      'rules page',
+      'automation',
+      'explain',
+      'why category',
+      'condition',
+      'matching',
+      'match preview',
+    ],
   },
   { name: 'scenarios', phrases: ['scenario'] },
   {
@@ -101,9 +153,20 @@ export const FEATURE_AREAS: FeatureArea[] = [
   },
   {
     name: 'search',
-    phrases: ['core src query', 'core test query', 'query input', 'query editor', 'query value', 'search', 'fuzzy'],
+    phrases: [
+      'core src query',
+      'core test query',
+      'query input',
+      'query editor',
+      'query value',
+      'search',
+      'fuzzy',
+    ],
   },
   { name: 'statements', phrases: ['statement', 'statement form', 'import'] },
   { name: 'transactions', phrases: ['transaction', 'transfer', 'bulk', 'activity', 'ledger'] },
-  { name: 'users', phrases: ['user', 'users page', 'people', 'auth', 'password', 'login', 'sign in'] },
+  {
+    name: 'users',
+    phrases: ['user', 'users page', 'people', 'auth', 'password', 'login', 'sign in'],
+  },
 ];

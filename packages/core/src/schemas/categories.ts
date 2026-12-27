@@ -21,7 +21,9 @@ export const updateCategorySchema = z.object({
 
 export const assignSchema = z.object({
   amount: amountSchema,
-  was: amountSchema.optional().describe('What it was assigned when last seen. If that has changed since, nothing is saved.'),
+  was: amountSchema
+    .optional()
+    .describe('What it was assigned when last seen. If that has changed since, nothing is saved.'),
 });
 
 export const moveMoneySchema = z
@@ -30,7 +32,10 @@ export const moveMoneySchema = z
     toCategoryId: idSchema,
     amount: amountSchema.positive(),
   })
-  .refine((value) => value.fromCategoryId !== value.toCategoryId, 'Choose two different categories');
+  .refine(
+    (value) => value.fromCategoryId !== value.toCategoryId,
+    'Choose two different categories',
+  );
 
 export const resetSchema = z.object({ categoryIds: z.array(idSchema).min(1).optional() });
 

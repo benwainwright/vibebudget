@@ -18,7 +18,17 @@ function readAmount({ amountText, direction }: Pick<RecurringFields, 'amountText
 }
 
 export function readSchedule(fields: RecurringFields) {
-  const { name, frequency, categoryId, query, anchorDate, nextShown, followsOn, direction, isSalary } = fields;
+  const {
+    name,
+    frequency,
+    categoryId,
+    query,
+    anchorDate,
+    nextShown,
+    followsOn,
+    direction,
+    isSalary,
+  } = fields;
   const amount = readAmount(fields);
   const checked = recurringSchema.safeParse({
     name,
@@ -30,7 +40,12 @@ export function readSchedule(fields: RecurringFields) {
     nextDate: nextShown && nextShown !== followsOn ? nextShown : null,
     isSalary: direction === 'inflow' && isSalary,
   });
-  const { name: unnamed, query: unmatched, anchorDate: undated, nextDate: early } = problemsByField(checked);
+  const {
+    name: unnamed,
+    query: unmatched,
+    anchorDate: undated,
+    nextDate: early,
+  } = problemsByField(checked);
   const problems = {
     name: unnamed,
     query: unmatched,

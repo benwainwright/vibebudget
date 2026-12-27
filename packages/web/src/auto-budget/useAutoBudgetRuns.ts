@@ -32,7 +32,11 @@ export function useAutoBudgetRuns() {
     if (known === null || known === newest) {
       return;
     }
-    void Promise.all([...IMPORTED_DATA, ['pots'], ['history']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    void Promise.all(
+      [...IMPORTED_DATA, ['pots'], ['history']].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
+    );
   }, [newest, queryClient]);
   return runs;
 }

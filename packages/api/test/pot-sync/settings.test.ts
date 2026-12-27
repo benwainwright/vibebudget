@@ -16,7 +16,8 @@ function pots(linked: string[]) {
   return new PotSync({ repository, bank, now });
 }
 
-const choose = (accountId: string | null) => testApp.repository.settings.setSetting('pots', { accountId });
+const choose = (accountId: string | null) =>
+  testApp.repository.settings.setSetting('pots', { accountId });
 
 describe('the account whose pots hold the budget', () => {
   it('is the first one linked until another is chosen', async () => {

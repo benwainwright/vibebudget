@@ -1,6 +1,21 @@
-import { accountsSchema, balanceSchema, potsSchema, tokenSchema, transactionsSchema, webhooksSchema } from './schemas.ts';
+import {
+  accountsSchema,
+  balanceSchema,
+  potsSchema,
+  tokenSchema,
+  transactionsSchema,
+  webhooksSchema,
+} from './schemas.ts';
 import { MS_PER_DAY } from '@budget/core';
-import type { MonzoConfig, MonzoTokenResponse, MonzoAccount, MonzoBalance, MonzoPot, MonzoWebhook, MonzoTransaction } from './types.ts';
+import type {
+  MonzoConfig,
+  MonzoTokenResponse,
+  MonzoAccount,
+  MonzoBalance,
+  MonzoPot,
+  MonzoWebhook,
+  MonzoTransaction,
+} from './types.ts';
 import { MonzoError } from './monzo-error.ts';
 
 export const MONZO_API_URL = 'https://api.monzo.com';
@@ -42,7 +57,11 @@ export class MonzoClient {
   }
 
   public exchangeCode(input: { code: string; redirectUri: string }): Promise<MonzoTokenResponse> {
-    return this.token({ grant_type: 'authorization_code', code: input.code, redirect_uri: input.redirectUri });
+    return this.token({
+      grant_type: 'authorization_code',
+      code: input.code,
+      redirect_uri: input.redirectUri,
+    });
   }
 
   public refresh(refreshToken: string): Promise<MonzoTokenResponse> {
@@ -64,22 +83,28 @@ export class MonzoClient {
     return potsSchema.parse(await this.get({ accessToken, path: '/pots', query })).pots;
   }
 
-  public async movePot(accessToken: string, input: { potId: string; accountId: string; amount: number; dedupeId: string }): Promise<void> {
+  public async movePot(
+    accessToken: string,
+    input: { potId: string; accountId: string; amount: number; dedupeId: string },
+  ): Promise<void> {
     const isDeposit = input.amount > 0;
     const form = new URLSearchParams({
       [isDeposit ? 'source_account_id' : 'destination_account_id']: input.accountId,
       amount: String(Math.abs(input.amount)),
       dedupe_id: input.dedupeId,
     });
-    await this.send(`/pots/${encodeURIComponent(input.potId)}/${isDeposit ? 'deposit' : 'withdraw'}`, {
-      method: 'PUT',
-      headers: {
-        authorization: `Bearer ${accessToken}`,
-        'content-type': 'application/x-www-form-urlencoded',
-        accept: 'application/json',
+    await this.send(
+      `/pots/${encodeURIComponent(input.potId)}/${isDeposit ? 'deposit' : 'withdraw'}`,
+      {
+        method: 'PUT',
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          'content-type': 'application/x-www-form-urlencoded',
+          accept: 'application/json',
+        },
+        body: form.toString(),
       },
-      body: form.toString(),
-    });
+    );
   }
 
   public async webhooks(accessToken: string, accountId: string): Promise<MonzoWebhook[]> {
@@ -87,7 +112,15 @@ export class MonzoClient {
     return webhooksSchema.parse(await this.get({ accessToken, path: '/webhooks', query })).webhooks;
   }
 
-  public async registerWebhook({ accessToken, accountId, url }: { accessToken: string; accountId: string; url: string }): Promise<void> {
+  public async registerWebhook({
+    accessToken,
+    accountId,
+    url,
+  }: {
+    accessToken: string;
+    accountId: string;
+    url: string;
+  }): Promise<void> {
     await this.send('/webhooks', {
       method: 'POST',
       headers: {
@@ -106,12 +139,23 @@ export class MonzoClient {
     });
   }
 
-  public async transactions({ accessToken, accountId, since }: TransactionsInput): Promise<MonzoTransaction[]> {
+  public async transactions({
+    accessToken,
+    accountId,
+    since,
+  }: TransactionsInput): Promise<MonzoTransaction[]> {
     const transactions: MonzoTransaction[] = [];
     const end = this.now() + MS_PER_DAY;
     for (let start = Date.parse(since); start < end; start += WINDOW_MS) {
       const before = new Date(Math.min(start + WINDOW_MS, end)).toISOString();
-      transactions.push(...(await this.transactionsBetween({ accessToken, accountId, since: new Date(start).toISOString(), before })));
+      transactions.push(
+        ...(await this.transactionsBetween({
+          accessToken,
+          accountId,
+          since: new Date(start).toISOString(),
+          before,
+        })),
+      );
     }
     return transactions;
   }
@@ -128,23 +172,45 @@ export class MonzoClient {
     const answer = await this.send('/oauth2/token', {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-      body: new URLSearchParams({ client_id: this.config.clientId, client_secret: this.config.clientSecret, ...form }).toString(),
+      body: new URLSearchParams({
+        client_id: this.config.clientId,
+        client_secret: this.config.clientSecret,
+        ...form,
+      }).toString(),
     });
     return tokenSchema.parse(answer);
   }
 
-  private get({ accessToken, path, query }: { accessToken: string; path: string; query: URLSearchParams }): Promise<unknown> {
+  private get({
+    accessToken,
+    path,
+    query,
+  }: {
+    accessToken: string;
+    path: string;
+    query: URLSearchParams;
+  }): Promise<unknown> {
     return this.send(`${path}?${String(query)}`, {
       method: 'GET',
       headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
     });
   }
 
-  private async transactionsBetween({ accessToken, accountId, since, before }: TransactionsInput & { before: string }) {
+  private async transactionsBetween({
+    accessToken,
+    accountId,
+    since,
+    before,
+  }: TransactionsInput & { before: string }) {
     const transactions: MonzoTransaction[] = [];
     let cursor: string | undefined = since;
     while (cursor !== undefined) {
-      const query: URLSearchParams = new URLSearchParams({ account_id: accountId, since: cursor, before, limit: String(PAGE_SIZE) });
+      const query: URLSearchParams = new URLSearchParams({
+        account_id: accountId,
+        since: cursor,
+        before,
+        limit: String(PAGE_SIZE),
+      });
       query.append('expand[]', 'merchant');
       const answer = await this.get({ accessToken, path: '/transactions', query });
       const { transactions: page } = transactionsSchema.parse(answer);

@@ -3,9 +3,13 @@ import { fromChoice } from '#src/components/domain/categories/CategorySelect/cat
 import { KEEP } from './bulk-choices.ts';
 import type { useBulkFields } from './useBulkFields.ts';
 
-type BulkFields = Pick<ReturnType<typeof useBulkFields>, 'category' | 'payee' | 'tagsToAdd' | 'tagsToRemove'>;
+type BulkFields = Pick<
+  ReturnType<typeof useBulkFields>,
+  'category' | 'payee' | 'tagsToAdd' | 'tagsToRemove'
+>;
 
-export const isToTransfer = (category: string | null) => fromChoice(category).categoryId === TRANSFER_CATEGORY_ID;
+export const isToTransfer = (category: string | null) =>
+  fromChoice(category).categoryId === TRANSFER_CATEGORY_ID;
 
 export function bulkChanges({ category, payee, tagsToAdd, tagsToRemove }: BulkFields) {
   return {

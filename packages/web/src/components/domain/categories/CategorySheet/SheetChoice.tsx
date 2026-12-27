@@ -25,7 +25,9 @@ export function SheetChoice({ choice, isChosen, isStop, onReach, onPick }: Sheet
       }}
     >
       <span>{choice.name}</span>
-      {choice.available !== null && <LeftAmount available={choice.available} needs={choice.needs} />}
+      {choice.available !== null && (
+        <LeftAmount available={choice.available} needs={choice.needs} />
+      )}
     </button>
   );
 }

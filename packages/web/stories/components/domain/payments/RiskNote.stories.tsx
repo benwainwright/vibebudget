@@ -18,7 +18,13 @@ export const AtRisk: Story = {
       needed: 95_000,
       spare: 0,
       short: 2000,
-      atRisk: { recurringId: 'rent', status: 'due', name: 'Rent', date: '2027-01-01', amount: -95_000 },
+      atRisk: {
+        recurringId: 'rent',
+        status: 'due',
+        name: 'Rent',
+        date: '2027-01-01',
+        amount: -95_000,
+      },
     },
   },
 };

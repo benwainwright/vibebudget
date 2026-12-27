@@ -77,7 +77,9 @@ export class AccountsPage extends Component {
   }
 
   public async sync(name?: string) {
-    await (hasText(name) ? this.account(name) : this.page).getByRole('button', { name: 'Sync' }).click();
+    await (hasText(name) ? this.account(name) : this.page)
+      .getByRole('button', { name: 'Sync' })
+      .click();
   }
 
   public async reconnect(name: string) {
@@ -103,7 +105,9 @@ export class AccountsPage extends Component {
   }
 
   public async continueInMonzo() {
-    await expect(this.page.getByText('Open the Monzo app and allow access to your account')).toBeVisible();
+    await expect(
+      this.page.getByText('Open the Monzo app and allow access to your account'),
+    ).toBeVisible();
     await this.page.getByRole('button', { name: 'Continue' }).click();
   }
 }

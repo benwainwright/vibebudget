@@ -13,8 +13,22 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const ids = await api.categories({ Everyday: ['Food', 'Fun'], Bills: BILLS });
   await api.assign({ categoryId: ids['Food'] as string, amount: 60 });
   await api.assign({ categoryId: ids['Fun'] as string, amount: 60 });
-  for (const [index, payee] of ['Bakery', 'Deli', 'Cinema', 'Zoo', 'Grocer', 'Butcher', 'Florist', 'Kiosk'].entries()) {
-    await api.transaction({ accountId: current, payee, amount: -(index + 1), fields: { categoryId: ids['Food'], date: daysFromToday(0) } });
+  for (const [index, payee] of [
+    'Bakery',
+    'Deli',
+    'Cinema',
+    'Zoo',
+    'Grocer',
+    'Butcher',
+    'Florist',
+    'Kiosk',
+  ].entries()) {
+    await api.transaction({
+      accountId: current,
+      payee,
+      amount: -(index + 1),
+      fields: { categoryId: ids['Food'], date: daysFromToday(0) },
+    });
   }
   await api.payeeTags('Bakery', ['shops']);
   await api.payeeTags('Zoo', ['days out']);
@@ -22,7 +36,13 @@ const prepared = prepare(async ({ browser, playwright }) => {
     Object.entries(ids)
       .filter(([name]) => BILLS.includes(name))
       .map(([name, categoryId]) =>
-        api.schedule({ name, amount: -70_000, anchorDate: `${MONTH}-28`, categoryId, query: `payee = ${name}` }),
+        api.schedule({
+          name,
+          amount: -70_000,
+          anchorDate: `${MONTH}-28`,
+          categoryId,
+          query: `payee = ${name}`,
+        }),
       ),
   );
   const app = await signedIn({ browser, api });
@@ -78,7 +98,10 @@ test('steps a report later, and takes dates chosen from the calendar', async () 
   const before = page.url();
   await page.getByRole('button', { name: 'Later' }).click();
   await expect(page).not.toHaveURL(before);
-  const [from, to] = [page.getByLabel('From', { exact: true }), page.getByLabel('To', { exact: true })];
+  const [from, to] = [
+    page.getByLabel('From', { exact: true }),
+    page.getByLabel('To', { exact: true }),
+  ];
   await from.click();
   await from.fill('1 Mar 2026');
   await from.press('Enter');
@@ -112,7 +135,9 @@ test('shows the budget’s history by kind, with what a reset put back, and earl
   await page.goto('/history');
   const reset = page.getByRole('button', { name: /^Reset what’s assigned/ });
   await reset.click();
-  await expect(page.getByRole('table', { name: 'Put back in Ready to Assign' })).toContainText('Fun');
+  await expect(page.getByRole('table', { name: 'Put back in Ready to Assign' })).toContainText(
+    'Fun',
+  );
   await reset.click();
   await expect(page.getByRole('table', { name: 'Put back in Ready to Assign' })).toHaveCount(0);
   const entries = page.getByRole('main').getByRole('listitem');

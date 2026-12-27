@@ -4,7 +4,9 @@ import { SplitParts } from '#src/components/domain/transactions/SplitParts/Split
 import { startSplit } from '#src/components/domain/transactions/SplitParts/parts.ts';
 import type { useChangeForm } from './useChangeForm.ts';
 
-type PaymentSplitProperties = Readonly<Pick<ReturnType<typeof useChangeForm>, 'parts' | 'setParts' | 'size' | 'shownParts' | 'usual'>>;
+type PaymentSplitProperties = Readonly<
+  Pick<ReturnType<typeof useChangeForm>, 'parts' | 'setParts' | 'size' | 'shownParts' | 'usual'>
+>;
 
 export function PaymentSplit({ parts, setParts, size, shownParts, usual }: PaymentSplitProperties) {
   return parts.length > 0 ? (

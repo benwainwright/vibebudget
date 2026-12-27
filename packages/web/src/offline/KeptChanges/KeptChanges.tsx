@@ -17,10 +17,12 @@ export function KeptChanges({ kept, isOnline, isSending }: KeptChangesProperties
       {!isOnline && (
         <>
           <Typography.Text>
-            You can still look around and make most changes. They’re kept on this device and saved once you’re back online.
+            You can still look around and make most changes. They’re kept on this device and saved
+            once you’re back online.
           </Typography.Text>
           <Muted>
-            Syncing with Monzo, moving money between pots, accounts, imports and anything that changes a lot at once need a connection.
+            Syncing with Monzo, moving money between pots, accounts, imports and anything that
+            changes a lot at once need a connection.
           </Muted>
           <Button onClick={reconnectNow} loading={isSending} style={{ alignSelf: 'flex-start' }}>
             Try to connect now

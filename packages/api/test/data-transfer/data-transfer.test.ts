@@ -17,7 +17,12 @@ const send = (body: string | Buffer, type = 'application/json') =>
 
 const fullBudget = async () => {
   const bankAccount = await linkMonzo(testApp);
-  const { id: cash } = await testApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash', onBudget: true, startingBalance: 0 });
+  const { id: cash } = await testApp.call.body('POST', '/accounts', {
+    name: 'Cash',
+    type: 'cash',
+    onBudget: true,
+    startingBalance: 0,
+  });
   const group = await testApp.call.body('POST', '/groups', { name: 'Bills' });
   const rent = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Rent' });
   await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 50_000 });
@@ -49,8 +54,12 @@ const fullBudget = async () => {
 };
 
 const exportedFile = async () => {
-  const response = await testApp.app.request('/api/export', { headers: { authorization: `Bearer ${testApp.call.token}` } });
-  expect(response.headers.get('content-disposition')).toBe('attachment; filename="budget-2026-12-14.json"');
+  const response = await testApp.app.request('/api/export', {
+    headers: { authorization: `Bearer ${testApp.call.token}` },
+  });
+  expect(response.headers.get('content-disposition')).toBe(
+    'attachment; filename="budget-2026-12-14.json"',
+  );
   const file = (await response.json()) as {
     format: string;
     version: number;
@@ -58,7 +67,11 @@ const exportedFile = async () => {
   };
   expect(file).toMatchObject({ format: EXPORT_FORMAT, version: EXPORT_VERSION });
   expect(file.tables.accounts).toHaveLength(5);
-  expect(file.tables.accounts.every((account) => (account as { bankLinkId: unknown }).bankLinkId === null)).toBe(true);
+  expect(
+    file.tables.accounts.every(
+      (account) => (account as { bankLinkId: unknown }).bankLinkId === null,
+    ),
+  ).toBe(true);
   return file;
 };
 
@@ -75,14 +88,23 @@ const budgetNow = async () => {
   };
 };
 
-const budgetIsBack = async ({ before, bankAccount }: { before: Awaited<ReturnType<typeof budgetNow>>; bankAccount: string }) => {
+const budgetIsBack = async ({
+  before,
+  bankAccount,
+}: {
+  before: Awaited<ReturnType<typeof budgetNow>>;
+  bankAccount: string;
+}) => {
   const accounts = await testApp.call.body('GET', '/accounts');
   expect(accounts.map(({ bank: _bank, ...account }) => account)).toEqual(before.accounts);
   expect(accounts.find((account) => account.id === bankAccount)).toMatchObject({
     bank: null,
     lastSyncedAt: '2026-12-14T12:00:00.000Z',
   });
-  expect(await testApp.call.body('GET', '/transactions')).toHaveProperty('items', before.transactions);
+  expect(await testApp.call.body('GET', '/transactions')).toHaveProperty(
+    'items',
+    before.transactions,
+  );
   expect(await testApp.call.body('GET', '/budget/2026-12')).toEqual(before.budget);
   expect(await testApp.call.body('GET', '/rules')).toEqual(before.rules);
   expect(await testApp.call.body('GET', '/recurring')).toEqual(before.recurring);
@@ -99,13 +121,24 @@ describe('exporting and importing', () => {
     await testApp.call('POST', '/groups', { name: 'Leftover' });
     const withOther = {
       ...file,
-      tables: { ...file.tables, settings: [...(file.tables['settings'] ?? []), { key: 'other', value: { kept: true } }] },
+      tables: {
+        ...file.tables,
+        settings: [...(file.tables['settings'] ?? []), { key: 'other', value: { kept: true } }],
+      },
     };
     const imported = await send(gzipSync(JSON.stringify(withOther)), 'application/gzip');
     expect(imported.status).toBe(200);
-    expect(await imported.json()).toMatchObject({ accounts: 5, transactions: before.transactions.length, deletedImports: 1, rules: 1 });
+    expect(await imported.json()).toMatchObject({
+      accounts: 5,
+      transactions: before.transactions.length,
+      deletedImports: 1,
+      rules: 1,
+    });
     await budgetIsBack({ before, bankAccount });
-    const { items: updatedItems } = await testApp.call.body('GET', `/transactions?accountId=${cash}`);
+    const { items: updatedItems } = await testApp.call.body(
+      'GET',
+      `/transactions?accountId=${cash}`,
+    );
     expect(updatedItems[0]).toMatchObject({
       amount: 2000,
       transferAccountId: bankAccount,
@@ -116,7 +149,10 @@ describe('exporting and importing', () => {
 
     testApp.setNow(new Date('2026-12-15T12:00:00Z'));
     expect(await linkMonzo(testApp)).toBe(bankAccount);
-    expect(await testApp.call.body('GET', '/transactions')).toHaveProperty('items.length', before.transactions.length);
+    expect(await testApp.call.body('GET', '/transactions')).toHaveProperty(
+      'items.length',
+      before.transactions.length,
+    );
   });
 
   it('leaves nothing from before the import, such as what auto budget did', async () => {
@@ -128,22 +164,38 @@ describe('exporting and importing', () => {
   });
 
   it('accepts a plain JSON file, and says what’s wrong with one it can’t use', async () => {
-    const empty = { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: '2026-12-14T12:00:00.000Z', tables: {} };
+    const empty = {
+      format: EXPORT_FORMAT,
+      version: EXPORT_VERSION,
+      exportedAt: '2026-12-14T12:00:00.000Z',
+      tables: {},
+    };
     expect(await send(JSON.stringify(empty))).toHaveProperty('status', 200);
     const error = async (body: string | Buffer, type?: string) => {
       const response = await send(body, type);
       expect(response.status).toBe(400);
       return ((await response.json()) as { error: string }).error;
     };
-    expect(await error('not json')).toBe('This file isn’t valid JSON. Choose the file the export made.');
-    expect(await error(JSON.stringify({ ...empty, format: 'other' }))).toBe('This isn’t a Budget export file');
+    expect(await error('not json')).toBe(
+      'This file isn’t valid JSON. Choose the file the export made.',
+    );
+    expect(await error(JSON.stringify({ ...empty, format: 'other' }))).toBe(
+      'This isn’t a Budget export file',
+    );
     expect(await error(JSON.stringify({ ...empty, version: EXPORT_VERSION + 1 }))).toBe(
       'This file is from a newer version of the app. Update this copy first.',
     );
-    expect(await error('plain text', 'application/gzip')).toBe('The file couldn’t be unpacked. Choose the file the export made.');
+    expect(await error('plain text', 'application/gzip')).toBe(
+      'The file couldn’t be unpacked. Choose the file the export made.',
+    );
     await testApp.call('POST', '/groups', { name: 'Keep me' });
-    const broken = { ...empty, tables: { categories: [{ id: 'c1', groupId: 'missing', name: 'Orphan' }] } };
-    expect(await error(JSON.stringify(broken))).toMatch(/^The file couldn’t be imported, so nothing was changed: /);
+    const broken = {
+      ...empty,
+      tables: { categories: [{ id: 'c1', groupId: 'missing', name: 'Orphan' }] },
+    };
+    expect(await error(JSON.stringify(broken))).toMatch(
+      /^The file couldn’t be imported, so nothing was changed: /,
+    );
     const { groups } = await testApp.call.body('GET', '/categories');
     expect(groups.map((group) => group.name)).toEqual(['Keep me']);
   });

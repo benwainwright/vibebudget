@@ -33,7 +33,10 @@ function Page() {
 }
 
 const hover = (element: Element, pointerType = 'mouse') => {
-  fireEvent(element, Object.assign(new MouseEvent('pointerover', { bubbles: true }), { pointerType }));
+  fireEvent(
+    element,
+    Object.assign(new MouseEvent('pointerover', { bubbles: true }), { pointerType }),
+  );
 };
 
 const bubble = () => screen.getByRole('tooltip');

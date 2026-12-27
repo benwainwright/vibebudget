@@ -16,7 +16,14 @@ interface SelectFieldProperties<T extends string> extends FieldProperties {
   readonly disabled?: boolean;
 }
 
-export function SelectField<T extends string>({ value, onChange, options, placeholder, disabled, ...field }: SelectFieldProperties<T>) {
+export function SelectField<T extends string>({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled,
+  ...field
+}: SelectFieldProperties<T>) {
   return (
     <Field {...field}>
       {(control) => (

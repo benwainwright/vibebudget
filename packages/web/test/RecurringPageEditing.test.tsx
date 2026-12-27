@@ -27,8 +27,12 @@ describe('RecurringPage', () => {
     });
     const { user } = renderApp('/settings/scheduled');
     await screen.findByTestId('recurring-Rent');
-    expect(within(screen.getByTestId('recurring-Gym')).getByText('Every 10 days')).toBeInTheDocument();
-    expect(within(screen.getByTestId('recurring-Window cleaner')).getByText('Every month')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('recurring-Gym')).getByText('Every 10 days'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('recurring-Window cleaner')).getByText('Every month'),
+    ).toBeInTheDocument();
     await chooseMore({ user, name: 'Rent', item: 'Edit' });
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByLabelText('Every')).not.toBeInTheDocument();
@@ -43,8 +47,12 @@ describe('RecurringPage', () => {
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1);
     });
-    expect(api.sent('PATCH', '/api/recurring/s1')[0]).toMatchObject({ body: { frequency: 'every 4 weeks', nextDate: null } });
-    expect(within(await screen.findByTestId('recurring-Rent')).getByText('Every 4 weeks')).toBeInTheDocument();
+    expect(api.sent('PATCH', '/api/recurring/s1')[0]).toMatchObject({
+      body: { frequency: 'every 4 weeks', nextDate: null },
+    });
+    expect(
+      within(await screen.findByTestId('recurring-Rent')).getByText('Every 4 weeks'),
+    ).toBeInTheDocument();
   });
 
   it('opens a schedule for editing from a transaction it matched', async () => {
@@ -71,7 +79,12 @@ describe('RecurringPage', () => {
       },
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
-    await user.click(await findByTip(await screen.findByTestId('transaction-Landlord'), 'Edit this scheduled payment'));
+    await user.click(
+      await findByTip(
+        await screen.findByTestId('transaction-Landlord'),
+        'Edit this scheduled payment',
+      ),
+    );
     const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Rent');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
@@ -87,7 +100,11 @@ describe('RecurringPage', () => {
       'POST /api/rules/preview': { count: 1, examples: [] },
     });
     const { user } = renderApp('/settings/scheduled');
-    expect(await screen.findByText('Bills, wages and other payments you expect show here once you add them.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Bills, wages and other payments you expect show here once you add them.',
+      ),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add scheduled payment' }));
     const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     await user.type(within(form).getByLabelText('Name'), 'Londis');
@@ -95,7 +112,9 @@ describe('RecurringPage', () => {
     expect(await screen.findByText('Enter a query to match transactions with')).toBeInTheDocument();
     await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~~ londis');
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
-    expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 1 saved transaction, latest 0 shown$/);
+    expect(await within(form).findByTestId('match-count')).toHaveTextContent(
+      /^Matches 1 saved transaction, latest 0 shown$/,
+    );
     await choose({ user, container: form, label: 'How often', option: 'Weekly' });
     await choose({ user, container: form, label: 'Category', option: 'Rent' });
     const problem = 'Choose a date, or the budget and forecast will leave it out';
@@ -171,7 +190,9 @@ describe('RecurringPage', () => {
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
     expect(await screen.findByTestId('recurring-Rent')).toBeInTheDocument();
     await chooseMore({ user, name: 'Rent', item: 'Edit' });
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }),
+    );
     await waitFor(() => {
       expect(screen.queryByRole('form', { name: 'Scheduled payment' })).not.toBeInTheDocument();
     });

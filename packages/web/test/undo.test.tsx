@@ -11,11 +11,27 @@ const month = currentMonth();
 
 const nothing = () => undefined;
 
-const targetRule = { amount: 5000, kind: 'monthly', mode: 'refill', dueDate: null, repeat: true, every: 1, unit: 'month' } as const;
+const targetRule = {
+  amount: 5000,
+  kind: 'monthly',
+  mode: 'refill',
+  dueDate: null,
+  repeat: true,
+  every: 1,
+  unit: 'month',
+} as const;
 
 const undo = () => screen.findByRole('button', { name: 'Undo' });
 
-async function rightClick({ user, row, item }: { user: ReturnType<typeof renderApp>['user']; row: string; item: string }) {
+async function rightClick({
+  user,
+  row,
+  item,
+}: {
+  user: ReturnType<typeof renderApp>['user'];
+  row: string;
+  item: string;
+}) {
   await user.pointer({ keys: '[MouseRight]', target: await screen.findByTestId(row) });
   await user.click(await screen.findByRole('menuitem', { name: item }));
 }
@@ -30,15 +46,28 @@ describe('what can be undone', () => {
     const { user } = renderApp('/settings/rules');
     await rightClick({ user, row: 'rule-Londis', item: 'Delete' });
     const bubble = within(await screen.findByRole('tooltip'));
-    expect(bubble.getByText('Delete the rule Londis? Transactions it already categorised keep their category.')).toBeInTheDocument();
+    expect(
+      bubble.getByText(
+        'Delete the rule Londis? Transactions it already categorised keep their category.',
+      ),
+    ).toBeInTheDocument();
     await user.click(bubble.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Deleted Londis')).toBeInTheDocument();
     await user.click(await undo());
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['again', 'r2', 'r3', 'r4', 'r5'] });
+      expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({
+        ids: ['again', 'r2', 'r3', 'r4', 'r5'],
+      });
     });
     const { name, enabled, query, categoryId, payee, memo } = londis;
-    expect(api.sent('POST', '/api/rules')[0]?.body).toEqual({ name, enabled, query, categoryId, payee, memo });
+    expect(api.sent('POST', '/api/rules')[0]?.body).toEqual({
+      name,
+      enabled,
+      query,
+      categoryId,
+      payee,
+      memo,
+    });
   });
 
   it('puts a deleted schedule back in its place', async () => {
@@ -49,19 +78,32 @@ describe('what can be undone', () => {
     });
     const { user } = renderApp('/settings/scheduled');
     await rightClick({ user, row: 'recurring-Rent', item: 'Delete' });
-    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
+    await user.click(
+      within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }),
+    );
     await user.click(await undo());
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/recurring/order')[0]?.body).toEqual({ ids: ['again', 's2', 's3', 's4'] });
+      expect(api.sent('PUT', '/api/recurring/order')[0]?.body).toEqual({
+        ids: ['again', 's2', 's3', 's4'],
+      });
     });
-    expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ name: 'Rent', amount: -95_000, anchorDate: '2026-11-01' });
+    expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
+      name: 'Rent',
+      amount: -95_000,
+      anchorDate: '2026-11-01',
+    });
   });
 
   it('puts a deleted target back', async () => {
     const path = `/api/budget/${month}/categories/Rent/target`;
     const api = mockApi({
-      'GET /api/categories': { groups: [savedGroup('Bills', 1)], categories: [savedCategory('Rent', { groupId: 'Bills', sortOrder: 1 })] },
-      [`GET /api/budget/${month}`]: budgetOf(month, { Bills: [line('Rent', { targetRule, target: 5000 })] }),
+      'GET /api/categories': {
+        groups: [savedGroup('Bills', 1)],
+        categories: [savedCategory('Rent', { groupId: 'Bills', sortOrder: 1 })],
+      },
+      [`GET /api/budget/${month}`]: budgetOf(month, {
+        Bills: [line('Rent', { targetRule, target: 5000 })],
+      }),
       [`PUT ${path}`]: { ok: true },
     });
     const { user } = renderApp('/budget');
@@ -81,23 +123,33 @@ describe('what can be undone', () => {
     const api = mockApi({
       'GET /api/accounts': [account()],
       'GET /api/transactions': {
-        items: [transaction({ id: 'Shop', payee: 'Shop', amount: -500, categoryId: 'split', splits })],
+        items: [
+          transaction({ id: 'Shop', payee: 'Shop', amount: -500, categoryId: 'split', splits }),
+        ],
         nextCursor: null,
       },
       'PUT /api/transactions/Shop/splits': { ok: true },
     });
     const { user } = renderApp('/transactions');
     await user.click(await screen.findByText(/^Split: /));
-    await user.click(within(await screen.findByRole('form', { name: 'Split' })).getByRole('button', { name: 'Undo split' }));
+    await user.click(
+      within(await screen.findByRole('form', { name: 'Split' })).getByRole('button', {
+        name: 'Undo split',
+      }),
+    );
     expect(await screen.findByText('Removed the split from Shop')).toBeInTheDocument();
     await user.click(await undo());
     await waitFor(() => {
-      expect(api.bodies('PUT', '/api/transactions/Shop/splits')).toEqual([{ splits: [] }, { splits }]);
+      expect(api.bodies('PUT', '/api/transactions/Shop/splits')).toEqual([
+        { splits: [] },
+        { splits },
+      ]);
     });
   });
 
   it('offers to delete a target only where there is one', () => {
-    const labels = (deleteTarget?: () => void) => categoryItems({ edit: nothing, remove: nothing, deleteTarget }).map(({ label }) => label);
+    const labels = (deleteTarget?: () => void) =>
+      categoryItems({ edit: nothing, remove: nothing, deleteTarget }).map(({ label }) => label);
     expect(labels()).toEqual(['Edit', 'Delete category']);
     expect(labels(nothing)).toEqual(['Edit', 'Delete target', 'Delete category']);
   });

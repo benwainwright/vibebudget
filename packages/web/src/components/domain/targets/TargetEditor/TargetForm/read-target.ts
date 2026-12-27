@@ -36,6 +36,9 @@ export function readTarget(fields: TargetFields, month: Month) {
   const isDateNeeded = fields.kind === 'yearly' || fields.kind === 'custom';
   return {
     target: targetOf({ fields, month, amount }),
-    problems: { amount: amount === 0 ? ENTER_AMOUNT : undefined, date: isDateNeeded && !fields.date ? CHOOSE_DATE : undefined },
+    problems: {
+      amount: amount === 0 ? ENTER_AMOUNT : undefined,
+      date: isDateNeeded && !fields.date ? CHOOSE_DATE : undefined,
+    },
   };
 }

@@ -12,7 +12,11 @@ export interface GroupFormProperties extends FormProperties {
 }
 
 export function GroupForm({ group, isDeleting, data, edits, onClose }: GroupFormProperties) {
-  const { name, setName, potId, setPotId, save, own, hidden } = useGroupForm({ group, data, edits });
+  const { name, setName, potId, setPotId, save, own, hidden } = useGroupForm({
+    group,
+    data,
+    edits,
+  });
   const hiddenNote = hidden > 0 ? ` That includes ${String(hidden)} hidden.` : '';
   return (
     <NameForm

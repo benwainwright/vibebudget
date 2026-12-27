@@ -2,8 +2,18 @@ import { required } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import type { CategoriesData } from '#src/budget/arrange-budget.ts';
-import { CATEGORY_ADDITION, CATEGORY_CHANGE, CATEGORY_MOVE, CATEGORY_REMOVAL } from '#src/budget/category-edits.ts';
-import { GROUP_ADDITION, GROUP_CHANGE, GROUP_ORDER, GROUP_REMOVAL } from '#src/budget/group-edits.ts';
+import {
+  CATEGORY_ADDITION,
+  CATEGORY_CHANGE,
+  CATEGORY_MOVE,
+  CATEGORY_REMOVAL,
+} from '#src/budget/category-edits.ts';
+import {
+  GROUP_ADDITION,
+  GROUP_CHANGE,
+  GROUP_ORDER,
+  GROUP_REMOVAL,
+} from '#src/budget/group-edits.ts';
 import { budgetOf, line, savedCategory, savedGroup } from '#test/support/budget-lines.ts';
 
 function cache() {
@@ -26,12 +36,17 @@ function cache() {
       Fun: [line('games', { assigned: 50, activity: -10, available: 40 })],
     }),
   );
-  const budget = () => required(queryClient.getQueryData<ReturnType<typeof budgetOf>>(['budget', '2026-12']));
+  const budget = () =>
+    required(queryClient.getQueryData<ReturnType<typeof budgetOf>>(['budget', '2026-12']));
   return {
     queryClient,
     saved: () => required(queryClient.getQueryData<CategoriesData>(['categories'])),
     budget,
-    shown: () => budget().groups.map(({ name, categories }) => [name, categories.map((category) => category.name)]),
+    shown: () =>
+      budget().groups.map(({ name, categories }) => [
+        name,
+        categories.map((category) => category.name),
+      ]),
   };
 }
 
@@ -44,7 +59,12 @@ describe('changing a category before it’s saved', () => {
       ['Fun', ['games']],
     ]);
     expect(budget().groups[0]).toMatchObject({ assigned: 700, activity: -230, available: 470 });
-    expect(budget().groups[0]?.categories.at(-1)).toMatchObject({ assigned: 0, target: null, targetSetHere: false, targetSnoozed: false });
+    expect(budget().groups[0]?.categories.at(-1)).toMatchObject({
+      assigned: 0,
+      target: null,
+      targetSetHere: false,
+      targetSnoozed: false,
+    });
   });
 
   it('renames only that one', () => {
@@ -92,7 +112,13 @@ describe('changing a group before it’s saved', () => {
   it('adds an empty one at the end', () => {
     const { queryClient, budget } = cache();
     GROUP_ADDITION.update(queryClient, 'Travel');
-    expect(budget().groups.at(-1)).toMatchObject({ name: 'Travel', assigned: 0, activity: 0, available: 0, categories: [] });
+    expect(budget().groups.at(-1)).toMatchObject({
+      name: 'Travel',
+      assigned: 0,
+      activity: 0,
+      available: 0,
+      categories: [],
+    });
   });
 
   it('renames only that one', () => {

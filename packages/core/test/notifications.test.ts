@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { badgeCount, DEFAULT_NOTIFICATION_SETTINGS, isBadgeUsed, NOTIFICATION_KINDS } from '#src/notifications.ts';
+import {
+  badgeCount,
+  DEFAULT_NOTIFICATION_SETTINGS,
+  isBadgeUsed,
+  NOTIFICATION_KINDS,
+} from '#src/notifications.ts';
 import { recordOf } from '#src/lookup.ts';
 
 const counts = { overspent: 2, bills: 1, forecast: 1, uncategorised: 5, autoBudget: 3 };

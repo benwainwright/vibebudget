@@ -22,11 +22,15 @@ const isGroup = (name: string) => /^[a-z]/.test(name);
 function namesIn(folder: string, ending: string): string[] {
   const entries = readdirSync(path.join(PACKAGE, folder), { withFileTypes: true });
   const folders = entries.filter((entry) => entry.isDirectory()).map(({ name }) => name);
-  const files = entries.map(({ name }) => name).filter((name) => name.endsWith(ending) && !isGroup(name));
+  const files = entries
+    .map(({ name }) => name)
+    .filter((name) => name.endsWith(ending) && !isGroup(name));
   return [
     ...files.map((name) => name.slice(0, -ending.length)),
     ...folders.filter((name) => !isGroup(name)),
-    ...folders.filter((name) => isGroup(name)).flatMap((group) => namesIn(`${folder}/${group}`, ending).map((name) => `${group}/${name}`)),
+    ...folders
+      .filter((name) => isGroup(name))
+      .flatMap((group) => namesIn(`${folder}/${group}`, ending).map((name) => `${group}/${name}`)),
   ];
 }
 
@@ -40,9 +44,14 @@ const stories = Object.entries(files).flatMap(([file, exported]) =>
 );
 
 describe('Storybook', () => {
-  test.each(['components', 'pages'])('has a story for everything in src/%s, in a folder that matches its own', (kind) => {
-    expect(namesIn(`stories/${kind}`, '.stories.tsx').toSorted(inText)).toEqual(namesIn(`src/${kind}`, '.tsx').toSorted(inText));
-  });
+  test.each(['components', 'pages'])(
+    'has a story for everything in src/%s, in a folder that matches its own',
+    (kind) => {
+      expect(namesIn(`stories/${kind}`, '.stories.tsx').toSorted(inText)).toEqual(
+        namesIn(`src/${kind}`, '.tsx').toSorted(inText),
+      );
+    },
+  );
 
   test.each(stories)('draws $name with made-up data', async ({ Story }) => {
     const complaints = vi.spyOn(console, 'error');
@@ -54,8 +63,12 @@ describe('Storybook', () => {
         setTimeout(resolve, TIME_TO_LOAD);
       });
     });
-    const replies = await Promise.all(asked.mock.results.map(({ value }) => value as Promise<Response>));
+    const replies = await Promise.all(
+      asked.mock.results.map(({ value }) => value as Promise<Response>),
+    );
     expect(replies.filter(({ status }) => status === NO_SAMPLE)).toEqual([]);
-    expect(complaints.mock.calls.filter((said) => !said.join(' ').includes(BROKEN_ON_PURPOSE))).toEqual([]);
+    expect(
+      complaints.mock.calls.filter((said) => !said.join(' ').includes(BROKEN_ON_PURPOSE)),
+    ).toEqual([]);
   });
 });

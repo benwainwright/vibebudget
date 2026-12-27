@@ -12,7 +12,9 @@ export const tx = (overrides: Partial<MonzoTransaction> = {}): MonzoTransaction 
   ...overrides,
 });
 
-export function memoryStore(initial: Record<string, OAuthTokens> = {}): TokenStore & { data: Map<string, OAuthTokens> } {
+export function memoryStore(
+  initial: Record<string, OAuthTokens> = {},
+): TokenStore & { data: Map<string, OAuthTokens> } {
   const data = new Map(Object.entries(initial));
   return {
     data,

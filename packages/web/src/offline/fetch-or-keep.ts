@@ -9,7 +9,10 @@ import { UnreachableError } from './unreachable-error.ts';
 const LONGEST_WAIT_MS = 15_000;
 
 function unsentChange(input: RequestInfo | URL, init: RequestInit): UnsentChange {
-  const { method, url, headers } = new Request(input, definedOnly({ method: init.method, headers: init.headers }));
+  const { method, url, headers } = new Request(
+    input,
+    definedOnly({ method: init.method, headers: init.headers }),
+  );
   const { pathname, search } = new URL(url);
   const sent: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
   return {
@@ -32,7 +35,10 @@ async function reached(request: Promise<Response>, lost: () => Error): Promise<R
   }
 }
 
-export async function fetchOrKeep(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+export async function fetchOrKeep(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+): Promise<Response> {
   if (init.method === 'GET' || tokenStore.get() === null) {
     return reached(signedFetch(input, init), () => new UnreachableError());
   }
@@ -41,5 +47,8 @@ export async function fetchOrKeep(input: RequestInfo | URL, init: RequestInit = 
     throw new NotSentError({ changes: [change], wasTried: false });
   }
   const patience = change.id === null ? {} : { signal: AbortSignal.timeout(LONGEST_WAIT_MS) };
-  return reached(signedFetch(input, { ...init, ...patience }), () => new NotSentError({ changes: [change], wasTried: true }));
+  return reached(
+    signedFetch(input, { ...init, ...patience }),
+    () => new NotSentError({ changes: [change], wasTried: true }),
+  );
 }

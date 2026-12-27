@@ -7,15 +7,23 @@ type AddPanelProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'add
 
 export function AddPanel({ adding, close }: AddPanelProperties) {
   return (
-    <SlideIn open={adding !== null} onClose={close} title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}>
+    <SlideIn
+      open={adding !== null}
+      onClose={close}
+      title={adding === 'cash' ? 'Add cash on hand' : 'Add account'}
+    >
       {adding === 'cash' && (
         <div style={{ marginBottom: 12 }}>
           <Muted>
-            Cash in your wallet, budgeted like any other account. Make cash machine withdrawals transfers to it, by hand or with a rule.
+            Cash in your wallet, budgeted like any other account. Make cash machine withdrawals
+            transfers to it, by hand or with a rule.
           </Muted>
         </div>
       )}
-      <AddAccountForm onDone={close} preset={adding === 'cash' ? { name: 'Cash', type: 'cash' } : undefined} />
+      <AddAccountForm
+        onDone={close}
+        preset={adding === 'cash' ? { name: 'Cash', type: 'cash' } : undefined}
+      />
     </SlideIn>
   );
 }

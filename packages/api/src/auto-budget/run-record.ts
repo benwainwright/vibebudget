@@ -19,8 +19,16 @@ export function potMoves(result: PotSyncResult | { error: string }): AutoBudgetO
   if (overspent.length > 0) {
     return { moves: [], error: describeOverspent(overspent) };
   }
-  const name = (potId: string) => result.plan?.pots.find((pot) => pot.potId === potId)?.name ?? 'A pot';
-  return { moves: result.made.map((made) => ({ name: name(made.potId), amount: made.amount, error: made.error })), error: null };
+  const name = (potId: string) =>
+    result.plan?.pots.find((pot) => pot.potId === potId)?.name ?? 'A pot';
+  return {
+    moves: result.made.map((made) => ({
+      name: name(made.potId),
+      amount: made.amount,
+      error: made.error,
+    })),
+    error: null,
+  };
 }
 
 export interface SavedRun {

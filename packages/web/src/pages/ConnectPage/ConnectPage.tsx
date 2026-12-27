@@ -11,9 +11,13 @@ export function ConnectPage() {
   return (
     <FormPage>
       <PageHeader title="Connect an app" />
-      {hasText(problem) && <Notice type="error" title="This app can’t connect" description={problem} />}
+      {hasText(problem) && (
+        <Notice type="error" title="This app can’t connect" description={problem} />
+      )}
       {!hasText(problem) && !app && <Loading />}
-      {app && <AllowApp app={app} canChange={canChange} setCanChange={setCanChange} answer={answer} />}
+      {app && (
+        <AllowApp app={app} canChange={canChange} setCanChange={setCanChange} answer={answer} />
+      )}
     </FormPage>
   );
 }

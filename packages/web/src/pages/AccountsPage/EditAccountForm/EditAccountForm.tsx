@@ -26,7 +26,19 @@ interface DeletableAccountProperties extends EditAccountFormProperties {
 }
 
 export function EditAccountForm({ account, onDone, onDelete }: DeletableAccountProperties) {
-  const { name, setName, type, setType, onBudget, setOnBudget, closed, setClosed, problems, show, submit } = useEditAccountForm({
+  const {
+    name,
+    setName,
+    type,
+    setType,
+    onBudget,
+    setOnBudget,
+    closed,
+    setClosed,
+    problems,
+    show,
+    submit,
+  } = useEditAccountForm({
     account,
     onDone,
   });
@@ -40,7 +52,12 @@ export function EditAccountForm({ account, onDone, onDelete }: DeletableAccountP
           value={type}
           onChange={setType}
         />
-        <AccountSwitches onBudget={onBudget} setOnBudget={setOnBudget} closed={closed} setClosed={setClosed} />
+        <AccountSwitches
+          onBudget={onBudget}
+          setOnBudget={setOnBudget}
+          closed={closed}
+          setClosed={setClosed}
+        />
         <FormButtons
           save="Save"
           onCancel={onDone}

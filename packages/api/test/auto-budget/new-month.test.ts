@@ -11,11 +11,14 @@ interface Report {
 
 const runJobAt = async (job: 'midnight' | 'sync', at: string) => {
   testApp.setNow(new Date(at));
-  const response = await testApp.app.request(`/api/cron/${job}`, { headers: { authorization: 'Bearer cron-secret' } });
+  const response = await testApp.app.request(`/api/cron/${job}`, {
+    headers: { authorization: 'Bearer cron-secret' },
+  });
   return ownersReport<Report>(response);
 };
 
-const pushed = () => testApp.pushes.map((push) => push.payload).filter((payload) => payload['card'] === 'autoBudget');
+const pushed = () =>
+  testApp.pushes.map((push) => push.payload).filter((payload) => payload['card'] === 'autoBudget');
 
 async function setUpLeftovers() {
   await linkMonzo(testApp);
@@ -33,7 +36,10 @@ async function setUpLeftovers() {
   await testApp.call('PUT', `/budget/2027-01/categories/${food.id}`, { amount: 0 });
   await testApp.call('PUT', `/budget/2027-01/categories/${hobbies.id}`, { amount: 0 });
   await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-  await testApp.call('POST', '/push/subscriptions', { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } });
+  await testApp.call('POST', '/push/subscriptions', {
+    endpoint: 'https://push.example/phone',
+    keys: { p256dh: 'key', auth: 'auth' },
+  });
 }
 
 const runCount = async () => {
@@ -53,7 +59,9 @@ describe('auto budget when a month starts', () => {
     const { runs: found } = await runs();
     expect(found).toHaveLength(before + 1);
     expect(found[0]?.trigger).toEqual({ kind: 'month', month: '2027-01' });
-    expect(pushed()).toMatchObject([{ body: 'A new month has started. Tap to see what it did and why.' }]);
+    expect(pushed()).toMatchObject([
+      { body: 'A new month has started. Tap to see what it did and why.' },
+    ]);
 
     expect(await runJobAt('midnight', '2027-01-01T00:00:40Z')).toEqual({ results: [] });
     expect(await runJobAt('sync', '2027-01-01T18:00:00Z')).not.toHaveProperty('autoBudget');
@@ -81,7 +89,9 @@ describe('auto budget when a month starts', () => {
 
   it('tries again after a run that failed', async () => {
     await setUpLeftovers();
-    const assign = vi.spyOn(testApp.repository.assignments, 'assign').mockRejectedValueOnce(new Error('offline'));
+    const assign = vi
+      .spyOn(testApp.repository.assignments, 'assign')
+      .mockRejectedValueOnce(new Error('offline'));
     await runJobAt('midnight', '2027-01-01T00:00:10Z');
     assign.mockRestore();
     expect(await runs()).toHaveProperty('runs[0].status', 'failed');

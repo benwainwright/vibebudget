@@ -14,11 +14,20 @@ export const MAX_SPLIT_PARTS = 20;
 
 export const MAX_LISTED_IDS = 500;
 
-export const monthSchema = z.string().refine(isMonth, 'Expected a month in the form YYYY-MM').describe('A month as YYYY-MM');
+export const monthSchema = z
+  .string()
+  .refine(isMonth, 'Expected a month in the form YYYY-MM')
+  .describe('A month as YYYY-MM');
 
-export const isoDateSchema = z.string().refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD').describe('A date as YYYY-MM-DD');
+export const isoDateSchema = z
+  .string()
+  .refine(isIsoDate, 'Expected a date in the form YYYY-MM-DD')
+  .describe('A date as YYYY-MM-DD');
 
-export const amountSchema = z.number().int().describe('Whole pence, so £12.50 is 1250; money going out is negative');
+export const amountSchema = z
+  .number()
+  .int()
+  .describe('Whole pence, so £12.50 is 1250; money going out is negative');
 
 export const idSchema = z.string().min(1);
 
@@ -28,8 +37,10 @@ export const nameSchema = z.string().trim().min(1, 'Give it a name').max(MAX_NAM
 
 export const TRANSFER_NEEDS_ACCOUNT = 'Choose the account a transfer goes to or comes from';
 
-export const hasTransferAccount = (value: { categoryId?: string | null; transferAccountId?: string | null }) =>
-  value.categoryId !== TRANSFER_CATEGORY_ID || Boolean(value.transferAccountId);
+export const hasTransferAccount = (value: {
+  categoryId?: string | null;
+  transferAccountId?: string | null;
+}) => value.categoryId !== TRANSFER_CATEGORY_ID || Boolean(value.transferAccountId);
 
 export const payeeSchema = z.string().trim().max(MAX_PAYEE_LENGTH);
 

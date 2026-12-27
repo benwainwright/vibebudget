@@ -27,11 +27,13 @@ const listChanges = async ({ readGit }: WatchTools) => {
   return listed.flatMap((paths) => splitOnNulls(paths));
 };
 
-const describeFiles = (paths: string[], { describeFile }: WatchTools) => paths.map((path) => `${path} ${describeFile(path)}`).join('\n');
+const describeFiles = (paths: string[], { describeFile }: WatchTools) =>
+  paths.map((path) => `${path} ${describeFile(path)}`).join('\n');
 
 const describeChanges = async (tools: WatchTools) => describeFiles(await listChanges(tools), tools);
 
-const describeOwnCode = async (tools: WatchTools) => describeFiles(splitOnNulls(await tools.readGit(LIST_OWN_FILES)), tools);
+const describeOwnCode = async (tools: WatchTools) =>
+  describeFiles(splitOnNulls(await tools.readGit(LIST_OWN_FILES)), tools);
 
 const planTests = async (tools: WatchTools) => {
   const changes = await listChanges(tools);

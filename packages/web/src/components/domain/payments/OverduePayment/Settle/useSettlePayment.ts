@@ -14,7 +14,10 @@ export function useSettlePayment({ recurringId, date, name }: ScheduledPayment) 
   return useOptimistic({
     mutationFn: async (transactionId: string | null) => {
       const settled = await unwrap(
-        client.recurring[':id'].payments[':date'].$post({ param: { id: recurringId, date }, json: { transactionId } }, sentOnce()),
+        client.recurring[':id'].payments[':date'].$post(
+          { param: { id: recurringId, date }, json: { transactionId } },
+          sentOnce(),
+        ),
       );
       const done = transactionId === null ? 'Dismissed' : 'Matched';
       notifyUndoable(`${done} ${name}, due ${formatDate(date)}`, () => {
@@ -25,7 +28,9 @@ export function useSettlePayment({ recurringId, date, name }: ScheduledPayment) 
     affects: SETTLING_AFFECTS,
     kept: () => ({ label: `Settle ${name}, due ${formatDate(date)}` }),
     update: (queryClient) => {
-      updateUpcoming(queryClient, (other) => (other.recurringId === recurringId && other.date === date ? null : other));
+      updateUpcoming(queryClient, (other) =>
+        other.recurringId === recurringId && other.date === date ? null : other,
+      );
     },
   });
 }

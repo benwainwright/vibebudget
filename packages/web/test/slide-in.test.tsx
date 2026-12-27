@@ -2,7 +2,15 @@ import { hasText } from '@budget/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
-import { account, emptyBudget, mockApi, onPhone, page, renderApp, transaction } from './support/harness.tsx';
+import {
+  account,
+  emptyBudget,
+  mockApi,
+  onPhone,
+  page,
+  renderApp,
+  transaction,
+} from './support/harness.tsx';
 
 const item = (key: string, payee: string) => ({
   key,
@@ -60,7 +68,11 @@ describe('editors that slide in over the page they were opened from', () => {
     const panel = await screen.findByRole('dialog', { name: 'Categorise Octopus' });
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Skip this one' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Categorise Tesco' })).getByRole('button', { name: 'Close' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Categorise Tesco' })).getByRole('button', {
+        name: 'Close',
+      }),
+    );
     await closed();
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
   });
@@ -83,7 +95,9 @@ describe('editors that slide in over the page they were opened from', () => {
   it('closes to the home page when opened from its address', async () => {
     setup();
     const { user } = renderApp('/add');
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }),
+    );
     await closed();
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
   });
@@ -126,7 +140,15 @@ describe('editors that slide in over the page they were opened from', () => {
 
   it('says when it can’t be drawn, and still closes', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    setup({ 'GET /api/dashboard': { period: {}, billsAtRisk: [], billsDue: [], upcoming: [], month: '2026-12' } });
+    setup({
+      'GET /api/dashboard': {
+        period: {},
+        billsAtRisk: [],
+        billsDue: [],
+        upcoming: [],
+        month: '2026-12',
+      },
+    });
     const { user } = renderApp('/categorise');
     const panel = await screen.findByRole('dialog', { name: 'Something went wrong' });
     expect(within(panel).getByText('This couldn’t be shown')).toBeInTheDocument();

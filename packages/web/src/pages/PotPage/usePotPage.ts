@@ -15,7 +15,9 @@ export function usePotPage() {
   const accounts = useAccounts();
   const known = useCategories();
   const categories = known.data;
-  const pot = accounts.data?.find((account) => account.pot?.accountId === accountId && account.pot.potId === potId);
+  const pot = accounts.data?.find(
+    (account) => account.pot?.accountId === accountId && account.pot.potId === potId,
+  );
   const kept: InPot[] = categories ? [...categories.groups, ...categories.categories] : [];
   const holds = kept.filter((item) => item.potId === potId).map(({ name }) => name);
   return { accounts, categories, pot, holds, isLoading: accounts.isPending || isAwaited(known) };

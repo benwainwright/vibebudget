@@ -15,7 +15,11 @@ const PAGES = [
 
 interface Shift extends PerformanceEntry {
   readonly value: number;
-  readonly sources: readonly { readonly node: Node | null; readonly previousRect: DOMRect; readonly currentRect: DOMRect }[];
+  readonly sources: readonly {
+    readonly node: Node | null;
+    readonly previousRect: DOMRect;
+    readonly currentRect: DOMRect;
+  }[];
 }
 
 const watchForShifts = (smallest: number) => {
@@ -79,7 +83,12 @@ for (const { screen, options } of [
       const ids = await api.categories({ Everyday: ['Groceries', 'Fun'], Bills: ['Rent'] });
       await api.assign({ categoryId: ids['Groceries'] as string, amount: 50 });
       await api.transaction({ accountId: current, payee: 'Bakery', amount: -4 });
-      await api.transaction({ accountId: current, payee: 'Cinema', amount: -12, fields: { categoryId: ids['Fun'] } });
+      await api.transaction({
+        accountId: current,
+        payee: 'Cinema',
+        amount: -12,
+        fields: { categoryId: ids['Fun'] },
+      });
       const app = await signedIn({ browser, api, options });
       await app.page.addInitScript(watchForShifts, SMALLEST_COUNTED);
       return { api, app, isQuiet: await answerSlowly(app.page) };
@@ -89,7 +98,9 @@ for (const { screen, options } of [
       test(`keeps ${path} still while it loads`, async () => {
         const { app, isQuiet } = prepared();
         const loaded = async () => {
-          await expect(app.page.getByRole('heading', { name: title, exact: true, level: 1 })).toBeVisible();
+          await expect(
+            app.page.getByRole('heading', { name: title, exact: true, level: 1 }),
+          ).toBeVisible();
           await expect.poll(isQuiet, { intervals: [100] }).toBe(true);
         };
         await app.page.goto(path);
@@ -103,7 +114,10 @@ for (const { screen, options } of [
   });
 }
 
-test('keeps settings still when the admin’s section arrives, however wide the window', async ({ browser, playwright }) => {
+test('keeps settings still when the admin’s section arrives, however wide the window', async ({
+  browser,
+  playwright,
+}) => {
   const { page } = await signedIn({ browser, api: await Api.fresh(playwright) });
   const held: Route[] = [];
   await page.route('**/api/me', (route) => {

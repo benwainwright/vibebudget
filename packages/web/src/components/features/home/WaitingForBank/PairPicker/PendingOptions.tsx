@@ -6,10 +6,18 @@ import { PairOption } from './PairOption.tsx';
 import type { usePairPicker } from './usePairPicker.ts';
 
 type PendingOptionsProperties = Readonly<
-  Pick<ReturnType<typeof usePairPicker>, 'pending' | 'accountName' | 'isOtherSplit' | 'choosePending'>
+  Pick<
+    ReturnType<typeof usePairPicker>,
+    'pending' | 'accountName' | 'isOtherSplit' | 'choosePending'
+  >
 >;
 
-export function PendingOptions({ pending, accountName, isOtherSplit, choosePending }: PendingOptionsProperties) {
+export function PendingOptions({
+  pending,
+  accountName,
+  isOtherSplit,
+  choosePending,
+}: PendingOptionsProperties) {
   return (
     <Flex vertical gap={4}>
       <Subtitle>Not settled yet</Subtitle>

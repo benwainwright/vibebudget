@@ -1,6 +1,13 @@
-import { type BudgetInput, type Category, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
+import {
+  type BudgetInput,
+  type Category,
+  INCOME_CATEGORY_ID,
+  type RecurringTransaction,
+} from '#src/index.ts';
 
-export const schedule = (fields: Partial<RecurringTransaction> & { id: string }): RecurringTransaction => ({
+export const schedule = (
+  fields: Partial<RecurringTransaction> & { id: string },
+): RecurringTransaction => ({
   name: fields.id,
   nextDate: null,
   frequency: 'monthly',
@@ -13,7 +20,15 @@ export const schedule = (fields: Partial<RecurringTransaction> & { id: string })
   ...fields,
 });
 
-export const category = ({ id, sortOrder, hidden = false }: { id: string; sortOrder: number; hidden?: boolean }): Category => ({
+export const category = ({
+  id,
+  sortOrder,
+  hidden = false,
+}: {
+  id: string;
+  sortOrder: number;
+  hidden?: boolean;
+}): Category => ({
   id,
   groupId: 'g1',
   name: id,
@@ -23,7 +38,13 @@ export const category = ({ id, sortOrder, hidden = false }: { id: string; sortOr
 });
 
 export const recurring = [
-  schedule({ id: 'Pay', isSalary: true, amount: 300_000, anchorDate: '2026-11-25', categoryId: INCOME_CATEGORY_ID }),
+  schedule({
+    id: 'Pay',
+    isSalary: true,
+    amount: 300_000,
+    anchorDate: '2026-11-25',
+    categoryId: INCOME_CATEGORY_ID,
+  }),
   schedule({ id: 'Rent', categoryId: 'rent', amount: -150_000, anchorDate: '2026-12-01' }),
   schedule({ id: 'Gym', categoryId: 'gym', amount: -3000, anchorDate: '2026-12-10' }),
   schedule({ id: 'Netflix', amount: -1000, anchorDate: '2026-12-28' }),
@@ -47,8 +68,24 @@ export const budget: BudgetInput = {
     category({ id: 'gone', sortOrder: 6 }),
   ],
   targets: [
-    { categoryId: 'food', month: '2026-12', amount: 5000, kind: 'weekly', dueDate: '2026-12-19', unit: 'week', mode: 'add' },
-    { categoryId: 'car', month: '2026-12', amount: 400_000, kind: 'yearly', dueDate: '2027-01-15', unit: 'year', mode: 'add' },
+    {
+      categoryId: 'food',
+      month: '2026-12',
+      amount: 5000,
+      kind: 'weekly',
+      dueDate: '2026-12-19',
+      unit: 'week',
+      mode: 'add',
+    },
+    {
+      categoryId: 'car',
+      month: '2026-12',
+      amount: 400_000,
+      kind: 'yearly',
+      dueDate: '2027-01-15',
+      unit: 'year',
+      mode: 'add',
+    },
 
     { categoryId: 'gym', month: '2026-12', amount: 9900 },
     { categoryId: 'gone', month: '2026-11', amount: 9900 },
@@ -74,10 +111,21 @@ export const setup = (fields: {
     const [categoryId, month] = at.split(' ') as [string, string];
     return { categoryId, month, amount };
   }),
-  transactions: [{ date: '2026-11-01', amount: fields.income ?? 0, categoryId: INCOME_CATEGORY_ID }, ...(fields.transactions ?? [])],
+  transactions: [
+    { date: '2026-11-01', amount: fields.income ?? 0, categoryId: INCOME_CATEGORY_ID },
+    ...(fields.transactions ?? []),
+  ],
 });
 
-export const yearly = ({ categoryId, amount, dueDate }: { categoryId: string; amount: number; dueDate: string }): Target => ({
+export const yearly = ({
+  categoryId,
+  amount,
+  dueDate,
+}: {
+  categoryId: string;
+  amount: number;
+  dueDate: string;
+}): Target => ({
   categoryId,
   month: '2026-01',
   amount,

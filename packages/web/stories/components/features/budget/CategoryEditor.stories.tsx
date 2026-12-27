@@ -11,7 +11,14 @@ function SampleEditor(properties: Readonly<Omit<ComponentProps<typeof CategoryEd
   const edits = useCategoryEdits();
   return (
     <Opened by="Open the editor">
-      {(isOpen, close) => <CategoryEditor {...properties} editing={isOpen ? properties.editing : null} edits={edits} onClose={close} />}
+      {(isOpen, close) => (
+        <CategoryEditor
+          {...properties}
+          editing={isOpen ? properties.editing : null}
+          edits={edits}
+          onClose={close}
+        />
+      )}
     </Opened>
   );
 }
@@ -25,11 +32,17 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const EditCategory: Story = { args: { editing: { kind: 'category', category: required(CATEGORIES[2]) } } };
+export const EditCategory: Story = {
+  args: { editing: { kind: 'category', category: required(CATEGORIES[2]) } },
+};
 
-export const EditGroup: Story = { args: { editing: { kind: 'group', group: required(GROUPS[1]) } } };
+export const EditGroup: Story = {
+  args: { editing: { kind: 'group', group: required(GROUPS[1]) } },
+};
 
-export const AddCategory: Story = { args: { editing: { kind: 'new-category', group: required(GROUPS[1]) } } };
+export const AddCategory: Story = {
+  args: { editing: { kind: 'new-category', group: required(GROUPS[1]) } },
+};
 
 export const AddGroup: Story = { args: { editing: { kind: 'new-group' } } };
 

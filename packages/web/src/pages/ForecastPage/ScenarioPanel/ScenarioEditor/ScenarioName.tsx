@@ -7,13 +7,24 @@ import type { useScenarioEditor } from './useScenarioEditor.ts';
 import type { ScenarioEditorProperties } from './types.ts';
 
 type ScenarioNameProperties = Readonly<
-  Pick<ReturnType<typeof useScenarioEditor>, 'name' | 'setName' | 'isMissingName' | 'isNarrow' | 'count' | 'setCount'> &
+  Pick<
+    ReturnType<typeof useScenarioEditor>,
+    'name' | 'setName' | 'isMissingName' | 'isNarrow' | 'count' | 'setCount'
+  > &
     Pick<ScenarioEditorProperties, 'onChanged'>
 >;
 
 const WIDEST_NAME = 360;
 
-export function ScenarioName({ name, setName, isMissingName, isNarrow, count, setCount, onChanged }: ScenarioNameProperties) {
+export function ScenarioName({
+  name,
+  setName,
+  isMissingName,
+  isNarrow,
+  count,
+  setCount,
+  onChanged,
+}: ScenarioNameProperties) {
   return (
     <Flex gap={16} align="flex-start" wrap>
       <TextField
@@ -29,7 +40,15 @@ export function ScenarioName({ name, setName, isMissingName, isNarrow, count, se
         style={{ flex: '1 1 240px', maxWidth: isNarrow ? undefined : WIDEST_NAME }}
       />
       {!isNarrow && (
-        <NumberField label="Months" value={count} onChange={setCount} min={1} max={MAX_FORECAST_MONTHS + 1} precision={0} width={90} />
+        <NumberField
+          label="Months"
+          value={count}
+          onChange={setCount}
+          min={1}
+          max={MAX_FORECAST_MONTHS + 1}
+          precision={0}
+          width={90}
+        />
       )}
     </Flex>
   );

@@ -6,20 +6,38 @@ import { HttpStatus } from '#src/http-status.ts';
 
 export function scenariosRoutes({ repository, today: readToday }: AppContext) {
   return new Hono()
-    .get('/scenarios', async (request) => request.json(await repository.scenarios.listScenarios(), HttpStatus.Ok))
+    .get('/scenarios', async (request) =>
+      request.json(await repository.scenarios.listScenarios(), HttpStatus.Ok),
+    )
 
     .get('/scenarios/base', async (request) => {
       const today = readToday();
-      const [budget, recurring] = await Promise.all([repository.budget.budgetInput(today), repository.schedules.listRecurring()]);
+      const [budget, recurring] = await Promise.all([
+        repository.budget.budgetInput(today),
+        repository.schedules.listRecurring(),
+      ]);
       return request.json({ today, budget, recurring }, HttpStatus.Ok);
     })
 
     .post('/scenarios', zValidator('json', scenarioSchema), async (request) =>
-      request.json(await repository.scenarios.createScenario(request.req.valid('json')), HttpStatus.Created),
+      request.json(
+        await repository.scenarios.createScenario(request.req.valid('json')),
+        HttpStatus.Created,
+      ),
     )
 
-    .put('/scenarios/:id', zValidator('param', idParameter), zValidator('json', scenarioSchema), async (request) =>
-      request.json(await repository.scenarios.updateScenario(request.req.valid('param').id, request.req.valid('json')), HttpStatus.Ok),
+    .put(
+      '/scenarios/:id',
+      zValidator('param', idParameter),
+      zValidator('json', scenarioSchema),
+      async (request) =>
+        request.json(
+          await repository.scenarios.updateScenario(
+            request.req.valid('param').id,
+            request.req.valid('json'),
+          ),
+          HttpStatus.Ok,
+        ),
     )
 
     .delete('/scenarios/:id', zValidator('param', idParameter), async (request) => {

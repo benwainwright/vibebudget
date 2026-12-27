@@ -5,7 +5,8 @@ interface Named {
   originalPayee?: string;
 }
 
-export const originalPayee = ({ payee, originalPayee: original = payee }: Named): string => original;
+export const originalPayee = ({ payee, originalPayee: original = payee }: Named): string =>
+  original;
 
 export function withShownPayee<T extends Named & { categoryId: string | null }>(item: T): T {
   if (item.categoryId === TRANSFER_CATEGORY_ID) {

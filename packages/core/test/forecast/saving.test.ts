@@ -8,9 +8,29 @@ const saving = (fields: { rent?: number; saved?: boolean; bill?: number } = {}) 
     months: 12,
     opening: 200_000,
     recurring: [
-      schedule({ id: 'Pay', isSalary: true, amount: 300_000, anchorDate: '2026-12-25', categoryId: INCOME_CATEGORY_ID }),
-      schedule({ id: 'Rent', categoryId: 'rent', amount: -(fields.rent ?? 130_000), anchorDate: '2026-12-28' }),
-      ...(fields.bill === undefined ? [] : [schedule({ id: 'Bill', amount: -fields.bill, anchorDate: '2026-12-23', frequency: 'once' })]),
+      schedule({
+        id: 'Pay',
+        isSalary: true,
+        amount: 300_000,
+        anchorDate: '2026-12-25',
+        categoryId: INCOME_CATEGORY_ID,
+      }),
+      schedule({
+        id: 'Rent',
+        categoryId: 'rent',
+        amount: -(fields.rent ?? 130_000),
+        anchorDate: '2026-12-28',
+      }),
+      ...(fields.bill === undefined
+        ? []
+        : [
+            schedule({
+              id: 'Bill',
+              amount: -fields.bill,
+              anchorDate: '2026-12-23',
+              frequency: 'once',
+            }),
+          ]),
     ],
     matches: [],
     budget: {
@@ -46,11 +66,16 @@ describe('forecast, saving for something later', () => {
           .months.slice(1)
           .every((month) => month.growth === 170_000),
       ).toBe(true);
-      expect(months.slice(1).every((month) => Math.abs((month.growth as number) - 16_154) <= 1)).toBe(true);
+      expect(
+        months.slice(1).every((month) => Math.abs((month.growth as number) - 16_154) <= 1),
+      ).toBe(true);
       expect(months.slice(0, 2).map((month) => month.setAside)).toEqual([153_847, 307_694]);
       expect(months.at(-1)?.setAside).toBe(0);
       const shares = saving().events.filter((event) => event.kind === 'saving');
-      expect(shares.map((event) => event.date.slice(8))).toEqual(['21', ...Array.from({ length: 12 }, () => '15')]);
+      expect(shares.map((event) => event.date.slice(8))).toEqual([
+        '21',
+        ...Array.from({ length: 12 }, () => '15'),
+      ]);
       expect(shares.reduce((total, event) => total + event.amount, 0)).toBe(-2_000_000);
       expect(saving().events.some((event) => event.kind === 'target')).toBe(false);
     });
@@ -86,10 +111,18 @@ describe('forecast, saving for something later', () => {
           groups: budget.groups,
           categories: [category({ id: 'food', sortOrder: 1 })],
           targets: [{ categoryId: 'food', month: '2026-01', mode: 'add', ...weekly }],
-          assignments: Object.entries(assigned).map(([month, amount]) => ({ month, categoryId: 'food', amount })),
+          assignments: Object.entries(assigned).map(([month, amount]) => ({
+            month,
+            categoryId: 'food',
+            amount,
+          })),
           transactions: [
             { date: '2026-01-01', amount: fields.income ?? total, categoryId: INCOME_CATEGORY_ID },
-            ...Object.entries(spent).map(([month, amount]) => ({ date: `${month}-02`, amount: -amount, categoryId: 'food' })),
+            ...Object.entries(spent).map(([month, amount]) => ({
+              date: `${month}-02`,
+              amount: -amount,
+              categoryId: 'food',
+            })),
           ],
         },
       });
@@ -104,17 +137,27 @@ describe('forecast, saving for something later', () => {
     });
 
     it('even when auto budget has covered the category being overspent', () => {
-      expect(short(spending({ assigned: { '2026-12': 16_000 }, spent: { '2026-12': 18_000 }, fields: { income: 18_000 } }))).toEqual([
-        ['2026-12-26', 0, 4000],
-      ]);
+      expect(
+        short(
+          spending({
+            assigned: { '2026-12': 16_000 },
+            spent: { '2026-12': 18_000 },
+            fields: { income: 18_000 },
+          }),
+        ),
+      ).toEqual([['2026-12-26', 0, 4000]]);
     });
 
     it('but not when spending kept to the target and too little was assigned', () => {
-      expect(short(spending({ assigned: { '2026-12': 12_000 }, spent: { '2026-12': 12_000 } }))).toEqual([['2026-12-26', 0, 0]]);
+      expect(
+        short(spending({ assigned: { '2026-12': 12_000 }, spent: { '2026-12': 12_000 } })),
+      ).toEqual([['2026-12-26', 0, 0]]);
     });
 
     it('and only as much as was spent, when some was never assigned', () => {
-      expect(short(spending({ assigned: { '2026-12': 14_000 }, spent: { '2026-12': 14_000 } }))).toEqual([['2026-12-26', 0, 2000]]);
+      expect(
+        short(spending({ assigned: { '2026-12': 14_000 }, spent: { '2026-12': 14_000 } })),
+      ).toEqual([['2026-12-26', 0, 2000]]);
     });
 
     it('counting it once, on the dates that go short, and never in later months', () => {

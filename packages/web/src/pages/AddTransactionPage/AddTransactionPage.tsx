@@ -12,7 +12,15 @@ export function AddTransactionPage() {
     <SlideIn isWide {...panel} title={hasText(pairId) ? 'Change the split' : 'Add transaction'}>
       {error && <LoadFailed what="your accounts" />}
       {!accounts && !error && <Loading />}
-      {accounts && <ChosenForm accounts={accounts} pairId={pairId} typed={typed} bank={bank} onDone={panel.onClose} />}
+      {accounts && (
+        <ChosenForm
+          accounts={accounts}
+          pairId={pairId}
+          typed={typed}
+          bank={bank}
+          onDone={panel.onClose}
+        />
+      )}
     </SlideIn>
   );
 }

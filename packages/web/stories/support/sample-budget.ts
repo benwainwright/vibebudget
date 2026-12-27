@@ -9,13 +9,23 @@ import {
   type Dashboard,
   type ToCategorise,
 } from '@budget/core';
-import { BUDGET, CURRENT_ACCOUNT, PENDING, SCHEDULES, THIS_MONTH, TODAY, TRANSACTIONS, YESTERDAY } from './sample-money.ts';
+import {
+  BUDGET,
+  CURRENT_ACCOUNT,
+  PENDING,
+  SCHEDULES,
+  THIS_MONTH,
+  TODAY,
+  TRANSACTIONS,
+  YESTERDAY,
+} from './sample-money.ts';
 
 const MATCHES = [{ recurringId: 'rent', date: `${THIS_MONTH}-01` }];
 export const PERIOD = payPeriod(SCHEDULES, TODAY);
 const DUE = { recurring: SCHEDULES, matches: MATCHES, period: PERIOD, today: TODAY };
 
-export const budgetIn = (month: string) => withScheduled({ ...DUE, budget: computeBudget({ input: BUDGET, month, current: THIS_MONTH }) });
+export const budgetIn = (month: string) =>
+  withScheduled({ ...DUE, budget: computeBudget({ input: BUDGET, month, current: THIS_MONTH }) });
 
 export const THIS_BUDGET = budgetIn(THIS_MONTH);
 

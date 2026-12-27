@@ -23,9 +23,13 @@ describe('split transactions', () => {
         { categoryId: power.id, amount: -2 },
       ],
     });
-    expect(bad.body).toEqual({ error: 'The parts of a split must add up to the transaction’s amount' });
+    expect(bad.body).toEqual({
+      error: 'The parts of a split must add up to the transaction’s amount',
+    });
     expect(
-      await testApp.call.status('PUT', `/transactions/${shop.id}/splits`, { splits: [{ categoryId: rent.id, amount: -10_000 }] }),
+      await testApp.call.status('PUT', `/transactions/${shop.id}/splits`, {
+        splits: [{ categoryId: rent.id, amount: -10_000 }],
+      }),
     ).toBe(400);
     expect(
       await testApp.call.status('PUT', `/transactions/${shop.id}/splits`, {
@@ -35,7 +39,9 @@ describe('split transactions', () => {
         ],
       }),
     ).toBe(404);
-    expect(await testApp.call.status('PUT', '/transactions/missing/splits', { splits: [] })).toBe(404);
+    expect(await testApp.call.status('PUT', '/transactions/missing/splits', { splits: [] })).toBe(
+      404,
+    );
   });
 
   it('counts each part towards its own category', async () => {
@@ -59,7 +65,9 @@ describe('split transactions', () => {
 
     const budget = await testApp.call.body('GET', '/budget/2026-12');
     const activity = Object.fromEntries(
-      budget.groups.flatMap((group) => group.categories.map((category) => [category.name, category.activity])),
+      budget.groups.flatMap((group) =>
+        group.categories.map((category) => [category.name, category.activity]),
+      ),
     );
     expect(activity).toMatchObject({ Power: -6000, Games: -4000, Rent: 0 });
     expect(budget.uncategorised).toBe(0);
@@ -71,7 +79,9 @@ describe('split transactions', () => {
   it('puts a split back together', async () => {
     const { rent, power, games, account } = await seed();
     const shop = await supermarketShop(account);
-    const single = await testApp.call.body('PATCH', `/transactions/${shop.id}`, { categoryId: rent.id });
+    const single = await testApp.call.body('PATCH', `/transactions/${shop.id}`, {
+      categoryId: rent.id,
+    });
     expect(single).toMatchObject({ categoryId: rent.id, splits: [] });
     await testApp.call('PUT', `/transactions/${shop.id}/splits`, {
       splits: [
@@ -79,7 +89,9 @@ describe('split transactions', () => {
         { categoryId: games.id, amount: -5000 },
       ],
     });
-    const unsplit = await testApp.call.body('PUT', `/transactions/${shop.id}/splits`, { splits: [] });
+    const unsplit = await testApp.call.body('PUT', `/transactions/${shop.id}/splits`, {
+      splits: [],
+    });
     expect(unsplit).toMatchObject({ categoryId: null, splits: [] });
   });
 
@@ -113,8 +125,18 @@ describe('split transactions', () => {
     expect(await testApp.call.error('PATCH', `/transactions/${shop.id}`, { amount: -9000 })).toBe(
       'Undo the split before changing the amount, so the parts still add up.',
     );
-    expect(await testApp.call.status('PATCH', `/transactions/${shop.id}`, { amount: -10_000, memo: 'weekly shop' })).toBe(200);
-    expect(await testApp.call.body('PATCH', `/transactions/${other.id}`, { amount: -3000, categoryId: rent.id })).toMatchObject({
+    expect(
+      await testApp.call.status('PATCH', `/transactions/${shop.id}`, {
+        amount: -10_000,
+        memo: 'weekly shop',
+      }),
+    ).toBe(200);
+    expect(
+      await testApp.call.body('PATCH', `/transactions/${other.id}`, {
+        amount: -3000,
+        categoryId: rent.id,
+      }),
+    ).toMatchObject({
       amount: -3000,
       splits: [],
     });

@@ -2,7 +2,9 @@ import { Field } from '#src/components/core/Field.tsx';
 import { Input } from 'antd';
 import type { useLoginPage } from './useLoginPage.ts';
 
-type SignInPasswordProperties = Readonly<Pick<ReturnType<typeof useLoginPage>, 'password' | 'setPassword'>>;
+type SignInPasswordProperties = Readonly<
+  Pick<ReturnType<typeof useLoginPage>, 'password' | 'setPassword'>
+>;
 
 export function SignInPassword({ password, setPassword }: SignInPasswordProperties) {
   return (

@@ -46,16 +46,32 @@ describe('parseQuery', () => {
     expect(query('a or b c')).toEqual({
       type: 'or',
       left: { type: 'text', value: 'a' },
-      right: { type: 'and', left: { type: 'text', value: 'b' }, right: { type: 'text', value: 'c' } },
+      right: {
+        type: 'and',
+        left: { type: 'text', value: 'b' },
+        right: { type: 'text', value: 'c' },
+      },
     });
     expect(query('not (a or "b c") and payee = x')).toEqual({
       type: 'and',
-      left: { type: 'not', node: { type: 'or', left: { type: 'text', value: 'a' }, right: { type: 'text', value: 'b c' } } },
+      left: {
+        type: 'not',
+        node: {
+          type: 'or',
+          left: { type: 'text', value: 'a' },
+          right: { type: 'text', value: 'b c' },
+        },
+      },
       right: { type: 'compare', field: 'payee', operator: '=', value: 'x' },
     });
 
     expect(query('memo')).toEqual({ type: 'text', value: 'memo' });
-    expect(query('AMOUNT >= £1,200.5')).toEqual({ type: 'compare', field: 'amount', operator: '>=', value: 120_050 });
+    expect(query('AMOUNT >= £1,200.5')).toEqual({
+      type: 'compare',
+      field: 'amount',
+      operator: '>=',
+      value: 120_050,
+    });
   });
 
   it('checks values against their field', () => {
@@ -63,9 +79,17 @@ describe('parseQuery', () => {
     expect(query('date < 2026-12-01')).toMatchObject({ value: '2026-12-01' });
     expect(query('day >= 28')).toMatchObject({ value: 28 });
     expect(query('direction = OUT')).toMatchObject({ value: 'out' });
-    expect(error('amount > lots')).toEqual({ message: 'Expected an amount for amount, like 12.50', start: 9, end: 13 });
-    expect(error('date = 2026-02-30')?.message).toBe('Expected a date for date, like 2026-12-31 or last month');
-    expect(error('date = soon')?.message).toBe('Expected a date for date, like 2026-12-31 or last month');
+    expect(error('amount > lots')).toEqual({
+      message: 'Expected an amount for amount, like 12.50',
+      start: 9,
+      end: 13,
+    });
+    expect(error('date = 2026-02-30')?.message).toBe(
+      'Expected a date for date, like 2026-12-31 or last month',
+    );
+    expect(error('date = soon')?.message).toBe(
+      'Expected a date for date, like 2026-12-31 or last month',
+    );
     expect(error('day = 32')?.message).toBe('Expected a day of the month, 1 to 31');
     expect(error('day = x')?.message).toBe('Expected a day of the month, 1 to 31');
     expect(error('direction = up')?.message).toBe('Expected in or out');
@@ -73,7 +97,11 @@ describe('parseQuery', () => {
   });
 
   it('says where a query stops making sense', () => {
-    expect(error('payee =')).toEqual({ message: 'Expected a value for payee after =', start: 7, end: 7 });
+    expect(error('payee =')).toEqual({
+      message: 'Expected a value for payee after =',
+      start: 7,
+      end: 7,
+    });
     expect(error('payee = )')?.message).toBe('Expected a value for payee after =');
     expect(error('payee = "x')?.message).toBe('Expected a closing "');
     expect(error('"x')?.message).toBe('Expected a closing "');
@@ -101,7 +129,10 @@ describe('parsedOrError', () => {
   });
 
   it('says where it couldn’t read any further', () => {
-    expect(parsedOrError(parse)).toEqual({ ok: false, error: { message: 'Expected )', start: 3, end: 4 } });
+    expect(parsedOrError(parse)).toEqual({
+      ok: false,
+      error: { message: 'Expected )', start: 3, end: 4 },
+    });
   });
 
   it('lets any other error through', () => {

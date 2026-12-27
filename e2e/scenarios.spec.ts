@@ -10,8 +10,19 @@ const prepared = prepare(async ({ browser, playwright }) => {
   await api.account({ name: 'Current', startingBalance: 5000 });
   const ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries'] });
   await api.target({ categoryId: ids['Groceries'] as string, amount: 100 });
-  await api.schedule({ name: 'Pay', amount: pounds(1000), anchorDate: `${MONTH}-28`, categoryId: 'income', isSalary: true });
-  await api.schedule({ name: 'Landlord', amount: pounds(-600), anchorDate: `${MONTH}-01`, categoryId: ids['Rent'] });
+  await api.schedule({
+    name: 'Pay',
+    amount: pounds(1000),
+    anchorDate: `${MONTH}-28`,
+    categoryId: 'income',
+    isSalary: true,
+  });
+  await api.schedule({
+    name: 'Landlord',
+    amount: pounds(-600),
+    anchorDate: `${MONTH}-01`,
+    categoryId: ids['Rent'],
+  });
   const app = await signedIn({ browser, api });
   await app.home.goto();
   return { app, api };

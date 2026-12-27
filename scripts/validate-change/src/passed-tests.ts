@@ -33,19 +33,28 @@ const READS_THE_REPOSITORY = /^scripts\//;
 const hasPassedAsItIs = (pass: Pass | undefined, takeFingerprint: TakeFingerprint) =>
   pass !== undefined && takeFingerprint(pass) === pass.fingerprint;
 
-export const splitTests = (tests: string[], { readPass, takeFingerprint }: PassMemory): SplitTests => {
+export const splitTests = (
+  tests: string[],
+  { readPass, takeFingerprint }: PassMemory,
+): SplitTests => {
   const alreadyPassed = tests.filter((test) => hasPassedAsItIs(readPass(test), takeFingerprint));
   return { alreadyPassed, toRun: tests.filter((test) => !alreadyPassed.includes(test)) };
 };
 
-const findFilesRun = ({ test, filesRun, filesLoaded, setupFiles }: TestRun, { dependencies }: Codebase) => {
+const findFilesRun = (
+  { test, filesRun, filesLoaded, setupFiles }: TestRun,
+  { dependencies }: Codebase,
+) => {
   const findNext = (file: string) => dependencies.get(file) ?? [];
   const expected = new Set(follow([test], findNext));
   const loadedUnexpectedly = filesLoaded.filter((file) => !expected.has(file));
   return sortUnique([...filesRun, ...loadedUnexpectedly, ...follow(setupFiles, findNext)]);
 };
 
-export const describePasses = (runs: TestRun[], { codebase, takeFingerprint }: FingerprintedCode): Pass[] =>
+export const describePasses = (
+  runs: TestRun[],
+  { codebase, takeFingerprint }: FingerprintedCode,
+): Pass[] =>
   runs
     .filter(({ test }) => !READS_THE_REPOSITORY.test(test))
     .map((run) => ({ test: run.test, filesRun: findFilesRun(run, codebase) }))

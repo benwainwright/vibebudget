@@ -8,7 +8,12 @@ export interface Config {
   publicUrl: string | undefined;
   buildId: string | undefined;
   cronSecret: string | undefined;
-  monzo: { clientId: string; clientSecret: string; apiUrl: string | undefined; authUrl: string | undefined } | null;
+  monzo: {
+    clientId: string;
+    clientSecret: string;
+    apiUrl: string | undefined;
+    authUrl: string | undefined;
+  } | null;
 }
 
 type Environment = Record<string, string | undefined>;
@@ -19,11 +24,14 @@ const DEV_DEFAULTS = {
   DATABASE_URL: '.data/budget',
 };
 
-const textIn = (value: string | undefined): string | undefined => (hasText(value) ? value : undefined);
+const textIn = (value: string | undefined): string | undefined =>
+  hasText(value) ? value : undefined;
 
 function publicUrlIn(source: Environment): string | undefined {
   const deployedTo = source['VERCEL_PROJECT_PRODUCTION_URL'];
-  return textIn(source['PUBLIC_URL']) ?? (hasText(deployedTo) ? `https://${deployedTo}` : undefined);
+  return (
+    textIn(source['PUBLIC_URL']) ?? (hasText(deployedTo) ? `https://${deployedTo}` : undefined)
+  );
 }
 
 function monzoIn(source: Environment): Config['monzo'] {

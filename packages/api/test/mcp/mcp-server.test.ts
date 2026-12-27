@@ -1,4 +1,10 @@
-import { SEARCH_TEXT_PARAMETER, type BudgetMonth, type Category, type CategoryGroup, type Transaction } from '@budget/core';
+import {
+  SEARCH_TEXT_PARAMETER,
+  type BudgetMonth,
+  type Category,
+  type CategoryGroup,
+  type Transaction,
+} from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { LONGEST_ANSWER } from '#src/mcp/tool-answer.ts';
 import { ALL_TOOLS } from '#src/mcp/tools/all-tools.ts';
@@ -15,7 +21,11 @@ async function connected({ canChange = true, call = testApp.call } = {}) {
 async function withFood(use: Awaited<ReturnType<typeof connected>>) {
   const group = await use.read<CategoryGroup>('create_category_group', { name: 'Everyday' });
   const food = await use.read<Category>('create_category', { groupId: group.id, name: 'Food' });
-  const cash = await use.read<{ id: string }>('create_account', { name: 'Cash', type: 'cash', startingBalance: 10_000 });
+  const cash = await use.read<{ id: string }>('create_account', {
+    name: 'Cash',
+    type: 'cash',
+    startingBalance: 10_000,
+  });
   return { group, food, cash };
 }
 
@@ -24,7 +34,10 @@ const linesIn = ({ groups }: BudgetMonth) => groups.flatMap(({ categories }) => 
 describe('the MCP server', () => {
   it('turns away anyone without an access token, even with a session', async () => {
     const send = (authorization?: string) =>
-      testApp.app.request(MCP_ADDRESS, { method: 'POST', ...(authorization !== undefined && { headers: { authorization } }) });
+      testApp.app.request(MCP_ADDRESS, {
+        method: 'POST',
+        ...(authorization !== undefined && { headers: { authorization } }),
+      });
     expect(await send()).toHaveProperty('status', 401);
     expect(await send(`Bearer ${testApp.call.token}`)).toHaveProperty('status', 401);
     expect(await send('Bearer budget_pat_made-up.owner')).toHaveProperty('status', 401);
@@ -51,19 +64,33 @@ describe('the MCP server', () => {
       properties: {
         month: { type: 'string', description: 'A month as YYYY-MM' },
         id: { type: 'string', minLength: 1 },
-        amount: expect.objectContaining({ type: 'integer', description: textContaining('Whole pence') }) as unknown,
-        was: expect.objectContaining({ type: 'integer', description: textContaining('when last seen') }) as unknown,
+        amount: expect.objectContaining({
+          type: 'integer',
+          description: textContaining('Whole pence'),
+        }) as unknown,
+        was: expect.objectContaining({
+          type: 'integer',
+          description: textContaining('when last seen'),
+        }) as unknown,
       },
       required: ['month', 'id', 'amount'],
       additionalProperties: false,
     });
-    expect(schemaOf('list_spending_report_transactions')?.required).toEqual(['from', 'to', 'kind', 'categories']);
+    expect(schemaOf('list_spending_report_transactions')?.required).toEqual([
+      'from',
+      'to',
+      'kind',
+      'categories',
+    ]);
     expect(schemaOf('list_accounts')?.properties).toEqual({});
   });
 
   it('turns away what isn’t MCP, and logs why', async () => {
     const lines = captureLog('warn');
-    const { token } = await testApp.call.body('POST', '/access-tokens', { name: 'Odd', canChange: true });
+    const { token } = await testApp.call.body('POST', '/access-tokens', {
+      name: 'Odd',
+      canChange: true,
+    });
     const response = await testApp.app.request(MCP_ADDRESS, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'text/plain' },
@@ -74,8 +101,15 @@ describe('the MCP server', () => {
   });
 
   it('works for clients that speak an older version of MCP', async () => {
-    const { token } = await testApp.call.body('POST', '/access-tokens', { name: 'Old', canChange: true });
-    const { read } = await connectMcp({ app: testApp.app, token, options: { versionNegotiation: { mode: 'legacy' } } });
+    const { token } = await testApp.call.body('POST', '/access-tokens', {
+      name: 'Old',
+      canChange: true,
+    });
+    const { read } = await connectMcp({
+      app: testApp.app,
+      token,
+      options: { versionNegotiation: { mode: 'legacy' } },
+    });
     await read('create_account', { name: 'Cash', type: 'cash' });
     expect(await read('list_accounts')).toHaveLength(1);
   });
@@ -86,7 +120,13 @@ describe('using the MCP tools', () => {
     const mcp = await connected();
     const { food, cash } = await withFood(mcp);
     await mcp.read('assign_to_category', { month: '2026-12', id: food.id, amount: 5000 });
-    await mcp.read('create_transaction', { accountId: cash.id, date: '2026-12-10', amount: -1250, payee: 'Bakery', categoryId: food.id });
+    await mcp.read('create_transaction', {
+      accountId: cash.id,
+      date: '2026-12-10',
+      amount: -1250,
+      payee: 'Bakery',
+      categoryId: food.id,
+    });
     const [line] = linesIn(await mcp.read<BudgetMonth>('get_budget_month', { month: '2026-12' }));
     expect(line).toMatchObject({ name: 'Food', assigned: 5000, activity: -1250, available: 3750 });
     const { items } = await mcp.read<{ items: Transaction[] }>('search_transactions', {
@@ -94,25 +134,42 @@ describe('using the MCP tools', () => {
       limit: '5',
     });
     expect(items.map(({ payee }) => payee)).toEqual(['Bakery']);
-    const months = await mcp.read<BudgetMonth[]>('get_budget_months', { months: '2026-11,2026-12' });
+    const months = await mcp.read<BudgetMonth[]>('get_budget_months', {
+      months: '2026-11,2026-12',
+    });
     expect(months.map(({ month }) => month)).toEqual(['2026-11', '2026-12']);
   });
 
   it('passes what a deletion needs, and a statement’s text', async () => {
     const mcp = await connected();
     const { group, food, cash } = await withFood(mcp);
-    const treats = await mcp.read<Category>('create_category', { groupId: group.id, name: 'Treats' });
-    await mcp.read('create_transaction', { accountId: cash.id, date: '2026-12-10', amount: -300, payee: 'Bakery', categoryId: treats.id });
+    const treats = await mcp.read<Category>('create_category', {
+      groupId: group.id,
+      name: 'Treats',
+    });
+    await mcp.read('create_transaction', {
+      accountId: cash.id,
+      date: '2026-12-10',
+      amount: -300,
+      payee: 'Bakery',
+      categoryId: treats.id,
+    });
     await mcp.read('delete_category', { id: treats.id, moveTo: food.id });
     const [line] = linesIn(await mcp.read<BudgetMonth>('get_budget_month', { month: '2026-12' }));
     expect(line).toMatchObject({ name: 'Food', activity: -300 });
-    const { isError, text } = await mcp.use('fill_account_from_statement', { id: cash.id, csv: 'not,a,statement' });
+    const { isError, text } = await mcp.use('fill_account_from_statement', {
+      id: cash.id,
+      csv: 'not,a,statement',
+    });
     expect({ isError, text }).toEqual({ isError: true, text: textContaining('Monzo') });
   });
 
   it('says why when the API refuses', async () => {
     const mcp = await connected();
-    expect(await mcp.use('delete_account', { id: 'nobody' })).toEqual({ isError: true, text: textContaining('nobody') });
+    expect(await mcp.use('delete_account', { id: 'nobody' })).toEqual({
+      isError: true,
+      text: textContaining('nobody'),
+    });
     expect(await mcp.use('get_budget_month', { month: 'December' })).toEqual({
       isError: true,
       text: textContaining('Expected a month in the form YYYY-MM'),
@@ -122,9 +179,18 @@ describe('using the MCP tools', () => {
   it('refuses arguments a tool doesn’t have, and ids that would lead to another route', async () => {
     const mcp = await connected();
     const { food } = await withFood(mcp);
-    expect(await mcp.use('update_category', { id: food.id, title: 'Meals' })).toHaveProperty('isError', true);
-    expect(await mcp.use('delete_category', { id: '..' })).toEqual({ isError: true, text: '“..” isn’t an id' });
-    expect(await mcp.use('delete_category', { id: '../accounts/1' })).toHaveProperty('isError', true);
+    expect(await mcp.use('update_category', { id: food.id, title: 'Meals' })).toHaveProperty(
+      'isError',
+      true,
+    );
+    expect(await mcp.use('delete_category', { id: '..' })).toEqual({
+      isError: true,
+      text: '“..” isn’t an id',
+    });
+    expect(await mcp.use('delete_category', { id: '../accounts/1' })).toHaveProperty(
+      'isError',
+      true,
+    );
     expect(await mcp.read('list_categories')).toHaveProperty('categories', [food]);
   });
 
@@ -145,7 +211,10 @@ describe('using the MCP tools', () => {
         note,
       });
     }
-    expect(await mcp.use('search_transactions')).toEqual({ isError: true, text: textContaining('too long') });
+    expect(await mcp.use('search_transactions')).toEqual({
+      isError: true,
+      text: textContaining('too long'),
+    });
     expect(await mcp.use('search_transactions', { limit: '2' })).toHaveProperty('isError', false);
   });
 

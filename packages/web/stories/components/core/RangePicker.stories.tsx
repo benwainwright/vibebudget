@@ -20,6 +20,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Preset: Story = {};
 
-export const OwnDates: Story = { args: { range: { from: '2027-01-04', to: '2027-01-19', preset: null } } };
+export const OwnDates: Story = {
+  args: { range: { from: '2027-01-04', to: '2027-01-19', preset: null } },
+};
 
 export const NothingLater: Story = { args: { last: '2027-01-31' } };

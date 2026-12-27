@@ -14,7 +14,11 @@ const prepared = prepare(async ({ browser, playwright }) => {
 
 test('leaves out a payment that was declined', async () => {
   const { api, app, monzo } = prepared();
-  const payment = await api.monzoPayment({ amount: '-9.00', name: 'Declined shop', options: { pending: true } });
+  const payment = await api.monzoPayment({
+    amount: '-9.00',
+    name: 'Declined shop',
+    options: { pending: true },
+  });
   await api.monzoTells('transaction.updated', { ...payment, decline_reason: 'INSUFFICIENT_FUNDS' });
   await app.transactions.goto(monzo);
   await expect(app.transactions.transactions.first()).toBeVisible();

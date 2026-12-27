@@ -4,7 +4,9 @@ import { Opened } from '#stories/support/Opened.tsx';
 
 const meta = {
   component: FailedPanel,
-  render: () => <Opened by="Open a panel that fails">{(isOpen) => isOpen && <FailedPanel />}</Opened>,
+  render: () => (
+    <Opened by="Open a panel that fails">{(isOpen) => isOpen && <FailedPanel />}</Opened>
+  ),
 } satisfies Meta<typeof FailedPanel>;
 
 export default meta;

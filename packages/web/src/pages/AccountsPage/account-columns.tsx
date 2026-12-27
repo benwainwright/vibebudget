@@ -12,19 +12,37 @@ import type { useAccountsPage } from './useAccountsPage.ts';
 type Columns = NonNullable<TableProps<Account>['columns']>;
 type ColumnsInput = Pick<ReturnType<typeof useAccountsPage>, 'isNarrow' | 'sync' | 'syncing'>;
 
-const WIDTHS = { bank: '31%', balance: '7.5rem', narrowBalance: 'min(8.125rem, 41vw)', sync: '8.125rem', actions: 'min(3rem, 15vw)' };
+const WIDTHS = {
+  bank: '31%',
+  balance: '7.5rem',
+  narrowBalance: 'min(8.125rem, 41vw)',
+  sync: '8.125rem',
+  actions: 'min(3rem, 15vw)',
+};
 
 const describingColumns = (isNarrow: boolean): Columns => [
-  { title: 'Account', key: 'account', rowScope: 'row', render: (_item, account) => <AccountName isNarrow={isNarrow} account={account} /> },
+  {
+    title: 'Account',
+    key: 'account',
+    rowScope: 'row',
+    render: (_item, account) => <AccountName isNarrow={isNarrow} account={account} />,
+  },
   ...(isNarrow
     ? []
     : ([
-        { title: 'Bank', key: 'bank', width: WIDTHS.bank, render: (_item, account) => <BankStatus account={account} /> },
+        {
+          title: 'Bank',
+          key: 'bank',
+          width: WIDTHS.bank,
+          render: (_item, account) => <BankStatus account={account} />,
+        },
       ] satisfies Columns)),
 ];
 
 export const accountColumns = ({ isNarrow, sync, syncing }: ColumnsInput): Columns => {
-  const syncButtons = (account: Account) => <SyncButtons account={account} sync={sync} syncing={syncing} />;
+  const syncButtons = (account: Account) => (
+    <SyncButtons account={account} sync={sync} syncing={syncing} />
+  );
   return [
     ...describingColumns(isNarrow),
     {
@@ -32,7 +50,9 @@ export const accountColumns = ({ isNarrow, sync, syncing }: ColumnsInput): Colum
       key: 'balance',
       width: isNarrow ? WIDTHS.narrowBalance : WIDTHS.balance,
       align: 'right',
-      render: (_item, account) => <AccountBalance account={account}>{isNarrow && syncButtons(account)}</AccountBalance>,
+      render: (_item, account) => (
+        <AccountBalance account={account}>{isNarrow && syncButtons(account)}</AccountBalance>
+      ),
     },
     ...(isNarrow
       ? []

@@ -36,7 +36,12 @@ export function MoveForm(properties: MoveFormProperties) {
       {places.length === 0 ? (
         <NoMatches what="categories" search={find} />
       ) : (
-        <CategoryChoices label="Move it to" choices={places} disabled={hasText(problem) || given} onChoose={give} />
+        <CategoryChoices
+          label="Move it to"
+          choices={places}
+          disabled={hasText(problem) || given}
+          onChoose={give}
+        />
       )}
     </Flex>
   );

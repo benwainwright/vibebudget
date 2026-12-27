@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Subtitle } from '#src/components/core/Subtitle.tsx';
 
-const meta = { component: Subtitle, args: { children: 'Minimum balances' } } satisfies Meta<typeof Subtitle>;
+const meta = { component: Subtitle, args: { children: 'Minimum balances' } } satisfies Meta<
+  typeof Subtitle
+>;
 
 export default meta;
 

@@ -35,7 +35,9 @@ describe('scheduled payments', () => {
       query: queryOf([{ type: 'text', field: 'payee', operator: 'contains', value: 'ACME' }]),
     });
     expect(pay).toMatchObject({ isSalary: true, nextDue: '2026-11-28' });
-    const edited = await testApp.call.body('PATCH', `/recurring/${pay.id}`, { anchorDate: '2026-12-28' });
+    const edited = await testApp.call.body('PATCH', `/recurring/${pay.id}`, {
+      anchorDate: '2026-12-28',
+    });
     expect(edited.nextDue).toBe('2026-12-28');
   });
 });

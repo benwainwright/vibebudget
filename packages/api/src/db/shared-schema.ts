@@ -12,7 +12,9 @@ export const users = shared.table(
     passwordHash: text('password_hash'),
     sessionVersion: integer('session_version').notNull().default(0),
     monzoClient: text('monzo_client'),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [uniqueIndex('users_name_idx').on(sql`lower(${table.name})`)],
 );

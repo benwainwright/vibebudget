@@ -10,25 +10,45 @@ export const paidBySchema = z.object({ transactionId: z.string().min(1).nullable
 
 export function paymentRoutes({ repository, today, automation }: AppContext) {
   return new Hono()
-    .get('/recurring/:id/payments/:date/options', zValidator('param', paymentParameter), async (request) => {
-      const { id, date } = request.req.valid('param');
-      return request.json(await repository.schedulePayments.overdueOptions({ recurringId: id, due: date, today: today() }), HttpStatus.Ok);
-    })
+    .get(
+      '/recurring/:id/payments/:date/options',
+      zValidator('param', paymentParameter),
+      async (request) => {
+        const { id, date } = request.req.valid('param');
+        return request.json(
+          await repository.schedulePayments.overdueOptions({
+            recurringId: id,
+            due: date,
+            today: today(),
+          }),
+          HttpStatus.Ok,
+        );
+      },
+    )
 
-    .post('/recurring/:id/payments/:date', zValidator('param', paymentParameter), zValidator('json', paidBySchema), async (request) => {
-      const { id, date } = request.req.valid('param');
-      await repository.schedulePayments.settlePayment({
-        recurringId: id,
-        due: date,
-        today: today(),
-        transactionId: request.req.valid('json').transactionId,
-      });
-      return request.json({ ok: true }, HttpStatus.Ok);
-    })
+    .post(
+      '/recurring/:id/payments/:date',
+      zValidator('param', paymentParameter),
+      zValidator('json', paidBySchema),
+      async (request) => {
+        const { id, date } = request.req.valid('param');
+        await repository.schedulePayments.settlePayment({
+          recurringId: id,
+          due: date,
+          today: today(),
+          transactionId: request.req.valid('json').transactionId,
+        });
+        return request.json({ ok: true }, HttpStatus.Ok);
+      },
+    )
 
-    .delete('/recurring/:id/payments/:date', zValidator('param', paymentParameter), async (request) => {
-      const { id, date } = request.req.valid('param');
-      await automation.unsettlePayment(id, date);
-      return request.json({ ok: true }, HttpStatus.Ok);
-    });
+    .delete(
+      '/recurring/:id/payments/:date',
+      zValidator('param', paymentParameter),
+      async (request) => {
+        const { id, date } = request.req.valid('param');
+        await automation.unsettlePayment(id, date);
+        return request.json({ ok: true }, HttpStatus.Ok);
+      },
+    );
 }

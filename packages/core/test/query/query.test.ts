@@ -33,7 +33,8 @@ const query = (text: string): QueryNode | null => {
   }
   return parsed.query;
 };
-const isMatch = (text: string, overrides: Partial<Searchable> = {}) => isQueryMatch({ query: query(text), item: item(overrides), names });
+const isMatch = (text: string, overrides: Partial<Searchable> = {}) =>
+  isQueryMatch({ query: query(text), item: item(overrides), names });
 const error = (text: string) => {
   const parsed = parseQuery(text);
   return parsed.ok ? null : parsed.error;
@@ -58,7 +59,8 @@ describe('helpers', () => {
 
 const at = (text: string) => completeQuery(text, text.length);
 
-const roles = (text: string) => highlightQuery(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
+const roles = (text: string) =>
+  highlightQuery(text).map((part) => `${text.slice(part.start, part.end)}:${part.role}`);
 
 describe('lists, order and the newer fields', () => {
   it('matches the tags its payee has, or a split part’s payee has', () => {
@@ -73,7 +75,9 @@ describe('lists, order and the newer fields', () => {
       isQueryMatch({ query: query(text), item: item(overrides), names: tagged });
     expect(isTaggedMatch('payee.tag = shop')).toBe(true);
     expect(isTaggedMatch('payee.tag = cafe')).toBe(false);
-    expect(isTaggedMatch('payee.tag = cafe', { splits: [{ categoryId: 'fun', payee: 'Cafe' }] })).toBe(true);
+    expect(
+      isTaggedMatch('payee.tag = cafe', { splits: [{ categoryId: 'fun', payee: 'Cafe' }] }),
+    ).toBe(true);
     expect(isTaggedMatch('payee.tag != shop', { payee: 'Nowhere' })).toBe(true);
 
     expect(isMatch('payee.tag = shop')).toBe(false);
@@ -95,7 +99,11 @@ describe('lists, order and the newer fields', () => {
       'string',
       'list-close',
     ]);
-    expect(query('category in [Fun, groceries]')).toEqual({ type: 'in', field: 'category', values: ['Fun', 'groceries'] });
+    expect(query('category in [Fun, groceries]')).toEqual({
+      type: 'in',
+      field: 'category',
+      values: ['Fun', 'groceries'],
+    });
     expect(hasMatch('category in [Fun, groceries]')).toBe(true);
     expect(hasMatch('category in [Fun]')).toBe(false);
     expect(hasMatch('amount in [1, 25.99]')).toBe(true);
@@ -113,28 +121,48 @@ describe('lists, order and the newer fields', () => {
     expect(hasMatch('schedule != none', { recurringId: 's1' })).toBe(true);
     expect(hasMatch('schedule ~ old', { recurringId: 'old-id' })).toBe(true);
     expect(hasMatch('schedule = rent')).toBe(false);
-    expect(isQueryMatch({ query: query('schedule = s1'), item: item({ recurringId: 's1' }), names })).toBe(true);
+    expect(
+      isQueryMatch({ query: query('schedule = s1'), item: item({ recurringId: 's1' }), names }),
+    ).toBe(true);
     expect(hasMatch('month = 2026-12 and month > 2026-11')).toBe(true);
-    expect(error('month = 2026-13')?.message).toBe('Expected a month for month, like 2026-12 or last month');
+    expect(error('month = 2026-13')?.message).toBe(
+      'Expected a month for month, like 2026-12 or last month',
+    );
     expect(hasMatch('settled = yes')).toBe(true);
     expect(hasMatch('settled = no', { pending: true })).toBe(true);
     expect(hasMatch('settled = true and split = false')).toBe(true);
     expect(error('settled = maybe')?.message).toBe('Expected yes or no for settled');
-    const split = { categoryId: 'split', splits: [{ categoryId: 'fun', payee: 'Cinema' }, { categoryId: 'groceries' }] };
+    const split = {
+      categoryId: 'split',
+      splits: [{ categoryId: 'fun', payee: 'Cinema' }, { categoryId: 'groceries' }],
+    };
     expect(hasMatch('split = yes and payee = cinema and category = fun', split)).toBe(true);
     expect(hasMatch('cinema', split)).toBe(true);
     expect(hasMatch('text ~ cinema', split)).toBe(true);
   });
 
   it('orders by a column, either way, after the query or on its own', () => {
-    expect(parseQuery('payee ~ x order by amount desc')).toMatchObject({ ok: true, order: { field: 'amount', direction: 'desc' } });
-    expect(parseQuery('order by Payee')).toEqual({ ok: true, query: null, order: { field: 'payee', direction: 'asc' } });
+    expect(parseQuery('payee ~ x order by amount desc')).toMatchObject({
+      ok: true,
+      order: { field: 'amount', direction: 'desc' },
+    });
+    expect(parseQuery('order by Payee')).toEqual({
+      ok: true,
+      query: null,
+      order: { field: 'payee', direction: 'asc' },
+    });
 
     expect(query('order')).toEqual({ type: 'text', value: 'order' });
-    expect(error('order by tag')?.message).toBe('Expected date, account, payee, category, memo, note, amount to order by');
-    expect(error('order by')?.message).toBe('Expected date, account, payee, category, memo, note, amount to order by');
+    expect(error('order by tag')?.message).toBe(
+      'Expected date, account, payee, category, memo, note, amount to order by',
+    );
+    expect(error('order by')?.message).toBe(
+      'Expected date, account, payee, category, memo, note, amount to order by',
+    );
     expect(error('order by date up')?.message).toBe('Didn’t expect up');
-    expect(withOrder('payee ~ x order by date', { field: 'amount', direction: 'desc' })).toBe('payee ~ x order by amount desc');
+    expect(withOrder('payee ~ x order by date', { field: 'amount', direction: 'desc' })).toBe(
+      'payee ~ x order by amount desc',
+    );
     expect(withOrder('', { field: 'date', direction: 'asc' })).toBe('order by date asc');
     expect(withOrder('payee ~ x  order by date', null)).toBe('payee ~ x');
     expect(isQueryTextMatch({ text: 'order by date', item: item() })).toBe(false);
@@ -155,10 +183,20 @@ describe('lists, order and the newer fields', () => {
       'desc:keyword',
       'x:error',
     ]);
-    expect(roles('order by tag up')).toEqual(['order:keyword', 'by:keyword', 'tag:error', 'up:error']);
+    expect(roles('order by tag up')).toEqual([
+      'order:keyword',
+      'by:keyword',
+      'tag:error',
+      'up:error',
+    ]);
     expect(roles('order bye')).toEqual(['order:text', 'bye:text']);
     expect(roles('payee = "x')).toEqual(['payee:field', '=:operator', '"x:error']);
-    expect(roles('category in ["x')).toEqual(['category:field', 'in:operator', '[:bracket', '"x:error']);
+    expect(roles('category in ["x')).toEqual([
+      'category:field',
+      'in:operator',
+      '[:bracket',
+      '"x:error',
+    ]);
     expect(roles('x ! "y')).toEqual(['x:text', '!:error', '"y:error']);
     expect(roles('= )')).toEqual(['=:error', '):bracket']);
     expect(roles('x in [a]')).toEqual(['x:text', 'in:text', '[:error', 'a:text', ']:bracket']);
@@ -167,7 +205,12 @@ describe('lists, order and the newer fields', () => {
   it('suggests what goes in a list, and order by', () => {
     expect(at('category in ')).toMatchObject({ expect: 'list' });
     expect(at('category in [')).toMatchObject({ expect: 'value', field: 'category', inList: true });
-    expect(at('category in [Fu')).toMatchObject({ expect: 'value', field: 'category', inList: true, prefix: 'Fu' });
+    expect(at('category in [Fu')).toMatchObject({
+      expect: 'value',
+      field: 'category',
+      inList: true,
+      prefix: 'Fu',
+    });
     expect(at('category in [Fun')).toMatchObject({ expect: 'value', prefix: 'Fun' });
     expect(at('category in [Fun ')).toMatchObject({ expect: 'list-next' });
     expect(at('category in [Fun, ')).toMatchObject({ expect: 'value', inList: true });
@@ -182,27 +225,32 @@ describe('lists, order and the newer fields', () => {
 const canRead = (query: string) => parseQuery(query).ok;
 
 describe('queries', () => {
-  const item = { accountId: 'a', date: '2026-12-10', amount: -1000, payee: 'Shop', memo: '', categoryId: null, recurringId: null };
+  const item = {
+    accountId: 'a',
+    date: '2026-12-10',
+    amount: -1000,
+    payee: 'Shop',
+    memo: '',
+    categoryId: null,
+    recurringId: null,
+  };
   const names = {
     accounts: new Map([['a', 'Current']]),
     categories: new Map([['food', 'Food']]),
     schedules: new Map([['s', 'Gym']]),
   };
-  const isMatch = (query: string, fields: object = {}) => isQueryTextMatch({ text: query, item: { ...item, ...fields }, names });
+  const isMatch = (query: string, fields: object = {}) =>
+    isQueryTextMatch({ text: query, item: { ...item, ...fields }, names });
 
   it('draws the line exactly at the amount', () => {
-    expect(['amount < 10', 'amount > 10', 'amount <= 10', 'amount >= 10'].map((query) => isMatch(query))).toEqual([
-      false,
-      false,
-      true,
-      true,
-    ]);
-    expect(['amount < 10.01', 'amount > 9.99', 'amount <= 9.99', 'amount >= 10.01'].map((query) => isMatch(query))).toEqual([
-      true,
-      true,
-      false,
-      false,
-    ]);
+    expect(
+      ['amount < 10', 'amount > 10', 'amount <= 10', 'amount >= 10'].map((query) => isMatch(query)),
+    ).toEqual([false, false, true, true]);
+    expect(
+      ['amount < 10.01', 'amount > 9.99', 'amount <= 9.99', 'amount >= 10.01'].map((query) =>
+        isMatch(query),
+      ),
+    ).toEqual([true, true, false, false]);
   });
 
   it('finds what a transfer came with, and says what has no category or schedule', () => {
@@ -221,7 +269,9 @@ describe('queries', () => {
   });
 
   it('takes a whole value or none of it', () => {
-    expect(['day = 1', 'day = 31', 'month = 2026-10', 'amount = 1,234.5'].map((query) => canRead(query))).toEqual([true, true, true, true]);
+    expect(
+      ['day = 1', 'day = 31', 'month = 2026-10', 'amount = 1,234.5'].map((query) => canRead(query)),
+    ).toEqual([true, true, true, true]);
     expect(
       [
         'day = 0',
@@ -235,35 +285,58 @@ describe('queries', () => {
       ].map((query) => canRead(query)),
     ).toEqual([false, false, false, false, false, false, false, false]);
     expect(
-      ['amount = 12x', 'amount = x12', 'amount = 1.234', 'date = "last 3 weeks ago"', 'date = "last"'].map((query) => canRead(query)),
+      [
+        'amount = 12x',
+        'amount = x12',
+        'amount = 1.234',
+        'date = "last 3 weeks ago"',
+        'date = "last"',
+      ].map((query) => canRead(query)),
     ).toEqual([false, false, false, false, false]);
     expect(
-      ['date = " last 12 weeks "', 'date = last 12 weeks', 'date = next week', 'date >= tomorrow', 'date = yesterday'].map((query) =>
-        canRead(query),
-      ),
+      [
+        'date = " last 12 weeks "',
+        'date = last 12 weeks',
+        'date = next week',
+        'date >= tomorrow',
+        'date = yesterday',
+      ].map((query) => canRead(query)),
     ).toEqual([true, true, true, true, true]);
   });
 
   it('points at the order by that a rule can’t have', () => {
     const text = 'set category = x where payee ~ a order by date';
-    expect(parseRuleStatement(text)).toMatchObject({ ok: false, error: { start: text.indexOf('order'), end: text.indexOf('order') + 5 } });
+    expect(parseRuleStatement(text)).toMatchObject({
+      ok: false,
+      error: { start: text.indexOf('order'), end: text.indexOf('order') + 5 },
+    });
   });
 });
 
 describe('queries, at their edges', () => {
   it('takes the latest of several first days', () => {
-    expect(dateBounds('date >= 2026-12-01 and date >= 2026-12-10 and date <= 2026-12-31 and date <= 2026-12-20')).toEqual({
+    expect(
+      dateBounds(
+        'date >= 2026-12-01 and date >= 2026-12-10 and date <= 2026-12-31 and date <= 2026-12-20',
+      ),
+    ).toEqual({
       from: '2026-12-10',
       to: '2026-12-20',
     });
   });
 
   it('writes one for payments like some seen, from the smallest to the largest, whichever way they go', () => {
-    expect(similarPayments(' Shop ', [-2000, -1000])).toBe('payee ~~ Shop and direction = out and amount >= 9.00 and amount <= 22.00');
-    expect(similarPayments(' ', [1000])).toBe('direction = in and amount >= 9.00 and amount <= 11.00');
+    expect(similarPayments(' Shop ', [-2000, -1000])).toBe(
+      'payee ~~ Shop and direction = out and amount >= 9.00 and amount <= 22.00',
+    );
+    expect(similarPayments(' ', [1000])).toBe(
+      'direction = in and amount >= 9.00 and amount <= 11.00',
+    );
   });
 
   it('counts only up to three figures in a relative date', () => {
-    expect([parseQuery('date = last 999 days').ok, parseQuery('date = last 1000 days').ok]).toEqual([true, false]);
+    expect([parseQuery('date = last 999 days').ok, parseQuery('date = last 1000 days').ok]).toEqual(
+      [true, false],
+    );
   });
 });

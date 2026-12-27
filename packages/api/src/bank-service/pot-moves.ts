@@ -44,12 +44,22 @@ const moveFor = ({ importId, date, amount, potId }: ImportedTransaction): Import
 });
 
 const isPaidBy = (bill: ImportedTransaction, move: ImportedTransaction): boolean =>
-  move.potId === bill.potId && move.amount === -bill.amount && daysBetween(move.date, bill.date) <= POT_PAYMENT_DAYS;
+  move.potId === bill.potId &&
+  move.amount === -bill.amount &&
+  daysBetween(move.date, bill.date) <= POT_PAYMENT_DAYS;
 
-export function potMoves({ fetched, pots, covered = new Set(), billsFrom = '' }: PotMovesInput): ImportedTransaction[] {
+export function potMoves({
+  fetched,
+  pots,
+  covered = new Set(),
+  billsFrom = '',
+}: PotMovesInput): ImportedTransaction[] {
   const throughPots = fetched.filter(({ potId }) => hasText(potId) && pots.has(potId));
   const moves = throughPots.filter((transaction) => transaction.potTransfer === true);
-  const bills = throughPots.filter((transaction) => transaction.potTransfer !== true && !covered.has(fromPotId(transaction.importId)));
+  const bills = throughPots.filter(
+    (transaction) =>
+      transaction.potTransfer !== true && !covered.has(fromPotId(transaction.importId)),
+  );
   const { rest: unpaid } = claimEach({
     arrived: bills,
     waiting: moves,

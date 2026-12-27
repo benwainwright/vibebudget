@@ -20,7 +20,10 @@ export class Shell extends Component {
 
   public async goToSetting(name: string) {
     await this.go('Settings');
-    await this.page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name }).click();
+    await this.page
+      .getByRole('navigation', { name: 'Settings' })
+      .getByRole('link', { name })
+      .click();
     await expect(this.page).toHaveURL(/\/settings\/./);
   }
 

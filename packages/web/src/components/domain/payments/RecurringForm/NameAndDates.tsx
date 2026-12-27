@@ -7,11 +7,28 @@ import type { useRecurringForm } from './useRecurringForm.ts';
 type NameAndDatesProperties = Readonly<
   Pick<
     ReturnType<typeof useRecurringForm>,
-    'name' | 'setName' | 'frequency' | 'setFrequency' | 'problems' | 'show' | 'anchorDate' | 'setAnchorDate' | 'nextShown' | 'setNextText'
+    | 'name'
+    | 'setName'
+    | 'frequency'
+    | 'setFrequency'
+    | 'problems'
+    | 'show'
+    | 'anchorDate'
+    | 'setAnchorDate'
+    | 'nextShown'
+    | 'setNextText'
   >
 >;
 
-export function NameAndDates({ name, setName, frequency, setFrequency, problems, show, ...dates }: NameAndDatesProperties) {
+export function NameAndDates({
+  name,
+  setName,
+  frequency,
+  setFrequency,
+  problems,
+  show,
+  ...dates
+}: NameAndDatesProperties) {
   return (
     <Flex gap={12} align="flex-start" wrap>
       <TextField

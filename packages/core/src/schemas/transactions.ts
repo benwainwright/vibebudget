@@ -44,7 +44,11 @@ const changeableSchema = z.object({
 });
 
 export const updateTransactionSchema = changeableSchema.extend({
-  was: changeableSchema.optional().describe('What the changed details were when last seen. If any has changed since, nothing is saved.'),
+  was: changeableSchema
+    .optional()
+    .describe(
+      'What the changed details were when last seen. If any has changed since, nothing is saved.',
+    ),
 });
 
 const idsSchema = z.array(idSchema).min(1, 'Choose some transactions').max(MAX_BULK_TRANSACTIONS);
@@ -74,6 +78,7 @@ export type UpdateTransactionInput = z.infer<typeof changeableSchema>;
 export const pendingCategorySchema = z
   .object({ categoryId: nullableIdSchema, transferAccountId: nullableIdSchema })
   .refine(
-    ({ categoryId, transferAccountId }) => !hasText(transferAccountId) || categoryId === TRANSFER_CATEGORY_ID,
+    ({ categoryId, transferAccountId }) =>
+      !hasText(transferAccountId) || categoryId === TRANSFER_CATEGORY_ID,
     'A transfer needs the transfer category',
   );

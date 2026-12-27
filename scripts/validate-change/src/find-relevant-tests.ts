@@ -1,5 +1,13 @@
 import type { FeatureArea } from './feature-areas.ts';
-import { findPackage, isAppCode, isAppWideSetting, isTestHelper, isUnitTest, isUnitTestBeside, isWholeAppTest } from './file-kinds.ts';
+import {
+  findPackage,
+  isAppCode,
+  isAppWideSetting,
+  isTestHelper,
+  isUnitTest,
+  isUnitTestBeside,
+  isWholeAppTest,
+} from './file-kinds.ts';
 import { findDependents, findNearestAreas } from './find-reach.ts';
 import { findAreasNamedInPath } from './find-named-areas.ts';
 import type { ImportersByPath } from './import-graph.ts';
@@ -25,8 +33,12 @@ const isFollowedByPackageOf = (changed: string, test: string) => {
 
 const findClosestTests = (changed: string, { paths, importers }: TestableCode) => {
   const importedBy = importers.get(changed) ?? new Set();
-  const isImporterInSamePackage = (test: string) => importedBy.has(test) && findPackage(changed) === findPackage(test);
-  return paths.filter((test) => isUnitTest(test) && (isImporterInSamePackage(test) || isUnitTestBeside(changed, test)));
+  const isImporterInSamePackage = (test: string) =>
+    importedBy.has(test) && findPackage(changed) === findPackage(test);
+  return paths.filter(
+    (test) =>
+      isUnitTest(test) && (isImporterInSamePackage(test) || isUnitTestBeside(changed, test)),
+  );
 };
 
 const findWholeAppUnitTests = (changed: string, { paths }: TestableCode) =>
@@ -40,10 +52,16 @@ const findTestsOfWholeApp = (changed: string, codebase: TestableCode): RelevantT
 const isTestInAreas = (test: string, areas: FeatureArea[]) =>
   isUnitTest(test) && findAreasNamedInPath(test).some((area) => areas.includes(area));
 
-const findTestsOfAreas = (areas: FeatureArea[], { changed, codebase }: { changed: string; codebase: TestableCode }): RelevantTests => {
-  const inSameAreas = codebase.paths.filter((test) => isFollowedByPackageOf(changed, test) && isTestInAreas(test, areas));
+const findTestsOfAreas = (
+  areas: FeatureArea[],
+  { changed, codebase }: { changed: string; codebase: TestableCode },
+): RelevantTests => {
+  const inSameAreas = codebase.paths.filter(
+    (test) => isFollowedByPackageOf(changed, test) && isTestInAreas(test, areas),
+  );
   const found = [...findClosestTests(changed, codebase), ...inSameAreas];
-  const unitTests = areas.length > 0 && found.length === 0 ? findWholeAppUnitTests(changed, codebase) : found;
+  const unitTests =
+    areas.length > 0 && found.length === 0 ? findWholeAppUnitTests(changed, codebase) : found;
   return { unitTests, isShared: false };
 };
 
@@ -66,15 +84,20 @@ const findTestsForFile = (changed: string, codebase: TestableCode): RelevantTest
     return findTestsUsingHelper(changed, codebase);
   }
   const { areas, reachesWholeApp } = findNearestAreas(changed, codebase.importers);
-  const isUsedAcrossTheApp = areas.length > MOST_AREAS_FOR_ONE_FEATURE || (areas.length === 0 && reachesWholeApp);
-  return isUsedAcrossTheApp ? findTestsOfWholeApp(changed, codebase) : findTestsOfAreas(areas, { changed, codebase });
+  const isUsedAcrossTheApp =
+    areas.length > MOST_AREAS_FOR_ONE_FEATURE || (areas.length === 0 && reachesWholeApp);
+  return isUsedAcrossTheApp
+    ? findTestsOfWholeApp(changed, codebase)
+    : findTestsOfAreas(areas, { changed, codebase });
 };
 
 export const findRelevantTests = (changed: string[], codebase: TestableCode): RelevantTests => {
   const found = changed.map((file) => findTestsForFile(file, codebase));
   const isThere = (file: string) => codebase.paths.includes(file);
   return {
-    unitTests: sortUnique(found.flatMap(({ unitTests }) => unitTests).filter((file) => isThere(file))),
+    unitTests: sortUnique(
+      found.flatMap(({ unitTests }) => unitTests).filter((file) => isThere(file)),
+    ),
     isShared: found.some(({ isShared }) => isShared),
   };
 };

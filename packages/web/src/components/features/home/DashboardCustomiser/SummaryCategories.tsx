@@ -5,7 +5,8 @@ import type { useDashboardCustomiser } from './useDashboardCustomiser.ts';
 import type { DashboardCustomiserProperties } from './DashboardCustomiser.tsx';
 
 type SummaryCategoriesProperties = Readonly<
-  Pick<ReturnType<typeof useDashboardCustomiser>, 'options'> & Pick<DashboardCustomiserProperties, 'layout' | 'onChange'>
+  Pick<ReturnType<typeof useDashboardCustomiser>, 'options'> &
+    Pick<DashboardCustomiserProperties, 'layout' | 'onChange'>
 >;
 
 export function SummaryCategories({ options, layout, onChange }: SummaryCategoriesProperties) {

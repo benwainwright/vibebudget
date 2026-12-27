@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { download, packFile } from '#src/pages/DataPage/export-file.ts';
 import { mockApi, renderApp } from './support/harness.tsx';
 
-const file = { format: 'budget-export', version: 1, exportedAt: '2026-12-16T08:00:00.000Z', tables: { transactions: [{}, {}] } };
+const file = {
+  format: 'budget-export',
+  version: 1,
+  exportedAt: '2026-12-16T08:00:00.000Z',
+  tables: { transactions: [{}, {}] },
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -24,9 +29,14 @@ describe('import and export', () => {
   });
 
   it('saves a file in the browser', () => {
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
     const revoke = vi.fn();
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: revoke }));
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: revoke }),
+    );
     download.save('{}', 'budget.json');
     expect(click).toHaveBeenCalled();
     expect(revoke).toHaveBeenCalledWith('blob:x');
@@ -54,7 +64,10 @@ describe('import and export', () => {
     await user.click(importButton);
     expect(screen.getByText('Choose a file')).toBeInTheDocument();
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(input, new File([JSON.stringify(file)], 'budget-2026-12-16.json', { type: 'application/json' }));
+    await user.upload(
+      input,
+      new File([JSON.stringify(file)], 'budget-2026-12-16.json', { type: 'application/json' }),
+    );
     await user.click(importButton);
     let dialog = await screen.findByRole('dialog', { name: 'Replace everything here?' });
     expect(dialog).toHaveTextContent('replaced by budget-2026-12-16.json');
@@ -74,7 +87,9 @@ describe('import and export', () => {
     dialog = await screen.findByRole('dialog', { name: 'Replace everything here?' });
     await user.click(within(dialog).getByRole('button', { name: 'Replace everything' }));
     expect(await screen.findByText('Imported 120 transactions in 3 accounts')).toBeInTheDocument();
-    expect(api.sent('POST', '/api/import')[0]?.headers.get('content-type')).toBe('application/json');
+    expect(api.sent('POST', '/api/import')[0]?.headers.get('content-type')).toBe(
+      'application/json',
+    );
     await user.click(importButton);
     expect(await screen.findByText('Choose a file')).toBeInTheDocument();
     expect(document.querySelector<HTMLInputElement>('input[type="file"]')?.files).toHaveLength(0);
@@ -88,7 +103,10 @@ describe('import and export', () => {
       'GET /api/export': { status: 500, body: { error: 'Down' } },
     });
     const { user } = renderApp('/settings/data');
-    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['{}'], 'other.json'));
+    await user.upload(
+      document.querySelector('input[type="file"]') as HTMLInputElement,
+      new File(['{}'], 'other.json'),
+    );
     await user.click(await screen.findByRole('button', { name: 'Import' }));
     await user.click(await screen.findByRole('button', { name: 'Replace everything' }));
     expect(await screen.findByText('This isn’t a Budget export file')).toBeInTheDocument();

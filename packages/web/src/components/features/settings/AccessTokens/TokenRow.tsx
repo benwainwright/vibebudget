@@ -11,15 +11,26 @@ interface TokenRowProperties {
 
 export function TokenRow({ token, onRevoke }: TokenRowProperties) {
   return (
-    <Flex justify="space-between" align="center" gap={12} wrap role="listitem" aria-label={token.name}>
+    <Flex
+      justify="space-between"
+      align="center"
+      gap={12}
+      wrap
+      role="listitem"
+      aria-label={token.name}
+    >
       <Flex vertical gap={2}>
         <Flex gap={8} align="center">
           <Typography.Text strong>{token.name}</Typography.Text>
-          <Tag color={token.canChange ? 'orange' : 'blue'}>{token.canChange ? 'Can change data' : 'Read only'}</Tag>
+          <Tag color={token.canChange ? 'orange' : 'blue'}>
+            {token.canChange ? 'Can change data' : 'Read only'}
+          </Tag>
         </Flex>
         <Muted small>
           Made {formatDate(datePartOf(token.createdAt))} ·{' '}
-          {hasText(token.lastUsedAt) ? `last used ${formatDate(datePartOf(token.lastUsedAt))}` : 'never used'}
+          {hasText(token.lastUsedAt)
+            ? `last used ${formatDate(datePartOf(token.lastUsedAt))}`
+            : 'never used'}
         </Muted>
       </Flex>
       <DeleteButton

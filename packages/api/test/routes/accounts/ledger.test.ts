@@ -6,7 +6,11 @@ describe('matching the bank balance', () => {
   it('adds an adjustment for the difference, and refuses when the bank gave no balance', async () => {
     expect(await testApp.call.status('POST', `/accounts/${seeded.cash}/reconcile`)).toBe(400);
     await spend({ accountId: seeded.current, amount: -2500 });
-    await testApp.repository.bankLinks.markSynced({ accountId: seeded.current, at: NOW.toISOString(), bankBalance: 10_000 });
+    await testApp.repository.bankLinks.markSynced({
+      accountId: seeded.current,
+      at: NOW.toISOString(),
+      bankBalance: 10_000,
+    });
     const accounts = await testApp.call.body('GET', '/accounts');
     const account = accounts.find((first) => first.id === seeded.current);
     expect(account).toMatchObject({ balance: -2500, bankBalance: 10_000 });

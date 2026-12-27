@@ -15,9 +15,9 @@ export function RecurringPage() {
     <Flex vertical gap={16}>
       <ScheduleHeader {...schedules} />
       <HowThisWorks>
-        Bills, subscriptions, wages and one-off payments you expect. Transactions that match are linked to them, past ones included, and
-        given their category if they have none. If two could match, the higher one wins. Auto budget funds the payments due before your next
-        pay day.
+        Bills, subscriptions, wages and one-off payments you expect. Transactions that match are
+        linked to them, past ones included, and given their category if they have none. If two could
+        match, the higher one wins. Auto budget funds the payments due before your next pay day.
       </HowThisWorks>
       {recurring.error && <LoadFailed what="your scheduled payments" />}
       <SwitchField

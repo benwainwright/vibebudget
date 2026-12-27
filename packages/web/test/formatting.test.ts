@@ -27,13 +27,21 @@ describe('format', () => {
 
 describe('labels and forms', () => {
   it('names categories, including the reserved ones', () => {
-    const categories = [{ id: 'rent', groupId: 'g', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
+    const categories = [
+      { id: 'rent', groupId: 'g', name: 'Rent', sortOrder: 1, hidden: false, potId: null },
+    ];
     expect(categoryName({ categoryId: null, categories })).toBe('Uncategorised');
     expect(categoryName({ categoryId: 'income', categories })).toBe('Ready to Assign');
-    expect(categoryName({ categoryId: 'transfer:cash', categories, accounts: [{ id: 'cash', name: 'Cash' } as never] })).toBe(
-      'Transfer: Cash',
+    expect(
+      categoryName({
+        categoryId: 'transfer:cash',
+        categories,
+        accounts: [{ id: 'cash', name: 'Cash' } as never],
+      }),
+    ).toBe('Transfer: Cash');
+    expect(categoryName({ categoryId: 'transfer:gone', categories })).toBe(
+      'Transfer: another account',
     );
-    expect(categoryName({ categoryId: 'transfer:gone', categories })).toBe('Transfer: another account');
     expect(categoryName({ categoryId: 'transfer', categories })).toBe('Transfer between accounts');
     expect(categoryName({ categoryId: 'rent', categories })).toBe('Rent');
     expect(categoryName({ categoryId: 'gone', categories })).toBe('Unknown category');
@@ -63,10 +71,23 @@ describe('the days a forecast covers', () => {
   });
 
   it('is any two days still to come', () => {
-    expect(range('start=2027-02-03&end=2027-04-05&months=3')).toEqual({ from: '2027-02-03', to: '2027-04-05', preset: null });
-    expect(range('start=2026-12-01&end=2027-04-05')).toEqual({ from: '2026-12-24', to: '2027-04-05', preset: null });
+    expect(range('start=2027-02-03&end=2027-04-05&months=3')).toEqual({
+      from: '2027-02-03',
+      to: '2027-04-05',
+      preset: null,
+    });
+    expect(range('start=2026-12-01&end=2027-04-05')).toEqual({
+      from: '2026-12-24',
+      to: '2027-04-05',
+      preset: null,
+    });
     expect(lastForecastDay(now)).toBe('2031-12-31');
-    for (const query of ['start=2027-02-03', 'start=x&end=2027-02-03', 'start=2027-02-03&end=x', 'start=2027-03-01&end=2027-02-01']) {
+    for (const query of [
+      'start=2027-02-03',
+      'start=x&end=2027-02-03',
+      'start=2027-02-03&end=x',
+      'start=2027-03-01&end=2027-02-01',
+    ]) {
       expect(range(query).preset).toBe('12');
     }
     expect(range('start=2026-11-01&end=2026-12-01').preset).toBe('12');

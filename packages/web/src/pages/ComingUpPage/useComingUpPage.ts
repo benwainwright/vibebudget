@@ -11,7 +11,9 @@ export function useComingUpPage() {
   const range = upcomingRange(parameters);
   const upcoming = useUpcoming(range);
   const show = (next: UpcomingRange | { preset: UpcomingPreset }) => {
-    setParameters('preset' in next ? { range: next.preset } : { from: next.from, to: next.to }, { replace: true });
+    setParameters('preset' in next ? { range: next.preset } : { from: next.from, to: next.to }, {
+      replace: true,
+    });
   };
   const months = useFirstRows({
     items: [...groupBy(upcoming.data ?? [], (payment) => monthOf(payment.date))],

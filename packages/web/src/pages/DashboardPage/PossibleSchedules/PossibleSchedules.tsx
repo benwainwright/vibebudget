@@ -11,7 +11,10 @@ export function PossibleSchedules() {
     return null;
   }
   return (
-    <DashboardCard title="Possible scheduled payments" extra={<Link to="/settings/scheduled">Scheduled</Link>}>
+    <DashboardCard
+      title="Possible scheduled payments"
+      extra={<Link to="/settings/scheduled">Scheduled</Link>}
+    >
       <Flex vertical gap={12}>
         <Muted small>These recent payments look like they repeat.</Muted>
         <ScheduleSuggestions suggestions={recent} />

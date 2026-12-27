@@ -8,11 +8,14 @@ async function takeOver() {
   await globalThis.clients.claim();
 }
 
-const isPageApart = (pathname) => PAGES_APART.some((page) => pathname === page || pathname.startsWith(`${page}/`));
+const isPageApart = (pathname) =>
+  PAGES_APART.some((page) => pathname === page || pathname.startsWith(`${page}/`));
 
-const isBuiltFile = (response) => response.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
+const isBuiltFile = (response) =>
+  response.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
 
-const filesIn = (text) => (text.match(/\bassets\/[\w.-]+\.(?:js|css)\b/g) ?? []).map((file) => `/${file}`);
+const filesIn = (text) =>
+  (text.match(/\bassets\/[\w.-]+\.(?:js|css)\b/g) ?? []).map((file) => `/${file}`);
 
 const findKept = (request) => caches.match(request, { cacheName: CACHE, ignoreVary: true });
 
@@ -85,7 +88,9 @@ const nothingAfter = (delay) =>
 
 async function pageFor(fetching) {
   const kept = await findKept('/');
-  const page = await (kept ? Promise.race([orNothing(fetching), nothingAfter(LONGEST_WAIT_MS)]) : orNothing(fetching));
+  const page = await (kept
+    ? Promise.race([orNothing(fetching), nothingAfter(LONGEST_WAIT_MS)])
+    : orNothing(fetching));
   return page ?? kept ?? Response.error();
 }
 
@@ -113,7 +118,12 @@ addEventListener('activate', (event) => event.waitUntil(takeOver()));
 addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
-  if (isPageApart(pathname) || request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/')) {
+  if (
+    isPageApart(pathname) ||
+    request.method !== 'GET' ||
+    origin !== location.origin ||
+    pathname.startsWith('/api/')
+  ) {
     return;
   }
   if (request.mode === 'navigate') {
@@ -156,7 +166,10 @@ addEventListener('notificationclick', (event) => {
   const url = new URL(event.notification.data?.url ?? '/', location.origin).href;
   event.waitUntil(
     (async () => {
-      const windows = await globalThis.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const windows = await globalThis.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      });
       const open = windows.find((client) => new URL(client.url).origin === location.origin);
       if (!open) {
         return globalThis.clients.openWindow(url);

@@ -20,7 +20,16 @@ export interface PanelProperties {
   readonly children: ReactNode;
 }
 
-export function Panel({ open, title, onClose, onClosed, bodyStyle, extra, children, ...size }: PanelProperties) {
+export function Panel({
+  open,
+  title,
+  onClose,
+  onClosed,
+  bodyStyle,
+  extra,
+  children,
+  ...size
+}: PanelProperties) {
   const { settled, onOpenChanged, isNarrow } = useSlideIn(onClosed);
   return (
     <Drawer
@@ -36,7 +45,10 @@ export function Panel({ open, title, onClose, onClosed, bodyStyle, extra, childr
       extra={extra}
       push={false}
       destroyOnHidden
-      styles={definedOnly({ body: bodyStyle, section: open ? undefined : ({ pointerEvents: 'none' } as const) })}
+      styles={definedOnly({
+        body: bodyStyle,
+        section: open ? undefined : ({ pointerEvents: 'none' } as const),
+      })}
     >
       <Settled.Provider value={settled}>
         <KeptWhileClosing open={open}>{children}</KeptWhileClosing>

@@ -18,11 +18,17 @@ const watchWidth = (page: Page) =>
     look();
   });
 
-const widthsSeen = (page: Page) => page.evaluate(() => [...(Reflect.get(globalThis, 'widths') as Set<number>)]);
+const widthsSeen = (page: Page) =>
+  page.evaluate(() => [...(Reflect.get(globalThis, 'widths') as Set<number>)]);
 
-test('keeps a page with a scrollbar still while a panel slides in and out', async ({ browser, playwright }) => {
+test('keeps a page with a scrollbar still while a panel slides in and out', async ({
+  browser,
+  playwright,
+}) => {
   const api = await Api.fresh(playwright);
-  await api.categories({ Everyday: Array.from({ length: CATEGORY_COUNT }, (_item, index) => `Category ${String(index)}`) });
+  await api.categories({
+    Everyday: Array.from({ length: CATEGORY_COUNT }, (_item, index) => `Category ${String(index)}`),
+  });
   const { page } = await signedIn({ browser, api });
   await page.goto('/budget');
   const open = page.getByRole('button', { name: 'Target for Category 0' });

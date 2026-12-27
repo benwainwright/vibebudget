@@ -19,7 +19,8 @@ export function usePairPicker({ typed, onDone }: PairPickerProperties) {
   const accounts = useAccounts().data;
   const { pair, ...endings } = usePairing(typed.id, onDone);
   const accountName = (id: string) => accounts?.find((account) => account.id === id)?.name ?? '';
-  const isOtherSplit = (bank: Pick<Transaction, 'amount'>) => typed.categoryId === SPLIT_CATEGORY_ID && bank.amount !== typed.amount;
+  const isOtherSplit = (bank: Pick<Transaction, 'amount'>) =>
+    typed.categoryId === SPLIT_CATEGORY_ID && bank.amount !== typed.amount;
   const choose = (bank: Transaction) => {
     onDone();
     if (isOtherSplit(bank)) {
@@ -28,5 +29,14 @@ export function usePairPicker({ typed, onDone }: PairPickerProperties) {
       pair(bank.id);
     }
   };
-  return { options, pending, accountName, isOtherSplit, choose, isDeleting, setIsDeleting, ...endings };
+  return {
+    options,
+    pending,
+    accountName,
+    isOtherSplit,
+    choose,
+    isDeleting,
+    setIsDeleting,
+    ...endings,
+  };
 }

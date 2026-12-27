@@ -7,7 +7,9 @@ import type { ScenarioIncomeProperties } from './ScenarioIncome.tsx';
 import type { ComingIncome, useScenarioIncome } from './useScenarioIncome.ts';
 
 interface RealIncomeProperties
-  extends Pick<ReturnType<typeof useScenarioIncome>, 'edit' | 'today'>, Pick<ScenarioIncomeProperties, 'onChange' | 'overlay'> {
+  extends
+    Pick<ReturnType<typeof useScenarioIncome>, 'edit' | 'today'>,
+    Pick<ScenarioIncomeProperties, 'onChange' | 'overlay'> {
   readonly income: ComingIncome;
 }
 
@@ -16,10 +18,18 @@ const describeIncome = ({ schedule, next, stop, isLeft }: ComingIncome): string 
     return 'Deleted';
   }
   const often = frequencyLabel(schedule.frequency);
-  return stop ? `${often}, until ${formatDate(stop.from)}` : `${often}, next on ${formatDate(next.date)}`;
+  return stop
+    ? `${often}, until ${formatDate(stop.from)}`
+    : `${often}, next on ${formatDate(next.date)}`;
 };
 
-export function RealIncome({ edit, today, onChange, overlay, income }: Readonly<RealIncomeProperties>) {
+export function RealIncome({
+  edit,
+  today,
+  onChange,
+  overlay,
+  income,
+}: Readonly<RealIncomeProperties>) {
   const { schedule, next, stop, isLeft } = income;
   const changes = {
     onEdit: () => {

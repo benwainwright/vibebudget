@@ -24,7 +24,14 @@ import type { Warnings } from '#src/warnings/warnings.ts';
 import { runNotice } from './notice.ts';
 import { recentRuns, type RecentRuns, SEEN_KEY } from './recent-runs.ts';
 import { potMoves, RUN_TIMEOUT_MS } from './run-record.ts';
-import type { AutoBudgetOutcome, AutoBudgetRun, AutoBudgetTrigger, BeforeSync, OverfundedCategory, SyncSource } from './types.ts';
+import type {
+  AutoBudgetOutcome,
+  AutoBudgetRun,
+  AutoBudgetTrigger,
+  BeforeSync,
+  OverfundedCategory,
+  SyncSource,
+} from './types.ts';
 
 export const KEPT_RUNS = 200;
 
@@ -43,10 +50,13 @@ interface SyncRun extends ReasonToRun {
 }
 
 function isWorthTelling({ run, trigger, categories }: SyncRun, via: SyncSource): boolean {
-  return trigger.kind === 'month' ? run.assigned > 0 || run.freed > 0 : via !== 'sync' || categories.length > 0;
+  return trigger.kind === 'month'
+    ? run.assigned > 0 || run.freed > 0
+    : via !== 'sync' || categories.length > 0;
 }
 
-const nameOf = (categories: readonly Category[], id: string): string => required(categories.find((category) => category.id === id)).name;
+const nameOf = (categories: readonly Category[], id: string): string =>
+  required(categories.find((category) => category.id === id)).name;
 
 interface OutcomeOfInput {
   autoBudgetResult: AutoBudgetResult;
@@ -59,7 +69,10 @@ function outcomeOf({
   categories,
   pots,
 }: OutcomeOfInput): AutoBudgetOutcome {
-  const named = steps.map((step) => ({ ...step, categoryName: nameOf(categories, step.categoryId) }));
+  const named = steps.map((step) => ({
+    ...step,
+    categoryName: nameOf(categories, step.categoryId),
+  }));
   return { available, assigned, left, periods, steps: named, pots: potMoves(pots) };
 }
 
@@ -114,7 +127,12 @@ export class AutoBudgeter {
     return { transactions: budget.transactions, paid };
   }
 
-  public async afterSync({ results, via, origin, before }: AfterSyncInput): Promise<AutoBudgetRun | null> {
+  public async afterSync({
+    results,
+    via,
+    origin,
+    before,
+  }: AfterSyncInput): Promise<AutoBudgetRun | null> {
     if (!before) {
       return null;
     }
@@ -167,11 +185,20 @@ export class AutoBudgeter {
       return { trigger: { kind: 'overfunded', via, categories }, categories };
     }
     const isStartingMonth = via === 'daily sync' && (await this.newMonthDue());
-    return isStartingMonth ? { trigger: { kind: 'month', month: monthOf(toIsoDate(this.now())) }, categories } : null;
+    return isStartingMonth
+      ? { trigger: { kind: 'month', month: monthOf(toIsoDate(this.now())) }, categories }
+      : null;
   }
 
   private inTurn<T>(work: () => Promise<T>, busy: () => T): Promise<T> {
-    return withLock({ repository: this.repository, key: LOCK_KEY, times: AUTO_BUDGET_LOCK, now: this.now, work, busy });
+    return withLock({
+      repository: this.repository,
+      key: LOCK_KEY,
+      times: AUTO_BUDGET_LOCK,
+      now: this.now,
+      work,
+      busy,
+    });
   }
 
   private async input(): Promise<AutoBudgetInput> {
@@ -186,7 +213,10 @@ export class AutoBudgeter {
 
   private async runNow(trigger: AutoBudgetTrigger): Promise<AutoBudgetRun> {
     const id = randomUUID();
-    await this.repository.autoBudgetRuns.startAutoBudgetRun({ id, trigger, startedAt: this.now().toISOString() }, KEPT_RUNS);
+    await this.repository.autoBudgetRuns.startAutoBudgetRun(
+      { id, trigger, startedAt: this.now().toISOString() },
+      KEPT_RUNS,
+    );
     try {
       const input = await this.input();
       const result = autoBudget(input);
@@ -195,7 +225,11 @@ export class AutoBudgeter {
         () => this.pots.run(),
         (error) => ({ error: messageOf(error) }),
       );
-      await this.finish({ id, outcome: outcomeOf({ autoBudgetResult: result, categories: input.budget.categories, pots }), error: null });
+      await this.finish({
+        id,
+        outcome: outcomeOf({ autoBudgetResult: result, categories: input.budget.categories, pots }),
+        error: null,
+      });
       return { ...result, id, pots };
     } catch (error) {
       await this.finish({ id, outcome: null, error: messageOf(error) });
@@ -210,13 +244,28 @@ export class AutoBudgeter {
     }
   }
 
-  private async finish({ id, outcome, error }: { id: string; outcome: AutoBudgetOutcome | null; error: string | null }): Promise<void> {
-    await this.repository.autoBudgetRuns.finishAutoBudgetRun(id, { finishedAt: this.now().toISOString(), outcome, error });
+  private async finish({
+    id,
+    outcome,
+    error,
+  }: {
+    id: string;
+    outcome: AutoBudgetOutcome | null;
+    error: string | null;
+  }): Promise<void> {
+    await this.repository.autoBudgetRuns.finishAutoBudgetRun(id, {
+      finishedAt: this.now().toISOString(),
+      outcome,
+      error,
+    });
   }
 
   private async overfundedSince(before: BeforeSync): Promise<OverfundedCategory[]> {
     const input = await this.input();
-    return newlyOverfunded(input, before).map(({ categoryId, amount }) => ({ name: nameOf(input.budget.categories, categoryId), amount }));
+    return newlyOverfunded(input, before).map(({ categoryId, amount }) => ({
+      name: nameOf(input.budget.categories, categoryId),
+      amount,
+    }));
   }
 
   private async runForSync({ income, via, before }: RunForSyncInput): Promise<SyncRun | null> {
@@ -226,7 +275,11 @@ export class AutoBudgeter {
         return reason && { ...reason, run: await this.runNow(reason.trigger) };
       },
       () => {
-        logEvent({ area: 'auto-budget', message: 'Skipped: another run was still going', details: { via } });
+        logEvent({
+          area: 'auto-budget',
+          message: 'Skipped: another run was still going',
+          details: { via },
+        });
         return null;
       },
     );

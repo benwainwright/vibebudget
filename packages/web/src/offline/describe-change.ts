@@ -25,7 +25,10 @@ interface Item {
 function knownCategories(queryClient: QueryClient) {
   const listed = queryClient.getQueryData(queries.categories().queryKey)?.categories;
   const budgets = queryClient.getQueriesData<BudgetMonth>({ queryKey: ['budget'] });
-  return listed ?? budgets.flatMap(([, budget]) => budget?.groups.flatMap((group) => group.categories) ?? []);
+  return (
+    listed ??
+    budgets.flatMap(([, budget]) => budget?.groups.flatMap((group) => group.categories) ?? [])
+  );
 }
 
 export const categoryNamed = (queryClient: QueryClient, categoryId: string | null) =>
@@ -35,7 +38,10 @@ export const itemNamed = ({ payee, date }: Item) => `${payee}, ${formatDate(date
 
 function knownTransaction(queryClient: QueryClient, id: string): Transaction | undefined {
   const recent = queryClient.getQueryData<Dashboard>(['dashboard'])?.recent ?? [];
-  return findTransaction(queryClient, id) ?? recent.flatMap((item) => (isPending(item) ? [] : [item])).find((item) => item.id === id);
+  return (
+    findTransaction(queryClient, id) ??
+    recent.flatMap((item) => (isPending(item) ? [] : [item])).find((item) => item.id === id)
+  );
 }
 
 export function transactionNamed(queryClient: QueryClient, id: string): string {
@@ -70,7 +76,9 @@ export function editNote({ queryClient, id, changes }: Edit): KeptNote {
     return { label: 'Change a transaction' };
   }
   return {
-    label: isOnlyCategory(changes) ? categorising({ queryClient, item: before, choice: changes }) : `Change ${itemNamed(before)}`,
+    label: isOnlyCategory(changes)
+      ? categorising({ queryClient, item: before, choice: changes })
+      : `Change ${itemNamed(before)}`,
     was: Object.fromEntries(Object.entries(before).filter(([key]) => Object.hasOwn(changes, key))),
   };
 }
@@ -82,6 +90,8 @@ interface Line {
 }
 
 export function assignedNow({ queryClient, month, categoryId }: Line): Minor | undefined {
-  const lines = queryClient.getQueryData<BudgetMonth>(['budget', month])?.groups.flatMap((group) => group.categories);
+  const lines = queryClient
+    .getQueryData<BudgetMonth>(['budget', month])
+    ?.groups.flatMap((group) => group.categories);
   return lines?.find((line) => line.id === categoryId)?.assigned;
 }

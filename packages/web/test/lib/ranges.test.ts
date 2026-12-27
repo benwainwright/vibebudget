@@ -12,8 +12,16 @@ const forecasting = (query: string) => forecastRange(new URLSearchParams(query),
 
 describe('the dates of the coming up page', () => {
   it('uses your own dates, starting no earlier than today', () => {
-    expect(upcoming('from=2026-12-20&to=2027-01-05')).toEqual({ from: '2026-12-20', to: '2027-01-05', preset: null });
-    expect(upcoming('from=2026-01-01&to=2027-01-05')).toEqual({ from: TODAY, to: '2027-01-05', preset: null });
+    expect(upcoming('from=2026-12-20&to=2027-01-05')).toEqual({
+      from: '2026-12-20',
+      to: '2027-01-05',
+      preset: null,
+    });
+    expect(upcoming('from=2026-01-01&to=2027-01-05')).toEqual({
+      from: TODAY,
+      to: '2027-01-05',
+      preset: null,
+    });
   });
 
   it('uses the preset, or a month without one', () => {
@@ -33,7 +41,11 @@ describe('the dates of the coming up page', () => {
 describe('the dates of the forecast', () => {
   it('takes your own dates from today to the last day it can work out', () => {
     expect(forecasting(`start=2027-01-10&end=${TODAY}`)).toHaveProperty('preset', '12');
-    expect(forecasting(`start=2026-12-01&end=${TODAY}`)).toEqual({ from: TODAY, to: TODAY, preset: null });
+    expect(forecasting(`start=2026-12-01&end=${TODAY}`)).toEqual({
+      from: TODAY,
+      to: TODAY,
+      preset: null,
+    });
     expect(forecasting('start=2026-12-01&end=2026-12-16')).toHaveProperty('preset', '12');
     expect(forecasting(`start=2027-01-10&end=${lastForecastDay(now)}`)).toEqual({
       from: '2027-01-10',
@@ -45,10 +57,22 @@ describe('the dates of the forecast', () => {
 
 describe('the dates of a report', () => {
   it('steps by whole months only when it covers whole months', () => {
-    expect(stepRange({ from: '2026-02-01', to: '2026-03-31' }, 1)).toEqual({ from: '2026-04-01', to: '2026-05-31' });
-    expect(stepRange({ from: '2026-02-01', to: '2026-03-31' }, -1)).toEqual({ from: '2025-12-01', to: '2026-01-31' });
-    expect(stepRange({ from: '2026-02-01', to: '2026-02-10' }, 1)).toEqual({ from: '2026-02-11', to: '2026-02-20' });
-    expect(stepRange({ from: '2026-02-11', to: '2026-02-20' }, -1)).toEqual({ from: '2026-02-01', to: '2026-02-10' });
+    expect(stepRange({ from: '2026-02-01', to: '2026-03-31' }, 1)).toEqual({
+      from: '2026-04-01',
+      to: '2026-05-31',
+    });
+    expect(stepRange({ from: '2026-02-01', to: '2026-03-31' }, -1)).toEqual({
+      from: '2025-12-01',
+      to: '2026-01-31',
+    });
+    expect(stepRange({ from: '2026-02-01', to: '2026-02-10' }, 1)).toEqual({
+      from: '2026-02-11',
+      to: '2026-02-20',
+    });
+    expect(stepRange({ from: '2026-02-11', to: '2026-02-20' }, -1)).toEqual({
+      from: '2026-02-01',
+      to: '2026-02-10',
+    });
   });
 
   it('stops at the first and last days there are', () => {
@@ -63,7 +87,10 @@ describe('the dates of a report', () => {
   });
 
   it('needs two real dates in order', () => {
-    expect(chosenRange('2026-02-01', '2026-02-01')).toEqual({ from: '2026-02-01', to: '2026-02-01' });
+    expect(chosenRange('2026-02-01', '2026-02-01')).toEqual({
+      from: '2026-02-01',
+      to: '2026-02-01',
+    });
     expect(chosenRange('2026-02-02', '2026-02-01')).toBeNull();
     expect(chosenRange('2026-02-01', null)).toBeNull();
     expect(chosenRange(null, '2026-02-01')).toBeNull();

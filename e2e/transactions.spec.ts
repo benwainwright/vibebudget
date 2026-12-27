@@ -10,8 +10,18 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const { id: current } = await api.account({ name: 'Current', startingBalance: 100 });
   const { id: savings } = await api.account({ name: 'Savings', startingBalance: 0 });
   const ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
-  await api.transaction({ accountId: current, payee: 'Bakery', amount: -3, fields: { categoryId: ids['Groceries'] } });
-  await api.transaction({ accountId: current, payee: 'Cinema', amount: -12, fields: { categoryId: ids['Fun'] } });
+  await api.transaction({
+    accountId: current,
+    payee: 'Bakery',
+    amount: -3,
+    fields: { categoryId: ids['Groceries'] },
+  });
+  await api.transaction({
+    accountId: current,
+    payee: 'Cinema',
+    amount: -12,
+    fields: { categoryId: ids['Fun'] },
+  });
   const app = await signedIn({ browser, api });
   await app.transactions.goto(current);
   return { app, api, current, savings };
@@ -38,7 +48,12 @@ test('shows a running balance for one account', async () => {
 test('edits a transaction, with a note and tags', async () => {
   const { app } = prepared();
   const { transactions } = app;
-  await transactions.edit('Bakery', { payee: 'Village Bakery', amount: '4.20', note: 'Sourdough for the weekend', tags: ['treats'] });
+  await transactions.edit('Bakery', {
+    payee: 'Village Bakery',
+    amount: '4.20',
+    note: 'Sourdough for the weekend',
+    tags: ['treats'],
+  });
   await expect(transactions.transaction('Village Bakery')).toContainText('-£4.20');
   await expect(transactions.note('Village Bakery')).toHaveText('Sourdough for the weekend');
   await expect(transactions.tag('Village Bakery', 'treats')).toBeVisible();
@@ -88,9 +103,13 @@ test('sorts by a column, both ways', async () => {
   const { app } = prepared();
   const { transactions } = app;
   await transactions.sortBy('amount');
-  await expect.poll(() => transactions.payees()).toEqual(['Cinema', 'Village Bakery', 'Gift', 'Starting balance']);
+  await expect
+    .poll(() => transactions.payees())
+    .toEqual(['Cinema', 'Village Bakery', 'Gift', 'Starting balance']);
   await transactions.sortBy('amount');
-  await expect.poll(() => transactions.payees()).toEqual(['Starting balance', 'Gift', 'Village Bakery', 'Cinema']);
+  await expect
+    .poll(() => transactions.payees())
+    .toEqual(['Starting balance', 'Gift', 'Village Bakery', 'Cinema']);
   await expect(transactions.search).toHaveValue('order by amount desc');
   await expect(transactions.balances).toHaveCount(0);
   await transactions.sortBy('date');
@@ -122,7 +141,10 @@ test('moves money to another account by choosing it as the category', async () =
 test('splits a transaction, then undoes the split', async () => {
   const { app, current } = prepared();
   const { transactions, budget } = app;
-  await transactions.split('Cinema', [{ amount: '5.00', category: 'Groceries' }, { amount: '7.00' }]);
+  await transactions.split('Cinema', [
+    { amount: '5.00', category: 'Groceries' },
+    { amount: '7.00' },
+  ]);
   await expect(transactions.category('Cinema')).toHaveText('Split: Groceries, Fun');
   await transactions.category('Cinema').click();
   await transactions.closePanel('Split Cinema');
@@ -218,9 +240,19 @@ test('shows a day’s transfers as one entry, opened by pressing its name, unles
   const { app, api, current, savings } = prepared();
   const { transactions } = app;
   const { id: cash } = await api.account({ name: 'Cash', startingBalance: 0 });
-  await api.transaction({ accountId: cash, payee: '', amount: 20, fields: { categoryId: 'transfer', transferAccountId: current } });
+  await api.transaction({
+    accountId: cash,
+    payee: '',
+    amount: 20,
+    fields: { categoryId: 'transfer', transferAccountId: current },
+  });
   await api.transaction({ accountId: cash, payee: 'Market', amount: -2 });
-  await api.transaction({ accountId: cash, payee: '', amount: -5, fields: { categoryId: 'transfer', transferAccountId: savings } });
+  await api.transaction({
+    accountId: cash,
+    payee: '',
+    amount: -5,
+    fields: { categoryId: 'transfer', transferAccountId: savings },
+  });
   await transactions.goto(cash);
   await expect(transactions.collapsedTransfers).toContainText('2 transfers');
   await expect(transactions.collapsedTransfers).toContainText('£15.00');

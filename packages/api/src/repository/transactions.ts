@@ -14,7 +14,21 @@ import {
   encodeCursor,
 } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
-import { eq, type SQL, isNull, arrayContains, sql, asc, and, gte, lte, desc, getTableColumns, inArray, like } from 'drizzle-orm';
+import {
+  eq,
+  type SQL,
+  isNull,
+  arrayContains,
+  sql,
+  asc,
+  and,
+  gte,
+  lte,
+  desc,
+  getTableColumns,
+  inArray,
+  like,
+} from 'drizzle-orm';
 import { NotFoundError } from '#src/errors.ts';
 import {
   required,
@@ -48,7 +62,9 @@ function transactionConditions(filter: TransactionFilter): SQL[] {
     ...(filter.uncategorised === true ? [isNull(transactions.categoryId)] : []),
     ...(hasText(filter.tag) ? [arrayContains(transactions.tags, [filter.tag])] : []),
     ...(hasText(filter.potId) ? [eq(transactions.potId, filter.potId)] : []),
-    ...(filter.ids ? [sql`${transactions.id} = any(string_to_array(${filter.ids.join(',')}, ','))`] : []),
+    ...(filter.ids
+      ? [sql`${transactions.id} = any(string_to_array(${filter.ids.join(',')}, ','))`]
+      : []),
   ];
 }
 
@@ -86,7 +102,10 @@ export class TransactionsStore {
   ) {}
 
   public async transactionRow(transactionId: string): Promise<TransactionRow> {
-    const [row] = await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, transactionId));
+    const [row] = await this.database
+      .select()
+      .from(schema.transactions)
+      .where(eq(schema.transactions.id, transactionId));
     if (!row) {
       throw new NotFoundError('Transaction', transactionId);
     }
@@ -157,12 +176,18 @@ export class TransactionsStore {
       .offset(offset);
     const items = rows.slice(0, limit);
     const last = rows.length > limit ? items.at(-1) : undefined;
-    const nextPage: Cursor = keyed && last ? [last.date, last.createdAt, last.id] : [offset + limit];
-    return { items: await this.withBalances(items), nextCursor: last ? encodeCursor(nextPage) : null };
+    const nextPage: Cursor =
+      keyed && last ? [last.date, last.createdAt, last.id] : [offset + limit];
+    return {
+      items: await this.withBalances(items),
+      nextCursor: last ? encodeCursor(nextPage) : null,
+    };
   }
 
   public async getTransaction(transactionId: string): Promise<Transaction> {
-    const [first] = await this.repository.splits.withSplits([toTransaction(await this.transactionRow(transactionId))]);
+    const [first] = await this.repository.splits.withSplits([
+      toTransaction(await this.transactionRow(transactionId)),
+    ]);
     return required(first);
   }
 
@@ -178,11 +203,16 @@ export class TransactionsStore {
         payee: schema.transactions.payee,
       })
       .from(schema.transactions)
-      .where(and(eq(schema.transactions.accountId, accountId), gte(schema.transactions.date, date)));
+      .where(
+        and(eq(schema.transactions.accountId, accountId), gte(schema.transactions.date, date)),
+      );
   }
 
   public async toCategorise(month: Month): Promise<ToCategorise[]> {
-    const [transactions, pending] = await Promise.all([this.uncategorised(month), this.uncategorisedPending()]);
+    const [transactions, pending] = await Promise.all([
+      this.uncategorised(month),
+      this.uncategorisedPending(),
+    ]);
     return [
       ...transactions.map(({ id, ...row }) => ({ key: id, importId: null, ...row })),
       ...pending.map((row) => ({ key: `pending:${row.accountId}:${row.importId}`, ...row })),
@@ -204,7 +234,10 @@ export class TransactionsStore {
       ...(await this.repository.splits.withSplits(rows.map((row) => toTransaction(row)))),
     ]
       .toSorted((first, second) => second.date.localeCompare(first.date))
-      .filter((item, index) => index < limit || (isPending(item) ? item.categoryId === null : stays.has(item.id)));
+      .filter(
+        (item, index) =>
+          index < limit || (isPending(item) ? item.categoryId === null : stays.has(item.id)),
+      );
   }
 
   private async withBalances(rows: readonly TransactionRow[]): Promise<Transaction[]> {
@@ -212,7 +245,10 @@ export class TransactionsStore {
       this.runningBalances(rows.map((row) => row.id)),
       this.repository.splits.withSplits(rows.map((row) => toTransaction(row))),
     ]);
-    return transactions.map((transaction) => ({ ...transaction, ...definedOnly({ balance: balances.get(transaction.id) }) }));
+    return transactions.map((transaction) => ({
+      ...transaction,
+      ...definedOnly({ balance: balances.get(transaction.id) }),
+    }));
   }
 
   private async runningBalances(transactionIds: string[]): Promise<Map<string, number>> {
@@ -236,7 +272,14 @@ export class TransactionsStore {
       .select({ id, accountId, date, amount, payee, memo })
       .from(transactions)
       .innerJoin(accounts, eq(accountId, accounts.id))
-      .where(and(eq(accounts.onBudget, true), ON_BOOKS, isNull(transactions.categoryId), like(date, `${month}-%`)))
+      .where(
+        and(
+          eq(accounts.onBudget, true),
+          ON_BOOKS,
+          isNull(transactions.categoryId),
+          like(date, `${month}-%`),
+        ),
+      )
       .orderBy(asc(date), asc(id));
   }
 
@@ -257,7 +300,12 @@ export class TransactionsStore {
     return this.database
       .select()
       .from(schema.transactions)
-      .where(and(ON_BOOKS, sql`${schema.transactions.categoryId} is distinct from ${TRANSFER_CATEGORY_ID}`))
+      .where(
+        and(
+          ON_BOOKS,
+          sql`${schema.transactions.categoryId} is distinct from ${TRANSFER_CATEGORY_ID}`,
+        ),
+      )
       .orderBy(...NEWEST_FIRST)
       .limit(limit);
   }
@@ -266,7 +314,9 @@ export class TransactionsStore {
     return this.database
       .select()
       .from(schema.transactions)
-      .where(and(ON_BOOKS, isNull(schema.transactions.categoryId), gte(schema.transactions.date, date)))
+      .where(
+        and(ON_BOOKS, isNull(schema.transactions.categoryId), gte(schema.transactions.date, date)),
+      )
       .orderBy(...NEWEST_FIRST);
   }
 }

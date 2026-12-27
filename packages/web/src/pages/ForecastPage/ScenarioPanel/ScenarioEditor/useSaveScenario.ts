@@ -6,11 +6,16 @@ import { notifyError } from '#src/notify/notify.ts';
 import { queries } from '#src/queries/queries.ts';
 import type { EditorProperties } from './types.ts';
 
-export function useSaveScenario({ scenario, onSaved }: Pick<EditorProperties, 'scenario' | 'onSaved'>) {
+export function useSaveScenario({
+  scenario,
+  onSaved,
+}: Pick<EditorProperties, 'scenario' | 'onSaved'>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (json: ScenarioInput) =>
-      scenario ? unwrap(client.scenarios[':id'].$put({ param: { id: scenario.id }, json })) : unwrap(client.scenarios.$post({ json })),
+      scenario
+        ? unwrap(client.scenarios[':id'].$put({ param: { id: scenario.id }, json }))
+        : unwrap(client.scenarios.$post({ json })),
     onSuccess: (saved) => {
       queryClient.setQueryData(queries.scenarios().queryKey, (list: Scenario[] = []) => [
         ...list.filter((each) => each.id !== saved.id),

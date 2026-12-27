@@ -5,7 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { choose, closeDialog, mockApi, renderApp } from './support/harness.tsx';
 import { tx, base, phone, submitButton } from './support/hand-entry.tsx';
 
-const pending = ({ payee, amount, accountId = 'bank' }: { payee: string; amount: number; accountId?: string }) => ({
+const pending = ({
+  payee,
+  amount,
+  accountId = 'bank',
+}: {
+  payee: string;
+  amount: number;
+  accountId?: string;
+}) => ({
   accountId,
   importId: `p-${payee}`,
   date: '2026-12-15',
@@ -31,7 +39,13 @@ describe('transactions waiting for the bank', () => {
     ],
   });
   const options = [
-    tx('TESCO STORES', { id: 'b1', amount: -3200, source: 'bank', awaitingBank: false, accountId: 'gone' }),
+    tx('TESCO STORES', {
+      id: 'b1',
+      amount: -3200,
+      source: 'bank',
+      awaitingBank: false,
+      accountId: 'gone',
+    }),
     tx('TESCO', { id: 'b2', amount: -3000, source: 'bank', awaitingBank: false }),
   ];
 
@@ -43,14 +57,18 @@ describe('transactions waiting for the bank', () => {
         tx('Pay', { id: 'pay', amount: 1000, categoryId: 'income' }),
         tx('Odd', { id: 'odd', categoryId: 'deleted' }),
       ],
-      'GET /api/transactions/pret/pair-options': [tx('PRET', { id: 'b3', source: 'bank', awaitingBank: false })],
+      'GET /api/transactions/pret/pair-options': [
+        tx('PRET', { id: 'b3', source: 'bank', awaitingBank: false }),
+      ],
       'GET /api/transactions/split/pair-options': options,
       'POST /api/transactions/pret/pair': tx('Pret', { awaitingBank: false }),
       'POST /api/transactions/split/pair': tx('Tesco', { awaitingBank: false }),
     });
     const { user } = renderApp('/');
     const card = await screen.findByTestId('waiting-for-bank');
-    expect(within(card).getByTestId('waiting-Tesco')).toHaveTextContent(`Split · ${formatDate('2026-12-14')} · Monzo`);
+    expect(within(card).getByTestId('waiting-Tesco')).toHaveTextContent(
+      `Split · ${formatDate('2026-12-14')} · Monzo`,
+    );
     expect(within(card).getByTestId('waiting-Pay')).toHaveTextContent('Ready to Assign');
     expect(within(card).getByTestId('waiting-Odd')).toHaveTextContent('Uncategorised');
     expect(within(card).getByTestId('waiting-Pret')).toHaveTextContent('Eating out');
@@ -59,15 +77,21 @@ describe('transactions waiting for the bank', () => {
     expect(await screen.findByText('Pair Pret')).toBeInTheDocument();
     await user.click(await screen.findByTestId('option-PRET'));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/transactions/pret/pair')[0]?.body).toEqual({ bankTransactionId: 'b3' });
+      expect(api.sent('POST', '/api/transactions/pret/pair')[0]?.body).toEqual({
+        bankTransactionId: 'b3',
+      });
     });
     expect(await screen.findByText('Paired with the bank’s transaction')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('waiting-Tesco'));
-    expect(await screen.findByTestId('option-TESCO STORES')).toHaveTextContent(`${formatDate('2026-12-14')} ·`);
+    expect(await screen.findByTestId('option-TESCO STORES')).toHaveTextContent(
+      `${formatDate('2026-12-14')} ·`,
+    );
     await user.click(screen.getByTestId('option-TESCO'));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/transactions/split/pair')[0]?.body).toEqual({ bankTransactionId: 'b2' });
+      expect(api.sent('POST', '/api/transactions/split/pair')[0]?.body).toEqual({
+        bankTransactionId: 'b2',
+      });
     });
   });
 
@@ -112,19 +136,30 @@ describe('transactions waiting for the bank', () => {
       ],
       'GET /api/transactions/split/pair-options': [],
       'GET /api/transactions/split/pending-options': [pending({ payee: 'TESCO', amount: -3100 })],
-      'POST /api/transactions/pret/pair-pending': tx('Pret', { pendingImportId: 'p-PRET A MANGER' }),
+      'POST /api/transactions/pret/pair-pending': tx('Pret', {
+        pendingImportId: 'p-PRET A MANGER',
+      }),
     });
     const { user } = renderApp('/');
     await user.click(await screen.findByTestId('waiting-Pret'));
     const option = await screen.findByTestId('pending-option-PRET A MANGER');
     expect(option).toHaveTextContent('Pending');
     expect(option).toHaveTextContent(`${formatDate('2026-12-15')} · Monzo`);
-    expect(screen.queryByText(/It pairs by itself when the bank’s arrives/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/It pairs by itself when the bank’s arrives/),
+    ).not.toBeInTheDocument();
     await user.click(option);
     await waitFor(() => {
-      expect(api.sent('POST', '/api/transactions/pret/pair-pending')[0]?.body).toEqual({ accountId: 'bank', importId: 'p-PRET A MANGER' });
+      expect(api.sent('POST', '/api/transactions/pret/pair-pending')[0]?.body).toEqual({
+        accountId: 'bank',
+        importId: 'p-PRET A MANGER',
+      });
     });
-    expect(await screen.findByText('Paired with the pending payment. It counts once the payment settles.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Paired with the pending payment. It counts once the payment settles.',
+      ),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByTestId('waiting-Tesco'));
     const tesco = await screen.findByTestId('pending-option-TESCO');
@@ -142,18 +177,25 @@ describe('transactions waiting for the bank', () => {
     await choose({ user, container: document.body, label: 'Category', option: 'Fun money' });
     await user.click(await submitButton());
     expect(
-      await screen.findByText('Added, and paired with a payment the bank hasn’t settled yet. It counts once the payment settles.'),
+      await screen.findByText(
+        'Added, and paired with a payment the bank hasn’t settled yet. It counts once the payment settles.',
+      ),
     ).toBeInTheDocument();
   });
 
   it('says when the split to change has gone, or there’s nothing to pair with yet', async () => {
-    base({ 'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' })], 'GET /api/transactions/pret/pair-options': [] });
+    base({
+      'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' })],
+      'GET /api/transactions/pret/pair-options': [],
+    });
     const { user, unmount } = renderApp('/add?pair=split&with=b1');
     expect(await screen.findByText(/That transaction has been paired already/)).toBeInTheDocument();
     unmount();
     renderApp('/');
     await user.click(await screen.findByTestId('waiting-Pret'));
-    expect(await screen.findByText(/It pairs by itself when the bank’s arrives/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/It pairs by itself when the bank’s arrives/),
+    ).toBeInTheDocument();
   });
 
   it('can stop one waiting, or delete it', async () => {
@@ -192,7 +234,9 @@ describe('transactions waiting for the bank', () => {
     });
     const api = base({
       'GET /api/transactions/awaiting': [income],
-      'GET /api/transactions/in/pair-options': [tx('REFUND', { id: 'b9', amount: 3100, source: 'bank', awaitingBank: false })],
+      'GET /api/transactions/in/pair-options': [
+        tx('REFUND', { id: 'b9', amount: 3100, source: 'bank', awaitingBank: false }),
+      ],
       'POST /api/transactions/in/pair': income,
     });
     const { user, unmount } = renderApp('/add?pair=in&with=b9');
@@ -204,7 +248,9 @@ describe('transactions waiting for the bank', () => {
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/in/pair')).toHaveLength(1);
     });
-    expect(api.bodies('POST', '/api/transactions/in/pair')[0]).toMatchObject({ splits: [{ amount: 2000 }, { amount: 1100 }] });
+    expect(api.bodies('POST', '/api/transactions/in/pair')[0]).toMatchObject({
+      splits: [{ amount: 2000 }, { amount: 1100 }],
+    });
     unmount();
     renderApp('/');
     await user.click(await screen.findByTestId('waiting-Refund'));
@@ -227,12 +273,17 @@ describe('transactions waiting for the bank', () => {
       },
     });
     renderApp('/');
-    expect(await screen.findByTestId('waiting-Pret')).toHaveTextContent(`Uncategorised · ${formatDate('2026-12-14')} ·`);
+    expect(await screen.findByTestId('waiting-Pret')).toHaveTextContent(
+      `Uncategorised · ${formatDate('2026-12-14')} ·`,
+    );
   });
 
   it('shows the pairing list along the bottom on a phone', async () => {
     phone();
-    base({ 'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' })], 'GET /api/transactions/pret/pair-options': [] });
+    base({
+      'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' })],
+      'GET /api/transactions/pret/pair-options': [],
+    });
     const { user } = renderApp('/');
     await user.click(await screen.findByTestId('waiting-Pret'));
     await waitFor(() => {

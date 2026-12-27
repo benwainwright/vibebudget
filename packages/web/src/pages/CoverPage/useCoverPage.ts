@@ -9,6 +9,7 @@ export function useCoverPage() {
   const panel = useRoutePanel();
   const isNow = month === currentMonth();
   const isLoading = !budget || (isNow && dashboard.isPending);
-  const found = !error && !isLoading && group && line ? { month, budget, group, line, isNow } : null;
+  const found =
+    !error && !isLoading && group && line ? { month, budget, group, line, isNow } : null;
   return { panel, error, fromBudget, isLoading, found, known: isNow ? dashboard.data : undefined };
 }

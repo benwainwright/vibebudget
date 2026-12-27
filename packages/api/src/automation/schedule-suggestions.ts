@@ -38,10 +38,12 @@ interface ScanInput {
 
 function scan({ transactions, recurring, today, names }: ScanInput): FoundSuggestion[] {
   const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
-  return findSchedules({ transactions, schedules: recurring, today, dismissed: [], names }).map((suggestion) => {
-    const newest = required(suggestion.examples[0]?.id);
-    return { suggestion, latest: required(byId.get(newest)) };
-  });
+  return findSchedules({ transactions, schedules: recurring, today, dismissed: [], names }).map(
+    (suggestion) => {
+      const newest = required(suggestion.examples[0]?.id);
+      return { suggestion, latest: required(byId.get(newest)) };
+    },
+  );
 }
 
 interface ScanAfreshInput {
@@ -61,7 +63,10 @@ export class ScheduleSuggestions {
       this.repository.schedules.listRecurring(),
       readQueryNames(this.repository),
     ]);
-    const found = cached?.date === today ? cached.found : await this.scanAfresh({ today, scope, recurring, names });
+    const found =
+      cached?.date === today
+        ? cached.found
+        : await this.scanAfresh({ today, scope, recurring, names });
     const isCovered = (latest: Transaction) =>
       recurring.some((schedule) => isQueryTextMatch({ text: schedule.query, item: latest, names }));
     return found
@@ -78,8 +83,16 @@ export class ScheduleSuggestions {
 
   private async scanAfresh({ today, scope, recurring, names }: ScanAfreshInput) {
     const from = scope === 'recent' ? addDays(today, -RECENT_SUGGESTION_DAYS) : FIRST_DAY;
-    const found = scan({ transactions: await this.repository.transactions.scheduleCandidates(from, today), recurring, today, names });
-    await this.repository.settings.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, { date: today, found } satisfies CachedSuggestions);
+    const found = scan({
+      transactions: await this.repository.transactions.scheduleCandidates(from, today),
+      recurring,
+      today,
+      names,
+    });
+    await this.repository.settings.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, {
+      date: today,
+      found,
+    } satisfies CachedSuggestions);
     return found;
   }
 

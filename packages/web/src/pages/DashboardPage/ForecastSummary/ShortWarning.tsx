@@ -20,7 +20,9 @@ export function ShortWarning({ shortDay, emptyDay }: ShortWarningProperties) {
         </Typography.Text>
       </Flex>
       {emptyDay !== null && shortDay < emptyDay && (
-        <Typography.Text type="warning">You’d be using money set aside for longer targets from {formatDate(shortDay)}.</Typography.Text>
+        <Typography.Text type="warning">
+          You’d be using money set aside for longer targets from {formatDate(shortDay)}.
+        </Typography.Text>
       )}
     </>
   );

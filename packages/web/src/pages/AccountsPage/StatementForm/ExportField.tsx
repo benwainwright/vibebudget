@@ -1,7 +1,9 @@
 import { FileField } from '#src/components/core/FileField/FileField.tsx';
 import type { useStatementForm } from './useStatementForm.ts';
 
-interface ExportFieldProperties extends Readonly<Pick<ReturnType<typeof useStatementForm>, 'file' | 'setFile'>> {
+interface ExportFieldProperties extends Readonly<
+  Pick<ReturnType<typeof useStatementForm>, 'file' | 'setFile'>
+> {
   readonly error: string | undefined;
 }
 

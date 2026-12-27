@@ -65,8 +65,19 @@ export function dateBounds(query: string): DateBounds {
   return bounds;
 }
 
-export function boundedQuery({ query, from, to }: { query: string; from: IsoDate | null; to: IsoDate | null }): string {
-  const clauses = [...(hasText(from) ? [`date >= ${from}`] : []), ...(hasText(to) ? [`date <= ${to}`] : [])];
+export function boundedQuery({
+  query,
+  from,
+  to,
+}: {
+  query: string;
+  from: IsoDate | null;
+  to: IsoDate | null;
+}): string {
+  const clauses = [
+    ...(hasText(from) ? [`date >= ${from}`] : []),
+    ...(hasText(to) ? [`date <= ${to}`] : []),
+  ];
   if (clauses.length === 0) {
     return query;
   }

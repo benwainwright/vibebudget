@@ -1,5 +1,10 @@
 import { formatDate } from '#src/lib/format.ts';
-import type { ExpectedPayment, PendingTransaction, RecurringSummary, ToCategorise } from '@budget/core';
+import type {
+  ExpectedPayment,
+  PendingTransaction,
+  RecurringSummary,
+  ToCategorise,
+} from '@budget/core';
 import { act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
@@ -12,8 +17,15 @@ import { useSettlePayment } from '#src/components/domain/payments/OverduePayment
 import { useSaveRecurring } from '#src/components/domain/payments/RecurringForm/useSaveRecurring.ts';
 import { useSaveRule } from '#src/components/domain/rules/RuleForm/useSaveRule.ts';
 import { useScheduleSuggestions } from '#src/components/domain/payments/ScheduleSuggestions/useScheduleSuggestions.ts';
-import { useCategorisePending, useSettlePending } from '#src/components/domain/transactions/TransactionRow/usePendingActions.ts';
-import { useCategorise, useRemoveTransaction, useSplit } from '#src/components/domain/transactions/TransactionRow/useSettledActions.ts';
+import {
+  useCategorisePending,
+  useSettlePending,
+} from '#src/components/domain/transactions/TransactionRow/usePendingActions.ts';
+import {
+  useCategorise,
+  useRemoveTransaction,
+  useSplit,
+} from '#src/components/domain/transactions/TransactionRow/useSettledActions.ts';
 import { usePairing } from '#src/components/features/home/WaitingForBank/PairPicker/usePairing.ts';
 import { keptChanges } from '#src/offline/kept-changes.ts';
 import { useCategorise as useCategoriseNext } from '#src/pages/CategorisePage/useCategorise.ts';
@@ -38,10 +50,30 @@ const cafe = transaction();
 const typed = transaction({ id: 'typed', payee: 'Pub' });
 const card: PendingTransaction = pendingPayment();
 const series = { id: 's1', name: 'Rent', query: 'payee = Rent' } as RecurringSummary;
-const payment = { recurringId: 's1', name: 'Rent', date: '2026-12-28', due: '2026-12-28', usual: { amount: -5 } } as ExpectedPayment;
+const payment = {
+  recurringId: 's1',
+  name: 'Rent',
+  date: '2026-12-28',
+  due: '2026-12-28',
+  usual: { amount: -5 },
+} as ExpectedPayment;
 const rule = { name: 'Coffee', enabled: true } as never;
-const toDo = { key: 't1', accountId: 'acc-1', importId: null, payee: 'Cafe', date: '2026-12-03', amount: -450 } as ToCategorise;
-const entry = { id: 'optimistic-1', accountId: 'acc-1', date: '2026-12-03', payee: ' Kiosk ', note: '', direction: 'out' as const };
+const toDo = {
+  key: 't1',
+  accountId: 'acc-1',
+  importId: null,
+  payee: 'Cafe',
+  date: '2026-12-03',
+  amount: -450,
+} as ToCategorise;
+const entry = {
+  id: 'optimistic-1',
+  accountId: 'acc-1',
+  date: '2026-12-03',
+  payee: ' Kiosk ',
+  note: '',
+  direction: 'out' as const,
+};
 const none = { categoryId: null, transferAccountId: null };
 
 const known = {
@@ -61,7 +93,10 @@ async function keptAfter<Value>(useIt: () => Value, change: (value: Value) => un
   hook.queryClient.setQueryData(['accounts'], [account()]);
   hook.queryClient.setQueryData(['auto-budget-runs'], { runs: [], unseen: 0 });
   hook.queryClient.setQueryData(['notification-settings'], {});
-  hook.queryClient.setQueryData([...TRANSACTION_LISTS, {}], { pages: [{ items: [cafe, typed], nextCursor: null }], pageParams: [null] });
+  hook.queryClient.setQueryData([...TRANSACTION_LISTS, {}], {
+    pages: [{ items: [cafe, typed], nextCursor: null }],
+    pageParams: [null],
+  });
   await hook.act(change);
   expect(hook.api.requests.filter(({ method }) => method !== 'GET')).toEqual([]);
   return keptChanges.all();

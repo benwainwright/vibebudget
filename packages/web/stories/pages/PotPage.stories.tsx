@@ -29,9 +29,10 @@ const SPENT = {
   'GET /api/pending': [],
 };
 
-const meta = { component: PotPage, parameters: onPage({ at: '/pots/current/pot-bills', path: '/pots/:accountId/:potId' }) } satisfies Meta<
-  typeof PotPage
->;
+const meta = {
+  component: PotPage,
+  parameters: onPage({ at: '/pots/current/pot-bills', path: '/pots/:accountId/:potId' }),
+} satisfies Meta<typeof PotPage>;
 
 export default meta;
 

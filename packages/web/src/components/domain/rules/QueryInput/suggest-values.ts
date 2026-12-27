@@ -1,9 +1,13 @@
 import { quoteValue, type QueryCompletion } from '@budget/core';
 import { MAX_SUGGESTIONS, type QuerySuggestion, type ValueField, type ValuesFor } from './types.ts';
 
-const isWordy = (field: ValueField, value: string) => (field === 'date' || field === 'month') && value.includes(' ');
+const isWordy = (field: ValueField, value: string) =>
+  (field === 'date' || field === 'month') && value.includes(' ');
 
-export function suggestValues({ field, prefix }: QueryCompletion, valuesFor: ValuesFor): QuerySuggestion[] {
+export function suggestValues(
+  { field, prefix }: QueryCompletion,
+  valuesFor: ValuesFor,
+): QuerySuggestion[] {
   if (field === undefined) {
     return [];
   }

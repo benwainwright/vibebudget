@@ -8,12 +8,19 @@ const makeSession = ({ errors = [] }: { errors?: unknown[] } = {}): TestSession 
   projects: [
     {
       name: 'web',
-      config: { root: '/repo/web', setupFiles: ['test/setup.ts'], globalSetup: '/repo/web/test/prepare.ts' },
+      config: {
+        root: '/repo/web',
+        setupFiles: ['test/setup.ts'],
+        globalSetup: '/repo/web/test/prepare.ts',
+      },
       vite: {
         environments: {
           ssr: { moduleGraph: { getModuleById: () => undefined } },
           client: {
-            moduleGraph: { getModuleById: (id) => (id === '/repo/web/page.ts' ? { transformResult: { code: GETTER } } : undefined) },
+            moduleGraph: {
+              getModuleById: (id) =>
+                id === '/repo/web/page.ts' ? { transformResult: { code: GETTER } } : undefined,
+            },
           },
         },
       },
@@ -38,7 +45,9 @@ const coverage = [
 const NOTHING_RUN = { filesRun: [], filesLoaded: [], setupFiles: [] };
 
 test('describes what a test file ran, loaded and was set up with', () => {
-  expect(describeRun(makeSession(), { testFiles: ['good.test.ts'], projectName: 'web', coverage })).toEqual([
+  expect(
+    describeRun(makeSession(), { testFiles: ['good.test.ts'], projectName: 'web', coverage }),
+  ).toEqual([
     {
       test: 'web/good.test.ts',
       filesRun: ['core/sum.ts'],
@@ -49,12 +58,19 @@ test('describes what a test file ran, loaded and was set up with', () => {
 });
 
 test('describes nothing for an unknown project, or when nothing was recorded', () => {
-  expect(describeRun(makeSession(), { testFiles: ['good.test.ts'], projectName: 'other', coverage })).toEqual([]);
-  expect(describeRun(makeSession(), { testFiles: ['good.test.ts'], projectName: 'web' })).toEqual([]);
+  expect(
+    describeRun(makeSession(), { testFiles: ['good.test.ts'], projectName: 'other', coverage }),
+  ).toEqual([]);
+  expect(describeRun(makeSession(), { testFiles: ['good.test.ts'], projectName: 'web' })).toEqual(
+    [],
+  );
 });
 
 test('keeps only the test files that passed, and none after a stray error', () => {
-  const runs = ['good', 'bad', 'unfinished'].map((name) => ({ ...NOTHING_RUN, test: `web/${name}.test.ts` }));
+  const runs = ['good', 'bad', 'unfinished'].map((name) => ({
+    ...NOTHING_RUN,
+    test: `web/${name}.test.ts`,
+  }));
   const sessionWithError = makeSession({ errors: [new Error('stray')] });
   expect(keepPassed(makeSession(), runs)).toEqual([runs[0]]);
   expect(keepPassed(sessionWithError, runs)).toEqual([]);

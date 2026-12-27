@@ -7,7 +7,10 @@ export async function boxOf(locator: Locator): Promise<Box> {
   return required(await locator.boundingBox());
 }
 
-export const middleOf = ({ x: left, y: top, width, height }: Box) => ({ left: left + width / 2, top: top + height / 2 });
+export const middleOf = ({ x: left, y: top, width, height }: Box) => ({
+  left: left + width / 2,
+  top: top + height / 2,
+});
 
 const ACROSS = 'x';
 const DOWN = 'y';

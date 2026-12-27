@@ -2,11 +2,21 @@ import { hasText } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { deleteWarning } from '#src/components/domain/transactions/TransactionRow/delete-warning.ts';
-import { account, choose, closeDialog, mockApi, openMenu, page, renderApp } from './support/harness.tsx';
+import {
+  account,
+  choose,
+  closeDialog,
+  mockApi,
+  openMenu,
+  page,
+  renderApp,
+} from './support/harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
 
-const categories = [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
+const categories = [
+  { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null },
+];
 
 const tx = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -28,7 +38,9 @@ const tx = (id: string, extra: Record<string, unknown> = {}) => ({
 describe('transactions', () => {
   it('warns what deleting a transaction also does', () => {
     const accounts = [account({ id: 'acc-2', name: 'Savings' })] as never;
-    expect(deleteWarning(tx('', { transferAccountId: 'acc-2', source: 'bank' }) as never, accounts)).toBe(
+    expect(
+      deleteWarning(tx('', { transferAccountId: 'acc-2', source: 'bank' }) as never, accounts),
+    ).toBe(
       'Delete this transaction? Its other side in Savings goes too, or needs a category if it came from the bank. It won’t be imported again, so this account’s balance will no longer match the bank’s.',
     );
     expect(deleteWarning(tx('Shop') as never, undefined)).toBe('Delete Shop?');
@@ -170,12 +182,20 @@ describe('accounts', () => {
     await user.click(within(dialog).getByLabelText(/Closed/));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({ name: 'Joint', type: 'savings', onBudget: false, closed: true });
+      expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({
+        name: 'Joint',
+        type: 'savings',
+        onBudget: false,
+        closed: true,
+      });
     });
   });
 
   it('shows when the bank’s balance differs, and matches it', async () => {
-    let saved = [account({ balance: 10_000, bankBalance: 12_500 }), account({ id: 'acc-2', name: 'Savings' })];
+    let saved = [
+      account({ balance: 10_000, bankBalance: 12_500 }),
+      account({ id: 'acc-2', name: 'Savings' }),
+    ];
     const api = mockApi({
       'GET /api/accounts': () => saved,
       'GET /api/bank/status': { enabled: false },
@@ -239,12 +259,19 @@ describe('notes and tags', () => {
     await user.type(tags, '#Travel,TRAVEL,');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/transactions/Train')[0]?.body).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] });
+      expect(api.sent('PATCH', '/api/transactions/Train')[0]?.body).toMatchObject({
+        note: 'Client visit',
+        tags: ['work', 'travel'],
+      });
     });
 
     const train = await screen.findByTestId('transaction-Train');
-    await user.click(await within(train).findByRole('button', { name: 'Show transactions tagged travel' }));
-    expect(await screen.findByRole('combobox', { name: 'Search transactions' })).toHaveValue('tag = travel');
+    await user.click(
+      await within(train).findByRole('button', { name: 'Show transactions tagged travel' }),
+    );
+    expect(await screen.findByRole('combobox', { name: 'Search transactions' })).toHaveValue(
+      'tag = travel',
+    );
     await waitFor(() => {
       expect(screen.queryByTestId('transaction-Cafe')).not.toBeInTheDocument();
     });

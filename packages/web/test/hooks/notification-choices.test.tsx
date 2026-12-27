@@ -19,7 +19,10 @@ describe('useNotificationChoices', () => {
         },
       },
     });
-    expect(hook.current()).toMatchObject({ isReady: false, settings: DEFAULT_NOTIFICATION_SETTINGS });
+    expect(hook.current()).toMatchObject({
+      isReady: false,
+      settings: DEFAULT_NOTIFICATION_SETTINGS,
+    });
     await waitFor(() => {
       expect(hook.current()).toMatchObject({ isReady: true, settings: quiet });
     });
@@ -27,7 +30,9 @@ describe('useNotificationChoices', () => {
       change('bills', { badge: false });
     });
     expect(hook.current().settings.bills).toEqual({ notify: false, badge: false });
-    expect(hook.api.bodies('PUT', '/api/settings/notifications/bills')).toEqual([{ notify: false, badge: false }]);
+    expect(hook.api.bodies('PUT', '/api/settings/notifications/bills')).toEqual([
+      { notify: false, badge: false },
+    ]);
   });
 });
 
@@ -47,7 +52,9 @@ describe('the Notifications page', () => {
     expect(screen.getAllByRole('switch', { name: /^Badge: / })).toHaveLength(5);
     await user.click(screen.getByRole('switch', { name: 'Badge: Overspent categories' }));
     await waitFor(() => {
-      expect(api.bodies('PUT', '/api/settings/notifications/overspent')).toEqual([{ notify: true, badge: false }]);
+      expect(api.bodies('PUT', '/api/settings/notifications/overspent')).toEqual([
+        { notify: true, badge: false },
+      ]);
     });
     await user.click(screen.getByRole('switch', { name: 'Notify: Overspent categories' }));
     await waitFor(() => {

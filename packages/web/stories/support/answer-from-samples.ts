@@ -4,7 +4,8 @@ import { HttpStatus, replyTo } from './sample-replies.ts';
 
 type Fetch = typeof globalThis.fetch;
 
-const isForApi = ({ origin, pathname }: URL) => origin === location.origin && pathname.startsWith('/api/');
+const isForApi = ({ origin, pathname }: URL) =>
+  origin === location.origin && pathname.startsWith('/api/');
 
 function answerTo(method: string, address: URL): Response {
   const asked = `${method} ${address.pathname}`;
@@ -13,7 +14,10 @@ function answerTo(method: string, address: URL): Response {
     return Response.json(reply.answer, { status: HttpStatus.BadRequest });
   }
   return reply === undefined
-    ? Response.json({ error: `Storybook has no sample for ${asked}` }, { status: HttpStatus.NotFound })
+    ? Response.json(
+        { error: `Storybook has no sample for ${asked}` },
+        { status: HttpStatus.NotFound },
+      )
     : Response.json(reply);
 }
 
@@ -22,5 +26,7 @@ export const answerFromSamples =
   (input, init) => {
     const { url, method } = new Request(input, init);
     const address = new URL(url);
-    return isForApi(address) ? Promise.resolve(answerTo(method, address)) : reallyFetch(input, init);
+    return isForApi(address)
+      ? Promise.resolve(answerTo(method, address))
+      : reallyFetch(input, init);
   };

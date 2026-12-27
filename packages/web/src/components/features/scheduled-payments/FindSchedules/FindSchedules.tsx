@@ -25,13 +25,17 @@ export function FindSchedules({ onClosed }: FindSchedulesProperties) {
     >
       <Flex vertical gap={12}>
         <HowThisWorks>
-          Payments to the same payee, for about the same amount, at a regular gap of a week to a year, at least three times, that haven’t
-          stopped and have no schedule yet.
+          Payments to the same payee, for about the same amount, at a regular gap of a week to a
+          year, at least three times, that haven’t stopped and have no schedule yet.
         </HowThisWorks>
         {suggestions.error && <LoadFailed what="possible scheduled payments" />}
         {suggestions.isPending && <Loading />}
-        {suggestions.data?.length === 0 && <Muted>Nothing new found. Every repeating payment is already scheduled.</Muted>}
-        {suggestions.data && suggestions.data.length > 0 && <ScheduleSuggestions suggestions={suggestions.data} />}
+        {suggestions.data?.length === 0 && (
+          <Muted>Nothing new found. Every repeating payment is already scheduled.</Muted>
+        )}
+        {suggestions.data && suggestions.data.length > 0 && (
+          <ScheduleSuggestions suggestions={suggestions.data} />
+        )}
       </Flex>
     </SlideIn>
   );

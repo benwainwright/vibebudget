@@ -55,7 +55,17 @@ const categories = [
   category({ id: 'rent', groupId: 'g2', name: 'Rent' }),
   category({ id: 'old', groupId: 'g1', name: 'Old', sortOrder: 3, hidden: true }),
 ];
-const line = ({ id, name, available, extra = {} }: { id: string; name: string; available: number; extra?: Record<string, unknown> }) => ({
+const line = ({
+  id,
+  name,
+  available,
+  extra = {},
+}: {
+  id: string;
+  name: string;
+  available: number;
+  extra?: Record<string, unknown>;
+}) => ({
   id,
   name,
   available,
@@ -69,7 +79,12 @@ const budget = {
   groups: [
     {
       categories: [
-        line({ id: 'food', name: 'Groceries', available: 12_000, extra: { target: 30_000, targetFunded: 20_000 } }),
+        line({
+          id: 'food',
+          name: 'Groceries',
+          available: 12_000,
+          extra: { target: 30_000, targetFunded: 20_000 },
+        }),
         line({ id: 'eat', name: 'Eating out', available: -2500 }),
         line({ id: 'old', name: 'Old', available: -100, extra: { hidden: true } }),
         line({ id: 'rent', name: 'Rent', available: 0 }),
@@ -77,7 +92,13 @@ const budget = {
     },
   ],
 };
-const trend = (perMonth: number) => ({ from: '2027-01', to: '2027-12', start: 100_000, end: 100_000 + perMonth * 11, perMonth });
+const trend = (perMonth: number) => ({
+  from: '2027-01',
+  to: '2027-12',
+  start: 100_000,
+  end: 100_000 + perMonth * 11,
+  perMonth,
+});
 const forecast = (fields: Record<string, unknown> = {}) => ({
   firstShortDay: null,
   firstEmptyDay: null,
@@ -85,7 +106,12 @@ const forecast = (fields: Record<string, unknown> = {}) => ({
   funding: { to: '2027-12-31', balances: true, gaps: [], trend: trend(0) },
   ...fields,
 });
-const layout = (fields: Record<string, unknown> = {}) => ({ order: [...DASHBOARD_SECTIONS], hidden: [], categories: [], ...fields });
+const layout = (fields: Record<string, unknown> = {}) => ({
+  order: [...DASHBOARD_SECTIONS],
+  hidden: [],
+  categories: [],
+  ...fields,
+});
 const base = (extra: Record<string, unknown> = {}) => {
   let saved: unknown = null;
   return mockApi({
@@ -104,7 +130,10 @@ const base = (extra: Record<string, unknown> = {}) => {
     'PUT /api/settings/dashboard': ({ body }: { body: unknown }) => (saved = body),
   });
 };
-const sectionOrder = () => [...document.querySelectorAll<HTMLElement>('[data-section]')].map((element) => element.dataset['section']);
+const sectionOrder = () =>
+  [...document.querySelectorAll<HTMLElement>('[data-section]')].map(
+    (element) => element.dataset['section'],
+  );
 
 afterEach(() => {
   localStorage.clear();
@@ -117,14 +146,22 @@ describe('the home page’s sections', () => {
     const over = await screen.findByTestId('overspent');
     expect(over).toHaveTextContent('Eating out£25.00 over');
     expect(over).toHaveTextContent('Old£1.00 over');
-    expect(within(over).getByRole('link', { name: 'Cover Eating out' })).toHaveAttribute('href', expect.stringMatching(/^\/cover\//));
-    expect(within(over).queryByRole('link', { name: 'Cover it in the budget' })).not.toBeInTheDocument();
+    expect(within(over).getByRole('link', { name: 'Cover Eating out' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/cover\//),
+    );
+    expect(
+      within(over).queryByRole('link', { name: 'Cover it in the budget' }),
+    ).not.toBeInTheDocument();
     const summary = await screen.findByTestId('forecast-summary');
     expect(summary).toHaveTextContent(
       'The budget balancesEvery target and payment in the next 12 months is funded, up to 31 Dec 2027, and the lowest you’d have on hand each month is holding steady.',
     );
     expect(summary).toHaveTextContent('At its lowest, on 1 Mar 2027, you’d have £42.00.');
-    expect(within(summary).getByRole('link', { name: 'See the forecast' })).toHaveAttribute('href', '/forecast?months=12');
+    expect(within(summary).getByRole('link', { name: 'See the forecast' })).toHaveAttribute(
+      'href',
+      '/forecast?months=12',
+    );
   });
 
   it('says when money runs out, and leaves out the overspent card when nothing is', async () => {
@@ -142,7 +179,9 @@ describe('the home page’s sections', () => {
     });
     renderApp('/');
     expect(await screen.findByText('Money runs out on 1 Feb 2027')).toBeInTheDocument();
-    expect(screen.getByText('You’d be using money set aside for longer targets from 20 Jan 2027.')).toBeInTheDocument();
+    expect(
+      screen.getByText('You’d be using money set aside for longer targets from 20 Jan 2027.'),
+    ).toBeInTheDocument();
     expect(await screen.findByTestId('summary-Groceries')).toBeInTheDocument();
     expect(document.querySelector('[data-section="overspent"]')).toBeEmptyDOMElement();
     expect(api.sent('GET', '/api/reports/forecast')[0]?.query.toString()).toBe('months=12');
@@ -165,17 +204,23 @@ describe('the home page’s sections', () => {
       }),
     });
     renderApp('/');
-    expect(await screen.findByText('You’d need money set aside for longer targets on 1 Feb 2027')).toBeInTheDocument();
+    expect(
+      await screen.findByText('You’d need money set aside for longer targets on 1 Feb 2027'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('forecast-summary')).toHaveTextContent('The budget doesn’t balance');
     expect(screen.getByTestId('forecast-summary')).toHaveTextContent(
       '1 target or payment isn’t fully funded in the next 12 months, and the lowest you’d have on hand each month is falling by about £12.50 a month. The first is Rent, £50.00 short on 1 Feb 2027.',
     );
-    expect(screen.getByTestId('forecast-summary')).toHaveTextContent('you’d be £5.00 short, and £900.00 set aside for longer targets.');
+    expect(screen.getByTestId('forecast-summary')).toHaveTextContent(
+      'you’d be £5.00 short, and £900.00 set aside for longer targets.',
+    );
   });
 
   it('says when only the trend stops the budget balancing', async () => {
     base({
-      'GET /api/reports/forecast': forecast({ funding: { to: '2027-12-31', balances: false, gaps: [], trend: trend(-3000) } }),
+      'GET /api/reports/forecast': forecast({
+        funding: { to: '2027-12-31', balances: false, gaps: [], trend: trend(-3000) },
+      }),
     });
     renderApp('/');
     expect(await screen.findByTestId('forecast-summary')).toHaveTextContent(
@@ -198,10 +243,9 @@ describe('the home page’s sections', () => {
     base({ 'GET /api/settings/dashboard': layout({ categories: ['rent', 'gone', 'food'] }) });
     renderApp('/');
     const summary = await screen.findByTestId('budget-summary');
-    expect([...summary.querySelectorAll('[data-testid^="summary-"]')].map((row) => row.textContent)).toEqual([
-      'Rent£0.00',
-      'Groceries£200.00 of £300.00 target£120.00',
-    ]);
+    expect(
+      [...summary.querySelectorAll('[data-testid^="summary-"]')].map((row) => row.textContent),
+    ).toEqual(['Rent£0.00', 'Groceries£200.00 of £300.00 target£120.00']);
   });
 
   it('lays out the sections as saved, and customises them', async () => {
@@ -254,9 +298,13 @@ describe('the home page’s sections', () => {
     expect(await screen.findByTestId('summary-Groceries')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ categories: ['food'] });
+      expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({
+        categories: ['food'],
+      });
     });
-    expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({ hidden: ['forecast'] });
+    expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toMatchObject({
+      hidden: ['forecast'],
+    });
     act(() => dragEnd.current?.({ active: { id: 'forecast' }, over: { id: 'summary' } }));
     await waitFor(() => {
       expect(rows().slice(0, 2)).toEqual(['section-forecast', 'section-summary']);
@@ -267,11 +315,15 @@ describe('the home page’s sections', () => {
 
     await user.click(within(drawer).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Customise the home page' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'Customise the home page' }),
+      ).not.toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: 'Customise' }));
-    expect(await screen.findByRole('dialog', { name: 'Customise the home page' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: 'Customise the home page' }),
+    ).toBeInTheDocument();
   });
 
   it('waits for the budget before showing the summary', async () => {

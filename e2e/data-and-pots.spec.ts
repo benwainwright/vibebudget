@@ -25,15 +25,21 @@ const prepared = prepare(async ({ browser, playwright }) => {
   return { app, api, current, groceries };
 });
 
-test('makes a read-only access token that another program can use, until revoked', async ({ playwright }) => {
+test('makes a read-only access token that another program can use, until revoked', async ({
+  playwright,
+}) => {
   const { app } = prepared();
   await app.data.gotoTokens();
   const token = await app.data.makeToken('Statement check');
   expect(token).toMatch(/^budget_pat_/);
-  const other = await playwright.request.newContext({ extraHTTPHeaders: { authorization: `Bearer ${token}` } });
+  const other = await playwright.request.newContext({
+    extraHTTPHeaders: { authorization: `Bearer ${token}` },
+  });
   const accounts = await other.get(`${API_URL}/accounts`);
   expect(accounts.ok()).toBe(true);
-  expect(((await accounts.json()) as { name: string }[]).map((account) => account.name)).toContain('Current');
+  expect(((await accounts.json()) as { name: string }[]).map((account) => account.name)).toContain(
+    'Current',
+  );
   const refused = await other.post(`${API_URL}/accounts`, { data: { name: 'Cash', type: 'cash' } });
   expect(refused.status()).toBe(403);
   await app.reload();
@@ -141,17 +147,26 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
   await expect(shell.heading('Holiday')).toBeVisible();
   await expect(pot.balance).toHaveText('£100.00');
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
-  await expect(pot.transaction('Transfer').getByLabel('Category for Transfer')).toHaveText('Transfer: Monzo Current Account ••1234');
+  await expect(pot.transaction('Transfer').getByLabel('Category for Transfer')).toHaveText(
+    'Transfer: Monzo Current Account ••1234',
+  );
 });
 
 test('shows a day’s moves in and out of a pot as one entry, unless that’s turned off', async () => {
   const { app, api } = prepared();
   const { pot } = app;
-  const accounts = await api.call<{ id: string; name: string; pot: { accountId: string } | null }[]>({ method: 'GET', path: '/accounts' });
+  const accounts = await api.call<
+    { id: string; name: string; pot: { accountId: string } | null }[]
+  >({ method: 'GET', path: '/accounts' });
   const holiday = accounts.find((account) => Boolean(account.pot) && account.name === 'Holiday');
   const parent = holiday?.pot?.accountId as string;
   const moves = await Array.fromAsync([-8, 3], (amount) =>
-    api.transaction({ accountId: parent, payee: '', amount, fields: { categoryId: 'transfer', transferAccountId: holiday?.id } }),
+    api.transaction({
+      accountId: parent,
+      payee: '',
+      amount,
+      fields: { categoryId: 'transfer', transferAccountId: holiday?.id },
+    }),
   );
   await app.reload();
   await expect(app.transactions.collapsedTransfers).toContainText('transfers');
@@ -180,11 +195,14 @@ test('counts money put in a pot as spent, once you choose what on', async () => 
   await page.getByTitle('Investments', { exact: true }).last().click();
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
   const spent = async () => {
-    const { groups } = await api.call<{ groups: { categories: { id: string; activity: number }[] }[] }>({
+    const { groups } = await api.call<{
+      groups: { categories: { id: string; activity: number }[] }[];
+    }>({
       method: 'GET',
       path: `/budget/${MONTH}`,
     });
-    return groups.flatMap((group) => group.categories).find((category) => category.id === invest)?.activity;
+    return groups.flatMap((group) => group.categories).find((category) => category.id === invest)
+      ?.activity;
   };
   await expect.poll(spent).toBe(pounds(-100));
   await page.getByLabel('Money put in here is spent').click();
@@ -212,10 +230,14 @@ test('leaves a pot’s minimum in it, keeping the rest of what would come out', 
   await expect(potSettings.potPlan).toContainText('£54.00 out of Holiday');
 
   await potSettings.setPotMinimum('Holiday', '80');
-  await expect(potSettings.potPlan).toContainText('£34.00 stays in Holiday, to keep its £80.00 minimum.');
+  await expect(potSettings.potPlan).toContainText(
+    '£34.00 stays in Holiday, to keep its £80.00 minimum.',
+  );
   await expect(potSettings.potPlan).toContainText('£20.00 out of Holiday');
   await app.reload();
   await expect(potSettings.pots.getByLabel('Minimum in Holiday')).toHaveValue('80.00');
   await shell.go('Budget');
-  await expect(await budget.edit('Everyday')).toContainText('£34.00 more stays there, to keep the pot’s minimum.');
+  await expect(await budget.edit('Everyday')).toContainText(
+    '£34.00 more stays there, to keep the pot’s minimum.',
+  );
 });

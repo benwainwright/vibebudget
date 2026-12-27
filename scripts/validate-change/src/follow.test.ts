@@ -7,5 +7,11 @@ test('reaches everything from each start once, even in a circle', () => {
     ['two', ['four', 'one']],
     ['three', ['four']],
   ]);
-  expect(follow(['one', 'five'], (file) => next.get(file) ?? [])).toEqual(['one', 'five', 'two', 'three', 'four']);
+  expect(follow(['one', 'five'], (file) => next.get(file) ?? [])).toEqual([
+    'one',
+    'five',
+    'two',
+    'three',
+    'four',
+  ]);
 });

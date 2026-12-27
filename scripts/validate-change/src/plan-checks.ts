@@ -32,7 +32,11 @@ const PROJECTS_BY_FOLDER = new Map([
 const canAffectTypes = (file: string) => /\.(?:tsx?|json)$/.test(file);
 
 const planTypechecks = (paths: string[]): Command[] => {
-  const projects = new Set(paths.filter((file) => canAffectTypes(file)).flatMap((file) => PROJECTS_BY_FOLDER.get(findPackage(file)) ?? []));
+  const projects = new Set(
+    paths
+      .filter((file) => canAffectTypes(file))
+      .flatMap((file) => PROJECTS_BY_FOLDER.get(findPackage(file)) ?? []),
+  );
   return ALL_PROJECTS.filter((project) => projects.has(project)).map((project) => ({
     name: `Typecheck ${project}`,
     command: 'tsc',
@@ -42,11 +46,21 @@ const planTypechecks = (paths: string[]): Command[] => {
 
 const planLint = (files: string[]): Command[] => {
   const lintable = files.filter((file) => isLintable(file));
-  return lintable.length === 0 ? [] : [{ name: 'ESLint', command: 'scripts/lint-edit.sh', options: lintable }];
+  return lintable.length === 0
+    ? []
+    : [{ name: 'ESLint', command: 'scripts/lint-edit.sh', options: lintable }];
 };
 
 const planFormatting = (files: string[]): Command[] =>
-  files.length === 0 ? [] : [{ name: 'Prettier', command: 'prettier', options: ['--check', '--ignore-unknown', ...files] }];
+  files.length === 0
+    ? []
+    : [
+        {
+          name: 'Prettier',
+          command: 'prettier',
+          options: ['--check', '--ignore-unknown', ...files],
+        },
+      ];
 
 export const planChecks = (staged: StagedFile[], codebase: TestableCode): Plan => {
   const paths = staged.map(({ path }) => path);

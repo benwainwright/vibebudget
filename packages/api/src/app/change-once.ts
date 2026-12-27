@@ -21,12 +21,21 @@ export function changeOnce({ now, budgetOf }: ChangeOnceInput): MiddlewareHandle
     if (!(await receivedChanges.isNew(key, now()))) {
       const earlier = await receivedChanges.answerTo(key);
       return earlier
-        ? new Response(earlier.answer, { status: earlier.status, headers: { 'content-type': 'application/json' } })
-        : context.json({ error: 'That change is still being saved', code: STILL_SAVING }, HttpStatus.Conflict);
+        ? new Response(earlier.answer, {
+            status: earlier.status,
+            headers: { 'content-type': 'application/json' },
+          })
+        : context.json(
+            { error: 'That change is still being saved', code: STILL_SAVING },
+            HttpStatus.Conflict,
+          );
     }
     await next();
     await (context.res.ok
-      ? receivedChanges.answered(key, { status: context.res.status, answer: await context.res.clone().text() })
+      ? receivedChanges.answered(key, {
+          status: context.res.status,
+          answer: await context.res.clone().text(),
+        })
       : receivedChanges.forget(key));
   };
 }

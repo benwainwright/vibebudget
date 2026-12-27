@@ -22,7 +22,12 @@ export function GroupTools({ name, savedGroup, onEdit }: GroupToolsProperties) {
         disabled={!savedGroup}
         onClick={edit('new-category')}
       />
-      <RowTool label={`Edit ${name}`} icon={<EditOutlined aria-hidden />} disabled={!savedGroup} onClick={edit('group')} />
+      <RowTool
+        label={`Edit ${name}`}
+        icon={<EditOutlined aria-hidden />}
+        disabled={!savedGroup}
+        onClick={edit('group')}
+      />
       {savedGroup && <GroupMenu group={savedGroup} onEdit={onEdit} />}
     </>
   );

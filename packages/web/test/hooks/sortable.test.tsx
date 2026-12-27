@@ -6,7 +6,11 @@ import { valueFor } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { useAnnouncer } from '#src/components/core/Announcer/useAnnouncer.ts';
 import { DRAG_HELP } from '#src/components/core/Sortable/drag-help.ts';
-import { HandleContext, LanesContext, ListContext } from '#src/components/core/Sortable/contexts.ts';
+import {
+  HandleContext,
+  LanesContext,
+  ListContext,
+} from '#src/components/core/Sortable/contexts.ts';
 import { useDragHandle } from '#src/components/core/Sortable/DragHandle/useDragHandle.ts';
 import { useSortableBody } from '#src/components/core/Sortable/SortableBody/useSortableBody.ts';
 import { useSortableItem } from '#src/components/core/Sortable/SortableItem/useSortableItem.ts';
@@ -21,7 +25,8 @@ const lanes = [
   { id: 'bills', items: ['rent', 'power'] },
   { id: 'fun', items: ['games'] },
 ];
-const dragged = (active: string, over: string | null) => ({ active: { id: active }, over: over === null ? null : { id: over } }) as never;
+const dragged = (active: string, over: string | null) =>
+  ({ active: { id: active }, over: over === null ? null : { id: over } }) as never;
 
 const Sorting = ({ children }: { readonly children: ReactNode }) => (
   <DndContext>
@@ -73,8 +78,14 @@ describe('DRAG_HELP', () => {
 
 describe.each([
   { name: 'useItem', useIt: () => useItem({ id: 'rent', style: { color: 'red' } }) },
-  { name: 'useSortableItem', useIt: () => useSortableItem({ id: 'rent', style: { color: 'red' } }) },
-  { name: 'useSortableRow', useIt: () => useSortableRow({ 'data-row-key': 'rent', style: { color: 'red' } }) },
+  {
+    name: 'useSortableItem',
+    useIt: () => useSortableItem({ id: 'rent', style: { color: 'red' } }),
+  },
+  {
+    name: 'useSortableRow',
+    useIt: () => useSortableRow({ 'data-row-key': 'rent', style: { color: 'red' } }),
+  },
 ])('$name', ({ useIt }) => {
   it('keeps its own style, and says it isn’t being dragged', () => {
     const { handle, props } = renderHook(useIt, { wrapper: Sorting }).result.current;
@@ -85,15 +96,23 @@ describe.each([
 
 describe('useSortableBody', () => {
   it('is the item it’s given', () => {
-    expect(renderHook(() => useSortableBody({ id: 'power' }), { wrapper: Sorting }).result.current.handle.id).toBe('power');
+    expect(
+      renderHook(() => useSortableBody({ id: 'power' }), { wrapper: Sorting }).result.current.handle
+        .id,
+    ).toBe('power');
   });
 });
 
 describe('useSortableLane', () => {
   it('gives the items of its own lane', () => {
     const step = vi.fn();
-    const wrapper = ({ children }: { readonly children: ReactNode }) => <LanesContext value={{ lanes, step }}>{children}</LanesContext>;
-    expect(renderHook(() => useSortableLane('fun'), { wrapper }).result.current).toEqual({ items: ['games'], step });
+    const wrapper = ({ children }: { readonly children: ReactNode }) => (
+      <LanesContext value={{ lanes, step }}>{children}</LanesContext>
+    );
+    expect(renderHook(() => useSortableLane('fun'), { wrapper }).result.current).toEqual({
+      items: ['games'],
+      step,
+    });
   });
 });
 
@@ -115,7 +134,10 @@ describe('useLaneDragging', () => {
     fire('onDragOver', dragged('rent', 'games'));
     expect(result.current.shown.find(({ id }) => id === 'fun')?.items).toContain('rent');
     fire('onDragEnd', dragged('rent', 'games'));
-    expect(onMoveItem).toHaveBeenCalledWith('rent', expect.arrayContaining([{ id: 'bills', items: ['power'] }]));
+    expect(onMoveItem).toHaveBeenCalledWith(
+      'rent',
+      expect.arrayContaining([{ id: 'bills', items: ['power'] }]),
+    );
     expect(result.current.drag).toBeNull();
   });
 
@@ -149,10 +171,15 @@ describe('useLaneDragging', () => {
 describe('useSortableLanes', () => {
   it('steps an item along, and into the next lane, but not off the end', () => {
     const onMoveItem = vi.fn();
-    const { step, laneIds } = renderHook(() => useSortableLanes({ lanes, onMoveItem, onReorderLanes: vi.fn() })).result.current;
+    const { step, laneIds } = renderHook(() =>
+      useSortableLanes({ lanes, onMoveItem, onReorderLanes: vi.fn() }),
+    ).result.current;
     expect(laneIds).toEqual(['bills', 'fun']);
     step('rent', 1);
-    expect(onMoveItem).toHaveBeenLastCalledWith('rent', [{ id: 'bills', items: ['power', 'rent'] }, lanes[1]]);
+    expect(onMoveItem).toHaveBeenLastCalledWith('rent', [
+      { id: 'bills', items: ['power', 'rent'] },
+      lanes[1],
+    ]);
     step('rent', -1);
     expect(onMoveItem).toHaveBeenCalledOnce();
   });

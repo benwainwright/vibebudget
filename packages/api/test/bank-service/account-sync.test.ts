@@ -16,7 +16,13 @@ interface StubPot {
   deleted: boolean;
 }
 
-const pot = (fields: Partial<StubPot> = {}): StubPot => ({ id: 'bills', name: 'Bills', balance: 0, deleted: false, ...fields });
+const pot = (fields: Partial<StubPot> = {}): StubPot => ({
+  id: 'bills',
+  name: 'Bills',
+  balance: 0,
+  deleted: false,
+  ...fields,
+});
 
 const payment = (fields: Partial<ImportedTransaction> = {}): ImportedTransaction => ({
   importId: 'p',
@@ -35,15 +41,26 @@ function stubBank() {
     accounts: ['main'],
   };
   const monzo = {
-    startLink: () => ({ url: 'https://monzo.test', externalId: 'redirect', accessExpiresAt: '2027-03-14T12:00:00.000Z', historyDays: 90 }),
+    startLink: () => ({
+      url: 'https://monzo.test',
+      externalId: 'redirect',
+      accessExpiresAt: '2027-03-14T12:00:00.000Z',
+      historyDays: 90,
+    }),
     completeLink: () =>
       Promise.resolve({
         externalId: 'user',
-        accounts: bank.accounts.map((externalId) => ({ externalId, name: externalId, currency: 'GBP' })),
+        accounts: bank.accounts.map((externalId) => ({
+          externalId,
+          name: externalId,
+          currency: 'GBP',
+        })),
       }),
     allPots: () => Promise.resolve(bank.pots),
     read: ({ accountId }: ReadInput) =>
-      Promise.resolve(accountId === 'main' ? bank.reading : { transactions: [], pending: [], balance: 0 }),
+      Promise.resolve(
+        accountId === 'main' ? bank.reading : { transactions: [], pending: [], balance: 0 },
+      ),
     potPayments: () => Promise.resolve(bank.potPayments),
   };
   return { bank, monzo: monzo as unknown as MonzoProvider };
@@ -74,7 +91,11 @@ const ledger = async (accountId: string) => {
 
 describe('an account’s balance at the bank', () => {
   it('counts pending payments out that are in the ledger already, but not money coming in', async () => {
-    held.bank.reading = { transactions: [payment({ importId: 'kept' })], pending: [], balance: 9500 };
+    held.bank.reading = {
+      transactions: [payment({ importId: 'kept' })],
+      pending: [],
+      balance: 9500,
+    };
     const id = await link();
     await held.repository.imports.importNew(id, [
       payment({ importId: 'out', amount: -300 }),
@@ -96,13 +117,24 @@ describe('an account’s balance at the bank', () => {
   it('leaves out what a pot still owes for payments not in the ledger', async () => {
     held.bank.pots = [pot({ balance: 5000 }), pot({ id: 'fun', name: 'Fun', balance: 700 })];
     held.bank.reading = {
-      transactions: [payment({ importId: 'move', amount: -5000, potId: 'bills', potTransfer: true, potAccountId: 'bills-account' })],
+      transactions: [
+        payment({
+          importId: 'move',
+          amount: -5000,
+          potId: 'bills',
+          potTransfer: true,
+          potAccountId: 'bills-account',
+        }),
+      ],
       pending: [],
       balance: 0,
     };
     held.bank.potPayments = {
       settled: [],
-      pending: [payment({ importId: 'card', amount: -150 }), payment({ importId: 'card2', amount: -50 })],
+      pending: [
+        payment({ importId: 'card', amount: -150 }),
+        payment({ importId: 'card2', amount: -50 }),
+      ],
     };
     const id = await link();
     await held.service.syncAccount(id);
@@ -123,10 +155,19 @@ const synced = async (...transactions: ImportedTransaction[]) => {
 describe('a bill paid from a pot', () => {
   const bill = payment({ importId: 'bill', amount: -900, payee: 'Power', potId: 'bills' });
   const withdrawal = (fields: Partial<ImportedTransaction> = {}) =>
-    payment({ importId: 'move', amount: 900, payee: 'bills', potId: 'bills', potTransfer: true, ...fields });
+    payment({
+      importId: 'move',
+      amount: 900,
+      payee: 'bills',
+      potId: 'bills',
+      potTransfer: true,
+      ...fields,
+    });
 
   it('uses the bank’s own move from the pot when there is one', async () => {
-    expect(await synced(bill, withdrawal({ date: '2026-12-13' }))).toEqual([{ payee: 'Transfer', amount: 900, date: '2026-12-13' }]);
+    expect(await synced(bill, withdrawal({ date: '2026-12-13' }))).toEqual([
+      { payee: 'Transfer', amount: 900, date: '2026-12-13' },
+    ]);
   });
 
   it.each([
@@ -145,9 +186,9 @@ describe('a bill paid from a pot', () => {
     await held.service.syncAccount(id, { full: true });
     expect(await ledger(id)).toHaveLength(2);
     const { id: bills } = await account('Bills');
-    expect(await held.repository.transactions.listTransactions({ accountId: bills })).toMatchObject([
-      { amount: -900, categoryId: TRANSFER_CATEGORY_ID },
-    ]);
+    expect(await held.repository.transactions.listTransactions({ accountId: bills })).toMatchObject(
+      [{ amount: -900, categoryId: TRANSFER_CATEGORY_ID }],
+    );
   });
 });
 
@@ -238,7 +279,10 @@ describe('what a sync reports', () => {
     const items = await held.repository.transactions.listTransactions({ accountId: id });
     const old = items.find(({ payee }) => payee === 'Old');
     await held.repository.transactionEdits.deleteTransaction(old!.id);
-    held.bank.reading.transactions.push(payment({ importId: 'gone', payee: 'Old' }), payment({ importId: 'early', date: '2026-01-01' }));
+    held.bank.reading.transactions.push(
+      payment({ importId: 'gone', payee: 'Old' }),
+      payment({ importId: 'early', date: '2026-01-01' }),
+    );
     await held.service.syncAccount(id);
     const line = lines.find((logged) => logged.startsWith('[sync] Ledger and bank since'))!;
     const details = line.slice(line.indexOf('{'));
@@ -248,8 +292,22 @@ describe('what a sync reports', () => {
       balance: -2020,
       bankBalance: -1700,
       differences: [
-        { in: 'ledger', importId: 'changed', date: '2026-12-10', amount: -500, payee: 'Cafe', bank: -700 },
-        { in: 'ledger', importId: null, date: '2026-12-11', amount: -20, payee: 'Typed', bank: null },
+        {
+          in: 'ledger',
+          importId: 'changed',
+          date: '2026-12-10',
+          amount: -500,
+          payee: 'Cafe',
+          bank: -700,
+        },
+        {
+          in: 'ledger',
+          importId: null,
+          date: '2026-12-11',
+          amount: -20,
+          payee: 'Typed',
+          bank: null,
+        },
         { in: 'bank', importId: 'gone', date: '2026-12-10', amount: -500, payee: 'Old' },
       ],
     });
@@ -262,7 +320,10 @@ describe('the accounts with pots', () => {
     const id = await link();
     expect(await held.service.accountsWithPots()).toEqual([]);
     const [linked] = await held.repository.bankLinks.linkedAccounts();
-    await held.repository.pots.savePotAccount({ id, bankLinkId: linked!.bankLinkId, currency: 'GBP' }, pot());
+    await held.repository.pots.savePotAccount(
+      { id, bankLinkId: linked!.bankLinkId, currency: 'GBP' },
+      pot(),
+    );
     const accounts = await held.service.accountsWithPots();
     expect(accounts.map((found) => found.id)).toEqual([id]);
   });

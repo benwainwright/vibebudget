@@ -32,10 +32,17 @@ export class WebhookPayments {
     const booked = [{ ...categorised, ...choice }];
     const added = new Set(await this.repository.imports.importNew(accountId, booked));
     await this.repository.pending.removePending(accountId, payment.importId);
-    return { accountId, imported: added.size, ...incomeResult(await incomeIn({ repository: this.repository, booked, added })) };
+    return {
+      accountId,
+      imported: added.size,
+      ...incomeResult(await incomeIn({ repository: this.repository, booked, added })),
+    };
   }
 
-  private async categorise(accountId: string, payment: ImportedTransaction): Promise<ImportedTransaction | undefined> {
+  private async categorise(
+    accountId: string,
+    payment: ImportedTransaction,
+  ): Promise<ImportedTransaction | undefined> {
     if (payment.potTransfer !== true) {
       const [automated] = await this.automation.forImport(accountId, [payment]);
       return automated;

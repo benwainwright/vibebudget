@@ -3,10 +3,17 @@ import { Muted } from '#src/components/core/Muted.tsx';
 import type { useSummaryResets } from './useSummaryResets.ts';
 
 type ResetButtonsProperties = Readonly<
-  Pick<ReturnType<typeof useSummaryResets>, 'canResetOverfunded' | 'canResetAvailable' | 'setConfirming'>
+  Pick<
+    ReturnType<typeof useSummaryResets>,
+    'canResetOverfunded' | 'canResetAvailable' | 'setConfirming'
+  >
 >;
 
-export function ResetButtons({ canResetOverfunded, canResetAvailable, setConfirming }: ResetButtonsProperties) {
+export function ResetButtons({
+  canResetOverfunded,
+  canResetAvailable,
+  setConfirming,
+}: ResetButtonsProperties) {
   const askToResetOverfunded = () => {
     setConfirming('overfunded');
   };
@@ -16,10 +23,20 @@ export function ResetButtons({ canResetOverfunded, canResetAvailable, setConfirm
   return (
     <Flex gap={8} align="center">
       <Muted small>Reset</Muted>
-      <Button size="small" aria-label="Reset overfunded" disabled={!canResetOverfunded} onClick={askToResetOverfunded}>
+      <Button
+        size="small"
+        aria-label="Reset overfunded"
+        disabled={!canResetOverfunded}
+        onClick={askToResetOverfunded}
+      >
         Overfunded
       </Button>
-      <Button size="small" aria-label="Reset available" disabled={!canResetAvailable} onClick={askToResetAvailable}>
+      <Button
+        size="small"
+        aria-label="Reset available"
+        disabled={!canResetAvailable}
+        onClick={askToResetAvailable}
+      >
         Available
       </Button>
     </Flex>

@@ -12,9 +12,14 @@ import {
 import type { Properties } from './types.ts';
 
 const startingParts = ({ splits, categoryId, transferAccountId }: Transaction): Part[] =>
-  splits.length > 0 ? splits.map((split) => partOf(split)) : startSplit(toChoice(categoryId, transferAccountId));
+  splits.length > 0
+    ? splits.map((split) => partOf(split))
+    : startSplit(toChoice(categoryId, transferAccountId));
 
-export function useSplitEditor({ transaction, onSave }: Pick<Properties, 'transaction' | 'onSave'>) {
+export function useSplitEditor({
+  transaction,
+  onSave,
+}: Pick<Properties, 'transaction' | 'onSave'>) {
   const [parts, setParts] = useState(() => startingParts(transaction));
   const [isTried, setIsTried] = useState(false);
   const total = Math.abs(transaction.amount);

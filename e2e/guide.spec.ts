@@ -13,11 +13,15 @@ test('opens the getting started guide from Settings, and goes from it to a page 
   const { page, shell } = prepared().app;
   await page.goto('/settings');
   await page.getByRole('link', { name: /^Getting started guide/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Getting started with Budget' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Getting started with Budget' }),
+  ).toBeVisible();
   const pictures = await page.getByRole('img').all();
   for (const picture of pictures) {
     await picture.scrollIntoViewIfNeeded();
-    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect
+      .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
   }
   await page.getByRole('link', { name: 'Settings, Scheduled' }).click();
   await expect(page).toHaveURL('/settings/scheduled');

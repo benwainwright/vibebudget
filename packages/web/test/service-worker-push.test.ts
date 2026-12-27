@@ -10,7 +10,9 @@ async function serviceWorker(navigator: object) {
   const showNotification = vi.fn(() => Promise.resolve());
   vi.stubGlobal('navigator', navigator);
   vi.stubGlobal('registration', { showNotification });
-  vi.stubGlobal('addEventListener', (type: string, listener: Listener) => listeners.set(type, listener));
+  vi.stubGlobal('addEventListener', (type: string, listener: Listener) =>
+    listeners.set(type, listener),
+  );
   vi.resetModules();
   await import(SCRIPT);
   const push = async (message: object) => {
@@ -36,7 +38,10 @@ describe('a push arriving with the app closed', () => {
     const { push, showNotification } = await serviceWorker({ setAppBadge });
     await push({ card: 'bills', title: 'A bill might bounce', body: 'Rent', url: '/', badge: 3 });
     expect(setAppBadge).toHaveBeenCalledExactlyOnceWith(3);
-    expect(showNotification).toHaveBeenCalledWith('A bill might bounce', expect.objectContaining({ body: 'Rent', tag: 'bills' }));
+    expect(showNotification).toHaveBeenCalledWith(
+      'A bill might bounce',
+      expect.objectContaining({ body: 'Rent', tag: 'bills' }),
+    );
   });
 
   it('leaves the number alone when the push has none', async () => {

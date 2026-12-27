@@ -5,7 +5,13 @@ import { Remembered } from '#stories/support/Remembered.tsx';
 
 const meta = {
   component: FileField,
-  args: { label: 'Statement', description: 'A CSV file', accept: '.csv', file: null, onChoose: fn() },
+  args: {
+    label: 'Statement',
+    description: 'A CSV file',
+    accept: '.csv',
+    file: null,
+    onChoose: fn(),
+  },
   render: ({ file, onChoose, ...rest }) => (
     <Remembered start={file} onChange={onChoose}>
       {(chosen, choose) => <FileField {...rest} file={chosen} onChoose={choose} />}

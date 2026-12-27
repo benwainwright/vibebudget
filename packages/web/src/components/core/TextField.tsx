@@ -17,7 +17,17 @@ export interface TextFieldProperties extends FieldProperties {
 
 const problemStatus = (error: ReactNode) => (hasContent(error) ? 'error' : undefined);
 
-export function TextField({ value, onChange, type, placeholder, disabled, inputMode, maxLength, prefix, ...field }: TextFieldProperties) {
+export function TextField({
+  value,
+  onChange,
+  type,
+  placeholder,
+  disabled,
+  inputMode,
+  maxLength,
+  prefix,
+  ...field
+}: TextFieldProperties) {
   return (
     <Field {...field}>
       {(control) => (

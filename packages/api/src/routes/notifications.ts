@@ -6,7 +6,9 @@ import { HttpStatus } from '#src/http-status.ts';
 
 export function notificationsRoutes({ repository, warnings }: AppContext) {
   return new Hono()
-    .get('/settings/notifications', async (request) => request.json(await repository.settings.notificationSettings(), HttpStatus.Ok))
+    .get('/settings/notifications', async (request) =>
+      request.json(await repository.settings.notificationSettings(), HttpStatus.Ok),
+    )
 
     .put(
       '/settings/notifications/:kind',
@@ -14,10 +16,15 @@ export function notificationsRoutes({ repository, warnings }: AppContext) {
       zValidator('json', notificationChoiceSchema),
       async (request) =>
         request.json(
-          await repository.settings.setNotificationChoice(request.req.valid('param').kind, request.req.valid('json')),
+          await repository.settings.setNotificationChoice(
+            request.req.valid('param').kind,
+            request.req.valid('json'),
+          ),
           HttpStatus.Ok,
         ),
     )
 
-    .get('/notifications/counts', async (request) => request.json(await warnings.counts(), HttpStatus.Ok));
+    .get('/notifications/counts', async (request) =>
+      request.json(await warnings.counts(), HttpStatus.Ok),
+    );
 }

@@ -9,7 +9,9 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 
 function webhookUrl(requestUrl: string, secret: string): string | null {
   const { protocol, hostname, origin } = new URL(requestUrl);
-  return protocol !== 'https:' || LOCAL_HOSTS.has(hostname) ? null : `${origin}${WEBHOOK_PATH}${secret}`;
+  return protocol !== 'https:' || LOCAL_HOSTS.has(hostname)
+    ? null
+    : `${origin}${WEBHOOK_PATH}${secret}`;
 }
 
 const masked = (urls: string[] | undefined) => urls?.map((url) => maskWebhookUrl(url));
@@ -20,10 +22,18 @@ interface LogResultInput {
   why: string;
 }
 
-function logResult({ webhookResult: { accountId, error, found, removed, added }, url, why }: LogResultInput): void {
+function logResult({
+  webhookResult: { accountId, error, found, removed, added },
+  url,
+  why,
+}: LogResultInput): void {
   const about = { account: accountId, url: maskWebhookUrl(url) };
   if (hasText(error)) {
-    logEvent({ area: 'webhook', message: `Couldn’t register the webhook (${why})`, details: { ...about, error } });
+    logEvent({
+      area: 'webhook',
+      message: `Couldn’t register the webhook (${why})`,
+      details: { ...about, error },
+    });
   } else {
     logEvent({
       area: 'webhook',

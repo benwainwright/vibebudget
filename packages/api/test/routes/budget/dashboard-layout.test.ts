@@ -14,9 +14,22 @@ describe('home page layout', () => {
     expect(saved.body.order.slice(0, 3)).toEqual(['forecast', 'accounts', 'waiting']);
     expect(saved.body.order).toHaveLength(DASHBOARD_SECTIONS.length);
     expect(saved.body).toMatchObject({ hidden: ['bills'], categories: ['c1'] });
-    await testApp.repository.settings.setSetting('dashboard', { order: ['gone', 'summary'], hidden: ['gone'], categories: [] });
+    await testApp.repository.settings.setSetting('dashboard', {
+      order: ['gone', 'summary'],
+      hidden: ['gone'],
+      categories: [],
+    });
     expect(await testApp.call.body('GET', '/settings/dashboard')).toMatchObject({ hidden: [] });
-    expect(await testApp.call.body('GET', '/settings/dashboard')).toHaveProperty('order[0]', 'summary');
-    expect(await testApp.call.status('PUT', '/settings/dashboard', { order: ['nope'], hidden: [], categories: [] })).toBe(400);
+    expect(await testApp.call.body('GET', '/settings/dashboard')).toHaveProperty(
+      'order[0]',
+      'summary',
+    );
+    expect(
+      await testApp.call.status('PUT', '/settings/dashboard', {
+        order: ['nope'],
+        hidden: [],
+        categories: [],
+      }),
+    ).toBe(400);
   });
 });

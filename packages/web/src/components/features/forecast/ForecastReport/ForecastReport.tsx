@@ -30,7 +30,10 @@ export function ForecastReport({ scenario }: ForecastReportProperties) {
       {data && (
         <Updating isUpdating={isUpdating}>
           <Flex vertical gap={16}>
-            <BudgetBalance funding={data.funding} subject={scenario ? `“${scenario.name}”` : undefined} />
+            <BudgetBalance
+              funding={data.funding}
+              subject={scenario ? `“${scenario.name}”` : undefined}
+            />
             <LowestPoint forecast={data} />
             <DrawnAfter>
               <ForecastDetails isNarrow={isNarrow} data={data} />

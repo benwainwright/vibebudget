@@ -22,7 +22,11 @@ test.each([
 });
 
 test('knows the files that hold the app together', () => {
-  expect(['packages/web/src/App.tsx', 'packages/api/src/repository/repository.ts'].every((file) => isAppEntry(file))).toBe(true);
+  expect(
+    ['packages/web/src/App.tsx', 'packages/api/src/repository/repository.ts'].every((file) =>
+      isAppEntry(file),
+    ),
+  ).toBe(true);
   expect(isAppEntry('packages/api/src/rules/index.ts')).toBe(false);
 });
 
@@ -46,21 +50,24 @@ test('knows the tests of a whole app', () => {
 
 test('finds unit tests beside a file', () => {
   expect(isUnitTestBeside('src/money.ts', 'src/money.edges.test.ts')).toBe(true);
-  expect(isUnitTestBeside('packages/core/src/query/match.ts', 'packages/core/test/query/match.test.ts')).toBe(true);
+  expect(
+    isUnitTestBeside('packages/core/src/query/match.ts', 'packages/core/test/query/match.test.ts'),
+  ).toBe(true);
   expect(isUnitTestBeside('src/money.ts', 'src/money-age.test.ts')).toBe(false);
   expect(isUnitTestBeside('src/money.ts', 'src/money.ts')).toBe(false);
 });
 
 test('lints scripts only', () => {
-  expect(['one.ts', 'one.tsx', 'one.mjs', 'one.js', 'one.css'].filter((file) => isLintable(file))).toEqual([
-    'one.ts',
-    'one.tsx',
-    'one.mjs',
-    'one.js',
-  ]);
+  expect(
+    ['one.ts', 'one.tsx', 'one.mjs', 'one.js', 'one.css'].filter((file) => isLintable(file)),
+  ).toEqual(['one.ts', 'one.tsx', 'one.mjs', 'one.js']);
 });
 
 test('the repository entry is where it’s looked for', async () => {
-  const tracked = await readOutput({ name: 'git ls-files', command: 'git', options: ['ls-files', '--full-name', `:/${REPOSITORY_ENTRY}`] });
+  const tracked = await readOutput({
+    name: 'git ls-files',
+    command: 'git',
+    options: ['ls-files', '--full-name', `:/${REPOSITORY_ENTRY}`],
+  });
   expect(tracked.trim()).toBe(REPOSITORY_ENTRY);
 });

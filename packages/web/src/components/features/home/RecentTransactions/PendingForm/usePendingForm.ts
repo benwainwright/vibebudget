@@ -1,8 +1,15 @@
-import { toChoice, fromChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import {
+  toChoice,
+  fromChoice,
+} from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import { useState, type SubmitEvent } from 'react';
 import { type PendingFormProperties } from './PendingForm.tsx';
 
-export function usePendingForm({ payment, actions, onDone }: Pick<PendingFormProperties, 'payment' | 'actions' | 'onDone'>) {
+export function usePendingForm({
+  payment,
+  actions,
+  onDone,
+}: Pick<PendingFormProperties, 'payment' | 'actions' | 'onDone'>) {
   const before = toChoice(payment.categoryId, payment.transferAccountId);
   const [choice, setChoice] = useState(before);
   const submit = (event: SubmitEvent) => {

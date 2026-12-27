@@ -5,7 +5,14 @@ import { ACCOUNTS, CATEGORIES, SHOPPING, SPLIT, TYPED_IN } from '#stories/suppor
 
 const meta = {
   component: EditTransactionForm,
-  args: { transaction: SHOPPING, accounts: ACCOUNTS, categories: CATEGORIES, onSplit: fn(), onDelete: fn(), onDone: fn() },
+  args: {
+    transaction: SHOPPING,
+    accounts: ACCOUNTS,
+    categories: CATEGORIES,
+    onSplit: fn(),
+    onDelete: fn(),
+    onDone: fn(),
+  },
 } satisfies Meta<typeof EditTransactionForm>;
 
 export default meta;

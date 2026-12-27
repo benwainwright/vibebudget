@@ -20,7 +20,10 @@ export function reconnectNow() {
 }
 
 function keepTrying(queryClient: QueryClient) {
-  const state: { timer?: ReturnType<typeof setTimeout>; isTrying: boolean; isStopped: boolean } = { isTrying: false, isStopped: false };
+  const state: { timer?: ReturnType<typeof setTimeout>; isTrying: boolean; isStopped: boolean } = {
+    isTrying: false,
+    isStopped: false,
+  };
   const tryIn = (delay: number) => {
     clearTimeout(state.timer);
     state.timer = setTimeout(() => void tryNow(), delay);

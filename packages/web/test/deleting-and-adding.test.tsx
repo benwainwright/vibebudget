@@ -22,15 +22,19 @@ async function pressIn({ user, name, button }: PressIn) {
   await user.click(panel.getByRole('button', { name: button }));
 }
 
-const potMove = (at: string) => ({ id: at, at, kind: 'pot', name: 'Bills', amount: 100, error: null }) as const;
+const potMove = (at: string) =>
+  ({ id: at, at, kind: 'pot', name: 'Bills', amount: 100, error: null }) as const;
 
-const confirm = async () => within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' });
+const confirm = async () =>
+  within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' });
 
 const budget = (lines: BudgetCategoryLine[]) =>
   mockApi({
     'GET /api/categories': {
       groups: [savedGroup('Bills', 1)],
-      categories: lines.map(({ id }, index) => savedCategory(id, { groupId: 'Bills', sortOrder: index })),
+      categories: lines.map(({ id }, index) =>
+        savedCategory(id, { groupId: 'Bills', sortOrder: index }),
+      ),
     },
     [`GET /api/budget/${month}`]: budgetOf(month, { Bills: lines }),
   });
@@ -61,7 +65,10 @@ describe('deleting from the form a thing is changed in', () => {
   it('asks before deleting a transaction or an account', async () => {
     mockApi({
       'GET /api/accounts': [account({ name: 'Current' })],
-      'GET /api/transactions': { items: [transaction({ id: 'Shop', payee: 'Shop' })], nextCursor: null },
+      'GET /api/transactions': {
+        items: [transaction({ id: 'Shop', payee: 'Shop' })],
+        nextCursor: null,
+      },
     });
     const { user, unmount } = renderApp('/transactions');
     await user.pointer({ keys: '[MouseRight]', target: await screen.findByText('Shop') });
@@ -111,8 +118,12 @@ describe('pages with nothing on them yet', () => {
   it('adds the first scheduled payment', async () => {
     setupSchedules({ 'GET /api/recurring': [] });
     const { user } = renderApp('/settings/scheduled');
-    await user.click(await screen.findByRole('button', { name: 'Add your first scheduled payment' }));
-    expect(await screen.findByRole('dialog', { name: 'Add scheduled payment' })).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole('button', { name: 'Add your first scheduled payment' }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Add scheduled payment' }),
+    ).toBeInTheDocument();
   });
 
   it('says no category matches a search for one to cover from', async () => {
@@ -125,10 +136,11 @@ describe('pages with nothing on them yet', () => {
 
 describe('what’s said', () => {
   it('leaves the year out of a day in this one', () => {
-    expect(byDay([potMove('2026-12-14T12:00:00Z'), potMove('2025-12-14T12:00:00Z')]).map(({ day }) => day)).toEqual([
-      'Monday 14 December',
-      'Sunday, 14 December 2025',
-    ]);
+    expect(
+      byDay([potMove('2026-12-14T12:00:00Z'), potMove('2025-12-14T12:00:00Z')]).map(
+        ({ day }) => day,
+      ),
+    ).toEqual(['Monday 14 December', 'Sunday, 14 December 2025']);
   });
 
   it('says when applying the rules changed nothing', async () => {

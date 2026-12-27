@@ -12,10 +12,17 @@ afterEach(() => {
 });
 
 const request = (authorization?: string) =>
-  new Request('http://localhost/api/cron/quick-sync', { headers: hasText(authorization) ? { authorization } : {} });
+  new Request('http://localhost/api/cron/quick-sync', {
+    headers: hasText(authorization) ? { authorization } : {},
+  });
 
 describe('what the bank held at the last sync', () => {
-  const client = new MonzoClient({ clientId: 'id', clientSecret: 'secret', apiUrl: undefined, authUrl: undefined });
+  const client = new MonzoClient({
+    clientId: 'id',
+    clientSecret: 'secret',
+    apiUrl: undefined,
+    authUrl: undefined,
+  });
 
   const accounts = [{ externalId: 'acc_1', accessToken: 'token-1' }];
 
@@ -29,7 +36,9 @@ describe('what the bank held at the last sync', () => {
     const first = new BankWatch({ store, secret: 'secret', client });
     await first.remember({ personId: 'owner', seen: await first.look(accounts), waitMs: MINUTE });
     expect(await new BankWatch({ store, secret: 'secret', client }).due()).toBeNull();
-    expect((await new BankWatch({ store, secret: 'another', client }).due())?.('owner')).toBe('nothing to compare with');
+    expect((await new BankWatch({ store, secret: 'another', client }).due())?.('owner')).toBe(
+      'nothing to compare with',
+    );
     expect(await store.get()).not.toContain('token-1');
   });
 
@@ -58,7 +67,12 @@ describe('what the bank held at the last sync', () => {
 
   it('brings someone’s sync forward to half an hour early when another person’s is due', async () => {
     const clock = { now: 0 };
-    const watch = new BankWatch({ store: memoryStore(), secret: 'secret', client, now: () => clock.now });
+    const watch = new BankWatch({
+      store: memoryStore(),
+      secret: 'secret',
+      client,
+      now: () => clock.now,
+    });
     const seen = await watch.look(accounts);
     await watch.remember({ personId: 'due', seen, waitMs: MINUTE });
     await watch.remember({ personId: 'waiting', seen, waitMs: 60 * MINUTE });
@@ -71,10 +85,18 @@ describe('what the bank held at the last sync', () => {
   it('is only used for the minute’s request, with the cron secret', async () => {
     const watch = new BankWatch({ store: memoryStore(), secret: 'secret', client });
     await watch.remember({ personId: 'owner', seen: await watch.look(accounts), waitMs: MINUTE });
-    const quietMinuteResult = await quietMinute({ request: request('Bearer cron'), cronSecret: 'cron', watch });
+    const quietMinuteResult = await quietMinute({
+      request: request('Bearer cron'),
+      cronSecret: 'cron',
+      watch,
+    });
     expect(await quietMinuteResult?.json()).toEqual({ results: [] });
     expect(await quietMinute({ request: request(), cronSecret: 'cron', watch })).toBeNull();
-    expect(await quietMinute({ request: request('Bearer cron'), cronSecret: undefined, watch })).toBeNull();
-    expect(await quietMinute({ request: request('Bearer cron'), cronSecret: 'cron', watch: null })).toBeNull();
+    expect(
+      await quietMinute({ request: request('Bearer cron'), cronSecret: undefined, watch }),
+    ).toBeNull();
+    expect(
+      await quietMinute({ request: request('Bearer cron'), cronSecret: 'cron', watch: null }),
+    ).toBeNull();
   });
 });

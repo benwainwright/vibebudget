@@ -1,11 +1,22 @@
 import { required, isAnyOf } from '#src/lookup.ts';
-import { LIST_WORD_END, lower, QUERY_KEYWORDS, tokenize, type QueryField, type QueryToken, type RuleSetField } from './language.ts';
+import {
+  LIST_WORD_END,
+  lower,
+  QUERY_KEYWORDS,
+  tokenize,
+  type QueryField,
+  type QueryToken,
+  type RuleSetField,
+} from './language.ts';
 import { parseQuery } from './parse.ts';
 import { walk, type QueryRole, type QueryState } from './walk.ts';
 
 export type { QueryRole } from './walk.ts';
 
-export function highlightQuery(text: string, offset = 0): { start: number; end: number; role: QueryRole }[] {
+export function highlightQuery(
+  text: string,
+  offset = 0,
+): { start: number; end: number; role: QueryRole }[] {
   const tokens = tokenize(text);
   const parsed = parseQuery(text);
   const { roles } = walk(tokens);
@@ -13,7 +24,10 @@ export function highlightQuery(text: string, offset = 0): { start: number; end: 
     start: token.start + offset,
     end: token.end + offset,
 
-    role: !parsed.ok && parsed.error.start === token.start && parsed.error.start < text.length ? 'error' : required(roles.at(index)),
+    role:
+      !parsed.ok && parsed.error.start === token.start && parsed.error.start < text.length
+        ? 'error'
+        : required(roles.at(index)),
   }));
 }
 
@@ -49,16 +63,30 @@ function typedSoFar(current: QueryToken | undefined, cursor: number): string {
     return '';
   }
   const length = cursor - current.start;
-  return current.kind === 'string' ? current.value.slice(0, length - 1) : current.text.slice(0, length);
+  return current.kind === 'string'
+    ? current.value.slice(0, length - 1)
+    : current.text.slice(0, length);
 }
 
 export function atCursor(tokens: readonly QueryToken[], cursor: number) {
-  const current = tokens.find((token) => (token.kind === 'word' || token.kind === 'string') && token.start < cursor && cursor <= token.end);
+  const current = tokens.find(
+    (token) =>
+      (token.kind === 'word' || token.kind === 'string') &&
+      token.start < cursor &&
+      cursor <= token.end,
+  );
   const before = tokens.filter((token) => token.end <= (current?.start ?? cursor));
-  return { current, before, prefix: typedSoFar(current, cursor), from: current?.start ?? cursor, to: current?.end ?? cursor };
+  return {
+    current,
+    before,
+    prefix: typedSoFar(current, cursor),
+    from: current?.start ?? cursor,
+    to: current?.end ?? cursor,
+  };
 }
 
-const expectedIn = (state: QueryState): QueryCompletion['expect'] => (state === 'list-value' ? 'value' : state);
+const expectedIn = (state: QueryState): QueryCompletion['expect'] =>
+  state === 'list-value' ? 'value' : state;
 
 const WORD_OPERATORS = ['in', 'is'];
 
@@ -69,7 +97,8 @@ export function completeQuery(text: string, cursor: number): QueryCompletion {
   const { current, before, prefix, from, to } = atCursor(tokenize(text), cursor);
   const { state, field, open, phraseStart } = walk(before);
 
-  const isPastOperator = current !== undefined && state === 'operator' && !isStartOfWordOperator(current, prefix);
+  const isPastOperator =
+    current !== undefined && state === 'operator' && !isStartOfWordOperator(current, prefix);
   const expect = isPastOperator ? 'next' : expectedIn(state);
 
   const start = phraseStart === undefined ? from : required(before.at(phraseStart)).start;
@@ -85,6 +114,9 @@ export function completeQuery(text: string, cursor: number): QueryCompletion {
 }
 
 export const quoteValue = (value: string) =>
-  value === '' || LIST_WORD_END.test(value) || value.includes('[') || isAnyOf(QUERY_KEYWORDS, lower(value))
+  value === '' ||
+  LIST_WORD_END.test(value) ||
+  value.includes('[') ||
+  isAnyOf(QUERY_KEYWORDS, lower(value))
     ? `"${value.replaceAll(/["\\]/g, '\\$&')}"`
     : value;

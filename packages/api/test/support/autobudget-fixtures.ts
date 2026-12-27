@@ -5,7 +5,11 @@ export const testApp = perTest(() => createTestApp({ cronSecret: 'cron-secret' }
 
 export const assigned = async (month: string) => {
   const { groups } = await testApp.call.body('GET', `/budget/${month}`);
-  return Object.fromEntries(groups.flatMap((group) => group.categories.map((category) => [category.name, category.assigned])));
+  return Object.fromEntries(
+    groups.flatMap((group) =>
+      group.categories.map((category) => [category.name, category.assigned]),
+    ),
+  );
 };
 
 export const pay = (amount: string) =>
@@ -15,6 +19,7 @@ export const pay = (amount: string) =>
     body: JSON.stringify({ amount, name: 'ACME Payroll', date: '2026-12-14' }),
   });
 
-export const cron = () => testApp.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } });
+export const cron = () =>
+  testApp.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } });
 
 export const runs = async () => await testApp.call.body('GET', '/budget/auto/runs');

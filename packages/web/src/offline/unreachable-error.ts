@@ -6,4 +6,5 @@ export class UnreachableError extends Error {
   }
 }
 
-export const isUnreachable = (error: unknown): error is UnreachableError => error instanceof UnreachableError;
+export const isUnreachable = (error: unknown): error is UnreachableError =>
+  error instanceof UnreachableError;

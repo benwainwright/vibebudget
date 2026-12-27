@@ -8,7 +8,8 @@ import type { MonzoTokenResponse } from './types.ts';
 
 const EXPIRY_MARGIN_MS = 60_000;
 
-export const isForbidden = (error: unknown) => error instanceof MonzoError && error.status === HttpStatus.Forbidden;
+export const isForbidden = (error: unknown) =>
+  error instanceof MonzoError && error.status === HttpStatus.Forbidden;
 
 interface MonzoAccessParts {
   client: MonzoClient;
@@ -48,7 +49,10 @@ export class MonzoAccess {
     return tokens;
   }
 
-  public async whileApproved<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+  public async whileApproved<T>(
+    linkId: string,
+    call: (accessToken: string) => Promise<T>,
+  ): Promise<T> {
     try {
       return await this.withToken(linkId, call);
     } catch (error) {
@@ -126,8 +130,13 @@ export class MonzoAccess {
     try {
       refreshed = this.toTokens(await this.client.refresh(stored.refreshToken));
     } catch (error) {
-      if (error instanceof MonzoError && (error.status === HttpStatus.BadRequest || error.status === HttpStatus.Unauthorized)) {
-        throw new ReconnectRequiredError('Monzo access has ended. Reconnect Monzo to keep syncing.');
+      if (
+        error instanceof MonzoError &&
+        (error.status === HttpStatus.BadRequest || error.status === HttpStatus.Unauthorized)
+      ) {
+        throw new ReconnectRequiredError(
+          'Monzo access has ended. Reconnect Monzo to keep syncing.',
+        );
       }
       throw error;
     }

@@ -6,7 +6,12 @@ import type { useLayout } from './useLayout.ts';
 import { SidebarLinks } from './SidebarLinks.tsx';
 
 export type SidebarProperties = LayoutProperties &
-  Readonly<Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'opened' | 'page' | 'close' | 'warm' | 'shownAccount'>>;
+  Readonly<
+    Pick<
+      ReturnType<typeof useLayout>,
+      'isNarrow' | 'opened' | 'page' | 'close' | 'warm' | 'shownAccount'
+    >
+  >;
 
 const OVER_PAGE = {
   position: 'fixed',

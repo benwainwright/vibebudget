@@ -14,7 +14,9 @@ export function DayDetails({ day }: DayDetailsProperties) {
   return (
     <Details
       title={`${formatDate(date)}: ${days(Math.round(age))} old`}
-      rows={paid.slice(0, MOST_PAYMENTS).map((event) => ({ name: event.name, value: days(event.age) }))}
+      rows={paid
+        .slice(0, MOST_PAYMENTS)
+        .map((event) => ({ name: event.name, value: days(event.age) }))}
     >
       {paid.length > MOST_PAYMENTS && <Muted small>and {paid.length - MOST_PAYMENTS} more</Muted>}
       <Muted small>

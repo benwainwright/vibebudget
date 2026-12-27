@@ -27,7 +27,11 @@ type BudgetWriter = Pick<AppContext, 'repository' | 'now' | 'today'>;
 type MoneyMove = z.infer<typeof moveMoneySchema>;
 
 async function readBudget({ repository, today }: BudgetWriter, month: Month): Promise<BudgetMonth> {
-  return computeBudget({ input: await repository.budget.budgetInput(today()), month, current: monthOf(today()) });
+  return computeBudget({
+    input: await repository.budget.budgetInput(today()),
+    month,
+    current: monthOf(today()),
+  });
 }
 
 async function resetAssigned({ repository, now }: BudgetWriter, month: Month): Promise<void> {
@@ -36,7 +40,12 @@ async function resetAssigned({ repository, now }: BudgetWriter, month: Month): P
   await repository.assignments.clearAssignments(month);
   await repository.targets.clearGivenUp(month);
   const changes = assigned.map(({ categoryId, amount }) => [categoryId, -amount] as const);
-  await repository.history.recordBudgetMove({ month, how: 'reset assigned', sides: changes, now: now() });
+  await repository.history.recordBudgetMove({
+    month,
+    how: 'reset assigned',
+    sides: changes,
+    now: now(),
+  });
 }
 
 interface TakeBackInput {
@@ -46,10 +55,19 @@ interface TakeBackInput {
   taken: readonly { line: BudgetCategoryLine; amount: Minor }[];
 }
 
-async function takeBack({ writer: { repository, now }, month, how, taken }: TakeBackInput): Promise<void> {
+async function takeBack({
+  writer: { repository, now },
+  month,
+  how,
+  taken,
+}: TakeBackInput): Promise<void> {
   const changed = taken.filter(({ amount }) => amount !== 0);
   for (const { line, amount } of changed) {
-    await repository.assignments.assign({ month, categoryId: line.id, amount: line.assigned - amount });
+    await repository.assignments.assign({
+      month,
+      categoryId: line.id,
+      amount: line.assigned - amount,
+    });
   }
   const sides = changed.map(({ line, amount }) => [line.id, -amount] as const);
   await repository.history.recordBudgetMove({ month, how, sides, now: now() });
@@ -61,12 +79,19 @@ interface ResetInput {
   categoryIds?: readonly string[] | undefined;
 }
 
-const linesToReset = (budget: BudgetMonth, categoryIds: ResetInput['categoryIds']): BudgetCategoryLine[] =>
-  linesOf(budget).filter((line) => categoryIds?.includes(line.id) ?? true);
+const linesToReset = (
+  budget: BudgetMonth,
+  categoryIds: ResetInput['categoryIds'],
+): BudgetCategoryLine[] => linesOf(budget).filter((line) => categoryIds?.includes(line.id) ?? true);
 
 async function resetAvailable({ writer, month, categoryIds }: ResetInput): Promise<void> {
   const lines = linesToReset(await readBudget(writer, month), categoryIds);
-  await takeBack({ writer, month, how: 'reset available', taken: lines.map((line) => ({ line, amount: line.available })) });
+  await takeBack({
+    writer,
+    month,
+    how: 'reset available',
+    taken: lines.map((line) => ({ line, amount: line.available })),
+  });
 }
 
 async function resetOverfunded({ writer, month, categoryIds }: ResetInput): Promise<void> {
@@ -80,7 +105,10 @@ async function resetOverfunded({ writer, month, categoryIds }: ResetInput): Prom
   await takeBack({ writer, month, how: 'reset overfunded', taken });
 }
 
-function sourceOfMove(budget: BudgetMonth, categoryId: string): { name: string; available: Minor } | undefined {
+function sourceOfMove(
+  budget: BudgetMonth,
+  categoryId: string,
+): { name: string; available: Minor } | undefined {
   return categoryId === INCOME_CATEGORY_ID
     ? { name: 'Ready to Assign', available: budget.readyToAssign }
     : linesOf(budget).find((line) => line.id === categoryId);
@@ -91,10 +119,15 @@ function requireEnough(budget: BudgetMonth, { fromCategoryId, amount }: MoneyMov
   if (!source || amount <= source.available) {
     return;
   }
-  throw new BadRequestError(`${source.name} only has ${formatMoney({ amount: Math.max(source.available, 0) })} to move`);
+  throw new BadRequestError(
+    `${source.name} only has ${formatMoney({ amount: Math.max(source.available, 0) })} to move`,
+  );
 }
 
-function givenUpAfterMove(line: BudgetCategoryLine, { fromCategoryId, toCategoryId, amount }: MoneyMove): Minor {
+function givenUpAfterMove(
+  line: BudgetCategoryLine,
+  { fromCategoryId, toCategoryId, amount }: MoneyMove,
+): Minor {
   if (line.id === fromCategoryId) {
     return givenUpAfterTaking(line, amount);
   }
@@ -116,7 +149,15 @@ async function rememberGivenUp({ repository, budget, move }: RememberGivenUpInpu
   }
 }
 
-async function moveMoney({ writer, month, move }: { writer: BudgetWriter; month: Month; move: MoneyMove }): Promise<void> {
+async function moveMoney({
+  writer,
+  month,
+  move,
+}: {
+  writer: BudgetWriter;
+  month: Month;
+  move: MoneyMove;
+}): Promise<void> {
   const { repository, now } = writer;
   const { fromCategoryId, toCategoryId, amount } = move;
   const budget = await readBudget(writer, month);
@@ -134,18 +175,45 @@ export function moveRoutes(context: AppContext) {
       return request.json({ ok: true }, HttpStatus.Ok);
     })
 
-    .post('/budget/:month/reset-available', zValidator('param', monthParameter), zValidator('json', resetSchema), async (request) => {
-      await resetAvailable({ writer: context, ...request.req.valid('param'), ...request.req.valid('json') });
-      return request.json({ ok: true }, HttpStatus.Ok);
-    })
+    .post(
+      '/budget/:month/reset-available',
+      zValidator('param', monthParameter),
+      zValidator('json', resetSchema),
+      async (request) => {
+        await resetAvailable({
+          writer: context,
+          ...request.req.valid('param'),
+          ...request.req.valid('json'),
+        });
+        return request.json({ ok: true }, HttpStatus.Ok);
+      },
+    )
 
-    .post('/budget/:month/reset-overfunded', zValidator('param', monthParameter), zValidator('json', resetSchema), async (request) => {
-      await resetOverfunded({ writer: context, ...request.req.valid('param'), ...request.req.valid('json') });
-      return request.json({ ok: true }, HttpStatus.Ok);
-    })
+    .post(
+      '/budget/:month/reset-overfunded',
+      zValidator('param', monthParameter),
+      zValidator('json', resetSchema),
+      async (request) => {
+        await resetOverfunded({
+          writer: context,
+          ...request.req.valid('param'),
+          ...request.req.valid('json'),
+        });
+        return request.json({ ok: true }, HttpStatus.Ok);
+      },
+    )
 
-    .post('/budget/:month/move', zValidator('param', monthParameter), zValidator('json', moveMoneySchema), async (request) => {
-      await moveMoney({ writer: context, month: request.req.valid('param').month, move: request.req.valid('json') });
-      return request.json({ ok: true }, HttpStatus.Ok);
-    });
+    .post(
+      '/budget/:month/move',
+      zValidator('param', monthParameter),
+      zValidator('json', moveMoneySchema),
+      async (request) => {
+        await moveMoney({
+          writer: context,
+          month: request.req.valid('param').month,
+          move: request.req.valid('json'),
+        });
+        return request.json({ ok: true }, HttpStatus.Ok);
+      },
+    );
 }

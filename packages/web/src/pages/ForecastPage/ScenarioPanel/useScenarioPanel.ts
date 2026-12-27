@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import type { ScenarioPanelProperties } from './ScenarioPanel.tsx';
 
-export function useScenarioPanel({ onClose, onSaved, onDeleted }: Omit<ScenarioPanelProperties, 'editing'>) {
+export function useScenarioPanel({
+  onClose,
+  onSaved,
+  onDeleted,
+}: Omit<ScenarioPanelProperties, 'editing'>) {
   const [isChanged, setIsChanged] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const close = () => {

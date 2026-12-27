@@ -13,7 +13,8 @@
 
 @media (display-mode: window-controls-overlay) {
   .topBar:global(.ant-layout-header) {
-    padding: 0 max(16px, calc(100% - env(titlebar-area-x) - env(titlebar-area-width) + 8px)) 0 calc(env(titlebar-area-x) + 16px);
+    padding: 0 max(16px, calc(100% - env(titlebar-area-x) - env(titlebar-area-width) + 8px)) 0
+      calc(env(titlebar-area-x) + 16px);
   }
 
   .topBar :is(a, button) {

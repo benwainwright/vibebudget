@@ -24,7 +24,11 @@ export function RanNotice({ newest, unseen, onOpen, onDismiss }: RanNoticeProper
       kind="news"
       type={newest.status === 'failed' ? 'warning' : 'success'}
       showIcon
-      title={isOnlyOne ? headline(newest) : `Auto budget ran ${String(unseen)} times since you last looked`}
+      title={
+        isOnlyOne
+          ? headline(newest)
+          : `Auto budget ran ${String(unseen)} times since you last looked`
+      }
       description={
         <Flex vertical align="flex-start" gap={8}>
           {`${isOnlyOne ? '' : 'Last: '}${triggerText(newest.trigger)}, ${formatDayAndTime(newest.startedAt)}.`}

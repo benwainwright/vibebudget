@@ -6,8 +6,12 @@ import { Api } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
-const NAMES = Array.from({ length: 24 }, (...[, index]) => `Category ${String(index + 1).padStart(2, '0')}`);
-const LONG = 'A long memo that says far more about this payment than could ever fit beside the name of who it was paid to';
+const NAMES = Array.from(
+  { length: 24 },
+  (...[, index]) => `Category ${String(index + 1).padStart(2, '0')}`,
+);
+const LONG =
+  'A long memo that says far more about this payment than could ever fit beside the name of who it was paid to';
 const COMPUTER = { width: 1440, height: 700 };
 
 const prepared = prepare(async ({ browser, playwright }) => {
@@ -19,9 +23,19 @@ const prepared = prepare(async ({ browser, playwright }) => {
   }
   const { id: savings } = await api.account({ name: 'Savings' });
   for (const amount of [-5, -6]) {
-    await api.transaction({ accountId: current, payee: '', amount, fields: { categoryId: 'transfer', transferAccountId: savings } });
+    await api.transaction({
+      accountId: current,
+      payee: '',
+      amount,
+      fields: { categoryId: 'transfer', transferAccountId: savings },
+    });
   }
-  await api.transaction({ accountId: current, payee: 'Bakery', amount: -1234.56, fields: { memo: LONG } });
+  await api.transaction({
+    accountId: current,
+    payee: 'Bakery',
+    amount: -1234.56,
+    fields: { memo: LONG },
+  });
   const app = await signedIn({ browser, api, options: { viewport: COMPUTER } });
   return { app, api };
 });
@@ -39,7 +53,9 @@ test('keeps the menu, Ready to Assign and the headings in view down a long budge
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
   await expect(budget.readyToAssign).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('columnheader', { name: 'Assigned' })).toBeInViewport({ ratio: 1 });
-  await expect(prepared().app.shell.mainMenu.getByRole('link', { name: 'Transactions' })).toBeInViewport({ ratio: 1 });
+  await expect(
+    prepared().app.shell.mainMenu.getByRole('link', { name: 'Transactions' }),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 const bottomOf = async (locator: Locator) => {
@@ -92,7 +108,9 @@ test('assigns down the budget from the keyboard, and ticks a run of categories w
   await page.keyboard.down('Shift');
   await budget.pressRow(budget.category('Category 06'));
   await page.keyboard.up('Shift');
-  await expect(page.getByRole('checkbox', { name: /^Select Category/, checked: true })).toHaveCount(5);
+  await expect(page.getByRole('checkbox', { name: /^Select Category/, checked: true })).toHaveCount(
+    5,
+  );
 });
 
 for (const width of [1440, 1100, 800, 390]) {
@@ -103,7 +121,9 @@ for (const width of [1440, 1100, 800, 390]) {
     const rows = page.getByTestId(/^(transaction|transfers)-/);
     await expect(rows.first()).toBeVisible();
     await expect(transactions.collapsedTransfers).toBeVisible();
-    const heights = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+    const heights = await rows.evaluateAll((all) =>
+      all.map((row) => row.getBoundingClientRect().height),
+    );
     expect(new Set(heights).size, heights.join(' | ')).toBe(1);
     await page.setViewportSize(COMPUTER);
   });
@@ -121,7 +141,9 @@ test('hides and resizes the columns of transactions, and remembers', async () =>
   await transactions.openOptions();
   await page.getByRole('checkbox', { name: 'Note' }).uncheck();
   await page.keyboard.press('Escape');
-  const [payee, category] = ['Payee', 'Category'].map((name) => page.getByRole('columnheader', { name }));
+  const [payee, category] = ['Payee', 'Category'].map((name) =>
+    page.getByRole('columnheader', { name }),
+  );
   const before = await columnWidth(payee!);
   const handle = await boxOf(page.getByRole('slider', { name: 'Resize payee' }));
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
@@ -148,7 +170,10 @@ test('opens a transaction’s menu where it’s right-clicked, or from the keybo
   await expect(edit).toBeFocused();
   await expect(edit).toHaveCSS('outline-style', 'none');
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitem', { name: 'Add rule' })).toHaveCSS('outline-style', 'solid');
+  await expect(page.getByRole('menuitem', { name: 'Add rule' })).toHaveCSS(
+    'outline-style',
+    'solid',
+  );
   await page.keyboard.press('Escape');
   await expect(edit).toBeHidden();
   await transactions.ticked('Bakery').focus();
@@ -169,7 +194,10 @@ test('opens the row’s menu wherever in a row it’s right-clicked, transfers i
   const edit = page.getByRole('menuitem', { name: 'Edit' });
   const bakery = transactions.transaction('Bakery');
   await bakery.hover();
-  for (const part of [transactions.category('Bakery'), bakery.getByRole('link', { name: 'Open Bakery in Payees' })]) {
+  for (const part of [
+    transactions.category('Bakery'),
+    bakery.getByRole('link', { name: 'Open Bakery in Payees' }),
+  ]) {
     await part.click({ button: 'right' });
     await expect(edit).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('listbox')).toHaveCount(0);
@@ -211,7 +239,9 @@ test('lists the settings in groups down the side, and names the tab after the pa
   await expect(nav).toContainText('Automation');
   await expect(page).toHaveTitle('Rules · Budget');
   const payees = nav.getByRole('link', { name: 'Payees' });
-  expect(await topOf(payees)).toBeGreaterThan(await topOf(nav.getByRole('link', { name: 'Rules' })));
+  expect(await topOf(payees)).toBeGreaterThan(
+    await topOf(nav.getByRole('link', { name: 'Rules' })),
+  );
   await payees.click();
   await expect(page).toHaveTitle('Payees · Budget');
 });

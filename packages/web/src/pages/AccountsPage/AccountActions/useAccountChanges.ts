@@ -13,10 +13,13 @@ export function useAccountChanges(account: Account) {
     updateList<Account>({ queryClient, queryKey: ACCOUNTS, change });
   };
   const changeThis = (queryClient: QueryClient, change: Partial<Account>) => {
-    changeAccounts(queryClient, (accounts) => accounts.map((item) => (item.id === id ? { ...item, ...change } : item)));
+    changeAccounts(queryClient, (accounts) =>
+      accounts.map((item) => (item.id === id ? { ...item, ...change } : item)),
+    );
   };
   const hide = useOptimistic({
-    mutationFn: (change: Pick<Account, 'hidden'>) => unwrap(client.accounts[':id'].$patch({ param: { id }, json: change })),
+    mutationFn: (change: Pick<Account, 'hidden'>) =>
+      unwrap(client.accounts[':id'].$patch({ param: { id }, json: change })),
     affects: [ACCOUNTS],
     update: changeThis,
   });

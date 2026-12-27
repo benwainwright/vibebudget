@@ -32,7 +32,10 @@ export function PendingForm({ payment, accounts, actions, onDone }: PendingFormP
           transferAccounts={transferTargets(accounts, payment.accountId)}
           onChange={setChoice}
         />
-        <Muted small>The bank hasn’t settled this yet. Once it has, you can change everything else about it here too.</Muted>
+        <Muted small>
+          The bank hasn’t settled this yet. Once it has, you can change everything else about it
+          here too.
+        </Muted>
         <FormButtons save="Save" onCancel={onDone} />
       </Flex>
     </form>

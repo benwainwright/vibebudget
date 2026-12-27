@@ -9,7 +9,10 @@ interface PlanSummaryProperties {
 }
 
 const hasSomethingToSay = ({ transfers, heldBack, pots, overspent }: PotPlan) =>
-  overspent.length > 0 || transfers.length > 0 || heldBack > 0 || pots.some((pot) => pot.keptByMinimum > 0);
+  overspent.length > 0 ||
+  transfers.length > 0 ||
+  heldBack > 0 ||
+  pots.some((pot) => pot.keptByMinimum > 0);
 
 export function PlanSummary({ plan, settings }: PlanSummaryProperties) {
   if (!hasSomethingToSay(plan)) {
@@ -18,14 +21,19 @@ export function PlanSummary({ plan, settings }: PlanSummaryProperties) {
   return (
     <Flex vertical gap={4} data-testid="pot-plan">
       {plan.overspent.length > 0 && (
-        <Typography.Text strong>{`Waiting to move money: ${describeOverspent(plan.overspent)}.`}</Typography.Text>
+        <Typography.Text
+          strong
+        >{`Waiting to move money: ${describeOverspent(plan.overspent)}.`}</Typography.Text>
       )}
       {plan.transfers.length > 0 && (
-        <Typography.Text strong>{settings.enabled ? 'Transfers waiting to be made' : 'Transfers the app would make'}</Typography.Text>
+        <Typography.Text strong>
+          {settings.enabled ? 'Transfers waiting to be made' : 'Transfers the app would make'}
+        </Typography.Text>
       )}
       {plan.heldBack > 0 && (
         <Typography.Text type="warning">
-          {money(plan.heldBack)} stays out of the pots, to keep {money(settings.keepInAccount)} in the account.
+          {money(plan.heldBack)} stays out of the pots, to keep {money(settings.keepInAccount)} in
+          the account.
         </Typography.Text>
       )}
       <PlanLines plan={plan} />

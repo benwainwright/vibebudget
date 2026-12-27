@@ -11,8 +11,10 @@ const CORE = 'packages/core/src/index.ts';
 
 const TEST_SOURCE = "import { App } from '../src/App.tsx';\ntest('works', () => App());";
 const SETUP_SOURCE = "import './matchers.ts';";
-const POTS_SOURCE = "import { LIMIT } from '@budget/core';\nconst most = LIMIT;\nexport const PotsPage = () => most;";
-const CORE_SOURCE = "export * from './sum.ts';\nexport * from './limit.ts';\nexport { one as first } from './first.ts';";
+const POTS_SOURCE =
+  "import { LIMIT } from '@budget/core';\nconst most = LIMIT;\nexport const PotsPage = () => most;";
+const CORE_SOURCE =
+  "export * from './sum.ts';\nexport * from './limit.ts';\nexport { one as first } from './first.ts';";
 const BEFORE = {
   [TEST]: TEST_SOURCE,
   [SETUP]: SETUP_SOURCE,
@@ -50,10 +52,16 @@ const readCode = async (sources: Sources, surroundings: string) => {
 
 const pass = async (filesLoaded: string[] = []): Promise<Pass[]> => {
   const code = await readCode(BEFORE, 'today');
-  return describePasses([{ test: TEST, filesRun: FILES_RUN, filesLoaded, setupFiles: [SETUP] }], code);
+  return describePasses(
+    [{ test: TEST, filesRun: FILES_RUN, filesLoaded, setupFiles: [SETUP] }],
+    code,
+  );
 };
 
-const isSkippedAfter = async (changes: Sources, { surroundings = 'today', loaded = [] as string[] } = {}) => {
+const isSkippedAfter = async (
+  changes: Sources,
+  { surroundings = 'today', loaded = [] as string[] } = {},
+) => {
   const [passed] = await pass(loaded);
   const { takeFingerprint } = await readCode({ ...BEFORE, ...changes }, surroundings);
   return splitTests([TEST], { readPass: () => passed, takeFingerprint }).alreadyPassed.length === 1;
@@ -64,12 +72,18 @@ test.each<[string, Sources]>([
   ['what a page it never opened does', { [POTS]: POTS_SOURCE.replace('=> most', '=> most + 1') }],
   [
     'the parts such a page is made of',
-    { [POTS]: `import { Row } from './Row.tsx';\n${POTS_SOURCE}`, 'packages/web/src/Row.tsx': 'export const Row = () => 1;' },
+    {
+      [POTS]: `import { Row } from './Row.tsx';\n${POTS_SOURCE}`,
+      'packages/web/src/Row.tsx': 'export const Row = () => 1;',
+    },
   ],
   ['a file it never loads', { 'packages/core/src/first.ts': 'export const one = 1, two = 3;' }],
   [
     'what else the core offers',
-    { [CORE]: `${CORE_SOURCE}\nexport * from './more.ts';`, 'packages/core/src/more.ts': 'export const more = 1;' },
+    {
+      [CORE]: `${CORE_SOURCE}\nexport * from './more.ts';`,
+      'packages/core/src/more.ts': 'export const more = 1;',
+    },
   ],
   ['a document or a style', { 'README.md': 'Bye', 'packages/web/src/styles.css': 'b {}' }],
 ])('skips a test that passed after a change to %s', async (_change, changes) => {
@@ -80,9 +94,18 @@ test.each<[string, Sources]>([
   ['the test', { [TEST]: `${TEST_SOURCE}\ntest('more', () => {});` }],
   ['code it runs', { 'packages/core/src/sum.ts': 'export const sum = (one: number) => one + 2;' }],
   ['a value in a file it only loads', { 'packages/core/src/limit.ts': 'export const LIMIT = 6;' }],
-  ['a page it never opened, which now does something as it loads', { [POTS]: `${POTS_SOURCE}\nstart();` }],
-  ['where a function it runs comes from', { [CORE]: CORE_SOURCE.replace('./sum.ts', './other-sum.ts') }],
-  ['where a value it loads comes from', { [CORE]: CORE_SOURCE.replace('./limit.ts', './other-limit.ts') }],
+  [
+    'a page it never opened, which now does something as it loads',
+    { [POTS]: `${POTS_SOURCE}\nstart();` },
+  ],
+  [
+    'where a function it runs comes from',
+    { [CORE]: CORE_SOURCE.replace('./sum.ts', './other-sum.ts') },
+  ],
+  [
+    'where a value it loads comes from',
+    { [CORE]: CORE_SOURCE.replace('./limit.ts', './other-limit.ts') },
+  ],
   ['what a name stands for', { [CORE]: CORE_SOURCE.replace('one as', 'two as') }],
   ['its setup', { [SETUP]: `${SETUP_SOURCE}\nstart();` }],
   ['what its setup uses', { 'packages/web/test/matchers.ts': 'export const matchers = () => 2;' }],
@@ -106,7 +129,10 @@ test('runs a test again when a file it ran has gone, or when it never passed', a
   const [passed] = await pass();
   const remaining = Object.fromEntries(Object.entries(BEFORE).filter(([file]) => file !== RULES));
   const { takeFingerprint } = await readCode(remaining, 'today');
-  expect(splitTests([TEST], { readPass: () => passed, takeFingerprint })).toEqual({ toRun: [TEST], alreadyPassed: [] });
+  expect(splitTests([TEST], { readPass: () => passed, takeFingerprint })).toEqual({
+    toRun: [TEST],
+    alreadyPassed: [],
+  });
   expect(splitTests([TEST], { readPass: () => undefined, takeFingerprint }).toRun).toEqual([TEST]);
 });
 

@@ -4,7 +4,10 @@ import { transferTargets } from '#src/components/domain/transactions/Transaction
 import { notifyUndoable } from '#src/notify/notify.ts';
 import type { TransactionDialogProperties } from './TransactionDialog.tsx';
 
-interface SplitDialogProperties extends Pick<TransactionDialogProperties, 'accounts' | 'onSplit' | 'onClose'> {
+interface SplitDialogProperties extends Pick<
+  TransactionDialogProperties,
+  'accounts' | 'onSplit' | 'onClose'
+> {
   readonly transaction: Transaction;
 }
 

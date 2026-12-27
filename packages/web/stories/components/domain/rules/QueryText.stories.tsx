@@ -12,4 +12,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Search: Story = {};
 
-export const Rule: Story = { args: { query: 'when payee contains "Corner Shop" then category = "Food"', rule: true } };
+export const Rule: Story = {
+  args: { query: 'when payee contains "Corner Shop" then category = "Food"', rule: true },
+};

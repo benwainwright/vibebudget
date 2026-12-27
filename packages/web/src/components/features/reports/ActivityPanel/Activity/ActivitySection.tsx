@@ -4,7 +4,11 @@ import { ActivityRow } from '#src/components/domain/transactions/ActivityRow.tsx
 import { sum } from './sum.ts';
 
 interface ActivitySectionProperties {
-  readonly section: { readonly items: ReportActivity[]; readonly id: string | null; readonly name: string };
+  readonly section: {
+    readonly items: ReportActivity[];
+    readonly id: string | null;
+    readonly name: string;
+  };
   readonly categories: { readonly id: string | null; readonly name: string }[];
   readonly shown: Set<ReportActivity>;
 }

@@ -11,7 +11,10 @@ export class CoverPage extends Component {
   }
 
   public groups(): Promise<string[]> {
-    return this.page.getByRole('list', { name: 'Take it from' }).locator('.picker-group').allTextContents();
+    return this.page
+      .getByRole('list', { name: 'Take it from' })
+      .locator('.picker-group')
+      .allTextContents();
   }
 
   public async takeFrom(name: string) {

@@ -32,7 +32,10 @@ export class PayeesPage extends Component {
 
   public async mergeSuggestion(name: string) {
     await this.suggestion(name).getByRole('button', { name: 'Merge' }).click();
-    await this.page.getByRole('form', { name: 'Merge payees' }).getByRole('button', { name: 'Merge', exact: true }).click();
+    await this.page
+      .getByRole('form', { name: 'Merge payees' })
+      .getByRole('button', { name: 'Merge', exact: true })
+      .click();
   }
 
   public async notTheSame(name: string, leaveOut?: string) {
@@ -42,7 +45,10 @@ export class PayeesPage extends Component {
   }
 
   public async mergeChosen() {
-    await this.page.getByRole('toolbar', { name: 'Chosen payees' }).getByRole('button', { name: 'Merge' }).click();
+    await this.page
+      .getByRole('toolbar', { name: 'Chosen payees' })
+      .getByRole('button', { name: 'Merge' })
+      .click();
   }
 
   public async merge(names: string[], keep: string) {
@@ -55,6 +61,9 @@ export class PayeesPage extends Component {
   }
 
   public async confirmMerge() {
-    await this.page.getByRole('form', { name: 'Merge payees' }).getByRole('button', { name: 'Merge', exact: true }).click();
+    await this.page
+      .getByRole('form', { name: 'Merge payees' })
+      .getByRole('button', { name: 'Merge', exact: true })
+      .click();
   }
 }

@@ -24,7 +24,12 @@ interface ToolCall {
   args: ToolArguments;
 }
 
-async function makeCall({ caller: { token, origin, callApi }, tool, input, args }: ToolCall): Promise<CallToolResult> {
+async function makeCall({
+  caller: { token, origin, callApi },
+  tool,
+  input,
+  args,
+}: ToolCall): Promise<CallToolResult> {
   return toolAnswer(await callApi(apiRequest({ tool, input, args, origin, token })));
 }
 
@@ -38,19 +43,26 @@ async function answerCall(call: ToolCall) {
 
 const annotationsOf = (tool: Tool) => ({
   readOnlyHint: isReading(tool),
-  destructiveHint: !isReading(tool) && (tool.method === 'DELETE' || /delete|reset|merge|move_pots/.test(tool.name)),
+  destructiveHint:
+    !isReading(tool) &&
+    (tool.method === 'DELETE' || /delete|reset|merge|move_pots/.test(tool.name)),
   idempotentHint: tool.method !== 'POST',
   openWorldHint: false,
 });
 
 export function mcpServer(caller: McpCaller): McpServer {
   const { origin, access } = caller;
-  const server = new McpServer({ name: 'budget', title: 'Budget', version: '1.0.0' }, { instructions: instructionsFor(origin) });
+  const server = new McpServer(
+    { name: 'budget', title: 'Budget', version: '1.0.0' },
+    { instructions: instructionsFor(origin) },
+  );
   const offered = READY_TOOLS.filter(({ tool }) => access.canChange || tool.method === 'GET');
   for (const { tool, input } of offered) {
     const { name, title, description } = tool;
-    server.registerTool(name, { title, description, inputSchema: input.inputSchema, annotations: annotationsOf(tool) }, (arguments_) =>
-      answerCall({ caller, tool, input, args: arguments_ }),
+    server.registerTool(
+      name,
+      { title, description, inputSchema: input.inputSchema, annotations: annotationsOf(tool) },
+      (arguments_) => answerCall({ caller, tool, input, args: arguments_ }),
     );
   }
   return server;

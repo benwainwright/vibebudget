@@ -1,15 +1,24 @@
 import ts from 'typescript';
 
 const isFunction = (node: ts.Node | undefined): node is ts.FunctionLikeDeclaration =>
-  node !== undefined && (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isMethodDeclaration(node) || ts.isAccessor(node));
+  node !== undefined &&
+  (ts.isArrowFunction(node) ||
+    ts.isFunctionExpression(node) ||
+    ts.isMethodDeclaration(node) ||
+    ts.isAccessor(node));
 
 const isOnlyFunctions = (node: ts.Statement) =>
   ts.isFunctionDeclaration(node) ||
-  (ts.isVariableStatement(node) && node.declarationList.declarations.every(({ initializer }) => isFunction(initializer)));
+  (ts.isVariableStatement(node) &&
+    node.declarationList.declarations.every(({ initializer }) => isFunction(initializer)));
 
 const isPlainExport = (node: ts.Statement) =>
   ts.isExportDeclaration(node) &&
-  !(node.exportClause && ts.isNamedExports(node.exportClause) && node.exportClause.elements.some(({ propertyName }) => propertyName));
+  !(
+    node.exportClause &&
+    ts.isNamedExports(node.exportClause) &&
+    node.exportClause.elements.some(({ propertyName }) => propertyName)
+  );
 
 const doesNothingOnLoad = (node: ts.Statement) =>
   ts.isImportDeclaration(node) ||

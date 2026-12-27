@@ -11,7 +11,9 @@ export function usePotSpending({ pot }: Pick<PotSpendingProperties, 'pot'>) {
   const [choosing, setChoosing] = useState(false);
   const save = useOptimistic({
     mutationFn: (categoryId: string | null) =>
-      unwrap(client.accounts[':id']['spent-on'].$put({ param: { id: pot.id }, json: { categoryId } })),
+      unwrap(
+        client.accounts[':id']['spent-on'].$put({ param: { id: pot.id }, json: { categoryId } }),
+      ),
     scope: 'pot-spending',
     affects: [['accounts'], ['budget'], ['transactions'], ['dashboard'], ['pots']],
     update: (queryClient, categoryId) => {
@@ -21,7 +23,11 @@ export function usePotSpending({ pot }: Pick<PotSpendingProperties, 'pot'>) {
         change: (accounts) =>
           accounts.map((account) =>
             account.id === pot.id && account.pot
-              ? { ...account, onBudget: categoryId === null, pot: { ...account.pot, spentOn: categoryId } }
+              ? {
+                  ...account,
+                  onBudget: categoryId === null,
+                  pot: { ...account.pot, spentOn: categoryId },
+                }
               : account,
           ),
       });

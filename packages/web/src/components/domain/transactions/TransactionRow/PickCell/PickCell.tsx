@@ -16,10 +16,15 @@ export function PickCell({ transaction, context, isPicked }: PickCellProperties)
         aria-label={`Choose ${transaction.payee}`}
         checked={isPicked}
         onChange={(event) => {
-          context.onPick(transaction.id, { isOn: event.target.checked, isRange: event.nativeEvent.shiftKey });
+          context.onPick(transaction.id, {
+            isOn: event.target.checked,
+            isRange: event.nativeEvent.shiftKey,
+          });
         }}
       />
-      {context.hasMouse && <MenuButton transaction={transaction} context={context} className={styles['menu']} />}
+      {context.hasMouse && (
+        <MenuButton transaction={transaction} context={context} className={styles['menu']} />
+      )}
     </td>
   );
 }

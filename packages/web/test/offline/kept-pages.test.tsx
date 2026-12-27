@@ -45,7 +45,9 @@ describe('what’s kept to show offline', () => {
   });
 
   it('never holds the app up', async () => {
-    const stuck = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(() => ({}) as IDBRequest);
+    const stuck = vi
+      .spyOn(IDBObjectStore.prototype, 'get')
+      .mockImplementation(() => ({}) as IDBRequest);
     expect(await keptPages.getItem('cache')).toBeNull();
     expect(stuck).toHaveBeenCalledOnce();
   });

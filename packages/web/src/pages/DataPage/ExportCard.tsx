@@ -10,7 +10,8 @@ export function ExportCard({ exportData }: ExportCardProperties) {
     <Card title={<CardTitle>1. Export from this copy</CardTitle>}>
       <Flex vertical gap={12} align="flex-start">
         <Typography.Text>
-          Saves a file with everything in this copy. Links to Monzo aren’t included: you link it again after importing.
+          Saves a file with everything in this copy. Links to Monzo aren’t included: you link it
+          again after importing.
         </Typography.Text>
         <Button
           type="primary"

@@ -29,7 +29,9 @@ export const savingLine = (date: IsoDate, line: BudgetCategoryLine) => ({
 
 function averageAge(spent: readonly Spent[]): number | null {
   const amount = spent.reduce((total, part) => total + part.amount, 0);
-  return amount === 0 ? null : Math.round(spent.reduce((total, part) => total + part.pennyDays, 0) / amount);
+  return amount === 0
+    ? null
+    : Math.round(spent.reduce((total, part) => total + part.pennyDays, 0) / amount);
 }
 
 export class ForecastLedger {
@@ -45,11 +47,26 @@ export class ForecastLedger {
     this.onHand += line.amount;
 
     const short = Math.max(line.short, Math.min(-line.amount, -this.onHand));
-    this.events.push({ ...line, short, balance: this.onHand, setAside: this.setAside(), age: averageAge(spent) });
+    this.events.push({
+      ...line,
+      short,
+      balance: this.onHand,
+      setAside: this.setAside(),
+      age: averageAge(spent),
+    });
   }
 
-  public makeUpShare({ categoryId, amount, date }: { categoryId: string; amount: Minor; date: IsoDate }): void {
-    const isShortShare = (event: ForecastEvent) => event.kind === 'saving' && event.categoryId === categoryId && event.short > 0;
+  public makeUpShare({
+    categoryId,
+    amount,
+    date,
+  }: {
+    categoryId: string;
+    amount: Minor;
+    date: IsoDate;
+  }): void {
+    const isShortShare = (event: ForecastEvent) =>
+      event.kind === 'saving' && event.categoryId === categoryId && event.short > 0;
     const share = required(this.events.findLast((event) => isShortShare(event)));
     share.short -= amount;
     share.madeUp = { amount: (share.madeUp?.amount ?? 0) + amount, by: date };

@@ -40,7 +40,10 @@ const categories = [
 
 const line = (id: string, available: number) => budgetLine(id, { available });
 
-const budget = { month: currentMonth(), groups: [{ categories: [line('food', 30_000), line('eat', -500), line('fun', 5000)] }] };
+const budget = {
+  month: currentMonth(),
+  groups: [{ categories: [line('food', 30_000), line('eat', -500), line('fun', 5000)] }],
+};
 
 export const bankAccount = account({
   id: 'bank',
@@ -97,4 +100,6 @@ export const phone = () =>
   }));
 
 export const submitButton = async () =>
-  within(await screen.findByRole('dialog', { name: 'Add transaction' })).findByRole('button', { name: 'Add' });
+  within(await screen.findByRole('dialog', { name: 'Add transaction' })).findByRole('button', {
+    name: 'Add',
+  });

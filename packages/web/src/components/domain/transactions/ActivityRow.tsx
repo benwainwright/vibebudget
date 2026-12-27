@@ -15,12 +15,22 @@ interface ActivityRowProperties {
   readonly children: ReactNode;
 }
 
-export function ActivityRow({ date, payee, account, memo, isSplit = false, children }: ActivityRowProperties) {
+export function ActivityRow({
+  date,
+  payee,
+  account,
+  memo,
+  isSplit = false,
+  children,
+}: ActivityRowProperties) {
   return (
     <tr data-testid="activity">
       <td style={{ whiteSpace: 'nowrap' }}>{formatDate(date)}</td>
       <th scope="row" style={{ width: '100%', overflowWrap: 'anywhere' }}>
-        <Link to={searchLink(`${clause('payee', payee)} and date = ${date}`)} className="category-link">
+        <Link
+          to={searchLink(`${clause('payee', payee)} and date = ${date}`)}
+          className="category-link"
+        >
           {payee || 'No payee'}
         </Link>{' '}
         {isSplit && <Tag>Part of a split</Tag>}

@@ -19,7 +19,11 @@ export interface TransactionRowProperties {
   readonly inGroup?: boolean;
 }
 
-export function TransactionRow({ transaction, context, inGroup = false }: TransactionRowProperties) {
+export function TransactionRow({
+  transaction,
+  context,
+  inGroup = false,
+}: TransactionRowProperties) {
   const isPicked = context.picked.has(transaction.id);
   const cells = {
     ...sharedCells({ item: transaction, balance: transaction.balance, context }),

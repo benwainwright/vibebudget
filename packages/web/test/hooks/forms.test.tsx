@@ -85,7 +85,9 @@ describe('useChangeForm', () => {
       submit(submitted());
     });
     expect(onDone).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('PUT', CHANGE)).toEqual([{ date: '2026-12-05', amount: -6000, splits: [] }]);
+    expect(hook.api.bodies('PUT', CHANGE)).toEqual([
+      { date: '2026-12-05', amount: -6000, splits: [] },
+    ]);
   });
 
   it('says what’s wrong once it’s tried, in the parts too', async () => {
@@ -100,7 +102,10 @@ describe('useChangeForm', () => {
     await hook.act(({ submit }) => {
       submit(submitted());
     });
-    expect(hook.current().shownParts[0]).toEqual({ category: 'Choose a category', amount: 'Enter an amount, like 12.50' });
+    expect(hook.current().shownParts[0]).toEqual({
+      category: 'Choose a category',
+      amount: 'Enter an amount, like 12.50',
+    });
     expect(onDone).not.toHaveBeenCalled();
   });
 
@@ -121,13 +126,17 @@ describe('useChangeForm', () => {
 describe('useSaveChange', () => {
   it('shows the change on the schedule and in what’s coming up', async () => {
     const saving = Promise.withResolvers();
-    const hook = runHook(() => useSaveChange(payment()), { routes: { [`PUT ${CHANGE}`]: () => saving.promise } });
+    const hook = runHook(() => useSaveChange(payment()), {
+      routes: { [`PUT ${CHANGE}`]: () => saving.promise },
+    });
     hook.queryClient.setQueryData(['recurring', 'upcoming', 'soon'], [payment()]);
     hook.queryClient.setQueryData(['recurring'], [{ ...series, next: payment() }]);
     await hook.act(({ mutate }) => {
       mutate({ date: '2026-12-09', amount: -100, splits: [] });
     });
-    expect(hook.queryClient.getQueryData(['recurring', 'upcoming', 'soon'])).toMatchObject([{ date: '2026-12-09', amount: -100 }]);
+    expect(hook.queryClient.getQueryData(['recurring', 'upcoming', 'soon'])).toMatchObject([
+      { date: '2026-12-09', amount: -100 },
+    ]);
     expect(hook.queryClient.getQueryData(['recurring'])).toMatchObject([{ nextDue: '2026-12-09' }]);
     saving.resolve(ok);
   });
@@ -136,9 +145,16 @@ describe('useSaveChange', () => {
 describe('useSettle', () => {
   it('finds a transaction by payee, memo or amount, and settles with it', async () => {
     const onDone = vi.fn();
-    const found = [transaction({ id: 't1', payee: 'Landlord', amount: -5000 }), transaction({ id: 't2', payee: 'Cafe', memo: 'lunch' })];
+    const found = [
+      transaction({ id: 't1', payee: 'Landlord', amount: -5000 }),
+      transaction({ id: 't2', payee: 'Cafe', memo: 'lunch' }),
+    ];
     const hook = runHook(() => useSettle({ payment: payment(), onDone }), {
-      routes: { [`GET ${SETTLE}/options`]: found, [`POST ${SETTLE}`]: ok, 'GET /api/accounts': [{ id: 'acc-1', name: 'Current' }] },
+      routes: {
+        [`GET ${SETTLE}/options`]: found,
+        [`POST ${SETTLE}`]: ok,
+        'GET /api/accounts': [{ id: 'acc-1', name: 'Current' }],
+      },
     });
     await waitFor(() => {
       expect(hook.current().found).toHaveLength(2);
@@ -169,9 +185,14 @@ describe('useSettlePayment', () => {
     { transactionId: null, said: 'Dismissed Rent' },
   ])('says $said, and takes it off what’s coming up', async ({ transactionId, said }) => {
     const hook = runHook(() => useSettlePayment(payment()), { routes: { [`POST ${SETTLE}`]: ok } });
-    hook.queryClient.setQueryData(['recurring', 'upcoming', 'soon'], [payment(), payment({ date: '2027-01-01' })]);
+    hook.queryClient.setQueryData(
+      ['recurring', 'upcoming', 'soon'],
+      [payment(), payment({ date: '2027-01-01' })],
+    );
     await hook.act(({ mutateAsync }) => mutateAsync(transactionId));
-    expect(hook.queryClient.getQueryData(['recurring', 'upcoming', 'soon'])).toMatchObject([{ date: '2027-01-01' }]);
+    expect(hook.queryClient.getQueryData(['recurring', 'upcoming', 'soon'])).toMatchObject([
+      { date: '2027-01-01' },
+    ]);
     expect(document.body).toHaveTextContent(said);
   });
 });
@@ -189,20 +210,34 @@ describe('useFindSchedules', () => {
 
 describe('useScheduleSuggestions', () => {
   it('drops a suggestion from both lists', async () => {
-    const hook = runHook(useScheduleSuggestions, { routes: { 'POST /api/recurring/suggestions/dismiss': ok } });
+    const hook = runHook(useScheduleSuggestions, {
+      routes: { 'POST /api/recurring/suggestions/dismiss': ok },
+    });
     for (const scope of ['recent', 'all']) {
-      hook.queryClient.setQueryData(['recurring', 'suggestions', scope], [{ key: 'k1' }, { key: 'k2' }]);
+      hook.queryClient.setQueryData(
+        ['recurring', 'suggestions', scope],
+        [{ key: 'k1' }, { key: 'k2' }],
+      );
     }
     await hook.act(({ dismiss }) => dismiss.mutateAsync('k1'));
-    expect(hook.queryClient.getQueryData(['recurring', 'suggestions', 'recent'])).toEqual([{ key: 'k2' }]);
-    expect(hook.queryClient.getQueryData(['recurring', 'suggestions', 'all'])).toEqual([{ key: 'k2' }]);
+    expect(hook.queryClient.getQueryData(['recurring', 'suggestions', 'recent'])).toEqual([
+      { key: 'k2' },
+    ]);
+    expect(hook.queryClient.getQueryData(['recurring', 'suggestions', 'all'])).toEqual([
+      { key: 'k2' },
+    ]);
   });
 });
 
 describe('useRecurringFields', () => {
   it('works out the next date from how often it repeats', async () => {
     const hook = runHook(() => useRecurringFields({ ...series, nextDate: null }));
-    expect(hook.current()).toMatchObject({ direction: 'outflow', amountText: '950.00', followsOn: '2026-12-01', nextShown: '2026-12-01' });
+    expect(hook.current()).toMatchObject({
+      direction: 'outflow',
+      amountText: '950.00',
+      followsOn: '2026-12-01',
+      nextShown: '2026-12-01',
+    });
     await hook.act(({ setNextText }) => {
       setNextText('2026-12-09');
     });
@@ -217,7 +252,9 @@ describe('useRecurringFields', () => {
 describe('useRecurringForm', () => {
   it('says what’s missing, then saves', async () => {
     const onDone = vi.fn();
-    const hook = runHook(() => useRecurringForm({ series: null, onDone }), { routes: { 'POST /api/recurring': ok } });
+    const hook = runHook(() => useRecurringForm({ series: null, onDone }), {
+      routes: { 'POST /api/recurring': ok },
+    });
     expect(hook.current().show('Wrong')).toBeUndefined();
     await hook.act(({ submit }) => {
       submit(submitted());
@@ -234,7 +271,9 @@ describe('useRecurringForm', () => {
       submit(submitted());
     });
     expect(onDone).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('POST', '/api/recurring')).toMatchObject([{ name: 'Rent', amount: -95_000, anchorDate: '2026-11-01' }]);
+    expect(hook.api.bodies('POST', '/api/recurring')).toMatchObject([
+      { name: 'Rent', amount: -95_000, anchorDate: '2026-11-01' },
+    ]);
   });
 });
 
@@ -242,21 +281,32 @@ describe('useSaveRecurring', () => {
   const saved = { ...series, name: 'Flat', nextDate: null };
 
   it('changes the schedule it’s given', async () => {
-    const hook = runHook(() => useSaveRecurring(series), { routes: { 'PATCH /api/recurring/s1': ok } });
+    const hook = runHook(() => useSaveRecurring(series), {
+      routes: { 'PATCH /api/recurring/s1': ok },
+    });
     hook.queryClient.setQueryData(['recurring'], [series, { ...series, id: 's2' }]);
     await hook.act(({ mutateAsync }) => mutateAsync(saved as never));
-    expect(hook.queryClient.getQueryData(['recurring'])).toMatchObject([{ name: 'Flat' }, { name: 'Rent' }]);
+    expect(hook.queryClient.getQueryData(['recurring'])).toMatchObject([
+      { name: 'Flat' },
+      { name: 'Rent' },
+    ]);
   });
 
   it('adds a new one, due from its first date', async () => {
     const hook = runHook(() => useSaveRecurring(null), { routes: { 'POST /api/recurring': ok } });
     hook.queryClient.setQueryData(['recurring'], []);
     await hook.act(({ mutateAsync }) => mutateAsync(saved as never));
-    expect(hook.queryClient.getQueryData(['recurring'])).toMatchObject([{ name: 'Flat', matched: 3 }]);
+    expect(hook.queryClient.getQueryData(['recurring'])).toMatchObject([
+      { name: 'Flat', matched: 3 },
+    ]);
   });
 });
 
-const pressSave = () => ({ preventDefault: vi.fn(), nativeEvent: { submitter: { getAttribute: () => 'save' } } }) as never;
+const pressSave = () =>
+  ({
+    preventDefault: vi.fn(),
+    nativeEvent: { submitter: { getAttribute: () => 'save' } },
+  }) as never;
 
 describe('useRuleForm', () => {
   const routes = {
@@ -293,7 +343,9 @@ describe('useRuleForm', () => {
       submit(pressSave());
     });
     expect(onDone).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('POST', '/api/rules')).toMatchObject([{ name: 'Coffee', query: 'payee ~ coffee', categoryId: 'snacks' }]);
+    expect(hook.api.bodies('POST', '/api/rules')).toMatchObject([
+      { name: 'Coffee', query: 'payee ~ coffee', categoryId: 'snacks' },
+    ]);
   });
 });
 
@@ -305,16 +357,26 @@ describe('useSaveRule', () => {
       routes: { 'PATCH /api/rules/r2': coffee, 'POST /api/rules/apply': { changed: 1 } },
     });
     hook.queryClient.setQueryData(['rules'], [londis, coffee]);
-    await hook.act(({ mutateAsync }) => mutateAsync({ fields, isApplied: true, isOverwriting: true }));
-    expect(hook.queryClient.getQueryData(['rules'])).toMatchObject([{ name: 'Londis' }, { name: 'Tea' }]);
+    await hook.act(({ mutateAsync }) =>
+      mutateAsync({ fields, isApplied: true, isOverwriting: true }),
+    );
+    expect(hook.queryClient.getQueryData(['rules'])).toMatchObject([
+      { name: 'Londis' },
+      { name: 'Tea' },
+    ]);
     expect(hook.api.sent('POST', '/api/rules/apply')).toHaveLength(1);
   });
 
   it('adds a new one to the end', async () => {
     const hook = runHook(() => useSaveRule(null), { routes: { 'POST /api/rules': coffee } });
     hook.queryClient.setQueryData(['rules'], [londis]);
-    await hook.act(({ mutateAsync }) => mutateAsync({ fields, isApplied: false, isOverwriting: false }));
-    expect(hook.queryClient.getQueryData(['rules'])).toMatchObject([{ name: 'Londis' }, { name: 'Tea' }]);
+    await hook.act(({ mutateAsync }) =>
+      mutateAsync({ fields, isApplied: false, isOverwriting: false }),
+    );
+    expect(hook.queryClient.getQueryData(['rules'])).toMatchObject([
+      { name: 'Londis' },
+      { name: 'Tea' },
+    ]);
   });
 });
 
@@ -332,12 +394,23 @@ const target = (fields: Partial<TargetRule> = {}): TargetRule => ({
 describe('useTargetFields', () => {
   it.each([
     { rule: null, expected: { text: '', day: 6, dayOfMonth: 31, date: '' } },
-    { rule: target({ kind: 'weekly', dueDate: '2026-12-09' }), expected: { text: '50.00', day: 3, date: '' } },
+    {
+      rule: target({ kind: 'weekly', dueDate: '2026-12-09' }),
+      expected: { text: '50.00', day: 3, date: '' },
+    },
     { rule: target({ dueDate: '2026-12-09' }), expected: { dayOfMonth: 9, date: '' } },
-    { rule: target({ kind: 'yearly', dueDate: '2025-03-01', every: 1, unit: 'year' }), expected: { date: '2027-03-01' } },
-    { rule: target({ kind: 'custom', dueDate: '2027-05-01', unit: 'week' }), expected: { date: '2027-05-01', unit: 'week' } },
+    {
+      rule: target({ kind: 'yearly', dueDate: '2025-03-01', every: 1, unit: 'year' }),
+      expected: { date: '2027-03-01' },
+    },
+    {
+      rule: target({ kind: 'custom', dueDate: '2027-05-01', unit: 'week' }),
+      expected: { date: '2027-05-01', unit: 'week' },
+    },
   ])('starts from $rule.kind', ({ rule, expected }) => {
-    expect(renderHook(() => useTargetFields(rule, '2026-12')).result.current).toMatchObject(expected);
+    expect(renderHook(() => useTargetFields(rule, '2026-12')).result.current).toMatchObject(
+      expected,
+    );
   });
 });
 
@@ -364,7 +437,13 @@ describe('useTargetForm', () => {
 });
 
 const opening = (rule: TargetRule | null) => {
-  const given = { setOpened: vi.fn(), setShown: vi.fn(), save: vi.fn(), onSnooze: vi.fn(), onAskAgain: vi.fn() };
+  const given = {
+    setOpened: vi.fn(),
+    setShown: vi.fn(),
+    save: vi.fn(),
+    onSnooze: vi.fn(),
+    onAskAgain: vi.fn(),
+  };
   return { ...given, panel: renderHook(() => useTargetPanel({ ...given, rule })).result.current };
 };
 

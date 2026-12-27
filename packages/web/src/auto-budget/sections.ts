@@ -20,7 +20,8 @@ const WHY: Record<Kind | 'savings', string> = {
     'Categories with more than their target asks for give back what they haven’t spent, keeping enough for scheduled payments still to come. Without a target, they give back what those payments don’t need, which is everything if they have none.',
   overspend:
     'Categories overspent this month are covered before anything else, so the overspending doesn’t come out of next month’s money.',
-  payment: 'Each scheduled payment due before the next pay day gets what its category is short of to pay it, in date order.',
+  payment:
+    'Each scheduled payment due before the next pay day gets what its category is short of to pay it, in date order.',
   target: 'Then each category with a target due in the month is topped up, in date order.',
   savings: 'Then targets due in a later month get the month’s share of what they still need.',
 };
@@ -28,7 +29,9 @@ const WHY: Record<Kind | 'savings', string> = {
 const ORDER = { payment: 1, target: 2, savings: 3 };
 
 const groupOf = ({ month, reason }: Step) =>
-  reason.kind === 'target' && (reason.snoozed || datesIn(reason.rule, month).length === 0) ? 'savings' : reason.kind;
+  reason.kind === 'target' && (reason.snoozed || datesIn(reason.rule, month).length === 0)
+    ? 'savings'
+    : reason.kind;
 
 type Group = ReturnType<typeof groupOf>;
 
@@ -53,7 +56,9 @@ function titleOf(group: Group, month: Month): string {
 }
 
 export function sections(steps: Step[]): Section[] {
-  const ranked = joinWeeks(steps).toSorted((first, second) => inTextOrder(rankOf(first), rankOf(second)));
+  const ranked = joinWeeks(steps).toSorted((first, second) =>
+    inTextOrder(rankOf(first), rankOf(second)),
+  );
   return [...groupBy(ranked, rankOf)].map(([key, own]) => {
     const first = required(own[0]);
     const group = groupOf(first);

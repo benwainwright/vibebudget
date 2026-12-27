@@ -4,7 +4,12 @@ import { CellPayments } from './CellPayments.tsx';
 import { CellTarget } from './CellTarget.tsx';
 
 import { type Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
-import { type ScenarioOverlay, type RecurringTransaction, type Month, formatMonth } from '@budget/core';
+import {
+  type ScenarioOverlay,
+  type RecurringTransaction,
+  type Month,
+  formatMonth,
+} from '@budget/core';
 
 import { Flex } from 'antd';
 import { Muted } from '#src/components/core/Muted.tsx';
@@ -25,8 +30,21 @@ export interface ScenarioCellProperties extends Change {
   readonly month: Month;
 }
 
-export function ScenarioCell({ base, overlay, applied, categoryId, month, onChange }: ScenarioCellProperties) {
-  const { edited, stopEditing, need, cell, ...details } = useScenarioCell({ base, overlay, applied, categoryId, month });
+export function ScenarioCell({
+  base,
+  overlay,
+  applied,
+  categoryId,
+  month,
+  onChange,
+}: ScenarioCellProperties) {
+  const { edited, stopEditing, need, cell, ...details } = useScenarioCell({
+    base,
+    overlay,
+    applied,
+    categoryId,
+    month,
+  });
   const scenario = { base, overlay, onChange };
   return (
     <Flex vertical gap={24}>

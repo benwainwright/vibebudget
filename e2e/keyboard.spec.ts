@@ -16,7 +16,15 @@ const prepared = prepare(async ({ browser, playwright }) => {
   return { app, api };
 });
 
-const pressUntil = async ({ page, key, reached }: { page: Page; key: string; reached: Locator }) => {
+const pressUntil = async ({
+  page,
+  key,
+  reached,
+}: {
+  page: Page;
+  key: string;
+  reached: Locator;
+}) => {
   await expect(async () => {
     await page.keyboard.press(key);
     await expect(reached).toBeFocused({ timeout: 100 });
@@ -37,10 +45,17 @@ test('skips the menu, and goes to each page’s title as it’s opened', async (
   await expect(skip).toBeInViewport();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
-  await pressUntil({ page, key: 'Shift+Tab', reached: shell.mainMenu.getByRole('link', { name: 'Transactions' }) });
+  await pressUntil({
+    page,
+    key: 'Shift+Tab',
+    reached: shell.mainMenu.getByRole('link', { name: 'Transactions' }),
+  });
   await page.keyboard.press('Enter');
   await expect(shell.heading('Current')).toBeFocused();
-  await expect(shell.mainMenu.getByRole('link', { name: 'Transactions' })).toHaveAttribute('aria-current', 'page');
+  await expect(shell.mainMenu.getByRole('link', { name: 'Transactions' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
 });
 
 test('goes through the transactions, past the search box and each category', async () => {
@@ -109,9 +124,15 @@ test('says what’s wrong with a form, and goes to the first problem', async () 
   await expect(form.getByLabel('How often')).toHaveAccessibleDescription('Monthly');
 });
 
-test('keeps the closed menu on a phone out of the way, and closes it on Escape', async ({ browser }) => {
+test('keeps the closed menu on a phone out of the way, and closes it on Escape', async ({
+  browser,
+}) => {
   const { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } = devices['iPhone 13'];
-  const phone = await signedIn({ browser, api: prepared().api, options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } });
+  const phone = await signedIn({
+    browser,
+    api: prepared().api,
+    options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent },
+  });
   const { shell, page } = phone;
   await phone.home.goto();
   await expect(shell.sidebar).toHaveJSProperty('inert', true);
@@ -131,7 +152,9 @@ test('says when an amount isn’t one, and where a category moved to', async () 
   await budget.goto();
   await budget.assigned('Groceries').fill('lots');
   await budget.assigned('Groceries').press('Enter');
-  await expect(budget.notice('“lots” isn’t an amount, so “Assigned to Groceries” is still £0.00')).toBeVisible();
+  await expect(
+    budget.notice('“lots” isn’t an amount, so “Assigned to Groceries” is still £0.00'),
+  ).toBeVisible();
   const handle = budget.handle('Groceries');
   await handle.focus();
   await page.keyboard.press('ArrowDown');

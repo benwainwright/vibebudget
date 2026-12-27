@@ -2,7 +2,16 @@ import { formatDate } from '#src/lib/format.ts';
 import type { RecentTransaction } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { account, choose, closeDialog, mockApi, page, pendingPayment, renderApp, transaction } from './support/harness.tsx';
+import {
+  account,
+  choose,
+  closeDialog,
+  mockApi,
+  page,
+  pendingPayment,
+  renderApp,
+  transaction,
+} from './support/harness.tsx';
 
 const categories = {
   groups: [{ id: 'g1', name: 'Everyday', sortOrder: 0, potId: null }],
@@ -71,17 +80,26 @@ describe('the Recent card', () => {
     renderApp('/');
     const list = await screen.findByTestId('recent');
     expect(screen.getByRole('heading', { name: 'Recent' })).toBeInTheDocument();
-    expect(list).toHaveTextContent(`${formatDate('2026-12-13')}Card shopChoose category for Card shopPending-£4.50`);
+    expect(list).toHaveTextContent(
+      `${formatDate('2026-12-13')}Card shopChoose category for Card shopPending-£4.50`,
+    );
     expect(list).toHaveTextContent(`${formatDate('2026-12-03')}AcmeReady to Assign£2,500.00`);
     expect(list).toHaveTextContent(`${formatDate('2026-12-03')}CafeFood-£4.50`);
     expect(await row('Big shop')).toHaveTextContent('Split: Food, Fun (Toys), Transfer: Savings');
-    expect(within(list).getByRole('link', { name: 'Cafe' })).toHaveAttribute('href', '/transactions?q=payee%20%3D%20Cafe');
-    expect(within(list).getByRole('link', { name: 'Choose category for Mystery' })).toHaveAttribute('href', '/categorise/odd');
-    expect(within(list).getByRole('link', { name: 'Choose category for Card shop' })).toHaveAttribute(
+    expect(within(list).getByRole('link', { name: 'Cafe' })).toHaveAttribute(
       'href',
-      `/categorise/${encodeURIComponent('pending:acc-1:p1')}`,
+      '/transactions?q=payee%20%3D%20Cafe',
     );
-    expect(within(list).queryByRole('link', { name: 'Choose category for Cafe' })).not.toBeInTheDocument();
+    expect(within(list).getByRole('link', { name: 'Choose category for Mystery' })).toHaveAttribute(
+      'href',
+      '/categorise/odd',
+    );
+    expect(
+      within(list).getByRole('link', { name: 'Choose category for Card shop' }),
+    ).toHaveAttribute('href', `/categorise/${encodeURIComponent('pending:acc-1:p1')}`);
+    expect(
+      within(list).queryByRole('link', { name: 'Choose category for Cafe' }),
+    ).not.toBeInTheDocument();
   });
 
   it('stays when there’s nothing to list, and says when categories can’t be read', async () => {
@@ -89,20 +107,30 @@ describe('the Recent card', () => {
     const { unmount } = renderApp('/');
     expect(await screen.findByText('No transactions yet.')).toBeInTheDocument();
     unmount();
-    setup([transaction()], { 'GET /api/categories': { status: 500, body: { error: 'Categories broke' } } });
+    setup([transaction()], {
+      'GET /api/categories': { status: 500, body: { error: 'Categories broke' } },
+    });
     renderApp('/');
-    expect(await screen.findByText('Couldn’t load your recent transactions', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText('Couldn’t load your recent transactions', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 
   it('edits a transaction’s details and category, showing them straight away', async () => {
     const api = setup(
-      [pendingPayment({ categoryId: 'fun' }), transaction({ categoryId: 'food' }), transaction({ id: 'odd', payee: 'Mystery' })],
+      [
+        pendingPayment({ categoryId: 'fun' }),
+        transaction({ categoryId: 'food' }),
+        transaction({ id: 'odd', payee: 'Mystery' }),
+      ],
       {
         'PATCH /api/transactions/t1': waiting,
       },
     );
     const { user } = renderApp('/');
-    await user.click(await screen.findByRole('button', { name: `Edit Cafe, ${formatDate('2026-12-03')}` }));
+    await user.click(
+      await screen.findByRole('button', { name: `Edit Cafe, ${formatDate('2026-12-03')}` }),
+    );
     const form = await screen.findByRole('form', { name: 'Edit transaction' });
     await user.clear(within(form).getByLabelText('Payee'));
     await user.type(within(form).getByLabelText('Payee'), 'Corner cafe');
@@ -126,7 +154,9 @@ describe('the Recent card', () => {
     const api = setup([transaction({ categoryId: 'food' })], { 'PATCH /api/transactions/t1': {} });
     const { user } = renderApp('/');
     const edit = async () => {
-      await user.click(await screen.findByRole('button', { name: `Edit Cafe, ${formatDate('2026-12-03')}` }));
+      await user.click(
+        await screen.findByRole('button', { name: `Edit Cafe, ${formatDate('2026-12-03')}` }),
+      );
       return screen.findByRole('form', { name: 'Edit transaction' });
     };
     await edit();
@@ -146,11 +176,16 @@ describe('the Recent card', () => {
   });
 
   it('opens the split from a split transaction’s details', async () => {
-    const api = setup([pendingPayment({ categoryId: 'fun' }), SPLIT, transaction({ categoryId: 'food' })], {
-      'PUT /api/transactions/big/splits': waiting,
-    });
+    const api = setup(
+      [pendingPayment({ categoryId: 'fun' }), SPLIT, transaction({ categoryId: 'food' })],
+      {
+        'PUT /api/transactions/big/splits': waiting,
+      },
+    );
     const { user } = renderApp('/');
-    await user.click(await screen.findByRole('button', { name: `Edit Big shop, ${formatDate('2026-12-03')}` }));
+    await user.click(
+      await screen.findByRole('button', { name: `Edit Big shop, ${formatDate('2026-12-03')}` }),
+    );
     await user.click(await screen.findByRole('button', { name: 'Category' }));
     const panel = await screen.findByRole('dialog', { name: 'Split Big shop' });
     await user.click(within(panel).getByRole('button', { name: 'Undo split' }));
@@ -160,12 +195,21 @@ describe('the Recent card', () => {
   });
 
   it('changes the category of a payment that’s still pending', async () => {
-    const api = setup([pendingPayment({ categoryId: 'food' }), pendingPayment({ importId: 'p2', payee: 'Other' }), transaction()], {
-      'PUT /api/pending/acc-1/p1': waiting,
-    });
+    const api = setup(
+      [
+        pendingPayment({ categoryId: 'food' }),
+        pendingPayment({ importId: 'p2', payee: 'Other' }),
+        transaction(),
+      ],
+      {
+        'PUT /api/pending/acc-1/p1': waiting,
+      },
+    );
     const { user } = renderApp('/');
     const edit = async () => {
-      await user.click(await screen.findByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` }));
+      await user.click(
+        await screen.findByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` }),
+      );
       return screen.findByRole('form', { name: 'Edit pending payment' });
     };
     await edit();
@@ -180,7 +224,10 @@ describe('the Recent card', () => {
     await closed();
     await pill('Card shop', 'Fun');
     await pill('Other', 'Choose category');
-    expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'fun', transferAccountId: null });
+    expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({
+      categoryId: 'fun',
+      transferAccountId: null,
+    });
   });
 
   it('has nothing to edit on a pending payment typed in as a split', async () => {
@@ -197,8 +244,12 @@ describe('the Recent card', () => {
       'POST /api/pending/acc-1/p1/settle': waiting,
     });
     const { user } = renderApp('/');
-    expect(within(await row('Cafe')).queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
-    await user.click(within(await row('Card shop')).getByRole('button', { name: 'Settle Card shop now' }));
+    expect(
+      within(await row('Cafe')).queryByRole('button', { name: /^Settle/ }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      within(await row('Card shop')).getByRole('button', { name: 'Settle Card shop now' }),
+    );
     await waitFor(async () => {
       expect(within(await row('Card shop')).queryByText('Pending')).not.toBeInTheDocument();
     });
@@ -207,7 +258,9 @@ describe('the Recent card', () => {
     expect(settling.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
     expect(settling.getByRole('button', { name: /^Edit/ })).toBeDisabled();
     expect(settling.getByText('Choose category')).toBeInTheDocument();
-    expect(settling.queryByRole('link', { name: 'Choose category for Card shop' })).not.toBeInTheDocument();
+    expect(
+      settling.queryByRole('link', { name: 'Choose category for Card shop' }),
+    ).not.toBeInTheDocument();
     expect(within(await row('Other')).getByText('Pending')).toBeInTheDocument();
     expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
   });
@@ -242,8 +295,12 @@ describe('the Recent card', () => {
     expect(within(await row('Card shop')).getByText('Pending')).toBeInTheDocument();
     isBroken = false;
     await settle();
-    expect(await screen.findByRole('link', { name: 'Choose category for Card shop' })).toHaveAttribute('href', '/categorise/new');
-    expect(screen.getByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` })).toBeEnabled();
+    expect(
+      await screen.findByRole('link', { name: 'Choose category for Card shop' }),
+    ).toHaveAttribute('href', '/categorise/new');
+    expect(
+      screen.getByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` }),
+    ).toBeEnabled();
     expect(screen.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
   });
 });

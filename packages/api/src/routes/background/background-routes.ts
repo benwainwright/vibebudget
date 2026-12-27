@@ -5,5 +5,7 @@ import type { JobsOf } from './jobs-of.ts';
 import { webhookRoutes } from './webhooks.ts';
 
 export function backgroundRoutes(dependencies: AppDependencies, jobsOf: JobsOf) {
-  return new Hono().route('/', cronRoutes(dependencies, jobsOf)).route('/', webhookRoutes(dependencies, jobsOf));
+  return new Hono()
+    .route('/', cronRoutes(dependencies, jobsOf))
+    .route('/', webhookRoutes(dependencies, jobsOf));
 }

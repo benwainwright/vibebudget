@@ -1,4 +1,9 @@
-import { badgeCount, isBadgeUsed, type NotificationCounts, type NotificationSettings } from '@budget/core';
+import {
+  badgeCount,
+  isBadgeUsed,
+  type NotificationCounts,
+  type NotificationSettings,
+} from '@budget/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { canBadge, showBadge } from '#src/lib/badge.ts';
@@ -6,7 +11,10 @@ import { canPush } from '#src/lib/push.ts';
 import { queries } from '#src/queries/queries.ts';
 import { afterEveryChange } from './after-every-change.ts';
 
-function badgeToShow(settings: NotificationSettings | undefined, counts: NotificationCounts | undefined): number | null {
+function badgeToShow(
+  settings: NotificationSettings | undefined,
+  counts: NotificationCounts | undefined,
+): number | null {
   if (settings === undefined) {
     return null;
   }
@@ -33,7 +41,13 @@ export function useAppBadge() {
   }, [badge]);
 
   useEffect(
-    () => (isCounted ? afterEveryChange(queryClient, () => void queryClient.invalidateQueries(queries.notificationCounts())) : undefined),
+    () =>
+      isCounted
+        ? afterEveryChange(
+            queryClient,
+            () => void queryClient.invalidateQueries(queries.notificationCounts()),
+          )
+        : undefined,
     [isCounted, queryClient],
   );
 }

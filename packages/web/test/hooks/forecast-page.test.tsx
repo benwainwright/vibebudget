@@ -1,5 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { EMPTY_OVERLAY, scenarioMonth, valueFor, type Scenario, type ScenarioOverlay, type ScenarioPayment } from '@budget/core';
+import {
+  EMPTY_OVERLAY,
+  scenarioMonth,
+  valueFor,
+  type Scenario,
+  type ScenarioOverlay,
+  type ScenarioPayment,
+} from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REAL } from '#src/pages/ForecastPage/real-budget.ts';
 import { useForecastPage } from '#src/pages/ForecastPage/useForecastPage.ts';
@@ -35,7 +42,10 @@ afterEach(() => {
 
 describe('useForecastPage', () => {
   it('keeps the scenario in the address', async () => {
-    const hook = runHook(useForecastPage, { path: '/forecast?months=6', routes: { 'GET /api/scenarios': [existing()] } });
+    const hook = runHook(useForecastPage, {
+      path: '/forecast?months=6',
+      routes: { 'GET /api/scenarios': [existing()] },
+    });
     await waitFor(() => {
       expect(hook.current().scenarios.data).toHaveLength(1);
     });
@@ -53,15 +63,31 @@ describe('useForecastPage', () => {
 });
 
 const cellOf = (categoryId: string | null) =>
-  renderHook(() => useScenarioCell({ base, overlay: EMPTY_OVERLAY, applied: base.recurring, categoryId, month: '2026-12' })).result;
+  renderHook(() =>
+    useScenarioCell({
+      base,
+      overlay: EMPTY_OVERLAY,
+      applied: base.recurring,
+      categoryId,
+      month: '2026-12',
+    }),
+  ).result;
 
 it('knows what the category needs, and what’s paid from it', () => {
   const result = cellOf('food');
-  expect(result.current).toMatchObject({ need: 40_000, rule: { amount: 40_000 }, own: null, list: [] });
+  expect(result.current).toMatchObject({
+    need: 40_000,
+    rule: { amount: 40_000 },
+    own: null,
+    list: [],
+  });
   act(() => {
     result.current.add('one-off');
   });
-  expect(result.current.edited).toMatchObject({ kind: 'one-off', payment: { categoryId: 'food', date: today } });
+  expect(result.current.edited).toMatchObject({
+    kind: 'one-off',
+    payment: { categoryId: 'food', date: today },
+  });
   act(() => {
     result.current.stopEditing();
   });
@@ -71,13 +97,22 @@ it('knows what the category needs, and what’s paid from it', () => {
 describe('useScenarioCell', () => {
   it('changes a payment there already is', () => {
     const { result } = renderHook(() =>
-      useScenarioCell({ base, overlay: EMPTY_OVERLAY, applied: base.recurring, categoryId: 'rent', month: '2027-01' }),
+      useScenarioCell({
+        base,
+        overlay: EMPTY_OVERLAY,
+        applied: base.recurring,
+        categoryId: 'rent',
+        month: '2027-01',
+      }),
     );
     const [first] = result.current.list;
     act(() => {
       result.current.edit(first as never);
     });
-    expect(result.current.edited).toMatchObject({ kind: 'recurring', replaces: { name: 'Rent bill' } });
+    expect(result.current.edited).toMatchObject({
+      kind: 'recurring',
+      replaces: { name: 'Rent bill' },
+    });
   });
 
   it('has no target without a category', () => {
@@ -88,14 +123,24 @@ describe('useScenarioCell', () => {
 const targeting = (overlay: ScenarioOverlay = EMPTY_OVERLAY) => {
   const onChange = vi.fn();
   const cell = scenarioMonth({ base, overlay, month: '2026-12', today }).cells.get('food') as never;
-  const { result } = renderHook(() => useScenarioTarget({ overlay, cell, month: '2026-12', onChange }));
+  const { result } = renderHook(() =>
+    useScenarioTarget({ overlay, cell, month: '2026-12', onChange }),
+  );
   return { result, onChange };
 };
 
 describe('useScenarioTarget', () => {
   it('sets a target for good, or for the month alone', () => {
     const { result, onChange } = targeting();
-    const rule = { kind: 'monthly', mode: 'refill', amount: 500, dueDate: null, repeat: true, every: 1, unit: 'month' } as const;
+    const rule = {
+      kind: 'monthly',
+      mode: 'refill',
+      amount: 500,
+      dueDate: null,
+      repeat: true,
+      every: 1,
+      unit: 'month',
+    } as const;
     result.current.save(rule);
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ targets: [expect.objectContaining({ amount: 500, until: null })] }),
@@ -104,7 +149,9 @@ describe('useScenarioTarget', () => {
       result.current.setJust(true);
     });
     result.current.save(rule);
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ targets: [expect.objectContaining({ until: '2026-12' })] }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ targets: [expect.objectContaining({ until: '2026-12' })] }),
+    );
   });
 
   it('knows a target set here, and can take one away', () => {
@@ -121,7 +168,12 @@ describe('useScenarioGrid', () => {
   it('puts groups and categories in order, without empty groups, and opens and closes them', () => {
     const months = ['2026-12', '2027-01'];
     const { result } = renderHook(() => useScenarioGrid({ base, overlay: EMPTY_OVERLAY, months }));
-    expect(result.current.groups.map(({ name, categories }) => [name, categories.map((category) => category.name)])).toEqual([
+    expect(
+      result.current.groups.map(({ name, categories }) => [
+        name,
+        categories.map((category) => category.name),
+      ]),
+    ).toEqual([
       ['Bills', ['Rent']],
       ['Everyday', ['Food', 'Holiday', 'Old']],
     ]);
@@ -139,14 +191,21 @@ describe('useScenarioGrid', () => {
 });
 
 const coming = (overlay: ScenarioOverlay) => {
-  const { applied } = renderHook(() => useOverlay({ scenario: { overlay } as Scenario, base, onChanged: vi.fn() })).result.current;
+  const { applied } = renderHook(() =>
+    useOverlay({ scenario: { overlay } as Scenario, base, onChanged: vi.fn() }),
+  ).result.current;
   return renderHook(() => useScenarioIncome({ base, overlay, applied })).result;
 };
 
 describe('useScenarioIncome', () => {
   it('lists the real income, and the scenario’s own', () => {
-    const result = coming({ ...EMPTY_OVERLAY, payments: [payment(), payment({ id: 'cost', amount: -100 })] });
-    expect(result.current.real.map(({ schedule, isLeft }) => [schedule.name, isLeft])).toEqual([['Salary', true]]);
+    const result = coming({
+      ...EMPTY_OVERLAY,
+      payments: [payment(), payment({ id: 'cost', amount: -100 })],
+    });
+    expect(result.current.real.map(({ schedule, isLeft }) => [schedule.name, isLeft])).toEqual([
+      ['Salary', true],
+    ]);
     expect(result.current.own.map(({ payment: own }) => own.name)).toEqual(['New job']);
     act(() => {
       result.current.edit({ payment: payment(), replaces: null });
@@ -160,7 +219,13 @@ describe('useScenarioIncome', () => {
 
   it('leaves out real income the scenario replaces from the start', () => {
     const replaced = payment({ recurringId: 'Salary', date: today });
-    expect(coming({ ...EMPTY_OVERLAY, payments: [replaced], stopped: [{ recurringId: 'Salary', from: today }] }).current.real).toEqual([]);
+    expect(
+      coming({
+        ...EMPTY_OVERLAY,
+        payments: [replaced],
+        stopped: [{ recurringId: 'Salary', from: today }],
+      }).current.real,
+    ).toEqual([]);
   });
 });
 
@@ -174,14 +239,19 @@ describe('useOverlay', () => {
     });
     expect(onChanged).toHaveBeenCalledOnce();
     expect(result.current.applied).toHaveLength(base.recurring.length + 1);
-    expect([result.current.categoryName('food'), result.current.categoryName(null)]).toEqual(['Food', 'Uncategorised']);
+    expect([result.current.categoryName('food'), result.current.categoryName(null)]).toEqual([
+      'Food',
+      'Uncategorised',
+    ]);
   });
 });
 
 describe('useRemoveScenario', () => {
   it('takes it off the list', async () => {
     const onDeleted = vi.fn();
-    const hook = runHook(() => useRemoveScenario(onDeleted), { routes: { 'DELETE /api/scenarios/s1': { ok: true } } });
+    const hook = runHook(() => useRemoveScenario(onDeleted), {
+      routes: { 'DELETE /api/scenarios/s1': { ok: true } },
+    });
     hook.queryClient.setQueryData(['scenarios'], [existing(), { ...existing(), id: 's2' }]);
     await hook.act((remove) => {
       remove('s1');
@@ -201,7 +271,9 @@ describe('useSaveScenario', () => {
   ])('saves with $method', async ({ scenario, method, path }) => {
     const onSaved = vi.fn();
     const saved = { ...existing(), name: 'Renamed' };
-    const hook = runHook(() => useSaveScenario({ scenario, onSaved }), { routes: { [`${method} ${path}`]: saved } });
+    const hook = runHook(() => useSaveScenario({ scenario, onSaved }), {
+      routes: { [`${method} ${path}`]: saved },
+    });
     hook.queryClient.setQueryData(['scenarios'], [existing()]);
     await hook.act(({ mutateAsync }) => mutateAsync({ name: 'Renamed', overlay: EMPTY_OVERLAY }));
     expect(hook.queryClient.getQueryData(['scenarios'])).toEqual([saved]);
@@ -212,7 +284,14 @@ describe('useSaveScenario', () => {
 describe('useScenarioEditor', () => {
   it('needs a name', async () => {
     const hook = runHook(
-      () => useScenarioEditor({ scenario: null, base, onChanged: vi.fn(), onSaved: vi.fn(), onDeleted: vi.fn() } as never),
+      () =>
+        useScenarioEditor({
+          scenario: null,
+          base,
+          onChanged: vi.fn(),
+          onSaved: vi.fn(),
+          onDeleted: vi.fn(),
+        } as never),
       {
         routes: { 'POST /api/scenarios': existing() },
       },
@@ -228,7 +307,9 @@ describe('useScenarioEditor', () => {
     await hook.act(({ submit }) => {
       submit();
     });
-    expect(hook.api.bodies('POST', '/api/scenarios')).toEqual([{ name: 'New job', overlay: EMPTY_OVERLAY }]);
+    expect(hook.api.bodies('POST', '/api/scenarios')).toEqual([
+      { name: 'New job', overlay: EMPTY_OVERLAY },
+    ]);
   });
 });
 
@@ -272,12 +353,21 @@ describe('useScenarioPanel', () => {
   });
 });
 
-const start = (fields: Partial<ScenarioPayment>) => renderHook(() => usePaymentFields(payment(fields))).result.current;
+const start = (fields: Partial<ScenarioPayment>) =>
+  renderHook(() => usePaymentFields(payment(fields))).result.current;
 
 describe('usePaymentFields', () => {
   it('leaves an amount of nothing blank', () => {
-    expect(start({ amount: 0, frequency: 'once' })).toMatchObject({ text: '', isOnce: true, until: '' });
-    expect(start({ amount: -1250, until: '2027-06-01' })).toMatchObject({ text: '12.50', isOnce: false, until: '2027-06-01' });
+    expect(start({ amount: 0, frequency: 'once' })).toMatchObject({
+      text: '',
+      isOnce: true,
+      until: '',
+    });
+    expect(start({ amount: -1250, until: '2027-06-01' })).toMatchObject({
+      text: '12.50',
+      isOnce: false,
+      until: '2027-06-01',
+    });
   });
 });
 
@@ -287,7 +377,13 @@ describe('useScenarioPaymentForm', () => {
     { kind: 'one-off', amount: -1000 },
   ] as const)('says what’s wrong, then saves $kind', ({ kind, amount }) => {
     const onSave = vi.fn();
-    const edited = { kind, payment: payment({ amount: 0 }), replaces: null, month: null, target: null };
+    const edited = {
+      kind,
+      payment: payment({ amount: 0 }),
+      replaces: null,
+      month: null,
+      target: null,
+    };
     const { result } = renderHook(() => useScenarioPaymentForm({ edited, today, onSave }));
     const submit = () => {
       act(() => {
@@ -302,6 +398,8 @@ describe('useScenarioPaymentForm', () => {
     });
     submit();
     expect(result.current.problems.amount).toBeUndefined();
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'New job', amount, until: null }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'New job', amount, until: null }),
+    );
   });
 });

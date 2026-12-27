@@ -36,7 +36,9 @@ describe('connecting an app', () => {
     await waitFor(() => {
       expect(go).toHaveBeenCalledWith(address);
     });
-    expect(api.bodies('POST', '/api/oauth/answer')).toEqual([{ request: asked, allow: true, canChange: false }]);
+    expect(api.bodies('POST', '/api/oauth/answer')).toEqual([
+      { request: asked, allow: true, canChange: false },
+    ]);
     expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled();
   });
 
@@ -48,11 +50,16 @@ describe('connecting an app', () => {
     await waitFor(() => {
       expect(go).toHaveBeenCalled();
     });
-    expect(api.bodies('POST', '/api/oauth/answer')).toEqual([{ request: asked, allow: false, canChange: true }]);
+    expect(api.bodies('POST', '/api/oauth/answer')).toEqual([
+      { request: asked, allow: false, canChange: true },
+    ]);
   });
 
   it('says when a link isn’t complete, or the app can’t be trusted', async () => {
-    mockApi({ ...routes, 'GET /api/oauth/request': { status: 400, body: { error: 'Try again from the app.' } } });
+    mockApi({
+      ...routes,
+      'GET /api/oauth/request': { status: 400, body: { error: 'Try again from the app.' } },
+    });
     const { unmount } = renderApp('/connect');
     expect(await screen.findByText(/This link isn’t complete/)).toBeInTheDocument();
     unmount();
@@ -73,7 +80,9 @@ describe('connecting an app', () => {
   it('gives the address to connect Claude to', async () => {
     mockApi({ 'GET /api/accounts': [], 'GET /api/access-tokens': [] });
     renderApp('/settings/access');
-    expect(await screen.findByTestId('mcp-address')).toHaveTextContent(`${location.origin}/api/mcp`);
+    expect(await screen.findByTestId('mcp-address')).toHaveTextContent(
+      `${location.origin}/api/mcp`,
+    );
   });
 });
 

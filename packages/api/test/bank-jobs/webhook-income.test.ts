@@ -10,7 +10,9 @@ const raiseExpected = async () => {
     return category.id;
   };
   const [expenses, savings] = [await category('Expenses'), await category('Savings')];
-  await monzoApp.call('PUT', `/budget/2026-12/categories/${savings}/target`, { amount: 100_000_000 });
+  await monzoApp.call('PUT', `/budget/2026-12/categories/${savings}/target`, {
+    amount: 100_000_000,
+  });
   await monzoApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
   const { id } = await monzoApp.call.body('POST', '/recurring', {
     name: 'Salary',
@@ -25,9 +27,13 @@ const raiseExpected = async () => {
     { categoryId: INCOME_CATEGORY_ID, amount: 300_000 },
     { categoryId: expenses, amount: 140_000 },
   ];
-  expect(await monzoApp.call.status('PUT', `/recurring/${id}/changes/2026-12-18`, { date: '2026-12-14', amount: 440_000, splits })).toBe(
-    200,
-  );
+  expect(
+    await monzoApp.call.status('PUT', `/recurring/${id}/changes/2026-12-18`, {
+      date: '2026-12-14',
+      amount: 440_000,
+      splits,
+    }),
+  ).toBe(200);
   return { id, expenses };
 };
 
@@ -59,7 +65,9 @@ describe('Monzo webhooks', () => {
     const recorded = vi.spyOn(monzoApp.bank, 'recordFromBank');
     await settled('tx_gift', 'GIFT');
     await settled('tx_bonus', 'BONUS');
-    expect(await Promise.all(recorded.mock.results.map((result) => result.value as Promise<unknown>))).toEqual([
+    expect(
+      await Promise.all(recorded.mock.results.map((result) => result.value as Promise<unknown>)),
+    ).toEqual([
       { accountId, imported: 1 },
       { accountId, imported: 1, income: [{ date: '2026-12-14', payee: 'BONUS', amount: 10_000 }] },
     ]);
@@ -67,7 +75,11 @@ describe('Monzo webhooks', () => {
 
   it('doesn’t count money going out as income, even from Ready to Assign', async () => {
     const accountId = await link();
-    await monzoApp.call('POST', '/rules', { name: 'Tax', query: 'payee ~ hmrc', categoryId: INCOME_CATEGORY_ID });
+    await monzoApp.call('POST', '/rules', {
+      name: 'Tax',
+      query: 'payee ~ hmrc',
+      categoryId: INCOME_CATEGORY_ID,
+    });
     const recorded = vi.spyOn(monzoApp.bank, 'recordFromBank');
     await send({
       type: 'transaction.created',
@@ -104,7 +116,9 @@ describe('Monzo webhooks', () => {
       splits: [{ amount: 301_250 }, { categoryId: expenses, amount: 140_000 }],
     });
     const budget = await monzoApp.call.body('GET', '/budget/2026-12');
-    const available = Object.fromEntries(budget.groups[0]!.categories.map((line) => [line.name, line.available]));
+    const available = Object.fromEntries(
+      budget.groups[0]!.categories.map((line) => [line.name, line.available]),
+    );
     expect(available).toEqual({ Expenses: 0, Savings: before + 441_250 });
     const { runs } = await monzoApp.call.body('GET', '/budget/auto/runs');
     expect(runs[0]!.outcome!.steps[0]).toMatchObject({

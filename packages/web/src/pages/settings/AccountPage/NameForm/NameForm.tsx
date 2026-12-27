@@ -21,7 +21,12 @@ export function NameForm({ me }: NameFormProperties) {
           maxLength={100}
           error={show(problems['name'])}
         />
-        <Button type="primary" htmlType="submit" loading={save.isPending} disabled={name.trim() === me.name}>
+        <Button
+          type="primary"
+          htmlType="submit"
+          loading={save.isPending}
+          disabled={name.trim() === me.name}
+        >
           Save
         </Button>
       </Flex>

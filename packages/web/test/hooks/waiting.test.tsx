@@ -1,5 +1,11 @@
 import { waitFor } from '@testing-library/react';
-import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type Account, type Category, type CategoryExplanation } from '@budget/core';
+import {
+  SPLIT_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
+  type Account,
+  type Category,
+  type CategoryExplanation,
+} from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { usePairing } from '#src/components/features/home/WaitingForBank/PairPicker/usePairing.ts';
 import { usePairPicker } from '#src/components/features/home/WaitingForBank/PairPicker/usePairPicker.ts';
@@ -12,14 +18,25 @@ import { runHook } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
 const typed = transaction({ id: 'typed', amount: -1000 });
-const food = { id: 'food', groupId: 'g1', name: 'Food', sortOrder: 1, hidden: false, potId: null } as Category;
+const food = {
+  id: 'food',
+  groupId: 'g1',
+  name: 'Food',
+  sortOrder: 1,
+  hidden: false,
+  potId: null,
+} as Category;
 
 describe('usePairing', () => {
   const PATH = '/api/transactions/typed';
 
   it.each([
     { request: `POST ${PATH}/pair`, said: 'Paired with the bank’s transaction', act: 'pair' },
-    { request: `POST ${PATH}/pair-pending`, said: 'It counts once the payment settles', act: 'choosePending' },
+    {
+      request: `POST ${PATH}/pair-pending`,
+      said: 'It counts once the payment settles',
+      act: 'choosePending',
+    },
     { request: `POST ${PATH}/keep`, said: '', act: 'keepTyped' },
     { request: `DELETE ${PATH}`, said: '', act: 'removeTyped' },
   ] as const)('stops waiting after $act', async ({ request, said, act }) => {
@@ -63,7 +80,9 @@ describe('usePairPicker', () => {
       choose(bank);
     });
     expect(onDone).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('POST', '/api/transactions/typed/pair')).toEqual([{ bankTransactionId: 'bank' }]);
+    expect(hook.api.bodies('POST', '/api/transactions/typed/pair')).toEqual([
+      { bankTransactionId: 'bank' },
+    ]);
   });
 
   it('opens the form when a split no longer adds up', async () => {
@@ -87,9 +106,14 @@ describe('useWaitingForBank', () => {
     });
     await waitFor(() => {
       expect(hook.current().list).toHaveLength(1);
-      expect(hook.current().describe({ ...typed, categoryId: 'food' })).toEqual({ category: 'Food', account: 'Current' });
+      expect(hook.current().describe({ ...typed, categoryId: 'food' })).toEqual({
+        category: 'Food',
+        account: 'Current',
+      });
     });
-    expect(hook.current().describe({ ...typed, categoryId: SPLIT_CATEGORY_ID, accountId: 'gone' })).toEqual({
+    expect(
+      hook.current().describe({ ...typed, categoryId: SPLIT_CATEGORY_ID, accountId: 'gone' }),
+    ).toEqual({
       category: 'Split',
       account: '',
     });
@@ -114,16 +138,31 @@ describe('useWhyCategory', () => {
       otherLinkedSchedule: null,
       schedules: [],
       rules: [
-        { id: 'r1', name: 'Eat', categoryId: 'food', transferAccountId: null, outcome: 'sets-category' },
-        { id: 'r2', name: 'Save', categoryId: TRANSFER_CATEGORY_ID, transferAccountId: 'a2', outcome: 'earlier-rule' },
+        {
+          id: 'r1',
+          name: 'Eat',
+          categoryId: 'food',
+          transferAccountId: null,
+          outcome: 'sets-category',
+        },
+        {
+          id: 'r2',
+          name: 'Save',
+          categoryId: TRANSFER_CATEGORY_ID,
+          transferAccountId: 'a2',
+          outcome: 'earlier-rule',
+        },
       ],
       payeeCategoryId: null,
       automaticCategoryId: 'food',
       source: 'rule',
     };
-    const hook = runHook(() => useWhyCategory({ transaction: typed, categories: [food], accounts }), {
-      routes: { 'GET /api/transactions/typed/category-explanation': why },
-    });
+    const hook = runHook(
+      () => useWhyCategory({ transaction: typed, categories: [food], accounts }),
+      {
+        routes: { 'GET /api/transactions/typed/category-explanation': why },
+      },
+    );
     await waitFor(() => {
       expect(hook.current().shown?.category).toBe('Food');
     });
@@ -143,7 +182,9 @@ describe('useWhyCategory', () => {
 
 describe('useReportsPage', () => {
   it('sends old links to the forecast on, and keeps the tab in the address', async () => {
-    expect(runHook(useReportsPage, { path: '/reports?tab=forecast&months=6' }).current().forecast).toBe('/forecast?months=6');
+    expect(
+      runHook(useReportsPage, { path: '/reports?tab=forecast&months=6' }).current().forecast,
+    ).toBe('/forecast?months=6');
     const hook = runHook(useReportsPage, { path: '/reports?range=year' });
     expect(hook.current()).toMatchObject({ tab: 'spending', forecast: null });
     await hook.act(({ chooseTab }) => {
@@ -166,7 +207,10 @@ describe('useSpendingTable', () => {
       path: '/reports?from=2026-01-10&to=2026-02-20',
       routes: {
         'GET /api/reports/spending': report,
-        'GET /api/categories': { groups: [{ id: 'g1', name: 'Living', sortOrder: 1 }], categories: [food] },
+        'GET /api/categories': {
+          groups: [{ id: 'g1', name: 'Living', sortOrder: 1 }],
+          categories: [food],
+        },
       },
     });
     expect(hook.current().isAny).toBe(false);
@@ -181,7 +225,11 @@ describe('useSpendingTable', () => {
       });
       return hook.current().opened;
     };
-    expect(await opening('2026-01')).toMatchObject({ from: '2026-01-10', to: '2026-01-31', categories: [{ id: 'food', name: 'Food' }] });
+    expect(await opening('2026-01')).toMatchObject({
+      from: '2026-01-10',
+      to: '2026-01-31',
+      categories: [{ id: 'food', name: 'Food' }],
+    });
     expect(await opening('2026-02')).toMatchObject({ from: '2026-02-01', to: '2026-02-20' });
     expect(await opening(null)).toMatchObject({ from: '2026-01-10', to: '2026-02-20' });
     await hook.act(({ close }) => {

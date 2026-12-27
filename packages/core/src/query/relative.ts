@@ -46,25 +46,34 @@ interface RelativePhrase {
   phrase: string;
 }
 
-const isLastOrNext = (word: string | undefined): word is 'last' | 'next' => word === 'last' || word === 'next';
+const isLastOrNext = (word: string | undefined): word is 'last' | 'next' =>
+  word === 'last' || word === 'next';
 
 function readSeveral([first, second, third]: readonly string[]): RelativePhrase | null {
   const [count, unit] = [numberOf(second), unitOf(third)];
-  return count !== null && unit !== null && isLastOrNext(first) ? { used: 3, phrase: `${first} ${plural(count, unit)}` } : null;
+  return count !== null && unit !== null && isLastOrNext(first)
+    ? { used: 3, phrase: `${first} ${plural(count, unit)}` }
+    : null;
 }
 
 function readAgo([first, second, third]: readonly string[]): RelativePhrase | null {
   const [count, unit] = [numberOf(first), unitOf(second)];
-  return count !== null && unit !== null && third === 'ago' ? { used: 3, phrase: `${plural(count, unit)} ago` } : null;
+  return count !== null && unit !== null && third === 'ago'
+    ? { used: 3, phrase: `${plural(count, unit)} ago` }
+    : null;
 }
 
 function readPeriod([first, second]: readonly string[]): RelativePhrase | null {
   const unit = unitOf(second);
-  return unit !== null && (first === 'this' || isLastOrNext(first)) ? { used: 2, phrase: `${first} ${unit}` } : null;
+  return unit !== null && (first === 'this' || isLastOrNext(first))
+    ? { used: 2, phrase: `${first} ${unit}` }
+    : null;
 }
 
 const readDay = ([first]: readonly string[]): RelativePhrase | null =>
-  first === 'today' || first === 'yesterday' || first === 'tomorrow' ? { used: 1, phrase: first } : null;
+  first === 'today' || first === 'yesterday' || first === 'tomorrow'
+    ? { used: 1, phrase: first }
+    : null;
 
 export const readRelative = (words: readonly string[]): RelativePhrase | null =>
   readSeveral(words) ?? readAgo(words) ?? readPeriod(words) ?? readDay(words);
@@ -75,7 +84,10 @@ export function canStartRelative(words: readonly string[]): boolean {
     return ['this', 'last', 'next'].includes(required(first)) || numberOf(first) !== null;
   }
   if (words.length === LONGEST_RELATIVE_WORDS - 1) {
-    return (isLastOrNext(first) && numberOf(second) !== null) || (numberOf(first) !== null && unitOf(second) !== null);
+    return (
+      (isLastOrNext(first) && numberOf(second) !== null) ||
+      (numberOf(first) !== null && unitOf(second) !== null)
+    );
   }
   return words.length === 0;
 }
@@ -101,7 +113,8 @@ export const isRelative = (value: string) => !/^\d/.test(value) || value.endsWit
 
 const day = (date: IsoDate) => new Date(`${date}T00:00:00Z`);
 
-const daysSinceMonday = (date: Date): number => (date.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
+const daysSinceMonday = (date: Date): number =>
+  (date.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
 
 function startOf({ today, unit, by }: { today: IsoDate; unit: Unit; by: number }): Date {
   const date = day(today);
@@ -125,20 +138,41 @@ function startOf({ today, unit, by }: { today: IsoDate; unit: Unit; by: number }
   return date;
 }
 
-function span({ today, unit, from, to }: { today: IsoDate; unit: Unit; from: number; to: number }): { from: IsoDate; to: IsoDate } {
-  return { from: utcDateOf(startOf({ today, unit, by: from })), to: addDays(utcDateOf(startOf({ today, unit, by: to })), -1) };
+function span({
+  today,
+  unit,
+  from,
+  to,
+}: {
+  today: IsoDate;
+  unit: Unit;
+  from: number;
+  to: number;
+}): { from: IsoDate; to: IsoDate } {
+  return {
+    from: utcDateOf(startOf({ today, unit, by: from })),
+    to: addDays(utcDateOf(startOf({ today, unit, by: to })), -1),
+  };
 }
 
 const DAYS_FROM_TODAY: Record<string, number> = { today: 0, yesterday: -1, tomorrow: 1 };
 const UNITS_FROM_THIS: Record<string, number> = { this: 0, last: -1, next: 1 };
 
-function relativeRange([first = '', second, third]: readonly string[], today: IsoDate): { from: IsoDate; to: IsoDate } {
+function relativeRange(
+  [first = '', second, third]: readonly string[],
+  today: IsoDate,
+): { from: IsoDate; to: IsoDate } {
   const days = valueIfKnown(DAYS_FROM_TODAY, first);
   if (days !== undefined) {
     return span({ today, unit: 'day', from: days, to: days + 1 });
   }
   if (third === 'ago') {
-    return span({ today, unit: required(unitOf(second)), from: -Number(first), to: -Number(first) + 1 });
+    return span({
+      today,
+      unit: required(unitOf(second)),
+      from: -Number(first),
+      to: -Number(first) + 1,
+    });
   }
   if (third !== undefined) {
     const count = Number(second);

@@ -6,7 +6,8 @@ import type { UpcomingRange } from '#src/lib/upcoming-range.ts';
 import { UPCOMING_LISTS } from '#src/cache/home-lists.ts';
 
 export const scheduleQueries = {
-  recurring: () => queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
+  recurring: () =>
+    queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(client.recurring.$get()) }),
   upcoming: ({ from, to }: UpcomingRange) =>
     queryOptions({
       queryKey: [...UPCOMING_LISTS, from, to],
@@ -23,7 +24,8 @@ export const scheduleQueries = {
   overdueOptions: (id: string, date: IsoDate) =>
     queryOptions({
       queryKey: ['recurring', 'overdue-options', id, date],
-      queryFn: () => unwrap(client.recurring[':id'].payments[':date'].options.$get({ param: { id, date } })),
+      queryFn: () =>
+        unwrap(client.recurring[':id'].payments[':date'].options.$get({ param: { id, date } })),
       staleTime: 0,
     }),
 };

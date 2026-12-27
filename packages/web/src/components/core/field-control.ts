@@ -14,7 +14,8 @@ export function fieldControl(id: string, notes: readonly Note[]): FieldControl {
   return {
     id,
     ...definedOnly({
-      'aria-describedby': notes.length > 0 ? notes.map((note) => noteId(id, note)).join(' ') : undefined,
+      'aria-describedby':
+        notes.length > 0 ? notes.map((note) => noteId(id, note)).join(' ') : undefined,
       'aria-invalid': notes.includes('error') ? (true as const) : undefined,
     }),
   };

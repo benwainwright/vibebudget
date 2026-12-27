@@ -3,15 +3,24 @@ import { countFile, summarise } from './summarise.ts';
 
 const file = (sourcePath: string, [covered, total]: [number, number]) => ({
   sourcePath,
-  summary: { functions: { covered, total }, branches: { covered: 1, total: 4 }, lines: { covered: 2, total: 3 } },
+  summary: {
+    functions: { covered, total },
+    branches: { covered: 1, total: 4 },
+    lines: { covered: 2, total: 3 },
+  },
 });
 
 const NO_ROUTES = { byBrowser: [], byOthers: [], never: [] };
 
 describe('the summary of what the end-to-end tests ran', () => {
   it('adds up each package and the whole app, rounding down', () => {
-    const summary = summarise([file('packages/api/src/auth.ts', [2, 3]), file('packages/core/src/money.ts', [1, 1])], NO_ROUTES);
-    expect(summary).toContain('| api | 66% | 25% | 66% |\n| core | 100% | 25% | 66% |\n| All | 75% | 25% | 66% |');
+    const summary = summarise(
+      [file('packages/api/src/auth.ts', [2, 3]), file('packages/core/src/money.ts', [1, 1])],
+      NO_ROUTES,
+    );
+    expect(summary).toContain(
+      '| api | 66% | 25% | 66% |\n| core | 100% | 25% | 66% |\n| All | 75% | 25% | 66% |',
+    );
   });
 
   it('lists pages from the least covered, each settings page on its own', () => {
@@ -24,15 +33,23 @@ describe('the summary of what the end-to-end tests ran', () => {
       ],
       NO_ROUTES,
     );
-    expect(summary).toContain('| --- | --- | --- |\n| settings/UsersPage | 25% | 3 |\n| DataPage | 75% | 1 |\n\n');
+    expect(summary).toContain(
+      '| --- | --- | --- |\n| settings/UsersPage | 25% | 3 |\n| DataPage | 75% | 1 |\n\n',
+    );
     expect(summary).not.toContain('HomePage');
   });
 
   it('names the routes nothing called, and those the web app didn’t', () => {
-    const summary = summarise([], { byBrowser: ['GET /api/a', 'GET /api/b'], byOthers: ['ALL /api/mcp'], never: ['GET /api/c'] });
+    const summary = summarise([], {
+      byBrowser: ['GET /api/a', 'GET /api/b'],
+      byOthers: ['ALL /api/mcp'],
+      never: ['GET /api/c'],
+    });
     expect(summary).toContain('The web app called 2 of 4 routes.');
     expect(summary).toContain('### Never called (1)\n\n- `GET /api/c`\n');
-    expect(summary).toContain('<summary>Called, but not by the web app (1)</summary>\n\n- `ALL /api/mcp`\n');
+    expect(summary).toContain(
+      '<summary>Called, but not by the web app (1)</summary>\n\n- `ALL /api/mcp`\n',
+    );
   });
 
   it('names the files where no function ran, leaving out those without any', () => {
@@ -45,7 +62,11 @@ describe('the summary of what the end-to-end tests ran', () => {
       ],
       NO_ROUTES,
     );
-    expect(summary.endsWith('## Files where no function ran\n\n- `packages/core/src/one.ts`\n- `packages/core/src/two.ts`\n')).toBe(true);
+    expect(
+      summary.endsWith(
+        '## Files where no function ran\n\n- `packages/core/src/one.ts`\n- `packages/core/src/two.ts`\n',
+      ),
+    ).toBe(true);
   });
 
   it('counts nothing as fully covered and says when a list is empty', () => {
@@ -64,7 +85,14 @@ describe('counting one file', () => {
       { start: source.indexOf('c);'), end: source.indexOf('c);') + 1, count: 0 },
     ];
     const lines = { covered: 1, total: 1 };
-    expect(countFile({ sourcePath: 'core/one.ts', source, data: { functions, branches }, summary: { lines } })).toEqual({
+    expect(
+      countFile({
+        sourcePath: 'core/one.ts',
+        source,
+        data: { functions, branches },
+        summary: { lines },
+      }),
+    ).toEqual({
       sourcePath: 'core/one.ts',
       summary: { functions: { covered: 1, total: 2 }, branches: { covered: 1, total: 2 }, lines },
     });

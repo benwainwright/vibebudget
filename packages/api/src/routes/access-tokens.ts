@@ -6,11 +6,17 @@ import { HttpStatus } from '#src/http-status.ts';
 
 export function accessTokenRoutes({ person, repository, now }: AppContext) {
   return new Hono()
-    .get('/access-tokens', async (request) => request.json(await repository.accessTokens.listAccessTokens(), HttpStatus.Ok))
+    .get('/access-tokens', async (request) =>
+      request.json(await repository.accessTokens.listAccessTokens(), HttpStatus.Ok),
+    )
 
     .post('/access-tokens', zValidator('json', newAccessTokenSchema), async (request) =>
       request.json(
-        await repository.accessTokens.createAccessToken({ input: request.req.valid('json'), now: now(), personId: person.id }),
+        await repository.accessTokens.createAccessToken({
+          input: request.req.valid('json'),
+          now: now(),
+          personId: person.id,
+        }),
         HttpStatus.Created,
       ),
     )

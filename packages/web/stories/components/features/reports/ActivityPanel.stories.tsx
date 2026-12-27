@@ -7,11 +7,19 @@ import { TODAY, LAST_WEEK } from '#stories/support/sample-money.ts';
 const meta = {
   component: ActivityPanel,
   args: {
-    of: { kind: 'spending', title: 'Food this month', categories: [{ id: 'food', name: 'Food' }], from: LAST_WEEK, to: TODAY },
+    of: {
+      kind: 'spending',
+      title: 'Food this month',
+      categories: [{ id: 'food', name: 'Food' }],
+      from: LAST_WEEK,
+      to: TODAY,
+    },
     onClose: fn(),
   },
   render: ({ of }) => (
-    <Opened by="See what makes it up">{(isOpen, close) => <ActivityPanel of={isOpen ? of : null} onClose={close} />}</Opened>
+    <Opened by="See what makes it up">
+      {(isOpen, close) => <ActivityPanel of={isOpen ? of : null} onClose={close} />}
+    </Opened>
   ),
 } satisfies Meta<typeof ActivityPanel>;
 

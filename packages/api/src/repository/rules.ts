@@ -9,7 +9,13 @@ import {
   hasText,
   required,
 } from '@budget/core';
-import { FIRST_KNOWN_PAYEE, RULE_COLUMNS, id, type TransactionLinks, type PendingKey } from './shared.ts';
+import {
+  FIRST_KNOWN_PAYEE,
+  RULE_COLUMNS,
+  id,
+  type TransactionLinks,
+  type PendingKey,
+} from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq, and } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
@@ -24,7 +30,10 @@ export class RulesStore {
   ) {}
 
   public async listRules(): Promise<Rule[]> {
-    return this.database.select(RULE_COLUMNS).from(schema.rules).orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
+    return this.database
+      .select(RULE_COLUMNS)
+      .from(schema.rules)
+      .orderBy(asc(schema.rules.sortOrder), asc(schema.rules.id));
   }
 
   public async createRule(input: RuleInput, { first = false } = {}): Promise<Rule> {
@@ -46,7 +55,10 @@ export class RulesStore {
 
   public async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
-    const [current] = await this.database.select().from(schema.rules).where(eq(schema.rules.id, ruleId));
+    const [current] = await this.database
+      .select()
+      .from(schema.rules)
+      .where(eq(schema.rules.id, ruleId));
     if (!current) {
       throw new NotFoundError('Rule', ruleId);
     }
@@ -54,16 +66,26 @@ export class RulesStore {
     const saved =
       changes.categoryId === undefined && changes.transferAccountId === undefined
         ? changes
-        : { ...changes, transferAccountId: await this.ruleTransfer(next.categoryId, next.transferAccountId) };
+        : {
+            ...changes,
+            transferAccountId: await this.ruleTransfer(next.categoryId, next.transferAccountId),
+          };
     if (next.categoryId === null && next.payee === null && next.memo === null) {
       throw new BadRequestError(RULE_DOES_NOTHING);
     }
-    const [rule] = await this.database.update(schema.rules).set(saved).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS);
+    const [rule] = await this.database
+      .update(schema.rules)
+      .set(saved)
+      .where(eq(schema.rules.id, ruleId))
+      .returning(RULE_COLUMNS);
     return required(rule);
   }
 
   public async deleteRule(ruleId: string): Promise<void> {
-    const deleted = await this.database.delete(schema.rules).where(eq(schema.rules.id, ruleId)).returning({ id: schema.rules.id });
+    const deleted = await this.database
+      .delete(schema.rules)
+      .where(eq(schema.rules.id, ruleId))
+      .returning({ id: schema.rules.id });
     if (deleted.length === 0) {
       throw new NotFoundError('Rule', ruleId);
     }
@@ -75,7 +97,14 @@ export class RulesStore {
   }
 
   public async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
-    for (const { id: transactionId, categoryId, recurringId, transferAccountId, payee, memo } of links) {
+    for (const {
+      id: transactionId,
+      categoryId,
+      recurringId,
+      transferAccountId,
+      payee,
+      memo,
+    } of links) {
       const [row] = await this.database
         .update(schema.transactions)
         .set({
@@ -93,7 +122,9 @@ export class RulesStore {
     }
   }
 
-  public async savePendingLinks(links: readonly (PendingKey & Omit<TransactionLinks, 'id'>)[]): Promise<void> {
+  public async savePendingLinks(
+    links: readonly (PendingKey & Omit<TransactionLinks, 'id'>)[],
+  ): Promise<void> {
     for (const { accountId, importId, categoryId, recurringId, transferAccountId } of links) {
       await this.database
         .update(schema.pendingTransactions)
@@ -108,7 +139,10 @@ export class RulesStore {
     }
   }
 
-  private async ruleTransfer(categoryId: string | null, transferAccountId: string | null | undefined): Promise<string | null> {
+  private async ruleTransfer(
+    categoryId: string | null,
+    transferAccountId: string | null | undefined,
+  ): Promise<string | null> {
     if (categoryId !== TRANSFER_CATEGORY_ID) {
       return null;
     }

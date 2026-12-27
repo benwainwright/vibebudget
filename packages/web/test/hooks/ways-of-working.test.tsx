@@ -49,7 +49,10 @@ describe('useDeleteButton', () => {
       result.current.close();
     });
     expect(result.current).toMatchObject({ isOpen: false, isUsed: true });
-    expect(renderHook(() => useDeleteButton(true)).result.current).toMatchObject({ isOpen: true, isUsed: true });
+    expect(renderHook(() => useDeleteButton(true)).result.current).toMatchObject({
+      isOpen: true,
+      isUsed: true,
+    });
   });
 });
 
@@ -96,10 +99,19 @@ describe('savingOf', () => {
 describe('drawerPlace', () => {
   it('slides up on a phone, and in from the side on a computer, wider for lists', () => {
     expect(drawerPlace({ isNarrow: true })).toEqual({ placement: 'bottom', size: '85%' });
-    expect(drawerPlace({ isNarrow: true, short: true })).toEqual({ placement: 'bottom', size: 'auto' });
+    expect(drawerPlace({ isNarrow: true, short: true })).toEqual({
+      placement: 'bottom',
+      size: 'auto',
+    });
     expect(drawerPlace({ isNarrow: false })).toEqual({ placement: 'right', size: '26.25rem' });
-    expect(drawerPlace({ isNarrow: false, isWide: true })).toEqual({ placement: 'right', size: '35rem' });
-    expect(drawerPlace({ isNarrow: false, isWide: true, width: '90%' })).toEqual({ placement: 'right', size: '90%' });
+    expect(drawerPlace({ isNarrow: false, isWide: true })).toEqual({
+      placement: 'right',
+      size: '35rem',
+    });
+    expect(drawerPlace({ isNarrow: false, isWide: true, width: '90%' })).toEqual({
+      placement: 'right',
+      size: '90%',
+    });
   });
 });
 
@@ -122,10 +134,21 @@ describe('inPayeeOrder', () => {
 
 describe('what amounts mean', () => {
   it('colours what is left by whether it is enough', () => {
-    expect([leftTone(-1, 0), leftTone(5, 3), leftTone(5, 0), leftTone(0, 0)]).toEqual(['danger', 'warning', 'success', 'secondary']);
+    expect([leftTone(-1, 0), leftTone(5, 3), leftTone(5, 0), leftTone(0, 0)]).toEqual([
+      'danger',
+      'warning',
+      'success',
+      'secondary',
+    ]);
   });
 
   it('takes only amounts above nothing', () => {
-    expect(['12.50', '0', '-3', 'x', ''].map((text) => positiveAmount(text))).toEqual([1250, null, null, null, null]);
+    expect(['12.50', '0', '-3', 'x', ''].map((text) => positiveAmount(text))).toEqual([
+      1250,
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });

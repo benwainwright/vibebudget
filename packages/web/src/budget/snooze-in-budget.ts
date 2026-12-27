@@ -11,7 +11,9 @@ export function snoozeInBudget({ budget, categoryId, snoozed }: SnoozeInBudgetIn
     ...budget,
     groups: budget.groups.map((group) => ({
       ...group,
-      categories: group.categories.map((category) => (category.id === categoryId ? { ...category, targetSnoozed: snoozed } : category)),
+      categories: group.categories.map((category) =>
+        category.id === categoryId ? { ...category, targetSnoozed: snoozed } : category,
+      ),
     })),
   };
 }

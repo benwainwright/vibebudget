@@ -1,7 +1,9 @@
 import type { TestApp } from './test-app.ts';
 
 export async function approveMonzo({ call, monzoMock }: Pick<TestApp, 'call' | 'monzoMock'>) {
-  const { link } = await call.body('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
+  const { link } = await call.body('POST', '/bank/links', {
+    redirectOrigin: 'http://localhost:5173',
+  });
   const url = new URL(link);
   const signedIn = await monzoMock.request(`${url.pathname}${url.search}`);
   const { searchParams } = new URL(signedIn.headers.get('location') ?? '');

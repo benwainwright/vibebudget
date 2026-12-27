@@ -11,12 +11,17 @@ export function changeGivenUp({ budget, categoryId, givenUpIn }: ChangeGivenUpIn
     ...budget,
     groups: budget.groups.map((group) => ({
       ...group,
-      categories: group.categories.map((line) => (line.id === categoryId ? withGivenUp(line, givenUpIn(line)) : line)),
+      categories: group.categories.map((line) =>
+        line.id === categoryId ? withGivenUp(line, givenUpIn(line)) : line,
+      ),
     })),
   };
 }
 
 export const withNothingGivenUp = (budget: BudgetMonth): BudgetMonth => ({
   ...budget,
-  groups: budget.groups.map((group) => ({ ...group, categories: group.categories.map((line) => withGivenUp(line, 0)) })),
+  groups: budget.groups.map((group) => ({
+    ...group,
+    categories: group.categories.map((line) => withGivenUp(line, 0)),
+  })),
 });

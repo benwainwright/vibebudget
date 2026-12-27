@@ -24,7 +24,14 @@ export interface TransfersRowProperties {
   readonly context: RowContext;
 }
 
-export function TransfersRow({ date, transfers, balance, open, onToggle, context }: TransfersRowProperties) {
+export function TransfersRow({
+  date,
+  transfers,
+  balance,
+  open,
+  onToggle,
+  context,
+}: TransfersRowProperties) {
   const { toggleAll, total, ...picking } = useTransfersRow({ transfers, context });
   const cells = {
     date: formatDate(date),
@@ -33,7 +40,13 @@ export function TransfersRow({ date, transfers, balance, open, onToggle, context
     amount: <Amount value={total} />,
     balance: runningBalance(balance),
   };
-  const items = transfersMenu({ transfers, open, onToggle, isAllChosen: picking.isAllChosen, toggleAll });
+  const items = transfersMenu({
+    transfers,
+    open,
+    onToggle,
+    isAllChosen: picking.isAllChosen,
+    toggleAll,
+  });
   return (
     <>
       <tr
@@ -46,7 +59,10 @@ export function TransfersRow({ date, transfers, balance, open, onToggle, context
         <ColumnCells columns={context.columns} cells={cells} />
         {!context.hasMouse && <td className={styles['cAct']} />}
       </tr>
-      {open && transfers.map((transfer) => <TransactionRow key={transfer.id} transaction={transfer} context={context} inGroup />)}
+      {open &&
+        transfers.map((transfer) => (
+          <TransactionRow key={transfer.id} transaction={transfer} context={context} inGroup />
+        ))}
     </>
   );
 }

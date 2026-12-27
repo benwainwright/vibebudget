@@ -27,5 +27,14 @@ export function useChangeForm({ payment, onDone }: ChangeFormProperties) {
       finish(changeOf(fields, size));
     }
   };
-  return { ...fields, size, onTop, problems, show, shownParts: isTried ? foundInParts : [], finish, submit };
+  return {
+    ...fields,
+    size,
+    onTop,
+    problems,
+    show,
+    shownParts: isTried ? foundInParts : [],
+    finish,
+    submit,
+  };
 }

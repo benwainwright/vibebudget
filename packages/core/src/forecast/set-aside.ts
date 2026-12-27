@@ -21,13 +21,18 @@ interface StartingPutAwayInput {
   stillDue: (categoryId: string) => Minor;
 }
 
-export function startingPutAway({ budget, today, stillDue }: StartingPutAwayInput): Map<string, Minor> {
+export function startingPutAway({
+  budget,
+  today,
+  stillDue,
+}: StartingPutAwayInput): Map<string, Minor> {
   const month = monthOf(today);
   return new Map(
     longLines(budget, month).map((line) => {
       const day = shareDate(required(line.targetRule), month);
       const assigned = Math.max(line.assigned, 0);
-      const toCome = day !== null && day >= today ? assigned : Math.min(assigned, stillDue(line.id));
+      const toCome =
+        day !== null && day >= today ? assigned : Math.min(assigned, stillDue(line.id));
       return [line.id, Math.max(line.available - toCome, 0)];
     }),
   );
@@ -41,7 +46,11 @@ export function spentAhead(budget: BudgetInput, today: IsoDate): Map<string, Min
     if (line.targetRule === null || !isShortTarget(line.targetRule)) {
       continue;
     }
-    const gone = targetDates({ rule: line.targetRule, start: `${month}-01`, to: addDays(today, -1) }).length;
+    const gone = targetDates({
+      rule: line.targetRule,
+      start: `${month}-01`,
+      to: addDays(today, -1),
+    }).length;
     found.set(line.id, Math.max(-line.activity - line.targetRule.amount * gone, 0));
   }
   return found;
@@ -53,7 +62,11 @@ interface PastDaysInput {
   savedLastMonth: Minor;
 }
 
-export function pastDays({ forecastInput: { today, opening, recent }, saved, savedLastMonth }: PastDaysInput): ForecastDay[] {
+export function pastDays({
+  forecastInput: { today, opening, recent },
+  saved,
+  savedLastMonth,
+}: PastDaysInput): ForecastDay[] {
   if (!recent) {
     return [];
   }
@@ -61,7 +74,9 @@ export function pastDays({ forecastInput: { today, opening, recent }, saved, sav
   const days: ForecastDay[] = [];
   for (let date = `${addMonths(thisMonth, -1)}-01`; date < today; date = addDays(date, 1)) {
     const dayShown = date;
-    const since = sum(recent.filter((change) => change.date > dayShown).map((change) => change.amount));
+    const since = sum(
+      recent.filter((change) => change.date > dayShown).map((change) => change.amount),
+    );
     const savedByThen = monthOf(date) === thisMonth ? saved : savedLastMonth;
     days.push({ date, balance: opening - since - savedByThen, setAside: savedByThen });
   }

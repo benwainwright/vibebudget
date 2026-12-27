@@ -13,12 +13,24 @@ const prepared = prepare(async ({ browser, playwright }) => {
   await api.assign({ categoryId: ids['Eating out'] as string, amount: 80 });
   await api.assign({ categoryId: ids['Fun money'] as string, amount: 50 });
   const { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } = devices['iPhone 13'];
-  const app = await signedIn({ browser, api, options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } });
+  const app = await signedIn({
+    browser,
+    api,
+    options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent },
+  });
   await app.home.goto();
   return { app, api, monzo };
 });
 
-async function addByHand({ amount, payee, category }: { amount: string; payee: string; category: string }) {
+async function addByHand({
+  amount,
+  payee,
+  category,
+}: {
+  amount: string;
+  payee: string;
+  category: string;
+}) {
   const { app } = prepared();
   await app.home.add();
   await app.newTransaction.fill({ amount, payee, category });
@@ -59,7 +71,11 @@ test('adds a transaction from the round button, with a category found by searchi
   await newTransaction.categoryOption('Eating out').click();
   await expect(newTransaction.categoryButton).toContainText('Eating out');
   await newTransaction.submit();
-  await expect(app.page.getByText('Added. It waits on the home page until the bank’s transaction pairs with it.')).toBeVisible();
+  await expect(
+    app.page.getByText(
+      'Added. It waits on the home page until the bank’s transaction pairs with it.',
+    ),
+  ).toBeVisible();
   await newTransaction.closed();
   await expect(home.waitingFor('Pret')).toContainText('Eating out');
 });
@@ -147,7 +163,9 @@ test('pairs with a card payment the bank hasn’t settled yet', async () => {
   await newTransaction.closed();
   await home.openWaiting('Flat white');
   await home.pairWithPending('Coffee Cart');
-  await expect(app.page.getByText('Paired with the pending payment. It counts once the payment settles.')).toBeVisible();
+  await expect(
+    app.page.getByText('Paired with the pending payment. It counts once the payment settles.'),
+  ).toBeVisible();
   await expect(home.waiting).toHaveCount(0);
 });
 

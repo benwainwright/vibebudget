@@ -95,20 +95,23 @@ describe('signing in or out in another tab', () => {
 });
 
 describe('a pot sync waiting when you sign out', () => {
-  it.each(['by you', 'by the session ending', 'by someone else signing in in another tab'])('is stopped %s', async (how) => {
-    mockApi({ [`GET /api/budget/${month}`]: emptyBudget(month), 'GET /api/accounts': [] });
-    const { user } = renderApp('/budget');
-    await screen.findByText('All money assigned');
-    const hide = vi.spyOn(notices, 'hide');
-    if (how === 'by you') {
-      await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    } else if (how === 'by the session ending') {
-      announce(new Event(SIGNED_OUT_EVENT));
-    } else {
-      announce(new StorageEvent('storage', { key: 'budget.token' }));
-    }
-    expect(hide).toHaveBeenCalledWith(POT_NOTICE_ID);
-  });
+  it.each(['by you', 'by the session ending', 'by someone else signing in in another tab'])(
+    'is stopped %s',
+    async (how) => {
+      mockApi({ [`GET /api/budget/${month}`]: emptyBudget(month), 'GET /api/accounts': [] });
+      const { user } = renderApp('/budget');
+      await screen.findByText('All money assigned');
+      const hide = vi.spyOn(notices, 'hide');
+      if (how === 'by you') {
+        await user.click(screen.getByRole('button', { name: 'Sign out' }));
+      } else if (how === 'by the session ending') {
+        announce(new Event(SIGNED_OUT_EVENT));
+      } else {
+        announce(new StorageEvent('storage', { key: 'budget.token' }));
+      }
+      expect(hide).toHaveBeenCalledWith(POT_NOTICE_ID);
+    },
+  );
 });
 
 describe('layout', () => {
@@ -138,7 +141,8 @@ describe('layout', () => {
     await user.click(nav.querySelector('a[href="/settings"]') as HTMLElement);
     await user.click(await screen.findByRole('link', { name: /^Accounts/ }));
     expect(await screen.findByRole('heading', { name: 'Accounts', level: 1 })).toBeInTheDocument();
-    const sidebar = () => document.querySelector('a[href="/transactions?accountId=acc-1"]') as HTMLElement;
+    const sidebar = () =>
+      document.querySelector('a[href="/transactions?accountId=acc-1"]') as HTMLElement;
     expect(sidebar()).not.toHaveAttribute('aria-current');
     await user.click(screen.getAllByRole('link', { name: /^Current/ })[0] as HTMLElement);
     await waitFor(() => {

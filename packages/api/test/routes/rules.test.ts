@@ -5,7 +5,15 @@ import { queryOf } from '#test/support/query-of.ts';
 
 type Spend = Awaited<ReturnType<typeof seed>>['spend'];
 
-const filmRule = async ({ spend, account, groceries }: { spend: Spend; account: { id: string }; groceries: string }) => {
+const filmRule = async ({
+  spend,
+  account,
+  groceries,
+}: {
+  spend: Spend;
+  account: { id: string };
+  groceries: string;
+}) => {
   const memoOf = async (id: string) => {
     const { items } = await testApp.call.body('GET', '/transactions');
     return items.find((tx) => tx.id === id) as {
@@ -29,20 +37,41 @@ const filmRule = async ({ spend, account, groceries }: { spend: Spend; account: 
     categoryId: groceries,
   });
   expect(rule).toMatchObject({ memo: 'Film night', payee: null });
-  expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 2, linked: 0, renamed: 0, memos: 1 });
+  expect(await testApp.call.body('POST', '/rules/apply')).toEqual({
+    categorised: 2,
+    linked: 0,
+    renamed: 0,
+    memos: 1,
+  });
   return { memoOf, plain, typed, rule };
 };
 
 describe('rules', () => {
   it('creates, lists, edits, reorders and deletes rules', async () => {
     const { groceries, snacks } = await seed();
-    const first = await testApp.call('POST', '/rules', { name: 'Londis', query: queryOf([fuzzy('londis')]), categoryId: groceries });
+    const first = await testApp.call('POST', '/rules', {
+      name: 'Londis',
+      query: queryOf([fuzzy('londis')]),
+      categoryId: groceries,
+    });
     expect(first.status).toBe(201);
-    expect(first.body).toMatchObject({ name: 'Londis', enabled: true, sortOrder: 1, categoryId: groceries });
-    const second = await testApp.call.body('POST', '/rules', { name: 'Small', query: queryOf([between(null, 500)]), categoryId: snacks });
+    expect(first.body).toMatchObject({
+      name: 'Londis',
+      enabled: true,
+      sortOrder: 1,
+      categoryId: groceries,
+    });
+    const second = await testApp.call.body('POST', '/rules', {
+      name: 'Small',
+      query: queryOf([between(null, 500)]),
+      categoryId: snacks,
+    });
     expect(second.sortOrder).toBe(2);
 
-    const edited = await testApp.call('PATCH', `/rules/${first.body.id}`, { enabled: false, name: 'Londis shop' });
+    const edited = await testApp.call('PATCH', `/rules/${first.body.id}`, {
+      enabled: false,
+      name: 'Londis shop',
+    });
     expect(edited.body).toMatchObject({ enabled: false, name: 'Londis shop' });
 
     const reordered = await testApp.call.body('PUT', '/rules/order', { ids: [second.id] });
@@ -55,10 +84,24 @@ describe('rules', () => {
   });
 
   it('checks rule input', async () => {
-    expect(await testApp.call.status('POST', '/rules', { name: 'x', query: queryOf([]), categoryId: INCOME_CATEGORY_ID })).toBe(400);
+    expect(
+      await testApp.call.status('POST', '/rules', {
+        name: 'x',
+        query: queryOf([]),
+        categoryId: INCOME_CATEGORY_ID,
+      }),
+    ).toBe(400);
     const query = queryOf([fuzzy('a')]);
-    expect(await testApp.call.status('POST', '/rules', { name: 'x', query, categoryId: 'missing' })).toBe(404);
-    expect(await testApp.call.status('POST', '/rules', { name: 'x', query, categoryId: INCOME_CATEGORY_ID })).toBe(201);
+    expect(
+      await testApp.call.status('POST', '/rules', { name: 'x', query, categoryId: 'missing' }),
+    ).toBe(404);
+    expect(
+      await testApp.call.status('POST', '/rules', {
+        name: 'x',
+        query,
+        categoryId: INCOME_CATEGORY_ID,
+      }),
+    ).toBe(201);
     expect(await testApp.call.status('PATCH', '/rules/missing', { name: 'y' })).toBe(404);
     expect(await testApp.call.status('DELETE', '/rules/missing')).toBe(404);
     expect(await testApp.call.status('PUT', '/rules/order', { ids: ['missing'] })).toBe(404);
@@ -71,7 +114,11 @@ describe('rules', () => {
       query: queryOf([fuzzy('londis'), between(null, 500)]),
       categoryId: snacks,
     });
-    await testApp.call('POST', '/rules', { name: 'Londis', query: queryOf([fuzzy('londis')]), categoryId: groceries });
+    await testApp.call('POST', '/rules', {
+      name: 'Londis',
+      query: queryOf([fuzzy('londis')]),
+      categoryId: groceries,
+    });
     const big = await spend('LONDIS 1234', -2599);
     const small = await spend('LONDS LDN', -350);
     const other = await spend('Tesco', -2000);
@@ -83,20 +130,36 @@ describe('rules', () => {
       categoryId: groceries,
     });
 
-    const preview = await testApp.call('POST', '/rules/preview', { query: queryOf([fuzzy('londis')]) });
+    const preview = await testApp.call('POST', '/rules/preview', {
+      query: queryOf([fuzzy('londis')]),
+    });
     expect(preview.body.count).toBe(3);
     expect(preview.body.examples[0]!.id).toBe(kept.id);
-    expect(await testApp.call.body('POST', '/rules/preview', { query: 'category = groceries and amount < 2' })).toHaveProperty('count', 1);
+    expect(
+      await testApp.call.body('POST', '/rules/preview', {
+        query: 'category = groceries and amount < 2',
+      }),
+    ).toHaveProperty('count', 1);
     expect(await testApp.call.status('POST', '/rules/preview', { query: 'payee = (' })).toBe(400);
 
-    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 2, linked: 0, renamed: 0, memos: 0 });
+    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({
+      categorised: 2,
+      linked: 0,
+      renamed: 0,
+      memos: 0,
+    });
     const { items } = await testApp.call.body('GET', '/transactions');
     const byId = new Map(items.map((tx) => [tx.id, tx.categoryId]));
     expect(byId.get(big.id)).toBe(groceries);
     expect(byId.get(small.id)).toBe(snacks);
     expect(byId.get(other.id)).toBeNull();
     expect(byId.get(kept.id)).toBe(groceries);
-    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
+    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({
+      categorised: 0,
+      linked: 0,
+      renamed: 0,
+      memos: 0,
+    });
   });
 
   it('renames and categorises with one rule, renaming ones that already have a category', async () => {
@@ -115,12 +178,22 @@ describe('rules', () => {
       categoryId: snacks,
       payee: 'Eats',
     });
-    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 1, linked: 0, renamed: 2, memos: 0 });
+    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({
+      categorised: 1,
+      linked: 0,
+      renamed: 2,
+      memos: 0,
+    });
     const { items } = await testApp.call.body('GET', '/transactions');
     const byId = new Map(items.map((tx) => [tx.id, tx]));
     expect(byId.get(plain.id)).toMatchObject({ payee: 'Eats', categoryId: snacks });
     expect(byId.get(kept.id)).toMatchObject({ payee: 'Eats', categoryId: groceries });
-    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
+    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({
+      categorised: 0,
+      linked: 0,
+      renamed: 0,
+      memos: 0,
+    });
   });
 
   it('sets memos, apart from ones you typed yourself', async () => {
@@ -128,7 +201,12 @@ describe('rules', () => {
     const { memoOf, plain, typed } = await filmRule({ spend, account, groceries });
     expect(await memoOf(plain.id)).toMatchObject({ memo: 'Film night', memoByHand: false });
     expect(await memoOf(typed.id)).toMatchObject({ memo: 'With Sam', memoByHand: true });
-    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
+    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({
+      categorised: 0,
+      linked: 0,
+      renamed: 0,
+      memos: 0,
+    });
 
     await testApp.call('PATCH', `/transactions/${plain.id}`, { memo: 'Film night', note: 'x' });
     expect(await memoOf(plain.id)).toMatchObject({ memoByHand: false });
@@ -150,7 +228,9 @@ describe('rules', () => {
       expect.objectContaining({ id: rule.id, memo: 'Film night', categoryId: null }),
     ]);
     expect(await testApp.call.status('PATCH', `/rules/${rule.id}`, { memo: null })).toBe(400);
-    expect(await testApp.call.body('PATCH', `/rules/${rule.id}`, { memo: '' })).toMatchObject({ memo: '' });
+    expect(await testApp.call.body('PATCH', `/rules/${rule.id}`, { memo: '' })).toMatchObject({
+      memo: '',
+    });
     expect(await testApp.call.body('POST', '/rules/apply')).toMatchObject({ memos: 1 });
     expect(await memoOf(typed.id)).toMatchObject({ memo: '' });
   });

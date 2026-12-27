@@ -4,7 +4,12 @@ import { ActivityRow } from '#src/components/domain/transactions/ActivityRow.tsx
 
 const meta = {
   component: ActivityRow,
-  args: { date: '2027-01-12', payee: 'Corner Shop', account: 'Current account', children: <Amount value={-1250} /> },
+  args: {
+    date: '2027-01-12',
+    payee: 'Corner Shop',
+    account: 'Current account',
+    children: <Amount value={-1250} />,
+  },
   render: (row) => (
     <table style={{ width: '100%' }}>
       <tbody>

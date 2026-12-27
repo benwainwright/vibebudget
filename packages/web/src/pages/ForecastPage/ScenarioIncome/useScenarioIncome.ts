@@ -23,14 +23,19 @@ export interface ComingIncome {
 
 const AHEAD_MONTHS = 60;
 
-export function useScenarioIncome({ base, overlay, applied }: Pick<ScenarioIncomeProperties, 'base' | 'overlay' | 'applied'>) {
+export function useScenarioIncome({
+  base,
+  overlay,
+  applied,
+}: Pick<ScenarioIncomeProperties, 'base' | 'overlay' | 'applied'>) {
   const [edited, setEdited] = useState<EditedPayment | null>(null);
   const { today } = base;
   const months = monthRange(monthOf(today), addMonths(monthOf(today), AHEAD_MONTHS));
   const edit = (fields: Pick<EditedPayment, 'payment' | 'replaces'>) => {
     setEdited({ kind: 'income', month: null, target: null, ...fields });
   };
-  const comingFrom = (id: string) => nextIn({ schedule: required(applied.find((each) => each.id === id)), months, today });
+  const comingFrom = (id: string) =>
+    nextIn({ schedule: required(applied.find((each) => each.id === id)), months, today });
   const real = base.recurring.filter(isIncome).flatMap((schedule): ComingIncome[] => {
     const next = nextIn({ schedule, months, today });
     if (!next) {

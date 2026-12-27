@@ -13,7 +13,12 @@ export default class SummaryReporter implements Reporter {
 
   public onEnd() {
     const tests = this.tests.map((test) => ({ name: nameOf(test), outcome: test.outcome() }));
-    const isExplained = process.env['E2E_RESULT'] !== 'failure' || tests.some(({ outcome }) => outcome === 'unexpected');
-    appendFileSync(process.env['GITHUB_STEP_SUMMARY'] ?? '/dev/stdout', summarise({ tests, isComplete: isExplained }));
+    const isExplained =
+      process.env['E2E_RESULT'] !== 'failure' ||
+      tests.some(({ outcome }) => outcome === 'unexpected');
+    appendFileSync(
+      process.env['GITHUB_STEP_SUMMARY'] ?? '/dev/stdout',
+      summarise({ tests, isComplete: isExplained }),
+    );
   }
 }

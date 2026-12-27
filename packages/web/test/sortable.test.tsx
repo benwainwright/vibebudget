@@ -4,7 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { DragHandle } from '#src/components/core/Sortable/DragHandle/DragHandle.tsx';
-import { draggedOver, droppedOn, laneCollisions, laneOf, steppedBy } from '#src/components/core/Sortable/lanes.ts';
+import {
+  draggedOver,
+  droppedOn,
+  laneCollisions,
+  laneOf,
+  steppedBy,
+} from '#src/components/core/Sortable/lanes.ts';
 import { movedBy, reordered } from '#src/components/core/Sortable/reorder.ts';
 import { SortableItem } from '#src/components/core/Sortable/SortableItem/SortableItem.tsx';
 import { SortableLane } from '#src/components/core/Sortable/SortableLane/SortableLane.tsx';
@@ -13,7 +19,9 @@ import { SortableList } from '#src/components/core/Sortable/SortableList.tsx';
 import { SortableRow } from '#src/components/core/Sortable/SortableRow/SortableRow.tsx';
 import { Dragged } from '#src/pages/BudgetPage/BudgetTable/Dragged/Dragged.tsx';
 
-const dnd = vi.hoisted(() => ({ current: null as Record<string, ((event: never) => void) | undefined> | null }));
+const dnd = vi.hoisted(() => ({
+  current: null as Record<string, ((event: never) => void) | undefined> | null,
+}));
 vi.mock('@dnd-kit/core', async (original) => {
   const real = await original<typeof DndCore>();
   return {
@@ -31,8 +39,14 @@ const DOWN = 'y';
 describe('sortable lists', () => {
   it('works out where a dragged item lands', () => {
     const order = ['a', 'b', 'c'] as const;
-    expect(reordered(order, { active: { id: 'c' }, over: { id: 'a' } } as never)).toEqual(['c', 'a', 'b']);
-    expect(reordered(order, { active: { id: 'c' }, over: { id: 'c' } } as never)).toEqual([...order]);
+    expect(reordered(order, { active: { id: 'c' }, over: { id: 'a' } } as never)).toEqual([
+      'c',
+      'a',
+      'b',
+    ]);
+    expect(reordered(order, { active: { id: 'c' }, over: { id: 'c' } } as never)).toEqual([
+      ...order,
+    ]);
     expect(reordered(order, { active: { id: 'c' }, over: null } as never)).toEqual([...order]);
   });
 
@@ -91,7 +105,14 @@ describe('sortable lists', () => {
   });
 });
 
-const rect = (top: number) => ({ top, left: 0, width: 100, height: 10, bottom: top + 10, right: 100 });
+const rect = (top: number) => ({
+  top,
+  left: 0,
+  width: 100,
+  height: 10,
+  bottom: top + 10,
+  right: 100,
+});
 
 describe('sortable lanes', () => {
   const lanes = [
@@ -107,15 +128,31 @@ describe('sortable lanes', () => {
 
   it('steps an item within its lane, and over the end into the next', () => {
     expect(steppedBy({ lanes, item: 'b', by: -1 })?.[0]?.items).toEqual(['b', 'a']);
-    expect(steppedBy({ lanes, item: 'b', by: 1 })?.map((lane) => lane.items)).toEqual([['a'], ['b'], ['c']]);
-    expect(steppedBy({ lanes, item: 'c', by: -1 })?.map((lane) => lane.items)).toEqual([['a', 'b'], ['c'], []]);
+    expect(steppedBy({ lanes, item: 'b', by: 1 })?.map((lane) => lane.items)).toEqual([
+      ['a'],
+      ['b'],
+      ['c'],
+    ]);
+    expect(steppedBy({ lanes, item: 'c', by: -1 })?.map((lane) => lane.items)).toEqual([
+      ['a', 'b'],
+      ['c'],
+      [],
+    ]);
     expect(steppedBy({ lanes, item: 'a', by: -1 })).toBeNull();
     expect(steppedBy({ lanes, item: 'c', by: 1 })).toBeNull();
   });
 
   it('moves a dragged item into the lane it is over', () => {
-    expect(draggedOver({ lanes, item: 'a', over: 'c' }).map((lane) => lane.items)).toEqual([['b'], [], ['a', 'c']]);
-    expect(draggedOver({ lanes, item: 'a', over: 'g2' }).map((lane) => lane.items)).toEqual([['b'], ['a'], ['c']]);
+    expect(draggedOver({ lanes, item: 'a', over: 'c' }).map((lane) => lane.items)).toEqual([
+      ['b'],
+      [],
+      ['a', 'c'],
+    ]);
+    expect(draggedOver({ lanes, item: 'a', over: 'g2' }).map((lane) => lane.items)).toEqual([
+      ['b'],
+      ['a'],
+      ['c'],
+    ]);
     expect(draggedOver({ lanes, item: 'a', over: 'b' })).toEqual(lanes);
     expect(draggedOver({ lanes, item: 'a', over: null })).toEqual(lanes);
     expect(draggedOver({ lanes, item: 'a', over: 'nowhere' })).toEqual(lanes);
@@ -157,7 +194,12 @@ describe('sortable lanes', () => {
     const onMoveItem = vi.fn();
     const onReorderLanes = vi.fn();
     render(
-      <SortableLanes lanes={lanes} onMoveItem={onMoveItem} onReorderLanes={onReorderLanes} overlay={(item) => <span>Dragging {item}</span>}>
+      <SortableLanes
+        lanes={lanes}
+        onMoveItem={onMoveItem}
+        onReorderLanes={onReorderLanes}
+        overlay={(item) => <span>Dragging {item}</span>}
+      >
         {(shown) =>
           shown.map((lane) => (
             <SortableItem key={lane.id} id={lane.id} data-testid={lane.id}>
@@ -178,7 +220,11 @@ describe('sortable lanes', () => {
     await user.keyboard('{ArrowUp}');
     expect(onMoveItem).not.toHaveBeenCalled();
     await user.keyboard('{ArrowDown}');
-    expect(onMoveItem).toHaveBeenLastCalledWith('a', [{ id: 'g1', items: ['b', 'a'] }, lanes[1], lanes[2]]);
+    expect(onMoveItem).toHaveBeenLastCalledWith('a', [
+      { id: 'g1', items: ['b', 'a'] },
+      lanes[1],
+      lanes[2],
+    ]);
     screen.getByRole('button', { name: 'Move g2' }).focus();
     await user.keyboard('{ArrowUp}');
     expect(onReorderLanes).toHaveBeenLastCalledWith(['g2', 'g1', 'g3']);
@@ -195,10 +241,18 @@ describe('sortable lanes', () => {
 
     act(() => dnd.current!['onDragStart']?.({ active: { id: 'a' } } as never));
     act(() => dnd.current!['onDragOver']?.({ active: { id: 'a' }, over: { id: 'g2' } } as never));
-    expect(within(screen.getByTestId('g2')).getByRole('button', { name: 'Move a' })).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('g2')).getByRole('button', { name: 'Move a' }),
+    ).toBeInTheDocument();
     act(() => dnd.current!['onDragEnd']?.({ active: { id: 'a' }, over: { id: 'g2' } } as never));
-    expect(onMoveItem).toHaveBeenLastCalledWith('a', [{ id: 'g1', items: ['b'] }, { id: 'g2', items: ['a'] }, lanes[2]]);
-    expect(within(screen.getByTestId('g1')).getByRole('button', { name: 'Move a' })).toBeInTheDocument();
+    expect(onMoveItem).toHaveBeenLastCalledWith('a', [
+      { id: 'g1', items: ['b'] },
+      { id: 'g2', items: ['a'] },
+      lanes[2],
+    ]);
+    expect(
+      within(screen.getByTestId('g1')).getByRole('button', { name: 'Move a' }),
+    ).toBeInTheDocument();
 
     onMoveItem.mockClear();
     act(() => dnd.current!['onDragStart']?.({ active: { id: 'a' } } as never));
@@ -210,7 +264,9 @@ describe('sortable lanes', () => {
     act(() => dnd.current!['onDragOver']?.({ active: { id: 'a' }, over: null } as never));
     act(() => dnd.current!['onDragCancel']?.({} as never));
     expect(onMoveItem).not.toHaveBeenCalled();
-    expect(within(screen.getByTestId('g1')).getByRole('button', { name: 'Move a' })).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('g1')).getByRole('button', { name: 'Move a' }),
+    ).toBeInTheDocument();
   });
 });
 

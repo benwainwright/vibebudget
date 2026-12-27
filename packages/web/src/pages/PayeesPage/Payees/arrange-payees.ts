@@ -13,7 +13,10 @@ const compared = (first: PayeeSummary, second: PayeeSummary) => ({
   lastDate: first.lastDate.localeCompare(second.lastDate),
 });
 
-export function inPayeeOrder(payees: readonly PayeeSummary[], { key, order }: PayeeOrder): PayeeSummary[] {
+export function inPayeeOrder(
+  payees: readonly PayeeSummary[],
+  { key, order }: PayeeOrder,
+): PayeeSummary[] {
   const direction = order === 'ascend' ? 1 : -1;
   return payees.toSorted((first, second) => valueFor(compared(first, second), key) * direction);
 }
@@ -29,6 +32,12 @@ interface MatchInput {
 
 export function matchingPayees({ payees, search, linked }: MatchInput): PayeeSummary[] {
   const typed = search.trim().toLowerCase();
-  const matching = payees.filter((payee) => payee.name.toLowerCase().includes(typed) || payee.tags.some((tag) => tag.includes(typed)));
-  return [...matching.filter((payee) => payee.name === linked), ...matching.filter((payee) => payee.name !== linked)];
+  const matching = payees.filter(
+    (payee) =>
+      payee.name.toLowerCase().includes(typed) || payee.tags.some((tag) => tag.includes(typed)),
+  );
+  return [
+    ...matching.filter((payee) => payee.name === linked),
+    ...matching.filter((payee) => payee.name !== linked),
+  ];
 }

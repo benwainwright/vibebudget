@@ -5,10 +5,17 @@ import type { useScenarioEditor } from '#src/pages/ForecastPage/ScenarioPanel/Sc
 import type { ScenarioEditorProperties } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/types.ts';
 
 type EditorButtonsProperties = Readonly<
-  Pick<ReturnType<typeof useScenarioEditor>, 'setDeleting' | 'save' | 'submit'> & Pick<ScenarioEditorProperties, 'scenario' | 'onClose'>
+  Pick<ReturnType<typeof useScenarioEditor>, 'setDeleting' | 'save' | 'submit'> &
+    Pick<ScenarioEditorProperties, 'scenario' | 'onClose'>
 >;
 
-export function EditorButtons({ setDeleting, save, submit, scenario, onClose }: EditorButtonsProperties) {
+export function EditorButtons({
+  setDeleting,
+  save,
+  submit,
+  scenario,
+  onClose,
+}: EditorButtonsProperties) {
   return (
     <div className={styles['scenarioActions']}>
       <FormButtons

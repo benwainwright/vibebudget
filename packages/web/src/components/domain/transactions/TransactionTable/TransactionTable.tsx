@@ -22,20 +22,44 @@ interface TransactionTableProperties {
   readonly children: ReactNode;
 }
 
-const LAYOUT_CLASSES = { table: styles['asTable'], 'two-line': styles['asTwoLines'], phone: styles['onPhone'] };
+const LAYOUT_CLASSES = {
+  table: styles['asTable'],
+  'two-line': styles['asTwoLines'],
+  phone: styles['onPhone'],
+};
 
-export function TransactionTable({ layout, children, widths, onResize, ...headings }: TransactionTableProperties) {
+export function TransactionTable({
+  layout,
+  children,
+  widths,
+  onResize,
+  ...headings
+}: TransactionTableProperties) {
   const { columns, hasMenu } = headings;
   const resizing = useTransactionTable({ widths, onResize });
   const isTable = layout === 'table';
   return (
     <div className={clsx('app-table-wrap app-table-page', styles['around'])}>
-      <table aria-label="Transactions" className={clsx('app-table', styles['txTable'], valueFor(LAYOUT_CLASSES, layout))}>
+      <table
+        aria-label="Transactions"
+        className={clsx('app-table', styles['txTable'], valueFor(LAYOUT_CLASSES, layout))}
+      >
         {isTable && <TableColumns columns={columns} widths={resizing.widths} hasMenu={hasMenu} />}
         {layout === 'phone' ? (
-          <SpokenHead columns={['Choose', ...columns.map((column) => valueFor(COLUMN_LABELS, column)), 'Actions']} />
+          <SpokenHead
+            columns={[
+              'Choose',
+              ...columns.map((column) => valueFor(COLUMN_LABELS, column)),
+              'Actions',
+            ]}
+          />
         ) : (
-          <ColumnHeadings {...headings} isResizable={isTable} onDrag={resizing.onDrag} onDone={resizing.onDone} />
+          <ColumnHeadings
+            {...headings}
+            isResizable={isTable}
+            onDrag={resizing.onDrag}
+            onDone={resizing.onDone}
+          />
         )}
         <tbody>{children}</tbody>
       </table>

@@ -11,7 +11,12 @@ async function signedIn(app: TestApp) {
   });
   const { token } = (await login.json()) as { token: string };
   return (path: string, etag?: string) =>
-    app.app.request(path, { headers: { authorization: `Bearer ${token}`, ...(hasText(etag) && { 'if-none-match': etag }) } });
+    app.app.request(path, {
+      headers: {
+        authorization: `Bearer ${token}`,
+        ...(hasText(etag) && { 'if-none-match': etag }),
+      },
+    });
 }
 
 const firstAnswer = async () => {
@@ -44,7 +49,10 @@ describe('browser caching', () => {
 
   it('answers in full again after an import, and on the next day', async () => {
     const get = await signedIn(testApp);
-    const account = await testApp.call.body('POST', '/accounts', { name: 'Current', type: 'current' });
+    const account = await testApp.call.body('POST', '/accounts', {
+      name: 'Current',
+      type: 'current',
+    });
     const { headers } = await get('/api/accounts');
     const before = headers.get('etag') as string;
     await testApp.repository.imports.importTransactions(account.id, [
@@ -75,7 +83,10 @@ describe('browser caching', () => {
           return status;
         }),
       );
-    const account = await testApp.call.body('POST', '/accounts', { name: 'Current', type: 'current' });
+    const account = await testApp.call.body('POST', '/accounts', {
+      name: 'Current',
+      type: 'current',
+    });
     const changes = [
       () =>
         testApp.repository.imports.importTransactions(account.id, [
@@ -83,7 +94,8 @@ describe('browser caching', () => {
         ]),
       () => testApp.call('PUT', '/payees/tags', { payee: 'Cafe', tags: ['treats'] }),
       () => testApp.call('POST', '/payees/not-same', { payees: ['Cafe', 'Cafes'] }),
-      () => testApp.call('POST', '/payees/merge', { payees: ['Cafe'], name: 'Coffee', addRules: true }),
+      () =>
+        testApp.call('POST', '/payees/merge', { payees: ['Cafe'], name: 'Coffee', addRules: true }),
     ];
     for (const change of changes) {
       const known = await etags();

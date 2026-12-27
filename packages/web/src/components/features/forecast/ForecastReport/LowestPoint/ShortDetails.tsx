@@ -18,12 +18,17 @@ export function ShortDetails({ forecast, firstShortDay }: ShortDetailsProperties
         {lowest.setAside > 0 ? `, with ${money(lowest.setAside)} set aside` : ''}.
       </span>
       {isEmpty && firstShortDay < firstEmptyDay && (
-        <span>You’d be using money set aside for longer targets from {formatDate(firstShortDay)}.</span>
+        <span>
+          You’d be using money set aside for longer targets from {formatDate(firstShortDay)}.
+        </span>
       )}
       {payments.length > 0 && (
         <span>
           {isEmpty ? 'Payments that couldn’t be covered' : 'Payments that would use it'}:{' '}
-          {payments.map((event) => `${event.name} on ${formatDate(event.date)} (${money(-event.amount)})`).join(', ')}.
+          {payments
+            .map((event) => `${event.name} on ${formatDate(event.date)} (${money(-event.amount)})`)
+            .join(', ')}
+          .
         </span>
       )}
     </Flex>

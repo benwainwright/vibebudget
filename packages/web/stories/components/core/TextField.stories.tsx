@@ -21,7 +21,9 @@ export const Empty: Story = { args: { placeholder: 'Such as Rent' } };
 
 export const Filled: Story = { args: { value: 'Rent' } };
 
-export const Explained: Story = { args: { description: 'Shown on the Budget page', optional: true } };
+export const Explained: Story = {
+  args: { description: 'Shown on the Budget page', optional: true },
+};
 
 export const WithProblem: Story = { args: { error: 'Enter a name' } };
 

@@ -17,7 +17,13 @@ export function SummaryResets(properties: SummaryResetsProperties) {
   return (
     <>
       <ResetButtons {...buttons} />
-      <ConfirmPanel open={isConfirming} title={confirmation.title} confirmText="Reset" onConfirm={confirm} onClose={close}>
+      <ConfirmPanel
+        open={isConfirming}
+        title={confirmation.title}
+        confirmText="Reset"
+        onConfirm={confirm}
+        onClose={close}
+      >
         {confirmation.description}
       </ConfirmPanel>
     </>

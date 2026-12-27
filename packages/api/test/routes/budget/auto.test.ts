@@ -44,7 +44,13 @@ const runByHand = async (rent: { id: string }) => {
             categoryId: rent.id,
             categoryName: 'Rent',
             amount: 50_000,
-            reason: { kind: 'target', date: '2026-12-31', rule: including({ amount: 50_000 }), goal: 50_000, had: 0 },
+            reason: {
+              kind: 'target',
+              date: '2026-12-31',
+              rule: including({ amount: 50_000 }),
+              goal: 50_000,
+              had: 0,
+            },
           },
         ],
         pots: null,
@@ -87,18 +93,28 @@ describe('what auto budget did', () => {
     expect(await runs()).toEqual({ runs: [], running: false, unseen: 0 });
     await runByHand(rent);
     await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-    await testApp.call('POST', '/push/subscriptions', { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } });
+    await testApp.call('POST', '/push/subscriptions', {
+      endpoint: 'https://push.example/phone',
+      keys: { p256dh: 'key', auth: 'auth' },
+    });
     testApp.setNow(new Date('2026-12-14T12:05:00Z'));
     await pay('20');
-    expect(await testApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty('autoBudget.assigned', 0);
+    expect(await testApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty(
+      'autoBudget.assigned',
+      0,
+    );
     expect(testApp.pushes).toEqual([]);
     const { synced, daily } = await runsWhileAway();
-    expect(await testApp.call.status('POST', '/budget/auto/runs/seen', { startedAt: synced!.startedAt })).toBe(200);
+    expect(
+      await testApp.call.status('POST', '/budget/auto/runs/seen', { startedAt: synced!.startedAt }),
+    ).toBe(200);
     expect(await runs()).toHaveProperty('unseen', 1);
     await testApp.call('POST', '/budget/auto/runs/seen', { startedAt: daily!.startedAt });
     await testApp.call('POST', '/budget/auto/runs/seen', { startedAt: synced!.startedAt });
     expect(await runs()).toHaveProperty('unseen', 0);
-    expect(await testApp.call.status('POST', '/budget/auto/runs/seen', { startedAt: 'yesterday' })).toBe(400);
+    expect(
+      await testApp.call.status('POST', '/budget/auto/runs/seen', { startedAt: 'yesterday' }),
+    ).toBe(400);
   });
 
   it('tells your devices what one payment set off', async () => {
@@ -107,13 +123,21 @@ describe('what auto budget did', () => {
     const payroll = items.find((transaction) => transaction.payee === 'ACME Payroll');
     await testApp.call('PATCH', `/transactions/${payroll!.id}`, { categoryId: INCOME_CATEGORY_ID });
     const bills = await testApp.call.body('POST', '/groups', { name: 'Bills' });
-    const rent = await testApp.call.body('POST', '/categories', { groupId: bills.id, name: 'Rent' });
+    const rent = await testApp.call.body('POST', '/categories', {
+      groupId: bills.id,
+      name: 'Rent',
+    });
     await testApp.call('PUT', `/budget/2026-01/categories/${rent.id}/target`, { amount: 500 });
     await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-    await testApp.call('POST', '/push/subscriptions', { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } });
+    await testApp.call('POST', '/push/subscriptions', {
+      endpoint: 'https://push.example/phone',
+      keys: { p256dh: 'key', auth: 'auth' },
+    });
     await pay('10');
     await cron();
-    expect(testApp.pushes.find((push) => push.payload['card'] === 'autoBudget')?.payload).toMatchObject({
+    expect(
+      testApp.pushes.find((push) => push.payload['card'] === 'autoBudget')?.payload,
+    ).toMatchObject({
       title: 'Auto budget assigned £5.00',
       body: 'ACME Payroll came in. Tap to see what it did and why.',
     });
@@ -125,11 +149,17 @@ describe('what auto budget did', () => {
     const payroll = items.find((transaction) => transaction.payee === 'ACME Payroll');
     await testApp.call('PATCH', `/transactions/${payroll!.id}`, { categoryId: INCOME_CATEGORY_ID });
     const bills = await testApp.call.body('POST', '/groups', { name: 'Bills' });
-    const rent = await testApp.call.body('POST', '/categories', { groupId: bills.id, name: 'Rent' });
+    const rent = await testApp.call.body('POST', '/categories', {
+      groupId: bills.id,
+      name: 'Rent',
+    });
     await testApp.call('PUT', `/budget/2026-01/categories/${rent.id}/target`, { amount: 500 });
     await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 2000 });
     await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-    await testApp.call('POST', '/push/subscriptions', { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } });
+    await testApp.call('POST', '/push/subscriptions', {
+      endpoint: 'https://push.example/phone',
+      keys: { p256dh: 'key', auth: 'auth' },
+    });
     await pay('10');
     await cron();
     expect(await assigned('2026-12')).toEqual({ Rent: 500 });
@@ -142,7 +172,9 @@ describe('what auto budget did', () => {
         reason: { kind: 'overfunded', rule: including({ amount: 500 }), goal: 500, had: 2000 },
       },
     ]);
-    expect(testApp.pushes.find((push) => push.payload['card'] === 'autoBudget')?.payload).toMatchObject({
+    expect(
+      testApp.pushes.find((push) => push.payload['card'] === 'autoBudget')?.payload,
+    ).toMatchObject({
       title: 'Auto budget put £15.00 back in Ready to Assign',
     });
   });
@@ -154,20 +186,35 @@ describe('what auto budget did', () => {
     );
     const found = await runs();
     expect(found.running).toBe(true);
-    expect(found.runs[0]).toMatchObject({ status: 'running', finishedAt: null, outcome: null, error: null });
+    expect(found.runs[0]).toMatchObject({
+      status: 'running',
+      finishedAt: null,
+      outcome: null,
+      error: null,
+    });
 
     testApp.setNow(new Date('2026-12-14T12:10:00Z'));
     const later = await runs();
     expect(later.running).toBe(false);
-    expect(later.runs[0]).toMatchObject({ status: 'failed', finishedAt: null, error: 'It stopped before it finished' });
+    expect(later.runs[0]).toMatchObject({
+      status: 'failed',
+      finishedAt: null,
+      error: 'It stopped before it finished',
+    });
   });
 
   it('notes what went wrong when it fails, and keeps only the latest runs', async () => {
-    const failing = vi.spyOn(testApp.repository.budget, 'budgetInput').mockRejectedValueOnce(new Error('Database is down'));
+    const failing = vi
+      .spyOn(testApp.repository.budget, 'budgetInput')
+      .mockRejectedValueOnce(new Error('Database is down'));
     expect(await testApp.call.status('POST', '/budget/auto')).toBe(500);
     failing.mockRestore();
     const { runs: updatedRuns } = await runs();
-    expect(updatedRuns[0]).toMatchObject({ status: 'failed', outcome: null, error: 'Database is down' });
+    expect(updatedRuns[0]).toMatchObject({
+      status: 'failed',
+      outcome: null,
+      error: 'Database is down',
+    });
 
     for (let index = 0; index < 32; index++) {
       const startedAt = new Date(Date.UTC(2026, 11, 1, 0, index)).toISOString();

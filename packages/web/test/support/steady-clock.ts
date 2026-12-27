@@ -12,4 +12,8 @@ const SteadyDate = new Proxy(Date, {
     Reflect.construct(target, given.length === 0 ? [Date.now()] : given, newTarget) as Date,
 });
 
-Object.defineProperty(globalThis, 'Date', { value: SteadyDate, writable: true, configurable: true });
+Object.defineProperty(globalThis, 'Date', {
+  value: SteadyDate,
+  writable: true,
+  configurable: true,
+});

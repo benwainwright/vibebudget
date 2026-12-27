@@ -12,5 +12,13 @@ interface PotLinkProperties {
 
 export function PotLink({ accountId, pot, pathname, onNavigate }: PotLinkProperties) {
   const to = potPath({ accountId, potId: pot.id });
-  return <SideLink to={to} active={pathname === to} onClick={onNavigate} label={pot.name} right={<Amount value={pot.balance} />} />;
+  return (
+    <SideLink
+      to={to}
+      active={pathname === to}
+      onClick={onNavigate}
+      label={pot.name}
+      right={<Amount value={pot.balance} />}
+    />
+  );
 }

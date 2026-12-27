@@ -22,7 +22,16 @@ const token = ({
 });
 
 function setup() {
-  const state = { tokens: [token({ id: 't1', name: 'Old script', canChange: true, lastUsedAt: '2026-12-17T08:00:00.000Z' })] };
+  const state = {
+    tokens: [
+      token({
+        id: 't1',
+        name: 'Old script',
+        canChange: true,
+        lastUsedAt: '2026-12-17T08:00:00.000Z',
+      }),
+    ],
+  };
   const api = mockApi({
     'GET /api/accounts': [],
     'GET /api/access-tokens': () => state.tokens,
@@ -45,7 +54,9 @@ describe('access tokens', () => {
     const list = await screen.findByRole('list', { name: 'Access tokens' });
     const old = within(list).getByRole('listitem', { name: 'Old script' });
     expect(old).toHaveTextContent('Can change data');
-    expect(old).toHaveTextContent(`Made ${formatDate('2026-12-10')} · last used ${formatDate('2026-12-17')}`);
+    expect(old).toHaveTextContent(
+      `Made ${formatDate('2026-12-10')} · last used ${formatDate('2026-12-17')}`,
+    );
     const make = screen.getByRole('button', { name: 'Add' });
     await user.click(make);
     expect(screen.getByText('Give it a name')).toBeInTheDocument();
@@ -53,10 +64,15 @@ describe('access tokens', () => {
     await user.type(screen.getByLabelText('Name'), 'Statement check');
     await user.click(make);
     await waitFor(() => {
-      expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Statement check', canChange: false });
+      expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({
+        name: 'Statement check',
+        canChange: false,
+      });
     });
     expect(await screen.findByTestId('new-token')).toHaveTextContent('budget_pat_secret');
-    expect(screen.getByText('Copy your new token now. It won’t be shown again.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Copy your new token now. It won’t be shown again.'),
+    ).toBeInTheDocument();
     const made = await within(list).findByRole('listitem', { name: 'Statement check' });
     expect(made).toHaveTextContent('Read only');
     expect(made).toHaveTextContent('never used');
@@ -72,11 +88,16 @@ describe('access tokens', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Can change data' }));
     await user.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Fixer', canChange: true });
+      expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({
+        name: 'Fixer',
+        canChange: true,
+      });
     });
     const old = screen.getByRole('listitem', { name: 'Old script' });
     await user.click(within(old).getByRole('button', { name: /^Revoke/ }));
-    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Revoke' }));
+    await user.click(
+      within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Revoke' }),
+    );
     await waitFor(() => {
       expect(screen.queryByRole('listitem', { name: 'Old script' })).not.toBeInTheDocument();
     });
@@ -87,7 +108,13 @@ describe('access tokens', () => {
     const { unmount } = renderApp('/settings/access');
     expect(await screen.findByText('No tokens yet.')).toBeInTheDocument();
     unmount();
-    mockApi({ 'GET /api/accounts': [], 'GET /api/access-tokens': { status: 500, body: { error: 'Couldn’t load your access tokens' } } });
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/access-tokens': {
+        status: 500,
+        body: { error: 'Couldn’t load your access tokens' },
+      },
+    });
     renderApp('/settings/access');
     expect(await screen.findByText('Couldn’t load your access tokens')).toBeInTheDocument();
   });

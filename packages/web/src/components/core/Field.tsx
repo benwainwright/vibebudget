@@ -20,13 +20,26 @@ interface FieldWithControl extends FieldProperties {
   readonly children: (control: FieldControl) => ReactNode;
 }
 
-const notesOf = ({ error, optional, description }: Pick<FieldProperties, 'error' | 'optional' | 'description'>) => [
+const notesOf = ({
+  error,
+  optional,
+  description,
+}: Pick<FieldProperties, 'error' | 'optional' | 'description'>) => [
   ...(hasContent(error) ? (['error'] as const) : []),
   ...(optional === true ? (['optional'] as const) : []),
   ...(hasContent(description) ? (['description'] as const) : []),
 ];
 
-export function Field({ label, description, error, optional = false, width, style, saving, children }: FieldWithControl) {
+export function Field({
+  label,
+  description,
+  error,
+  optional = false,
+  width,
+  style,
+  saving,
+  children,
+}: FieldWithControl) {
   const id = useId();
   const control = fieldControl(id, notesOf({ optional, description, error }));
   return (
@@ -35,7 +48,8 @@ export function Field({ label, description, error, optional = false, width, styl
         <label id={noteId(id, 'label')} htmlFor={id} style={{ fontWeight: 500 }}>
           {label}
         </label>
-        {optional && <span id={noteId(id, 'optional')}> (optional)</span>} {saving && <SavedNote saving={saving} />}
+        {optional && <span id={noteId(id, 'optional')}> (optional)</span>}{' '}
+        {saving && <SavedNote saving={saving} />}
       </div>
       {children(control)}
       {hasContent(description) && (

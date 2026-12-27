@@ -7,11 +7,21 @@ import { GridRow } from './GridRow.tsx';
 import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
 import type { Grid, GridGroup } from './useScenarioGrid.ts';
 
-interface GridGroupRowsProperties extends Pick<Grid, 'closed' | 'toggle' | 'real' | 'planned'>, Pick<ScenarioGridProperties, 'onOpen'> {
+interface GridGroupRowsProperties
+  extends
+    Pick<Grid, 'closed' | 'toggle' | 'real' | 'planned'>,
+    Pick<ScenarioGridProperties, 'onOpen'> {
   readonly group: GridGroup;
 }
 
-export function GridGroupRows({ group, closed, toggle, real, planned, onOpen }: Readonly<GridGroupRowsProperties>) {
+export function GridGroupRows({
+  group,
+  closed,
+  toggle,
+  real,
+  planned,
+  onOpen,
+}: Readonly<GridGroupRowsProperties>) {
   const isOpen = !closed.has(group.id);
   return (
     <>
@@ -31,12 +41,17 @@ export function GridGroupRows({ group, closed, toggle, real, planned, onOpen }: 
         </th>
         {planned.map(({ month, cells }) => (
           <td key={month} className="num">
-            <AmountOrDash amount={sum(group.categories.map(({ id }) => required(cells.get(id)).need))} show={whole} />
+            <AmountOrDash
+              amount={sum(group.categories.map(({ id }) => required(cells.get(id)).need))}
+              show={whole}
+            />
           </td>
         ))}
       </tr>
       {isOpen &&
-        group.categories.map(({ id, name }) => <GridRow key={id} id={id} name={name} real={real} planned={planned} onOpen={onOpen} />)}
+        group.categories.map(({ id, name }) => (
+          <GridRow key={id} id={id} name={name} real={real} planned={planned} onOpen={onOpen} />
+        ))}
     </>
   );
 }

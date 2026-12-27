@@ -5,7 +5,8 @@ import type { useMatchPreview } from './useMatchPreview.ts';
 import type { MatchPreviewProperties } from './MatchPreview.tsx';
 
 type PreviewButtonProperties = Readonly<
-  Pick<ReturnType<typeof useMatchPreview>, 'preview' | 'result'> & Pick<MatchPreviewProperties, 'query'>
+  Pick<ReturnType<typeof useMatchPreview>, 'preview' | 'result'> &
+    Pick<MatchPreviewProperties, 'query'>
 >;
 
 export function PreviewButton({ preview, result, query }: PreviewButtonProperties) {
@@ -25,7 +26,9 @@ export function PreviewButton({ preview, result, query }: PreviewButtonPropertie
       {result && (
         <Typography.Text role="status" data-testid="match-count">
           Matches {result.count} saved transaction{result.count === 1 ? '' : 's'}
-          {result.count > result.examples.length ? `, latest ${String(result.examples.length)} shown` : ''}
+          {result.count > result.examples.length
+            ? `, latest ${String(result.examples.length)} shown`
+            : ''}
         </Typography.Text>
       )}
       {preview.error && (

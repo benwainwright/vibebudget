@@ -1,4 +1,11 @@
-import { definedOnly, isPending, recentKey, type PendingTransaction, type RecentTransaction, type Transaction } from '@budget/core';
+import {
+  definedOnly,
+  isPending,
+  recentKey,
+  type PendingTransaction,
+  type RecentTransaction,
+  type Transaction,
+} from '@budget/core';
 import { isSamePayment } from './pending.ts';
 
 const settledFrom = (payment: PendingTransaction): Transaction => ({
@@ -20,10 +27,15 @@ const settledFrom = (payment: PendingTransaction): Transaction => ({
   transferAccountId: payment.transferAccountId,
 });
 
-export const isSettling = (item: RecentTransaction) => !isPending(item) && item.id.startsWith('pending:');
+export const isSettling = (item: RecentTransaction) =>
+  !isPending(item) && item.id.startsWith('pending:');
 
 const latestWithPendingFirst = (first: RecentTransaction, second: RecentTransaction) =>
-  first.date === second.date ? Number(isPending(second)) - Number(isPending(first)) : second.date.localeCompare(first.date);
+  first.date === second.date
+    ? Number(isPending(second)) - Number(isPending(first))
+    : second.date.localeCompare(first.date);
 
 export const withSettled = (recent: readonly RecentTransaction[], settled: PendingTransaction) =>
-  recent.map((item) => (isPending(item) && isSamePayment(item, settled) ? settledFrom(item) : item)).toSorted(latestWithPendingFirst);
+  recent
+    .map((item) => (isPending(item) && isSamePayment(item, settled) ? settledFrom(item) : item))
+    .toSorted(latestWithPendingFirst);

@@ -16,7 +16,11 @@ describe('useButtonWithPopover', () => {
 
   it('opens on the first press, takes the focus in, and gives it back on Escape', async () => {
     const user = userEvent.setup();
-    render(<ButtonWithPopover opens={{ label: 'Why it’s overspent', content: 'Because' }}>Overspent</ButtonWithPopover>);
+    render(
+      <ButtonWithPopover opens={{ label: 'Why it’s overspent', content: 'Because' }}>
+        Overspent
+      </ButtonWithPopover>,
+    );
     const button = () => screen.getByRole('button', { name: 'Overspent' });
     expect(button()).toHaveAttribute('aria-expanded', 'false');
     await user.click(button());

@@ -22,14 +22,24 @@ export interface TransactionChanges {
 export function useSaveTransaction(transaction: Transaction) {
   return useOptimistic({
     mutationFn: (changes: TransactionChanges) =>
-      unwrap(client.transactions[':id'].$patch({ param: { id: transaction.id }, json: changes }, sentOnce())),
+      unwrap(
+        client.transactions[':id'].$patch(
+          { param: { id: transaction.id }, json: changes },
+          sentOnce(),
+        ),
+      ),
     kept: (changes, queryClient) => editNote({ queryClient, id: transaction.id, changes }),
     affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags'], ['dashboard']],
     update: (queryClient, changes) => {
-      const change = (row: Transaction) => (row.id === transaction.id ? withShownPayee({ ...row, ...changes }) : row);
+      const change = (row: Transaction) =>
+        row.id === transaction.id ? withShownPayee({ ...row, ...changes }) : row;
       updateTransactions(queryClient, change);
       updateRecent(queryClient, (item) => (isPending(item) ? item : change(item)));
-      adjustBalance({ queryClient, accountId: transaction.accountId, delta: changes.amount - transaction.amount });
+      adjustBalance({
+        queryClient,
+        accountId: transaction.accountId,
+        delta: changes.amount - transaction.amount,
+      });
     },
   });
 }

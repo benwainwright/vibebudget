@@ -7,7 +7,10 @@ const rows = z.array(z.record(z.string(), z.unknown())).default([]);
 const tables = recordOf(keysOf(TABLES), () => rows);
 const exportFileSchema = z.object({
   format: z.literal(EXPORT_FORMAT, { error: 'This isn’t a Budget export file' }),
-  version: z.number().int().max(EXPORT_VERSION, 'This file is from a newer version of the app. Update this copy first.'),
+  version: z
+    .number()
+    .int()
+    .max(EXPORT_VERSION, 'This file is from a newer version of the app. Update this copy first.'),
   exportedAt: z.string(),
   tables: z.object(tables),
 });

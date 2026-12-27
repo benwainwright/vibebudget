@@ -11,7 +11,10 @@ export interface DataVersion {
   budgetOf: (person: Person) => Promise<OpenBudget>;
 }
 
-async function budgetEtag(person: Person, { buildId, now, budgetOf }: DataVersion): Promise<string> {
+async function budgetEtag(
+  person: Person,
+  { buildId, now, budgetOf }: DataVersion,
+): Promise<string> {
   const { repository } = await budgetOf(person);
   return `W/"${buildId}.${person.id}.${String(await repository.copies.dataVersion())}.${toIsoDate(now())}"`;
 }

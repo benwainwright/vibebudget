@@ -1,4 +1,8 @@
-import { Client, StreamableHTTPClientTransport, type ClientOptions } from '@modelcontextprotocol/client';
+import {
+  Client,
+  StreamableHTTPClientTransport,
+  type ClientOptions,
+} from '@modelcontextprotocol/client';
 import { onTestFinished } from 'vitest';
 import type { TestApp } from './test-app.ts';
 
@@ -11,7 +15,10 @@ interface ConnectInput {
 export const MCP_ADDRESS = 'http://localhost/api/mcp';
 
 export async function connectMcp({ app, token, options }: ConnectInput) {
-  const client = new Client({ name: 'test', version: '1' }, { versionNegotiation: { mode: 'auto' }, ...options });
+  const client = new Client(
+    { name: 'test', version: '1' },
+    { versionNegotiation: { mode: 'auto' }, ...options },
+  );
   const transport = new StreamableHTTPClientTransport(new URL(MCP_ADDRESS), {
     requestInit: { headers: { authorization: `Bearer ${token}` } },
     fetch: (input, init) => Promise.resolve(app.request(input, init)),

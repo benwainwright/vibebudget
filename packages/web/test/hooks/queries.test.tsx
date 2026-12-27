@@ -23,32 +23,72 @@ describe('hooks that read from the API', () => {
     { name: 'bank status', useIt: () => useQueries.useBankStatus(), path: '/api/bank/status' },
     { name: 'rules', useIt: () => useQueries.useRules(), path: '/api/rules' },
     { name: 'recurring', useIt: () => useQueries.useRecurring(), path: '/api/recurring' },
-    { name: 'upcoming', useIt: () => useQueries.useUpcoming({ from: RANGE[0], to: RANGE[1] }), path: '/api/recurring/upcoming' },
-    { name: 'schedule suggestions', useIt: () => useQueries.useScheduleSuggestions('recent'), path: '/api/recurring/suggestions' },
+    {
+      name: 'upcoming',
+      useIt: () => useQueries.useUpcoming({ from: RANGE[0], to: RANGE[1] }),
+      path: '/api/recurring/upcoming',
+    },
+    {
+      name: 'schedule suggestions',
+      useIt: () => useQueries.useScheduleSuggestions('recent'),
+      path: '/api/recurring/suggestions',
+    },
     { name: 'tags', useIt: () => useQueries.useTags(), path: '/api/tags' },
     { name: 'payees', useIt: () => useQueries.usePayees(), path: '/api/payees' },
-    { name: 'similar payees', useIt: () => useQueries.useSimilarPayees(true), path: '/api/payees/similar' },
+    {
+      name: 'similar payees',
+      useIt: () => useQueries.useSimilarPayees(true),
+      path: '/api/payees/similar',
+    },
     { name: 'dashboard', useIt: () => useQueries.useDashboard(), path: '/api/dashboard' },
-    { name: 'pending pair options', useIt: () => useQueries.usePendingPairOptions('t1'), path: '/api/transactions/t1/pending-options' },
+    {
+      name: 'pending pair options',
+      useIt: () => useQueries.usePendingPairOptions('t1'),
+      path: '/api/transactions/t1/pending-options',
+    },
     {
       name: 'overdue options',
       useIt: () => useQueries.useOverdueOptions('s1', RANGE[0]),
       path: `/api/recurring/s1/payments/${RANGE[0]}/options`,
     },
     { name: 'pending', useIt: () => useQueries.usePending('a1'), path: '/api/pending' },
-    { name: 'spending', useIt: () => useQueries.useSpending(...RANGE), path: '/api/reports/spending' },
-    { name: 'payee spending', useIt: () => useQueries.usePayeeSpending(...RANGE), path: '/api/reports/payees' },
+    {
+      name: 'spending',
+      useIt: () => useQueries.useSpending(...RANGE),
+      path: '/api/reports/spending',
+    },
+    {
+      name: 'payee spending',
+      useIt: () => useQueries.usePayeeSpending(...RANGE),
+      path: '/api/reports/payees',
+    },
     { name: 'awaiting', useIt: () => useQueries.useAwaiting(), path: '/api/transactions/awaiting' },
-    { name: 'dashboard layout', useIt: () => useQueries.useDashboardLayout(), path: '/api/settings/dashboard' },
+    {
+      name: 'dashboard layout',
+      useIt: () => useQueries.useDashboardLayout(),
+      path: '/api/settings/dashboard',
+    },
     {
       name: 'category explanation',
       useIt: () => useQueries.useCategoryExplanation('t1'),
       path: '/api/transactions/t1/category-explanation',
     },
-    { name: 'pair options', useIt: () => useQueries.usePairOptions('t1'), path: '/api/transactions/t1/pair-options' },
-    { name: 'forecast', useIt: () => useQueries.useForecast({ months: '12' }), path: '/api/reports/forecast' },
+    {
+      name: 'pair options',
+      useIt: () => useQueries.usePairOptions('t1'),
+      path: '/api/transactions/t1/pair-options',
+    },
+    {
+      name: 'forecast',
+      useIt: () => useQueries.useForecast({ months: '12' }),
+      path: '/api/reports/forecast',
+    },
     { name: 'scenarios', useIt: () => useQueries.useScenarios(), path: '/api/scenarios' },
-    { name: 'scenario base', useIt: () => useQueries.useScenarioBase(), path: '/api/scenarios/base' },
+    {
+      name: 'scenario base',
+      useIt: () => useQueries.useScenarioBase(),
+      path: '/api/scenarios/base',
+    },
   ])('reads $name', async ({ useIt, path }) => {
     const reply = [{ id: 'one' }];
     const hook = runHook<{ data: unknown }>(useIt, { routes: { [`GET ${path}`]: reply } });
@@ -59,7 +99,13 @@ describe('hooks that read from the API', () => {
 
   it('asks for a report’s activity by category, naming the lack of one', async () => {
     const hook = runHook(
-      () => useQueries.useReportActivity({ kind: 'spending', from: RANGE[0], to: RANGE[1], categoryIds: ['rent', null] }),
+      () =>
+        useQueries.useReportActivity({
+          kind: 'spending',
+          from: RANGE[0],
+          to: RANGE[1],
+          categoryIds: ['rent', null],
+        }),
       {
         routes: { 'GET /api/reports/spending/activity': [] },
       },
@@ -107,7 +153,10 @@ describe('hooks that read from the API', () => {
 describe('useSavePotSettings', () => {
   it('sends the change', async () => {
     const hook = runHook(() => ({ status: useQueries.usePots(), save: useSavePotSettings() }), {
-      routes: { 'GET /api/pots': { pots: [], settings: {}, plan: null, error: null }, 'PATCH /api/pots/settings': {} },
+      routes: {
+        'GET /api/pots': { pots: [], settings: {}, plan: null, error: null },
+        'PATCH /api/pots/settings': {},
+      },
     });
     await waitFor(() => {
       expect(hook.current().status.data).toBeDefined();
@@ -123,7 +172,9 @@ describe('useHistory', () => {
   it('asks again while auto budget is running', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const replies = [entry('running'), entry('done')];
-    const hook = runHook(() => useHistory('all'), { routes: { 'GET /api/history': () => replies.shift() } });
+    const hook = runHook(() => useHistory('all'), {
+      routes: { 'GET /api/history': () => replies.shift() },
+    });
     await vi.waitFor(() => {
       expect(hook.current().data).toBeDefined();
     });
@@ -165,7 +216,11 @@ describe('useOptimistic', () => {
 
   it('has the pots looked at afresh next time they’re shown, once the budget changes', async () => {
     const hook = runHook(() =>
-      useOptimistic({ mutationFn: () => Promise.resolve(), affects: [['budget']], update: (_queryClient, _input: string) => undefined }),
+      useOptimistic({
+        mutationFn: () => Promise.resolve(),
+        affects: [['budget']],
+        update: (_queryClient, _input: string) => undefined,
+      }),
     );
     hook.queryClient.setQueryData(['pots'], 'last plan');
     hook.queryClient.setQueryData(['pots', 'all'], 'every pot');
@@ -180,7 +235,9 @@ describe('useSyncAccount', () => {
     [1, 'Imported 1 new transaction'],
     [2, 'Imported 2 new transactions'],
   ])('says it imported %i', async (imported, message) => {
-    const hook = runHook(useSyncAccount, { routes: { 'POST /api/accounts/a1/sync': { imported } } });
+    const hook = runHook(useSyncAccount, {
+      routes: { 'POST /api/accounts/a1/sync': { imported } },
+    });
     await hook.act(({ mutateAsync }) => mutateAsync('a1'));
     expect(document.body).toHaveTextContent(message);
   });

@@ -11,7 +11,8 @@ export const useCategories = () => useQuery(queries.categories());
 
 export const useBudget = (month: Month) => useQuery(queries.budget(month));
 
-export const useCategoryActivity = (month: Month, id: string) => useQuery(queries.categoryActivity(month, id));
+export const useCategoryActivity = (month: Month, id: string) =>
+  useQuery(queries.categoryActivity(month, id));
 
 export const useMe = () => useQuery(queries.me());
 
@@ -32,7 +33,8 @@ export const useTags = () => useQuery(queries.tags());
 
 export const usePayees = () => useQuery(queries.payees());
 
-export const useSimilarPayees = (isEnabled: boolean) => useQuery({ ...queries.similarPayees(), enabled: isEnabled });
+export const useSimilarPayees = (isEnabled: boolean) =>
+  useQuery({ ...queries.similarPayees(), enabled: isEnabled });
 
 export const useDashboard = () => useQuery(queries.dashboard());
 
@@ -40,15 +42,18 @@ export const usePotList = () => useQuery(queries.potList());
 
 export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));
 
-export const useOverdueOptions = (id: string, date: IsoDate) => useQuery(queries.overdueOptions(id, date));
+export const useOverdueOptions = (id: string, date: IsoDate) =>
+  useQuery(queries.overdueOptions(id, date));
 
 export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 
 export const useSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.spending(from, to));
 
-export const useReportActivity = (filter: ReportActivityFilter) => useQuery(queries.reportActivity(filter));
+export const useReportActivity = (filter: ReportActivityFilter) =>
+  useQuery(queries.reportActivity(filter));
 
-export const usePayeeSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.payeeSpending(from, to));
+export const usePayeeSpending = (from: IsoDate, to: IsoDate) =>
+  useQuery(queries.payeeSpending(from, to));
 
 export const useAwaiting = () => useQuery(queries.awaiting());
 
@@ -56,7 +61,8 @@ export const useDashboardLayout = () => useQuery(queries.dashboardLayout());
 
 export const useCategoryExplanation = (id: string) => useQuery(queries.categoryExplanation(id));
 
-export const usePairOptions = (id: string | null) => useQuery({ ...queries.pairOptions(id ?? ''), enabled: id !== null });
+export const usePairOptions = (id: string | null) =>
+  useQuery({ ...queries.pairOptions(id ?? ''), enabled: id !== null });
 
 export const useForecast = (ahead: ForecastAhead) => useQuery(queries.forecast(ahead));
 

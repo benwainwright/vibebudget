@@ -18,7 +18,9 @@ function whatCameIn(income: readonly IncomeArrived[]): string[] {
   if (!first) {
     return [];
   }
-  return [income.length === 1 ? `${first.payee} came in.` : `${String(income.length)} payments came in.`];
+  return [
+    income.length === 1 ? `${first.payee} came in.` : `${String(income.length)} payments came in.`,
+  ];
 }
 
 function whatWasOverfunded(categories: readonly OverfundedCategory[]): string[] {
@@ -27,7 +29,9 @@ function whatWasOverfunded(categories: readonly OverfundedCategory[]): string[] 
     return [];
   }
   const one = `${first.name} became overfunded by ${formatMoney({ amount: first.amount })}.`;
-  return [categories.length === 1 ? one : `${String(categories.length)} categories became overfunded.`];
+  return [
+    categories.length === 1 ? one : `${String(categories.length)} categories became overfunded.`,
+  ];
 }
 
 interface RunNoticeInput {
@@ -37,7 +41,9 @@ interface RunNoticeInput {
 }
 
 export function runNotice({ run, income, categories }: RunNoticeInput): PushMessage {
-  const why = [...whatCameIn(income), ...whatWasOverfunded(categories)].join(' ') || 'A new month has started.';
+  const why =
+    [...whatCameIn(income), ...whatWasOverfunded(categories)].join(' ') ||
+    'A new month has started.';
   return {
     card: 'autoBudget',
     title: whatItDid(run),

@@ -6,7 +6,10 @@ import { Api } from './support.ts';
 const prepared = prepare(async ({ browser, playwright }) => {
   const api = await Api.fresh(playwright);
   const [monzo] = (await api.linkMonzo()) as [string];
-  const accounts = await api.call<{ id: string; name: string }[]>({ method: 'GET', path: '/accounts' });
+  const accounts = await api.call<{ id: string; name: string }[]>({
+    method: 'GET',
+    path: '/accounts',
+  });
   const name = (accounts.find((account) => account.id === monzo) as { name: string }).name;
   const app = await signedIn({ browser, api });
   await app.accounts.goto();
@@ -22,7 +25,9 @@ test('adds what a Monzo export has and the app doesn’t', async () => {
   ].join('\n');
   await app.accounts.menu(name, 'Fill gaps from a Monzo export');
   const dialog = app.page.getByRole('dialog', { name: `Fill gaps in ${name}` });
-  await dialog.getByLabel('Monzo export').setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await dialog
+    .getByLabel('Monzo export')
+    .setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await dialog.getByRole('button', { name: 'Add' }).click();
   const result = dialog.getByTestId('statement-result');
   await expect(result).toContainText('Added 1 transaction the app didn’t have, coming to -£12.20.');

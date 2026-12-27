@@ -21,7 +21,8 @@ export function movePlaces({ budget, categoryId, find }: MovePlacesInput): Categ
         needs: partlyFundedBy(place, budget.month),
       })),
   );
-  return [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign }, ...categories].filter((place) =>
-    place.name.toLowerCase().includes(words),
-  );
+  return [
+    { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign },
+    ...categories,
+  ].filter((place) => place.name.toLowerCase().includes(words));
 }

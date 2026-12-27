@@ -19,7 +19,9 @@ describe('Monzo', () => {
   }
 
   async function link() {
-    const started = await monzoApp.call('POST', '/bank/links', { redirectOrigin: 'http://localhost:5173' });
+    const started = await monzoApp.call('POST', '/bank/links', {
+      redirectOrigin: 'http://localhost:5173',
+    });
     expect(started.status).toBe(201);
     const url = new URL(started.body.link);
     expect(url.origin + url.pathname).toBe('http://monzo.test/auth');
@@ -36,7 +38,10 @@ describe('Monzo', () => {
         code: 'approval_pending',
       },
     });
-    expect(await monzoApp.repository.bankLinks.getBankLink(reference)).toHaveProperty('status', 'pending');
+    expect(await monzoApp.repository.bankLinks.getBankLink(reference)).toHaveProperty(
+      'status',
+      'pending',
+    );
     const completed = await monzoApp.call('POST', `/bank/links/${reference}/complete`, { code });
     expect(completed.status).toBe(200);
     return { reference, accountIds: completed.body.accountIds };
@@ -60,7 +65,11 @@ describe('Monzo', () => {
       },
     });
     expect(pots.toSorted((first, second) => first.name.localeCompare(second.name))).toEqual([
-      expect.objectContaining({ name: 'Bills', balance: 0, pot: { accountId: account!.id, potId: 'pot_mock_bills', spentOn: null } }),
+      expect.objectContaining({
+        name: 'Bills',
+        balance: 0,
+        pot: { accountId: account!.id, potId: 'pot_mock_bills', spentOn: null },
+      }),
       expect.objectContaining({
         name: 'Holiday',
         type: 'savings',
@@ -68,12 +77,25 @@ describe('Monzo', () => {
         bankBalance: 10_000,
         pot: { accountId: account!.id, potId: 'pot_mock_holiday', spentOn: null },
       }),
-      expect.objectContaining({ name: 'Later', balance: 0, pot: { accountId: account!.id, potId: 'pot_mock_later', spentOn: null } }),
+      expect.objectContaining({
+        name: 'Later',
+        balance: 0,
+        pot: { accountId: account!.id, potId: 'pot_mock_later', spentOn: null },
+      }),
     ]);
     const { items } = await monzoApp.call.body('GET', `/transactions?accountId=${account!.id}`);
     const payees = items.map((transaction) => transaction.payee);
-    expect(payees.toSorted(inTextOrder)).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Starting balance', 'Transfer']);
-    expect(await monzoApp.repository.bankLinks.getBankLink(reference)).toHaveProperty('externalId', 'user_mock');
+    expect(payees.toSorted(inTextOrder)).toEqual([
+      'ACME Payroll',
+      'Grocer & Co',
+      'Landlord Ltd',
+      'Starting balance',
+      'Transfer',
+    ]);
+    expect(await monzoApp.repository.bankLinks.getBankLink(reference)).toHaveProperty(
+      'externalId',
+      'user_mock',
+    );
     const stored = await monzoApp.repository.bankLinks.getBankToken(reference);
     expect(stored).not.toContain('access_');
   });
@@ -95,7 +117,9 @@ describe('Monzo', () => {
   it('renews access that Monzo ended early', async () => {
     const { accountIds } = await link();
     await monzoApp.monzoMock.request('/mock/wear-out', { method: 'POST' });
-    expect(await monzoApp.call.body('POST', `/accounts/${String(accountIds[0])}/sync`)).toHaveProperty('imported', 0);
+    expect(
+      await monzoApp.call.body('POST', `/accounts/${String(accountIds[0])}/sync`),
+    ).toHaveProperty('imported', 0);
   });
 
   it('counts new money as income once its payee has been, and syncs every account at once', async () => {
@@ -115,9 +139,13 @@ describe('Monzo', () => {
       imported: 1,
       income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 10_000 }],
     });
-    expect(await monzoApp.call.body('POST', '/bank/sync')).toHaveProperty('results', [{ accountId, imported: 0 }]);
+    expect(await monzoApp.call.body('POST', '/bank/sync')).toHaveProperty('results', [
+      { accountId, imported: 0 },
+    ]);
     const { items: updatedItems } = await monzoApp.call.body('GET', '/transactions');
-    const bonus = updatedItems.find((transaction) => transaction.amount === 10_000 && transaction.payee === 'ACME Payroll');
+    const bonus = updatedItems.find(
+      (transaction) => transaction.amount === 10_000 && transaction.payee === 'ACME Payroll',
+    );
     expect(bonus!.categoryId).toBe(INCOME_CATEGORY_ID);
     expect(await monzoApp.call.body('GET', '/accounts')).toHaveProperty('[0].balance', 130_790);
   });
@@ -131,8 +159,12 @@ describe('Monzo', () => {
       payee: `Shop ${String(index)}`,
       memo: '',
     }));
-    expect(await monzoApp.repository.imports.importTransactions(accountIds[0] as string, history)).toBe(12_000);
-    expect(await monzoApp.repository.imports.importTransactions(accountIds[0] as string, history)).toBe(0);
+    expect(
+      await monzoApp.repository.imports.importTransactions(accountIds[0] as string, history),
+    ).toBe(12_000);
+    expect(
+      await monzoApp.repository.imports.importTransactions(accountIds[0] as string, history),
+    ).toBe(0);
   });
 
   it('asks you to reconnect when Monzo stops sharing data, and reconnects the same account', async () => {
@@ -141,7 +173,10 @@ describe('Monzo', () => {
     const failed = await monzoApp.call('POST', `/accounts/${String(accountIds[0])}/sync`);
     expect(failed.status).toBe(409);
     expect(failed.body).toHaveProperty('code', 'reconnect_required');
-    expect(await monzoApp.call.body('GET', '/accounts')).toHaveProperty('[0].bank.status', 'expired');
+    expect(await monzoApp.call.body('GET', '/accounts')).toHaveProperty(
+      '[0].bank.status',
+      'expired',
+    );
     expect(await monzoApp.call.body('POST', '/bank/sync')).toHaveProperty(
       'results[0].error',
       expect.stringMatching(/re-approve access every 90 days/),
@@ -162,7 +197,9 @@ describe('Monzo', () => {
     expect(await monzoApp.call.error('POST', `/bank/links/${String(reference)}/complete`, {})).toBe(
       'Monzo did not send an authorisation code back.',
     );
-    const forged = await monzoApp.call('POST', `/bank/links/${String(reference)}/complete`, { code: 'forged' });
+    const forged = await monzoApp.call('POST', `/bank/links/${String(reference)}/complete`, {
+      code: 'forged',
+    });
     expect(forged.status).toBe(502);
     expect(errorIn(forged)).toMatch(/Monzo request failed with status 400/);
   });

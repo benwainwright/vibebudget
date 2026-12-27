@@ -7,7 +7,13 @@ import { SPLIT } from '#stories/support/sample-money.ts';
 
 const meta = {
   component: SplitParts,
-  args: { parts: SPLIT.splits.map((split) => partOf(split)), total: 6000, problems: [], fewest: 2, onChange: fn() },
+  args: {
+    parts: SPLIT.splits.map((split) => partOf(split)),
+    total: 6000,
+    problems: [],
+    fewest: 2,
+    onChange: fn(),
+  },
   render: ({ parts, onChange, ...rest }) => (
     <Remembered
       start={parts}

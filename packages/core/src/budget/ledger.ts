@@ -27,7 +27,12 @@ export class Ledger {
         continue;
       }
       this.months.add(assignment.month);
-      addTo({ ledger: this.assigned, month: assignment.month, categoryId: assignment.categoryId, amount: assignment.amount });
+      addTo({
+        ledger: this.assigned,
+        month: assignment.month,
+        categoryId: assignment.categoryId,
+        amount: assignment.amount,
+      });
     }
   }
 

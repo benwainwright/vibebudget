@@ -11,7 +11,9 @@ export class LinkedMonzo {
 
   public require(): MonzoProvider {
     if (!this.monzo) {
-      throw new BadRequestError('Syncing with Monzo is not set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET to enable it.');
+      throw new BadRequestError(
+        'Syncing with Monzo is not set up. Set MONZO_CLIENT_ID and MONZO_CLIENT_SECRET to enable it.',
+      );
     }
     return this.monzo;
   }
@@ -28,7 +30,9 @@ export class LinkedMonzo {
     return account;
   }
 
-  public async withPots(accountId: string): Promise<{ account: LinkedAccount; monzo: MonzoProvider }> {
+  public async withPots(
+    accountId: string,
+  ): Promise<{ account: LinkedAccount; monzo: MonzoProvider }> {
     const account = await this.find(accountId);
     if (!account || !this.monzo) {
       throw new BadRequestError('That account has no pots the app can use.');

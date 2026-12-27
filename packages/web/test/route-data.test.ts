@@ -14,7 +14,9 @@ describe('fetching a page’s data before it opens', () => {
   it('works out the forecast the page starts with', async () => {
     const api = mockApi({ 'GET /api/scenarios': [], 'GET /api/reports/forecast': {} });
     await prefetchPage(new QueryClient(), '/forecast');
-    expect(api.sent('GET', '/api/reports/forecast').map(({ query }) => query.toString())).toEqual(['months=12']);
+    expect(api.sent('GET', '/api/reports/forecast').map(({ query }) => query.toString())).toEqual([
+      'months=12',
+    ]);
   });
 
   it('fetches the payments coming up in the next month', async () => {

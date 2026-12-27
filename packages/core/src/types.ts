@@ -166,10 +166,27 @@ export interface BudgetMonth {
   groups: BudgetGroupLine[];
 }
 
-export const TRANSACTION_SORTS = ['date', 'account', 'payee', 'category', 'memo', 'note', 'amount'] as const;
+export const TRANSACTION_SORTS = [
+  'date',
+  'account',
+  'payee',
+  'category',
+  'memo',
+  'note',
+  'amount',
+] as const;
 export type TransactionSort = (typeof TRANSACTION_SORTS)[number];
 
-export const TRANSACTION_COLUMNS = ['date', 'account', 'payee', 'category', 'memo', 'note', 'amount', 'balance'] as const;
+export const TRANSACTION_COLUMNS = [
+  'date',
+  'account',
+  'payee',
+  'category',
+  'memo',
+  'note',
+  'amount',
+  'balance',
+] as const;
 export type TransactionColumn = (typeof TRANSACTION_COLUMNS)[number];
 export type SortOrder = 'asc' | 'desc';
 

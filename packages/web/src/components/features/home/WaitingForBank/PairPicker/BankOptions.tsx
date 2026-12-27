@@ -3,11 +3,18 @@ import { formatDate } from '#src/lib/format.ts';
 import { PairOption } from './PairOption.tsx';
 import type { usePairPicker } from './usePairPicker.ts';
 
-interface BankOptionsProperties extends Pick<ReturnType<typeof usePairPicker>, 'accountName' | 'choose'> {
+interface BankOptionsProperties extends Pick<
+  ReturnType<typeof usePairPicker>,
+  'accountName' | 'choose'
+> {
   readonly transactions: readonly Transaction[];
 }
 
-export function BankOptions({ transactions, accountName, choose }: Readonly<BankOptionsProperties>) {
+export function BankOptions({
+  transactions,
+  accountName,
+  choose,
+}: Readonly<BankOptionsProperties>) {
   return (
     <div role="list" aria-label="The bank’s transactions">
       {transactions.map((bank) => (

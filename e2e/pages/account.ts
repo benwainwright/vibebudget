@@ -23,7 +23,13 @@ export class AccountPage extends Component {
   }
 
   private async save(label: string) {
-    const field = this.page.getByRole('textbox', { name: label, exact: true }).or(this.page.getByLabel(label, { exact: true }));
-    await this.page.locator('form').filter({ has: field }).getByRole('button', { name: 'Save', exact: true }).click();
+    const field = this.page
+      .getByRole('textbox', { name: label, exact: true })
+      .or(this.page.getByLabel(label, { exact: true }));
+    await this.page
+      .locator('form')
+      .filter({ has: field })
+      .getByRole('button', { name: 'Save', exact: true })
+      .click();
   }
 }

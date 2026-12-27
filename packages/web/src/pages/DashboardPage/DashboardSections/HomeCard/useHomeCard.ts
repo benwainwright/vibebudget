@@ -9,7 +9,9 @@ import { keepHeight, keptHeight, type HomeColumns } from './kept-heights.ts';
 export function useHomeCard(id: DashboardSection) {
   const card = useRef<HTMLDivElement>(null);
   const columns: HomeColumns = useIsAtLeast('lg') ? 'two' : 'one';
-  const needs = useQueries({ queries: valueFor(CARD_QUERIES, id)().map((queryKey) => ({ queryKey, enabled: false })) });
+  const needs = useQueries({
+    queries: valueFor(CARD_QUERIES, id)().map((queryKey) => ({ queryKey, enabled: false })),
+  });
   const isLoading = needs.some((query) => isAwaited(query));
   useEffect(() => {
     const element = card.current;

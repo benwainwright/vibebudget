@@ -9,20 +9,36 @@ function linkRoutes({ deps, bank, jobs }: AppContext) {
     .get('/bank/status', (request) => request.json({ enabled: bank.enabled }, HttpStatus.Ok))
 
     .post('/bank/links', zValidator('json', startBankLinkSchema), async (request) =>
-      request.json(await bank.startLink(request.req.valid('json').redirectOrigin), HttpStatus.Created),
+      request.json(
+        await bank.startLink(request.req.valid('json').redirectOrigin),
+        HttpStatus.Created,
+      ),
     )
 
-    .post('/bank/links/:id/complete', zValidator('param', idParameter), zValidator('json', completeBankLinkSchema), async (request) => {
-      const linked = await bank.completeLink(request.req.valid('param').id, request.req.valid('json').code);
-      await jobs.registerWebhooks(appAddress(deps, request), 'bank linked');
-      return request.json(linked, HttpStatus.Ok);
-    });
+    .post(
+      '/bank/links/:id/complete',
+      zValidator('param', idParameter),
+      zValidator('json', completeBankLinkSchema),
+      async (request) => {
+        const linked = await bank.completeLink(
+          request.req.valid('param').id,
+          request.req.valid('json').code,
+        );
+        await jobs.registerWebhooks(appAddress(deps, request), 'bank linked');
+        return request.json(linked, HttpStatus.Ok);
+      },
+    );
 }
 
 async function syncByHand({ bank, autoBudgeter, jobs }: AppContext, address: string) {
   const before = await autoBudgeter.beforeSync();
   const results = await bank.syncAll();
-  const autoBudget = await autoBudgeter.afterSync({ results, via: 'sync', origin: new URL(address).origin, before });
+  const autoBudget = await autoBudgeter.afterSync({
+    results,
+    via: 'sync',
+    origin: new URL(address).origin,
+    before,
+  });
   const webhooks = await jobs.registerWebhooks(address, 'sync');
   return { results, webhooks, ...(autoBudget && { autoBudget }) };
 }
@@ -32,5 +48,7 @@ export function bankRoutes(context: AppContext) {
   return new Hono()
     .route('/', linkRoutes(context))
 
-    .post('/bank/sync', async (request) => request.json(await syncByHand(context, appAddress(deps, request)), HttpStatus.Ok));
+    .post('/bank/sync', async (request) =>
+      request.json(await syncByHand(context, appAddress(deps, request)), HttpStatus.Ok),
+    );
 }

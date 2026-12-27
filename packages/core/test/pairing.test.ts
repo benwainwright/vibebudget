@@ -29,7 +29,12 @@ describe('pairing typed-in transactions with the bank’s', () => {
 
   it('pairs by itself only when it’s surely the same payment', () => {
     const typed = { date: '2026-12-17', amount: -1250, payee: 'Pret', split: false };
-    const bank = (fields: Partial<typeof typed>) => ({ date: '2026-12-18', amount: -1250, payee: 'PRET A MANGER', ...fields });
+    const bank = (fields: Partial<typeof typed>) => ({
+      date: '2026-12-18',
+      amount: -1250,
+      payee: 'PRET A MANGER',
+      ...fields,
+    });
     expect(canPairByItself(typed, bank({}))).toBe(true);
     expect(canPairByItself(typed, bank({ amount: -1400 }))).toBe(true);
     expect(canPairByItself(typed, bank({ amount: -1400, payee: 'Costa' }))).toBe(false);

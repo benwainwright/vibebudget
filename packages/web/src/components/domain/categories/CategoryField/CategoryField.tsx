@@ -15,7 +15,14 @@ export interface CategoryFieldProperties {
   readonly field?: RefObject<HTMLButtonElement | null> | undefined;
 }
 
-export function CategoryField({ label, name, quiet, opensPanel = false, onOpen, field }: CategoryFieldProperties) {
+export function CategoryField({
+  label,
+  name,
+  quiet,
+  opensPanel = false,
+  onOpen,
+  field,
+}: CategoryFieldProperties) {
   const { isPhone, isPanel, openByKey } = useCategoryField({ opensPanel, onOpen });
   const shown = name || PLACEHOLDER;
   return (
@@ -28,7 +35,9 @@ export function CategoryField({ label, name, quiet, opensPanel = false, onOpen, 
       onClick={onOpen}
       onKeyDown={openByKey}
     >
-      <span className={clsx(styles['text'], quiet && styles['quiet'], !name && styles['missing'])}>{shown}</span>
+      <span className={clsx(styles['text'], quiet && styles['quiet'], !name && styles['missing'])}>
+        {shown}
+      </span>
       {!isPhone && <DownOutlined aria-hidden className={styles['arrow']} />}
     </button>
   );

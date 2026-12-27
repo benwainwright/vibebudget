@@ -13,7 +13,10 @@ type SegmentMatches<Segment extends string, Pattern extends string> = Pattern ex
     ? true
     : false;
 
-type PathMatches<Path extends string, Pattern extends string> = Path extends `${infer Segment}/${infer Rest}`
+type PathMatches<
+  Path extends string,
+  Pattern extends string,
+> = Path extends `${infer Segment}/${infer Rest}`
   ? Pattern extends `${infer PatternSegment}/${infer PatternRest}`
     ? SegmentMatches<Segment, PatternSegment> extends true
       ? PathMatches<Rest, PatternRest>
@@ -27,7 +30,11 @@ type Served<M extends Method> = {
   [Pattern in keyof Schema]: `$${Lowercase<M>}` extends keyof Schema[Pattern] ? Pattern : never;
 }[keyof Schema];
 
-type RouteFor<M extends Method, Path extends string, Pattern extends Served<M> = Served<M>> = Path extends Pattern
+type RouteFor<
+  M extends Method,
+  Path extends string,
+  Pattern extends Served<M> = Served<M>,
+> = Path extends Pattern
   ? Path
   : Pattern extends string
     ? PathMatches<Path, Pattern> extends true
@@ -45,6 +52,12 @@ type EndpointFor<M extends Method, Pattern> = Pattern extends keyof Schema
 
 type Refusal = { error: string } | { success: false };
 
-type OutputOf<Endpoint> = Endpoint extends { output: infer Output } ? (Output extends Refusal ? never : Output) : never;
+type OutputOf<Endpoint> = Endpoint extends { output: infer Output }
+  ? Output extends Refusal
+    ? never
+    : Output
+  : never;
 
-export type BodyOf<M extends Method, Path extends string> = OutputOf<EndpointFor<M, RouteFor<M, `/api${WithoutQuery<Path>}`>>>;
+export type BodyOf<M extends Method, Path extends string> = OutputOf<
+  EndpointFor<M, RouteFor<M, `/api${WithoutQuery<Path>}`>>
+>;

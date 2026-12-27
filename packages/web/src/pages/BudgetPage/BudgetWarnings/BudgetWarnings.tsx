@@ -1,5 +1,12 @@
 import { money } from '#src/lib/format.ts';
-import { type BudgetMonth, currentMonth, type Minor, type Month, formatMonth, addMonths } from '@budget/core';
+import {
+  type BudgetMonth,
+  currentMonth,
+  type Minor,
+  type Month,
+  formatMonth,
+  addMonths,
+} from '@budget/core';
 import styles from './BudgetWarnings.module.css';
 import { Uncategorised } from './Uncategorised.tsx';
 import { Warning } from './Warning.tsx';

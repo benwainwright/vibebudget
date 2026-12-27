@@ -6,5 +6,14 @@ export function useBulkFields() {
   const [payee, setPayee] = useState('');
   const [tagsToAdd, setAddTags] = useState<string[]>([]);
   const [tagsToRemove, setRemoveTags] = useState<string[]>([]);
-  return { category, setCategory, payee, setPayee, tagsToAdd, setAddTags, tagsToRemove, setRemoveTags };
+  return {
+    category,
+    setCategory,
+    payee,
+    setPayee,
+    tagsToAdd,
+    setAddTags,
+    tagsToRemove,
+    setRemoveTags,
+  };
 }

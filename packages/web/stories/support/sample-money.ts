@@ -43,16 +43,30 @@ const account = (fields: Pick<Account, 'id' | 'name' | 'balance'> & Partial<Acco
   ...fields,
 });
 
-export const CURRENT_ACCOUNT = account({ id: 'current', name: 'Current account', balance: 184_250 });
+export const CURRENT_ACCOUNT = account({
+  id: 'current',
+  name: 'Current account',
+  balance: 184_250,
+});
 
 export const ACCOUNTS: Account[] = [
   CURRENT_ACCOUNT,
   account({ id: 'savings', name: 'Savings', type: 'savings', balance: 420_000 }),
-  account({ id: 'cash', name: 'Cash', type: 'cash', balance: 3500, bankBalance: null, lastSyncedAt: null }),
+  account({
+    id: 'cash',
+    name: 'Cash',
+    type: 'cash',
+    balance: 3500,
+    bankBalance: null,
+    lastSyncedAt: null,
+  }),
   account({ id: 'old', name: 'Old account', balance: 0, hidden: true }),
 ];
 
-const group = (fields: Pick<CategoryGroup, 'id' | 'name' | 'sortOrder'>): CategoryGroup => ({ potId: null, ...fields });
+const group = (fields: Pick<CategoryGroup, 'id' | 'name' | 'sortOrder'>): CategoryGroup => ({
+  potId: null,
+  ...fields,
+});
 
 export const GROUPS: CategoryGroup[] = [
   group({ id: 'bills', name: 'Bills', sortOrder: 0 }),
@@ -60,7 +74,9 @@ export const GROUPS: CategoryGroup[] = [
   group({ id: 'later', name: 'Saving up', sortOrder: 2 }),
 ];
 
-const category = (fields: Pick<Category, 'id' | 'groupId' | 'name' | 'sortOrder'> & Partial<Category>): Category => ({
+const category = (
+  fields: Pick<Category, 'id' | 'groupId' | 'name' | 'sortOrder'> & Partial<Category>,
+): Category => ({
   hidden: false,
   potId: null,
   ...fields,
@@ -68,14 +84,28 @@ const category = (fields: Pick<Category, 'id' | 'groupId' | 'name' | 'sortOrder'
 
 export const CATEGORIES: Category[] = [
   category({ id: 'rent', groupId: 'bills', name: 'Rent', sortOrder: 0, potId: 'pot-bills' }),
-  category({ id: 'power', groupId: 'bills', name: 'Gas and electricity', sortOrder: 1, potId: 'pot-bills' }),
+  category({
+    id: 'power',
+    groupId: 'bills',
+    name: 'Gas and electricity',
+    sortOrder: 1,
+    potId: 'pot-bills',
+  }),
   category({ id: 'food', groupId: 'everyday', name: 'Food', sortOrder: 0 }),
   category({ id: 'fun', groupId: 'everyday', name: 'Going out', sortOrder: 1 }),
-  category({ id: 'holidays', groupId: 'later', name: 'Holidays', sortOrder: 0, potId: 'pot-holidays' }),
+  category({
+    id: 'holidays',
+    groupId: 'later',
+    name: 'Holidays',
+    sortOrder: 0,
+    potId: 'pot-holidays',
+  }),
   category({ id: 'gym', groupId: 'later', name: 'Gym', sortOrder: 1, hidden: true }),
 ];
 
-export const transaction = (fields: Pick<Transaction, 'id' | 'payee' | 'amount'> & Partial<Transaction>): Transaction => ({
+export const transaction = (
+  fields: Pick<Transaction, 'id' | 'payee' | 'amount'> & Partial<Transaction>,
+): Transaction => ({
   accountId: CURRENT_ACCOUNT.id,
   date: YESTERDAY,
   memo: '',
@@ -104,8 +134,20 @@ export const SHOPPING = transaction({
 });
 
 export const TRANSFERS: Transaction[] = [
-  transaction({ id: 'out', payee: TRANSFER_PAYEE, amount: -5000, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: 'savings' }),
-  transaction({ id: 'back', payee: TRANSFER_PAYEE, amount: 2000, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: 'cash' }),
+  transaction({
+    id: 'out',
+    payee: TRANSFER_PAYEE,
+    amount: -5000,
+    categoryId: TRANSFER_CATEGORY_ID,
+    transferAccountId: 'savings',
+  }),
+  transaction({
+    id: 'back',
+    payee: TRANSFER_PAYEE,
+    amount: 2000,
+    categoryId: TRANSFER_CATEGORY_ID,
+    transferAccountId: 'cash',
+  }),
 ];
 
 export const SPLIT = transaction({
@@ -124,9 +166,29 @@ export const SPLIT = transaction({
 export const TRANSACTIONS: Transaction[] = [
   SHOPPING,
   SPLIT,
-  transaction({ id: 'coffee', payee: 'Coffee House', amount: -380, date: YESTERDAY, balance: 195_600 }),
-  transaction({ id: 'rent', payee: 'Landlord', amount: -95_000, categoryId: 'rent', date: `${THIS_MONTH}-01`, balance: 195_980 }),
-  transaction({ id: 'wages', payee: 'Employer', amount: 210_000, categoryId: 'income', date: `${LAST_MONTH}-28`, balance: 290_980 }),
+  transaction({
+    id: 'coffee',
+    payee: 'Coffee House',
+    amount: -380,
+    date: YESTERDAY,
+    balance: 195_600,
+  }),
+  transaction({
+    id: 'rent',
+    payee: 'Landlord',
+    amount: -95_000,
+    categoryId: 'rent',
+    date: `${THIS_MONTH}-01`,
+    balance: 195_980,
+  }),
+  transaction({
+    id: 'wages',
+    payee: 'Employer',
+    amount: 210_000,
+    categoryId: 'income',
+    date: `${LAST_MONTH}-28`,
+    balance: 290_980,
+  }),
 ];
 
 export const TYPED_IN = transaction({
@@ -153,7 +215,8 @@ export const PENDING: PendingTransaction = {
 };
 
 const schedule = (
-  fields: Pick<RecurringTransaction, 'id' | 'name' | 'amount' | 'anchorDate' | 'categoryId'> & Partial<RecurringTransaction>,
+  fields: Pick<RecurringTransaction, 'id' | 'name' | 'amount' | 'anchorDate' | 'categoryId'> &
+    Partial<RecurringTransaction>,
 ): RecurringTransaction => ({
   frequency: 'monthly',
   query: `payee ~~ "${fields.name}"`,
@@ -164,10 +227,35 @@ const schedule = (
 });
 
 export const SCHEDULES: RecurringTransaction[] = [
-  schedule({ id: 'rent', name: 'Landlord', amount: -95_000, anchorDate: `${LAST_MONTH}-01`, categoryId: 'rent' }),
-  schedule({ id: 'power', name: 'Power Company', amount: -8500, anchorDate: NEXT_WEEK, categoryId: 'power' }),
-  schedule({ id: 'phone', name: 'Phone Company', amount: -1200, anchorDate: LAST_WEEK, categoryId: 'power' }),
-  schedule({ id: 'wages', name: 'Employer', amount: 210_000, anchorDate: `${LAST_MONTH}-28`, categoryId: 'income', isSalary: true }),
+  schedule({
+    id: 'rent',
+    name: 'Landlord',
+    amount: -95_000,
+    anchorDate: `${LAST_MONTH}-01`,
+    categoryId: 'rent',
+  }),
+  schedule({
+    id: 'power',
+    name: 'Power Company',
+    amount: -8500,
+    anchorDate: NEXT_WEEK,
+    categoryId: 'power',
+  }),
+  schedule({
+    id: 'phone',
+    name: 'Phone Company',
+    amount: -1200,
+    anchorDate: LAST_WEEK,
+    categoryId: 'power',
+  }),
+  schedule({
+    id: 'wages',
+    name: 'Employer',
+    amount: 210_000,
+    anchorDate: `${LAST_MONTH}-28`,
+    categoryId: 'income',
+    isSalary: true,
+  }),
 ];
 
 export const RENT: RecurringSummary = {

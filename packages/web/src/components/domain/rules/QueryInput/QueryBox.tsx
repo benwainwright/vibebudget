@@ -10,7 +10,10 @@ interface QueryBoxProperties extends Required<Pick<QueryInputProperties, 'label'
 
 export const problemId = (listId: string) => `${listId}-problem`;
 
-const listAttributes = (listId: string, { isChosen, activeIndex }: ReturnType<typeof useQueryInput>['choices']) =>
+const listAttributes = (
+  listId: string,
+  { isChosen, activeIndex }: ReturnType<typeof useQueryInput>['choices'],
+) =>
   ({
     'aria-autocomplete': 'list',
     'aria-activedescendant': isChosen ? `${listId}-${String(activeIndex)}` : undefined,

@@ -3,7 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { billRisk } from '#src/budget/bill-risk.ts';
 import { emptyBudget, mockApi, renderApp } from './support/harness.tsx';
 
-const line = ({ id, name, available, extra = {} }: { id: string; name: string; available: number; extra?: Record<string, unknown> }) => ({
+const line = ({
+  id,
+  name,
+  available,
+  extra = {},
+}: {
+  id: string;
+  name: string;
+  available: number;
+  extra?: Record<string, unknown>;
+}) => ({
   id,
   name,
   hidden: false,
@@ -54,13 +64,25 @@ const dashboard = (billsAtRisk: unknown[] = [], billsDue: unknown[] = []) => ({
   month: '2026-12',
 });
 
-const risk = ({ categoryId, name, available, needed }: { categoryId: string; name: string; available: number; needed: number }) => ({
+const risk = ({
+  categoryId,
+  name,
+  available,
+  needed,
+}: {
+  categoryId: string;
+  name: string;
+  available: number;
+  needed: number;
+}) => ({
   categoryId,
   name,
   available,
   needed,
   short: needed - Math.max(available, 0),
-  payments: [{ recurringId: 'r1', name: 'Bill', date: '2026-12-20', amount: -needed, status: 'due' }],
+  payments: [
+    { recurringId: 'r1', name: 'Bill', date: '2026-12-20', amount: -needed, status: 'due' },
+  ],
 });
 
 afterEach(() => {
@@ -99,11 +121,19 @@ function setup({
   const state = { readyToAssign, lines: lines.map((one) => ({ ...one })) };
   return mockApi({
     'GET /api/accounts': [],
-    'GET /api/budget/2026-12': () => budget({ readyToAssign: state.readyToAssign, lines: state.lines, sizes }),
-    'GET /api/budget/2026-11': () => ({ ...budget({ readyToAssign: state.readyToAssign, lines: state.lines, sizes }), month: '2026-11' }),
+    'GET /api/budget/2026-12': () =>
+      budget({ readyToAssign: state.readyToAssign, lines: state.lines, sizes }),
+    'GET /api/budget/2026-11': () => ({
+      ...budget({ readyToAssign: state.readyToAssign, lines: state.lines, sizes }),
+      month: '2026-11',
+    }),
     'POST /api/budget/2026-11/move': { ok: true },
     'GET /api/dashboard': dashboard(risks, dues),
-    'POST /api/budget/2026-12/move': ({ body }: { body: { fromCategoryId: string; toCategoryId: string; amount: number } }) => {
+    'POST /api/budget/2026-12/move': ({
+      body,
+    }: {
+      body: { fromCategoryId: string; toCategoryId: string; amount: number };
+    }) => {
       for (const one of state.lines) {
         if (one.id === body.fromCategoryId) {
           one.available -= body.amount;
@@ -136,7 +166,9 @@ describe('covering a category from the home page', () => {
     const { user } = renderApp('/');
     await user.click(await screen.findByRole('link', { name: 'Cover Food' }));
     expect(await screen.findByRole('heading', { name: 'Cover Food' })).toBeInTheDocument();
-    expect(screen.getByTestId('cover-need')).toHaveTextContent('Food has spent £15.00 more than it had.');
+    expect(screen.getByTestId('cover-need')).toHaveTextContent(
+      'Food has spent £15.00 more than it had.',
+    );
     expect(screen.getByLabelText('Amount to move')).toHaveValue('15.00');
     const list = screen.getByRole('list', { name: 'Take it from' });
     expect(
@@ -147,7 +179,11 @@ describe('covering a category from the home page', () => {
     expect(within(list).getByText('Spending')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Take it from Rent\b/ }));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({ fromCategoryId: 'rent', toCategoryId: 'food', amount: 1500 });
+      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toEqual({
+        fromCategoryId: 'rent',
+        toCategoryId: 'food',
+        amount: 1500,
+      });
     });
     expect(await screen.findByText('Moved £15.00 from Rent to Food')).toBeInTheDocument();
     await waitFor(() => {
@@ -156,21 +192,33 @@ describe('covering a category from the home page', () => {
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({ fromCategoryId: 'food', toCategoryId: 'rent', amount: 1500 });
+      expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({
+        fromCategoryId: 'food',
+        toCategoryId: 'rent',
+        amount: 1500,
+      });
     });
   });
 
   it('takes what a category has when it has less, and stays until it’s covered', async () => {
     const api = setup({
       readyToAssign: 500,
-      lines: [line({ id: 'food', name: 'Food', available: -1500 }), line({ id: 'fun', name: 'Fun', available: 1000 })],
+      lines: [
+        line({ id: 'food', name: 'Food', available: -1500 }),
+        line({ id: 'fun', name: 'Fun', available: 1000 }),
+      ],
     });
     const { user } = renderApp('/cover/food');
     await user.click(await screen.findByRole('button', { name: /^Take it from Fun\b/ }));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toMatchObject({ fromCategoryId: 'fun', amount: 1000 });
+      expect(api.sent('POST', '/api/budget/2026-12/move')[0]?.body).toMatchObject({
+        fromCategoryId: 'fun',
+        amount: 1000,
+      });
     });
-    expect(await screen.findByTestId('cover-need')).toHaveTextContent('Food has spent £5.00 more than it had.');
+    expect(await screen.findByTestId('cover-need')).toHaveTextContent(
+      'Food has spent £5.00 more than it had.',
+    );
     const amount = screen.getByLabelText('Amount to move');
     expect(amount).toHaveValue('5.00');
     await user.clear(amount);
@@ -204,7 +252,9 @@ describe('covering a category from the home page', () => {
     });
     const { user, unmount } = renderApp('/');
     await user.click(await screen.findByRole('link', { name: 'Cover Rent' }));
-    expect(await screen.findByTestId('cover-need')).toHaveTextContent('Rent has £20.00 for £500.00 of bills still to pay, £480.00 short.');
+    expect(await screen.findByTestId('cover-need')).toHaveTextContent(
+      'Rent has £20.00 for £500.00 of bills still to pay, £480.00 short.',
+    );
     unmount();
     renderApp('/cover/car');
     expect(await screen.findByTestId('cover-need')).toHaveTextContent(
@@ -219,9 +269,20 @@ describe('covering a category from the home page', () => {
       bill({ name: 'Rent', date: '2026-12-28', amount: 2000 }),
     );
     expect(billRisk({ available: 5000, taking: 1000, due: undefined })).toBeNull();
-    expect(billRisk({ available: 5000, taking: 2000, due: bills })).toEqual({ needed: 3000, spare: 2000, short: 0, atRisk: undefined });
-    expect(billRisk({ available: 5000, taking: 2500, due: bills })).toMatchObject({ short: 500, atRisk: { name: 'Rent' } });
-    expect(billRisk({ available: 5000, taking: 9000, due: bills })).toMatchObject({ short: 3000, atRisk: { name: 'Water' } });
+    expect(billRisk({ available: 5000, taking: 2000, due: bills })).toEqual({
+      needed: 3000,
+      spare: 2000,
+      short: 0,
+      atRisk: undefined,
+    });
+    expect(billRisk({ available: 5000, taking: 2500, due: bills })).toMatchObject({
+      short: 500,
+      atRisk: { name: 'Rent' },
+    });
+    expect(billRisk({ available: 5000, taking: 9000, due: bills })).toMatchObject({
+      short: 3000,
+      atRisk: { name: 'Water' },
+    });
   });
 
   it('shows, for each category, whether taking from it would leave its own bills short', async () => {
@@ -241,13 +302,19 @@ describe('covering a category from the home page', () => {
     });
     const { user } = renderApp('/cover/food');
     const house = await screen.findByRole('button', { name: /^Take it from House\b/ });
-    expect(house).toHaveTextContent('Puts Rent at risk, due 28 Dec: its bills would be £5.00 short');
+    expect(house).toHaveTextContent(
+      'Puts Rent at risk, due 28 Dec: its bills would be £5.00 short',
+    );
     expect(house).toHaveClass('picker-option-risk');
     const car = screen.getByRole('button', { name: /^Take it from Car\b/ });
     expect(car).toHaveTextContent('Its £20.00 of bills stay covered. £70.00 is spare.');
     expect(car).not.toHaveClass('picker-option-risk');
-    expect(screen.getByRole('button', { name: /^Take it from Fun\b/ })).not.toHaveTextContent(/risk|bills/);
-    expect(screen.getByRole('button', { name: /^Take it from Ready to Assign\b/ })).not.toHaveTextContent(/risk|bills/);
+    expect(screen.getByRole('button', { name: /^Take it from Fun\b/ })).not.toHaveTextContent(
+      /risk|bills/,
+    );
+    expect(
+      screen.getByRole('button', { name: /^Take it from Ready to Assign\b/ }),
+    ).not.toHaveTextContent(/risk|bills/);
     const amount = screen.getByLabelText('Amount to move');
     await user.clear(amount);
     await user.type(amount, '10');
@@ -280,12 +347,9 @@ describe('covering a category from the home page', () => {
         .getAllByRole('listitem')
         .map((item) => item.querySelector('button')?.textContent.split(',', 1)[0]?.slice(13));
     expect(order()).toEqual(['Games', 'Pub', 'Ready to Assign', 'Trip', 'Gift', 'Rent', 'Tax']);
-    expect([...list.querySelectorAll('.picker-group')].map((heading) => heading.textContent)).toEqual([
-      'Everyday',
-      'Saving',
-      'Others',
-      'Bills',
-    ]);
+    expect(
+      [...list.querySelectorAll('.picker-group')].map((heading) => heading.textContent),
+    ).toEqual(['Everyday', 'Saving', 'Others', 'Bills']);
     const amount = screen.getByLabelText('Amount to move');
     await user.clear(amount);
     await user.type(amount, '5');
@@ -304,7 +368,9 @@ describe('covering a category from the home page', () => {
       dues: [due('house', bill({ name: 'Rent', date: '2026-12-28', amount: 3000 }))],
     });
     const { user, unmount } = renderApp('/cover/debt?month=2026-11');
-    expect(await screen.findByTestId('cover-need')).toHaveTextContent('Debt has spent £10.00 more than it had.');
+    expect(await screen.findByTestId('cover-need')).toHaveTextContent(
+      'Debt has spent £10.00 more than it had.',
+    );
     const house = screen.getByRole('button', { name: /^Take it from House\b/ });
     expect(house).not.toHaveTextContent(/risk|bills/);
     await user.click(house);
@@ -319,7 +385,10 @@ describe('covering a category from the home page', () => {
   it('says when there’s nothing to cover, nothing to take it from, or no such category', async () => {
     setup({
       readyToAssign: 0,
-      lines: [line({ id: 'food', name: 'Food', available: 0 }), line({ id: 'debt', name: 'Debt', available: -100 })],
+      lines: [
+        line({ id: 'food', name: 'Food', available: 0 }),
+        line({ id: 'debt', name: 'Debt', available: -100 }),
+      ],
     });
     const { user, unmount } = renderApp('/cover/food');
     expect(await screen.findByText('Food has what it needs.')).toBeInTheDocument();
@@ -329,7 +398,9 @@ describe('covering a category from the home page', () => {
     });
     unmount();
     const other = renderApp('/cover/debt');
-    expect(await screen.findByText('No category has money left to move this month.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('No category has money left to move this month.'),
+    ).toBeInTheDocument();
     other.unmount();
     renderApp('/cover/nope');
     expect(await screen.findByText('That category no longer exists.')).toBeInTheDocument();
@@ -344,6 +415,10 @@ describe('covering a category from the home page', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
     renderApp('/cover/food');
-    expect(await within(await screen.findByRole('dialog', { name: 'Cover' })).findByText('Couldn’t load your budget')).toBeInTheDocument();
+    expect(
+      await within(await screen.findByRole('dialog', { name: 'Cover' })).findByText(
+        'Couldn’t load your budget',
+      ),
+    ).toBeInTheDocument();
   });
 });

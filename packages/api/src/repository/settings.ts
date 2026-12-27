@@ -25,7 +25,10 @@ export class SettingsStore {
   }
 
   public async setSetting(key: string, value: unknown): Promise<void> {
-    await this.database.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
+    await this.database
+      .insert(schema.settings)
+      .values({ key, value })
+      .onConflictDoUpdate({ target: schema.settings.key, set: { value } });
   }
 
   public async dashboardLayout(): Promise<DashboardLayout> {
@@ -48,16 +51,32 @@ export class SettingsStore {
   }
 
   public async notificationSettings(): Promise<NotificationSettings> {
-    return { ...DEFAULT_NOTIFICATION_SETTINGS, ...(await this.getSetting<Partial<NotificationSettings>>(NOTIFICATIONS_KEY)) };
+    return {
+      ...DEFAULT_NOTIFICATION_SETTINGS,
+      ...(await this.getSetting<Partial<NotificationSettings>>(NOTIFICATIONS_KEY)),
+    };
   }
 
-  public async setNotificationChoice(kind: NotificationKind, choice: NotificationChoice): Promise<NotificationSettings> {
+  public async setNotificationChoice(
+    kind: NotificationKind,
+    choice: NotificationChoice,
+  ): Promise<NotificationSettings> {
     const settings = { ...(await this.notificationSettings()), [kind]: choice };
     await this.setSetting(NOTIFICATIONS_KEY, settings);
     return settings;
   }
 
-  public async claimLock({ key, token, now, until }: { key: string; token: string; now: string; until: string }): Promise<boolean> {
+  public async claimLock({
+    key,
+    token,
+    now,
+    until,
+  }: {
+    key: string;
+    token: string;
+    now: string;
+    until: string;
+  }): Promise<boolean> {
     const claimed = await this.database
       .insert(schema.settings)
       .values({ key, value: { token, until } })

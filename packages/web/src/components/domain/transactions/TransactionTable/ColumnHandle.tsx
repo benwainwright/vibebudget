@@ -23,7 +23,9 @@ export function ColumnHandle({ isFirst, ...properties }: Readonly<ColumnHandlePr
       aria-valuemax={innerWidth}
       aria-valuenow={width}
       aria-valuetext={`${String(width)} pixels wide`}
-      {...tip('Drag to resize, or use the left and right arrow keys. Up and down go to the other columns.')}
+      {...tip(
+        'Drag to resize, or use the left and right arrow keys. Up and down go to the other columns.',
+      )}
       {...handlers}
     />
   );

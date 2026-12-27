@@ -1,7 +1,9 @@
 import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx';
 import type { useScenarioPanel } from './useScenarioPanel.ts';
 
-type ConfirmLeavingProperties = Readonly<Pick<ReturnType<typeof useScenarioPanel>, 'leaving' | 'close' | 'setLeaving'>>;
+type ConfirmLeavingProperties = Readonly<
+  Pick<ReturnType<typeof useScenarioPanel>, 'leaving' | 'close' | 'setLeaving'>
+>;
 
 export function ConfirmLeaving({ leaving, close, setLeaving }: ConfirmLeavingProperties) {
   return (

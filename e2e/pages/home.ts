@@ -51,7 +51,9 @@ export class HomePage extends Component {
   }
 
   public sections() {
-    return this.page.locator('[data-section]').evaluateAll((all) => all.map((section) => (section as HTMLElement).dataset['section']));
+    return this.page
+      .locator('[data-section]')
+      .evaluateAll((all) => all.map((section) => (section as HTMLElement).dataset['section']));
   }
 
   public waitingFor(payee: string): Locator {
@@ -144,7 +146,10 @@ export class HomePage extends Component {
       .click();
   }
 
-  public async changeUpcoming(name: string, { date, onTop, category }: { date: string; onTop: string; category: string }) {
+  public async changeUpcoming(
+    name: string,
+    { date, onTop, category }: { date: string; onTop: string; category: string },
+  ) {
     await this.upcoming.getByRole('button', { name: `Change ${name}` }).click();
     const sheet = this.dialog(`Change ${name}`);
     await this.pickDate(sheet.getByLabel('Date'), date);
@@ -174,7 +179,10 @@ export class HomePage extends Component {
     await this.page.getByRole('button', { name: 'Choose categories' }).click();
     await this.customiser.getByLabel('Categories in the budget summary').click();
     for (const name of names) {
-      await this.page.locator('.ant-select-dropdown:visible').getByText(name, { exact: true }).click();
+      await this.page
+        .locator('.ant-select-dropdown:visible')
+        .getByText(name, { exact: true })
+        .click();
     }
     await this.page.keyboard.press('Escape');
   }

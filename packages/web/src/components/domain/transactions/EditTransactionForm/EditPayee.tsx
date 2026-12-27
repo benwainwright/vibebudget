@@ -2,7 +2,9 @@ import { PayeeField } from '#src/components/domain/transactions/PayeeField/Payee
 import { TextField } from '#src/components/core/TextField.tsx';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
-type EditPayeeProperties = Readonly<Pick<ReturnType<typeof useEditTransactionForm>, 'isTransfer' | 'payee' | 'setPayee'>>;
+type EditPayeeProperties = Readonly<
+  Pick<ReturnType<typeof useEditTransactionForm>, 'isTransfer' | 'payee' | 'setPayee'>
+>;
 
 export function EditPayee({ isTransfer, payee, setPayee }: EditPayeeProperties) {
   return isTransfer ? (

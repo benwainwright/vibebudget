@@ -14,7 +14,15 @@ interface DeleteWithMoveProperties {
   readonly onConfirm: (moveTo: string | null) => void;
 }
 
-export function DeleteWithMove({ label, warning, isAsking, exclude, groups, categories, onConfirm }: DeleteWithMoveProperties) {
+export function DeleteWithMove({
+  label,
+  warning,
+  isAsking,
+  exclude,
+  groups,
+  categories,
+  onConfirm,
+}: DeleteWithMoveProperties) {
   const { moveTo, setMoveTo } = useDeleteWithMove();
   return (
     <DeleteButton
@@ -26,7 +34,13 @@ export function DeleteWithMove({ label, warning, isAsking, exclude, groups, cate
         onConfirm(moveTo);
       }}
     >
-      <MoveToSelect value={moveTo} onChange={setMoveTo} exclude={exclude} groups={groups} categories={categories} />
+      <MoveToSelect
+        value={moveTo}
+        onChange={setMoveTo}
+        exclude={exclude}
+        groups={groups}
+        categories={categories}
+      />
     </DeleteButton>
   );
 }

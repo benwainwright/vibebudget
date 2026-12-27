@@ -12,10 +12,17 @@ export interface LoginPageProperties {
 }
 
 export function LoginPage({ onSignedIn }: LoginPageProperties) {
-  const { name, setName, password, setPassword, error, busy, submit } = useLoginPage({ onSignedIn });
+  const { name, setName, password, setPassword, error, busy, submit } = useLoginPage({
+    onSignedIn,
+  });
 
   return (
-    <Flex component="main" justify="center" align="center" style={{ minHeight: '100vh', background: '#f5f5f5' }}>
+    <Flex
+      component="main"
+      justify="center"
+      align="center"
+      style={{ minHeight: '100vh', background: '#f5f5f5' }}
+    >
       <Card style={{ width: '22.5rem', maxWidth: '100%' }}>
         <form onSubmit={submit}>
           <Flex vertical gap={16}>

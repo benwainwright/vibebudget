@@ -4,11 +4,18 @@ import { ChoiceCell } from './ChoiceCell.tsx';
 import type { KINDS } from './kinds.ts';
 import type { useNotificationChoices } from './useNotificationChoices.ts';
 
-interface ChoiceRowProperties extends Readonly<Pick<ReturnType<typeof useNotificationChoices>, 'settings' | 'isReady' | 'change'>> {
+interface ChoiceRowProperties extends Readonly<
+  Pick<ReturnType<typeof useNotificationChoices>, 'settings' | 'isReady' | 'change'>
+> {
   readonly described: (typeof KINDS)[number];
 }
 
-export function ChoiceRow({ described: { kind, label, about }, settings, isReady, change }: ChoiceRowProperties) {
+export function ChoiceRow({
+  described: { kind, label, about },
+  settings,
+  isReady,
+  change,
+}: ChoiceRowProperties) {
   const { notify, badge } = valueFor(settings, kind);
   return (
     <tr>

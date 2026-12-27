@@ -9,14 +9,18 @@ import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 export function useUndoSettled(id: string) {
   return useOptimistic({
-    mutationFn: (date: string) => unwrap(client.recurring[':id'].payments[':date'].$delete({ param: { id, date } }, sentOnce())),
+    mutationFn: (date: string) =>
+      unwrap(
+        client.recurring[':id'].payments[':date'].$delete({ param: { id, date } }, sentOnce()),
+      ),
     kept: (date) => ({ label: `Undo settling the payment due ${formatDate(date)}` }),
     affects: SETTLING_AFFECTS,
     update: (queryClient) => {
       updateList<RecurringSummary>({
         queryClient,
         queryKey: ['recurring'],
-        change: (list) => list.map((other) => (other.id === id ? { ...other, settledByHand: null } : other)),
+        change: (list) =>
+          list.map((other) => (other.id === id ? { ...other, settledByHand: null } : other)),
       });
     },
   });

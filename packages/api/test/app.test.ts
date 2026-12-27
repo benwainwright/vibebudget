@@ -22,17 +22,30 @@ describe('auth', () => {
 
   it('requires a session for everything else', async () => {
     expect(await testApp.app.request('/api/accounts')).toHaveProperty('status', 401);
-    expect(await testApp.app.request('/api/accounts', { headers: { authorization: 'Bearer junk' } })).toHaveProperty('status', 401);
-    expect(await testApp.app.request('/api/accounts', { headers: { authorization: 'junk' } })).toHaveProperty('status', 401);
+    expect(
+      await testApp.app.request('/api/accounts', { headers: { authorization: 'Bearer junk' } }),
+    ).toHaveProperty('status', 401);
+    expect(
+      await testApp.app.request('/api/accounts', { headers: { authorization: 'junk' } }),
+    ).toHaveProperty('status', 401);
   });
 });
 
 describe('syncing in the background, and errors', () => {
   it('runs the daily sync from Vercel Cron with the cron secret', async () => {
     expect(await testApp.app.request('/api/cron/sync')).toHaveProperty('status', 403);
-    expect(await testApp.app.request('/api/cron/sync', { headers: { authorization: 'Bearer wrong' } })).toHaveProperty('status', 403);
-    const response = await testApp.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } });
-    expect(await ownersReport(response)).toEqual({ results: [], pots: { live: false, plan: null, made: [] }, webhooks: [], warned: [] });
+    expect(
+      await testApp.app.request('/api/cron/sync', { headers: { authorization: 'Bearer wrong' } }),
+    ).toHaveProperty('status', 403);
+    const response = await testApp.app.request('/api/cron/sync', {
+      headers: { authorization: 'Bearer cron-secret' },
+    });
+    expect(await ownersReport(response)).toEqual({
+      results: [],
+      pots: { live: false, plan: null, made: [] },
+      webhooks: [],
+      warned: [],
+    });
   });
 
   it('returns 404 for unknown links and accounts', async () => {
@@ -43,7 +56,10 @@ describe('syncing in the background, and errors', () => {
   it('turns unexpected errors into a 500', async () => {
     vi.spyOn(testApp.repository.accounts, 'listAccounts').mockRejectedValueOnce(new Error('boom'));
     const error = vi.spyOn(log, 'error').mockImplementationOnce(() => undefined);
-    expect(await testApp.call('GET', '/accounts')).toEqual({ status: 500, body: { error: 'Something went wrong' } });
+    expect(await testApp.call('GET', '/accounts')).toEqual({
+      status: 500,
+      body: { error: 'Something went wrong' },
+    });
     expect(error).toHaveBeenCalledWith(new Error('boom'));
   });
 });
@@ -59,7 +75,9 @@ describe('without Monzo set up', () => {
 
   it('skips the cron sync', async () => {
     const app = await createTestApp({ monzo: false, cronSecret: 'c' });
-    const response = await app.app.request('/api/cron/sync', { headers: { authorization: 'Bearer c' } });
+    const response = await app.app.request('/api/cron/sync', {
+      headers: { authorization: 'Bearer c' },
+    });
     expect(await ownersReport(response)).toEqual({ results: [] });
   });
 });

@@ -13,7 +13,10 @@ const NOTE_GAP = 12;
 export function CardTitle({ children, note }: CardTitleProperties) {
   return (
     <>
-      <Typography.Title level={2} style={{ margin: 0, paddingBlockStart: hasText(note) ? NOTE_GAP : 0, fontSize: '1rem' }}>
+      <Typography.Title
+        level={2}
+        style={{ margin: 0, paddingBlockStart: hasText(note) ? NOTE_GAP : 0, fontSize: '1rem' }}
+      >
         {children}
       </Typography.Title>
       {hasText(note) && (

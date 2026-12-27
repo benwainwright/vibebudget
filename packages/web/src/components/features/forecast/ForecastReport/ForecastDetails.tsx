@@ -18,7 +18,10 @@ export function ForecastDetails({ isNarrow, data }: ForecastDetailsProperties) {
       <LazyCharts data={data} />
       <MonthTable data={data} />
       {data.events.length === 0 ? (
-        <Muted>Nothing is expected in or out in this time. Add scheduled payments or targets to see them here.</Muted>
+        <Muted>
+          Nothing is expected in or out in this time. Add scheduled payments or targets to see them
+          here.
+        </Muted>
       ) : (
         <Ledger isNarrow={isNarrow} data={data} />
       )}

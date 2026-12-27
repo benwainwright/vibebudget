@@ -31,7 +31,12 @@ export function Entry({ entry, open, onToggle }: EntryProperties) {
   return (
     <li>
       {hasDetails ? (
-        <button type="button" className={styles['historyRow']} aria-expanded={open} onClick={onToggle}>
+        <button
+          type="button"
+          className={styles['historyRow']}
+          aria-expanded={open}
+          onClick={onToggle}
+        >
           {row}
         </button>
       ) : (

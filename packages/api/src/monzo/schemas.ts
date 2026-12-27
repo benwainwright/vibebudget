@@ -52,7 +52,11 @@ const potSchema = z.object({
 
 export const potsSchema = z.object({ pots: z.array(potSchema) });
 
-const webhookSchema = z.object({ id: z.string(), account_id: z.string().nullish(), url: z.string() });
+const webhookSchema = z.object({
+  id: z.string(),
+  account_id: z.string().nullish(),
+  url: z.string(),
+});
 
 export const webhooksSchema = z.object({ webhooks: z.array(webhookSchema) });
 

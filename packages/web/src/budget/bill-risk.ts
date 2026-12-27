@@ -11,7 +11,15 @@ export function billsLeft(left: Minor, due: BillsDue | undefined) {
   return { needed: due.needed, spare: left - due.needed, short, atRisk };
 }
 
-export function billRisk({ available, taking, due }: { available: Minor; taking: Minor; due: BillsDue | undefined }) {
+export function billRisk({
+  available,
+  taking,
+  due,
+}: {
+  available: Minor;
+  taking: Minor;
+  due: BillsDue | undefined;
+}) {
   const risk = billsLeft(available - Math.min(taking, available), due);
   return risk && { ...risk, spare: available - risk.needed };
 }

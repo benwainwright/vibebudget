@@ -20,7 +20,10 @@ export function UsersPage() {
   return (
     <Flex vertical gap={16}>
       <UsersHeader setAdding={setAdding} />
-      <HowThisWorks>Everyone here has their own budget, accounts and settings, which nobody else sees in the app.</HowThisWorks>
+      <HowThisWorks>
+        Everyone here has their own budget, accounts and settings, which nobody else sees in the
+        app.
+      </HowThisWorks>
       {users.isPending && <Loading />}
       {users.error && <LoadFailed what="the users" error={users.error} />}
       {users.data && (
@@ -33,7 +36,11 @@ export function UsersPage() {
         </Card>
       )}
       <AddUserPanel adding={adding} setAdding={setAdding} />
-      <SlideIn open={asked?.to === 'reset'} onClose={close} title={`Reset password for ${String(asked?.about.name)}`}>
+      <SlideIn
+        open={asked?.to === 'reset'}
+        onClose={close}
+        title={`Reset password for ${String(asked?.about.name)}`}
+      >
         {asked && <ResetPasswordForm user={asked.about} onDone={close} />}
       </SlideIn>
       <ConfirmRemoval asked={asked} close={close} remove={remove} />

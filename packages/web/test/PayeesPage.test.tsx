@@ -49,29 +49,42 @@ describe('PayeesPage', () => {
     let isRefuse = false;
     const api = mockApi({
       'GET /api/payees': payees,
-      'PUT /api/payees/tags': () => (isRefuse ? { status: 400, body: { error: 'No' } } : { payee: 'Tesco', tags: [] }),
+      'PUT /api/payees/tags': () =>
+        isRefuse ? { status: 400, body: { error: 'No' } } : { payee: 'Tesco', tags: [] },
     });
     const { user } = renderApp('/settings/payees');
     const tags = await screen.findByLabelText('Tags for TESCO STORES 123', { selector: 'input' });
     await user.type(tags, 'ca');
     await user.click(await screen.findByRole('option', { name: 'cafe' }));
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/payees/tags')[0]?.body).toEqual({ payee: 'TESCO STORES 123', tags: ['cafe'] });
+      expect(api.sent('PUT', '/api/payees/tags')[0]?.body).toEqual({
+        payee: 'TESCO STORES 123',
+        tags: ['cafe'],
+      });
     });
     await user.type(tags, '#Bar,');
     await waitFor(() => {
-      expect(api.bodies('PUT', '/api/payees/tags')[1]).toMatchObject({ tags: expect.arrayContaining(['bar']) as unknown });
+      expect(api.bodies('PUT', '/api/payees/tags')[1]).toMatchObject({
+        tags: expect.arrayContaining(['bar']) as unknown,
+      });
     });
     isRefuse = true;
     await user.type(screen.getByLabelText('Tags for Coffee', { selector: 'input' }), 'late,');
     expect(await screen.findByText('No')).toBeInTheDocument();
     await waitFor(() => {
-      expect(within(screen.getByTestId('payee-Coffee')).queryByText('late')).not.toBeInTheDocument();
+      expect(
+        within(screen.getByTestId('payee-Coffee')).queryByText('late'),
+      ).not.toBeInTheDocument();
     });
   });
 
   it('suggests payees to merge, merging one in a tap or leaving it be', async () => {
-    const [tesco, stores, express, coffee] = payees as [PayeeSummary, PayeeSummary, PayeeSummary, PayeeSummary];
+    const [tesco, stores, express, coffee] = payees as [
+      PayeeSummary,
+      PayeeSummary,
+      PayeeSummary,
+      PayeeSummary,
+    ];
     const groups = [
       [tesco, stores, express],
       ...Array.from({ length: 6 }, (_item, index) => [
@@ -82,8 +95,13 @@ describe('PayeesPage', () => {
     const dismissed: string[] = [];
     const api = mockApi({
       'GET /api/payees': payees,
-      'GET /api/payees/similar': () => groups.filter((group) => !dismissed.includes(group[0]?.name as string)),
-      'POST /api/payees/not-same': ({ body }: { body: { payees?: string[]; payee?: string; others: string[] } }) => {
+      'GET /api/payees/similar': () =>
+        groups.filter((group) => !dismissed.includes(group[0]?.name as string)),
+      'POST /api/payees/not-same': ({
+        body,
+      }: {
+        body: { payees?: string[]; payee?: string; others: string[] };
+      }) => {
         if (body.payees) {
           dismissed.push(body.payees[0] as string);
         } else if (body.payee === 'Tesco Express') {
@@ -103,24 +121,42 @@ describe('PayeesPage', () => {
     await user.click(within(list).getByRole('button', { name: 'Show all 7' }));
     expect(within(list).getAllByRole('listitem')).toHaveLength(7);
 
-    await user.click(within(within(list).getByRole('listitem', { name: 'Cafe 0' })).getByRole('button', { name: /Not the same/ }));
+    await user.click(
+      within(within(list).getByRole('listitem', { name: 'Cafe 0' })).getByRole('button', {
+        name: /Not the same/,
+      }),
+    );
     await waitFor(() => {
-      expect(api.sent('POST', '/api/payees/not-same')[0]?.body).toEqual({ payees: ['Cafe 0', 'CAFE 0 LTD'] });
+      expect(api.sent('POST', '/api/payees/not-same')[0]?.body).toEqual({
+        payees: ['Cafe 0', 'CAFE 0 LTD'],
+      });
     });
     expect(within(list).queryByRole('listitem', { name: 'Cafe 0' })).not.toBeInTheDocument();
 
     await user.click(within(list).getByLabelText('Leave CAFE 1 LTD out'));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/payees/not-same')[1]?.body).toEqual({ payee: 'CAFE 1 LTD', others: ['Cafe 1'] });
+      expect(api.sent('POST', '/api/payees/not-same')[1]?.body).toEqual({
+        payee: 'CAFE 1 LTD',
+        others: ['Cafe 1'],
+      });
     });
     expect(within(list).queryByRole('listitem', { name: 'Cafe 1' })).not.toBeInTheDocument();
     await user.click(within(list).getByLabelText('Leave Tesco Express out'));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/payees/not-same')[2]?.body).toEqual({ payee: 'Tesco Express', others: ['Tesco', 'TESCO STORES 123'] });
+      expect(api.sent('POST', '/api/payees/not-same')[2]?.body).toEqual({
+        payee: 'Tesco Express',
+        others: ['Tesco', 'TESCO STORES 123'],
+      });
     });
-    expect(within(within(list).getByRole('listitem', { name: 'Tesco' })).queryByText('Tesco Express')).not.toBeInTheDocument();
+    expect(
+      within(within(list).getByRole('listitem', { name: 'Tesco' })).queryByText('Tesco Express'),
+    ).not.toBeInTheDocument();
 
-    await user.click(within(within(list).getByRole('listitem', { name: 'Tesco' })).getByRole('button', { name: /Merge/ }));
+    await user.click(
+      within(within(list).getByRole('listitem', { name: 'Tesco' })).getByRole('button', {
+        name: /Merge/,
+      }),
+    );
     const form = await screen.findByRole('form', { name: 'Merge payees' });
     expect(within(form).getByText('Merging Tesco, TESCO STORES 123.')).toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
@@ -162,8 +198,12 @@ describe('PayeesPage', () => {
       'POST /api/payees/merge': { renamed: 4, rules: [{ id: 'a' }, { id: 'b' }] },
     });
     const { user } = renderApp('/settings/payees');
-    expect(within(await screen.findByTestId('payee-Tesco')).getByText('2 rules rename to this')).toBeInTheDocument();
-    expect(within(screen.getByTestId('payee-Tesco Express')).getByText('A rule renames to this')).toBeInTheDocument();
+    expect(
+      within(await screen.findByTestId('payee-Tesco')).getByText('2 rules rename to this'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('payee-Tesco Express')).getByText('A rule renames to this'),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Merge' })).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Search payees'), 'tesco');
@@ -171,7 +211,11 @@ describe('PayeesPage', () => {
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
     expect(screen.getByRole('toolbar', { name: 'Chosen payees' })).toHaveTextContent('1 chosen');
     expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
-    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen payees' })).getByRole('button', { name: 'Clear' }));
+    await user.click(
+      within(screen.getByRole('toolbar', { name: 'Chosen payees' })).getByRole('button', {
+        name: 'Clear',
+      }),
+    );
     expect(screen.queryByRole('toolbar', { name: 'Chosen payees' })).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
     await user.click(within(screen.getByTestId('payee-Tesco')).getByText('Tesco'));
@@ -188,7 +232,9 @@ describe('PayeesPage', () => {
         addRules: true,
       });
     });
-    expect(await screen.findByText('Renamed 4 transactions to Tesco and added a rule')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Renamed 4 transactions to Tesco and added a rule'),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('form', { name: 'Merge payees' })).not.toBeInTheDocument();
     });
@@ -241,7 +287,9 @@ describe('PayeesPage', () => {
         addRules: false,
       });
     });
-    expect(await screen.findByText('Renamed 1 transaction to Costa and added a rule')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Renamed 1 transaction to Costa and added a rule'),
+    ).toBeInTheDocument();
 
     reply = { status: 400, body: { error: 'Nope' } };
     await user.click(screen.getByLabelText('Choose Coffee'));
@@ -272,10 +320,16 @@ describe('PayeesPage', () => {
   it('says when there are no payees, and shows errors', async () => {
     mockApi({ 'GET /api/payees': [] });
     const { unmount } = renderApp('/settings/payees');
-    expect(await screen.findByText('Everyone you pay or are paid by shows here once you have transactions.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Everyone you pay or are paid by shows here once you have transactions.',
+      ),
+    ).toBeInTheDocument();
     unmount();
     mockApi({ 'GET /api/payees': { status: 500, body: { error: 'Payees broke' } } });
     renderApp('/settings/payees');
-    expect(await screen.findByText('Couldn’t load your payees', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText('Couldn’t load your payees', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 });

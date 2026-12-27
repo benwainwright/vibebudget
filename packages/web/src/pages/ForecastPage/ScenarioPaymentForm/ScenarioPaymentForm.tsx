@@ -1,4 +1,10 @@
-import type { IsoDate, Month, RecurringTransaction, ScenarioPayment, TargetRule } from '@budget/core';
+import type {
+  IsoDate,
+  Month,
+  RecurringTransaction,
+  ScenarioPayment,
+  TargetRule,
+} from '@budget/core';
 import { Flex } from 'antd';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { SwitchField } from '#src/components/core/SwitchField.tsx';
@@ -24,14 +30,22 @@ export interface ScenarioPaymentFormProperties {
   readonly onSave: (payment: ScenarioPayment) => void;
 }
 
-export function ScenarioPaymentForm({ edited, today, onCancel, onSave }: ScenarioPaymentFormProperties) {
+export function ScenarioPaymentForm({
+  edited,
+  today,
+  onCancel,
+  onSave,
+}: ScenarioPaymentFormProperties) {
   const form = useScenarioPaymentForm({ edited, today, onSave });
   const { kind, replaces, isOnce } = form;
   return (
     <form onSubmit={form.submit} aria-label="Scenario payment">
       <Flex vertical gap={16}>
         {replaces && !isOnce && (
-          <Muted small>Takes the place of your real {replaces.name} from the first payment below. Before then it stays as it is.</Muted>
+          <Muted small>
+            Takes the place of your real {replaces.name} from the first payment below. Before then
+            it stays as it is.
+          </Muted>
         )}
         <PaymentName {...form} />
         <PaymentAmount {...form} />

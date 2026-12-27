@@ -8,10 +8,20 @@ import type { useSettle } from './useSettle.ts';
 const SHOWN = 10;
 
 type SettleOptionsProperties = Readonly<
-  Pick<ReturnType<typeof useSettle>, 'options' | 'search' | 'setSearch' | 'found' | 'choose' | 'accountName'>
+  Pick<
+    ReturnType<typeof useSettle>,
+    'options' | 'search' | 'setSearch' | 'found' | 'choose' | 'accountName'
+  >
 >;
 
-export function SettleOptions({ options, search, setSearch, found, choose, accountName }: SettleOptionsProperties) {
+export function SettleOptions({
+  options,
+  search,
+  setSearch,
+  found,
+  choose,
+  accountName,
+}: SettleOptionsProperties) {
   return (
     options.data &&
     options.data.length > 0 && (
@@ -25,11 +35,18 @@ export function SettleOptions({ options, search, setSearch, found, choose, accou
         />
         <div role="list" aria-label="Transactions it could be">
           {found.slice(0, SHOWN).map((option) => (
-            <SettleOption key={option.id} choose={choose} accountName={accountName} option={option} />
+            <SettleOption
+              key={option.id}
+              choose={choose}
+              accountName={accountName}
+              option={option}
+            />
           ))}
         </div>
         {found.length === 0 && <NoMatches what="transactions" search={search} />}
-        {found.length > SHOWN && <Muted small>{found.length - SHOWN} more. Search to find them.</Muted>}
+        {found.length > SHOWN && (
+          <Muted small>{found.length - SHOWN} more. Search to find them.</Muted>
+        )}
       </Flex>
     )
   );

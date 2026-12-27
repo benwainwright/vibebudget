@@ -7,7 +7,11 @@ import { readTarget } from './read-target.ts';
 import type { TargetFormProperties } from './TargetForm.tsx';
 import { useTargetFields } from './useTargetFields.ts';
 
-export function useTargetForm({ month, rule, onSave }: Pick<TargetFormProperties, 'month' | 'rule' | 'onSave'>) {
+export function useTargetForm({
+  month,
+  rule,
+  onSave,
+}: Pick<TargetFormProperties, 'month' | 'rule' | 'onSave'>) {
   const fields = useTargetFields(rule, month);
   const { kind, text } = fields;
   const { target, problems: found } = readTarget(fields, month);
@@ -18,6 +22,14 @@ export function useTargetForm({ month, rule, onSave }: Pick<TargetFormProperties
       onSave(target);
     }
   };
-  const isShort = kind === 'weekly' || kind === 'monthly' || (kind === 'custom' && isShortTarget(fields));
-  return { ...fields, isShort, problems, show, modes: modeOptions(kind, parseMoneyInput(text)), submit };
+  const isShort =
+    kind === 'weekly' || kind === 'monthly' || (kind === 'custom' && isShortTarget(fields));
+  return {
+    ...fields,
+    isShort,
+    problems,
+    show,
+    modes: modeOptions(kind, parseMoneyInput(text)),
+    submit,
+  };
 }

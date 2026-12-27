@@ -1,7 +1,12 @@
 import { firstDifference } from '#src/collections.ts';
 import { sum, type Minor } from '#src/money.ts';
 import type { Month } from '#src/month.ts';
-import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, CategoryGroup } from '#src/types.ts';
+import type {
+  BudgetCategoryLine,
+  BudgetGroupLine,
+  BudgetMonth,
+  CategoryGroup,
+} from '#src/types.ts';
 import { balancesIn } from './balances.ts';
 import { categoryLine, type MonthView } from './category-line.ts';
 import { Ledger } from './ledger.ts';
@@ -15,8 +20,10 @@ const totalsOf = (lines: readonly Totals[]): Totals => ({
   available: sum(lines.map((line) => line.available)),
 });
 
-const inSavedOrder = (first: { sortOrder: number; name: string }, second: { sortOrder: number; name: string }) =>
-  firstDifference(first.sortOrder - second.sortOrder, first.name.localeCompare(second.name));
+const inSavedOrder = (
+  first: { sortOrder: number; name: string },
+  second: { sortOrder: number; name: string },
+) => firstDifference(first.sortOrder - second.sortOrder, first.name.localeCompare(second.name));
 
 function groupLine(view: MonthView, { id, name }: CategoryGroup): BudgetGroupLine {
   const categories = view.input.categories
@@ -26,9 +33,18 @@ function groupLine(view: MonthView, { id, name }: CategoryGroup): BudgetGroupLin
   return { id, name, ...totalsOf(categories), categories };
 }
 
-export const linesOf = (budget: Pick<BudgetMonth, 'groups'>): BudgetCategoryLine[] => budget.groups.flatMap((group) => group.categories);
+export const linesOf = (budget: Pick<BudgetMonth, 'groups'>): BudgetCategoryLine[] =>
+  budget.groups.flatMap((group) => group.categories);
 
-export function computeBudget({ input, month, current = month }: { input: BudgetInput; month: Month; current?: Month }): BudgetMonth {
+export function computeBudget({
+  input,
+  month,
+  current = month,
+}: {
+  input: BudgetInput;
+  month: Month;
+  current?: Month;
+}): BudgetMonth {
   const ledger = new Ledger(input, month);
   const balances = balancesIn({ ledger, month, current });
   const view: MonthView = { input, month, current, ledger, balances };

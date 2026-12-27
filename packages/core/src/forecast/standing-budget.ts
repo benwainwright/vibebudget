@@ -18,12 +18,21 @@ export class StandingBudget {
     for (const assignment of budget.assignments) {
       this.assignments.add(assignment);
     }
-    this.budget = { ...budget, transactions: this.transactions.sums, assignments: this.assignments.sums };
+    this.budget = {
+      ...budget,
+      transactions: this.transactions.sums,
+      assignments: this.assignments.sums,
+    };
   }
 
   public linesIn(month: Month): ReadonlyMap<string, BudgetCategoryLine> {
     if (this.standing?.month !== month) {
-      this.standing = { month, lines: new Map(linesOf(computeBudget({ input: this.budget, month })).map((line) => [line.id, line])) };
+      this.standing = {
+        month,
+        lines: new Map(
+          linesOf(computeBudget({ input: this.budget, month })).map((line) => [line.id, line]),
+        ),
+      };
     }
     return this.standing.lines;
   }
@@ -39,7 +48,15 @@ export class StandingBudget {
     this.standing = null;
   }
 
-  public spend({ date, categoryId, amount }: { date: IsoDate; categoryId: string | null; amount: Minor }): void {
+  public spend({
+    date,
+    categoryId,
+    amount,
+  }: {
+    date: IsoDate;
+    categoryId: string | null;
+    amount: Minor;
+  }): void {
     this.transactions.add({ month: monthOf(date), categoryId, amount });
     const line = categoryId === null ? undefined : this.linesIn(monthOf(date)).get(categoryId);
     if (line) {

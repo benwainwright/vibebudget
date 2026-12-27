@@ -13,7 +13,15 @@ interface NumberFieldProperties extends FieldProperties {
   readonly prefix?: string;
 }
 
-export function NumberField({ value, onChange, min, max, precision, prefix, ...field }: NumberFieldProperties) {
+export function NumberField({
+  value,
+  onChange,
+  min,
+  max,
+  precision,
+  prefix,
+  ...field
+}: NumberFieldProperties) {
   const { typed, setTyped } = useNumberField();
   return (
     <Field {...field}>

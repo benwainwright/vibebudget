@@ -26,7 +26,11 @@ export function TransactionsPage({ pot, options }: TransactionsPageProperties = 
   };
   return (
     <Flex vertical gap={16}>
-      {pot ? <PotHeader pot={pot} beside={beside} /> : <TransactionsHeader shown={page.shown} beside={beside} />}
+      {pot ? (
+        <PotHeader pot={pot} beside={beside} />
+      ) : (
+        <TransactionsHeader shown={page.shown} beside={beside} />
+      )}
       <QueryInput value={page.queryText} onSearch={searchFor} valuesFor={page.valuesFor} />
       {page.transactions.error && <LoadFailed what="your transactions" />}
       <Outdated isOutdated={page.isOutdated}>

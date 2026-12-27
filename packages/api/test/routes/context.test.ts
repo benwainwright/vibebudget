@@ -28,12 +28,16 @@ describe('the address the app was asked at', () => {
   });
 });
 
-const named = (name: string) => registrationSchema.parse({ redirect_uris: [CLAUDE], client_name: name }).client_name;
+const named = (name: string) =>
+  registrationSchema.parse({ redirect_uris: [CLAUDE], client_name: name }).client_name;
 
 describe('an app that connects', () => {
   it('can go back to any of the addresses it gave', () => {
     const clients = new Clients('secret');
-    const { clientId } = clients.register({ redirect_uris: ['http://localhost:1/back', CLAUDE], client_name: 'Claude' });
+    const { clientId } = clients.register({
+      redirect_uris: ['http://localhost:1/back', CLAUDE],
+      client_name: 'Claude',
+    });
     expect(clients.find(clientId, CLAUDE)).toHaveProperty('name', 'Claude');
     expect(clients.find(clientId, 'http://localhost:2/back')).toHaveProperty('name', 'Claude');
     expect(clients.find(clientId, 'http://localhost:2/elsewhere')).toBeNull();
@@ -58,6 +62,8 @@ describe('a database problem', () => {
     expect(hasLostRace(new Error('Failed query'))).toBe(false);
     expect(reasonOf(lost)).toBe('duplicate key');
     expect(isPassingProblem(lost)).toBe(false);
-    expect(reasonOf(new Error('Failed query', { cause: { code: 42, message: 7 } }))).toBe('Failed query');
+    expect(reasonOf(new Error('Failed query', { cause: { code: 42, message: 7 } }))).toBe(
+      'Failed query',
+    );
   });
 });

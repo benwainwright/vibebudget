@@ -4,7 +4,9 @@ import { Muted } from '#src/components/core/Muted.tsx';
 import { COLUMN_LABELS, HIDEABLE_COLUMNS } from './columns.ts';
 import type { useColumnChoice } from './useColumnChoice.ts';
 
-type ColumnChoicesProperties = Readonly<Pick<ReturnType<typeof useColumnChoice>, 'hidden' | 'show' | 'reset'>>;
+type ColumnChoicesProperties = Readonly<
+  Pick<ReturnType<typeof useColumnChoice>, 'hidden' | 'show' | 'reset'>
+>;
 
 export function ColumnChoices({ hidden, show, reset }: ColumnChoicesProperties) {
   return (

@@ -14,12 +14,25 @@ export interface ConfirmPanelProperties {
   readonly children: ReactNode;
 }
 
-export function ConfirmPanel({ open, title, confirmText, danger = false, onConfirm, onClose, children }: ConfirmPanelProperties) {
+export function ConfirmPanel({
+  open,
+  title,
+  confirmText,
+  danger = false,
+  onConfirm,
+  onClose,
+  children,
+}: ConfirmPanelProperties) {
   return (
     <SlideIn open={open} onClose={onClose} title={title} short>
       <Flex vertical gap={16}>
         {hasContent(children) && <Typography.Text>{children}</Typography.Text>}
-        <ConfirmButtons onClose={onClose} onConfirm={onConfirm} confirmText={confirmText} danger={danger} />
+        <ConfirmButtons
+          onClose={onClose}
+          onConfirm={onConfirm}
+          confirmText={confirmText}
+          danger={danger}
+        />
       </Flex>
     </SlideIn>
   );

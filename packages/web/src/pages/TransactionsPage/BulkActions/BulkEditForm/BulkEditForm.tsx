@@ -17,7 +17,9 @@ export function BulkEditForm({ selected, context, onDone, onCancel }: BulkEditFo
   return (
     <form onSubmit={submit} aria-label="Edit transactions">
       <Flex vertical gap={16}>
-        <Typography.Text type="secondary">Only what you fill in changes; the rest stays as each one has it.</Typography.Text>
+        <Typography.Text type="secondary">
+          Only what you fill in changes; the rest stays as each one has it.
+        </Typography.Text>
         <BulkCategory {...form} context={context} error={problem} />
         <BulkPayee {...form} />
         <TagsToAdd {...form} />

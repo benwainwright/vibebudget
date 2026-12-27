@@ -22,7 +22,10 @@ export const transactionQuerySchema = z.object({
   limit: z
     .string()
     .regex(/^\d+$/, 'Expected a whole number')
-    .refine((value) => Number(value) >= 1 && Number(value) <= MAX_PAGE_SIZE, `Expected 1 to ${String(MAX_PAGE_SIZE)}`)
+    .refine(
+      (value) => Number(value) >= 1 && Number(value) <= MAX_PAGE_SIZE,
+      `Expected 1 to ${String(MAX_PAGE_SIZE)}`,
+    )
     .optional(),
   cursor: idSchema.optional(),
 

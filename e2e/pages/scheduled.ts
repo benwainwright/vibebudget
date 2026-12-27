@@ -47,7 +47,8 @@ export class ScheduledPage extends Component {
         await dialog.getByLabel('Every', { exact: true }).fill(count);
         await this.pick({ within: dialog, label: 'Unit', name: unit });
       },
-      setCategory: (category: string) => this.pick({ within: dialog, label: 'Category', name: category }),
+      setCategory: (category: string) =>
+        this.pick({ within: dialog, label: 'Category', name: category }),
       save: async () => {
         await dialog.getByRole('button', { name: /^(Save|Add)$/ }).click();
         await expect(dialog).toBeHidden();

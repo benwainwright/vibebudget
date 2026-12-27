@@ -15,10 +15,15 @@ const chart = async (name: string) => {
 };
 
 const ticks = (of: HTMLElement, axis: 'xAxis' | 'yAxis') =>
-  [...of.querySelectorAll(`.recharts-${axis}-tick-labels .recharts-cartesian-axis-tick-value`)].map((tick) => tick.textContent);
+  [...of.querySelectorAll(`.recharts-${axis}-tick-labels .recharts-cartesian-axis-tick-value`)].map(
+    (tick) => tick.textContent,
+  );
 
 const pointAt = (of: HTMLElement, across: number) => {
-  fireEvent.mouseMove(of.querySelector('.recharts-wrapper') as Element, { clientX: across, clientY: 100 });
+  fireEvent.mouseMove(of.querySelector('.recharts-wrapper') as Element, {
+    clientX: across,
+    clientY: 100,
+  });
 };
 
 const line = async (balances: number[]) => {
@@ -26,7 +31,9 @@ const line = async (balances: number[]) => {
     'GET /api/accounts': [],
     'GET /api/reports/forecast': {
       ...short,
-      days: balances.map((balance, index) => day({ date: `2027-01-0${String(index + 1)}`, balance })),
+      days: balances.map((balance, index) =>
+        day({ date: `2027-01-0${String(index + 1)}`, balance }),
+      ),
     },
   });
   const { unmount } = renderApp('/forecast');
@@ -75,27 +82,44 @@ describe('forecast report', () => {
   });
 
   it('draws the lowest on hand in each month after this one, with a trendline', async () => {
-    const month = (id: string, balance: number) => ({ ...short.months[1], month: id, lowest: day({ date: `${id}-20`, balance }) });
-    const months = [short.months[0], month('2027-01', 1000), month('2027-02', -9500), month('2027-03', 4000), month('2027-04', 500)];
+    const month = (id: string, balance: number) => ({
+      ...short.months[1],
+      month: id,
+      lowest: day({ date: `${id}-20`, balance }),
+    });
+    const months = [
+      short.months[0],
+      month('2027-01', 1000),
+      month('2027-02', -9500),
+      month('2027-03', 4000),
+      month('2027-04', 500),
+    ];
     const line = { from: '2027-01', to: '2027-03', start: -3000, end: 0, perMonth: 1500 };
     const show = (fields: Record<string, unknown>) =>
-      mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': { ...short, months, trend: line, ...fields } });
+      mockApi({
+        'GET /api/accounts': [],
+        'GET /api/reports/forecast': { ...short, months, trend: line, ...fields },
+      });
     show({});
     const { unmount } = renderApp('/forecast');
     const lowest = await chart('Lowest on hand each month');
-    const bars = () => [...lowest.querySelectorAll(':scope .recharts-bar-rectangle path')].map((bar) => bar.getAttribute('fill'));
+    const bars = () =>
+      [...lowest.querySelectorAll(':scope .recharts-bar-rectangle path')].map((bar) =>
+        bar.getAttribute('fill'),
+      );
     expect(bars().slice(0, 3)).toEqual(['#0f63e6', '#ff4d4f', '#0f63e6']);
-    expect([...lowest.querySelectorAll(':scope .recharts-label-list text')].map((label) => label.textContent)).toEqual([
-      '£10',
-      '-£95',
-      '£40',
-      '£5',
-    ]);
+    expect(
+      [...lowest.querySelectorAll(':scope .recharts-label-list text')].map(
+        (label) => label.textContent,
+      ),
+    ).toEqual(['£10', '-£95', '£40', '£5']);
     expect(lowest.querySelectorAll('.recharts-line-curve')).toHaveLength(1);
     expect(screen.getByText('Trend, up £15 a month')).toBeInTheDocument();
     pointAt(lowest, 330);
     expect(await within(lowest).findByText('Lowest, on 20 Feb 2027')).toBeInTheDocument();
-    expect(lowest).toHaveTextContent('Feb 2027Lowest, on 20 Feb 2027-£95.00Set aside then£0.00Trend-£15');
+    expect(lowest).toHaveTextContent(
+      'Feb 2027Lowest, on 20 Feb 2027-£95.00Set aside then£0.00Trend-£15',
+    );
     pointAt(lowest, 780);
     expect(await within(lowest).findByText('Lowest, on 20 Apr 2027')).toBeInTheDocument();
     expect(lowest).toHaveTextContent('Set aside then£0.00');
@@ -115,7 +139,9 @@ describe('forecast report', () => {
     show({ months: months.slice(0, 1), trend: null });
     const { unmount: close } = renderApp('/forecast');
     await chart('Money on hand and set aside');
-    expect(screen.queryByRole('group', { name: 'Lowest on hand each month' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: 'Lowest on hand each month' }),
+    ).not.toBeInTheDocument();
     close();
     show({ months: months.slice(0, 2), trend: null });
     renderApp('/forecast');
@@ -125,15 +151,26 @@ describe('forecast report', () => {
   });
 
   it('draws how old the money for each day’s payments is, with the average over the last 30 days', async () => {
-    const paid = ({ date, name, amount, age }: { date: string; name: string; amount: number; age: number }) =>
-      event({ date, name, amount, balance: 0, age });
+    const paid = ({
+      date,
+      name,
+      amount,
+      age,
+    }: {
+      date: string;
+      name: string;
+      amount: number;
+      age: number;
+    }) => event({ date, name, amount, balance: 0, age });
     mockApi({
       'GET /api/accounts': [],
       'GET /api/reports/forecast': {
         ...short,
         to: '2027-03-31',
         events: [
-          ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((name) => paid({ date: '2026-12-30', name, amount: -100, age: 10 })),
+          ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((name) =>
+            paid({ date: '2026-12-30', name, amount: -100, age: 10 }),
+          ),
           paid({ date: '2027-01-10', name: 'Rent', amount: -300, age: 20 }),
           paid({ date: '2027-01-10', name: 'Food', amount: -100, age: 40 }),
           event({ date: '2027-01-11', name: 'Pay', amount: 1000, balance: 0 }),
@@ -144,10 +181,19 @@ describe('forecast report', () => {
     renderApp('/forecast');
     const age = await chart('Age of money');
     expect(age.querySelectorAll('.recharts-line-dot')).toHaveLength(3);
-    expect(ticks(age, 'yAxis')).toEqual(['0 days', '5 days', '10 days', '15 days', '20 days', '25 days']);
+    expect(ticks(age, 'yAxis')).toEqual([
+      '0 days',
+      '5 days',
+      '10 days',
+      '15 days',
+      '20 days',
+      '25 days',
+    ]);
     expect(ticks(age, 'xAxis')).toEqual(['Jan 2027', 'Feb', 'Mar']);
     pointAt(age, 35);
-    expect(await within(age).findByText(`${formatDate('2026-12-30')}: 10 days old`)).toBeInTheDocument();
+    expect(
+      await within(age).findByText(`${formatDate('2026-12-30')}: 10 days old`),
+    ).toBeInTheDocument();
     expect(within(age).getByText('F')).toBeInTheDocument();
     expect(within(age).queryByText('G')).not.toBeInTheDocument();
     expect(within(age).getByText('and 2 more')).toBeInTheDocument();
@@ -181,7 +227,9 @@ describe('forecast report', () => {
     const { unmount } = renderApp('/forecast');
     const lowest = await chart('Lowest on hand each month');
     expect(lowest.querySelectorAll('.recharts-bar-rectangle')).toHaveLength(60);
-    expect(ticks(lowest, 'xAxis')).toEqual([2027, 2028, 2029, 2030, 2031].flatMap((year) => [`Jan ${String(year)}`, 'Jul']));
+    expect(ticks(lowest, 'xAxis')).toEqual(
+      [2027, 2028, 2029, 2030, 2031].flatMap((year) => [`Jan ${String(year)}`, 'Jul']),
+    );
     expect(lowest.querySelector('.recharts-label-list')).toBeNull();
     expect(ticks(await chart('Money on hand and set aside'), 'xAxis')).toHaveLength(10);
     unmount();
@@ -207,7 +255,10 @@ describe('forecast report', () => {
   });
 
   it('scales charts to round numbers, even with nothing on them', () => {
-    expect(scale([0, 1_234_567], 100)).toEqual({ ticks: [0, 500_000, 1_000_000, 1_500_000], domain: [0, 1_500_000] });
+    expect(scale([0, 1_234_567], 100)).toEqual({
+      ticks: [0, 500_000, 1_000_000, 1_500_000],
+      domain: [0, 1_500_000],
+    });
     expect(scale([-900, 400], 100).ticks).toEqual([-1000, -500, 0, 500]);
     expect(scale([950], 1).ticks).toEqual([0, 200, 400, 600, 800, 1000]);
     expect(scale([3600], 1).ticks).toEqual([0, 1000, 2000, 3000, 4000]);

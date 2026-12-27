@@ -27,7 +27,11 @@ interface OpenBudgetInput {
 async function openBudget({ dependencies, person, now }: OpenBudgetInput): Promise<OpenBudget> {
   const { repository, bank } = await dependencies.openBudget(person);
   const pots = new PotSync({ repository, bank, now });
-  const warnings = new Warnings({ repository, now, send: dependencies.sendPush ?? webPushSender(dependencies.authSecret) });
+  const warnings = new Warnings({
+    repository,
+    now,
+    send: dependencies.sendPush ?? webPushSender(dependencies.authSecret),
+  });
   const autoBudgeter = new AutoBudgeter({ repository, pots, now, warnings });
   const context = {
     deps: dependencies,
@@ -45,7 +49,10 @@ async function openBudget({ dependencies, person, now }: OpenBudgetInput): Promi
   return { repository, jobs, routes: budgetRoutesFor({ ...context, jobs }).onError(answerError) };
 }
 
-export function openBudgets(dependencies: AppDependencies, now: () => Date): (person: Person) => Promise<OpenBudget> {
+export function openBudgets(
+  dependencies: AppDependencies,
+  now: () => Date,
+): (person: Person) => Promise<OpenBudget> {
   const opened = new Map<string, { monzoClient: string | null; budget: Promise<OpenBudget> }>();
   return (person) => {
     const known = opened.get(person.id);

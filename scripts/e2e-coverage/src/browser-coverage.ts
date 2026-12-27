@@ -3,7 +3,8 @@ import { findSourceFile } from './measured-files.ts';
 const INLINE_SOURCE_MAP = /\/\/# sourceMappingURL=data:application\/json;base64,([\w+/=]+)\s*$/;
 const BUILD_VERSION = /(?<=\?v=)[\da-f]+/g;
 
-const withoutBuildVersions = (source: string): string => source.replaceAll(BUILD_VERSION, (version) => '0'.repeat(version.length));
+const withoutBuildVersions = (source: string): string =>
+  source.replaceAll(BUILD_VERSION, (version) => '0'.repeat(version.length));
 
 interface Script {
   url: string;

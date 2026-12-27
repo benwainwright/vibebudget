@@ -6,7 +6,9 @@ export function useAvailableCell({ id, available }: BudgetCategoryLine, month: M
   const navigate = useNavigate();
   const panelState = usePanelState();
   const moveMoney = () => {
-    void navigate(`/${available < 0 ? 'cover' : 'move'}/${id}?month=${month}`, { state: panelState });
+    void navigate(`/${available < 0 ? 'cover' : 'move'}/${id}?month=${month}`, {
+      state: panelState,
+    });
   };
   return { moveMoney };
 }

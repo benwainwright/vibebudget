@@ -24,4 +24,5 @@ export async function createRepository() {
   return { repository: new Repository(database.db), database };
 }
 
-export const databaseOf = (repository: Repository): Database => (repository as unknown as { database: Database }).database;
+export const databaseOf = (repository: Repository): Database =>
+  (repository as unknown as { database: Database }).database;

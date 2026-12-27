@@ -31,7 +31,12 @@ export function Activity({ of }: ActivityProperties) {
           <ActivityHead />
           <tbody>
             {sections.map((section) => (
-              <ActivitySection key={String(section.id)} section={section} categories={of.categories} shown={shown} />
+              <ActivitySection
+                key={String(section.id)}
+                section={section}
+                categories={of.categories}
+                shown={shown}
+              />
             ))}
           </tbody>
           <tfoot>

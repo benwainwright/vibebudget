@@ -36,16 +36,21 @@ describe('counting how often each function ran', () => {
   });
 
   it('recognises a function recorded from the text before it', () => {
-    const source = "const keys = new Map([['Down', () => step(1)]]); const names = group(all, ([, named]) => named,\n);";
-    expect(countIn(source, { "'Down', () => step(1)": 3, ', ([, named]) => named,\n': 4 })).toEqual([
-      { code: '() => step(1)', count: 3 },
-      { code: '([, named]) => named', count: 4 },
-    ]);
+    const source =
+      "const keys = new Map([['Down', () => step(1)]]); const names = group(all, ([, named]) => named,\n);";
+    expect(countIn(source, { "'Down', () => step(1)": 3, ', ([, named]) => named,\n': 4 })).toEqual(
+      [
+        { code: '() => step(1)', count: 3 },
+        { code: '([, named]) => named', count: 4 },
+      ],
+    );
   });
 
   it('says a function nothing recorded never ran, and ignores what isn’t a function', () => {
     const source = 'type Run = () => void; class Shop { public open() { return true; } }';
-    expect(countIn(source, { 'class Shop': 1 })).toEqual([{ code: 'public open() { return true; }', count: 0 }]);
+    expect(countIn(source, { 'class Shop': 1 })).toEqual([
+      { code: 'public open() { return true; }', count: 0 },
+    ]);
   });
 
   it('finds nothing in a file with no code', () => {

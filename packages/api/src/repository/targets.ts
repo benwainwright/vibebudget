@@ -26,7 +26,10 @@ export class TargetsStore {
     const [saved] = await this.database
       .insert(schema.categoryTargets)
       .values({ ...target, categoryId, month })
-      .onConflictDoUpdate({ target: [schema.categoryTargets.categoryId, schema.categoryTargets.month], set: target })
+      .onConflictDoUpdate({
+        target: [schema.categoryTargets.categoryId, schema.categoryTargets.month],
+        set: target,
+      })
       .returning();
     await this.setGivenUp({ month, categoryId, amount: 0 });
     return required(saved);
@@ -36,7 +39,12 @@ export class TargetsStore {
     await this.repository.categories.requireCategory(categoryId, false);
     await this.database
       .delete(schema.categoryTargets)
-      .where(and(eq(schema.categoryTargets.categoryId, categoryId), eq(schema.categoryTargets.month, month)));
+      .where(
+        and(
+          eq(schema.categoryTargets.categoryId, categoryId),
+          eq(schema.categoryTargets.month, month),
+        ),
+      );
     await this.setGivenUp({ month, categoryId, amount: 0 });
   }
 
@@ -54,9 +62,14 @@ export class TargetsStore {
       await this.database
         .insert(schema.givenUp)
         .values({ categoryId, month, amount })
-        .onConflictDoUpdate({ target: [schema.givenUp.categoryId, schema.givenUp.month], set: { amount } });
+        .onConflictDoUpdate({
+          target: [schema.givenUp.categoryId, schema.givenUp.month],
+          set: { amount },
+        });
     } else {
-      await this.database.delete(schema.givenUp).where(and(eq(schema.givenUp.categoryId, categoryId), eq(schema.givenUp.month, month)));
+      await this.database
+        .delete(schema.givenUp)
+        .where(and(eq(schema.givenUp.categoryId, categoryId), eq(schema.givenUp.month, month)));
     }
   }
 
@@ -64,7 +77,11 @@ export class TargetsStore {
     const givenUp = await this.listGivenUp();
     const targetGivenUp = amountGivenUp({ givenUp, categoryId, month });
     if (targetGivenUp > 0) {
-      await this.setGivenUp({ month, categoryId, amount: givenUpAfterAdding({ targetGivenUp }, amount) });
+      await this.setGivenUp({
+        month,
+        categoryId,
+        amount: givenUpAfterAdding({ targetGivenUp }, amount),
+      });
     }
   }
 
@@ -72,14 +89,30 @@ export class TargetsStore {
     await this.database.delete(schema.givenUp).where(eq(schema.givenUp.month, month));
   }
 
-  public async snoozeTarget({ month, categoryId, snoozed }: { month: Month; categoryId: string; snoozed: boolean }): Promise<void> {
+  public async snoozeTarget({
+    month,
+    categoryId,
+    snoozed,
+  }: {
+    month: Month;
+    categoryId: string;
+    snoozed: boolean;
+  }): Promise<void> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (snoozed) {
-      await this.database.insert(schema.targetSnoozes).values({ categoryId, month }).onConflictDoNothing();
+      await this.database
+        .insert(schema.targetSnoozes)
+        .values({ categoryId, month })
+        .onConflictDoNothing();
     } else {
       await this.database
         .delete(schema.targetSnoozes)
-        .where(and(eq(schema.targetSnoozes.categoryId, categoryId), eq(schema.targetSnoozes.month, month)));
+        .where(
+          and(
+            eq(schema.targetSnoozes.categoryId, categoryId),
+            eq(schema.targetSnoozes.month, month),
+          ),
+        );
     }
   }
 }

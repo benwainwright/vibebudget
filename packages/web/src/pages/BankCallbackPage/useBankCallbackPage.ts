@@ -33,7 +33,9 @@ function useCompleteLink(code: string | undefined, setState: (state: State) => v
   return async (id: string) => {
     setState({ status: 'working' });
     try {
-      const { accountIds } = await unwrap(client.bank.links[':id'].complete.$post({ param: { id }, json: { code } }));
+      const { accountIds } = await unwrap(
+        client.bank.links[':id'].complete.$post({ param: { id }, json: { code } }),
+      );
       setState({ status: 'done', count: accountIds.length });
       await queryClient.invalidateQueries();
     } catch (error) {
@@ -46,7 +48,9 @@ export function useBankCallbackPage() {
   const [parameters] = useSearchParams();
   const reference = parameters.get('state');
   const error = parameters.get('error');
-  const [state, setState] = useState<State>(() => initialState({ reference, error, description: parameters.get('error_description') }));
+  const [state, setState] = useState<State>(() =>
+    initialState({ reference, error, description: parameters.get('error_description') }),
+  );
   const started = useRef(false);
   const complete = useCompleteLink(parameters.get('code') ?? undefined, setState);
   useEffect(() => {

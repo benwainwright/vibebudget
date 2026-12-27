@@ -25,7 +25,18 @@ export function useRecurringPage() {
   const drawn = useFirstRows({ items: list, count: ROWS_ON_SCREEN });
   const canReorder = sorted.key === 'order' && shown.length === all.length;
   const showing = { isFinding, setIsFinding, isShowingInactive, setIsShowingInactive };
-  const table = { isNarrow, isPhone, recurring, categories, today, list, drawn, canReorder, ...sorting, ...useScheduleChanges() };
+  const table = {
+    isNarrow,
+    isPhone,
+    recurring,
+    categories,
+    today,
+    list,
+    drawn,
+    canReorder,
+    ...sorting,
+    ...useScheduleChanges(),
+  };
   return { ...showing, ...useEditedSchedule(all), ...table };
 }
 

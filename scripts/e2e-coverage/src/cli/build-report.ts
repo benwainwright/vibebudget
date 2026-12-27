@@ -6,17 +6,29 @@ import { z } from 'zod';
 import { apiRoutes } from '#packages/api/test/support/api-routes.ts';
 import { listNeverRun } from '#scripts/e2e-coverage/src/list-never-run.ts';
 import { isMeasured } from '#scripts/e2e-coverage/src/measured-files.ts';
-import { API_COVERAGE_FOLDER, NEVER_RUN_FILE, REPORT_FOLDER, REQUESTS_FOLDER, SUMMARY_FILE } from '#scripts/e2e-coverage/src/recordings.ts';
+import {
+  API_COVERAGE_FOLDER,
+  NEVER_RUN_FILE,
+  REPORT_FOLDER,
+  REQUESTS_FOLDER,
+  SUMMARY_FILE,
+} from '#scripts/e2e-coverage/src/recordings.ts';
 import { sortByUse } from '#scripts/e2e-coverage/src/route-use.ts';
 import { countFile, summarise } from '#scripts/e2e-coverage/src/summarise.ts';
 
-const recordedRequest = z.object({ method: z.string(), path: z.string(), isFromBrowser: z.boolean() });
+const recordedRequest = z.object({
+  method: z.string(),
+  path: z.string(),
+  isFromBrowser: z.boolean(),
+});
 
 const readRequest = (line: string) => recordedRequest.parse(JSON.parse(line));
 
 async function readRequests() {
   const files = await readdir(REQUESTS_FOLDER);
-  const contents = await Promise.all(files.map((file) => readFile(path.join(REQUESTS_FOLDER, file), 'utf8')));
+  const contents = await Promise.all(
+    files.map((file) => readFile(path.join(REQUESTS_FOLDER, file), 'utf8')),
+  );
   return contents.flatMap((content) =>
     content
       .trim()

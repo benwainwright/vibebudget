@@ -29,7 +29,9 @@ class BudgetPool {
     const client = await this.pool.connect();
     return {
       query: (query: QueryConfig, values?: unknown[]) =>
-        /^begin\b/i.test(query.text) ? client.query(`${query.text}; ${lookIn(this.name)}`) : client.query(query, values),
+        /^begin\b/i.test(query.text)
+          ? client.query(`${query.text}; ${lookIn(this.name)}`)
+          : client.query(query, values),
       release: () => {
         client.release();
       },
@@ -60,7 +62,10 @@ class BudgetPool {
 }
 
 const withMethods = <Client extends object>(client: Client, methods: object): Client =>
-  new Proxy(client, { get: (original, key): unknown => Reflect.get(Object.hasOwn(methods, key) ? methods : original, key) });
+  new Proxy(client, {
+    get: (original, key): unknown =>
+      Reflect.get(Object.hasOwn(methods, key) ? methods : original, key),
+  });
 
 export function poolIn(pool: Pool, name: string): Pool {
   const budget = new BudgetPool(pool, name);
@@ -88,14 +93,20 @@ interface MigrateBudgetInput {
   migrationsFolder: string;
 }
 
-export async function migrateBudget({ database, name, migrationsFolder }: MigrateBudgetInput): Promise<void> {
+export async function migrateBudget({
+  database,
+  name,
+  migrationsFolder,
+}: MigrateBudgetInput): Promise<void> {
   const schema = sql.identifier(checked(name));
   const table = sql`${schema}."__migrations"`;
   await database.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${name}))`);
     await tx.execute(sql`create schema if not exists ${schema}`);
     await tx.execute(sql`create table if not exists ${table} (created_at bigint primary key)`);
-    const applied = await tx.execute<{ last: string | null }>(sql`select max(created_at) as last from ${table}`);
+    const applied = await tx.execute<{ last: string | null }>(
+      sql`select max(created_at) as last from ${table}`,
+    );
     const last = Number(required(applied.rows[0]).last ?? 0);
     const migrations = readMigrationFiles({ migrationsFolder });
     for (const migration of migrations) {

@@ -29,7 +29,8 @@ const GROUP_TOOLS: Tool[] = [
   {
     name: 'update_category_group',
     title: 'Change a category group',
-    description: 'Rename a group or keep its money in a Monzo pot (potId, or null for none). id is the group.',
+    description:
+      'Rename a group or keep its money in a Monzo pot (potId, or null for none). id is the group.',
     method: 'PATCH',
     path: '/groups/:id',
     params: idParameter,
@@ -38,7 +39,8 @@ const GROUP_TOOLS: Tool[] = [
   {
     name: 'delete_category_group',
     title: 'Delete a category group',
-    description: 'Delete a group and its categories. moveTo is the category that takes over their transactions and money. id is the group.',
+    description:
+      'Delete a group and its categories. moveTo is the category that takes over their transactions and money. id is the group.',
     method: 'DELETE',
     path: '/groups/:id',
     params: idParameter,
@@ -50,7 +52,8 @@ export const CATEGORY_TOOLS: Tool[] = [
   {
     name: 'list_categories',
     title: 'List categories',
-    description: 'Every category and category group, with its id, order, pot and whether it is hidden.',
+    description:
+      'Every category and category group, with its id, order, pot and whether it is hidden.',
     method: 'GET',
     path: '/categories',
   },
@@ -65,7 +68,8 @@ export const CATEGORY_TOOLS: Tool[] = [
   {
     name: 'reorder_categories',
     title: 'Reorder categories',
-    description: 'Put categories in the order of ids. Any left out go last. Auto budget funds categories from the top down.',
+    description:
+      'Put categories in the order of ids. Any left out go last. Auto budget funds categories from the top down.',
     method: 'PUT',
     path: '/categories/order',
     body: reorderSchema,
@@ -83,7 +87,8 @@ export const CATEGORY_TOOLS: Tool[] = [
   {
     name: 'delete_category',
     title: 'Delete a category',
-    description: 'Delete a category. moveTo is the category that takes over its transactions and money. id is the category.',
+    description:
+      'Delete a category. moveTo is the category that takes over its transactions and money. id is the category.',
     method: 'DELETE',
     path: '/categories/:id',
     params: idParameter,

@@ -1,6 +1,17 @@
-import type { BudgetCategoryLine, BudgetMonth, Category, CategoryGroup, TargetRule } from '@budget/core';
+import type {
+  BudgetCategoryLine,
+  BudgetMonth,
+  Category,
+  CategoryGroup,
+  TargetRule,
+} from '@budget/core';
 
-export const MONTHLY: TargetRule = { amount: 1000, every: 1, unit: 'month', start: '2026-01-01' } as unknown as TargetRule;
+export const MONTHLY: TargetRule = {
+  amount: 1000,
+  every: 1,
+  unit: 'month',
+  start: '2026-01-01',
+} as unknown as TargetRule;
 
 export const line = (id: string, fields: Partial<BudgetCategoryLine> = {}): BudgetCategoryLine => ({
   id,
@@ -32,16 +43,29 @@ export function budgetOf(month: string, groups: Record<string, BudgetCategoryLin
     overspentLastMonth: 0,
     uncategorised: 0,
     ...totals(Object.values(groups).flat()),
-    groups: Object.entries(groups).map(([id, categories]) => ({ id, name: id, ...totals(categories), categories })),
+    groups: Object.entries(groups).map(([id, categories]) => ({
+      id,
+      name: id,
+      ...totals(categories),
+      categories,
+    })),
   };
 }
 
 export const lineIn = (budget: BudgetMonth, id: string) =>
   budget.groups.flatMap(({ categories }) => categories).find((category) => category.id === id);
 
-export const savedGroup = (id: string, sortOrder: number): CategoryGroup => ({ id, name: id, sortOrder, potId: null });
+export const savedGroup = (id: string, sortOrder: number): CategoryGroup => ({
+  id,
+  name: id,
+  sortOrder,
+  potId: null,
+});
 
-export const savedCategory = (id: string, fields: Pick<Category, 'groupId' | 'sortOrder'>): Category => ({
+export const savedCategory = (
+  id: string,
+  fields: Pick<Category, 'groupId' | 'sortOrder'>,
+): Category => ({
   id,
   name: id,
   hidden: false,

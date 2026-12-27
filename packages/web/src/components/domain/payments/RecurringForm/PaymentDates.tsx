@@ -10,7 +10,15 @@ type PaymentDatesProperties = Readonly<
 
 const DATE_STYLE = { flex: 1, minWidth: 160 };
 
-export function PaymentDates({ frequency, problems, show, anchorDate, setAnchorDate, nextShown, setNextText }: PaymentDatesProperties) {
+export function PaymentDates({
+  frequency,
+  problems,
+  show,
+  anchorDate,
+  setAnchorDate,
+  nextShown,
+  setNextText,
+}: PaymentDatesProperties) {
   const isOnce = frequency === 'once';
   return (
     <>

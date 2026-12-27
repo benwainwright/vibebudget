@@ -17,7 +17,14 @@ export function SplitPart(properties: SplitPartProperties) {
     onChange(parts.map((other, at) => (at === index ? { ...other, ...patch } : other)));
   };
   return (
-    <Flex vertical gap={8} role="group" aria-label={`Part ${number}`} className={styles['part']} data-testid={`part-${number}`}>
+    <Flex
+      vertical
+      gap={8}
+      role="group"
+      aria-label={`Part ${number}`}
+      className={styles['part']}
+      data-testid={`part-${number}`}
+    >
       <CategorySelect
         label={`Category ${number}`}
         isRequired

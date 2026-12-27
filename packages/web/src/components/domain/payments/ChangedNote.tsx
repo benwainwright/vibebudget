@@ -17,10 +17,13 @@ export function ChangedNote({ payment }: ChangedNoteProperties) {
   }
   const was = [
     ...(date === due ? [] : [formatDate(due)]),
-    ...(amount === usual.amount ? [] : [usual.amount === null ? 'any amount' : money(usual.amount)]),
+    ...(amount === usual.amount
+      ? []
+      : [usual.amount === null ? 'any amount' : money(usual.amount)]),
   ];
   const parts = splits.map(
-    (part) => `${money(part.amount)} to ${categoryName({ categoryId: part.categoryId, categories: categories.data?.categories ?? [] })}`,
+    (part) =>
+      `${money(part.amount)} to ${categoryName({ categoryId: part.categoryId, categories: categories.data?.categories ?? [] })}`,
   );
   return (
     <Muted small>

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { isAnyOf, isKeyOf, keysOf, messageOf, narrowed, propertyOf, recordOf, required } from '#src/index.ts';
+import {
+  isAnyOf,
+  isKeyOf,
+  keysOf,
+  messageOf,
+  narrowed,
+  propertyOf,
+  recordOf,
+  required,
+} from '#src/index.ts';
 
 const PRICES = { tea: 1, cake: 0 };
 

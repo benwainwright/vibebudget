@@ -43,7 +43,9 @@ const lineOf = (id: string) => bills?.categories.find((line) => line.id === id) 
 
 describe('useEntryFields', () => {
   it('starts blank, in the account asked for', () => {
-    const fields = runHook(() => useEntryFields({ accounts, pairing: undefined }), { path: '/add?account=cash' }).current();
+    const fields = runHook(() => useEntryFields({ accounts, pairing: undefined }), {
+      path: '/add?account=cash',
+    }).current();
     expect(fields).toMatchObject({ direction: 'out', amount: '', payee: '', accountId: 'cash' });
   });
 
@@ -51,7 +53,9 @@ describe('useEntryFields', () => {
     const fields = runHook(() => useEntryFields({ accounts, pairing })).current();
     expect(fields).toMatchObject({ direction: 'out', amount: '11.00', payee: 'Pub' });
     const paidIn = { typed: transaction({ amount: 5 }), bank };
-    expect(runHook(() => useEntryFields({ accounts, pairing: paidIn })).current().direction).toBe('in');
+    expect(runHook(() => useEntryFields({ accounts, pairing: paidIn })).current().direction).toBe(
+      'in',
+    );
   });
 
   it('forgets a transfer when the account changes, as it may not be possible there', async () => {
@@ -67,7 +71,11 @@ describe('useEntryFields', () => {
     await hook.act(({ setAccountId }) => {
       setAccountId('cash');
     });
-    expect(hook.current()).toMatchObject({ accountId: 'cash', choice: null, parts: [{ choice: null }, { choice: 'food' }] });
+    expect(hook.current()).toMatchObject({
+      accountId: 'cash',
+      choice: null,
+      parts: [{ choice: null }, { choice: 'food' }],
+    });
   });
 });
 
@@ -75,7 +83,13 @@ describe('useHandEntryForm', () => {
   it('shows what’s wrong once it’s tried, then saves', async () => {
     const onDone = vi.fn();
     const hook = runHook(() => useHandEntryForm({ accounts, onDone }), {
-      routes: { 'POST /api/transactions/by-hand': { pendingImportId: null, awaitingBank: false, source: 'manual' } },
+      routes: {
+        'POST /api/transactions/by-hand': {
+          pendingImportId: null,
+          awaitingBank: false,
+          source: 'manual',
+        },
+      },
     });
     expect(hook.current().show('Missing')).toBeUndefined();
     await hook.act(({ submit }) => {
@@ -102,7 +116,9 @@ describe('useHandEntryForm', () => {
 
 describe('useSaveEntry', () => {
   it('pairs what was typed with the bank’s transaction', async () => {
-    const hook = runHook(() => useSaveEntry(pairing), { routes: { 'POST /api/transactions/typed/pair': ok } });
+    const hook = runHook(() => useSaveEntry(pairing), {
+      routes: { 'POST /api/transactions/typed/pair': ok },
+    });
     const parts = [
       { choice: 'food', amount: '6.00', payee: ' Ann ' },
       { choice: 'fun', amount: '', payee: '' },
@@ -172,14 +188,21 @@ describe('useBudgetActions', () => {
 
 const saved = {
   groups: [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }],
-  categories: [{ id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null }],
+  categories: [
+    { id: 'rent', groupId: 'g1', name: 'Rent', sortOrder: 1, hidden: false, potId: null },
+  ],
 };
 
 describe('useBudgetView', () => {
   it('leaves out hidden categories, and narrows to a search', async () => {
     const hook = runHook(() => useBudgetView(thisMonth.groups));
     expect(hook.current().lines.map(({ id }) => id)).not.toContain('water');
-    expect(hook.current()).toMatchObject({ hasGroups: true, hasVisible: true, isSearching: false, chosen: [] });
+    expect(hook.current()).toMatchObject({
+      hasGroups: true,
+      hasVisible: true,
+      isSearching: false,
+      chosen: [],
+    });
     await hook.act(({ setSearch, tick }) => {
       setSearch('rent');
       tick(['rent'], true);
@@ -214,13 +237,19 @@ describe('useBudgetTable', () => {
 
   it('shows a group as its lane is while something is dragged', () => {
     const hook = runHook(() => useBudgetTable(useBudgetView(thisMonth.groups)));
-    const shown = hook.current().inLane(bills as never, [{ id: 'g1', items: ['power', 'rent', 'elsewhere'] }]);
+    const shown = hook
+      .current()
+      .inLane(bills as never, [{ id: 'g1', items: ['power', 'rent', 'elsewhere'] }]);
     expect(shown.categories.map(({ id }) => id)).toEqual(['power', 'rent']);
   });
 
   it('saves a new order', async () => {
     const hook = runHook(() => useBudgetTable(useBudgetView(thisMonth.groups)), {
-      routes: { 'GET /api/categories': saved, 'PUT /api/groups/order': ok, 'PUT /api/categories/order': ok },
+      routes: {
+        'GET /api/categories': saved,
+        'PUT /api/groups/order': ok,
+        'PUT /api/categories/order': ok,
+      },
     });
     await waitFor(() => {
       expect(hook.queryClient.getQueryData(['categories'])).toBeDefined();
@@ -249,9 +278,12 @@ describe('useAvailableCell', () => {
 
 describe('useGroupRows', () => {
   it('finds the saved group and categories', async () => {
-    const hook = runHook(() => useGroupRows({ month, group: bills as never, view: useBudgetView(thisMonth.groups) }), {
-      routes: { 'GET /api/categories': saved },
-    });
+    const hook = runHook(
+      () => useGroupRows({ month, group: bills as never, view: useBudgetView(thisMonth.groups) }),
+      {
+        routes: { 'GET /api/categories': saved },
+      },
+    );
     expect(hook.current().savedGroup).toBeUndefined();
     await waitFor(() => {
       expect(hook.current().savedGroup).toMatchObject({ id: 'g1' });
@@ -277,7 +309,11 @@ describe('useMonthHeading', () => {
 
 describe('useBudgetPage', () => {
   it('gives the month in the address, and fetches the ones around it together', async () => {
-    const hook = runHook(useBudgetPage, { path: '/budget/2026-12', at: '/budget/:month', routes: { 'GET /api/budget/2026-12': budget() } });
+    const hook = runHook(useBudgetPage, {
+      path: '/budget/2026-12',
+      at: '/budget/:month',
+      routes: { 'GET /api/budget/2026-12': budget() },
+    });
     await waitFor(() => {
       expect(hook.current()).toMatchObject({ month: '2026-12', view: { hasGroups: true } });
     });
@@ -287,8 +323,13 @@ describe('useBudgetPage', () => {
   });
 });
 
-const waiting = (key: string, importId: string | null = null) => ({ ...transaction({ id: key, amount: -500 }), key, importId });
-const dashboard = (toCategorise: unknown[]) => ({ billsDue: [], billsAtRisk: [], upcoming: [], recent: [], toCategorise, month }) as never;
+const waiting = (key: string, importId: string | null = null) => ({
+  ...transaction({ id: key, amount: -500 }),
+  key,
+  importId,
+});
+const dashboard = (toCategorise: unknown[]) =>
+  ({ billsDue: [], billsAtRisk: [], upcoming: [], recent: [], toCategorise, month }) as never;
 const NOW = currentMonth();
 
 describe('useCategorise', () => {
@@ -296,17 +337,27 @@ describe('useCategorise', () => {
     const hook = runHook(useCategorise, { routes: { 'PATCH /api/transactions/t1': ok } });
     hook.queryClient.setQueryData(['dashboard'], dashboard([waiting('t1'), waiting('t2')]));
     hook.queryClient.setQueryData(['budget', NOW], budget());
-    await hook.act(({ mutateAsync }) => mutateAsync({ item: waiting('t1'), categoryId: 'rent', isOnBudget: true }));
-    expect(hook.queryClient.getQueryData(['dashboard'])).toMatchObject({ toCategorise: [{ key: 't2' }] });
-    expect(hook.queryClient.getQueryData<BudgetMonth>(['budget', NOW])?.groups[0]?.categories[0]).toMatchObject({ available: 9500 });
+    await hook.act(({ mutateAsync }) =>
+      mutateAsync({ item: waiting('t1'), categoryId: 'rent', isOnBudget: true }),
+    );
+    expect(hook.queryClient.getQueryData(['dashboard'])).toMatchObject({
+      toCategorise: [{ key: 't2' }],
+    });
+    expect(
+      hook.queryClient.getQueryData<BudgetMonth>(['budget', NOW])?.groups[0]?.categories[0],
+    ).toMatchObject({ available: 9500 });
   });
 
   it('leaves the budget alone for a payment that’s still pending', async () => {
     const hook = runHook(useCategorise, { routes: { 'PUT /api/pending/acc-1/p1': ok } });
     hook.queryClient.setQueryData(['budget', NOW], budget());
-    await hook.act(({ mutateAsync }) => mutateAsync({ item: waiting('acc-1:p1', 'p1'), categoryId: 'rent', isOnBudget: true }));
+    await hook.act(({ mutateAsync }) =>
+      mutateAsync({ item: waiting('acc-1:p1', 'p1'), categoryId: 'rent', isOnBudget: true }),
+    );
     expect(hook.queryClient.getQueryData(['budget', NOW])).toEqual(budget());
-    expect(hook.api.bodies('PUT', '/api/pending/acc-1/p1')).toEqual([{ categoryId: 'rent', transferAccountId: null }]);
+    expect(hook.api.bodies('PUT', '/api/pending/acc-1/p1')).toEqual([
+      { categoryId: 'rent', transferAccountId: null },
+    ]);
   });
 });
 
@@ -315,7 +366,14 @@ describe('useCategoriseForm', () => {
   const categorising = (items = list) => {
     const onClose = vi.fn();
     const hook = runHook(
-      () => useCategoriseForm({ dashboard: dashboard(items), budget: thisMonth, list: items, item: items[0] as never, onClose }),
+      () =>
+        useCategoriseForm({
+          dashboard: dashboard(items),
+          budget: thisMonth,
+          list: items,
+          item: items[0] as never,
+          onClose,
+        }),
       { routes: { 'GET /api/accounts': accounts, 'PATCH /api/transactions/t1': ok } },
     );
     return { hook, onClose };
@@ -351,7 +409,10 @@ describe('useCategorisePage', () => {
     const hook = runHook(useCategorisePage, {
       path,
       at: '/categorise/:key',
-      routes: { 'GET /api/dashboard': dashboard([waiting('t1'), waiting('t2')]), [`GET /api/budget/${NOW}`]: budget() },
+      routes: {
+        'GET /api/dashboard': dashboard([waiting('t1'), waiting('t2')]),
+        [`GET /api/budget/${NOW}`]: budget(),
+      },
     });
     expect(hook.current()).toMatchObject({ ready: null, list: [] });
     await waitFor(() => {
@@ -396,7 +457,16 @@ describe('useCoverForm', () => {
     const line = lineOf('power');
     const hook = runHook(
       () =>
-        useCoverForm({ month, budget: thisMonth, group: bills as never, line, known: undefined, isNow: false, fromBudget: true, onClose }),
+        useCoverForm({
+          month,
+          budget: thisMonth,
+          group: bills as never,
+          line,
+          known: undefined,
+          isNow: false,
+          fromBudget: true,
+          onClose,
+        }),
       {
         routes: { [`POST ${MOVE}`]: ok },
       },
@@ -427,7 +497,11 @@ describe('useCoverPage', () => {
     });
     expect(hook.current()).toMatchObject({ isLoading: true, found: null });
     await waitFor(() => {
-      expect(hook.current()).toMatchObject({ isLoading: false, fromBudget: true, found: { line: { id: 'power' }, isNow: false } });
+      expect(hook.current()).toMatchObject({
+        isLoading: false,
+        fromBudget: true,
+        found: { line: { id: 'power' }, isNow: false },
+      });
     });
     expect(hook.current().known).toBeUndefined();
   });
@@ -436,9 +510,12 @@ describe('useCoverPage', () => {
 describe('useMoveForm', () => {
   it('moves everything unless told otherwise, and never more than there is', async () => {
     const onGiven = vi.fn();
-    const hook = runHook(() => useMoveForm({ month, budget: thisMonth, line: lineOf('rent'), given: false, onGiven }), {
-      routes: { [`POST ${MOVE}`]: ok },
-    });
+    const hook = runHook(
+      () => useMoveForm({ month, budget: thisMonth, line: lineOf('rent'), given: false, onGiven }),
+      {
+        routes: { [`POST ${MOVE}`]: ok },
+      },
+    );
     expect(hook.current()).toMatchObject({ text: '100.00', problem: undefined });
     await hook.act(({ setText }) => {
       setText('100.01');
@@ -451,7 +528,9 @@ describe('useMoveForm', () => {
       give({ id: 'power', name: 'Power' } as never);
     });
     expect(onGiven).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('POST', MOVE)).toEqual([{ fromCategoryId: 'rent', toCategoryId: 'power', amount: 2500 }]);
+    expect(hook.api.bodies('POST', MOVE)).toEqual([
+      { fromCategoryId: 'rent', toCategoryId: 'power', amount: 2500 },
+    ]);
     expect(document.body).toHaveTextContent('Moved £25.00 from Rent to Power');
   });
 });
@@ -470,6 +549,10 @@ describe('useMovePage', () => {
       give();
     });
     hook.queryClient.setQueryData(['budget', month], { ...budget(), groups: [] });
-    expect(hook.current()).toMatchObject({ isGiven: true, panel: { open: false }, found: { line: { available: 10_000 } } });
+    expect(hook.current()).toMatchObject({
+      isGiven: true,
+      panel: { open: false },
+      found: { line: { available: 10_000 } },
+    });
   });
 });

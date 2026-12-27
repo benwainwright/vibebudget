@@ -24,7 +24,11 @@ const prepared = prepare(async ({ browser, playwright }) => {
   await api.transaction({ accountId: current, payee: 'Cinema', amount: -12 });
   await api.transaction({ accountId: current, payee: 'Birthday money', amount: 30 });
   const { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } = devices['iPhone 13'];
-  const app = await signedIn({ browser, api, options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } });
+  const app = await signedIn({
+    browser,
+    api,
+    options: { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent },
+  });
   await app.home.goto();
   return { app, api };
 });
@@ -86,7 +90,11 @@ test('keeps each recent and upcoming payment to one line with its date, however 
   const phone = page.viewportSize() as { width: number; height: number };
   for (const width of [320, phone.width, 768, 1000, 1200]) {
     await page.setViewportSize({ ...phone, width });
-    for (const row of [home.recentOne('Bakery'), home.recentOne('Cinema'), home.upcomingOne('Weekly shop delivery pass')]) {
+    for (const row of [
+      home.recentOne('Bakery'),
+      home.recentOne('Cinema'),
+      home.upcomingOne('Weekly shop delivery pass'),
+    ]) {
       await expect.poll(() => home.heightOf(row), `at ${String(width)}px`).toBeLessThan(32);
       await expect(row.getByText(/^\d+ [A-Z][a-z]+/)).toBeVisible();
     }
@@ -152,7 +160,9 @@ test('keeps the search suggestions as wide as the search box', async () => {
   await transactions.search.tap();
   await expect(transactions.suggestions.first()).toBeVisible();
   const box = await transactions.search.boundingBox();
-  const lists = await transactions.suggestions.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().right));
+  const lists = await transactions.suggestions.evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().right),
+  );
   expect(Math.max(...lists)).toBeLessThanOrEqual(required(box).x + required(box).width);
   await app.page.screenshot({ path: 'test-results/suggestions-phone.png' });
 });

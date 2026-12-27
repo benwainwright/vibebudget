@@ -1,4 +1,11 @@
-import { TRANSFER_CATEGORY_ID, hasText, type Account, type Category, type CategoryExplanation, type Transaction } from '@budget/core';
+import {
+  TRANSFER_CATEGORY_ID,
+  hasText,
+  type Account,
+  type Category,
+  type CategoryExplanation,
+  type Transaction,
+} from '@budget/core';
 import { categoryName, splitNames } from '#src/lib/labels.ts';
 import { useCategoryExplanation } from '#src/queries/use-queries.ts';
 import { reasonFor } from './reason.ts';
@@ -11,16 +18,24 @@ export interface WhyCategoryProperties {
 }
 
 const naming =
-  ({ categories, accounts }: Pick<WhyCategoryProperties, 'categories' | 'accounts'>): NameCategory =>
+  ({
+    categories,
+    accounts,
+  }: Pick<WhyCategoryProperties, 'categories' | 'accounts'>): NameCategory =>
   (categoryId, transferAccountId = null) =>
     categoryName({
       categoryId:
-        categoryId === TRANSFER_CATEGORY_ID && hasText(transferAccountId) ? `${TRANSFER_CATEGORY_ID}:${transferAccountId}` : categoryId,
+        categoryId === TRANSFER_CATEGORY_ID && hasText(transferAccountId)
+          ? `${TRANSFER_CATEGORY_ID}:${transferAccountId}`
+          : categoryId,
       categories,
       accounts,
     });
 
-function explained(why: CategoryExplanation, { transaction, categories, accounts }: WhyCategoryProperties) {
+function explained(
+  why: CategoryExplanation,
+  { transaction, categories, accounts }: WhyCategoryProperties,
+) {
   const name = naming({ categories, accounts });
   return {
     category:

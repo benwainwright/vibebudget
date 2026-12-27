@@ -24,7 +24,10 @@ const areFields = (properties: Record<string, unknown>): properties is Fields['p
 
 function fieldsOf(schema: z.ZodType | undefined): Fields {
   const written = schema && z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' });
-  return { properties: narrowed(written?.properties ?? {}, areFields), required: written?.required ?? [] };
+  return {
+    properties: narrowed(written?.properties ?? {}, areFields),
+    required: written?.required ?? [],
+  };
 }
 
 const uploadFields = (upload: string | undefined): Fields =>
@@ -39,10 +42,20 @@ export interface ToolInput {
 export function toolInput({ params, query, body, upload }: Tool): ToolInput {
   const queryFields = fieldsOf(query);
   const bodyFields = fieldsOf(body);
-  const { properties, required } = together([fieldsOf(params), queryFields, bodyFields, uploadFields(upload)]);
+  const { properties, required } = together([
+    fieldsOf(params),
+    queryFields,
+    bodyFields,
+    uploadFields(upload),
+  ]);
   return {
     queryNames: Object.keys(queryFields.properties),
     bodyNames: Object.keys(bodyFields.properties),
-    inputSchema: fromJsonSchema<ToolArguments>({ type: 'object', properties, required, additionalProperties: false }),
+    inputSchema: fromJsonSchema<ToolArguments>({
+      type: 'object',
+      properties,
+      required,
+      additionalProperties: false,
+    }),
   };
 }

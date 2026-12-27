@@ -18,7 +18,13 @@ export function AccountActions({ account }: AccountActionsProperties) {
       <AccountMenu choose={choose} account={account} />
       <StatementPanel confirming={confirming} setConfirming={setConfirming} account={account} />
       <EditPanel confirming={confirming} setConfirming={setConfirming} account={account} />
-      <ConfirmEnding confirming={confirming} unlink={unlink} remove={remove} setConfirming={setConfirming} account={account} />
+      <ConfirmEnding
+        confirming={confirming}
+        unlink={unlink}
+        remove={remove}
+        setConfirming={setConfirming}
+        account={account}
+      />
     </>
   );
 }

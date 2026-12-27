@@ -18,11 +18,17 @@ export async function convertConditions(database: Database): Promise<number> {
     if (rows.length === 0) {
       continue;
     }
-    const accountRows = await database.select({ id: schema.accounts.id, name: schema.accounts.name }).from(schema.accounts);
+    const accountRows = await database
+      .select({ id: schema.accounts.id, name: schema.accounts.name })
+      .from(schema.accounts);
     const accounts = new Map(accountRows.map((row) => [row.id, row.name]));
     for (const row of rows) {
-      const fromConditions = conditionsToQuery(required(row.conditions), (id) => accounts.get(id) ?? id);
-      const query = row.query === '' ? fromConditions : `${bracketed(fromConditions)} and ${row.query}`;
+      const fromConditions = conditionsToQuery(
+        required(row.conditions),
+        (id) => accounts.get(id) ?? id,
+      );
+      const query =
+        row.query === '' ? fromConditions : `${bracketed(fromConditions)} and ${row.query}`;
       await database.update(table).set({ query, conditions: null }).where(eq(table.id, row.id));
       converted++;
     }

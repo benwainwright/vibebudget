@@ -17,11 +17,15 @@ export function useMonzoClientForm() {
       setClientId('');
       setClientSecret('');
       notifySuccess('Monzo is ready to link');
-      await Promise.all([['me'], ['bank-status']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+      await Promise.all(
+        [['me'], ['bank-status']].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
     },
     onError: notifyError,
   });
-  const { problems, show, isRight } = useProblems(problemsByField(monzoClientSchema.safeParse({ clientId, clientSecret })));
+  const { problems, show, isRight } = useProblems(
+    problemsByField(monzoClientSchema.safeParse({ clientId, clientSecret })),
+  );
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (isRight()) {

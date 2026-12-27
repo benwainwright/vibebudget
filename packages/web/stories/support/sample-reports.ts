@@ -1,4 +1,11 @@
-import { addMonths, monthRange, sum, type PayeeReport, type ReportActivity, type SpendingReport } from '@budget/core';
+import {
+  addMonths,
+  monthRange,
+  sum,
+  type PayeeReport,
+  type ReportActivity,
+  type SpendingReport,
+} from '@budget/core';
 import { CURRENT_ACCOUNT, SHOPPING, THIS_MONTH } from './sample-money.ts';
 
 const MONTHS_BEFORE = 2;
@@ -26,7 +33,12 @@ export const PAYEE_AMOUNTS = amountsOf(CORNER_SHOP);
 
 export const PAYEE_REPORT: PayeeReport = {
   months: REPORT_MONTHS,
-  rows: PAID.map((paid) => ({ payee: paid.payee, amounts: amountsOf(paid), total: sum(amountsOf(paid)), count: 3 })),
+  rows: PAID.map((paid) => ({
+    payee: paid.payee,
+    amounts: amountsOf(paid),
+    total: sum(amountsOf(paid)),
+    count: 3,
+  })),
 };
 
 export const REPORT_ACTIVITY: ReportActivity[] = [

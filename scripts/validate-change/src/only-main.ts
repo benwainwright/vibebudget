@@ -24,7 +24,8 @@ export const describeBranchPushes = (branches: string[]): string =>
     '  git fetch origin && git rebase origin/main && git push origin HEAD:main',
   ].join('\n');
 
-export const isOffMain = (currentBranch: string): boolean => ![MAIN, ''].includes(currentBranch.trim());
+export const isOffMain = (currentBranch: string): boolean =>
+  ![MAIN, ''].includes(currentBranch.trim());
 
 export const describeBranchCommit = (currentBranch: string): string =>
   [

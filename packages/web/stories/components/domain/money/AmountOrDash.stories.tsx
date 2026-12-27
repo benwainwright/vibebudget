@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { AmountOrDash } from '#src/components/domain/money/AmountOrDash.tsx';
 
-const meta = { component: AmountOrDash, args: { amount: 4599 } } satisfies Meta<typeof AmountOrDash>;
+const meta = { component: AmountOrDash, args: { amount: 4599 } } satisfies Meta<
+  typeof AmountOrDash
+>;
 
 export default meta;
 
