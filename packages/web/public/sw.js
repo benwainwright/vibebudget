@@ -1,5 +1,5 @@
 const CACHE = 'budget-shell-3';
-const GUIDE = '/guide.html';
+const PAGES_APART = ['/guide.html', '/storybook'];
 const LONGEST_WAIT_MS = 4000;
 
 async function takeOver() {
@@ -7,6 +7,8 @@ async function takeOver() {
   await Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)));
   await globalThis.clients.claim();
 }
+
+const isPageApart = (pathname) => PAGES_APART.some((page) => pathname === page || pathname.startsWith(`${page}/`));
 
 const isBuiltFile = (response) => response.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
 
@@ -111,7 +113,7 @@ addEventListener('activate', (event) => event.waitUntil(takeOver()));
 addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
-  if (pathname === GUIDE || request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/')) {
+  if (isPageApart(pathname) || request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/')) {
     return;
   }
   if (request.mode === 'navigate') {

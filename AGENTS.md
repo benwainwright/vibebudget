@@ -283,6 +283,29 @@ The same thing looks, works and is worded the same everywhere.
   the getting started guide (`packages/web/public/guide.html`) if it
   names or shows it.
 
+### Storybook
+
+Storybook, at `/storybook` on the live site, shows every component in
+`packages/web/src/components`. The app never links to it.
+
+- Every component has a story in `packages/web/stories/components`, in
+  the same folder as the component has in `src/components`:
+  `core/SlideIn/SlideIn.tsx` is shown by `core/SlideIn.stories.tsx`.
+  Storybook's menu comes from those folders, so never give a story a
+  `title`.
+- Add, move, rename or delete a story in the same commit as its
+  component. `packages/web/test/stories.test.tsx` fails until the two
+  match, and draws every story.
+- Parts that only one component uses, in its folder, are shown by that
+  component's story.
+- Give a component a story for each state worth seeing, such as empty,
+  failed and disabled.
+- Stories show made-up data only. `/storybook` shares its address with
+  the live app, so `stories/support/keep-apart-from-app.ts` answers
+  every API request from `sample-replies.ts` and keeps stories away from
+  the app's storage. Add a reply there when a component asks for
+  something new, and never let a story reach the real API.
+
 ### Accessibility
 
 Anyone can use every part of the app: with a keyboard, a screen
@@ -344,6 +367,7 @@ Commit `package-lock.json` with every change to a dependency.
 - `npm run dev:mock-bank` - start the application with a mock Monzo API.
 - `npm run dev -w @budget/api` - start the backend.
 - `npm run dev -w @budget/web` - start the frontend.
+- `npm run storybook -w @budget/web` - start Storybook.
 
 Prefer the mock bank when developing Monzo functionality.
 

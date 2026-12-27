@@ -46,6 +46,18 @@ The browser forgets what ran when a page is left or reloaded, so
 `e2e/measure-coverage.ts` saves it just before. Open pages in tests with
 `openApp` or `signedIn`, or what they run isn't counted.
 
+## Storybook
+
+```sh
+npm run storybook -w @budget/web  # every component, on port 6006
+```
+
+The live site has the same thing at `/storybook`, which the app doesn't link to
+and which needs no sign-in, as it holds only made-up data. `npm run build` makes
+it along with the app. It has its own Vite config
+(`packages/web/.storybook/vite.config.ts`), so that the app's service worker and
+other public files aren't copied into it. AGENTS.md says how to write stories.
+
 ## Committing
 
 Work on `main`: the git hooks refuse commits on other branches and pushes to

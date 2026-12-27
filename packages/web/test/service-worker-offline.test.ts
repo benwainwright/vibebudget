@@ -179,9 +179,10 @@ describe('the app’s files', () => {
 
   it('are the only requests it answers', async () => {
     const { get, send } = await installed();
-    for (const pathname of ['/api/accounts', '/guide.html', '/icons/icon-192.png']) {
+    for (const pathname of ['/api/accounts', '/guide.html', '/storybook', '/storybook/index.html', '/icons/icon-192.png']) {
       expect(get(pathname).response).toBeUndefined();
     }
+    expect(send('fetch', { url: `${location.origin}/storybook/iframe.html`, method: 'GET', mode: 'navigate' }).response).toBeUndefined();
     expect(send('fetch', { url: `${location.origin}/budget`, method: 'POST', mode: 'navigate' }).response).toBeUndefined();
     expect(send('fetch', { url: 'https://elsewhere.test/assets/a.js', method: 'GET', mode: 'cors' }).response).toBeUndefined();
   });

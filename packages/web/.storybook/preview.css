@@ -1,0 +1,3 @@
+.without-top-bar {
+  --top-bar: 0px;
+}
