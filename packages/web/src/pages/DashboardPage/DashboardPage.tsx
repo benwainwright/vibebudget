@@ -6,20 +6,13 @@ import { HomeHeader } from './HomeHeader/HomeHeader.tsx';
 import { useDashboardPage } from './useDashboardPage.ts';
 
 export function DashboardPage() {
-  const { layout, customising, saving, startCustomising, stopCustomising, saveLayout } =
-    useDashboardPage();
+  const { layout, customising, saving, startCustomising, stopCustomising, saveLayout } = useDashboardPage();
   return (
     <Flex vertical gap={16}>
       <HomeHeader onCustomise={startCustomising} />
       <DashboardSections layout={layout} onChoose={startCustomising} />
       <HiddenCards hidden={layout.hidden} onChoose={startCustomising} />
-      <DashboardCustomiser
-        open={customising}
-        layout={layout}
-        saving={saving}
-        onChange={saveLayout}
-        onClose={stopCustomising}
-      />
+      <DashboardCustomiser open={customising} layout={layout} saving={saving} onChange={saveLayout} onClose={stopCustomising} />
     </Flex>
   );
 }

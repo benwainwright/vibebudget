@@ -29,12 +29,9 @@ const prepared = prepare(async ({ browser, playwright }) => {
 async function addresses(origin: string): Promise<SignInAddresses> {
   const { api } = prepared();
   const refused = await api.request.post(`${origin}/api/mcp`);
-  const [, metadata = ''] =
-    /resource_metadata="([^"]+)"/.exec(refused.headers()['www-authenticate'] ?? '') ?? [];
+  const [, metadata = ''] = /resource_metadata="([^"]+)"/.exec(refused.headers()['www-authenticate'] ?? '') ?? [];
   const described = await api.request.get(metadata);
-  const { authorization_servers: servers } = (await described.json()) as {
-    authorization_servers: [string];
-  };
+  const { authorization_servers: servers } = (await described.json()) as { authorization_servers: [string] };
   const signIn = await api.request.get(`${servers[0]}/.well-known/oauth-authorization-server`);
   return (await signIn.json()) as SignInAddresses;
 }
@@ -42,9 +39,7 @@ async function addresses(origin: string): Promise<SignInAddresses> {
 async function askToConnect(origin: string) {
   const { api, app } = prepared();
   const found = await addresses(origin);
-  const registered = await api.request.post(found.registration_endpoint, {
-    data: { client_name: 'Claude', redirect_uris: [CALLBACK] },
-  });
+  const registered = await api.request.post(found.registration_endpoint, { data: { client_name: 'Claude', redirect_uris: [CALLBACK] } });
   const { client_id: clientId } = (await registered.json()) as { client_id: string };
   const asked = new URLSearchParams({
     response_type: 'code',
@@ -76,38 +71,26 @@ async function connect(origin: string, choose?: () => Promise<void>): Promise<st
 }
 
 async function clientWith(origin: string, token: string): Promise<Client> {
-  const client = new Client(
-    { name: 'e2e', version: '1' },
-    { versionNegotiation: { mode: 'auto' } },
-  );
+  const client = new Client({ name: 'e2e', version: '1' }, { versionNegotiation: { mode: 'auto' } });
   await client.connect(
-    new StreamableHTTPClientTransport(new URL(`${origin}/api/mcp`), {
-      requestInit: { headers: { authorization: `Bearer ${token}` } },
-    }),
+    new StreamableHTTPClientTransport(new URL(`${origin}/api/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }),
   );
   return client;
 }
 
-test('an AI app connects by signing in, and budgets until its access is revoked', async ({
-  baseURL,
-}) => {
+test('an AI app connects by signing in, and budgets until its access is revoked', async ({ baseURL }) => {
   const { api, app, ids } = prepared();
   const origin = String(baseURL);
   const token = await connect(origin);
   const client = await clientWith(origin, token);
   const assign = (amount: number) =>
-    client.callTool({
-      name: 'assign_to_category',
-      arguments: { month: MONTH, id: ids['Groceries'], amount: pounds(amount) },
-    });
+    client.callTool({ name: 'assign_to_category', arguments: { month: MONTH, id: ids['Groceries'], amount: pounds(amount) } });
 
   await assign(30);
   await client.callTool({ name: 'update_pot_settings', arguments: { enabled: true } });
   expect(await api.call({ method: 'GET', path: '/pots' })).toHaveProperty('settings.enabled', true);
   const { groups } = await api.call<BudgetMonth>({ method: 'GET', path: `/budget/${MONTH}` });
-  expect(groups.flatMap(({ categories }) => categories)).toMatchObject([
-    { name: 'Groceries', assigned: pounds(30) },
-  ]);
+  expect(groups.flatMap(({ categories }) => categories)).toMatchObject([{ name: 'Groceries', assigned: pounds(30) }]);
 
   await app.data.gotoTokens();
   await app.data.revokeToken('Claude');
@@ -123,10 +106,7 @@ test('an AI app allowed only to look can’t change anything', async ({ baseURL 
   const { tools } = await client.listTools();
   expect(tools.map(({ name }) => name)).not.toContain('assign_to_category');
   await expect(
-    client.callTool({
-      name: 'assign_to_category',
-      arguments: { month: MONTH, id: ids['Groceries'], amount: 100 },
-    }),
+    client.callTool({ name: 'assign_to_category', arguments: { month: MONTH, id: ids['Groceries'], amount: 100 } }),
   ).rejects.toThrow();
   await client.close();
 });
@@ -137,13 +117,7 @@ test('an AI app that’s refused is sent back without access', async ({ baseURL 
   await app.connect.refuse();
   await app.page.waitForURL(`${CALLBACK}?**`);
   expect(new URL(app.page.url()).searchParams.get('error')).toBe('access_denied');
-  const form = {
-    grant_type: 'authorization_code',
-    code: 'made-up',
-    client_id: clientId,
-    redirect_uri: CALLBACK,
-    code_verifier: VERIFIER,
-  };
+  const form = { grant_type: 'authorization_code', code: 'made-up', client_id: clientId, redirect_uri: CALLBACK, code_verifier: VERIFIER };
   const answer = await api.request.post(tokens, { form });
   expect(answer.status()).toBe(400);
 });

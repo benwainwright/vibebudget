@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  accountName,
-  isBooked,
-  isPending,
-  isPotTransfer,
-  mapTransaction,
-} from '#src/monzo/mapping.ts';
+import { accountName, isBooked, isPending, isPotTransfer, mapTransaction } from '#src/monzo/mapping.ts';
 import { tx } from '#test/support/monzo-fixtures.ts';
 
 describe('Monzo mapping', () => {
@@ -28,16 +22,10 @@ describe('Monzo mapping', () => {
       payee: 'Shop',
       memo: 'birthday',
     });
-    expect(mapTransaction(tx({ merchant: 'merch_1', counterparty: { name: 'Sam' } })).payee).toBe(
-      'Sam',
-    );
-    expect(mapTransaction(tx({ merchant: { name: null }, counterparty: { name: '' } })).payee).toBe(
-      'SHOP 123 LONDON',
-    );
+    expect(mapTransaction(tx({ merchant: 'merch_1', counterparty: { name: 'Sam' } })).payee).toBe('Sam');
+    expect(mapTransaction(tx({ merchant: { name: null }, counterparty: { name: '' } })).payee).toBe('SHOP 123 LONDON');
     expect(mapTransaction(tx({ merchant: null, counterparty: null, notes: null })).memo).toBe('');
-    expect(isPotTransfer(tx({ scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }))).toBe(
-      true,
-    );
+    expect(isPotTransfer(tx({ scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }))).toBe(true);
     expect(isPotTransfer(tx({ description: 'pot_1', metadata: { pot_id: 'pot_1' } }))).toBe(true);
     expect(isPotTransfer(tx({ metadata: {} }))).toBe(false);
     const bill = tx({ scheme: 'bacs', description: 'WATER CO', metadata: { pot_id: 'pot_1' } });
@@ -52,17 +40,9 @@ describe('Monzo mapping', () => {
   });
 
   it('names accounts by type and the end of the account number', () => {
-    expect(
-      accountName({
-        id: 'a',
-        description: '',
-        created: '',
-        type: 'uk_retail',
-        account_number: '12345678',
-      }),
-    ).toBe('Monzo Current Account ••5678');
-    expect(accountName({ id: 'a', description: '', created: '', type: 'uk_retail_joint' })).toBe(
-      'Monzo Joint Account',
+    expect(accountName({ id: 'a', description: '', created: '', type: 'uk_retail', account_number: '12345678' })).toBe(
+      'Monzo Current Account ••5678',
     );
+    expect(accountName({ id: 'a', description: '', created: '', type: 'uk_retail_joint' })).toBe('Monzo Joint Account');
   });
 });

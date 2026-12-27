@@ -18,15 +18,7 @@ const meta = {
     <Remembered start={layout} onChange={onChange}>
       {(kept, keep) => (
         <Opened by="Customise">
-          {(isOpen, close) => (
-            <DashboardCustomiser
-              {...rest}
-              layout={kept}
-              onChange={keep}
-              open={isOpen}
-              onClose={close}
-            />
-          )}
+          {(isOpen, close) => <DashboardCustomiser {...rest} layout={kept} onChange={keep} open={isOpen} onClose={close} />}
         </Opened>
       )}
     </Remembered>

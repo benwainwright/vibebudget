@@ -21,9 +21,7 @@ export function usePasswordForm() {
     },
     onError: notifyError,
   });
-  const { problems, show, isRight } = useProblems(
-    problemsByField(changePasswordSchema.safeParse({ current, password })),
-  );
+  const { problems, show, isRight } = useProblems(problemsByField(changePasswordSchema.safeParse({ current, password })));
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (isRight()) {

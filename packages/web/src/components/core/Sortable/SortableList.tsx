@@ -13,11 +13,7 @@ interface SortableListProperties<T extends string> {
   readonly children: ReactNode;
 }
 
-export function SortableList<T extends string>({
-  ids,
-  onReorder,
-  children,
-}: SortableListProperties<T>) {
+export function SortableList<T extends string>({ ids, onReorder, children }: SortableListProperties<T>) {
   const sensors = useDragSensors();
   return (
     <DndContext
@@ -32,9 +28,7 @@ export function SortableList<T extends string>({
       }}
     >
       <SortableContext items={[...ids]} strategy={verticalListSortingStrategy}>
-        <ListContext.Provider value={{ step: stepper(ids, onReorder) }}>
-          {children}
-        </ListContext.Provider>
+        <ListContext.Provider value={{ step: stepper(ids, onReorder) }}>{children}</ListContext.Provider>
       </SortableContext>
     </DndContext>
   );

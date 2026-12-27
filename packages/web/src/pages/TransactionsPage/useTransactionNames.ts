@@ -1,9 +1,4 @@
-import {
-  INCOME_CATEGORY_ID,
-  SPLIT_CATEGORY_ID,
-  TRANSFER_CATEGORY_ID,
-  type QueryNames,
-} from '@budget/core';
+import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type QueryNames } from '@budget/core';
 import { useAccounts, useCategories, usePayees, useRecurring } from '#src/queries/use-queries.ts';
 
 const OWN_CATEGORIES = [
@@ -19,10 +14,7 @@ export function useTransactionNames() {
   const { data: payees } = usePayees();
   const names = {
     accounts: new Map(accounts?.map((account) => [account.id, account.name])),
-    categories: new Map([
-      ...OWN_CATEGORIES,
-      ...categories.map((category) => [category.id, category.name] as const),
-    ]),
+    categories: new Map([...OWN_CATEGORIES, ...categories.map((category) => [category.id, category.name] as const)]),
     schedules: new Map(recurring?.map((series) => [series.id, series.name])),
     payeeTags: new Map(payees?.map((payee) => [payee.name, payee.tags])),
   } satisfies QueryNames;

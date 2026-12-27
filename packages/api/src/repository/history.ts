@@ -73,15 +73,8 @@ interface NewestOfInput {
   after: HistoryCursor | null;
 }
 
-function newestOf({
-  historySource: { kind, from, data, id: rowId, at },
-  where,
-  limit,
-  after,
-}: NewestOfInput): SQL {
-  const afterCursor = after
-    ? sql`(${at}, ${rowId}) < (${after.before}::timestamptz, ${after.beforeId})`
-    : EVERYTHING;
+function newestOf({ historySource: { kind, from, data, id: rowId, at }, where, limit, after }: NewestOfInput): SQL {
+  const afterCursor = after ? sql`(${at}, ${rowId}) < (${after.before}::timestamptz, ${after.beforeId})` : EVERYTHING;
   return sql`(
     select ${sql.raw(`'${kind}'`)} as kind, ${rowId} as id, ${at} as at, ${data} as data
     from ${from}
@@ -102,9 +95,7 @@ export class HistoryStore {
   public constructor(private readonly database: Database) {}
 
   public async recordBudgetMove({ month, how, sides, now }: RecordBudgetMoveInput): Promise<void> {
-    const moved = sides.filter(
-      ([categoryId, amount]) => categoryId !== INCOME_CATEGORY_ID && amount !== 0,
-    );
+    const moved = sides.filter(([categoryId, amount]) => categoryId !== INCOME_CATEGORY_ID && amount !== 0);
     if (moved.length === 0) {
       return;
     }
@@ -115,24 +106,11 @@ export class HistoryStore {
       .from(categories)
       .where(inArray(categories.id, ids));
     const names = new Map(rows.map((row) => [row.id, row.name]));
-    const changes = moved.map(([categoryId, amount]): BudgetChange => ({
-      name: required(names.get(categoryId)),
-      amount,
-    }));
-    await this.database
-      .insert(schema.budgetMoves)
-      .values({ id: id(), month, how, changes, createdAt: now.toISOString() });
+    const changes = moved.map(([categoryId, amount]): BudgetChange => ({ name: required(names.get(categoryId)), amount }));
+    await this.database.insert(schema.budgetMoves).values({ id: id(), month, how, changes, createdAt: now.toISOString() });
   }
 
-  public async history({
-    show,
-    limit,
-    after,
-  }: {
-    show: HistoryShow;
-    limit: number;
-    after: HistoryCursor | null;
-  }): Promise<HistoryRow[]> {
+  public async history({ show, limit, after }: { show: HistoryShow; limit: number; after: HistoryCursor | null }): Promise<HistoryRow[]> {
     const shown =
       show === 'all'
         ? [

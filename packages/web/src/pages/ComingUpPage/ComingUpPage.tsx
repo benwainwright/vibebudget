@@ -21,10 +21,7 @@ export function ComingUpPage() {
   return (
     <Flex vertical gap={16}>
       <BackLink to="/">Home</BackLink>
-      <PageHeader
-        title="Coming up"
-        extra={<Link to="/settings/scheduled">Scheduled payments</Link>}
-      />
+      <PageHeader title="Coming up" extra={<Link to="/settings/scheduled">Scheduled payments</Link>} />
       <UpcomingDates range={range} show={show} />
       {upcoming.error && <LoadFailed what="what’s coming up" error={upcoming.error} />}
       {upcoming.isPending && <Loading />}

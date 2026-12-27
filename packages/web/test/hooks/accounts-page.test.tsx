@@ -18,14 +18,11 @@ const ok = { ok: true };
 const current = account() as Account;
 const other = account({ id: 'a2', name: 'Savings' });
 const PATH = '/api/accounts/acc-1';
-const listed = ({ queryClient }: Pick<ReturnType<typeof runHook>, 'queryClient'>) =>
-  queryClient.getQueryData<Account[]>(['accounts']);
+const listed = ({ queryClient }: Pick<ReturnType<typeof runHook>, 'queryClient'>) => queryClient.getQueryData<Account[]>(['accounts']);
 
 describe('useAccountActions', () => {
   it('hides straight away, and asks before anything else', async () => {
-    const hook = runHook(() => useAccountActions({ account: current }), {
-      routes: { [`PATCH ${PATH}`]: ok },
-    });
+    const hook = runHook(() => useAccountActions({ account: current }), { routes: { [`PATCH ${PATH}`]: ok } });
     hook.queryClient.setQueryData(['accounts'], [current]);
     await hook.act(({ choose }) => {
       choose('delete');
@@ -46,10 +43,7 @@ describe('useAccountChanges', () => {
     });
     hook.queryClient.setQueryData(['accounts'], [account({ bank: { status: 'active' } }), other]);
     await hook.act(({ hide }) => hide.mutateAsync({ hidden: true }));
-    expect(listed(hook)).toMatchObject([
-      { hidden: true, bank: { status: 'active' } },
-      { hidden: false },
-    ]);
+    expect(listed(hook)).toMatchObject([{ hidden: true, bank: { status: 'active' } }, { hidden: false }]);
     await hook.act(({ unlink }) => unlink.mutateAsync());
     expect(listed(hook)).toMatchObject([{ bank: null }, {}]);
     await hook.act(({ remove }) => remove.mutateAsync());
@@ -60,12 +54,9 @@ describe('useAccountChanges', () => {
 describe('useAddAccountForm', () => {
   it('refuses a balance that isn’t a number, then adds the account', async () => {
     const onDone = vi.fn();
-    const hook = runHook(
-      () => useAddAccountForm({ onDone, preset: { name: 'Cash', type: 'cash' } }),
-      {
-        routes: { 'POST /api/accounts': ok },
-      },
-    );
+    const hook = runHook(() => useAddAccountForm({ onDone, preset: { name: 'Cash', type: 'cash' } }), {
+      routes: { 'POST /api/accounts': ok },
+    });
     hook.queryClient.setQueryData(['accounts'], []);
     await hook.act(({ setBalance }) => {
       setBalance('lots');
@@ -81,9 +72,7 @@ describe('useAddAccountForm', () => {
       submit(submitted());
     });
     expect(onDone).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('POST', '/api/accounts')).toEqual([
-      { name: 'Cash', type: 'cash', startingBalance: 1250, onBudget: true },
-    ]);
+    expect(hook.api.bodies('POST', '/api/accounts')).toEqual([{ name: 'Cash', type: 'cash', startingBalance: 1250, onBudget: true }]);
   });
 });
 
@@ -91,13 +80,8 @@ describe('useCreateAccount', () => {
   it('lists the new account before it’s saved', async () => {
     const hook = runHook(useCreateAccount, { routes: { 'POST /api/accounts': ok } });
     hook.queryClient.setQueryData(['accounts'], [current]);
-    await hook.act(({ mutateAsync }) =>
-      mutateAsync({ name: 'Cash', type: 'cash', startingBalance: 500, onBudget: true }),
-    );
-    expect(listed(hook)).toMatchObject([
-      { name: 'Current' },
-      { name: 'Cash', balance: 500, bank: null },
-    ]);
+    await hook.act(({ mutateAsync }) => mutateAsync({ name: 'Cash', type: 'cash', startingBalance: 500, onBudget: true }));
+    expect(listed(hook)).toMatchObject([{ name: 'Current' }, { name: 'Cash', balance: 500, bank: null }]);
   });
 });
 
@@ -115,9 +99,7 @@ describe('useBalanceCheck', () => {
 describe('useEditAccountForm', () => {
   it('needs a name, and tidies it', async () => {
     const onDone = vi.fn();
-    const hook = runHook(() => useEditAccountForm({ account: current, onDone }), {
-      routes: { [`PATCH ${PATH}`]: ok },
-    });
+    const hook = runHook(() => useEditAccountForm({ account: current, onDone }), { routes: { [`PATCH ${PATH}`]: ok } });
     hook.queryClient.setQueryData(['accounts'], [current, other]);
     for (const name of [' ', ' Joint ']) {
       await hook.act(({ setName }) => {
@@ -128,24 +110,18 @@ describe('useEditAccountForm', () => {
       });
     }
     expect(onDone).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('PATCH', PATH)).toEqual([
-      { name: 'Joint', type: 'current', onBudget: true, closed: false },
-    ]);
+    expect(hook.api.bodies('PATCH', PATH)).toEqual([{ name: 'Joint', type: 'current', onBudget: true, closed: false }]);
     expect(listed(hook)).toMatchObject([{ name: 'Joint' }, { name: 'Savings' }]);
   });
 });
 
 describe('useStatementForm', () => {
   it('sends the file, saying whether to match pot moves', async () => {
-    const hook = runHook(() => useStatementForm({ account: current }), {
-      routes: { [`POST ${PATH}/statement`]: { added: 1 } },
-    });
+    const hook = runHook(() => useStatementForm({ account: current }), { routes: { [`POST ${PATH}/statement`]: { added: 1 } } });
     await hook.act(({ setPotMoves }) => {
       setPotMoves(false);
     });
-    await hook.act(({ fill }) =>
-      fill.mutateAsync(new File(['Date,Amount'], 'statement.csv', { type: 'text/csv' })),
-    );
+    await hook.act(({ fill }) => fill.mutateAsync(new File(['Date,Amount'], 'statement.csv', { type: 'text/csv' })));
     expect(hook.api.requests[0]?.query.get('potMoves')).toBe('false');
     await waitFor(() => {
       expect(hook.current().fill.data).toEqual({ added: 1 });
@@ -155,9 +131,7 @@ describe('useStatementForm', () => {
 
 describe('useAccountsPage', () => {
   it('knows when a link has run out, and opens and closes the forms', async () => {
-    const hook = runHook(useAccountsPage, {
-      routes: { 'GET /api/accounts': [current, account({ bank: { status: 'expired' } })] },
-    });
+    const hook = runHook(useAccountsPage, { routes: { 'GET /api/accounts': [current, account({ bank: { status: 'expired' } })] } });
     expect(hook.current().isExpired).toBe(false);
     await waitFor(() => {
       expect(hook.current().isExpired).toBe(true);
@@ -177,27 +151,19 @@ describe('useAccountsPage', () => {
     { enabled: false, ownMonzoClient: null, isLinkable: false, isServerWithoutMonzo: true },
     { enabled: false, ownMonzoClient: false, isLinkable: true, isServerWithoutMonzo: false },
     { enabled: true, ownMonzoClient: true, isLinkable: true, isServerWithoutMonzo: false },
-  ])(
-    'lets people link Monzo unless the server needs setting up: %o',
-    async ({ enabled, ownMonzoClient, ...expected }) => {
-      const hook = runHook(useAccountsPage, {
-        routes: { 'GET /api/bank/status': { enabled }, 'GET /api/me': { ownMonzoClient } },
-      });
-      expect(hook.current()).toMatchObject({ isLinkable: false, isServerWithoutMonzo: false });
-      await waitFor(() => {
-        expect(hook.current()).toMatchObject(expected);
-      });
-    },
-  );
+  ])('lets people link Monzo unless the server needs setting up: %o', async ({ enabled, ownMonzoClient, ...expected }) => {
+    const hook = runHook(useAccountsPage, { routes: { 'GET /api/bank/status': { enabled }, 'GET /api/me': { ownMonzoClient } } });
+    expect(hook.current()).toMatchObject({ isLinkable: false, isServerWithoutMonzo: false });
+    await waitFor(() => {
+      expect(hook.current()).toMatchObject(expected);
+    });
+  });
 });
 
 describe('useBankCallbackPage', () => {
   const COMPLETE = 'POST /api/bank/links/link-1/complete';
   const returning = (search: string, reply: unknown = {}) =>
-    runHook(useBankCallbackPage, {
-      path: `/bank/callback?${search}`,
-      routes: { [COMPLETE]: reply },
-    });
+    runHook(useBankCallbackPage, { path: `/bank/callback?${search}`, routes: { [COMPLETE]: reply } });
 
   it('finishes the link once', async () => {
     const hook = returning('state=link-1&code=abc', { accountIds: ['a1', 'a2'] });
@@ -213,10 +179,7 @@ describe('useBankCallbackPage', () => {
       reply: { status: 409, body: { error: 'Open Monzo', code: 'approval_pending' } },
       state: { status: 'approve', message: 'Open Monzo' },
     },
-    {
-      reply: { status: 500, body: { error: 'Broken' } },
-      state: { status: 'failed', message: 'Broken' },
-    },
+    { reply: { status: 500, body: { error: 'Broken' } }, state: { status: 'failed', message: 'Broken' } },
   ])('says when it’s $state.status', async ({ reply, state }) => {
     const hook = returning('state=link-1', reply);
     await waitFor(() => {
@@ -237,9 +200,7 @@ describe('useBankCallbackPage', () => {
 
 describe('useLinkBankPage', () => {
   it.each([true, false])('asks for a Monzo client only without one: %s', async (ownMonzoClient) => {
-    const hook = runHook(useLinkBankPage, {
-      routes: { 'GET /api/me': { ownMonzoClient }, 'GET /api/bank/status': {} },
-    });
+    const hook = runHook(useLinkBankPage, { routes: { 'GET /api/me': { ownMonzoClient }, 'GET /api/bank/status': {} } });
     await waitFor(() => {
       expect(hook.current().isLoading).toBe(false);
     });

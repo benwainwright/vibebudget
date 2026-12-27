@@ -15,30 +15,10 @@ export const startingPots = (): MonzoPot[] => [
 ];
 
 export const startingTransactions = (daysFromNow: (days: number) => string): NewTransaction[] => [
-  {
-    created: daysFromNow(FOUR_DAYS_AGO),
-    amount: 200_000,
-    description: 'ACME PAYROLL',
-    counterparty: { name: 'ACME Payroll' },
-  },
-  {
-    created: daysFromNow(THREE_DAYS_AGO),
-    amount: -95_000,
-    description: 'LANDLORD LTD',
-    counterparty: { name: 'Landlord Ltd' },
-  },
-  {
-    created: daysFromNow(TWO_DAYS_AGO),
-    amount: -4210,
-    description: 'GROCER & CO LONDON',
-    merchant: { name: 'Grocer & Co' },
-  },
-  {
-    created: daysFromNow(YESTERDAY),
-    amount: -10_000,
-    description: 'pot_mock_holiday',
-    metadata: potMove('pot_mock_holiday'),
-  },
+  { created: daysFromNow(FOUR_DAYS_AGO), amount: 200_000, description: 'ACME PAYROLL', counterparty: { name: 'ACME Payroll' } },
+  { created: daysFromNow(THREE_DAYS_AGO), amount: -95_000, description: 'LANDLORD LTD', counterparty: { name: 'Landlord Ltd' } },
+  { created: daysFromNow(TWO_DAYS_AGO), amount: -4210, description: 'GROCER & CO LONDON', merchant: { name: 'Grocer & Co' } },
+  { created: daysFromNow(YESTERDAY), amount: -10_000, description: 'pot_mock_holiday', metadata: potMove('pot_mock_holiday') },
   {
     created: daysFromNow(YESTERDAY),
     amount: -2500,
@@ -46,11 +26,5 @@ export const startingTransactions = (daysFromNow: (days: number) => string): New
     merchant: { name: 'Gadget Shop' },
     decline_reason: 'INSUFFICIENT_FUNDS',
   },
-  {
-    created: daysFromNow(0),
-    amount: -350,
-    description: 'COFFEE CART',
-    merchant: { name: 'Coffee Cart' },
-    settled: '',
-  },
+  { created: daysFromNow(0), amount: -350, description: 'COFFEE CART', merchant: { name: 'Coffee Cart' }, settled: '' },
 ];

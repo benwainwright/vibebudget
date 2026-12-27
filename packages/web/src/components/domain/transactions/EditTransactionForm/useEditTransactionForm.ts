@@ -16,13 +16,9 @@ export function useEditTransactionForm({ transaction, accounts, onDone }: EditIn
   const known = useTags();
   const save = useSaveTransaction(transaction);
   const { categoryId, transferAccountId } = transaction;
-  const other = hasText(transferAccountId)
-    ? accounts.find((account) => account.id === transferAccountId)
-    : undefined;
+  const other = hasText(transferAccountId) ? accounts.find((account) => account.id === transferAccountId) : undefined;
   const size = Math.abs(parseMoneyInput(fields.amount) ?? 0);
-  const { problems, show, isRight } = useProblems({
-    amount: size === 0 ? ENTER_AMOUNT : undefined,
-  });
+  const { problems, show, isRight } = useProblems({ amount: size === 0 ? ENTER_AMOUNT : undefined });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (!isRight()) {

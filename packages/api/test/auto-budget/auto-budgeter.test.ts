@@ -17,20 +17,11 @@ describe('auto budget', () => {
       startingDate: '2026-12-01',
     });
     const bills = await testApp.call.body('POST', '/groups', { name: 'Bills' });
-    const rent = await testApp.call.body('POST', '/categories', {
-      groupId: bills.id,
-      name: 'Rent',
-    });
+    const rent = await testApp.call.body('POST', '/categories', { groupId: bills.id, name: 'Rent' });
     const gym = await testApp.call.body('POST', '/categories', { groupId: bills.id, name: 'Gym' });
     await testApp.call('PUT', `/budget/2026-01/categories/${gym.id}/target`, { amount: 4000 });
     for (const date of ['2026-11-03', '2026-12-03']) {
-      await testApp.call('POST', '/transactions', {
-        accountId: account.id,
-        date,
-        amount: -3500,
-        payee: 'PureGym',
-        categoryId: gym.id,
-      });
+      await testApp.call('POST', '/transactions', { accountId: account.id, date, amount: -3500, payee: 'PureGym', categoryId: gym.id });
     }
     await testApp.call('POST', '/recurring', {
       name: 'Gym',
@@ -61,24 +52,8 @@ describe('auto budget', () => {
     const { groups } = await testApp.call.body('GET', '/budget/2026-12');
     const before = groups[0]!.categories;
     expect(before.map((line) => [line.name, line.scheduled, line.billsShort])).toEqual([
-      [
-        'Rent',
-        [
-          {
-            recurringId: anyText,
-            name: 'Rent',
-            date: '2026-12-20',
-            amount: -100_000,
-            status: 'due',
-          },
-        ],
-        100_000,
-      ],
-      [
-        'Gym',
-        [{ recurringId: anyText, name: 'Gym', date: '2026-12-03', amount: -3500, status: 'paid' }],
-        0,
-      ],
+      ['Rent', [{ recurringId: anyText, name: 'Rent', date: '2026-12-20', amount: -100_000, status: 'due' }], 100_000],
+      ['Gym', [{ recurringId: anyText, name: 'Gym', date: '2026-12-03', amount: -3500, status: 'paid' }], 0],
     ]);
 
     const run = await testApp.call.body('POST', '/budget/auto');
@@ -128,13 +103,7 @@ const everyAccountSynced = async (accountId: string) => {
     body: JSON.stringify({ amount: '12', name: 'Mystery Ltd', date: '2026-12-14' }),
   });
   const all = await testApp.call.body('POST', '/bank/sync');
-  expect(all.results).toEqual([
-    {
-      accountId,
-      imported: 1,
-      income: [{ date: '2026-12-14', payee: 'Mystery Ltd', amount: 1200 }],
-    },
-  ]);
+  expect(all.results).toEqual([{ accountId, imported: 1, income: [{ date: '2026-12-14', payee: 'Mystery Ltd', amount: 1200 }] }]);
   expect(all.autoBudget!.periods.length).toBeGreaterThan(1);
 };
 
@@ -143,23 +112,15 @@ describe('auto budget when income arrives', () => {
     const accountId = await targetWithIncome();
     await incomeLeftAlone(accountId);
     await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-    expect(await testApp.call.body('POST', `/accounts/${accountId}/sync`)).toEqual({
-      accountId,
-      imported: 0,
-    });
+    expect(await testApp.call.body('POST', `/accounts/${accountId}/sync`)).toEqual({ accountId, imported: 0 });
     await pay('11');
     const synced = await testApp.call.body('POST', `/accounts/${accountId}/sync`);
     expect(synced.autoBudget).toMatchObject({ assigned: 50_000 });
     expect(await assigned('2026-12')).toEqual({ Rent: 50_000 });
     await everyAccountSynced(accountId);
     await pay('13');
-    const cron = await ownersReport<{
-      autoBudget: { assigned: number; pots: unknown };
-      pots: unknown;
-    }>(
-      await testApp.app.request('/api/cron/sync', {
-        headers: { authorization: 'Bearer cron-secret' },
-      }),
+    const cron = await ownersReport<{ autoBudget: { assigned: number; pots: unknown }; pots: unknown }>(
+      await testApp.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } }),
     );
     expect(cron.autoBudget.assigned).toBe(1300);
     expect(cron.pots).toEqual(cron.autoBudget.pots);

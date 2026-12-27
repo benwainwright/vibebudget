@@ -40,10 +40,7 @@ const findCode = ({ vite }: Project, file: string) =>
     .map(({ moduleGraph }) => moduleGraph.getModuleById(file)?.transformResult?.code)
     .find((code) => code !== undefined);
 
-export const describeRun = (
-  { config, projects }: TestSession,
-  { testFiles, projectName, coverage }: FinishedTest,
-): TestRun[] => {
+export const describeRun = ({ config, projects }: TestSession, { testFiles, projectName, coverage }: FinishedTest): TestRun[] => {
   const project = projects.find(({ name }) => name === projectName);
   if (!project || !isListOf(coverage, isFileRun)) {
     return [];

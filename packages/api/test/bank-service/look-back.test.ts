@@ -26,15 +26,11 @@ describe('how far back a sync looks', () => {
         { importId: `old-${date}`, date, amount: -500, payee: 'Hotel', memo: '', categoryId: null },
       ]);
     const database = databaseOf(monzoApp.repository);
-    await database.execute(
-      sql`update accounts set created_at = '2026-11-01T00:00:00Z' where pot_of is not null`,
-    );
+    await database.execute(sql`update accounts set created_at = '2026-11-01T00:00:00Z' where pot_of is not null`);
     await waiting(seeded.monzo, '2026-12-05');
     await waiting(id, '2026-12-03');
     const since = await asked(sync);
-    expect(
-      since[Object.keys(since).find((account) => !account.startsWith('acc_pot_')) as string],
-    ).toBe('2026-12-04');
+    expect(since[Object.keys(since).find((account) => !account.startsWith('acc_pot_')) as string]).toBe('2026-12-04');
     expect(
       Object.entries(since)
         .filter(([account]) => account.startsWith('acc_pot_'))

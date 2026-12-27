@@ -1,13 +1,6 @@
 import type { AutoBudgetOutcome, AutoBudgetTrigger } from '#src/auto-budget/types.ts';
 import { pgTable, text, integer, boolean, primaryKey, jsonb, timestamp } from 'drizzle-orm/pg-core';
-import {
-  TARGET_KINDS,
-  TARGET_MODES,
-  TARGET_UNITS,
-  BUDGET_MOVE_KINDS,
-  type BudgetChange,
-  type ScenarioOverlay,
-} from '@budget/core';
+import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS, BUDGET_MOVE_KINDS, type BudgetChange, type ScenarioOverlay } from '@budget/core';
 
 export const categoryGroups = pgTable('category_groups', {
   id: text('id').primaryKey(),

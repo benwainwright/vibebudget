@@ -21,16 +21,11 @@ test('chooses which Monzo account the pots belong to, and says when it has none'
   const { potSettings, page } = app;
   await page.route(ALL_POTS, async (route) => {
     const response = await route.fetch();
-    const body = (await response.json()) as {
-      accounts: { id: string; name: string }[];
-      settings: { accountId: string };
-    };
+    const body = (await response.json()) as { accounts: { id: string; name: string }[]; settings: { accountId: string } };
     const accounts = [...body.accounts, { id: 'joint', name: 'Joint account' }];
     await route.fulfill({ response, json: { ...body, accounts, pots: [] } });
   });
-  const asked = page.waitForRequest(
-    (request) => request.url().endsWith('/pots/settings') && request.method() === 'PATCH',
-  );
+  const asked = page.waitForRequest((request) => request.url().endsWith('/pots/settings') && request.method() === 'PATCH');
   await page.route('**/api/pots/settings', (route) => route.fulfill({ json: {} }));
   await potSettings.goto();
   await expect(potSettings.pots).toContainText(/Monzo didn’t return any pots for Monzo/);
@@ -55,13 +50,9 @@ test('says that a page couldn’t be shown, and shows it once reloaded', async (
 test('says that a panel couldn’t be shown, leaving the page behind it', async () => {
   const { app } = prepared();
   const { page } = app;
-  await page.route('**/api/categories*', (route) =>
-    route.fulfill({ json: { categories: 5, groups: 5 } }),
-  );
+  await page.route('**/api/categories*', (route) => route.fulfill({ json: { categories: 5, groups: 5 } }));
   await page.goto('/add');
-  await expect(page.getByRole('dialog', { name: 'Something went wrong' })).toContainText(
-    'This couldn’t be shown',
-  );
+  await expect(page.getByRole('dialog', { name: 'Something went wrong' })).toContainText('This couldn’t be shown');
   await page.unroute('**/api/categories*');
   await page.getByRole('dialog').getByRole('button', { name: 'Reload' }).click();
   await expect(page.getByRole('dialog', { name: 'Add transaction' })).toBeVisible();
@@ -70,12 +61,7 @@ test('says that a panel couldn’t be shown, leaving the page behind it', async 
 test('categorises a payment from an earlier month', async () => {
   const { app, api, cash } = prepared();
   const { home, categorise } = app;
-  await api.transaction({
-    accountId: cash,
-    payee: 'Old lunch',
-    amount: -8,
-    fields: { date: daysFromToday(-40) },
-  });
+  await api.transaction({ accountId: cash, payee: 'Old lunch', amount: -8, fields: { date: daysFromToday(-40) } });
   await home.goto();
   await home.categorise('Old lunch');
   await expect(categorise.panel('Old lunch')).toBeVisible();
@@ -116,14 +102,7 @@ test('pairs by hand with a bank transaction for the same amount', async () => {
   await api.call({
     method: 'POST',
     path: '/transactions/by-hand',
-    data: {
-      accountId: monzo,
-      payee: 'Florist',
-      amount: pounds(-18),
-      date: daysFromToday(-12),
-      categoryId: ids['Gifts'],
-      splits: [],
-    },
+    data: { accountId: monzo, payee: 'Florist', amount: pounds(-18), date: daysFromToday(-12), categoryId: ids['Gifts'], splits: [] },
   });
   await api.bankSends({ amount: '-18.00', name: 'SQ *PETALS' });
   await api.sync(monzo);
@@ -137,12 +116,7 @@ test('pairs by hand with a bank transaction for the same amount', async () => {
 test('names the other account when a transfer is edited, and explains a payee’s usual category', async () => {
   const { app, api, monzo, cash, ids } = prepared();
   const { transactions, page } = app;
-  await api.transaction({
-    accountId: cash,
-    payee: 'Moved',
-    amount: -20,
-    fields: { transferAccountId: monzo },
-  });
+  await api.transaction({ accountId: cash, payee: 'Moved', amount: -20, fields: { transferAccountId: monzo } });
   await transactions.goto(cash);
   await transactions.menu('Transfer', 'Edit');
   await expect(transactions.dialog('Edit Transfer')).toContainText('Monzo');
@@ -160,37 +134,24 @@ test('names the other account when a transfer is edited, and explains a payee’
   await transactions.search.fill('amount = 6');
   await transactions.search.press('Enter');
   await expect.poll(() => transactions.payees()).toEqual(['Bakehouse']);
-  await expect(await transactions.whyCategory('Bakehouse')).toContainText(
-    'the category last used for “Bakehouse”',
-  );
+  await expect(await transactions.whyCategory('Bakehouse')).toContainText('the category last used for “Bakehouse”');
   await page.keyboard.press('Escape');
 
-  await api.call({
-    method: 'POST',
-    path: '/rules',
-    data: { name: 'Tidy tailor', query: 'payee = "SQ *TAILOR 77"', payee: 'Tailor' },
-  });
+  await api.call({ method: 'POST', path: '/rules', data: { name: 'Tidy tailor', query: 'payee = "SQ *TAILOR 77"', payee: 'Tailor' } });
   await api.bankSends({ amount: '-9.00', name: 'SQ *TAILOR 77' });
   await api.sync(monzo);
   await transactions.goto(monzo);
   await transactions.search.fill('amount = 9');
   await transactions.search.press('Enter');
   await expect.poll(() => transactions.payees()).toEqual(['Tailor']);
-  await expect(await transactions.whyCategory('Tailor')).toContainText(
-    'From “SQ *TAILOR 77” by “Tidy tailor”',
-  );
+  await expect(await transactions.whyCategory('Tailor')).toContainText('From “SQ *TAILOR 77” by “Tidy tailor”');
 });
 
 test('closes a suggested schedule without adding it', async () => {
   const { app, api, cash } = prepared();
   const { scheduled } = app;
   for (const days of [-91, -61, -30]) {
-    await api.transaction({
-      accountId: cash,
-      payee: 'Phone company',
-      amount: -12,
-      fields: { date: daysFromToday(days) },
-    });
+    await api.transaction({ accountId: cash, payee: 'Phone company', amount: -12, fields: { date: daysFromToday(days) } });
   }
   await scheduled.goto();
   await scheduled.scheduleFound('Phone company');
@@ -201,16 +162,9 @@ test('closes a suggested schedule without adding it', async () => {
 test('doesn’t offer a pot whose money counts as spent as a category’s pot', async () => {
   const { app, api, ids } = prepared();
   const { budget, page } = app;
-  const accounts = await api.call<{ id: string; name: string }[]>({
-    method: 'GET',
-    path: '/accounts',
-  });
+  const accounts = await api.call<{ id: string; name: string }[]>({ method: 'GET', path: '/accounts' });
   const later = String(accounts.find((account) => account.name === 'Later')?.id);
-  await api.call({
-    method: 'PUT',
-    path: `/accounts/${later}/spent-on`,
-    data: { categoryId: ids['Gifts'] },
-  });
+  await api.call({ method: 'PUT', path: `/accounts/${later}/spent-on`, data: { categoryId: ids['Gifts'] } });
   await budget.goto();
   const panel = await budget.edit('Fun');
   await budget.settled();
@@ -223,11 +177,7 @@ test('doesn’t offer a pot whose money counts as spent as a category’s pot', 
 test('auto budgets from the app: moves money between pots, then says what it did', async () => {
   const { app, api, ids } = prepared();
   const { budget, autoBudget, page } = app;
-  await api.call({
-    method: 'PATCH',
-    path: `/categories/${String(ids['Fun'])}`,
-    data: { potId: HOLIDAY },
-  });
+  await api.call({ method: 'PATCH', path: `/categories/${String(ids['Fun'])}`, data: { potId: HOLIDAY } });
   await api.call({ method: 'PATCH', path: '/pots/settings', data: { enabled: true } });
   await api.target({ categoryId: ids['Fun'] as string, amount: 40 });
   await budget.goto();
@@ -238,9 +188,7 @@ test('auto budgets from the app: moves money between pots, then says what it did
   await budget.autoBudget();
   await expect(page.getByText(/^Auto budget assigned £/)).toBeVisible();
   await autoBudget.goto();
-  await expect(page.getByRole('region', { name: 'Pots' }).first()).toContainText(
-    'Then it moved money between pots',
-  );
+  await expect(page.getByRole('region', { name: 'Pots' }).first()).toContainText('Then it moved money between pots');
 });
 
 test('takes money back from every category that refunds left with too much', async () => {
@@ -248,12 +196,7 @@ test('takes money back from every category that refunds left with too much', asy
   const { accounts, autoBudget, page } = app;
   const refunded = { ['Shoe shop']: ids['Gifts'], ['Toy shop']: ids['Groceries'] };
   for (const [payee, categoryId] of Object.entries(refunded)) {
-    await api.transaction({
-      accountId: monzo,
-      payee,
-      amount: -5,
-      fields: { categoryId, date: daysFromToday(-1) },
-    });
+    await api.transaction({ accountId: monzo, payee, amount: -5, fields: { categoryId, date: daysFromToday(-1) } });
     await api.bankSends({ amount: '9.00', name: payee });
   }
   await api.call({ method: 'POST', path: '/budget/auto' });
@@ -261,9 +204,7 @@ test('takes money back from every category that refunds left with too much', asy
   await accounts.goto();
   await accounts.sync('Monzo Current Account ••1234');
   await autoBudget.goto();
-  await expect(autoBudget.runs.first()).toContainText(
-    '2 categories became overfunded, by £18.00 in all, when you synced',
-  );
+  await expect(autoBudget.runs.first()).toContainText('2 categories became overfunded, by £18.00 in all, when you synced');
   await expect(page.getByText(/^Had £9\.00, with no target/).first()).toBeVisible();
   await api.call({ method: 'PATCH', path: '/pots/settings', data: { autoBudgetOnIncome: false } });
 });
@@ -273,9 +214,7 @@ test('brings in payments made from pots before working out what to move', async 
   const { budget, page, transactions } = app;
   await budget.goto();
   await api.payFromPot({ potId: HOLIDAY, amount: '-4.00', name: 'Noodle Bar' });
-  const checked = page.waitForResponse((response) => response.url().includes('/pots/payments'), {
-    timeout: 25_000,
-  });
+  const checked = page.waitForResponse((response) => response.url().includes('/pots/payments'), { timeout: 25_000 });
   await budget.assign('Groceries', '11');
   const response = await checked;
   expect(await response.json()).toEqual({ imported: 1 });
@@ -294,10 +233,7 @@ test('catches up once, after two changes that overlap', async () => {
     await route.continue();
   });
   const saved = ['21', '22'].map((amount) =>
-    page.waitForResponse(
-      (response) =>
-        response.request().postData() === JSON.stringify({ amount: pounds(Number(amount)) }),
-    ),
+    page.waitForResponse((response) => response.request().postData() === JSON.stringify({ amount: pounds(Number(amount)) })),
   );
   await budget.assign('Groceries', '21');
   await budget.assign('Gifts', '22');

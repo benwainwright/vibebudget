@@ -11,8 +11,6 @@ export function NoPayees({ isAny, search }: NoPayeesProperties) {
   return isAny ? (
     <NoMatches what="payees" search={search} />
   ) : (
-    <EmptyPage action={<ToTransactions />}>
-      Everyone you pay or are paid by shows here once you have transactions.
-    </EmptyPage>
+    <EmptyPage action={<ToTransactions />}>Everyone you pay or are paid by shows here once you have transactions.</EmptyPage>
   );
 }

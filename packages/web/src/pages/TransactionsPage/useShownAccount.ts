@@ -8,8 +8,7 @@ import { useAccounts } from '#src/queries/use-queries.ts';
 const ALL_ACCOUNTS = 'all';
 const ACCOUNT_PARAMETER = 'accountId';
 
-const isNarrowedBy = (parameters: URLSearchParams) =>
-  parameters.has(ACCOUNT_PARAMETER) || parameters.has(SEARCH_PARAMETER);
+const isNarrowedBy = (parameters: URLSearchParams) => parameters.has(ACCOUNT_PARAMETER) || parameters.has(SEARCH_PARAMETER);
 
 export function useShownAccount(pot: string | undefined) {
   const [parameters, setParameters] = useSearchParams();

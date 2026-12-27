@@ -18,13 +18,7 @@ export function GroupRows({ month, group, view, expanded, onToggle }: GroupRowsP
   const { tools, savedGroup } = useGroupRows({ month, group, view });
   return (
     <SortableBody id={group.id}>
-      <GroupHeading
-        group={group}
-        savedGroup={savedGroup}
-        tools={tools}
-        expanded={expanded}
-        onToggle={onToggle}
-      />
+      <GroupHeading group={group} savedGroup={savedGroup} tools={tools} expanded={expanded} onToggle={onToggle} />
       <SortableLane id={group.id}>
         {(expanded ? group.categories : []).map((category) => (
           <CategoryRow key={category.id} category={category} tools={tools} />

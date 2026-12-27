@@ -6,17 +6,7 @@ import type { useTargetForm } from './useTargetForm.ts';
 type CustomDatesProperties = Readonly<
   Pick<
     ReturnType<typeof useTargetForm>,
-    | 'kind'
-    | 'date'
-    | 'setDate'
-    | 'repeat'
-    | 'setRepeat'
-    | 'every'
-    | 'setEvery'
-    | 'unit'
-    | 'setUnit'
-    | 'problems'
-    | 'show'
+    'kind' | 'date' | 'setDate' | 'repeat' | 'setRepeat' | 'every' | 'setEvery' | 'unit' | 'setUnit' | 'problems' | 'show'
   >
 >;
 

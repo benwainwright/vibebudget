@@ -10,18 +10,10 @@ interface SearchBoxProperties {
   readonly onChange: (text: string) => void;
 }
 
-export function SearchBox({
-  what,
-  found,
-  placeholder = `Search ${what}`,
-  value,
-  onChange,
-}: SearchBoxProperties) {
+export function SearchBox({ what, found, placeholder = `Search ${what}`, value, onChange }: SearchBoxProperties) {
   return (
     <>
-      <Announced
-        text={found === 0 || value.trim() === '' ? '' : `Showing ${String(found)} ${what}`}
-      />
+      <Announced text={found === 0 || value.trim() === '' ? '' : `Showing ${String(found)} ${what}`} />
       <Input
         aria-label={`Search ${what}`}
         placeholder={placeholder}

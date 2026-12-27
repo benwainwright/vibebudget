@@ -26,10 +26,7 @@ export class AddTransactionPage extends Component {
     await this.page.getByLabel('Search categories').fill(search);
   }
 
-  public async chooseCategory(
-    name: string,
-    { button = 'Category', search = name.slice(0, 3).toLowerCase() } = {},
-  ) {
+  public async chooseCategory(name: string, { button = 'Category', search = name.slice(0, 3).toLowerCase() } = {}) {
     if (!(await this.isOnPhone())) {
       await this.pick({ within: this.page, label: button, name });
       return;

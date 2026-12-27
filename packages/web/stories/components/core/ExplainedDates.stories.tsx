@@ -3,10 +3,7 @@ import { ExplainedDates } from '#src/components/core/ExplainedDates/ExplainedDat
 
 const meta = {
   component: ExplainedDates,
-  args: {
-    dates: 'This month',
-    children: 'Reports count spending on the day it left your account.',
-  },
+  args: { dates: 'This month', children: 'Reports count spending on the day it left your account.' },
 } satisfies Meta<typeof ExplainedDates>;
 
 export default meta;

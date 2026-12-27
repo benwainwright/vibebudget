@@ -30,19 +30,11 @@ const webhook = async ({
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       type: 'transaction.created',
-      data: {
-        account_id: 'acc_mock_monzo',
-        id,
-        amount,
-        created: '2026-12-14T09:00:00Z',
-        description,
-        settled,
-      },
+      data: { account_id: 'acc_mock_monzo', id, amount, created: '2026-12-14T09:00:00Z', description, settled },
     }),
   });
 
-const pushed = () =>
-  testApp.pushes.map((push) => push.payload).filter((payload) => payload['card'] === 'autoBudget');
+const pushed = () => testApp.pushes.map((push) => push.payload).filter((payload) => payload['card'] === 'autoBudget');
 
 async function setUp() {
   const accountId = await linkMonzo(testApp);
@@ -57,46 +49,28 @@ async function setUp() {
       name,
       frequency: 'monthly',
       categoryId: id,
-      query: queryOf([
-        { type: 'text', field: 'payee', operator: 'contains', value: name.toLowerCase() },
-      ]),
+      query: queryOf([{ type: 'text', field: 'payee', operator: 'contains', value: name.toLowerCase() }]),
       amount: -3500,
       anchorDate: '2026-12-14',
     });
   }
   await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-  await testApp.call('POST', '/push/subscriptions', {
-    endpoint: 'https://push.example/phone',
-    keys: { p256dh: 'key', auth: 'auth' },
-  });
+  await testApp.call('POST', '/push/subscriptions', { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } });
   return { accountId, gym: categories[0]! };
 }
 
 describe('auto budget when a sync leaves a category overfunded', () => {
   it('runs after a webhook, and tells your devices', async () => {
     await setUp();
-    expect(
-      await webhook({ id: 'tx_gym', description: 'GYM', amount: -3000, settled: '' }),
-    ).toHaveProperty('status', 200);
+    expect(await webhook({ id: 'tx_gym', description: 'GYM', amount: -3000, settled: '' })).toHaveProperty('status', 200);
     expect(await runs()).toHaveProperty('runs', []);
 
-    expect(await webhook({ id: 'tx_gym', description: 'GYM', amount: -3000 })).toHaveProperty(
-      'status',
-      200,
-    );
+    expect(await webhook({ id: 'tx_gym', description: 'GYM', amount: -3000 })).toHaveProperty('status', 200);
     const { runs: found, unseen } = await runs();
     expect(unseen).toBe(1);
     expect(found).toHaveLength(1);
-    expect(found[0]!.trigger).toEqual({
-      kind: 'overfunded',
-      via: 'webhook',
-      categories: [{ name: 'Gym', amount: 500 }],
-    });
-    expect(found[0]!.outcome!.steps[0]).toMatchObject({
-      categoryName: 'Gym',
-      amount: -500,
-      reason: { kind: 'overfunded' },
-    });
+    expect(found[0]!.trigger).toEqual({ kind: 'overfunded', via: 'webhook', categories: [{ name: 'Gym', amount: 500 }] });
+    expect(found[0]!.outcome!.steps[0]).toMatchObject({ categoryName: 'Gym', amount: -500, reason: { kind: 'overfunded' } });
     expect(pushed()).toEqual([
       {
         card: 'autoBudget',
@@ -116,10 +90,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
     const { accountId } = await setUp();
     await spend('Gym', '-30');
     await spend('Phone', '-31');
-    expect(await testApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty(
-      'autoBudget.freed',
-      900,
-    );
+    expect(await testApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty('autoBudget.freed', 900);
     expect(await runs()).toHaveProperty('runs[0].trigger', {
       kind: 'overfunded',
       via: 'sync',
@@ -128,9 +99,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
         { name: 'Phone', amount: 400 },
       ],
     });
-    expect(pushed()[0]?.['body']).toBe(
-      '2 categories became overfunded. Tap to see what it did and why.',
-    );
+    expect(pushed()[0]?.['body']).toBe('2 categories became overfunded. Tap to see what it did and why.');
   });
 
   it('says so when income arrives in the same sync', async () => {
@@ -144,9 +113,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
     await spend('Bonus', '10');
     expect(await testApp.call.body('POST', '/bank/sync')).toHaveProperty('autoBudget.freed', 500);
     expect(await runs()).toHaveProperty('runs[0].trigger.kind', 'income');
-    expect(pushed()[0]?.['body']).toMatch(
-      /^BONUS came in\. Gym became overfunded by £5\.00\. Tap/i,
-    );
+    expect(pushed()[0]?.['body']).toMatch(/^BONUS came in\. Gym became overfunded by £5\.00\. Tap/i);
   });
 
   it('leaves alone what you overfund yourself, and does nothing when switched off', async () => {
@@ -177,9 +144,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
       webhook({ id: 'tx_phone', description: 'PHONE', amount: -3100 }),
     ];
     await vi.waitFor(async () => {
-      const { items } = (await testApp.call.body('GET', '/transactions')) as {
-        items: { payee: string }[];
-      };
+      const { items } = (await testApp.call.body('GET', '/transactions')) as { items: { payee: string }[] };
       expect(items.filter((item) => /^(gym|phone)$/i.test(item.payee))).toHaveLength(2);
     });
     await testApp.repository.settings.releaseLock('autoBudgetLock', 'other');
@@ -187,13 +152,9 @@ describe('auto budget when a sync leaves a category overfunded', () => {
     expect(allResult.map((response) => response.status)).toEqual([200, 200]);
     const { runs: updatedRuns } = await runs();
     const freed = updatedRuns.flatMap((run) =>
-      run
-        .outcome!.steps.filter((step) => step.amount < 0)
-        .map((step) => [step.categoryName, step.amount]),
+      run.outcome!.steps.filter((step) => step.amount < 0).map((step) => [step.categoryName, step.amount]),
     );
-    expect(
-      freed.toSorted(([first], [second]) => inTextOrder(String(first), String(second))),
-    ).toEqual([
+    expect(freed.toSorted(([first], [second]) => inTextOrder(String(first), String(second)))).toEqual([
       ['Gym', -500],
       ['Phone', -400],
     ]);
@@ -226,15 +187,9 @@ describe('auto budget when a sync leaves a category overfunded', () => {
         until: '2999-01-01T00:00:00Z',
       });
       AUTO_BUDGET_LOCK.waitMs = 0;
-      expect(await webhook({ id: 'tx_phone', description: 'PHONE', amount: -3000 })).toHaveProperty(
-        'status',
-        200,
-      );
+      expect(await webhook({ id: 'tx_phone', description: 'PHONE', amount: -3000 })).toHaveProperty('status', 200);
       const manual = await testApp.call('POST', '/budget/auto');
-      expect(manual).toMatchObject({
-        status: 400,
-        body: { error: 'Auto budget is already running. Try again in a minute.' },
-      });
+      expect(manual).toMatchObject({ status: 400, body: { error: 'Auto budget is already running. Try again in a minute.' } });
       expect(await runs()).toHaveProperty('runs', []);
     } finally {
       AUTO_BUDGET_LOCK.waitMs = waitMs;

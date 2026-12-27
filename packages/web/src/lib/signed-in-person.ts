@@ -13,5 +13,4 @@ function claimsIn(token: string): unknown {
   }
 }
 
-export const signedInPerson = (): string =>
-  sessionOwnerSchema.safeParse(claimsIn(tokenStore.get() ?? '')).data?.sub ?? NOBODY;
+export const signedInPerson = (): string => sessionOwnerSchema.safeParse(claimsIn(tokenStore.get() ?? '')).data?.sub ?? NOBODY;

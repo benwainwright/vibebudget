@@ -20,8 +20,8 @@ export function PotMinimums({ save, plan, settings }: Readonly<PotMinimumsProper
         <SavedNote saving={savingOf(save, 'potMinimums')} />
       </Flex>
       <HowThisWorks>
-        Some pots, like savings pots, won’t let you take out everything. Syncs leave at least this
-        much in each. When Monzo refuses a withdrawal, the app sets it for you.
+        Some pots, like savings pots, won’t let you take out everything. Syncs leave at least this much in each. When Monzo refuses a
+        withdrawal, the app sets it for you.
       </HowThisWorks>
       <Flex gap={12} wrap>
         {plan.pots.map((pot) => (

@@ -10,9 +10,7 @@ export const browser = {
 
 export async function wasSentToMonzo(): Promise<boolean> {
   try {
-    const { link } = await unwrap(
-      client.bank.links.$post({ json: { redirectOrigin: location.origin } }),
-    );
+    const { link } = await unwrap(client.bank.links.$post({ json: { redirectOrigin: location.origin } }));
     browser.go(link);
     return true;
   } catch (error) {

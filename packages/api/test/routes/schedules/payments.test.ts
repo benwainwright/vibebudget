@@ -7,21 +7,12 @@ import { createTestApp } from '#test/support/test-app.ts';
 const testApp = perTest(() => createTestApp());
 
 const seeded = perTest(async () => {
-  const account = await testApp.call.body('POST', '/accounts', {
-    name: 'Current',
-    type: 'current',
-  });
+  const account = await testApp.call.body('POST', '/accounts', { name: 'Current', type: 'current' });
   const accountId = account.id;
   const group = await testApp.call.body('POST', '/groups', { name: 'Bills' });
-  const category = await testApp.call.body('POST', '/categories', {
-    groupId: group.id,
-    name: 'Gym',
-  });
+  const category = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Gym' });
   const bills = category.id;
-  const updatedCategory = await testApp.call.body('POST', '/categories', {
-    groupId: group.id,
-    name: 'Fun',
-  });
+  const updatedCategory = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Fun' });
   const fun = updatedCategory.id;
   const gym = await schedule({ name: 'Gym', categoryId: bills });
   return { accountId, bills, fun, gym };
@@ -48,27 +39,13 @@ const spend = async ({
   date: string;
   extra?: Record<string, unknown>;
 }) => {
-  const transaction = await testApp.call.body('POST', '/transactions', {
-    accountId: seeded.accountId,
-    payee,
-    amount,
-    date,
-    ...extra,
-  });
+  const transaction = await testApp.call.body('POST', '/transactions', { accountId: seeded.accountId, payee, amount, date, ...extra });
   return transaction.id;
 };
-const settle = ({
-  transactionId,
-  date = '2026-12-01',
-  id = seeded.gym,
-}: {
-  transactionId: string | null;
-  date?: string;
-  id?: string;
-}) => testApp.call('POST', `/recurring/${id}/payments/${date}`, { transactionId });
+const settle = ({ transactionId, date = '2026-12-01', id = seeded.gym }: { transactionId: string | null; date?: string; id?: string }) =>
+  testApp.call('POST', `/recurring/${id}/payments/${date}`, { transactionId });
 const undo = () => testApp.call('DELETE', `/recurring/${seeded.gym}/payments/2026-12-01`);
-const options = async (id = seeded.gym) =>
-  await testApp.call.body('GET', `/recurring/${id}/payments/2026-12-01/options`);
+const options = async (id = seeded.gym) => await testApp.call.body('GET', `/recurring/${id}/payments/2026-12-01/options`);
 const payees = (list: { payee: string }[]) => list.map((option) => option.payee);
 const overdue = async () => {
   const { upcoming } = await testApp.call.body('GET', '/dashboard');
@@ -108,14 +85,9 @@ describe('dismissing an overdue payment', () => {
   it('refuses a payment that isn’t overdue, or is already settled', async () => {
     expect(await settle({ transactionId: null, date: '2026-12-02' })).toHaveProperty('status', 400);
     expect(await settle({ transactionId: null, date: '2027-01-01' })).toHaveProperty('status', 400);
-    expect(await settle({ transactionId: null, date: '2026-12-01', id: 'missing' })).toHaveProperty(
-      'status',
-      404,
-    );
+    expect(await settle({ transactionId: null, date: '2026-12-01', id: 'missing' })).toHaveProperty('status', 404);
     expect(await settle({ transactionId: null })).toHaveProperty('status', 200);
-    expect(errorIn(await settle({ transactionId: null }))).toBe(
-      'That payment has already been matched or dismissed',
-    );
+    expect(errorIn(await settle({ transactionId: null }))).toBe('That payment has already been matched or dismissed');
   });
 });
 
@@ -158,10 +130,7 @@ describe('matching an overdue payment to a transaction', () => {
     const paid = await spend({ payee: 'PURE GYM LTD', amount: -3700, date: '2026-12-12' });
     expect(await settle({ transactionId: paid })).toHaveProperty('status', 200);
     expect(await overdue()).toEqual([]);
-    expect(await transaction(paid)).toMatchObject({
-      recurringId: seeded.gym,
-      categoryId: seeded.bills,
-    });
+    expect(await transaction(paid)).toMatchObject({ recurringId: seeded.gym, categoryId: seeded.bills });
     const matched = {
       matched: 1,
       lastDate: '2026-12-12',
@@ -172,17 +141,10 @@ describe('matching an overdue payment to a transaction', () => {
     expect(await summary()).toMatchObject(matched);
 
     await testApp.call('PATCH', `/recurring/${seeded.gym}`, { query: 'payee = "The gym"' });
-    await testApp.call('POST', '/rules', {
-      name: 'Gym',
-      query: 'payee ~ gym',
-      categoryId: seeded.fun,
-    });
+    await testApp.call('POST', '/rules', { name: 'Gym', query: 'payee ~ gym', categoryId: seeded.fun });
     await testApp.call('POST', '/rules/apply');
     expect(await summary()).toMatchObject(matched);
-    expect(await transaction(paid)).toMatchObject({
-      recurringId: seeded.gym,
-      categoryId: seeded.bills,
-    });
+    expect(await transaction(paid)).toMatchObject({ recurringId: seeded.gym, categoryId: seeded.bills });
 
     await undo();
     expect(await overdue()).toEqual(['2026-12-01']);
@@ -190,17 +152,9 @@ describe('matching an overdue payment to a transaction', () => {
   });
 
   it('keeps a category you chose, and gives none when the schedule has none', async () => {
-    const chosen = await spend({
-      payee: 'PURE GYM',
-      amount: -3500,
-      date: '2026-12-02',
-      extra: { categoryId: seeded.fun },
-    });
+    const chosen = await spend({ payee: 'PURE GYM', amount: -3500, date: '2026-12-02', extra: { categoryId: seeded.fun } });
     await settle({ transactionId: chosen });
-    expect(await transaction(chosen)).toMatchObject({
-      recurringId: seeded.gym,
-      categoryId: seeded.fun,
-    });
+    expect(await transaction(chosen)).toMatchObject({ recurringId: seeded.gym, categoryId: seeded.fun });
 
     const plain = await schedule({ name: 'Plain', query: 'payee = "Plain"' });
     const other = await spend({ payee: 'Other', amount: -3500, date: '2026-12-02' });
@@ -211,9 +165,7 @@ describe('matching an overdue payment to a transaction', () => {
 
   it('refuses a transaction it couldn’t be, and is overdue again if the transaction is deleted', async () => {
     const wrong = await spend({ payee: 'Refund', amount: 3500, date: '2026-12-01' });
-    expect(errorIn(await settle({ transactionId: wrong }))).toBe(
-      'That transaction can’t be matched to this payment',
-    );
+    expect(errorIn(await settle({ transactionId: wrong }))).toBe('That transaction can’t be matched to this payment');
     const paid = await spend({ payee: 'PURE GYM', amount: -3500, date: '2026-12-02' });
     await settle({ transactionId: paid });
     expect(await overdue()).toEqual([]);
@@ -247,23 +199,14 @@ describe('matching an overdue payment to a transaction', () => {
     });
     const [bank] = await options();
     await settle({ transactionId: bank!.id });
-    expect(
-      await testApp.call.status('POST', `/transactions/${typed.id}/pair`, {
-        bankTransactionId: bank!.id,
-      }),
-    ).toBe(200);
+    expect(await testApp.call.status('POST', `/transactions/${typed.id}/pair`, { bankTransactionId: bank!.id })).toBe(200);
     expect(await overdue()).toEqual([]);
-    expect(await summary()).toMatchObject({
-      matched: 1,
-      settledByHand: { date: '2026-12-01', dismissed: false },
-    });
+    expect(await summary()).toMatchObject({ matched: 1, settledByHand: { date: '2026-12-01', dismissed: false } });
   });
 
   it('goes with an export', async () => {
     await settle({ transactionId: null });
     const file = await testApp.call.body('GET', '/export');
-    expect(file.tables.settledPayments).toEqual([
-      { recurringId: seeded.gym, date: '2026-12-01', transactionId: null },
-    ]);
+    expect(file.tables.settledPayments).toEqual([{ recurringId: seeded.gym, date: '2026-12-01', transactionId: null }]);
   });
 });

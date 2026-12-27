@@ -43,9 +43,7 @@ export const scheduleColumns = (schedules: Schedules): Columns => [
     title: <SpokenOnly>Move</SpokenOnly>,
     key: 'order',
     width: WIDTHS.order,
-    render: (_item, series) => (
-      <DragHandle name={series.name} disabled={isUnsaved(series.id) || !schedules.canReorder} />
-    ),
+    render: (_item, series) => <DragHandle name={series.name} disabled={isUnsaved(series.id) || !schedules.canReorder} />,
   },
   {
     title: 'Scheduled payment',
@@ -54,11 +52,7 @@ export const scheduleColumns = (schedules: Schedules): Columns => [
     ...schedules.sortable('name'),
     render: (_item, series) => (
       <>
-        <ScheduleName
-          series={series}
-          categories={schedules.categories}
-          isPhone={schedules.isPhone}
-        />
+        <ScheduleName series={series} categories={schedules.categories} isPhone={schedules.isPhone} />
         {schedules.isNarrow && <NarrowDetails series={series} schedules={schedules} />}
       </>
     ),

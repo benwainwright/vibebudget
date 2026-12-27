@@ -15,9 +15,7 @@ import { StandingBudget } from './standing-budget.ts';
 import type { ForecastDay, ForecastEvent, ForecastInput } from './types.ts';
 
 const paidDatesBySchedule = (matches: ForecastInput['matches']): Map<string, IsoDate[]> => {
-  const settled = matches.flatMap(({ recurringId, date }) =>
-    recurringId === null ? [] : { recurringId, date },
-  );
+  const settled = matches.flatMap(({ recurringId, date }) => (recurringId === null ? [] : { recurringId, date }));
   const grouped = groupBy(settled, ({ recurringId }) => recurringId);
   return new Map([...grouped].map(([id, group]) => [id, group.map(({ date }) => date)]));
 };
@@ -42,17 +40,9 @@ class ForecastPlay {
     this.standing = new StandingBudget(budget);
     this.expected = new ExpectedQueue(planned);
     this.paid = paidDatesBySchedule(input.matches);
-    const stillDueFrom: ConstructorParameters<typeof PutAway>[1] = (id, month) =>
-      this.expected.stillDueFrom(id, month);
-    this.putAway = new PutAway(
-      startingPutAway({ budget, today, stillDue: (id) => stillDueFrom(id, monthOf(today)) }),
-      stillDueFrom,
-    );
-    this.ages = new MoneyAges({
-      assignments: budget.assignments,
-      budgeted: input.budgeted ?? [],
-      today,
-    });
+    const stillDueFrom: ConstructorParameters<typeof PutAway>[1] = (id, month) => this.expected.stillDueFrom(id, month);
+    this.putAway = new PutAway(startingPutAway({ budget, today, stillDue: (id) => stillDueFrom(id, monthOf(today)) }), stillDueFrom);
+    this.ages = new MoneyAges({ assignments: budget.assignments, budgeted: input.budgeted ?? [], today });
     this.saved = this.putAway.total();
     this.spentEarly = spentAhead(budget, today);
     this.ledger = new ForecastLedger(input.opening - this.saved, () => this.putAway.total());
@@ -101,12 +91,7 @@ class ForecastPlay {
 
   private shareOut(date: IsoDate): void {
     const { recurring } = this.input;
-    const { assignments } = autoBudget({
-      budget: this.standing.budget,
-      schedules: recurring,
-      paid: this.paid,
-      today: date,
-    });
+    const { assignments } = autoBudget({ budget: this.standing.budget, schedules: recurring, paid: this.paid, today: date });
     this.standing.assign(assignments);
     for (const { month, categoryId, amount } of assignments) {
       this.ages.budget(categoryId, { month, date, amount });
@@ -119,8 +104,7 @@ class ForecastPlay {
 
   private putAwayLate(date: IsoDate, line: BudgetCategoryLine): void {
     const month = monthOf(date);
-    const day =
-      line.targetRule && !isShortTarget(line.targetRule) ? shareDate(line.targetRule, month) : null;
+    const day = line.targetRule && !isShortTarget(line.targetRule) ? shareDate(line.targetRule, month) : null;
     const amount = this.putAway.stillToPutAway(line, month);
     if (amount === 0 || (amount > 0 && (day === null || day >= date))) {
       return;
@@ -132,9 +116,7 @@ class ForecastPlay {
     }
     const spent = this.takeOnHand({ date, categoryId: line.id, amount });
     this.putAway.add(line.id, amount);
-    this.ledger.enter({ ...savingLine(date, line), amount: -amount, late: amount > 0, catchUp }, [
-      spent,
-    ]);
+    this.ledger.enter({ ...savingLine(date, line), amount: -amount, late: amount > 0, catchUp }, [spent]);
   }
 
   private settleScheduled(item: Planned): void {
@@ -148,18 +130,7 @@ class ForecastPlay {
     if (amount !== 0 || fromSetAside === 0) {
       const isLate = item.expected < date;
       this.ledger.enter(
-        {
-          ...blankLine,
-          date,
-          name,
-          kind: 'scheduled',
-          recurringId,
-          categoryId,
-          late: isLate,
-          amount,
-          fromSetAside,
-          short,
-        },
+        { ...blankLine, date, name, kind: 'scheduled', recurringId, categoryId, late: isLate, amount, fromSetAside, short },
         paidParts.flatMap((part) => part.spent),
       );
     }
@@ -169,16 +140,9 @@ class ForecastPlay {
     }
   }
 
-  private payPart(
-    date: IsoDate,
-    { categoryId, amount }: Planned['parts'][number],
-  ): { held: Minor; short: Minor; spent: Spent[] } {
+  private payPart(date: IsoDate, { categoryId, amount }: Planned['parts'][number]): { held: Minor; short: Minor; spent: Spent[] } {
     if (categoryId === null || amount >= 0) {
-      this.standing.spend({
-        date,
-        categoryId: categoryId ?? (amount > 0 ? INCOME_CATEGORY_ID : null),
-        amount,
-      });
+      this.standing.spend({ date, categoryId: categoryId ?? (amount > 0 ? INCOME_CATEGORY_ID : null), amount });
       return { held: 0, short: 0, spent: [] };
     }
     const line = this.standing.linesIn(monthOf(date)).get(categoryId);
@@ -210,10 +174,7 @@ class ForecastPlay {
     if (amount === 0 && short <= 0) {
       return;
     }
-    this.ledger.enter(
-      { ...savingLine(date, line), amount: 0 - amount, target: 0 - asked, funded, short },
-      [spent],
-    );
+    this.ledger.enter({ ...savingLine(date, line), amount: 0 - amount, target: 0 - asked, funded, short }, [spent]);
   }
 
   private settleTarget(item: Planned): void {
@@ -221,10 +182,7 @@ class ForecastPlay {
     const line = this.lineOf(item);
     const available = Math.max(line.available, 0);
     const funded = Math.min(-item.amount, available);
-    const givenUp = this.takeGivenUp(line, {
-      month: monthOf(date),
-      missing: -item.amount - funded,
-    });
+    const givenUp = this.takeGivenUp(line, { month: monthOf(date), missing: -item.amount - funded });
     const target = item.amount + givenUp;
     const missing = -target - funded;
     const alreadySpent = this.takeSpentEarly({ date, categoryId: line.id, missing });
@@ -234,26 +192,12 @@ class ForecastPlay {
     this.putAway.take(line.id, fromSetAside);
     this.standing.spend({ date, categoryId: line.id, amount: -funded });
     const gap = { alreadySpent, fromSetAside, short: missing - alreadySpent };
-    this.ledger.enter(
-      {
-        ...blankLine,
-        date,
-        name,
-        kind: 'target',
-        categoryId: line.id,
-        amount: 0 - amount,
-        target,
-        funded,
-        ...gap,
-      },
-      [spent],
-    );
+    this.ledger.enter({ ...blankLine, date, name, kind: 'target', categoryId: line.id, amount: 0 - amount, target, funded, ...gap }, [
+      spent,
+    ]);
   }
 
-  private takeGivenUp(
-    { id, targetGivenUp = 0 }: BudgetCategoryLine,
-    { month, missing }: { month: Month; missing: Minor },
-  ): Minor {
+  private takeGivenUp({ id, targetGivenUp = 0 }: BudgetCategoryLine, { month, missing }: { month: Month; missing: Minor }): Minor {
     const key = `${month}|${id}`;
     const already = this.givenUpAlready.get(key) ?? 0;
     const givenUp = Math.min(missing, targetGivenUp - already);
@@ -261,15 +205,7 @@ class ForecastPlay {
     return givenUp;
   }
 
-  private takeSpentEarly({
-    date,
-    categoryId,
-    missing,
-  }: {
-    date: IsoDate;
-    categoryId: string;
-    missing: Minor;
-  }): Minor {
+  private takeSpentEarly({ date, categoryId, missing }: { date: IsoDate; categoryId: string; missing: Minor }): Minor {
     if (monthOf(date) !== monthOf(this.input.today)) {
       return 0;
     }
@@ -283,15 +219,7 @@ class ForecastPlay {
     return required(this.standing.linesIn(monthOf(date)).get(required(categoryId)));
   }
 
-  private takeOnHand({
-    date,
-    categoryId,
-    amount,
-  }: {
-    date: IsoDate;
-    categoryId: string;
-    amount: Minor;
-  }): Spent {
+  private takeOnHand({ date, categoryId, amount }: { date: IsoDate; categoryId: string; amount: Minor }): Spent {
     const onHand = this.standing.availableOn(date, categoryId) - this.putAway.in(categoryId);
     return this.ages.spend({ categoryId, date, amount, onHand });
   }

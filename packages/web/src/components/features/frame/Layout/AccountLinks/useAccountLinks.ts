@@ -10,9 +10,5 @@ export function useAccountLinks() {
     void quietly(queryClient.infiniteQuery(queries.transactions({ accountId })));
     void quietly(queryClient.query(queries.pending(accountId)));
   };
-  return {
-    shown: accounts.filter((account) => !account.hidden),
-    hidden: accounts.filter((account) => account.hidden),
-    warm,
-  };
+  return { shown: accounts.filter((account) => !account.hidden), hidden: accounts.filter((account) => account.hidden), warm };
 }

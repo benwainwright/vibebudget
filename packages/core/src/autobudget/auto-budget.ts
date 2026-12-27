@@ -7,9 +7,7 @@ import { overfunded } from './overfunded.ts';
 import { AutoBudgetPlan } from './plan.ts';
 import type { AutoBudgetInput, AutoBudgetResult, AutoBudgetStep } from './types.ts';
 
-function totalsByMonthAndCategory(
-  steps: readonly AutoBudgetStep[],
-): AutoBudgetResult['assignments'] {
+function totalsByMonthAndCategory(steps: readonly AutoBudgetStep[]): AutoBudgetResult['assignments'] {
   const byMonthAndCategory = groupBy(steps, ({ month, categoryId }) => `${month}|${categoryId}`);
   return Array.from(byMonthAndCategory.values(), (same) => {
     const { month, categoryId } = required(same[0]);
@@ -21,10 +19,7 @@ export function autoBudget(input: AutoBudgetInput): AutoBudgetResult {
   const payDays = payDaysAfter(input.schedules, input.today);
 
   const takenBack = overfunded(input, payDays[0]);
-  const budget: BudgetInput = {
-    ...input.budget,
-    assignments: [...input.budget.assignments, ...takenBack],
-  };
+  const budget: BudgetInput = { ...input.budget, assignments: [...input.budget.assignments, ...takenBack] };
   const plan = new AutoBudgetPlan(input, budget);
   plan.coverOverspending();
   plan.fundPayPeriods(payDays);

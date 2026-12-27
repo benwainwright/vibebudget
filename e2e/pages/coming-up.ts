@@ -16,10 +16,7 @@ export class ComingUpPage extends HomePage {
   }
 
   public async between(from: string, to: string) {
-    const [first, last] = [
-      this.page.getByLabel('From', { exact: true }),
-      this.page.getByLabel('To', { exact: true }),
-    ];
+    const [first, last] = [this.page.getByLabel('From', { exact: true }), this.page.getByLabel('To', { exact: true })];
     await first.fill(asPicked(from));
     await first.press('Enter');
     await last.fill(asPicked(to));

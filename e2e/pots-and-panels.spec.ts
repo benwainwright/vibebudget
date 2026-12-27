@@ -16,10 +16,7 @@ const prepared = prepare(async ({ browser, playwright }) => {
 
 const settings = async () => {
   const { api } = prepared();
-  const { settings: saved } = await api.call<{ settings: Record<string, unknown> }>({
-    method: 'GET',
-    path: '/pots',
-  });
+  const { settings: saved } = await api.call<{ settings: Record<string, unknown> }>({ method: 'GET', path: '/pots' });
   return saved;
 };
 
@@ -31,11 +28,7 @@ const fillAndLeave = async (field: Locator, value: string) => {
 test('chooses the pot for later months, when to move it, and what to keep outside', async () => {
   const { potSettings } = prepared().app;
   await potSettings.goto();
-  await potSettings.pick({
-    within: potSettings.pots,
-    label: 'Pot for later months',
-    name: 'Later',
-  });
+  await potSettings.pick({ within: potSettings.pots, label: 'Pot for later months', name: 'Later' });
   await expect.poll(settings).toHaveProperty('laterPotId', expect.stringContaining('pot_'));
   await fillAndLeave(potSettings.pots.getByLabel(/^Move next month’s money/), '3');
   await expect.poll(settings).toHaveProperty('rolloverDays', 3);
@@ -45,46 +38,24 @@ test('chooses the pot for later months, when to move it, and what to keep outsid
 
 test('warns about a chosen pot that has gone from Monzo', async () => {
   const { app, api, ids } = prepared();
-  await api.call({
-    method: 'PATCH',
-    path: `/categories/${String(ids['Fun'])}`,
-    data: { potId: 'pot_gone' },
-  });
+  await api.call({ method: 'PATCH', path: `/categories/${String(ids['Fun'])}`, data: { potId: 'pot_gone' } });
   await app.potSettings.goto();
-  await expect(
-    app.page.getByText('A pot that is chosen here no longer exist in Monzo. Choose another.'),
-  ).toBeVisible();
-  await api.call({
-    method: 'PATCH',
-    path: `/categories/${String(ids['Fun'])}`,
-    data: { potId: null },
-  });
+  await expect(app.page.getByText('A pot that is chosen here no longer exist in Monzo. Choose another.')).toBeVisible();
+  await api.call({ method: 'PATCH', path: `/categories/${String(ids['Fun'])}`, data: { potId: null } });
 });
 
 test('says which move Monzo refused, and moves the money once it can', async () => {
   const { app, api, ids } = prepared();
   const { potSettings, page } = app;
   await api.assign({ categoryId: ids['Food'] as string, amount: 20 });
-  await api.call({
-    method: 'PATCH',
-    path: `/categories/${String(ids['Food'])}`,
-    data: { potId: HOLIDAY },
-  });
-  await api.call({
-    method: 'PATCH',
-    path: '/pots/settings',
-    data: { enabled: true, laterPotId: null, keepInAccount: 0 },
-  });
-  await api.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${HOLIDAY}/minimum`, {
-    data: { minimum: '90.00' },
-  });
+  await api.call({ method: 'PATCH', path: `/categories/${String(ids['Food'])}`, data: { potId: HOLIDAY } });
+  await api.call({ method: 'PATCH', path: '/pots/settings', data: { enabled: true, laterPotId: null, keepInAccount: 0 } });
+  await api.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${HOLIDAY}/minimum`, { data: { minimum: '90.00' } });
   await potSettings.goto();
   const syncNow = page.getByRole('button', { name: 'Sync pots now' });
   await syncNow.click();
   await expect(potSettings.notice(/^Couldn’t move money for Holiday: /)).toBeVisible();
-  await api.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${HOLIDAY}/minimum`, {
-    data: { minimum: '0' },
-  });
+  await api.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${HOLIDAY}/minimum`, { data: { minimum: '0' } });
   await potSettings.setPotMinimum('Holiday', '0');
   await expect.poll(settings).toHaveProperty(`potMinimums.${HOLIDAY}`, 0);
   await syncNow.click();
@@ -98,27 +69,16 @@ test('moves nothing between pots until no category is overspent', async () => {
   const { app, api, monzo, ids } = prepared();
   const { budget, potSettings, page } = app;
   await api.assign({ categoryId: ids['Food'] as string, amount: 25 });
-  await api.transaction({
-    accountId: monzo,
-    payee: 'Cinema',
-    amount: -5,
-    fields: { categoryId: ids['Fun'] },
-  });
+  await api.transaction({ accountId: monzo, payee: 'Cinema', amount: -5, fields: { categoryId: ids['Fun'] } });
   await potSettings.goto();
   await expect(potSettings.potPlan).toContainText('Waiting to move money: Fun is overspent.');
   const syncNow = page.getByRole('button', { name: 'Sync pots now' });
   await syncNow.click();
-  await expect(
-    potSettings.notice(
-      'Pot moves are waiting: Fun is overspent. They carry on once that’s covered.',
-    ),
-  ).toBeVisible();
+  await expect(potSettings.notice('Pot moves are waiting: Fun is overspent. They carry on once that’s covered.')).toBeVisible();
 
   await budget.goto();
   await budget.assign('Fun', '5');
-  await expect(page.getByText('Moving money between pots in 15 seconds')).toBeVisible({
-    timeout: 25_000,
-  });
+  await expect(page.getByText('Moving money between pots in 15 seconds')).toBeVisible({ timeout: 25_000 });
   await page.locator('.ant-notification').getByRole('button', { name: 'Move now' }).click();
   await expect(potSettings.notice(/^Moved money between 1 pot/)).toBeVisible();
 });
@@ -126,17 +86,11 @@ test('moves nothing between pots until no category is overspent', async () => {
 test('leaves the pots as they are when a move is called off', async () => {
   const { app, api, ids } = prepared();
   const { budget, page } = app;
-  await api.call({
-    method: 'PATCH',
-    path: `/categories/${String(ids['Food'])}`,
-    data: { potId: HOLIDAY },
-  });
+  await api.call({ method: 'PATCH', path: `/categories/${String(ids['Food'])}`, data: { potId: HOLIDAY } });
   await api.call({ method: 'PATCH', path: '/pots/settings', data: { enabled: true } });
   await budget.goto();
   await budget.assign('Food', '31');
-  await expect(page.getByText('Moving money between pots in 15 seconds')).toBeVisible({
-    timeout: 25_000,
-  });
+  await expect(page.getByText('Moving money between pots in 15 seconds')).toBeVisible({ timeout: 25_000 });
   await page.locator('.ant-notification').getByRole('button', { name: 'Don’t move' }).click();
   await expect(page.getByText(/^Pots left as they are\./)).toBeVisible();
   await api.call({ method: 'PATCH', path: '/pots/settings', data: { enabled: false } });
@@ -189,9 +143,7 @@ test('fills gaps from an export without the earlier pot moves', async () => {
     'Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description',
     'tx_gap,24/10/2026,12:00:00,Card payment,Uber,,,-12.20,GBP,-12.20,GBP,,,,',
   ].join('\n');
-  await dialog
-    .getByLabel('Monzo export')
-    .setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await dialog.getByLabel('Monzo export').setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await dialog.getByRole('button', { name: 'Add' }).click();
   await expect(dialog.getByTestId('statement-result')).toContainText('Added 1 transaction');
 });
@@ -199,19 +151,9 @@ test('fills gaps from an export without the earlier pot moves', async () => {
 test('says when auto budget is running, then what set it off, until dismissed', async () => {
   const { app, api, ids } = prepared();
   const { autoBudget, home, page } = app;
-  await api.target({
-    categoryId: ids['Fun'] as string,
-    amount: 5,
-    extra: { unit: 'week', due: TODAY },
-  });
+  await api.target({ categoryId: ids['Fun'] as string, amount: 5, extra: { unit: 'week', due: TODAY } });
   await api.call({ method: 'PATCH', path: '/pots/settings', data: { autoBudgetOnIncome: true } });
-  await api.schedule({
-    name: 'Wages',
-    amount: 10_000,
-    anchorDate: TODAY,
-    categoryId: 'income',
-    query: 'payee ~ wages',
-  });
+  await api.schedule({ name: 'Wages', amount: 10_000, anchorDate: TODAY, categoryId: 'income', query: 'payee ~ wages' });
   await api.bankSends({ amount: '100.00', name: 'Wages one' });
   await api.bankSends({ amount: '120.00', name: 'Wages two' });
   await api.schedulerCalls('sync');
@@ -222,10 +164,7 @@ test('says when auto budget is running, then what set it off, until dismissed', 
     const body = (await response.json()) as { runs: Record<string, unknown>[]; unseen: number };
     await route.fulfill({
       response,
-      json: {
-        ...body,
-        runs: body.runs.map((run, index) => (index === 0 ? { ...run, status: 'running' } : run)),
-      },
+      json: { ...body, runs: body.runs.map((run, index) => (index === 0 ? { ...run, status: 'running' } : run)) },
     });
   });
   await app.reload();

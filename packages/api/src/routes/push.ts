@@ -11,29 +11,20 @@ const MAX_AUTH_LENGTH = 100;
 
 const pushSubscriptionSchema = z.object({
   endpoint: z.url({ protocol: /^https$/ }).max(MAX_ENDPOINT_LENGTH),
-  keys: z.object({
-    p256dh: z.string().min(1).max(MAX_KEY_LENGTH),
-    auth: z.string().min(1).max(MAX_AUTH_LENGTH),
-  }),
+  keys: z.object({ p256dh: z.string().min(1).max(MAX_KEY_LENGTH), auth: z.string().min(1).max(MAX_AUTH_LENGTH) }),
 });
 
 export function pushRoutes({ deps, warnings }: AppContext) {
   return new Hono()
-    .get('/push/key', (request) =>
-      request.json({ publicKey: vapidKeys(deps.authSecret).publicKey }, HttpStatus.Ok),
-    )
+    .get('/push/key', (request) => request.json({ publicKey: vapidKeys(deps.authSecret).publicKey }, HttpStatus.Ok))
 
     .post('/push/subscriptions', zValidator('json', pushSubscriptionSchema), async (request) => {
       await warnings.subscribe(request.req.valid('json'));
       return request.json({ ok: true }, HttpStatus.Created);
     })
 
-    .delete(
-      '/push/subscriptions',
-      zValidator('json', pushSubscriptionSchema.pick({ endpoint: true })),
-      async (request) => {
-        await warnings.unsubscribe(request.req.valid('json').endpoint);
-        return request.json({ ok: true }, HttpStatus.Ok);
-      },
-    );
+    .delete('/push/subscriptions', zValidator('json', pushSubscriptionSchema.pick({ endpoint: true })), async (request) => {
+      await warnings.unsubscribe(request.req.valid('json').endpoint);
+      return request.json({ ok: true }, HttpStatus.Ok);
+    });
 }

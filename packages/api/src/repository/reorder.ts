@@ -4,11 +4,7 @@ import type { Database } from '#src/db/client.ts';
 import * as schema from '#src/db/schema.ts';
 import { NotFoundError } from '#src/errors.ts';
 
-type OrderedTable =
-  | typeof schema.rules
-  | typeof schema.recurringTransactions
-  | typeof schema.categoryGroups
-  | typeof schema.categories;
+type OrderedTable = typeof schema.rules | typeof schema.recurringTransactions | typeof schema.categoryGroups | typeof schema.categories;
 
 const TABLE_NAMES = new Map<OrderedTable, string>([
   [schema.rules, 'Rule'],
@@ -24,10 +20,7 @@ interface ReorderInput {
 }
 
 export async function reorder({ database, table, ids }: ReorderInput): Promise<void> {
-  const rows = await database
-    .select({ id: table.id })
-    .from(table)
-    .orderBy(asc(table.sortOrder), asc(table.id));
+  const rows = await database.select({ id: table.id }).from(table).orderBy(asc(table.sortOrder), asc(table.id));
   const known = rows.map((row) => row.id);
   const unknown = ids.find((candidate) => !known.includes(candidate));
   if (hasText(unknown)) {

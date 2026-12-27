@@ -3,10 +3,9 @@ import { CoverPage } from '#src/pages/CoverPage/CoverPage.tsx';
 import { BUDGET_DOWN, OVERSPENT } from '#stories/support/budget-replies.ts';
 import { onPage } from '#stories/support/on-page.ts';
 
-const meta = {
-  component: CoverPage,
-  parameters: onPage({ at: '/cover/fun', path: '/cover/:categoryId' }),
-} satisfies Meta<typeof CoverPage>;
+const meta = { component: CoverPage, parameters: onPage({ at: '/cover/fun', path: '/cover/:categoryId' }) } satisfies Meta<
+  typeof CoverPage
+>;
 
 export default meta;
 

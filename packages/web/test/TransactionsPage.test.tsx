@@ -1,23 +1,10 @@
 import { formatDate } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  account,
-  findOption,
-  mockApi,
-  onPhone,
-  openMenu,
-  page,
-  renderApp,
-  type ApiRequest,
-} from './support/harness.tsx';
+import { account, findOption, mockApi, onPhone, openMenu, page, renderApp, type ApiRequest } from './support/harness.tsx';
 import { transactions, setup } from './support/transactions-page.tsx';
 
-const shop = (shopNumber: number) => ({
-  ...transactions[0],
-  id: `m${String(shopNumber)}`,
-  payee: `Shop ${String(shopNumber)}`,
-});
+const shop = (shopNumber: number) => ({ ...transactions[0], id: `m${String(shopNumber)}`, payee: `Shop ${String(shopNumber)}` });
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,9 +22,7 @@ describe('TransactionsPage', () => {
     expect(screen.getByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
     await waitFor(() => {
       expect(
-        within(screen.getByTestId('transaction-Employer')).getByRole('button', {
-          name: 'Category for Employer: Ready to Assign',
-        }),
+        within(screen.getByTestId('transaction-Employer')).getByRole('button', { name: 'Category for Employer: Ready to Assign' }),
       ).toBeInTheDocument();
     });
   });
@@ -49,10 +34,7 @@ describe('TransactionsPage', () => {
     await user.click(within(landlord).getByRole('button', { name: /^Category for Landlord:/ }));
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({
-        categoryId: 'rent',
-        transferAccountId: null,
-      });
+      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'rent', transferAccountId: null });
     });
   });
 
@@ -70,10 +52,7 @@ describe('TransactionsPage', () => {
     const api = setup({
       'GET /api/transactions': () => page(saved),
       'PATCH /api/transactions/t1': () => {
-        saved = [
-          { ...transactions[0]!, categoryId: 'transfer', transferAccountId: 'acc-2' } as never,
-          transactions[1]!,
-        ];
+        saved = [{ ...transactions[0]!, categoryId: 'transfer', transferAccountId: 'acc-2' } as never, transactions[1]!];
         return saved[0];
       },
     });
@@ -83,15 +62,10 @@ describe('TransactionsPage', () => {
     expect(screen.queryByRole('option', { name: 'Transfer: Current' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Transfer: Savings' }));
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({
-        categoryId: 'transfer',
-        transferAccountId: 'acc-2',
-      });
+      expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'transfer', transferAccountId: 'acc-2' });
     });
     await waitFor(() => {
-      expect(
-        within(landlord).getByRole('button', { name: 'Category for Landlord: Transfer: Savings' }),
-      ).toBeInTheDocument();
+      expect(within(landlord).getByRole('button', { name: 'Category for Landlord: Transfer: Savings' })).toBeInTheDocument();
     });
   });
 
@@ -123,9 +97,7 @@ describe('TransactionsPage', () => {
   it('loads a long history a page at a time', async () => {
     const api = setup({
       'GET /api/transactions': (request: ApiRequest) =>
-        request.query.get('cursor') === 'page-2'
-          ? page([shop(2)])
-          : page([shop(0), shop(1)], 'page-2'),
+        request.query.get('cursor') === 'page-2' ? page([shop(2)]) : page([shop(0), shop(1)], 'page-2'),
     });
     const { user } = renderApp('/transactions');
     expect(await screen.findByTestId('transaction-Shop 1')).toBeInTheDocument();
@@ -147,13 +119,9 @@ describe('TransactionsPage', () => {
     });
     renderApp('/transactions?accountId=all');
     expect(
-      within(await screen.findByTestId('transaction-Landlord')).getByText('Rent', {
-        selector: '.ant-tag, .ant-tag span',
-      }),
+      within(await screen.findByTestId('transaction-Landlord')).getByText('Rent', { selector: '.ant-tag, .ant-tag span' }),
     ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId('transaction-Employer')).getByText('Recurring'),
-    ).toBeInTheDocument();
+    expect(within(screen.getByTestId('transaction-Employer')).getByText('Recurring')).toBeInTheDocument();
   });
 
   it('suggests payees already in use', async () => {
@@ -175,10 +143,7 @@ describe('TransactionsPage', () => {
     await user.click(await screen.findByRole('button', { name: /^Category for Employer:/ }));
     await user.click(await findOption('Uncategorised'));
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/transactions/t2')[0]?.body).toEqual({
-        categoryId: null,
-        transferAccountId: null,
-      });
+      expect(api.sent('PATCH', '/api/transactions/t2')[0]?.body).toEqual({ categoryId: null, transferAccountId: null });
     });
   });
 
@@ -205,11 +170,7 @@ describe('TransactionsPage', () => {
     const { unmount } = renderApp('/transactions?accountId=acc-1');
     expect(await screen.findByRole('heading', { name: 'Current' })).toBeInTheDocument();
     expect(await screen.findByTestId('transaction-Landlord')).toBeInTheDocument();
-    expect(
-      api
-        .sent('GET', '/api/transactions')
-        .some((request) => request.query.get('accountId') === 'acc-1'),
-    ).toBe(true);
+    expect(api.sent('GET', '/api/transactions').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true);
     expect(screen.queryByLabelText('Account', { selector: 'input' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Tag', { selector: 'input' })).not.toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Only uncategorised' })).not.toBeInTheDocument();
@@ -217,9 +178,7 @@ describe('TransactionsPage', () => {
     renderApp('/transactions?accountId=all');
     expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
     await waitFor(() => {
-      expect(
-        api.sent('GET', '/api/transactions').some((request) => !request.query.has('accountId')),
-      ).toBe(true);
+      expect(api.sent('GET', '/api/transactions').some((request) => !request.query.has('accountId'))).toBe(true);
     });
   });
 
@@ -233,11 +192,7 @@ describe('TransactionsPage', () => {
     });
     const { unmount } = renderApp('/transactions');
     expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
-    expect(
-      api.requests.some(
-        (request) => request.path === '/api/transactions' && !request.query.has('accountId'),
-      ),
-    ).toBe(false);
+    expect(api.requests.some((request) => request.path === '/api/transactions' && !request.query.has('accountId'))).toBe(false);
     unmount();
     renderApp('/transactions?q=category%20%3D%20none');
     expect(await screen.findByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
@@ -246,22 +201,14 @@ describe('TransactionsPage', () => {
   it('shows an empty list and load errors', async () => {
     setup({ 'GET /api/transactions': page([]) });
     renderApp('/transactions');
-    expect(
-      await screen.findByText(
-        'Transactions show here once your bank sends them or you add them yourself.',
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Transactions show here once your bank sends them or you add them yourself.')).toBeInTheDocument();
   });
 
   it('clears a search that found nothing', async () => {
     setup({ 'GET /api/transactions': page([]) });
     const { user } = renderApp('/transactions?q=nowhere');
     await user.click(await screen.findByRole('button', { name: 'Clear the search' }));
-    expect(
-      await screen.findByText(
-        'Transactions show here once your bank sends them or you add them yourself.',
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Transactions show here once your bank sends them or you add them yourself.')).toBeInTheDocument();
   });
 
   it('shows errors loading transactions', async () => {

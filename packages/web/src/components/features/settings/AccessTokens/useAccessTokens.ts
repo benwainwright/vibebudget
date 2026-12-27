@@ -15,8 +15,7 @@ export function useAccessTokens() {
   const [made, setMade] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
   const create = useMutation({
-    mutationFn: () =>
-      unwrap(client['access-tokens'].$post({ json: { name: name.trim(), canChange } })),
+    mutationFn: () => unwrap(client['access-tokens'].$post({ json: { name: name.trim(), canChange } })),
     onSuccess: async (token) => {
       setMade(token.token);
       setName('');
@@ -26,8 +25,7 @@ export function useAccessTokens() {
     onError: notifyError,
   });
   const revoke = useMutation({
-    mutationFn: (token: AccessToken) =>
-      unwrap(client['access-tokens'][':id'].$delete({ param: { id: token.id } })),
+    mutationFn: (token: AccessToken) => unwrap(client['access-tokens'][':id'].$delete({ param: { id: token.id } })),
     onSuccess: refresh,
     onError: notifyError,
   });

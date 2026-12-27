@@ -13,26 +13,13 @@ const SHOWN = new Map<ValueField, string[]>([
   ['payee', ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers']],
   ['category', ['Eating out', 'Fun']],
 ]);
-const values = (field: ValueField) =>
-  SHOWN.get(field) ??
-  (field === 'date' || field === 'month' ? searchValues(field, { rows: [] }) : []);
-const labels = (text: string) =>
-  suggest(completeQuery(text, text.length), values).map((item) => item.label);
-const ruleLabels = (text: string) =>
-  suggest(completeStatement(text, text.length), values).map((item) => item.label);
+const values = (field: ValueField) => SHOWN.get(field) ?? (field === 'date' || field === 'month' ? searchValues(field, { rows: [] }) : []);
+const labels = (text: string) => suggest(completeQuery(text, text.length), values).map((item) => item.label);
+const ruleLabels = (text: string) => suggest(completeStatement(text, text.length), values).map((item) => item.label);
 
 describe('suggest', () => {
   it('suggests fields, not and a bracket to start, filtered by what’s typed', () => {
-    expect(labels('')).toEqual([
-      'payee',
-      'memo',
-      'text',
-      'note',
-      'tag',
-      'payee.tag',
-      'category',
-      'account',
-    ]);
+    expect(labels('')).toEqual(['payee', 'memo', 'text', 'note', 'tag', 'payee.tag', 'category', 'account']);
     expect(labels('n')).toEqual(['note', 'not']);
     expect(labels('(')).toContain('payee');
     expect(labels('memo')).toEqual([]);
@@ -42,17 +29,7 @@ describe('suggest', () => {
   it('suggests the field’s operators, then its values, best first and quoted when they need it', () => {
     expect(labels('amount ')).toEqual(['=', '!=', '<', '<=', '>', '>=', 'in']);
     expect(labels('settled ')).toEqual(['=', '!=']);
-    expect(labels('note ')).toEqual([
-      '=',
-      '!=',
-      '~',
-      '!~',
-      '^',
-      '~~',
-      'in',
-      'is empty',
-      'is not empty',
-    ]);
+    expect(labels('note ')).toEqual(['=', '!=', '~', '!~', '^', '~~', 'in', 'is empty', 'is not empty']);
     expect(labels('payee = ')).toEqual(['Bee Barbers', 'Bee Network', 'Tesco']);
     expect(labels('payee = net')).toEqual(['Bee Network']);
     expect(labels('payee = e')).toEqual(['Bee Barbers', 'Bee Network', 'Tesco']);
@@ -67,15 +44,7 @@ describe('suggest', () => {
     expect(labels('(a ').slice(0, 4)).toEqual(['and', 'or', ')', 'order by']);
     expect(labels('(a o')).toEqual(['or', 'order by']);
     expect(labels('a order ')).toEqual(['by']);
-    expect(labels('a order by ')).toEqual([
-      'date',
-      'account',
-      'payee',
-      'category',
-      'memo',
-      'note',
-      'amount',
-    ]);
+    expect(labels('a order by ')).toEqual(['date', 'account', 'payee', 'category', 'memo', 'note', 'amount']);
     expect(labels('a order by amount ')).toEqual(['asc', 'desc']);
     expect(labels('a order by amount desc ')).toEqual([]);
   });
@@ -91,9 +60,7 @@ describe('suggest', () => {
   });
 
   it('suggests a list after in, its values, and a comma or the end of it', () => {
-    expect(suggest(completeQuery('category ', 9), values)).toContainEqual(
-      expect.objectContaining({ label: 'in', insert: 'in [' }),
-    );
+    expect(suggest(completeQuery('category ', 9), values)).toContainEqual(expect.objectContaining({ label: 'in', insert: 'in [' }));
     expect(labels('category in ')).toEqual(['[']);
     expect(labels('category in [')).toEqual(['Eating out', 'Fun']);
     expect(suggest(completeQuery('category in [', 13), values)[0]?.insert).toBe('"Eating out"');
@@ -117,11 +84,7 @@ describe('searchValues', () => {
       { memo: '', note: 'mine' },
     ] as never[];
     const data = {
-      payees: [
-        { name: 'Tesco', tags: ['shop', 'big'] },
-        { name: 'Bar', tags: ['shop'] },
-        { name: 'Old' },
-      ],
+      payees: [{ name: 'Tesco', tags: ['shop', 'big'] }, { name: 'Bar', tags: ['shop'] }, { name: 'Old' }],
       categories: [{ name: 'Rent' }],
       accounts: [account()] as never[],
       tags: [{ tag: 'shop' }],
@@ -133,35 +96,18 @@ describe('searchValues', () => {
     expect(searchValues('payee.tag', { rows: [] })).toEqual([]);
     expect(searchValues('memo', data)).toEqual(['CARD']);
     expect(searchValues('note', data)).toEqual(['mine']);
-    expect(searchValues('category', data)).toEqual([
-      'none',
-      'Ready to Assign',
-      'Transfer',
-      'Split',
-      'Rent',
-    ]);
+    expect(searchValues('category', data)).toEqual(['none', 'Ready to Assign', 'Transfer', 'Split', 'Rent']);
     expect(searchValues('account', data)).toEqual(['Current']);
     expect(searchValues('tag', data)).toEqual(['shop']);
     expect(searchValues('direction', data)).toEqual(['in', 'out']);
     expect(searchValues('date', data)).toContain('last month');
-    expect(searchValues('month', data)).toEqual([
-      'this month',
-      'last month',
-      'next month',
-      expect.stringMatching(/^\d{4}-\d{2}$/),
-    ]);
+    expect(searchValues('month', data)).toEqual(['this month', 'last month', 'next month', expect.stringMatching(/^\d{4}-\d{2}$/)]);
     expect(searchValues('settled', data)).toEqual(['yes', 'no']);
     expect(searchValues('split', data)).toEqual(['yes', 'no']);
     expect(
-      searchValues('transfer', {
-        ...data,
-        accounts: [account(), account({ id: 'old', name: 'Old', closed: true })] as never[],
-      }),
+      searchValues('transfer', { ...data, accounts: [account(), account({ id: 'old', name: 'Old', closed: true })] as never[] }),
     ).toEqual(['Current']);
-    expect(searchValues('schedule', { ...data, schedules: [{ name: 'Rent' }] })).toEqual([
-      'none',
-      'Rent',
-    ]);
+    expect(searchValues('schedule', { ...data, schedules: [{ name: 'Rent' }] })).toEqual(['none', 'Rent']);
     expect(searchValues('schedule', data)).toEqual(['none']);
     expect(searchValues('transfer', { rows: [] })).toEqual([]);
     expect(searchValues('amount', data)).toEqual([]);
@@ -209,9 +155,7 @@ describe('QueryInput', () => {
     await user.click(within(calendar).getByRole('button', { name: 'Previous month' }));
     await user.click(within(calendar).getByRole('button', { name: 'Previous month' }));
     expect(calendar).toHaveTextContent('February 2026');
-    await user.click(
-      calendar.querySelector(':scope td[title="2026-02-14"] .ant-picker-cell-inner') as HTMLElement,
-    );
+    await user.click(calendar.querySelector(':scope td[title="2026-02-14"] .ant-picker-cell-inner') as HTMLElement);
     expect(box).toHaveValue('date >= 2026-02-14');
     expect(box).toHaveFocus();
     expect(screen.queryByRole('group', { name: 'Pick a date' })).not.toBeInTheDocument();
@@ -270,9 +214,7 @@ describe('QueryInput', () => {
     await user.keyboard('{Enter}');
     expect(onSearch).toHaveBeenLastCalledWith('payee ~~ Tes');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-    expect(
-      screen.getByTestId('query-highlight').querySelector('[data-role="field"]'),
-    ).toHaveTextContent('payee');
+    expect(screen.getByTestId('query-highlight').querySelector('[data-role="field"]')).toHaveTextContent('payee');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     fireEvent.scroll(box);
@@ -297,9 +239,7 @@ describe('QueryInput', () => {
       ['date', '(category in [Fun, "Eating out"]) order by date'],
     ] as const;
     for (const [label, expected] of steps) {
-      fireEvent.mouseDown(
-        screen.getByText(label, { selector: '[role="option"] > span:first-child' }),
-      );
+      fireEvent.mouseDown(screen.getByText(label, { selector: '[role="option"] > span:first-child' }));
       expect(box).toHaveValue(expected);
       expect(box.selectionStart).toBe(expected.length);
     }
@@ -352,9 +292,7 @@ describe('QueryInput', () => {
     render(<Harness onSearch={onSearch} />);
     const box = screen.getByRole('combobox', { name: 'Search transactions' });
     await user.type(box, 'amount > lots');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Expected an amount for amount, like 12.50',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Expected an amount for amount, like 12.50');
     expect(box).toHaveAttribute('aria-invalid', 'true');
     expect(box).toHaveAccessibleDescription('Expected an amount for amount, like 12.50');
     await user.keyboard('{Enter}');
@@ -447,15 +385,10 @@ describe('searching the transactions page', () => {
   it('opens a link with a query that doesn’t read, and says so', async () => {
     mockApi({
       'GET /api/accounts': [account()],
-      'GET /api/transactions': {
-        status: 400,
-        body: { error: 'Expected a value for payee after =' },
-      },
+      'GET /api/transactions': { status: 400, body: { error: 'Expected a value for payee after =' } },
     });
     renderApp(`/transactions?q=${encodeURIComponent('payee =')}`);
-    expect(await screen.findByRole('combobox', { name: 'Search transactions' })).toHaveValue(
-      'payee =',
-    );
+    expect(await screen.findByRole('combobox', { name: 'Search transactions' })).toHaveValue('payee =');
     expect(await screen.findAllByText('Expected a value for payee after =')).not.toHaveLength(0);
   });
 });

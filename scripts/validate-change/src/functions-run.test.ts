@@ -1,8 +1,7 @@
 import { expect, test } from 'vitest';
 import { hasRunOwnFunction, readFilesRun, startRecording } from './functions-run.ts';
 
-const CODE =
-  'exportName("Page", () => { try { return Page } catch {} });\nfunction Page() { return 1; }';
+const CODE = 'exportName("Page", () => { try { return Page } catch {} });\nfunction Page() { return 1; }';
 const GETTER = { startOffset: CODE.indexOf('() =>'), endOffset: CODE.indexOf(');') };
 const PAGE = { startOffset: CODE.indexOf('function'), endOffset: CODE.length };
 
@@ -20,28 +19,19 @@ test('asks for the cheapest record of which functions run', async () => {
       return Promise.resolve();
     },
   });
-  expect(asked).toEqual([
-    ['Profiler.enable'],
-    ['Profiler.startPreciseCoverage', { callCount: false, detailed: false }],
-  ]);
+  expect(asked).toEqual([['Profiler.enable'], ['Profiler.startPreciseCoverage', { callCount: false, detailed: false }]]);
 });
 
 test('reads the functions run in each project file, placed from where its code starts', async () => {
-  const functions = [
-    WHOLE_FILE,
-    WHOLE_FILE,
-    makeFunction(GETTER, 0),
-    makeFunction(PAGE, 1),
-    { ranges: [] },
-  ];
+  const functions = [WHOLE_FILE, WHOLE_FILE, makeFunction(GETTER, 0), makeFunction(PAGE, 1), { ranges: [] }];
   const result = [
     { url: 'file:///repo/page.ts', functions },
     { url: 'file:///repo/node_modules/react/index.js', functions },
     { url: 'node:fs', functions },
   ];
-  await expect(
-    readFilesRun({ post: () => Promise.resolve({ result }) }, () => 10),
-  ).resolves.toEqual([{ url: 'file:///repo/page.ts', functions: [PAGE] }]);
+  await expect(readFilesRun({ post: () => Promise.resolve({ result }) }, () => 10)).resolves.toEqual([
+    { url: 'file:///repo/page.ts', functions: [PAGE] },
+  ]);
 });
 
 test('does not count another file reading an export as running it, unless the code is unknown', () => {

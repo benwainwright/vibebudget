@@ -19,16 +19,13 @@ function routeFinder(routes: Route[]) {
   for (const route of routes) {
     router.add(route.method, route.path, nameRoute(route));
   }
-  return ({ method, path }: ApiRequest): string | undefined =>
-    router.match(method, path)[0][0]?.[0];
+  return ({ method, path }: ApiRequest): string | undefined => router.match(method, path)[0][0]?.[0];
 }
 
 export function sortByUse(routes: Route[], requests: ApiRequest[]): RouteUse {
   const find = routeFinder(routes);
   const called = new Set(requests.map((request) => find(request)));
-  const calledByBrowser = new Set(
-    requests.filter(({ isFromBrowser }) => isFromBrowser).map((request) => find(request)),
-  );
+  const calledByBrowser = new Set(requests.filter(({ isFromBrowser }) => isFromBrowser).map((request) => find(request)));
   const names = routes.map((route) => nameRoute(route));
   return {
     byBrowser: names.filter((name) => calledByBrowser.has(name)),

@@ -14,11 +14,7 @@ const rule = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const payroll = {
-  kind: 'income',
-  via: 'webhook',
-  income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 250_000 }],
-};
+const payroll = { kind: 'income', via: 'webhook', income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 250_000 }] };
 
 const run = (id: string, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -40,12 +36,7 @@ const run = (id: string, overrides: Record<string, unknown> = {}) => ({
 
 function setUp(runs: unknown, more: Record<string, unknown> = {}) {
   const list = (runs as { runs?: { id: string; startedAt: string }[] }).runs;
-  const entries = list?.map((record) => ({
-    id: record.id,
-    at: record.startedAt,
-    kind: 'auto',
-    run: record,
-  }));
+  const entries = list?.map((record) => ({ id: record.id, at: record.startedAt, kind: 'auto', run: record }));
   return mockApi({
     'GET /api/history': entries ? { entries, next: null } : runs,
     'GET /api/accounts': [],
@@ -56,31 +47,19 @@ function setUp(runs: unknown, more: Record<string, unknown> = {}) {
   });
 }
 
-const over = (via: string, ...categories: { name: string; amount: number }[]) => ({
-  kind: 'overfunded',
-  via,
-  categories,
-});
+const over = (via: string, ...categories: { name: string; amount: number }[]) => ({ kind: 'overfunded', via, categories });
 
 describe('telling you what auto budget did', () => {
   it('says while it runs, and fetches the budget afresh once a run you didn’t see finishes', async () => {
     localStorage.setItem('budget.lastAutoBudgetRun', 'old');
     const replies = [
-      {
-        runs: [run('new', { status: 'running', finishedAt: null, outcome: null }), run('old')],
-        running: true,
-        unseen: 0,
-      },
+      { runs: [run('new', { status: 'running', finishedAt: null, outcome: null }), run('old')], running: true, unseen: 0 },
       { runs: [run('new'), run('old')], running: false, unseen: 0 },
     ];
     const api = setUp(() => (replies.length > 1 ? replies.shift() : replies[0]));
     renderApp('/budget/2026-12');
     expect(await screen.findByText('Auto budget is running')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'ACME Payroll paid in £2,500.00 as it arrived. The budget will update when it’s done.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('ACME Payroll paid in £2,500.00 as it arrived. The budget will update when it’s done.')).toBeInTheDocument();
     const before = api.sent('GET', '/api/budget/2026-12').length;
     await waitFor(
       () => {
@@ -101,17 +80,13 @@ describe('telling you what auto budget did', () => {
     const api = setUp({ runs: [run('run-1')], running: false, unseen: 1 });
     const { user } = renderApp('/budget/2026-12');
     expect(await screen.findByText('Auto budget assigned £500.00')).toBeInTheDocument();
-    expect(
-      screen.getByText(/^ACME Payroll paid in £2,500\.00 as it arrived, 14 Dec/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^ACME Payroll paid in £2,500\.00 as it arrived, 14 Dec/)).toBeInTheDocument();
     expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/budget/auto/runs/seen')).toHaveLength(1);
     });
-    expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({
-      startedAt: '2026-12-14T12:00:00.000Z',
-    });
+    expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({ startedAt: '2026-12-14T12:00:00.000Z' });
     await waitFor(() => {
       expect(screen.queryByText('Auto budget assigned £500.00')).not.toBeInTheDocument();
     });
@@ -133,24 +108,14 @@ describe('telling you what auto budget did', () => {
     ];
     const api = setUp({ runs, running: false, unseen: 2 });
     const { user } = renderApp('/budget/2026-12');
-    expect(
-      await screen.findByText('Auto budget ran 2 times since you last looked'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/^Last: 2 payments came in, £1,050\.00 in all at the daily sync/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Auto budget ran 2 times since you last looked')).toBeInTheDocument();
+    expect(screen.getByText(/^Last: 2 payments came in, £1,050\.00 in all at the daily sync/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'See what it did' }));
     expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument();
-    expect(
-      screen.queryByText('Auto budget ran 2 times since you last looked'),
-    ).not.toBeInTheDocument();
-    expect(
-      await screen.findByText('It stopped part of the way through: Database is down'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText('Auto budget ran 2 times since you last looked')).not.toBeInTheDocument();
+    expect(await screen.findByText('It stopped part of the way through: Database is down')).toBeInTheDocument();
     await waitFor(() => {
-      expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({
-        startedAt: runs[0]?.startedAt,
-      });
+      expect(api.sent('POST', '/api/budget/auto/runs/seen')[0]?.body).toEqual({ startedAt: runs[0]?.startedAt });
     });
   });
 
@@ -165,15 +130,9 @@ describe('telling you what auto budget did', () => {
       unseen: 1,
     });
     const { user } = renderApp('/budget/2026-12');
-    expect(
-      await screen.findByText(/^Gym became overfunded by £5\.00 as a payment arrived, 14 Dec/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/^Gym became overfunded by £5\.00 as a payment arrived, 14 Dec/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'See what it did' }));
-    expect(
-      await screen.findByText(
-        /2 categories became overfunded, by £9\.00 in all, at the daily sync\.$/,
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/2 categories became overfunded, by £9\.00 in all, at the daily sync\.$/)).toBeInTheDocument();
   });
 
   it('says nothing when there’s nothing new, or the runs can’t be read', async () => {
@@ -215,27 +174,9 @@ const names = (table: HTMLElement) =>
 
 describe('what auto budget did', () => {
   const steps = [
-    {
-      month: '2026-12',
-      categoryId: 'fun',
-      categoryName: 'Fun',
-      amount: 2000,
-      reason: { kind: 'overspend', overspent: 2000 },
-    },
-    {
-      month: '2026-12',
-      categoryId: 'food',
-      categoryName: 'Food',
-      amount: 1000,
-      reason: { kind: 'overspend', overspent: 1500 },
-    },
-    {
-      month: '2027-01',
-      categoryId: 'fun',
-      categoryName: 'Fun',
-      amount: 700,
-      reason: { kind: 'overspend', overspent: 700, ahead: true },
-    },
+    { month: '2026-12', categoryId: 'fun', categoryName: 'Fun', amount: 2000, reason: { kind: 'overspend', overspent: 2000 } },
+    { month: '2026-12', categoryId: 'food', categoryName: 'Food', amount: 1000, reason: { kind: 'overspend', overspent: 1500 } },
+    { month: '2027-01', categoryId: 'fun', categoryName: 'Fun', amount: 700, reason: { kind: 'overspend', overspent: 700, ahead: true } },
     {
       month: '2027-01',
       categoryId: 'rent',
@@ -248,37 +189,21 @@ describe('what auto budget did', () => {
       categoryId: 'phone',
       categoryName: 'Phone',
       amount: 2000,
-      reason: {
-        kind: 'target',
-        date: '2026-12-31',
-        rule: rule({ amount: 3000 }),
-        goal: 3000,
-        had: 1000,
-      },
+      reason: { kind: 'target', date: '2026-12-31', rule: rule({ amount: 3000 }), goal: 3000, had: 1000 },
     },
     {
       month: '2027-01',
       categoryId: 'car',
       categoryName: 'Car',
       amount: 500,
-      reason: {
-        kind: 'target',
-        rule: rule({ kind: 'yearly', amount: 12_000, dueDate: '2027-06-01', unit: 'year' }),
-        goal: 1000,
-        had: 0,
-      },
+      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12_000, dueDate: '2027-06-01', unit: 'year' }), goal: 1000, had: 0 },
     },
     {
       month: '2027-01',
       categoryId: 'boiler',
       categoryName: 'Boiler',
       amount: 800,
-      reason: {
-        kind: 'target',
-        rule: rule({ kind: 'yearly', amount: 12_000, dueDate: '2027-06-01', unit: 'year' }),
-        goal: 0,
-        had: -1000,
-      },
+      reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12_000, dueDate: '2027-06-01', unit: 'year' }), goal: 0, had: -1000 },
     },
     {
       month: '2027-01',
@@ -312,60 +237,40 @@ describe('what auto budget did', () => {
     setUp({ runs: [full], running: false, unseen: 0 });
     renderApp('/auto-budget');
     expect(
-      await screen.findByText(
-        'There was £1,065.00 to share out. It assigned £1,065.00, leaving £0.00 in Ready to Assign.',
-      ),
+      await screen.findByText('There was £1,065.00 to share out. It assigned £1,065.00, leaving £0.00 in Ready to Assign.'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /It planned one pay period at a time: 14 Dec to 27 Dec, then 28 Dec to 27 Jan 2027\./,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/It planned one pay period at a time: 14 Dec to 27 Dec, then 28 Dec to 27 Jan 2027\./)).toBeInTheDocument();
 
     const rows = (name: string) =>
       within(screen.getByRole('table', { name }))
         .getAllByRole('row')
         .slice(1)
         .map((row) => cellsIn(row).map((cell) => cell.textContent));
-    expect(
-      screen.getAllByRole('region').map((region) => region.getAttribute('aria-label')),
-    ).toEqual([
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual([
       'Covered overspending',
       'Targets for December 2026',
       'Scheduled payments in January 2027',
       'Savings targets in January 2027',
       'Pots',
     ]);
-    expect(
-      screen.getAllByText(
-        /Overspending doesn’t come out of next month’s money|overspending doesn’t come out/,
-      ),
-    ).toHaveLength(1);
+    expect(screen.getAllByText(/Overspending doesn’t come out of next month’s money|overspending doesn’t come out/)).toHaveLength(1);
     expect(rows('Covered overspending')).toEqual([
       ['Fun', 'Overspent by £20.00', '£20.00'],
       ['Food', 'Overspent by £15.00', '£10.00£5.00 still short'],
       ['Fun', 'Had £7.00 less than nothing in January 2027', '£7.00'],
     ]);
-    expect(rows('Targets for December 2026')).toEqual([
-      ['Phone', '£30.00 by the last day of each month, due 31 Dec', '£20.00'],
-    ]);
+    expect(rows('Targets for December 2026')).toEqual([['Phone', '£30.00 by the last day of each month, due 31 Dec', '£20.00']]);
     expect(rows('Scheduled payments in January 2027')).toEqual([
       ['Rent', 'Landlord, £1,000.00 due 1 Jan 2027', '£1,000.00'],
       ['Gym', 'PureGym, £35.00 due 5 Jan 2027', '£10.00£20.00 still short'],
     ]);
     expect(rows('Savings targets in January 2027')).toEqual([
       ['Car', '£120.00 by 1 Jun each year', '£5.00£5.00 still short'],
-      [
-        'Boiler',
-        '£120.00 by 1 Jun each year. Got back what had been taken out of it.',
-        '£8.00£2.00 still short',
-      ],
+      ['Boiler', '£120.00 by 1 Jun each year. Got back what had been taken out of it.', '£8.00£2.00 still short'],
     ]);
     const pots = screen.getByRole('region', { name: 'Pots' });
     expect(within(pots).getByText('£1,000.00 into Bills')).toBeInTheDocument();
-    expect(
-      within(pots).getByText('Couldn’t move £20.00 out of Holiday: Refused'),
-    ).toBeInTheDocument();
+    expect(within(pots).getByText('Couldn’t move £20.00 out of Holiday: Refused')).toBeInTheDocument();
   });
 
   const weekly = ({
@@ -389,70 +294,20 @@ describe('what auto budget did', () => {
     categoryId: id,
     categoryName,
     amount,
-    reason: {
-      kind: 'target',
-      date,
-      rule: rule({ kind: 'weekly', unit: 'week', amount: 1000, ...target }),
-      goal,
-      had,
-    },
+    reason: { kind: 'target', date, rule: rule({ kind: 'weekly', unit: 'week', amount: 1000, ...target }), goal, had },
   });
 
   it('gives a weekly target one row for the whole month', async () => {
     const food = { dueDate: '2026-12-05' };
     const coffee = { kind: 'custom', unit: 'day', amount: 200, dueDate: '2026-12-01' };
     const steps = [
-      weekly({
-        id: 'food',
-        categoryName: 'Food',
-        target: food,
-        date: '2026-12-12',
-        amount: 1000,
-        goal: 2000,
-        had: 1000,
-      }),
-      weekly({
-        id: 'coffee',
-        categoryName: 'Coffee',
-        target: coffee,
-        date: '2026-12-01',
-        amount: 200,
-        goal: 200,
-        had: 0,
-      }),
-      weekly({
-        id: 'food',
-        categoryName: 'Food',
-        target: food,
-        date: '2026-12-19',
-        amount: 1000,
-        goal: 3000,
-        had: 2000,
-      }),
-      weekly({
-        id: 'coffee',
-        categoryName: 'Coffee',
-        target: coffee,
-        date: '2026-12-02',
-        amount: 200,
-        goal: 400,
-        had: 200,
-      }),
-      weekly({
-        id: 'food',
-        categoryName: 'Food',
-        target: food,
-        date: '2026-12-26',
-        amount: 1000,
-        goal: 4000,
-        had: 3000,
-      }),
+      weekly({ id: 'food', categoryName: 'Food', target: food, date: '2026-12-12', amount: 1000, goal: 2000, had: 1000 }),
+      weekly({ id: 'coffee', categoryName: 'Coffee', target: coffee, date: '2026-12-01', amount: 200, goal: 200, had: 0 }),
+      weekly({ id: 'food', categoryName: 'Food', target: food, date: '2026-12-19', amount: 1000, goal: 3000, had: 2000 }),
+      weekly({ id: 'coffee', categoryName: 'Coffee', target: coffee, date: '2026-12-02', amount: 200, goal: 400, had: 200 }),
+      weekly({ id: 'food', categoryName: 'Food', target: food, date: '2026-12-26', amount: 1000, goal: 4000, had: 3000 }),
     ];
-    setUp({
-      runs: [run('weeks', { outcome: { ...full.outcome, steps } })],
-      running: false,
-      unseen: 0,
-    });
+    setUp({ runs: [run('weeks', { outcome: { ...full.outcome, steps } })], running: false, unseen: 0 });
     renderApp('/auto-budget');
     const table = await screen.findByRole('table', { name: 'Targets for December 2026' });
     expect(cellsIn(table).map((cell) => cell.textContent)).toEqual([
@@ -476,11 +331,7 @@ describe('what auto budget did', () => {
       had: 3000,
     });
     const steps = [{ ...food, reason: { ...food.reason, givenUp: 500 } }];
-    setUp({
-      runs: [run('less', { outcome: { ...full.outcome, steps } })],
-      running: false,
-      unseen: 0,
-    });
+    setUp({ runs: [run('less', { outcome: { ...full.outcome, steps } })], running: false, unseen: 0 });
     renderApp('/auto-budget');
     const table = await screen.findByRole('table', { name: 'Targets for December 2026' });
     expect(cellsIn(table).map((cell) => cell.textContent)).toEqual([
@@ -490,25 +341,12 @@ describe('what auto budget did', () => {
     ]);
   });
 
-  const yearly = ({
-    id,
-    categoryName,
-    dueDate,
-  }: {
-    id: string;
-    categoryName: string;
-    dueDate: string;
-  }) => ({
+  const yearly = ({ id, categoryName, dueDate }: { id: string; categoryName: string; dueDate: string }) => ({
     month: '2026-12',
     categoryId: id,
     categoryName,
     amount: 1000,
-    reason: {
-      kind: 'target',
-      rule: rule({ kind: 'yearly', amount: 12_000, dueDate, unit: 'year' }),
-      goal: 1000,
-      had: 0,
-    },
+    reason: { kind: 'target', rule: rule({ kind: 'yearly', amount: 12_000, dueDate, unit: 'year' }), goal: 1000, had: 0 },
   });
 
   it('splits targets due in the month from those being saved up for', async () => {
@@ -522,13 +360,8 @@ describe('what auto budget did', () => {
     };
     setUp({ runs: [run('split', { outcome })], running: false, unseen: 0 });
     renderApp('/auto-budget');
-    expect(names(await screen.findByRole('table', { name: 'Targets for December 2026' }))).toEqual([
-      'Gifts',
-      'Phone',
-    ]);
-    expect(names(screen.getByRole('table', { name: 'Savings targets in December 2026' }))).toEqual([
-      'Car',
-    ]);
+    expect(names(await screen.findByRole('table', { name: 'Targets for December 2026' }))).toEqual(['Gifts', 'Phone']);
+    expect(names(screen.getByRole('table', { name: 'Savings targets in December 2026' }))).toEqual(['Car']);
   });
 
   it('says when a snoozed target only got back what it already had', async () => {
@@ -545,11 +378,7 @@ describe('what auto budget did', () => {
         snoozed: true,
       },
     };
-    setUp({
-      runs: [run('snoozed', { outcome: { ...full.outcome, steps: [snoozed] } })],
-      running: false,
-      unseen: 0,
-    });
+    setUp({ runs: [run('snoozed', { outcome: { ...full.outcome, steps: [snoozed] } })], running: false, unseen: 0 });
     renderApp('/auto-budget');
     const table = await screen.findByRole('table', { name: 'Savings targets in December 2026' });
     expect(cellsIn(table).map((cell) => cell.textContent)).toEqual([
@@ -582,27 +411,11 @@ describe('what auto budget did', () => {
       reason: { ...took.reason, rule: null, goal: 0, had: 12_500 },
     };
     const outcome = (overrides: Record<string, unknown>) => ({
-      outcome: {
-        available: 0,
-        assigned: 0,
-        left: 0,
-        periods: [],
-        steps: [took],
-        pots: null,
-        ...overrides,
-      },
+      outcome: { available: 0, assigned: 0, left: 0, periods: [], steps: [took], pots: null, ...overrides },
     });
     setUp({
       runs: [
-        run(
-          'covered',
-          outcome({
-            available: 5000,
-            assigned: 2000,
-            left: 3000,
-            steps: [steps[0], took, noTarget, noNeed],
-          }),
-        ),
+        run('covered', outcome({ available: 5000, assigned: 2000, left: 3000, steps: [steps[0], took, noTarget, noNeed] })),
         run('kept', outcome({ available: 5000, left: 5000 })),
         run('negative', outcome({ left: -1000 })),
       ],
@@ -615,9 +428,10 @@ describe('what auto budget did', () => {
         'It put £184.99 back in Ready to Assign from overfunded categories. There was £50.00 to share out. It assigned £20.00, leaving £30.00 in Ready to Assign.',
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getAllByRole('region').map((region) => region.getAttribute('aria-label')),
-    ).toEqual(['Took back from overfunded categories', 'Covered overspending']);
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual([
+      'Took back from overfunded categories',
+      'Covered overspending',
+    ]);
     const table = screen.getByRole('table', { name: 'Took back from overfunded categories' });
     expect(within(table).getByRole('columnheader', { name: 'Taken back' })).toBeInTheDocument();
     expect(cellsIn(table).map((cell) => cell.textContent)).toEqual([
@@ -637,40 +451,18 @@ describe('what auto budget did', () => {
     for (const other of others) {
       await user.click(other);
     }
-    expect(
-      await screen.findByText(/There was £50\.00 to share out, but .* so it assigned nothing\.$/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/There was £50\.00 to share out, but .* so it assigned nothing\.$/)).toBeInTheDocument();
     expect(await screen.findByText(/That still left no money to share out\.$/)).toBeInTheDocument();
   });
 
   it('lists each run, opening the one asked for', async () => {
     const runs = [
-      run('running', {
-        status: 'running',
-        finishedAt: null,
-        outcome: null,
-        trigger: { ...payroll, via: 'sync' },
-      }),
+      run('running', { status: 'running', finishedAt: null, outcome: null, trigger: { ...payroll, via: 'sync' } }),
       run('nothing', {
-        outcome: {
-          ...full.outcome,
-          available: 5000,
-          assigned: 0,
-          left: 5000,
-          steps: [],
-          periods: [],
-          pots: { moves: [], error: null },
-        },
+        outcome: { ...full.outcome, available: 5000, assigned: 0, left: 5000, steps: [], periods: [], pots: { moves: [], error: null } },
       }),
       run('empty', {
-        outcome: {
-          ...full.outcome,
-          available: 0,
-          assigned: 0,
-          left: 0,
-          steps: [],
-          pots: { moves: [], error: 'Monzo is down' },
-        },
+        outcome: { ...full.outcome, available: 0, assigned: 0, left: 0, steps: [], pots: { moves: [], error: 'Monzo is down' } },
       }),
       run('stopped', { status: 'failed', outcome: null, error: 'It stopped before it finished' }),
     ];
@@ -686,23 +478,15 @@ describe('what auto budget did', () => {
     expect(screen.getByText('Running')).toBeInTheDocument();
     expect(screen.getByText('Didn’t finish')).toBeInTheDocument();
     expect(screen.getAllByText('Auto budget had nothing to assign')).toHaveLength(2);
-    expect(
-      screen.getByText(/ACME Payroll paid in £2,500\.00 when you synced\./),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/ACME Payroll paid in £2,500\.00 when you synced\./)).toBeInTheDocument();
 
     await user.click(screen.getByText('Auto budget is running'));
-    expect(
-      await screen.findByText('It’s sharing out your money now. This will fill in when it’s done.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('It’s sharing out your money now. This will fill in when it’s done.')).toBeInTheDocument();
     await user.click(screen.getAllByText('Auto budget had nothing to assign')[1] as HTMLElement);
-    expect(
-      await screen.findByText('There was no money in Ready to Assign, so it changed nothing.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('There was no money in Ready to Assign, so it changed nothing.')).toBeInTheDocument();
     expect(screen.getByText('Couldn’t move money between pots: Monzo is down')).toBeInTheDocument();
     await user.click(screen.getByText('Auto budget didn’t finish'));
-    expect(
-      await screen.findByText('It stopped part of the way through: It stopped before it finished'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('It stopped part of the way through: It stopped before it finished')).toBeInTheDocument();
   });
 
   it('says when it hasn’t run yet, or the runs can’t be read', async () => {

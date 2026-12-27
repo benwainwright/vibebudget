@@ -3,10 +3,7 @@ import { Flex, Typography, Button } from 'antd';
 import { Notice } from '#src/components/core/Notice.tsx';
 import type { useBankCallbackPage } from './useBankCallbackPage.ts';
 
-interface ApproveInAppProperties extends Pick<
-  ReturnType<typeof useBankCallbackPage>,
-  'complete' | 'reference'
-> {
+interface ApproveInAppProperties extends Pick<ReturnType<typeof useBankCallbackPage>, 'complete' | 'reference'> {
   readonly state: { readonly status: 'approve'; readonly message: string };
 }
 

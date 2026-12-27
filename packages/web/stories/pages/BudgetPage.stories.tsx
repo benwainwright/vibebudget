@@ -5,10 +5,7 @@ import { BUDGET_DOWN, NEW_BUDGET, OVERSPENT } from '#stories/support/budget-repl
 import { onPage } from '#stories/support/on-page.ts';
 import { THIS_MONTH } from '#stories/support/sample-money.ts';
 
-const meta = {
-  component: BudgetPage,
-  parameters: onPage({ at: '/budget', path: '/budget/:month?' }),
-} satisfies Meta<typeof BudgetPage>;
+const meta = { component: BudgetPage, parameters: onPage({ at: '/budget', path: '/budget/:month?' }) } satisfies Meta<typeof BudgetPage>;
 
 export default meta;
 
@@ -18,9 +15,7 @@ export const Usual: Story = {};
 
 export const Overspent: Story = { parameters: onPage({ replies: OVERSPENT }) };
 
-export const NextMonth: Story = {
-  parameters: onPage({ at: `/budget/${addMonths(THIS_MONTH, 1)}` }),
-};
+export const NextMonth: Story = { parameters: onPage({ at: `/budget/${addMonths(THIS_MONTH, 1)}` }) };
 
 export const Empty: Story = { parameters: onPage({ replies: NEW_BUDGET }) };
 

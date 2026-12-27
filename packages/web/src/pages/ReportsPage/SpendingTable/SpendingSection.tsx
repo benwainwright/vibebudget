@@ -3,20 +3,12 @@ import { TotalCells } from '#src/components/features/reports/ReportTable/TotalCe
 import { add, type Section } from './arrange.ts';
 import type { useSpendingTable } from './useSpendingTable.ts';
 
-interface SpendingSectionProperties extends Pick<
-  ReturnType<typeof useSpendingTable>,
-  'months' | 'drill'
-> {
+interface SpendingSectionProperties extends Pick<ReturnType<typeof useSpendingTable>, 'months' | 'drill'> {
   readonly kind: ReportKind;
   readonly section: Section;
 }
 
-export function SpendingSection({
-  kind,
-  section,
-  months,
-  drill,
-}: Readonly<SpendingSectionProperties>) {
+export function SpendingSection({ kind, section, months, drill }: Readonly<SpendingSectionProperties>) {
   const { name, rows } = section;
   const amounts = add(
     rows.map((item) => item.row),
@@ -32,17 +24,11 @@ export function SpendingSection({
         <TotalCells amounts={amounts} strong drill={drill({ kind, name, items: rows })} />
       </tr>
       {rows.map((item) => (
-        <tr
-          key={String(item.row.categoryId)}
-          data-testid={`${isIncome ? 'income' : 'row'}-${item.name}`}
-        >
+        <tr key={String(item.row.categoryId)} data-testid={`${isIncome ? 'income' : 'row'}-${item.name}`}>
           <th scope="row" className="sticky-left" style={{ paddingLeft: 24 }}>
             {item.name}
           </th>
-          <TotalCells
-            amounts={item.row.amounts}
-            drill={drill({ kind, name: item.name, items: [item] })}
-          />
+          <TotalCells amounts={item.row.amounts} drill={drill({ kind, name: item.name, items: [item] })} />
         </tr>
       ))}
     </>

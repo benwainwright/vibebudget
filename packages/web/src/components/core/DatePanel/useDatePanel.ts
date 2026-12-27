@@ -3,8 +3,7 @@ import { useState } from 'react';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const readDate = (text: string) =>
-  ISO_DATE.test(text) && dayjs(text).isValid() ? dayjs(text) : null;
+const readDate = (text: string) => (ISO_DATE.test(text) && dayjs(text).isValid() ? dayjs(text) : null);
 
 export interface DatePanelProperties {
   readonly typed: string;

@@ -16,15 +16,7 @@ export function SelectionBar({ label, count, pickAll, onClear, children }: Selec
     <>
       <Announced text={count === 0 ? 'None chosen' : `${String(count)} chosen`} />
       {count > 0 && (
-        <Flex
-          gap={8}
-          align="center"
-          wrap
-          className={styles['selectionBar']}
-          data-hides-add
-          role="toolbar"
-          aria-label={label}
-        >
+        <Flex gap={8} align="center" wrap className={styles['selectionBar']} data-hides-add role="toolbar" aria-label={label}>
           {pickAll}
           <Typography.Text strong>{count} chosen</Typography.Text>
           {children}

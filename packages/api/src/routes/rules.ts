@@ -9,10 +9,7 @@ function applyRuleRoutes({ automation }: AppContext) {
     .post('/rules/apply', async (request) => request.json(await automation.apply(), HttpStatus.Ok))
 
     .post('/rules/:id/recategorise', async (request) =>
-      request.json(
-        { recategorised: await automation.recategorise(request.req.param('id')) },
-        HttpStatus.Ok,
-      ),
+      request.json({ recategorised: await automation.recategorise(request.req.param('id')) }, HttpStatus.Ok),
     )
 
     .post('/rules/preview', zValidator('json', previewMatchSchema), async (request) =>
@@ -25,36 +22,18 @@ export function rulesRoutes(context: AppContext) {
   return new Hono()
     .route('/', applyRuleRoutes(context))
 
-    .get('/rules', async (request) =>
-      request.json(await repository.rules.listRules(), HttpStatus.Ok),
-    )
+    .get('/rules', async (request) => request.json(await repository.rules.listRules(), HttpStatus.Ok))
 
     .post('/rules', zValidator('json', ruleSchema), async (request) =>
-      request.json(
-        await repository.rules.createRule(request.req.valid('json')),
-        HttpStatus.Created,
-      ),
+      request.json(await repository.rules.createRule(request.req.valid('json')), HttpStatus.Created),
     )
 
     .put('/rules/order', zValidator('json', reorderSchema), async (request) =>
-      request.json(
-        await repository.rules.reorderRules(request.req.valid('json').ids),
-        HttpStatus.Ok,
-      ),
+      request.json(await repository.rules.reorderRules(request.req.valid('json').ids), HttpStatus.Ok),
     )
 
-    .patch(
-      '/rules/:id',
-      zValidator('param', idParameter),
-      zValidator('json', updateRuleSchema),
-      async (request) =>
-        request.json(
-          await repository.rules.updateRule(
-            request.req.valid('param').id,
-            request.req.valid('json'),
-          ),
-          HttpStatus.Ok,
-        ),
+    .patch('/rules/:id', zValidator('param', idParameter), zValidator('json', updateRuleSchema), async (request) =>
+      request.json(await repository.rules.updateRule(request.req.valid('param').id, request.req.valid('json')), HttpStatus.Ok),
     )
 
     .delete('/rules/:id', zValidator('param', idParameter), async (request) => {

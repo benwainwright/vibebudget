@@ -34,13 +34,8 @@ function pageOfTransactions(monzo: MockMonzo, { req: request }: Context) {
   const before = request.query('before') ?? LATEST;
   const listed = monzo.transactionsOf(required(request.query('account_id')));
   const position = listed.findIndex((transaction) => transaction.id === since);
-  const after =
-    position === -1
-      ? listed.filter((transaction) => transaction.created > since)
-      : listed.slice(position + 1);
-  return after
-    .filter((transaction) => transaction.created < before)
-    .slice(0, Number(request.query('limit') ?? DEFAULT_PAGE));
+  const after = position === -1 ? listed.filter((transaction) => transaction.created > since) : listed.slice(position + 1);
+  return after.filter((transaction) => transaction.created < before).slice(0, Number(request.query('limit') ?? DEFAULT_PAGE));
 }
 
 async function movePot(monzo: MockMonzo, context: Context) {
@@ -48,17 +43,13 @@ async function movePot(monzo: MockMonzo, context: Context) {
   if (!pot) {
     return context.json({ code: 'not_found', message: 'Pot not found' }, HttpStatus.NotFound);
   }
-  const { amount: asked, dedupe_id: dedupeId } =
-    await context.req.parseBody<Record<'amount' | 'dedupe_id', string>>();
+  const { amount: asked, dedupe_id: dedupeId } = await context.req.parseBody<Record<'amount' | 'dedupe_id', string>>();
   const amount = context.req.param('direction') === 'deposit' ? Number(asked) : -Number(asked);
   if (monzo.hasMoved(dedupeId)) {
     return context.json(pot, HttpStatus.Ok);
   }
   if (!monzo.isMovePossible(pot, amount)) {
-    return context.json(
-      { code: 'bad_request.insufficient_funds', message: 'Insufficient funds' },
-      HttpStatus.BadRequest,
-    );
+    return context.json({ code: 'bad_request.insufficient_funds', message: 'Insufficient funds' }, HttpStatus.BadRequest);
   }
   monzo.moveOnce({ pot, amount, dedupeId });
   return context.json(pot, HttpStatus.Ok);
@@ -67,20 +58,13 @@ async function movePot(monzo: MockMonzo, context: Context) {
 const webhookRoutes = (monzo: MockMonzo) =>
   new Hono()
     .get('/webhooks', (context) => {
-      const webhooks = monzo.webhooks.filter(
-        (webhook) => webhook.account_id === context.req.query('account_id'),
-      );
+      const webhooks = monzo.webhooks.filter((webhook) => webhook.account_id === context.req.query('account_id'));
       return context.json({ webhooks }, HttpStatus.Ok);
     })
 
     .post('/webhooks', async (context) => {
-      const { account_id: accountId, url } =
-        await context.req.parseBody<Record<'account_id' | 'url', string>>();
-      const webhook: MonzoWebhook = {
-        id: monzo.nextId('webhook_mock'),
-        account_id: accountId,
-        url,
-      };
+      const { account_id: accountId, url } = await context.req.parseBody<Record<'account_id' | 'url', string>>();
+      const webhook: MonzoWebhook = { id: monzo.nextId('webhook_mock'), account_id: accountId, url };
       monzo.webhooks.push(webhook);
       return context.json({ webhook }, HttpStatus.Ok);
     })
@@ -95,24 +79,14 @@ export function monzoRoutes(monzo: MockMonzo) {
     .get('/accounts', (context) => context.json({ accounts: accountsOf(monzo) }, HttpStatus.Ok))
 
     .get('/balance', (context) =>
-      context.json(
-        {
-          balance: monzo.balance,
-          total_balance: monzo.totalBalance,
-          currency: 'GBP',
-          spend_today: 0,
-        },
-        HttpStatus.Ok,
-      ),
+      context.json({ balance: monzo.balance, total_balance: monzo.totalBalance, currency: 'GBP', spend_today: 0 }, HttpStatus.Ok),
     )
 
     .get('/pots', (context) => context.json({ pots: monzo.pots }, HttpStatus.Ok))
 
     .put('/pots/:id/:direction{deposit|withdraw}', (context) => movePot(monzo, context))
 
-    .get('/transactions', (context) =>
-      context.json({ transactions: pageOfTransactions(monzo, context) }, HttpStatus.Ok),
-    )
+    .get('/transactions', (context) => context.json({ transactions: pageOfTransactions(monzo, context) }, HttpStatus.Ok))
 
     .route('/', webhookRoutes(monzo));
 }

@@ -27,8 +27,7 @@ const FIELD_SUGGESTIONS: QuerySuggestion[] = FIELDS.map((field) => ({
   detail: valueFor(QUERY_FIELDS, field).description,
 }));
 
-export const isDateField = (field: ValueField | undefined) =>
-  field !== undefined && valueIfKnown(QUERY_FIELDS, field)?.kind === 'date';
+export const isDateField = (field: ValueField | undefined) => field !== undefined && valueIfKnown(QUERY_FIELDS, field)?.kind === 'date';
 
 const keyword = ({ label, detail }: { label: string; detail: string }): QuerySuggestion => ({
   kind: 'keyword',
@@ -37,18 +36,9 @@ const keyword = ({ label, detail }: { label: string; detail: string }): QuerySug
   detail,
 });
 
-const isQueryField = (field: QueryCompletion['field']): field is QueryField =>
-  field !== undefined && isKeyOf(QUERY_FIELDS, field);
+const isQueryField = (field: QueryCompletion['field']): field is QueryField => field !== undefined && isKeyOf(QUERY_FIELDS, field);
 
-const operatorSuggestion = ({
-  label,
-  insert = label,
-  detail,
-}: {
-  label: string;
-  insert?: string;
-  detail: string;
-}): QuerySuggestion => ({
+const operatorSuggestion = ({ label, insert = label, detail }: { label: string; insert?: string; detail: string }): QuerySuggestion => ({
   kind: 'operator',
   label,
   insert,
@@ -63,11 +53,7 @@ const suggestOperators = (field: QueryField): QuerySuggestion[] => [
       detail: valueFor(QUERY_OPERATORS, operator),
     }),
   ),
-  ...(canBeEmpty(field)
-    ? keysOf(EMPTY_TESTS).map((label) =>
-        operatorSuggestion({ label, detail: valueFor(EMPTY_TESTS, label) }),
-      )
-    : []),
+  ...(canBeEmpty(field) ? keysOf(EMPTY_TESTS).map((label) => operatorSuggestion({ label, detail: valueFor(EMPTY_TESTS, label) })) : []),
 ];
 
 const EMPTY = operatorSuggestion({ label: 'empty', detail: EMPTY_TESTS['is empty'] });
@@ -81,10 +67,7 @@ const suggestNext = (openBrackets: number): QuerySuggestion[] => [
   ...FIELD_SUGGESTIONS,
 ];
 
-const SUGGESTIONS: Record<
-  Exclude<QueryCompletion['expect'], 'value' | 'assigned'>,
-  (completion: QueryCompletion) => QuerySuggestion[]
-> = {
+const SUGGESTIONS: Record<Exclude<QueryCompletion['expect'], 'value' | 'assigned'>, (completion: QueryCompletion) => QuerySuggestion[]> = {
   term: () => [
     ...FIELD_SUGGESTIONS,
     keyword({ label: 'not', detail: 'Turns what follows around' }),
@@ -94,10 +77,7 @@ const SUGGESTIONS: Record<
   is: ({ field }) => (canBeEmpty(narrowed(field, isQueryField)) ? [EMPTY, NOT_EMPTY] : []),
   'is-not': () => [operatorSuggestion({ label: 'empty', detail: EMPTY_TESTS['is not empty'] })],
   list: () => [keyword({ label: '[', detail: 'Starts the list' })],
-  'list-next': () => [
-    keyword({ label: ',', detail: 'Another value' }),
-    keyword({ label: ']', detail: 'Ends the list' }),
-  ],
+  'list-next': () => [keyword({ label: ',', detail: 'Another value' }), keyword({ label: ']', detail: 'Ends the list' })],
   next: ({ open }) => suggestNext(open),
   by: () => [keyword({ label: 'by', detail: 'Then the field to order by' })],
   'order-field': () => ORDER_FIELDS.map((name) => ({ kind: 'field', label: name, insert: name })),
@@ -106,13 +86,7 @@ const SUGGESTIONS: Record<
     keyword({ label: 'desc', detail: 'Largest, latest or Z first' }),
   ],
   set: () => [keyword({ label: 'set', detail: 'What the rule does to what matches' })],
-  assign: () =>
-    SET_FIELDS.map((name) => ({
-      kind: 'field',
-      label: name,
-      insert: name,
-      detail: valueFor(RULE_SET_FIELDS, name),
-    })),
+  assign: () => SET_FIELDS.map((name) => ({ kind: 'field', label: name, insert: name, detail: valueFor(RULE_SET_FIELDS, name) })),
   equals: () => [{ kind: 'operator', label: '=', insert: '=', detail: 'Sets it to' }],
   'assign-next': () => [
     keyword({ label: 'and', detail: 'Sets something else too' }),
@@ -127,9 +101,6 @@ export function suggest(completion: QueryCompletion, valuesFor: ValuesFor): Quer
     return suggestValues(completion, valuesFor);
   }
   const typed = prefix.toLowerCase();
-  const matching = valueFor(
-    SUGGESTIONS,
-    expect,
-  )(completion).filter((item) => item.label.startsWith(typed) && item.label !== typed);
+  const matching = valueFor(SUGGESTIONS, expect)(completion).filter((item) => item.label.startsWith(typed) && item.label !== typed);
   return expect === 'operator' ? matching : matching.slice(0, MAX_SUGGESTIONS);
 }

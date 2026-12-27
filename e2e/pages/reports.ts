@@ -52,16 +52,11 @@ export class ReportsPage extends Component {
   }
 
   public async addUpBy(choice: 'Payee' | 'Payee tag') {
-    await this.page
-      .getByRole('radiogroup', { name: 'Add up by' })
-      .getByText(choice, { exact: true })
-      .click();
+    await this.page.getByRole('radiogroup', { name: 'Add up by' }).getByText(choice, { exact: true }).click();
   }
 
   public spendingTagged(tag: string): Locator {
-    return this.page
-      .getByRole('table', { name: 'Spending by tag and month' })
-      .getByTestId(`tag-${tag}`);
+    return this.page.getByRole('table', { name: 'Spending by tag and month' }).getByTestId(`tag-${tag}`);
   }
 
   public chart(title: string): Locator {

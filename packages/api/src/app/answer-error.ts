@@ -2,13 +2,7 @@ import { log } from '#src/log.ts';
 import { CHANGED_ELSEWHERE } from '@budget/core';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import {
-  ApprovalPendingError,
-  BadRequestError,
-  ChangedElsewhereError,
-  NotFoundError,
-  ReconnectRequiredError,
-} from '#src/errors.ts';
+import { ApprovalPendingError, BadRequestError, ChangedElsewhereError, NotFoundError, ReconnectRequiredError } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 

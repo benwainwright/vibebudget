@@ -1,9 +1,6 @@
 import { SwitchField } from '#src/components/core/SwitchField.tsx';
 
-type SalarySwitchProperties = Readonly<{
-  isSalary: boolean;
-  setIsSalary: (isSalary: boolean) => void;
-}>;
+type SalarySwitchProperties = Readonly<{ isSalary: boolean; setIsSalary: (isSalary: boolean) => void }>;
 
 export function SalarySwitch({ isSalary, setIsSalary }: SalarySwitchProperties) {
   return (

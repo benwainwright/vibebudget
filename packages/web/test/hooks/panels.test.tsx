@@ -12,11 +12,7 @@ import { ROWS_AT_ONCE, useDrawnRows } from '#src/components/core/MoreRows/useDra
 import { useOverduePayment } from '#src/components/domain/payments/OverduePayment/useOverduePayment.ts';
 import { usePushSwitch } from '#src/components/features/settings/PushSwitch/usePushSwitch.ts';
 import { useSideLink } from '#src/components/core/SideLink/useSideLink.ts';
-import {
-  usePageLocation,
-  usePanelState,
-  useRoutePanel,
-} from '#src/components/core/SlideIn/usePanelRoute.ts';
+import { usePageLocation, usePanelState, useRoutePanel } from '#src/components/core/SlideIn/usePanelRoute.ts';
 import { useHasBeenOpen } from '#src/components/core/SlideIn/useHasBeenOpen.ts';
 import { useSlideIn } from '#src/components/core/SlideIn/useSlideIn.ts';
 import { account, onPhone, page, transaction } from '#test/support/harness.tsx';
@@ -38,9 +34,7 @@ describe('useAccessTokens', () => {
       setCanChange(true);
     });
     await hook.act(({ create }) => create.mutateAsync());
-    expect(hook.api.bodies('POST', '/api/access-tokens')).toEqual([
-      { name: 'Phone', canChange: true },
-    ]);
+    expect(hook.api.bodies('POST', '/api/access-tokens')).toEqual([{ name: 'Phone', canChange: true }]);
     expect(hook.current()).toMatchObject({ made: 'shown once', name: '', canChange: false });
   });
 
@@ -59,19 +53,9 @@ describe('useActivity', () => {
       { id: 'fun', name: 'Fun' },
       { id: null, name: 'Uncategorised' },
     ];
-    const hook = runHook(
-      () =>
-        useActivity({
-          kind: 'spending',
-          from: '2026-12-01',
-          to: '2026-12-31',
-          title: 'All',
-          categories,
-        } as never),
-      {
-        routes: { 'GET /api/reports/spending/activity': items },
-      },
-    );
+    const hook = runHook(() => useActivity({ kind: 'spending', from: '2026-12-01', to: '2026-12-31', title: 'All', categories } as never), {
+      routes: { 'GET /api/reports/spending/activity': items },
+    });
     expect(hook.current().sections).toEqual([]);
     await waitFor(() => {
       expect(hook.current().sections.map(({ name }) => name)).toEqual(['Rent', 'Uncategorised']);
@@ -113,9 +97,7 @@ describe('useAccountLinks', () => {
       account({ id: 'a3', hidden: true }),
       account({ id: 'a4', pot: { potId: 'p1' } }),
     ];
-    const hook = runHook(useAccountLinks, {
-      routes: { 'GET /api/accounts': accounts, 'GET /api/transactions': page([]) },
-    });
+    const hook = runHook(useAccountLinks, { routes: { 'GET /api/accounts': accounts, 'GET /api/transactions': page([]) } });
     await waitFor(() => {
       expect(hook.current().shown.map(({ id }) => id)).toEqual(['acc-1']);
       expect(hook.current().hidden.map(({ id }) => id)).toEqual(['a3']);
@@ -130,11 +112,7 @@ describe('useAccountLinks', () => {
 describe('useLayout', () => {
   it('knows the page, and the account the transactions are of', async () => {
     const hook = runHook(useLayout, { path: '/transactions?accountId=a1' });
-    expect(hook.current()).toMatchObject({
-      page: { to: '/transactions' },
-      shownAccount: 'a1',
-      opened: false,
-    });
+    expect(hook.current()).toMatchObject({ page: { to: '/transactions' }, shownAccount: 'a1', opened: false });
     await hook.act(({ setOpened }) => {
       setOpened(true);
     });
@@ -143,10 +121,7 @@ describe('useLayout', () => {
       close();
     });
     expect(hook.current().opened).toBe(false);
-    expect(runHook(useLayout, { path: '/?accountId=a1' }).current()).toMatchObject({
-      page: { to: '/' },
-      shownAccount: null,
-    });
+    expect(runHook(useLayout, { path: '/?accountId=a1' }).current()).toMatchObject({ page: { to: '/' }, shownAccount: null });
   });
 
   it('fetches a page’s data ahead of a click', async () => {
@@ -165,9 +140,7 @@ describe('useLayout', () => {
 
 describe('useMonzoClientForm', () => {
   it('saves the client, clears the form and says it’s ready', async () => {
-    const hook = runHook(useMonzoClientForm, {
-      routes: { 'PUT /api/me/monzo-client': { ok: true } },
-    });
+    const hook = runHook(useMonzoClientForm, { routes: { 'PUT /api/me/monzo-client': { ok: true } } });
     await hook.act(({ setClientId, setClientSecret }) => {
       setClientId('the id');
       setClientSecret('the secret');
@@ -178,18 +151,14 @@ describe('useMonzoClientForm', () => {
     await waitFor(() => {
       expect(hook.current()).toMatchObject({ clientId: '', clientSecret: '' });
     });
-    expect(hook.api.bodies('PUT', '/api/me/monzo-client')).toEqual([
-      { clientId: 'the id', clientSecret: 'the secret' },
-    ]);
+    expect(hook.api.bodies('PUT', '/api/me/monzo-client')).toEqual([{ clientId: 'the id', clientSecret: 'the secret' }]);
     expect(document.body).toHaveTextContent('Monzo is ready to link');
   });
 });
 
 describe('useDrawnRows', () => {
   it('draws more on request, and starts again for a new list', () => {
-    const { result, rerender } = renderHook((list: string) => useDrawnRows(list), {
-      initialProps: 'one',
-    });
+    const { result, rerender } = renderHook((list: string) => useDrawnRows(list), { initialProps: 'one' });
     act(() => {
       result.current.showMore();
     });
@@ -201,11 +170,7 @@ describe('useDrawnRows', () => {
 
 describe('usePushSwitch', () => {
   it('has nothing to switch where push isn’t supported', () => {
-    expect(runHook(usePushSwitch).current()).toMatchObject({
-      isSupported: false,
-      subscribed: undefined,
-      busy: false,
-    });
+    expect(runHook(usePushSwitch).current()).toMatchObject({ isSupported: false, subscribed: undefined, busy: false });
   });
 });
 
@@ -217,12 +182,8 @@ describe('useSideLink', () => {
 
 describe('usePageLocation', () => {
   it('is the page itself, or home under a panel opened on its own', () => {
-    expect(runHook(usePageLocation, { path: '/budget' }).current()).toMatchObject({
-      pathname: '/budget',
-    });
-    expect(runHook(usePageLocation, { path: '/cover/rent' }).current()).toMatchObject({
-      pathname: '/',
-    });
+    expect(runHook(usePageLocation, { path: '/budget' }).current()).toMatchObject({ pathname: '/budget' });
+    expect(runHook(usePageLocation, { path: '/cover/rent' }).current()).toMatchObject({ pathname: '/' });
   });
 });
 

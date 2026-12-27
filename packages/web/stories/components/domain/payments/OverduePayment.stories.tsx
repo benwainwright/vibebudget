@@ -4,15 +4,7 @@ import { LAST_WEEK } from '#stories/support/sample-money.ts';
 
 const meta = {
   component: OverduePayment,
-  args: {
-    payment: {
-      recurringId: 'phone',
-      name: 'Phone Company',
-      date: LAST_WEEK,
-      amount: -1200,
-      status: 'late',
-    },
-  },
+  args: { payment: { recurringId: 'phone', name: 'Phone Company', date: LAST_WEEK, amount: -1200, status: 'late' } },
 } satisfies Meta<typeof OverduePayment>;
 
 export default meta;

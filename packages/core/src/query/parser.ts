@@ -21,8 +21,7 @@ import { relativeWordsFrom } from './walk.ts';
 
 const ORDER_BY_TOKENS = 2;
 
-const isSymbol = (text: string): text is Exclude<QueryOperator, 'in'> =>
-  isKeyOf(QUERY_OPERATORS, text) && text !== 'in';
+const isSymbol = (text: string): text is Exclude<QueryOperator, 'in'> => isKeyOf(QUERY_OPERATORS, text) && text !== 'in';
 
 export class QueryParser {
   private readonly reader: TokenReader;
@@ -36,9 +35,7 @@ export class QueryParser {
     const order = this.isOrderNext() ? this.readOrder() : undefined;
     const extra = this.reader.peek();
     if (extra) {
-      this.reader.fail(
-        extra.kind === 'close' ? 'Didn’t expect ) without its (' : `Didn’t expect ${extra.text}`,
-      );
+      this.reader.fail(extra.kind === 'close' ? 'Didn’t expect ) without its (' : `Didn’t expect ${extra.text}`);
     }
     return { query, ...(order && { order }) };
   }
@@ -98,11 +95,7 @@ export class QueryParser {
     if (next.kind === 'word' && !isKeyword(next, 'and') && !isKeyword(next, 'or')) {
       return this.readClause(next);
     }
-    return this.reader.fail(
-      next.kind === 'operator'
-        ? `Expected a field before ${next.text}`
-        : `Didn’t expect ${next.text}`,
-    );
+    return this.reader.fail(next.kind === 'operator' ? `Expected a field before ${next.text}` : `Didn’t expect ${next.text}`);
   }
 
   private readBrackets(): QueryNode {
@@ -152,24 +145,14 @@ export class QueryParser {
       this.reader.skip();
     }
     if (!this.reader.isNext('empty')) {
-      this.reader.fail(
-        isNegated ? 'Expected empty after is not' : 'Expected empty or not empty after is',
-      );
+      this.reader.fail(isNegated ? 'Expected empty after is not' : 'Expected empty or not empty after is');
     }
     this.reader.skip();
     const node: QueryNode = { type: 'empty', field };
     return isNegated ? { type: 'not', node } : node;
   }
 
-  private takeOperator({
-    field,
-    operator,
-    token,
-  }: {
-    field: QueryField;
-    operator: QueryOperator;
-    token: QueryToken | undefined;
-  }): void {
+  private takeOperator({ field, operator, token }: { field: QueryField; operator: QueryOperator; token: QueryToken | undefined }): void {
     if (!operatorsFor(field).includes(operator)) {
       this.reader.fail(`${field} can’t use ${operator}`, token);
     }
@@ -215,9 +198,7 @@ export class QueryParser {
       return null;
     }
     const isString = value.kind === 'string';
-    const words = isString
-      ? lower(value.value).trim().split(/\s+/)
-      : relativeWordsFrom(this.reader.remaining(), 0);
+    const words = isString ? lower(value.value).trim().split(/\s+/) : relativeWordsFrom(this.reader.remaining(), 0);
     const read = readRelative(words);
     if (!read || (isString && read.used !== words.length)) {
       return null;

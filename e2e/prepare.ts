@@ -5,9 +5,7 @@ import type { Api } from './support.ts';
 
 type Fixtures = Pick<PlaywrightWorkerArgs, 'browser' | 'playwright'>;
 
-export function prepare<Prepared extends { api: Api; app: App }>(
-  start: (fixtures: Fixtures) => Promise<Prepared>,
-): () => Prepared {
+export function prepare<Prepared extends { api: Api; app: App }>(start: (fixtures: Fixtures) => Promise<Prepared>): () => Prepared {
   const started: Prepared[] = [];
 
   test.beforeAll(async ({ browser, playwright }) => {

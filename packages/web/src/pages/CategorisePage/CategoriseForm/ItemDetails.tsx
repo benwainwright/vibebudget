@@ -15,9 +15,7 @@ interface ItemDetailsProperties {
 export function ItemDetails({ item, position, count, accountName }: ItemDetailsProperties) {
   return (
     <Flex vertical gap={4} data-testid="categorise-item">
-      <Announced
-        text={`${String(position)} of ${String(count)}: ${item.payee}, ${money(item.amount)}`}
-      />
+      <Announced text={`${String(position)} of ${String(count)}: ${item.payee}, ${money(item.amount)}`} />
       <Flex justify="space-between" align="baseline" gap={8}>
         <span style={{ fontSize: '1.25rem' }}>
           <Amount value={item.amount} strong />

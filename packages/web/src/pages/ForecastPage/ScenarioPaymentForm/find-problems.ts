@@ -18,8 +18,5 @@ export const findProblems = (input: PaymentInput) => ({
   name: input.name.trim() === '' ? GIVE_A_NAME : undefined,
   amount: input.amount === 0 ? ENTER_AMOUNT : undefined,
   date: dateProblem(input),
-  until:
-    !input.isOnce && input.until && input.until < input.date
-      ? 'It must end after the first payment'
-      : undefined,
+  until: !input.isOnce && input.until && input.until < input.date ? 'It must end after the first payment' : undefined,
 });

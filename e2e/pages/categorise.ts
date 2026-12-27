@@ -11,9 +11,7 @@ export class CategorisePage extends Component {
   }
 
   public panel(payee: string | RegExp): Locator {
-    return this.page.getByRole('dialog', {
-      name: typeof payee === 'string' ? `Categorise ${payee}` : payee,
-    });
+    return this.page.getByRole('dialog', { name: typeof payee === 'string' ? `Categorise ${payee}` : payee });
   }
 
   public choice(name: string): Locator {

@@ -16,23 +16,10 @@ export interface IncomeProperties {
   readonly onPutBack?: (() => void) | undefined;
 }
 
-export function Income({
-  name,
-  amount,
-  detail,
-  changed = false,
-  gone = false,
-  onEdit,
-  onRemove,
-  onPutBack,
-}: IncomeProperties) {
+export function Income({ name, amount, detail, changed = false, gone = false, onEdit, onRemove, onPutBack }: IncomeProperties) {
   return (
     <div
-      className={
-        changed || gone
-          ? clsx(styles['scenarioIncome'], styles['scenarioChanged'])
-          : styles['scenarioIncome']
-      }
+      className={changed || gone ? clsx(styles['scenarioIncome'], styles['scenarioChanged']) : styles['scenarioIncome']}
       data-testid={`income-${name}`}
     >
       <Flex vertical style={{ minWidth: 0, flex: 1 }}>

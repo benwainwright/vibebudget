@@ -10,9 +10,7 @@ describe('scenarios', () => {
     const { api } = setUp({ saved: [], routes: {}, path: '/reports?tab=forecast&months=3' });
     expect(await screen.findByRole('heading', { name: 'Forecast' })).toBeInTheDocument();
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
-    expect(api.sent('GET', '/api/reports/forecast').map(({ query }) => query.toString())).toContain(
-      'months=3',
-    );
+    expect(api.sent('GET', '/api/reports/forecast').map(({ query }) => query.toString())).toContain('months=3');
     expect(screen.getByRole('link', { name: 'Forecast' })).toHaveAttribute('href', '/forecast');
     expect(screen.queryByLabelText('Forecast of')).not.toBeInTheDocument();
   });
@@ -20,11 +18,8 @@ describe('scenarios', () => {
   it('forecasts a scenario instead of the budget, and goes back', async () => {
     const { api, user } = setUp({ saved: [existing()], routes: {}, path: '/forecast?scenario=s1' });
     expect(await screen.findByText('“New job” balances')).toBeInTheDocument();
-    expect(
-      screen.getByText('This is the scenario “New job”, not your real budget.'),
-    ).toBeInTheDocument();
-    const asked = () =>
-      api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString());
+    expect(screen.getByText('This is the scenario “New job”, not your real budget.')).toBeInTheDocument();
+    const asked = () => api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString());
     expect(asked()).toContain('months=12&scenario=s1');
     await choose({ user, container: document.body, label: 'Forecast of', option: 'Your budget' });
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
@@ -34,10 +29,7 @@ describe('scenarios', () => {
   });
 
   it('says when scenarios can’t be read, and still forecasts the budget', async () => {
-    const { create, fill, press } = setUp({
-      saved: [],
-      routes: { 'GET /api/scenarios': { status: 500, body: { error: 'Oh no' } } },
-    });
+    const { create, fill, press } = setUp({ saved: [], routes: { 'GET /api/scenarios': { status: 500, body: { error: 'Oh no' } } } });
     expect(await screen.findByText('Couldn’t load your scenarios')).toBeInTheDocument();
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
     await create();
@@ -83,18 +75,10 @@ describe('scenarios', () => {
     fill('I need', '450');
     await user.click(within(dialog()).getByLabelText('Just February 2027'));
     await press('Save');
-    expect(dialog()).toHaveTextContent(
-      'Changed in this scenario from February 2027 to February 2027',
-    );
+    expect(dialog()).toHaveTextContent('Changed in this scenario from February 2027 to February 2027');
     await closeDialog(user);
-    expect([
-      amount('Food, January 2027'),
-      amount('Food, February 2027'),
-      amount('Food, March 2027'),
-    ]).toEqual(['£400', '£450', '£400']);
-    expect(
-      screen.getByRole('button', { name: 'Food, February 2027: £450.00, £400.00 in your budget' }),
-    ).toBeInTheDocument();
+    expect([amount('Food, January 2027'), amount('Food, February 2027'), amount('Food, March 2027')]).toEqual(['£400', '£450', '£400']);
+    expect(screen.getByRole('button', { name: 'Food, February 2027: £450.00, £400.00 in your budget' })).toBeInTheDocument();
 
     await open('Food, February 2027');
     await press('Put the target back');
@@ -108,9 +92,7 @@ describe('scenarios', () => {
     await open('Food, May 2027');
     await press('Change target');
     await press('Delete target');
-    await user.click(
-      within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }),
-    );
+    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
     expect(dialog()).toHaveTextContent('No target');
     await closeDialog(user);
     expect([amount('Food, April 2027'), amount('Food, May 2027')]).toEqual(['£400', '–']);
@@ -132,9 +114,7 @@ describe('scenarios', () => {
     fill('Name', ' Cheaper food ');
     await press('Add');
     await waitFor(() => {
-      expect(
-        saved().targets.map((target) => [target.categoryId, target.month, target.amount]),
-      ).toEqual([
+      expect(saved().targets.map((target) => [target.categoryId, target.month, target.amount])).toEqual([
         ['rent', '2027-03', 120_000],
         ['food', '2027-05', null],
       ]);
@@ -162,9 +142,7 @@ describe('scenarios', () => {
     await open('Food, February 2027');
     expect(dialog()).toHaveTextContent('None this month.');
     await press('Scheduled payment');
-    expect(dialog()).toHaveTextContent(
-      'Paid on top of the target, £400.00 by the last day of each month.',
-    );
+    expect(dialog()).toHaveTextContent('Paid on top of the target, £400.00 by the last day of each month.');
     await press('Add');
     expect(dialog()).toHaveTextContent('Give it a name');
     fill('Name', 'Dog food');
@@ -183,9 +161,7 @@ describe('scenarios', () => {
     expect(dialog()).toHaveTextContent('It must end after the first payment');
     fill('Ends', '2027-03-31');
     await press('Add');
-    expect(screen.getByTestId('payment-Dog food')).toHaveTextContent(
-      'Monthly · 10 Feb 2027 · only in this scenario',
-    );
+    expect(screen.getByTestId('payment-Dog food')).toHaveTextContent('Monthly · 10 Feb 2027 · only in this scenario');
     await press('One-off payment');
     await press('Cancel');
     await press('One-off payment');
@@ -201,9 +177,12 @@ describe('scenarios', () => {
     fill('Amount', '25');
     await press('Save');
     await closeDialog(user);
-    expect(
-      ['January', 'February', 'March', 'April'].map((month) => amount(`Food, ${month} 2027`)),
-    ).toEqual(['£400', '£465', '£440', '£400']);
+    expect(['January', 'February', 'March', 'April'].map((month) => amount(`Food, ${month} 2027`))).toEqual([
+      '£400',
+      '£465',
+      '£440',
+      '£400',
+    ]);
     await open('Food, February 2027');
     await press('Edit Dog food');
     await closeDialog(user);
@@ -235,14 +214,7 @@ describe('scenarios', () => {
     expect(await screen.findByText('“Dog” balances')).toBeInTheDocument();
     expect(saved().payments).toMatchObject([
       { name: 'Dog food', amount: -4000, until: '2027-03-31', categoryId: 'food' },
-      {
-        name: 'Flights',
-        amount: -30_000,
-        frequency: 'once',
-        date: '2027-05-01',
-        categoryId: 'holiday',
-        fromTarget: true,
-      },
+      { name: 'Flights', amount: -30_000, frequency: 'once', date: '2027-05-01', categoryId: 'holiday', fromTarget: true },
       { name: 'Fine', amount: -6000, categoryId: null },
     ]);
   });

@@ -1,20 +1,6 @@
 import { required, valueIfKnown, isKeyOf, keysOf } from '#src/lookup.ts';
-import {
-  atCursor,
-  completeQuery,
-  highlightQuery,
-  quoteValue,
-  type QueryCompletion,
-  type QueryRole,
-} from './complete.ts';
-import {
-  isKeyword,
-  lower,
-  RULE_SET_FIELDS,
-  tokenize,
-  type QueryToken,
-  type RuleSetField,
-} from './language.ts';
+import { atCursor, completeQuery, highlightQuery, quoteValue, type QueryCompletion, type QueryRole } from './complete.ts';
+import { isKeyword, lower, RULE_SET_FIELDS, tokenize, type QueryToken, type RuleSetField } from './language.ts';
 import { parsedOrError, ParseError, type QueryError } from './parse-error.ts';
 import { parseQuery } from './parse.ts';
 import { TokenReader } from './token-reader.ts';
@@ -24,8 +10,7 @@ export interface RuleStatement {
   where: string;
 }
 
-export type ParsedStatement =
-  { ok: true; statement: RuleStatement } | { ok: false; error: QueryError };
+export type ParsedStatement = { ok: true; statement: RuleStatement } | { ok: false; error: QueryError };
 
 class StatementParser {
   private readonly reader: TokenReader;
@@ -45,9 +30,7 @@ class StatementParser {
 
   private readSets(): RuleStatement['set'] {
     if (!this.reader.isNext('set')) {
-      this.reader.fail(
-        'Start with what the rule does, like set category = Groceries where payee ~ tesco',
-      );
+      this.reader.fail('Start with what the rule does, like set category = Groceries where payee ~ tesco');
     }
     let set: RuleStatement['set'] = {};
     do {
@@ -98,17 +81,14 @@ class StatementParser {
       this.reader.fail('Expected the transactions it applies to after where');
     }
     if (parsed.order) {
-      const order = this.reader.tokens.find(
-        (token) => isKeyword(token, 'order') && token.start > offset,
-      );
+      const order = this.reader.tokens.find((token) => isKeyword(token, 'order') && token.start > offset);
       this.reader.fail('A rule can’t order what it matches', order);
     }
     return where.trim();
   }
 }
 
-export const parseRuleStatement = (text: string): ParsedStatement =>
-  parsedOrError(() => new StatementParser(text).readStatement());
+export const parseRuleStatement = (text: string): ParsedStatement => parsedOrError(() => new StatementParser(text).readStatement());
 
 export function formatRuleStatement({ set, where }: RuleStatement): string {
   const parts = keysOf(RULE_SET_FIELDS).flatMap((field) => {
@@ -119,10 +99,7 @@ export function formatRuleStatement({ set, where }: RuleStatement): string {
 }
 
 function whereIndex(tokens: readonly QueryToken[]): number {
-  return tokens.findIndex(
-    (token, index) =>
-      isKeyword(token, 'where') && index > 0 && tokens[index - 1]?.kind !== 'operator',
-  );
+  return tokens.findIndex((token, index) => isKeyword(token, 'where') && index > 0 && tokens[index - 1]?.kind !== 'operator');
 }
 
 function setRole(token: QueryToken, previous: QueryToken | undefined): QueryRole {
@@ -138,15 +115,12 @@ function setRole(token: QueryToken, previous: QueryToken | undefined): QueryRole
   return Object.hasOwn(RULE_SET_FIELDS, lower(token.value)) ? 'field' : 'error';
 }
 
-export function highlightStatement(
-  text: string,
-): { start: number; end: number; role: QueryRole }[] {
+export function highlightStatement(text: string): { start: number; end: number; role: QueryRole }[] {
   const tokens = tokenize(text);
   const where = whereIndex(tokens);
   const parsed = parseRuleStatement(text);
 
-  const isError = ({ start }: QueryToken) =>
-    !parsed.ok && parsed.error.start === start && start < text.length;
+  const isError = ({ start }: QueryToken) => !parsed.ok && parsed.error.start === start && start < text.length;
   const parts = (where === -1 ? tokens : tokens.slice(0, where + 1)).map((token, index) => ({
     start: token.start,
     end: token.end,
@@ -171,14 +145,7 @@ export function completeStatement(text: string, cursor: number): QueryCompletion
   const expect = expectedAfter(before.length);
 
   const field = lower(before.slice(-FIELD_AND_EQUALS)[0]?.value ?? '');
-  return {
-    expect,
-    ...(expect === 'assigned' && isKeyOf(RULE_SET_FIELDS, field) && { field }),
-    prefix,
-    from,
-    to,
-    open: 0,
-  };
+  return { expect, ...(expect === 'assigned' && isKeyOf(RULE_SET_FIELDS, field) && { field }), prefix, from, to, open: 0 };
 }
 
 const FIELD_AND_EQUALS = 2;

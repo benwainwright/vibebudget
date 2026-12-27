@@ -34,16 +34,9 @@ export class TransfersStore {
 
   public async otherSide({ row, amount, payee, toAccountId }: OtherSideInput): Promise<string> {
     const match = await this.importedSide({ row, amount, toAccountId });
-    const side = {
-      categoryId: await this.transferCategory(row.accountId),
-      transferAccountId: row.accountId,
-      transferId: row.id,
-    };
+    const side = { categoryId: await this.transferCategory(row.accountId), transferAccountId: row.accountId, transferId: row.id };
     if (match) {
-      await this.database
-        .update(schema.transactions)
-        .set(side)
-        .where(eq(schema.transactions.id, match.id));
+      await this.database.update(schema.transactions).set(side).where(eq(schema.transactions.id, match.id));
       return match.id;
     }
     const otherId = id();
@@ -62,10 +55,7 @@ export class TransfersStore {
   }
 
   public async dropSide(sideId: string): Promise<void> {
-    const [found] = await this.database
-      .select()
-      .from(schema.transactions)
-      .where(eq(schema.transactions.id, sideId));
+    const [found] = await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, sideId));
     const side = required(found);
     if (side.madeForTransfer) {
       await this.database.delete(schema.transactions).where(eq(schema.transactions.id, side.id));
@@ -81,10 +71,7 @@ export class TransfersStore {
     if (row.transferId === null) {
       return;
     }
-    const [found] = await this.database
-      .select()
-      .from(schema.transactions)
-      .where(eq(schema.transactions.id, row.transferId));
+    const [found] = await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, row.transferId));
     const other = required(found);
     await this.database
       .update(schema.transactions)
@@ -101,10 +88,7 @@ export class TransfersStore {
     const row = await this.repository.transactions.transactionRow(transactionId);
     const categoryId = await this.transferCategory(toAccountId);
     if (row.transferId !== null && row.transferAccountId === toAccountId) {
-      await this.database
-        .update(schema.transactions)
-        .set({ categoryId })
-        .where(eq(schema.transactions.id, transactionId));
+      await this.database.update(schema.transactions).set({ categoryId }).where(eq(schema.transactions.id, transactionId));
       return;
     }
     await this.repository.accounts.requireTransferAccount(row.accountId, toAccountId);
@@ -112,15 +96,8 @@ export class TransfersStore {
     if (row.categoryId === SPLIT_CATEGORY_ID) {
       await this.repository.splits.breakSplitTransfers(transactionId);
     }
-    await this.database
-      .delete(schema.transactionSplits)
-      .where(eq(schema.transactionSplits.transactionId, transactionId));
-    const otherId = await this.otherSide({
-      row,
-      amount: row.amount,
-      payee: row.payee,
-      toAccountId,
-    });
+    await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
+    const otherId = await this.otherSide({ row, amount: row.amount, payee: row.payee, toAccountId });
     await this.database
       .update(schema.transactions)
       .set({ categoryId, transferAccountId: toAccountId, transferId: otherId })
@@ -128,17 +105,10 @@ export class TransfersStore {
   }
 
   public async spentInPot({ transferAccountId }: TransactionRow): Promise<boolean> {
-    return (
-      transferAccountId !== null &&
-      (await this.transferCategory(transferAccountId)) !== TRANSFER_CATEGORY_ID
-    );
+    return transferAccountId !== null && (await this.transferCategory(transferAccountId)) !== TRANSFER_CATEGORY_ID;
   }
 
-  private async importedSide({
-    row,
-    amount,
-    toAccountId,
-  }: ImportedSideInput): Promise<TransactionRow | undefined> {
+  private async importedSide({ row, amount, toAccountId }: ImportedSideInput): Promise<TransactionRow | undefined> {
     const { transactions, accounts } = schema;
     const earliest = addDays(row.date, -TRANSFER_MATCH_DAYS);
     const latest = addDays(row.date, TRANSFER_MATCH_DAYS);
@@ -156,8 +126,6 @@ export class TransfersStore {
           between(transactions.date, earliest, latest),
         ),
       );
-    return candidates.toSorted(
-      (first, second) => daysApart(first.date, row.date) - daysApart(second.date, row.date),
-    )[0];
+    return candidates.toSorted((first, second) => daysApart(first.date, row.date) - daysApart(second.date, row.date))[0];
   }
 }

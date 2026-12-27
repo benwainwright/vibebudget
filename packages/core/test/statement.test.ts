@@ -25,58 +25,22 @@ describe('reading a bank’s export', () => {
       'tx_3,06/01/2026,09:00:00,Pot transfer,Savings Pot,,Savings,-20.00,GBP,-20.00,GBP,,,,,,-20.00,',
     ].join('\n');
     expect(parseMonzoExport(text)).toEqual([
-      {
-        importId: 'tx_1',
-        date: '2017-12-18',
-        amount: -1125,
-        payee: 'The Local',
-        memo: 'Lunch, with Sam',
-        potTransfer: false,
-      },
-      {
-        importId: 'tx_2',
-        date: '2026-01-05',
-        amount: 150_000,
-        payee: 'SALARY',
-        memo: '',
-        potTransfer: false,
-      },
-      {
-        importId: 'tx_3',
-        date: '2026-01-06',
-        amount: -2000,
-        payee: 'Savings Pot',
-        memo: '',
-        potTransfer: true,
-      },
+      { importId: 'tx_1', date: '2017-12-18', amount: -1125, payee: 'The Local', memo: 'Lunch, with Sam', potTransfer: false },
+      { importId: 'tx_2', date: '2026-01-05', amount: 150_000, payee: 'SALARY', memo: '', potTransfer: false },
+      { importId: 'tx_3', date: '2026-01-06', amount: -2000, payee: 'Savings Pot', memo: '', potTransfer: true },
     ]);
 
-    expect(
-      parseMonzoExport(
-        'Transaction ID,Date,Type,Name,Amount,Description\ntx_1,1/2/2026,Card payment,,-1\n',
-      ),
-    ).toEqual([
-      {
-        importId: 'tx_1',
-        date: '2026-02-01',
-        amount: -100,
-        payee: '',
-        memo: '',
-        potTransfer: false,
-      },
+    expect(parseMonzoExport('Transaction ID,Date,Type,Name,Amount,Description\ntx_1,1/2/2026,Card payment,,-1\n')).toEqual([
+      { importId: 'tx_1', date: '2026-02-01', amount: -100, payee: '', memo: '', potTransfer: false },
     ]);
   });
 
   it('says when the file isn’t a Monzo export, or a row has no date', () => {
-    expect(() => parseMonzoExport('Date,Amount\n2026-01-01,5')).toThrow(
-      'That isn’t a Monzo export',
-    );
+    expect(() => parseMonzoExport('Date,Amount\n2026-01-01,5')).toThrow('That isn’t a Monzo export');
     expect(() => parseMonzoExport('')).toThrow('That isn’t a Monzo export');
-    expect(() =>
-      parseMonzoExport(
-        'Transaction ID,Date,Type,Name,Amount,Description\ntx_1,,Card payment,Shop,-1,\n',
-      ),
-    ).toThrow('Row 2 has no date');
+    expect(() => parseMonzoExport('Transaction ID,Date,Type,Name,Amount,Description\ntx_1,,Card payment,Shop,-1,\n')).toThrow(
+      'Row 2 has no date',
+    );
   });
 });
 

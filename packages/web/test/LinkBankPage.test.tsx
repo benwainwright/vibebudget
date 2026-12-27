@@ -16,9 +16,7 @@ describe('LinkBankPage', () => {
     await waitFor(() => {
       expect(go).toHaveBeenCalledWith('https://auth.monzo.test/');
     });
-    expect(api.sent('POST', '/api/bank/links')[0]?.body).toEqual({
-      redirectOrigin: location.origin,
-    });
+    expect(api.sent('POST', '/api/bank/links')[0]?.body).toEqual({ redirectOrigin: location.origin });
   });
 
   it('says why it couldn’t start, and lets you try again', async () => {
@@ -43,10 +41,7 @@ describe('LinkBankPage', () => {
   });
 
   it('says so when it can’t tell whether Monzo is set up, and doesn’t keep asking', async () => {
-    const api = mockApi({
-      'GET /api/accounts': [],
-      'GET /api/bank/status': { status: 500, body: { error: 'x' } },
-    });
+    const api = mockApi({ 'GET /api/accounts': [], 'GET /api/bank/status': { status: 500, body: { error: 'x' } } });
     renderApp('/accounts/link');
     expect(await screen.findByText('Couldn’t load whether Monzo is set up')).toBeInTheDocument();
     expect(api.sent('GET', '/api/bank/status').length).toBeLessThan(4);

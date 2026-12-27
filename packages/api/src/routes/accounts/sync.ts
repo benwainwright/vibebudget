@@ -24,20 +24,11 @@ interface SyncByHandInput {
   address: string;
 }
 
-async function syncByHand({
-  appContext: { bank, autoBudgeter },
-  accountId,
-  address,
-}: SyncByHandInput) {
+async function syncByHand({ appContext: { bank, autoBudgeter }, accountId, address }: SyncByHandInput) {
   const { origin } = new URL(address);
   const before = await autoBudgeter.beforeSync();
   const result = await bank.syncAccount(accountId);
-  const autoBudget = await autoBudgeter.afterSync({
-    results: [result],
-    via: 'sync',
-    origin,
-    before,
-  });
+  const autoBudget = await autoBudgeter.afterSync({ results: [result], via: 'sync', origin, before });
   return { ...result, ...(autoBudget && { autoBudget }) };
 }
 
@@ -45,35 +36,24 @@ function historyRoutes(context: AppContext) {
   const { repository, today } = context;
   return new Hono()
     .post('/accounts/:id/unlink', zValidator('param', idParameter), async (request) =>
-      request.json(
-        await repository.bankLinks.unlinkAccount(request.req.valid('param').id),
-        HttpStatus.Ok,
-      ),
+      request.json(await repository.bankLinks.unlinkAccount(request.req.valid('param').id), HttpStatus.Ok),
     )
 
-    .post(
-      '/accounts/:id/statement',
-      zValidator('param', idParameter),
-      zValidator('query', statementQuery),
-      async (request) => {
-        const isWithPotMoves = request.req.valid('query').potMoves === 'true';
-        return request.json(
-          await fillFromStatement({
-            filler: context,
-            accountId: request.req.valid('param').id,
-            rows: await uploadedStatement(request),
-            withPotMoves: isWithPotMoves,
-          }),
-          HttpStatus.Ok,
-        );
-      },
-    )
+    .post('/accounts/:id/statement', zValidator('param', idParameter), zValidator('query', statementQuery), async (request) => {
+      const isWithPotMoves = request.req.valid('query').potMoves === 'true';
+      return request.json(
+        await fillFromStatement({
+          filler: context,
+          accountId: request.req.valid('param').id,
+          rows: await uploadedStatement(request),
+          withPotMoves: isWithPotMoves,
+        }),
+        HttpStatus.Ok,
+      );
+    })
 
     .post('/accounts/:id/reconcile', zValidator('param', idParameter), async (request) =>
-      request.json(
-        await repository.accounts.reconcileAccount(request.req.valid('param').id, today()),
-        HttpStatus.Ok,
-      ),
+      request.json(await repository.accounts.reconcileAccount(request.req.valid('param').id, today()), HttpStatus.Ok),
     );
 }
 

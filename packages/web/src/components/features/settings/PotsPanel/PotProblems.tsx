@@ -10,9 +10,7 @@ interface PotProblemsProperties {
 export function PotProblems({ data, settings }: PotProblemsProperties) {
   return (
     <>
-      {hasText(data.error) && (
-        <Notice type="error" title="Couldn’t read your pots from Monzo" description={data.error} />
-      )}
+      {hasText(data.error) && <Notice type="error" title="Couldn’t read your pots from Monzo" description={data.error} />}
       {!hasText(data.error) && data.pots.length === 0 && (
         <Notice
           type="warning"

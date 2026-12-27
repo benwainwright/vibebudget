@@ -11,10 +11,7 @@ export function CategoryNameCell({ category, tools }: RowProperties) {
     <th scope="row">
       <Flex gap={8} align="flex-start">
         <span className={clsx(styles['rowTool'], styles['rowMove'])}>
-          <DragHandle
-            name={category.name}
-            disabled={tools.isFixed || !tools.savedCategory(category.id)}
-          />
+          <DragHandle name={category.name} disabled={tools.isFixed || !tools.savedCategory(category.id)} />
         </span>
         <CategoryTick category={category} tools={tools} />
         <CategoryDetails category={category} tools={tools} />

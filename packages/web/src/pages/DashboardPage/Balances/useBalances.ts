@@ -9,9 +9,7 @@ export interface AccountSection {
 export function useBalances() {
   const { data, error } = useAccounts();
   const hiddenPots = new Set(usePotList().data?.hiddenPotIds);
-  const open = (data ?? []).filter(
-    (account) => !account.closed && !account.hidden && !hiddenPots.has(account.pot?.potId ?? ''),
-  );
+  const open = (data ?? []).filter((account) => !account.closed && !account.hidden && !hiddenPots.has(account.pot?.potId ?? ''));
   const sections: AccountSection[] = [
     { title: 'On budget', accounts: open.filter((account) => account.onBudget) },
     { title: 'Tracking', accounts: open.filter((account) => !account.onBudget) },

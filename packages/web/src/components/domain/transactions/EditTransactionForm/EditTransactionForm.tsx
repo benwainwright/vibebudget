@@ -23,14 +23,7 @@ export interface EditTransactionFormProperties {
   readonly onDone: () => void;
 }
 
-export function EditTransactionForm({
-  transaction,
-  accounts,
-  categories,
-  onSplit,
-  onDelete,
-  onDone,
-}: EditTransactionFormProperties) {
+export function EditTransactionForm({ transaction, accounts, categories, onSplit, onDelete, onDone }: EditTransactionFormProperties) {
   const { submit, ...form } = useEditTransactionForm({ transaction, accounts, onDone });
   return (
     <form onSubmit={submit} aria-label="Edit transaction">
@@ -38,13 +31,7 @@ export function EditTransactionForm({
         <DirectionAndAmount {...form} />
         <AmountNote {...form} />
         <EditPayee {...form} />
-        <EditCategory
-          {...form}
-          onSplit={onSplit}
-          transaction={transaction}
-          categories={categories}
-          accounts={accounts}
-        />
+        <EditCategory {...form} onSplit={onSplit} transaction={transaction} categories={categories} accounts={accounts} />
         <EditDate {...form} />
         <TextField label="Memo" optional value={form.memo} onChange={form.setMemo} />
         <NoteField {...form} />

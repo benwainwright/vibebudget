@@ -5,13 +5,11 @@ export const isInactive = (series: RecurringSummary, today: string) => {
   const end = dateBounds(series.query).to;
   return (
     (end !== null && end <= today) ||
-    (series.nextDue === null &&
-      (series.lastDate !== null || end !== null || series.settledByHand?.dismissed === true))
+    (series.nextDue === null && (series.lastDate !== null || end !== null || series.settledByHand?.dismissed === true))
   );
 };
 
-export const endedToday = (query: string) =>
-  boundedQuery({ query, from: null, to: toIsoDate(new Date()) });
+export const endedToday = (query: string) => boundedQuery({ query, from: null, to: toIsoDate(new Date()) });
 
 export const SORT_KEYS = ['order', 'name', 'last', 'next'] as const;
 
@@ -23,10 +21,7 @@ export const UNSORTED: ScheduleOrder = { key: 'order', order: 'ascend' };
 
 const LATEST = '9999-12-31';
 
-const sortedText = (
-  { name, lastDate, nextDue }: RecurringSummary,
-  { key, order }: ScheduleOrder,
-): string => {
+const sortedText = ({ name, lastDate, nextDue }: RecurringSummary, { key, order }: ScheduleOrder): string => {
   if (key === 'name') {
     return name;
   }
@@ -38,8 +33,5 @@ export function inSortedOrder(list: RecurringSummary[], sorted: ScheduleOrder): 
     return list;
   }
   const direction = sorted.order === 'ascend' ? 1 : -1;
-  return list.toSorted(
-    (first, second) =>
-      sortedText(first, sorted).localeCompare(sortedText(second, sorted)) * direction,
-  );
+  return list.toSorted((first, second) => sortedText(first, sorted).localeCompare(sortedText(second, sorted)) * direction);
 }

@@ -8,9 +8,7 @@ export const useHistory = (show: HistoryShow) =>
   useInfiniteQuery({
     ...queries.history(show),
     refetchInterval: (query) =>
-      query.state.data?.pages.some((page) =>
-        page.entries.some((entry) => entry.kind === 'auto' && entry.run.status === 'running'),
-      ) === true
+      query.state.data?.pages.some((page) => page.entries.some((entry) => entry.kind === 'auto' && entry.run.status === 'running')) === true
         ? RUNNING_POLL_MS
         : false,
   });

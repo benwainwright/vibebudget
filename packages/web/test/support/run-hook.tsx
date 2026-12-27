@@ -16,10 +16,7 @@ const nextTurn = () =>
     setTimeout(resolve, 0);
   });
 
-export function runHook<Value>(
-  useIt: () => Value,
-  { path = '/', at = '*', routes = {} }: RunOptions = {},
-) {
+export function runHook<Value>(useIt: () => Value, { path = '/', at = '*', routes = {} }: RunOptions = {}) {
   const api = mockApi(routes);
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <Providers env="test">
@@ -31,12 +28,9 @@ export function runHook<Value>(
       </MemoryRouter>
     </Providers>
   );
-  const { result, rerender, unmount } = renderHook(
-    () => ({ value: useIt(), queryClient: useQueryClient(), location: useLocation() }),
-    {
-      wrapper,
-    },
-  );
+  const { result, rerender, unmount } = renderHook(() => ({ value: useIt(), queryClient: useQueryClient(), location: useLocation() }), {
+    wrapper,
+  });
   return {
     api,
     rerender,

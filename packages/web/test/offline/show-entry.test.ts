@@ -9,10 +9,7 @@ const entry = transaction({ id: 'typed', date: '2026-12-10', categoryId: 'phone'
 const older = transaction({ id: 'older', date: '2026-12-01' });
 const newer = transaction({ id: 'newer', date: '2026-12-20' });
 
-const list = (...pages: unknown[][]) => ({
-  pages: pages.map((items) => ({ items, nextCursor: null })),
-  pageParams: [null],
-});
+const list = (...pages: unknown[][]) => ({ pages: pages.map((items) => ({ items, nextCursor: null })), pageParams: [null] });
 
 const key = (filters: object) => [...TRANSACTION_LISTS, filters];
 
@@ -37,10 +34,7 @@ describe('showing a payment typed in before the server has it', () => {
     showEntry(queryClient, entry);
     expect(queryClient.getQueryData(['dashboard'])).toEqual({ recent: [newer, entry, older] });
     const { groups } = queryClient.getQueryData<ReturnType<typeof budget>>(['budget', month])!;
-    expect(groups[0]?.categories.find(({ id }) => id === 'phone')).toMatchObject({
-      activity: -700,
-      available: -700,
-    });
+    expect(groups[0]?.categories.find(({ id }) => id === 'phone')).toMatchObject({ activity: -700, available: -700 });
   });
 
   it('counts each part of a split, but not one without a category', () => {
@@ -52,8 +46,6 @@ describe('showing a payment typed in before the server has it', () => {
     ];
     showEntry(queryClient, { ...entry, categoryId: null, splits } as never);
     const { groups } = queryClient.getQueryData<ReturnType<typeof budget>>(['budget', month])!;
-    expect(groups[0]?.categories.find(({ id }) => id === 'phone')).toMatchObject({
-      activity: -200,
-    });
+    expect(groups[0]?.categories.find(({ id }) => id === 'phone')).toMatchObject({ activity: -200 });
   });
 });

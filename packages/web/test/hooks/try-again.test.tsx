@@ -6,18 +6,12 @@ import { queries } from '#src/queries/queries.ts';
 import { account } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
 
-const useAll = () => ({
-  accounts: useQuery(queries.accounts()),
-  rules: useQuery(queries.rules()),
-  again: useTryAgain(),
-});
+const useAll = () => ({ accounts: useQuery(queries.accounts()), rules: useQuery(queries.rules()), again: useTryAgain() });
 
 describe('useTryAgain', () => {
   it('asks again only for what couldn’t be loaded', async () => {
     const replies = [{ status: 500, body: 'Internal Server Error' }, [account()]];
-    const hook = runHook(useAll, {
-      routes: { 'GET /api/accounts': () => replies.shift(), 'GET /api/rules': [] },
-    });
+    const hook = runHook(useAll, { routes: { 'GET /api/accounts': () => replies.shift(), 'GET /api/rules': [] } });
     await waitFor(() => {
       expect(hook.current().accounts.isError).toBe(true);
     });

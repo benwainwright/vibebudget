@@ -22,12 +22,7 @@ export function TransactionsHeader({ shown, beside }: TransactionsHeaderProperti
         <>
           {hasText(shown.accountId) && <HeaderBalance account={shown.account} />}
           {isWide && (
-            <Button
-              type="primary"
-              icon={<PlusOutlined aria-hidden />}
-              disabled={!canAdd}
-              onClick={add}
-            >
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={!canAdd} onClick={add}>
               Add transaction
             </Button>
           )}

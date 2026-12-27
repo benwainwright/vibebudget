@@ -15,17 +15,12 @@ const readJson = (file: string): unknown => {
 };
 
 const isPass = (value: unknown): value is Pass =>
-  isRecord(value) &&
-  isText(value['test']) &&
-  isTextList(value['filesRun']) &&
-  isText(value['fingerprint']);
+  isRecord(value) && isText(value['test']) && isTextList(value['filesRun']) && isText(value['fingerprint']);
 
 const isTestRun = (value: unknown): value is TestRun =>
   isRecord(value) &&
   isText(value['test']) &&
-  [value['filesRun'], value['filesLoaded'], value['setupFiles']].every((files) =>
-    isTextList(files),
-  );
+  [value['filesRun'], value['filesLoaded'], value['setupFiles']].every((files) => isTextList(files));
 
 export const openPassStore = (folder: string): PassStore => {
   const findFile = (test: string) => path.join(folder, `${encodeURIComponent(test)}.json`);

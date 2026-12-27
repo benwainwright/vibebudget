@@ -1,9 +1,4 @@
-import {
-  forecastQuerySchema,
-  reportActivityQuerySchema,
-  reportQuerySchema,
-  scenarioSchema,
-} from '@budget/core';
+import { forecastQuerySchema, reportActivityQuerySchema, reportQuerySchema, scenarioSchema } from '@budget/core';
 import type { Tool } from '#src/mcp/tool.ts';
 import { idParameter } from '#src/routes/context.ts';
 
@@ -48,24 +43,21 @@ const SCENARIO_TOOLS: Tool[] = [
   {
     name: 'list_scenarios',
     title: 'List scenarios',
-    description:
-      'The saved "what if" scenarios. A scenario is laid over the budget in a forecast and never changes it.',
+    description: 'The saved "what if" scenarios. A scenario is laid over the budget in a forecast and never changes it.',
     method: 'GET',
     path: '/scenarios',
   },
   {
     name: 'get_scenario_base',
     title: 'See what a scenario starts from',
-    description:
-      'The whole budget and every schedule, as a scenario would change them. This is large.',
+    description: 'The whole budget and every schedule, as a scenario would change them. This is large.',
     method: 'GET',
     path: '/scenarios/base',
   },
   {
     name: 'create_scenario',
     title: 'Add a scenario',
-    description:
-      'Save a "what if": targets, snoozes and payments to change, and schedules to stop, from this month on.',
+    description: 'Save a "what if": targets, snoozes and payments to change, and schedules to stop, from this month on.',
     method: 'POST',
     path: '/scenarios',
     body: scenarioSchema,

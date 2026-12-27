@@ -20,9 +20,7 @@ export function useRuleChanges() {
     kept: ({ enabled }) => ({ label: `Turn a rule ${enabled ? 'on' : 'off'}` }),
     affects: [RULES],
     update: (queryClient, { id, enabled }) => {
-      updateRules(queryClient, (rules) =>
-        rules.map((rule) => (rule.id === id ? { ...rule, enabled } : rule)),
-      );
+      updateRules(queryClient, (rules) => rules.map((rule) => (rule.id === id ? { ...rule, enabled } : rule)));
     },
   });
   const reorder = useOptimistic({

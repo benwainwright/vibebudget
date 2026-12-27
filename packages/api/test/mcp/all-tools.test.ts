@@ -46,10 +46,7 @@ describe('the MCP tools', () => {
 
   it('name only routes the API has', () => {
     const routes = routeNames();
-    const named = [
-      ...ALL_TOOLS.map(({ method, path }) => `${method} /api${path}`),
-      ...LEFT_OUT.keys(),
-    ];
+    const named = [...ALL_TOOLS.map(({ method, path }) => `${method} /api${path}`), ...LEFT_OUT.keys()];
     expect(named.filter((route) => !routes.includes(route))).toEqual([]);
   });
 

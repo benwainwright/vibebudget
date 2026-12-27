@@ -17,8 +17,7 @@ export function SignOutWarning({ toLose, onSignOut, onStay }: SignOutWarningProp
       onConfirm={onSignOut}
       onClose={onStay}
     >
-      {counted(toLose, 'change')} made offline still to be saved. Signing out now loses{' '}
-      {toLose === 1 ? 'it' : 'them'}.
+      {counted(toLose, 'change')} made offline still to be saved. Signing out now loses {toLose === 1 ? 'it' : 'them'}.
     </ConfirmPanel>
   );
 }

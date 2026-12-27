@@ -7,12 +7,9 @@ const search = (shown: Parameters<typeof useRowsSearch>[0]) => shown;
 
 describe('useLastSettled', () => {
   it('keeps the last value until the next has settled', () => {
-    const { result, rerender } = renderHook(
-      ({ value, isSettled }) => useLastSettled(value, isSettled),
-      {
-        initialProps: { value: 'all', isSettled: true },
-      },
-    );
+    const { result, rerender } = renderHook(({ value, isSettled }) => useLastSettled(value, isSettled), {
+      initialProps: { value: 'all', isSettled: true },
+    });
     rerender({ value: 'pots', isSettled: false });
     expect(result.current).toBe('all');
     rerender({ value: 'pots', isSettled: true });
@@ -26,12 +23,9 @@ describe('useRowsSearch', () => {
   it('goes with the rows on screen, not the ones on their way', () => {
     const before = search({ queryText: '', sort: 'date', order: 'desc' });
     const next = search({ queryText: 'tea', sort: 'payee', order: 'asc' });
-    const { result, rerender } = renderHook(
-      ({ asked, isSettled }) => useRowsSearch(asked, isSettled),
-      {
-        initialProps: { asked: before, isSettled: true },
-      },
-    );
+    const { result, rerender } = renderHook(({ asked, isSettled }) => useRowsSearch(asked, isSettled), {
+      initialProps: { asked: before, isSettled: true },
+    });
     rerender({ asked: next, isSettled: false });
     expect(result.current).toEqual(before);
     rerender({ asked: next, isSettled: true });

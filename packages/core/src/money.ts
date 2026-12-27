@@ -33,11 +33,7 @@ function moneyFormat(locale: string, currency: string): Intl.NumberFormat {
   return format;
 }
 
-export function formatMoney({
-  amount,
-  currency = 'GBP',
-  locale = 'en-GB',
-}: FormatMoneyInput): string {
+export function formatMoney({ amount, currency = 'GBP', locale = 'en-GB' }: FormatMoneyInput): string {
   return moneyFormat(locale, currency).format(amount / PENCE_PER_POUND);
 }
 

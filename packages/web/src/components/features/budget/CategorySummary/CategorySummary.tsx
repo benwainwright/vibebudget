@@ -27,10 +27,7 @@ export function CategorySummary({ budget, categories, onClear }: CategorySummary
   }
   return (
     <>
-      <Announced
-        atOnce
-        text={`${String(categories.length)} chosen, ${money(totals.available)} available`}
-      />
+      <Announced atOnce text={`${String(categories.length)} chosen, ${money(totals.available)} available`} />
       <section
         data-hides-add
         aria-label="Summary"
@@ -39,11 +36,7 @@ export function CategorySummary({ budget, categories, onClear }: CategorySummary
         <SummaryHeading categories={categories} onClear={onClear} />
         <SummaryLines totals={totals} />
         <div className={styles['footer']}>
-          <SummaryResets
-            month={budget.month}
-            categories={categories}
-            overfunded={totals.overfunded}
-          />
+          <SummaryResets month={budget.month} categories={categories} overfunded={totals.overfunded} />
         </div>
       </section>
     </>

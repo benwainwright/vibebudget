@@ -8,21 +8,7 @@ export const PAIR_DAYS_AFTER = 10;
 
 export const PAIR_PICK_DAYS = 14;
 
-const FILLER = new Set([
-  'the',
-  'and',
-  'ltd',
-  'limited',
-  'plc',
-  'card',
-  'payment',
-  'www',
-  'com',
-  'co',
-  'uk',
-  'store',
-  'shop',
-]);
+const FILLER = new Set(['the', 'and', 'ltd', 'limited', 'plc', 'card', 'payment', 'www', 'com', 'co', 'uk', 'store', 'shop']);
 
 const MIN_TELLING_LETTERS = 3;
 
@@ -50,8 +36,7 @@ const ALIKE_LEEWAY: Minor = PENCE_PER_POUND;
 
 export function areAmountsAlike(first: Minor, second: Minor): boolean {
   return (
-    Math.sign(first) === Math.sign(second) &&
-    Math.abs(first - second) <= Math.max(ALIKE_LEEWAY, Math.round(Math.abs(first) * ALIKE_SHARE))
+    Math.sign(first) === Math.sign(second) && Math.abs(first - second) <= Math.max(ALIKE_LEEWAY, Math.round(Math.abs(first) * ALIKE_SHARE))
   );
 }
 
@@ -64,10 +49,7 @@ export interface Pairable {
 const SAME_AMOUNT_DAYS = 3;
 
 export function canPairByItself(typed: Pairable & { split: boolean }, bank: Pairable): boolean {
-  if (
-    bank.date < addDays(typed.date, -PAIR_DAYS_BEFORE) ||
-    bank.date > addDays(typed.date, PAIR_DAYS_AFTER)
-  ) {
+  if (bank.date < addDays(typed.date, -PAIR_DAYS_BEFORE) || bank.date > addDays(typed.date, PAIR_DAYS_AFTER)) {
     return false;
   }
   const isAlike = arePayeesAlike(typed.payee, bank.payee);
@@ -83,8 +65,6 @@ const ALIKE_PAYEE_HEAD_START = 100_000;
 export function pairDistance(typed: Pairable, bank: Pairable): number {
   const days = Math.abs(daysBetween(typed.date, bank.date));
   return (
-    Math.abs(typed.amount - bank.amount) +
-    days * DISTANCE_PER_DAY -
-    (arePayeesAlike(typed.payee, bank.payee) ? ALIKE_PAYEE_HEAD_START : 0)
+    Math.abs(typed.amount - bank.amount) + days * DISTANCE_PER_DAY - (arePayeesAlike(typed.payee, bank.payee) ? ALIKE_PAYEE_HEAD_START : 0)
   );
 }

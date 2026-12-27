@@ -9,20 +9,8 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const { id: current } = await api.account({ name: 'Current', startingBalance: 500 });
   const ids = await api.categories({ Bills: ['Rent', 'Gas'], Everyday: ['Food', 'Fun'] });
   await api.assign({ categoryId: ids['Food'] as string, amount: 50 });
-  await api.schedule({
-    name: 'Boiler cover',
-    amount: -1800,
-    anchorDate: TODAY,
-    categoryId: ids['Gas'],
-    query: 'payee = boiler',
-  });
-  await api.schedule({
-    name: 'Meter',
-    amount: null,
-    anchorDate: `${MONTH}-28`,
-    categoryId: ids['Gas'],
-    query: 'payee = meter',
-  });
+  await api.schedule({ name: 'Boiler cover', amount: -1800, anchorDate: TODAY, categoryId: ids['Gas'], query: 'payee = boiler' });
+  await api.schedule({ name: 'Meter', amount: null, anchorDate: `${MONTH}-28`, categoryId: ids['Gas'], query: 'payee = meter' });
   const app = await signedIn({ browser, api, options: { viewport: { width: 1700, height: 900 } } });
   await app.budget.goto();
   return { app, api, current, ids };
@@ -111,18 +99,8 @@ test('puts the budget back when a change can’t be saved, though others were', 
 test('finds the transaction that settles an overdue payment by searching', async () => {
   const { app, api, current } = prepared();
   const { home, page } = app;
-  await api.schedule({
-    name: 'Magazine',
-    amount: -600,
-    anchorDate: daysFromToday(-3),
-    query: 'payee = magazine',
-  });
-  await api.transaction({
-    accountId: current,
-    payee: 'Press Ltd',
-    amount: -6.5,
-    fields: { date: daysFromToday(-2) },
-  });
+  await api.schedule({ name: 'Magazine', amount: -600, anchorDate: daysFromToday(-3), query: 'payee = magazine' });
+  await api.transaction({ accountId: current, payee: 'Press Ltd', amount: -6.5, fields: { date: daysFromToday(-2) } });
   await home.goto();
   await home.openOverdue('Magazine');
   await home.closePanel('Settle Magazine');

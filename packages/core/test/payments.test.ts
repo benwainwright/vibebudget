@@ -53,14 +53,7 @@ const pay = (fields: Partial<RecurringTransaction> = {}): RecurringTransaction =
 });
 const budget: BudgetInput = {
   groups: [{ id: 'g', name: 'All', sortOrder: 0, potId: null }],
-  categories: ['bills', 'expenses'].map((id, sortOrder) => ({
-    id,
-    groupId: 'g',
-    name: id,
-    sortOrder,
-    hidden: false,
-    potId: null,
-  })),
+  categories: ['bills', 'expenses'].map((id, sortOrder) => ({ id, groupId: 'g', name: id, sortOrder, hidden: false, potId: null })),
   assignments: [],
   targets: [],
   transactions: [{ date: '2026-12-01', amount: 50_000, categoryId: 'income' }],
@@ -78,45 +71,28 @@ const withoutChanges = (schedule: RecurringTransaction): RecurringTransaction =>
 
 describe('a payment changed just once', () => {
   it('moves only that payment', () => {
-    expect(
-      payments({ schedule: pay(), from: '2026-11-01', to: '2027-01-31' }).map((payment) => [
-        payment.date,
-        payment.amount,
-      ]),
-    ).toEqual([
+    expect(payments({ schedule: pay(), from: '2026-11-01', to: '2027-01-31' }).map((payment) => [payment.date, payment.amount])).toEqual([
       ['2026-11-27', 300_000],
       ['2026-12-23', 440_000],
       ['2027-01-27', 300_000],
     ]);
 
     expect(payments({ schedule: pay(), from: '2026-12-25', to: '2026-12-31' })).toEqual([]);
-    expect(
-      payments({
-        schedule: pay({ anchorDate: '2026-10-15' }),
-        from: '2026-12-01',
-        to: '2026-12-31',
-      }).map(({ date }) => date),
-    ).toEqual(['2026-12-15']);
+    expect(payments({ schedule: pay({ anchorDate: '2026-10-15' }), from: '2026-12-01', to: '2026-12-31' }).map(({ date }) => date)).toEqual(
+      ['2026-12-15'],
+    );
   });
 
   it('is what’s next, even the first one brought forward', () => {
     expect(nextDue(pay(), '2026-11-27')).toBe('2026-12-23');
     expect(nextDue(pay(), '2026-12-23')).toBe('2027-01-27');
     expect(nextPayment(pay({ anchorDate: '2026-12-27' }), null)?.date).toBe('2026-12-23');
-    expect(nextPayment(pay({ frequency: 'once', anchorDate: '2026-12-27' }), null)?.date).toBe(
-      '2026-12-23',
-    );
-    expect(
-      nextPayment(pay({ anchorDate: '2026-12-27', query: 'date < 2026-12-01' }), null),
-    ).toBeNull();
+    expect(nextPayment(pay({ frequency: 'once', anchorDate: '2026-12-27' }), null)?.date).toBe('2026-12-23');
+    expect(nextPayment(pay({ anchorDate: '2026-12-27', query: 'date < 2026-12-01' }), null)).toBeNull();
   });
 
   it('shows as coming up on its new date, first payment or not', () => {
-    const [payment] = upcomingPayments({
-      recurring: [pay({ anchorDate: '2026-12-27' })],
-      matches: [],
-      today: '2026-12-22',
-    });
+    const [payment] = upcomingPayments({ recurring: [pay({ anchorDate: '2026-12-27' })], matches: [], today: '2026-12-22' });
     expect(payment).toMatchObject({
       date: '2026-12-23',
       due: '2026-12-27',
@@ -125,33 +101,20 @@ describe('a payment changed just once', () => {
       splits: change().splits,
       usual: { amount: 300_000, categoryId: 'income', isSalary: true },
     });
-    expect(
-      upcomingPayments({ recurring: [pay()], matches: seen, today: '2026-12-24' }),
-    ).toMatchObject([{ date: '2026-12-23', status: 'late' }]);
+    expect(upcomingPayments({ recurring: [pay()], matches: seen, today: '2026-12-24' })).toMatchObject([
+      { date: '2026-12-23', status: 'late' },
+    ]);
   });
 
   it('starts the pay period when it comes', () => {
-    expect(payPeriod([pay()], '2026-12-22')).toMatchObject({
-      from: '2026-11-27',
-      to: '2026-12-22',
-    });
-    expect(payPeriod([pay()], '2026-12-23')).toMatchObject({
-      from: '2026-12-23',
-      to: '2027-01-26',
-    });
+    expect(payPeriod([pay()], '2026-12-22')).toMatchObject({ from: '2026-11-27', to: '2026-12-22' });
+    expect(payPeriod([pay()], '2026-12-23')).toMatchObject({ from: '2026-12-23', to: '2027-01-26' });
   });
 
   it('is recognised by a query with the usual amount or dates', () => {
-    const arrived = {
-      accountId: 'a',
-      date: '2026-12-23',
-      amount: 435_000,
-      payee: 'ACME LTD',
-      memo: '',
-    };
+    const arrived = { accountId: 'a', date: '2026-12-23', amount: 435_000, payee: 'ACME LTD', memo: '' };
     const linked = (transaction: Partial<typeof arrived>, schedule = pay()) =>
-      automate({ transaction: { ...arrived, ...transaction }, rules: [], recurring: [schedule] })
-        .recurringId;
+      automate({ transaction: { ...arrived, ...transaction }, rules: [], recurring: [schedule] }).recurringId;
     expect(linked({})).toBe('pay');
     const unchanged = withoutChanges(pay());
     expect(linked({}, unchanged)).toBeNull();
@@ -160,21 +123,12 @@ describe('a payment changed just once', () => {
     expect(linked({ payee: 'Someone' })).toBeNull();
     expect(linked({ date: '2027-01-27' })).toBeNull();
 
-    const dated = pay({
-      amount: null,
-      query: 'payee ~ acme and date >= 2026-12-27',
-      changes: [change({ amount: null, splits: [] })],
-    });
+    const dated = pay({ amount: null, query: 'payee ~ acme and date >= 2026-12-27', changes: [change({ amount: null, splits: [] })] });
     expect(linked({}, dated)).toBe('pay');
     expect(linked({}, pay({ amount: null }))).toBeNull();
     expect(
       explainCategory({
-        transaction: {
-          ...arrived,
-          categoryId: 'income',
-          categoryByHand: false,
-          recurringId: 'pay',
-        },
+        transaction: { ...arrived, categoryId: 'income', categoryByHand: false, recurringId: 'pay' },
         rules: [],
         recurring: [pay()],
         payeeCategoryId: null,
@@ -204,19 +158,8 @@ describe('a payment changed just once', () => {
     });
     const paid = seen.map((match) => ({ ...match, recurringId: 'bill' }));
     const month = computeBudget({ input: budget, month: '2026-12' });
-    const lines = withScheduled({
-      budget: month,
-      recurring: [bill],
-      matches: paid,
-      today: '2026-12-22',
-    }).groups[0]!.categories;
-    expect(
-      lines.map((line) => [
-        line.id,
-        line.billsShort,
-        line.scheduled.map((payment) => payment.amount),
-      ]),
-    ).toEqual([
+    const lines = withScheduled({ budget: month, recurring: [bill], matches: paid, today: '2026-12-22' }).groups[0]!.categories;
+    expect(lines.map((line) => [line.id, line.billsShort, line.scheduled.map((payment) => payment.amount)])).toEqual([
       ['bills', 8000, [-8000]],
       ['expenses', 7000, [-7000]],
     ]);
@@ -262,9 +205,7 @@ describe('a payment changed just once', () => {
       matches: seen,
       budget,
     });
-    expect(
-      result.events.map((event) => [event.date, event.name, event.amount, event.balance]),
-    ).toEqual([
+    expect(result.events.map((event) => [event.date, event.name, event.amount, event.balance])).toEqual([
       ['2026-12-23', 'Salary', 440_000, 490_000],
       ['2026-12-29', 'Rent', -400_000, 90_000],
     ]);
@@ -283,15 +224,8 @@ describe('fitSplits', () => {
   });
 });
 
-const due = ({
-  schedule,
-  from,
-  to,
-}: {
-  schedule: RecurringTransaction;
-  from: string;
-  to: string;
-}) => payments({ schedule, from, to }).map((payment) => payment.date);
+const due = ({ schedule, from, to }: { schedule: RecurringTransaction; from: string; to: string }) =>
+  payments({ schedule, from, to }).map((payment) => payment.date);
 
 describe('the ends of a range', () => {
   it('counts payments on its first and last days, changed or not', () => {
@@ -305,17 +239,9 @@ describe('the ends of a range', () => {
   });
 
   it('counts a payment due today as due, and one from yesterday as late', () => {
-    const [payment] = payments({
-      schedule: pay({ changes: [] }),
-      from: '2026-12-27',
-      to: '2026-12-27',
-    });
-    expect(
-      expectedPayment({ schedule: pay(), payment: payment!, today: '2026-12-27' }).status,
-    ).toBe('due');
-    expect(
-      expectedPayment({ schedule: pay(), payment: payment!, today: '2026-12-28' }).status,
-    ).toBe('late');
+    const [payment] = payments({ schedule: pay({ changes: [] }), from: '2026-12-27', to: '2026-12-27' });
+    expect(expectedPayment({ schedule: pay(), payment: payment!, today: '2026-12-27' }).status).toBe('due');
+    expect(expectedPayment({ schedule: pay(), payment: payment!, today: '2026-12-28' }).status).toBe('late');
   });
 });
 
@@ -324,26 +250,17 @@ describe('a schedule that starts later', () => {
 
   it('expects nothing before its first payment, though an earlier one matched it', () => {
     expect(nextDue(job, '2026-10-02')).toBe('2027-02-28');
-    expect(nextDue({ ...job, query: 'payee ~ acme and date >= 2027-03-15' }, '2026-10-02')).toBe(
-      '2027-03-28',
-    );
+    expect(nextDue({ ...job, query: 'payee ~ acme and date >= 2027-03-15' }, '2026-10-02')).toBe('2027-03-28');
     expect(nextDue(job, '2027-02-28')).toBe('2027-03-28');
   });
 
-  const later = (fields: Partial<RecurringTransaction>) =>
-    nextPayment(pay({ changes: [], ...fields }), null)?.date;
+  const later = (fields: Partial<RecurringTransaction>) => nextPayment(pay({ changes: [], ...fields }), null)?.date;
 
   it('is first due once its query starts, however long after its first date', () => {
     expect(later({ query: 'payee ~ acme and date >= 2027-02-01' })).toBe('2027-02-27');
-    expect(later({ anchorDate: '2024-01-27', query: 'payee ~ acme and date >= 2027-02-01' })).toBe(
-      '2027-02-27',
-    );
-    expect(
-      later({ frequency: 'every 5 years', query: 'payee ~ acme and date >= 2026-11-01' }),
-    ).toBe('2031-10-27');
-    expect(
-      later({ frequency: 'once', query: 'payee ~ acme and date >= 2026-11-01' }),
-    ).toBeUndefined();
+    expect(later({ anchorDate: '2024-01-27', query: 'payee ~ acme and date >= 2027-02-01' })).toBe('2027-02-27');
+    expect(later({ frequency: 'every 5 years', query: 'payee ~ acme and date >= 2026-11-01' })).toBe('2031-10-27');
+    expect(later({ frequency: 'once', query: 'payee ~ acme and date >= 2026-11-01' })).toBeUndefined();
   });
 
   it('marks no pay day before then', () => {
@@ -352,48 +269,20 @@ describe('a schedule that starts later', () => {
   });
 });
 
-const asks = ({
-  target,
-  assigned,
-  month,
-}: {
-  target: Partial<CategoryTarget>;
-  assigned: Record<string, number>;
-  month: string;
-}) => {
+const asks = ({ target, assigned, month }: { target: Partial<CategoryTarget>; assigned: Record<string, number>; month: string }) => {
   const input = simpleBudget({
-    targets: [
-      {
-        categoryId: 'fun',
-        month: '2025-01',
-        amount: 1000,
-        kind: 'custom',
-        mode: 'add',
-        repeat: true,
-        ...target,
-      },
-    ],
-    assignments: Object.entries(assigned).map(([each, amount]) => ({
-      month: each,
-      categoryId: 'fun',
-      amount,
-    })),
+    targets: [{ categoryId: 'fun', month: '2025-01', amount: 1000, kind: 'custom', mode: 'add', repeat: true, ...target }],
+    assignments: Object.entries(assigned).map(([each, amount]) => ({ month: each, categoryId: 'fun', amount })),
   });
-  return computeBudget({ input, month }).groups[0]?.categories.find(({ id }) => id === 'fun')
-    ?.target;
+  return computeBudget({ input, month }).groups[0]?.categories.find(({ id }) => id === 'fun')?.target;
 };
 
-const parts = (...amounts: number[]) =>
-  amounts.map((amount, index) => ({ categoryId: `c${String(index)}`, amount }));
+const parts = (...amounts: number[]) => amounts.map((amount, index) => ({ categoryId: `c${String(index)}`, amount }));
 
 describe('pay, bills and targets', () => {
   it('goes by your pay alone for the pay period, the latest of it', () => {
     const bill = simpleSchedule('Bill', { amount: -100, anchorDate: '2026-12-10' });
-    expect(payPeriod([bill], today)).toEqual({
-      from: '2026-12-01',
-      to: '2026-12-31',
-      fromPay: false,
-    });
+    expect(payPeriod([bill], today)).toEqual({ from: '2026-12-01', to: '2026-12-31', fromPay: false });
     const pays = ['2026-12-11', '2026-12-04'].map((anchorDate) =>
       simpleSchedule(anchorDate, { isSalary: true, frequency: 'once', anchorDate }),
     );
@@ -402,12 +291,9 @@ describe('pay, bills and targets', () => {
 
   it('is never short with nothing left to pay, even overspent', () => {
     expect(billsShort({ scheduled: [], available: -500 })).toBe(0);
-    expect(
-      billsShort({
-        scheduled: [{ recurringId: 'a', name: 'a', date: today, amount: -300, status: 'due' }],
-        available: -500,
-      }),
-    ).toBe(800);
+    expect(billsShort({ scheduled: [{ recurringId: 'a', name: 'a', date: today, amount: -300, status: 'due' }], available: -500 })).toBe(
+      800,
+    );
   });
 
   it('settles a payment on the last of its days of grace, and one that ends on the day asked for', () => {
@@ -425,29 +311,16 @@ describe('pay, bills and targets', () => {
   });
 
   it('counts back from a target’s date to before it', () => {
-    const rule = {
-      kind: 'monthly' as const,
-      dueDate: '2030-06-10',
-      repeat: true,
-      every: 1,
-      unit: 'month' as const,
-    };
-    expect(targetDates({ rule, start: '2026-01-01', to: '2026-02-28' })).toEqual([
-      '2026-01-10',
-      '2026-02-10',
-    ]);
+    const rule = { kind: 'monthly' as const, dueDate: '2030-06-10', repeat: true, every: 1, unit: 'month' as const };
+    expect(targetDates({ rule, start: '2026-01-01', to: '2026-02-28' })).toEqual(['2026-01-10', '2026-02-10']);
   });
 
   it('saves for each time a longer target comes round from when it last did', () => {
     const weeks = { dueDate: '2026-10-07', every: 10, unit: 'week' as const };
-    expect(
-      asks({ target: weeks, assigned: { '2026-11': 500, '2026-12': 500 }, month: '2027-01' }),
-    ).toBe(500);
+    expect(asks({ target: weeks, assigned: { '2026-11': 500, '2026-12': 500 }, month: '2027-01' })).toBe(500);
     expect(asks({ target: weeks, assigned: { '2027-01': 400 }, month: '2027-02' })).toBe(600);
     const days = { dueDate: '2026-10-07', every: 70, unit: 'day' as const };
-    expect(
-      asks({ target: days, assigned: { '2026-11': 500, '2026-12': 500 }, month: '2027-01' }),
-    ).toBe(500);
+    expect(asks({ target: days, assigned: { '2026-11': 500, '2026-12': 500 }, month: '2027-01' })).toBe(500);
 
     const months = { dueDate: '2025-03-10', every: 3, unit: 'month' as const };
     expect(asks({ target: months, assigned: { '2026-08': 900 }, month: '2026-11' })).toBe(500);
@@ -455,23 +328,9 @@ describe('pay, bills and targets', () => {
   });
 
   it('counts next month’s leftover only for a daily or weekly refill nothing was spent from', () => {
-    const weekly = {
-      amount: 1,
-      kind: 'weekly',
-      dueDate: '2026-12-17',
-      repeat: true,
-      every: 1,
-      unit: 'week',
-    } as const;
-    const isCounted = ({
-      mode,
-      month,
-      spent = false,
-    }: {
-      mode: 'refill' | 'add';
-      month: string;
-      spent?: boolean;
-    }) => isLeftoverCounted({ rule: { ...weekly, mode }, month, current: '2026-12', spent });
+    const weekly = { amount: 1, kind: 'weekly', dueDate: '2026-12-17', repeat: true, every: 1, unit: 'week' } as const;
+    const isCounted = ({ mode, month, spent = false }: { mode: 'refill' | 'add'; month: string; spent?: boolean }) =>
+      isLeftoverCounted({ rule: { ...weekly, mode }, month, current: '2026-12', spent });
     expect([
       isCounted({ mode: 'refill', month: '2027-01' }),
       isCounted({ mode: 'refill', month: '2027-01', spent: true }),
@@ -493,14 +352,7 @@ describe('what comes after a payment', () => {
 const owed = (fields: Partial<RecurringTransaction>) =>
   owedBefore({
     day: '2026-12-31',
-    schedules: [
-      simpleSchedule('Bill', {
-        amount: -700,
-        anchorDate: '2026-12-20',
-        categoryId: 'bills',
-        ...fields,
-      }),
-    ],
+    schedules: [simpleSchedule('Bill', { amount: -700, anchorDate: '2026-12-20', categoryId: 'bills', ...fields })],
     paidBy: () => [],
     today,
   });
@@ -523,15 +375,7 @@ describe('a target that comes round every year', () => {
   });
 
   it('is put away on the day it was set for, though a shorter February moves when it’s due', () => {
-    const leapDay = {
-      kind: 'yearly',
-      mode: 'add',
-      amount: 1200,
-      dueDate: '2028-02-29',
-      repeat: true,
-      every: 1,
-      unit: 'year',
-    } as const;
+    const leapDay = { kind: 'yearly', mode: 'add', amount: 1200, dueDate: '2028-02-29', repeat: true, every: 1, unit: 'year' } as const;
     expect(shareDate(leapDay, '2027-01')).toBe('2027-01-29');
     expect(shareDate(leapDay, '2027-02')).toBe('2027-02-28');
   });

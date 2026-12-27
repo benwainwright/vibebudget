@@ -7,11 +7,5 @@ interface NoticeProperties extends Omit<AlertProps, 'role'> {
 }
 
 export function Notice({ kind, type, ...rest }: Readonly<NoticeProperties>) {
-  return (
-    <Alert
-      {...rest}
-      {...(type && { type })}
-      role={ROLES[kind ?? (type === 'error' ? 'urgent' : 'standing')]}
-    />
-  );
+  return <Alert {...rest} {...(type && { type })} role={ROLES[kind ?? (type === 'error' ? 'urgent' : 'standing')]} />;
 }

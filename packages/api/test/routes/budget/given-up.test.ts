@@ -57,9 +57,7 @@ describe('money moved out of a target', () => {
     expect(await line()).toMatchObject({ target: 10_000, targetGivenUp: 0 });
     await testApp.call('POST', '/budget/auto');
     expect(await line()).toMatchObject({ assigned: 10_000 });
-    expect(await testApp.call.status('DELETE', `${MONTH}/categories/nope/target/given-up`)).toBe(
-      404,
-    );
+    expect(await testApp.call.status('DELETE', `${MONTH}/categories/nope/target/given-up`)).toBe(404);
   });
 
   it('is forgotten once the target is changed or the month’s assigned money is reset, in that month only', async () => {

@@ -24,6 +24,4 @@ interface Handle {
 
 export const HandleContext = createContext<Handle>({});
 
-export const LanesContext = createContext<{ lanes: readonly Lane[]; step: List['step'] } | null>(
-  null,
-);
+export const LanesContext = createContext<{ lanes: readonly Lane[]; step: List['step'] } | null>(null);

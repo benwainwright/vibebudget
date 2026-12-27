@@ -10,9 +10,7 @@ export function CategorisePage() {
     <SlideIn isWide {...panel} title={item ? `Categorise ${item.payee}` : 'Categorise'}>
       {!ready && <PanelStatus error={error} />}
       {ready && !item && <AllCategorised onClose={panel.onClose} />}
-      {ready && item && (
-        <CategoriseForm {...ready} list={list} item={item} onClose={panel.onClose} />
-      )}
+      {ready && item && <CategoriseForm {...ready} list={list} item={item} onClose={panel.onClose} />}
     </SlideIn>
   );
 }

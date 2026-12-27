@@ -23,15 +23,7 @@ const toLinkedBank = (account: AccountRow, link: BankLink): LinkedBank => ({
   accessExpiresAt: toIso(link.accessExpiresAt),
 });
 
-const toAccount = ({
-  row,
-  link,
-  balance,
-}: {
-  row: AccountRow;
-  link: BankLink | null;
-  balance: number;
-}): Account => ({
+const toAccount = ({ row, link, balance }: { row: AccountRow; link: BankLink | null; balance: number }): Account => ({
   id: row.id,
   name: row.name,
   type: row.type,
@@ -42,9 +34,7 @@ const toAccount = ({
   balance,
   bankBalance: row.bankBalance,
   lastSyncedAt: toIso(row.lastSyncedAt),
-  pot: hasText(row.potOf)
-    ? { accountId: row.potOf, potId: required(row.externalId), spentOn: row.spentOn }
-    : null,
+  pot: hasText(row.potOf) ? { accountId: row.potOf, potId: required(row.externalId), spentOn: row.spentOn } : null,
   bank: link && toLinkedBank(row, link),
 });
 
@@ -64,27 +54,15 @@ export class AccountsStore {
       .from(schema.accounts)
       .leftJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
       .orderBy(asc(schema.accounts.createdAt), asc(schema.accounts.name));
-    return rows.map(({ account, link, balance }) =>
-      toAccount({ row: account, link, balance: Number(balance) }),
-    );
+    return rows.map(({ account, link, balance }) => toAccount({ row: account, link, balance: Number(balance) }));
   }
 
   public async budgetChangesSince(from: string): Promise<{ date: string; amount: number }[]> {
     const rows = await this.database
-      .select({
-        date: schema.transactions.date,
-        amount: sql<string>`sum(${schema.transactions.amount})`,
-      })
+      .select({ date: schema.transactions.date, amount: sql<string>`sum(${schema.transactions.amount})` })
       .from(schema.transactions)
       .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
-      .where(
-        and(
-          ON_BOOKS,
-          eq(schema.accounts.onBudget, true),
-          eq(schema.accounts.closed, false),
-          gte(schema.transactions.date, from),
-        ),
-      )
+      .where(and(ON_BOOKS, eq(schema.accounts.onBudget, true), eq(schema.accounts.closed, false), gte(schema.transactions.date, from)))
       .groupBy(schema.transactions.date)
       .orderBy(asc(schema.transactions.date));
     return rows.map((row) => ({ date: row.date, amount: Number(row.amount) }));
@@ -130,13 +108,8 @@ export class AccountsStore {
   }
 
   public async updateAccount(accountId: string, changes: UpdateAccountInput): Promise<Account> {
-    if (
-      changes.onBudget === true &&
-      (await this.repository.transfers.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID
-    ) {
-      throw new BadRequestError(
-        'Money put in this pot counts as spent, so it can’t be in the budget too',
-      );
+    if (changes.onBudget === true && (await this.repository.transfers.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
+      throw new BadRequestError('Money put in this pot counts as spent, so it can’t be in the budget too');
     }
     const updated = await this.database
       .update(schema.accounts)

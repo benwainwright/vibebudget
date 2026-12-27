@@ -5,10 +5,7 @@ import { formatDate } from '#src/lib/format.ts';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import type { useSettle } from './useSettle.ts';
 
-interface SettleOptionProperties extends Pick<
-  ReturnType<typeof useSettle>,
-  'choose' | 'accountName'
-> {
+interface SettleOptionProperties extends Pick<ReturnType<typeof useSettle>, 'choose' | 'accountName'> {
   readonly option: Transaction;
 }
 

@@ -19,14 +19,7 @@ export function SaveButtons({ rule, onCancel, onDelete }: SaveButtonsProperties)
       onCancel={onCancel}
       extra={
         <Flex gap={8}>
-          {rule && onDelete && (
-            <DeleteButton
-              hasLabel
-              label={`Delete ${rule.name}`}
-              warning={ruleWarning(rule)}
-              onConfirm={onDelete}
-            />
-          )}
+          {rule && onDelete && <DeleteButton hasLabel label={`Delete ${rule.name}`} warning={ruleWarning(rule)} onConfirm={onDelete} />}
           <Button htmlType="submit" value="apply" icon={<PlayCircleOutlined aria-hidden />}>
             {save} and apply
           </Button>

@@ -17,9 +17,7 @@ const prepared = prepare(async ({ browser, playwright }) => {
   await app.home.heading.waitFor();
   const syncNow = async () => {
     await app.accounts.goto();
-    const synced = app.page.waitForResponse(
-      (response) => response.url().endsWith('/sync') && response.request().method() === 'POST',
-    );
+    const synced = app.page.waitForResponse((response) => response.url().endsWith('/sync') && response.request().method() === 'POST');
     await app.accounts.sync(MONZO);
     const response = await synced;
     expect(response.ok()).toBe(true);
@@ -61,12 +59,7 @@ test('shows a bill paid from a pot leaving that pot once', async () => {
 test('recognises the bank’s side of a transfer that was typed in', async () => {
   const { app, api, monzo, cash, syncNow, searchFor } = prepared();
   for (const date of [TODAY, daysFromToday(-1)]) {
-    await api.transaction({
-      accountId: cash,
-      payee: '',
-      amount: -50,
-      fields: { categoryId: 'transfer', transferAccountId: monzo, date },
-    });
+    await api.transaction({ accountId: cash, payee: '', amount: -50, fields: { categoryId: 'transfer', transferAccountId: monzo, date } });
   }
   await api.bankSends({ amount: '50.00', name: 'Cash paid in' });
   await syncNow();
@@ -88,11 +81,7 @@ test('splits a scheduled payment as planned when it arrives', async () => {
     { categoryId: phone, amount: pounds(-15) },
     { categoryId: broadband, amount: pounds(-25) },
   ];
-  await api.call({
-    method: 'PUT',
-    path: `/recurring/${id}/changes/${TODAY}`,
-    data: { date: TODAY, amount: pounds(-40), splits },
-  });
+  await api.call({ method: 'PUT', path: `/recurring/${id}/changes/${TODAY}`, data: { date: TODAY, amount: pounds(-40), splits } });
   for (const date of [daysFromToday(-1), TODAY]) {
     await api.bankSends({ amount: '-42.00', name: 'Telecom', date });
     await syncNow();
@@ -108,41 +97,21 @@ test('splits a scheduled payment as planned when it arrives', async () => {
 test('splits an overdue payment as planned when it is matched by hand', async () => {
   const { app, api, cash, ids, searchFor } = prepared();
   const due = daysFromToday(-2);
-  const { id } = await api.schedule({
-    name: 'Insurance',
-    amount: pounds(-40),
-    anchorDate: due,
-    categoryId: ids['Phone'],
-  });
-  const splits = [ids['Phone'], ids['Broadband']].map((categoryId) => ({
-    categoryId,
-    amount: pounds(-20),
-  }));
-  await api.call({
-    method: 'PUT',
-    path: `/recurring/${id}/changes/${due}`,
-    data: { date: due, amount: pounds(-40), splits },
-  });
+  const { id } = await api.schedule({ name: 'Insurance', amount: pounds(-40), anchorDate: due, categoryId: ids['Phone'] });
+  const splits = [ids['Phone'], ids['Broadband']].map((categoryId) => ({ categoryId, amount: pounds(-20) }));
+  await api.call({ method: 'PUT', path: `/recurring/${id}/changes/${due}`, data: { date: due, amount: pounds(-40), splits } });
   await api.transaction({ accountId: cash, payee: 'Insurer', amount: -40, fields: { date: due } });
   await app.home.goto();
   await app.home.openOverdue('Insurance');
   await app.home.matchOverdue('Insurance', 'Insurer');
-  await expect(
-    app.home.upcoming.getByRole('button', { name: 'Match or dismiss Insurance' }),
-  ).toHaveCount(0);
+  await expect(app.home.upcoming.getByRole('button', { name: 'Match or dismiss Insurance' })).toHaveCount(0);
   await searchFor(cash, 'payee = Insurer and category = Broadband');
   await expect(app.transactions.transaction('Insurer')).toBeVisible();
 });
 
 test('pairs the closest of two entries typed in with the bank’s payment', async () => {
   const { app, api, monzo, ids, syncNow } = prepared();
-  const typed = {
-    accountId: monzo,
-    amount: pounds(-10),
-    payee: 'Corner shop',
-    categoryId: ids['Drinks'],
-    splits: [],
-  };
+  const typed = { accountId: monzo, amount: pounds(-10), payee: 'Corner shop', categoryId: ids['Drinks'], splits: [] };
   for (const date of [TODAY, daysFromToday(-2)]) {
     await api.call({ method: 'POST', path: '/transactions/by-hand', data: { ...typed, date } });
   }
@@ -178,14 +147,7 @@ test('offers other pending payments to pair by hand, closest first', async () =>
   await api.call({
     method: 'POST',
     path: '/transactions/by-hand',
-    data: {
-      accountId: monzo,
-      date: TODAY,
-      amount: pounds(-60),
-      payee: 'Night out',
-      categoryId: ids['Drinks'],
-      splits: [],
-    },
+    data: { accountId: monzo, date: TODAY, amount: pounds(-60), payee: 'Night out', categoryId: ids['Drinks'], splits: [] },
   });
   await app.home.goto();
   await app.home.openWaiting('Night out');
@@ -222,9 +184,7 @@ test('starts an account afresh from an export when its starting balance was dele
   await app.accounts.goto();
   await app.accounts.menu(MONZO, 'Fill gaps from a Monzo export');
   const dialog = app.page.getByRole('dialog', { name: `Fill gaps in ${MONZO}` });
-  await dialog
-    .getByLabel('Monzo export')
-    .setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await dialog.getByLabel('Monzo export').setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await dialog.getByRole('button', { name: 'Add' }).click();
   await expect(dialog.getByTestId('statement-result')).toContainText('Added 1 transaction');
   await searchFor(monzo, 'payee = "Starting balance"');
@@ -233,16 +193,9 @@ test('starts an account afresh from an export when its starting balance was dele
 
 test('stops counting a pot’s money as spent once the category it was spent on is deleted', async () => {
   const { app, api, ids } = prepared();
-  const accounts = await api.call<{ id: string; name: string }[]>({
-    method: 'GET',
-    path: '/accounts',
-  });
+  const accounts = await api.call<{ id: string; name: string }[]>({ method: 'GET', path: '/accounts' });
   const later = String(accounts.find((account) => account.name === 'Later')?.id);
-  await api.call({
-    method: 'PUT',
-    path: `/accounts/${later}/spent-on`,
-    data: { categoryId: ids['Broadband'] },
-  });
+  await api.call({ method: 'PUT', path: `/accounts/${later}/spent-on`, data: { categoryId: ids['Broadband'] } });
   await app.budget.goto();
   await app.budget.delete({ name: 'Broadband', warning: 'Delete Broadband?' });
   const panel = await app.budget.edit('Phone');

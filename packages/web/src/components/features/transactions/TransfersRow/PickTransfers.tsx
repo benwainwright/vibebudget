@@ -10,13 +10,7 @@ interface PickTransfersProperties extends Pick<TransfersRowProperties, 'date'> {
   readonly choose: (isOn: boolean) => void;
 }
 
-export function PickTransfers({
-  date,
-  label,
-  isAllChosen,
-  chosen,
-  choose,
-}: PickTransfersProperties) {
+export function PickTransfers({ date, label, isAllChosen, chosen, choose }: PickTransfersProperties) {
   return (
     <td className={styles['cPick']}>
       <Checkbox

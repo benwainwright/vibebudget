@@ -10,10 +10,7 @@ export function WaitingForBank() {
     return null;
   }
   return (
-    <Card
-      title={<CardTitle note="Choose one to pair it yourself">Waiting for the bank</CardTitle>}
-      data-testid="waiting-for-bank"
-    >
+    <Card title={<CardTitle note="Choose one to pair it yourself">Waiting for the bank</CardTitle>} data-testid="waiting-for-bank">
       <div role="list" aria-label="Waiting for the bank">
         {list.map((transaction) => (
           <WaitingRow

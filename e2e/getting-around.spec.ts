@@ -8,24 +8,9 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const api = await Api.fresh(playwright);
   const { id: current } = await api.account({ name: 'Current', startingBalance: 300 });
   const ids = await api.categories({ Everyday: ['Food', 'Fun'] });
-  await api.transaction({
-    accountId: current,
-    payee: 'Bakery',
-    amount: -5,
-    fields: { categoryId: ids['Food'] },
-  });
-  await api.transaction({
-    accountId: current,
-    payee: 'Bakers',
-    amount: -5,
-    fields: { categoryId: ids['Food'] },
-  });
-  await api.schedule({
-    name: 'Rent',
-    amount: -3000,
-    anchorDate: `${MONTH}-28`,
-    categoryId: ids['Fun'],
-  });
+  await api.transaction({ accountId: current, payee: 'Bakery', amount: -5, fields: { categoryId: ids['Food'] } });
+  await api.transaction({ accountId: current, payee: 'Bakers', amount: -5, fields: { categoryId: ids['Food'] } });
+  await api.schedule({ name: 'Rent', amount: -3000, anchorDate: `${MONTH}-28`, categoryId: ids['Fun'] });
   const app = await signedIn({ browser, api });
   await app.home.goto();
   return { app, api, current, ids };
@@ -110,12 +95,7 @@ test('closes the panels for accounts, users, payees and payments without changin
   await payees.payee('Bakery').click({ position: spot(3, 3) });
   await expect(page.getByLabel('Choose Bakery')).not.toBeChecked();
   await expect(payees.payee('Bakers')).toBeVisible();
-  await api.schedule({
-    name: 'Magazine',
-    amount: -600,
-    anchorDate: TODAY,
-    query: 'payee = magazine',
-  });
+  await api.schedule({ name: 'Magazine', amount: -600, anchorDate: TODAY, query: 'payee = magazine' });
   await home.goto();
   await home.upcoming.getByRole('button', { name: 'Change Magazine' }).click();
   await home.closePanel('Change Magazine');

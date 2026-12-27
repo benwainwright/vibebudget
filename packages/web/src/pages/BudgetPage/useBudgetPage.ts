@@ -15,11 +15,5 @@ export function useBudgetPage() {
     void fetchMonthsNear(queryClient, month);
   }, [month, queryClient]);
   const view = useBudgetView(budget.data?.groups ?? []);
-  return {
-    isRoomy: useIsAtLeast('xl'),
-    month,
-    shownMonth: budget.data?.month ?? month,
-    budget,
-    view,
-  };
+  return { isRoomy: useIsAtLeast('xl'), month, shownMonth: budget.data?.month ?? month, budget, view };
 }

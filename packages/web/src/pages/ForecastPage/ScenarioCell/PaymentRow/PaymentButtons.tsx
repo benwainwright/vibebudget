@@ -5,35 +5,19 @@ import { EditOutlined } from '@ant-design/icons';
 import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx';
 import type { PaymentRowProperties } from './PaymentRow.tsx';
 
-interface PaymentButtonsProperties extends Pick<
-  PaymentRowProperties,
-  'onEdit' | 'month' | 'onRemove'
-> {
+interface PaymentButtonsProperties extends Pick<PaymentRowProperties, 'onEdit' | 'month' | 'onRemove'> {
   readonly kind: 'real' | 'stopping' | 'stopped' | 'own';
   readonly isPast: boolean;
   readonly name: string;
   readonly frequency: Frequency;
 }
 
-export function PaymentButtons({
-  onEdit,
-  month,
-  onRemove,
-  kind,
-  isPast,
-  name,
-  frequency,
-}: PaymentButtonsProperties) {
+export function PaymentButtons({ onEdit, month, onRemove, kind, isPast, name, frequency }: PaymentButtonsProperties) {
   return (
     (kind === 'own' || kind === 'real') &&
     !isPast && (
       <>
-        <Button
-          type="text"
-          icon={<EditOutlined aria-hidden />}
-          {...nameTip(`Edit ${name}`)}
-          onClick={onEdit}
-        />
+        <Button type="text" icon={<EditOutlined aria-hidden />} {...nameTip(`Edit ${name}`)} onClick={onEdit} />
         <DeleteButton
           label={`Delete ${name}`}
           warning={

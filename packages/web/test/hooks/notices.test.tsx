@@ -110,9 +110,7 @@ describe('a notice with a button', () => {
 
   it('stays while the pointer is on it', async () => {
     await undoable();
-    const notice = screen
-      .getByRole('button', { name: 'Undo' })
-      .closest('.ant-notification-notice') as Element;
+    const notice = screen.getByRole('button', { name: 'Undo' }).closest('.ant-notification-notice') as Element;
     fireEvent(notice, new Event('pointerenter'));
     fireEvent(notice, new Event('focusin'));
     fireEvent(notice, new Event('focusout'));

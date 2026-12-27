@@ -15,8 +15,7 @@ export function queryFor(transaction: Transaction): string {
   return similarPayments(originalPayee(transaction), [transaction.amount]);
 }
 
-const usableCategory = (categoryId: string | null) =>
-  categoryId === SPLIT_CATEGORY_ID ? null : categoryId;
+const usableCategory = (categoryId: string | null) => (categoryId === SPLIT_CATEGORY_ID ? null : categoryId);
 
 export function ruleFrom(transaction: Transaction): RuleStart {
   const payee = originalPayee(transaction).trim();
@@ -28,8 +27,7 @@ export function ruleFrom(transaction: Transaction): RuleStart {
 }
 
 export function scheduleFrom(transaction: Transaction): RecurringInput {
-  const categoryId =
-    transaction.categoryId === TRANSFER_CATEGORY_ID ? null : usableCategory(transaction.categoryId);
+  const categoryId = transaction.categoryId === TRANSFER_CATEGORY_ID ? null : usableCategory(transaction.categoryId);
   return {
     name: originalPayee(transaction) || 'New scheduled payment',
     frequency: 'monthly',

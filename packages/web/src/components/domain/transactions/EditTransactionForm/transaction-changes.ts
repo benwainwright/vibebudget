@@ -1,8 +1,5 @@
 import { TRANSFER_CATEGORY_ID, type Minor, type Transaction } from '@budget/core';
-import {
-  fromChoice,
-  toChoice,
-} from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { fromChoice, toChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import { tidyTags } from './tidy-tags.ts';
 import type { TransactionChanges } from './useSaveTransaction.ts';
 import type { useTransactionFields } from './useTransactionFields.ts';
@@ -13,16 +10,9 @@ interface ChangesInput {
   size: Minor;
 }
 
-export function transactionChanges({
-  transaction,
-  fields,
-  size,
-}: ChangesInput): TransactionChanges {
+export function transactionChanges({ transaction, fields, size }: ChangesInput): TransactionChanges {
   const { date, payee, memo, note, tags, direction, choice } = fields;
-  const chosen =
-    choice === toChoice(transaction.categoryId, transaction.transferAccountId)
-      ? null
-      : fromChoice(choice);
+  const chosen = choice === toChoice(transaction.categoryId, transaction.transferAccountId) ? null : fromChoice(choice);
   const isTransfer = [transaction.categoryId, chosen?.categoryId].includes(TRANSFER_CATEGORY_ID);
   return {
     date,

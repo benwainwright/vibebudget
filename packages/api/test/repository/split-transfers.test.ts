@@ -1,14 +1,7 @@
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { errorIn } from '#test/support/call-api.ts';
-import {
-  category,
-  inAccount,
-  seeded,
-  spend,
-  split,
-  testApp,
-} from '#test/support/review-fixes-fixtures.ts';
+import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const splitShop = async () => {
   const food = await category('Food');
@@ -30,22 +23,12 @@ describe('split parts that are transfers', () => {
     const shop = await spend({ accountId: seeded.current, amount: -10_000 });
     const made = await split(shop.id, [
       { categoryId: food.id, amount: -6000 },
-      {
-        categoryId: TRANSFER_CATEGORY_ID,
-        amount: -4000,
-        payee: 'Cashback',
-        transferAccountId: seeded.cash,
-      },
+      { categoryId: TRANSFER_CATEGORY_ID, amount: -4000, payee: 'Cashback', transferAccountId: seeded.cash },
     ]);
     expect(made.status).toBe(200);
     expect(made.body.splits).toEqual([
       { categoryId: food.id, amount: -6000, payee: '', transferAccountId: null },
-      {
-        categoryId: TRANSFER_CATEGORY_ID,
-        amount: -4000,
-        payee: 'Cashback',
-        transferAccountId: seeded.cash,
-      },
+      { categoryId: TRANSFER_CATEGORY_ID, amount: -4000, payee: 'Cashback', transferAccountId: seeded.cash },
     ]);
     const [side] = await inAccount(seeded.cash);
     expect(side).toMatchObject({
@@ -64,9 +47,7 @@ describe('split parts that are transfers', () => {
       { categoryId: food.id, amount: -5000 },
       { categoryId: TRANSFER_CATEGORY_ID, amount: -5000, transferAccountId: seeded.cash },
     ]);
-    expect(await inAccount(seeded.cash)).toEqual([
-      expect.objectContaining({ amount: 5000, payee: 'Transfer' }),
-    ]);
+    expect(await inAccount(seeded.cash)).toEqual([expect.objectContaining({ amount: 5000, payee: 'Transfer' })]);
 
     const transferPart = (transfer: Record<string, unknown>) =>
       split(shop.id, [
@@ -87,9 +68,7 @@ describe('split parts that are transfers', () => {
     const [side] = await inAccount(seeded.cash);
     await testApp.call('PATCH', `/transactions/${side!.id}`, { categoryId: food.id });
     expect(await reload()).toMatchObject({ categoryId: null, splits: [] });
-    expect(await inAccount(seeded.cash)).toEqual([
-      expect.objectContaining({ id: side!.id, categoryId: food.id }),
-    ]);
+    expect(await inAccount(seeded.cash)).toEqual([expect.objectContaining({ id: side!.id, categoryId: food.id })]);
   });
 
   it('undoes the split when its other side is deleted', async () => {
@@ -126,10 +105,7 @@ describe('split parts that are transfers', () => {
     await split(other.id, parts);
     await testApp.call('DELETE', `/accounts/${seeded.cash}`);
     const updatedInAccountResult = await inAccount(seeded.current);
-    expect(updatedInAccountResult.find((tx) => tx.id === other.id)).toMatchObject({
-      categoryId: null,
-      splits: [],
-    });
+    expect(updatedInAccountResult.find((tx) => tx.id === other.id)).toMatchObject({ categoryId: null, splits: [] });
   });
 
   it('splits a transaction that was a transfer, taking its other side away', async () => {

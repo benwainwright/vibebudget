@@ -20,19 +20,7 @@ export interface RuleFormProperties {
 }
 
 export function RuleForm({ rule, initial, onDone, onAdded, onDelete }: RuleFormProperties) {
-  const {
-    name,
-    setName,
-    statement,
-    setStatement,
-    enabled,
-    setEnabled,
-    overwrite,
-    setOverwrite,
-    problems,
-    show,
-    submit,
-  } = useRuleForm({
+  const { name, setName, statement, setStatement, enabled, setEnabled, overwrite, setOverwrite, problems, show, submit } = useRuleForm({
     rule,
     initial,
     onDone,
@@ -43,12 +31,7 @@ export function RuleForm({ rule, initial, onDone, onAdded, onDelete }: RuleFormP
     <form onSubmit={submit} aria-label="Rule">
       <Flex vertical gap={16}>
         <TextField label="Name" value={name} onChange={setName} error={show(problems.name)} />
-        <QueryEditor
-          value={statement}
-          onChange={setStatement}
-          error={show(problems.statement)}
-          rule
-        />
+        <QueryEditor value={statement} onChange={setStatement} error={show(problems.statement)} rule />
         <SwitchField label="Rule is on" checked={enabled} onChange={setEnabled} />
         {isSettingCategory(statement) && (
           <SwitchField

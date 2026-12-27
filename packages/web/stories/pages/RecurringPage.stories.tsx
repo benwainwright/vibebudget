@@ -3,10 +3,7 @@ import { RecurringPage } from '#src/pages/RecurringPage/RecurringPage.tsx';
 import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';
 
-const meta = {
-  component: RecurringPage,
-  parameters: onPage({ at: '/settings/scheduled' }),
-} satisfies Meta<typeof RecurringPage>;
+const meta = { component: RecurringPage, parameters: onPage({ at: '/settings/scheduled' }) } satisfies Meta<typeof RecurringPage>;
 
 export default meta;
 

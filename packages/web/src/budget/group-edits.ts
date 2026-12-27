@@ -25,10 +25,8 @@ export const GROUP_ADDITION: OptimisticOptions<string, unknown> = {
 };
 
 export const GROUP_CHANGE: OptimisticOptions<GroupChanges, unknown> = {
-  mutationFn: ({ id, ...changes }) =>
-    unwrap(client.groups[':id'].$patch({ param: { id }, json: changes }, sentOnce())),
-  kept: ({ name, potId }) =>
-    potId === undefined ? { label: `Rename a group to ${String(name)}` } : undefined,
+  mutationFn: ({ id, ...changes }) => unwrap(client.groups[':id'].$patch({ param: { id }, json: changes }, sentOnce())),
+  kept: ({ name, potId }) => (potId === undefined ? { label: `Rename a group to ${String(name)}` } : undefined),
   affects: [...AFFECTED_BY_EDITS, ['pots']],
   update: (queryClient, { id, ...changes }) => {
     changeCategories(queryClient, (data) => ({
@@ -39,10 +37,7 @@ export const GROUP_CHANGE: OptimisticOptions<GroupChanges, unknown> = {
 };
 
 export const GROUP_REMOVAL: OptimisticOptions<Removal, unknown> = {
-  mutationFn: ({ id, moveTo }) =>
-    unwrap(
-      client.groups[':id'].$delete({ param: { id }, query: hasText(moveTo) ? { moveTo } : {} }),
-    ),
+  mutationFn: ({ id, moveTo }) => unwrap(client.groups[':id'].$delete({ param: { id }, query: hasText(moveTo) ? { moveTo } : {} })),
   affects: AFFECTED_BY_REMOVALS,
   update: (queryClient, { id }) => {
     changeCategories(queryClient, (data) => ({

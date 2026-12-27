@@ -8,11 +8,7 @@ export const SITE = 'https://budget.test';
 
 export const hookPath = `/api/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`;
 
-export const pot = (potId: string) => ({
-  description: potId,
-  scheme: 'uk_retail_pot',
-  metadata: { pot_id: potId },
-});
+export const pot = (potId: string) => ({ description: potId, scheme: 'uk_retail_pot', metadata: { pot_id: potId } });
 
 export const monzoApp = perTest(() => createTestApp({ cronSecret: 'cron' }));
 
@@ -27,10 +23,7 @@ export async function link(site = SITE) {
   const complete = () =>
     monzoApp.app.request(`${site}/api/bank/links/${reference}/complete`, {
       method: 'POST',
-      headers: {
-        authorization: `Bearer ${monzoApp.call.token}`,
-        'content-type': 'application/json',
-      },
+      headers: { authorization: `Bearer ${monzoApp.call.token}`, 'content-type': 'application/json' },
       body: JSON.stringify({ code: callback.searchParams.get('code') }),
     });
   expect(await complete()).toHaveProperty('status', 409);
@@ -41,19 +34,11 @@ export async function link(site = SITE) {
 
 export const registered = async () => {
   const requestResult = await monzoApp.monzoMock.request('/mock/webhooks');
-  return ((await requestResult.json()) as { webhooks: { url: string }[] }).webhooks.map(
-    (hook) => hook.url,
-  );
+  return ((await requestResult.json()) as { webhooks: { url: string }[] }).webhooks.map((hook) => hook.url);
 };
 
 export const cron = (site: string, headers: Record<string, string> = {}) =>
-  monzoApp.app.request(`${site}/api/cron/sync`, {
-    headers: { authorization: 'Bearer cron', ...headers },
-  });
+  monzoApp.app.request(`${site}/api/cron/sync`, { headers: { authorization: 'Bearer cron', ...headers } });
 
 export const send = (body: unknown, path = hookPath) =>
-  monzoApp.app.request(`${SITE}${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  monzoApp.app.request(`${SITE}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

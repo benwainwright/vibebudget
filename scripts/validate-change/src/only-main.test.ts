@@ -1,23 +1,13 @@
 import { expect, test } from 'vitest';
-import {
-  describeBranchCommit,
-  describeBranchPushes,
-  findBranchPushes,
-  isOffMain,
-} from './only-main.ts';
+import { describeBranchCommit, describeBranchPushes, findBranchPushes, isOffMain } from './only-main.ts';
 
 const COMMIT = 'a'.repeat(40);
 const NOTHING = '0'.repeat(40);
 
-const push = (remoteReference: string) =>
-  `refs/heads/main ${COMMIT} ${remoteReference} ${NOTHING}\n`;
+const push = (remoteReference: string) => `refs/heads/main ${COMMIT} ${remoteReference} ${NOTHING}\n`;
 
 test('finds pushes to any branch but main', () => {
-  const pushes = [
-    push('refs/heads/main'),
-    push('refs/heads/new-idea'),
-    push('refs/heads/claude/thread'),
-  ].join('');
+  const pushes = [push('refs/heads/main'), push('refs/heads/new-idea'), push('refs/heads/claude/thread')].join('');
   expect(findBranchPushes(pushes)).toEqual(['new-idea', 'claude/thread']);
 });
 

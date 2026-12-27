@@ -13,10 +13,7 @@ export interface MergeFormProperties {
 }
 
 export function MergeForm({ payees, onDone, onCancel }: MergeFormProperties) {
-  const { name, setName, shouldAddRules, setAddRules, problems, show, submit } = useMergeForm({
-    payees,
-    onDone,
-  });
+  const { name, setName, shouldAddRules, setAddRules, problems, show, submit } = useMergeForm({ payees, onDone });
 
   return (
     <form onSubmit={submit} aria-label="Merge payees">

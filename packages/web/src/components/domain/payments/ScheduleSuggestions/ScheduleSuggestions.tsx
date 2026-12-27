@@ -27,11 +27,7 @@ export function ScheduleSuggestions({ suggestions }: ScheduleSuggestionsProperti
             data-testid={`suggestion-${suggestion.name}`}
           >
             <SuggestionText suggestion={suggestion} />
-            <SuggestionButtons
-              setCreating={setCreating}
-              dismiss={dismiss}
-              suggestion={suggestion}
-            />
+            <SuggestionButtons setCreating={setCreating} dismiss={dismiss} suggestion={suggestion} />
           </Flex>
         ))}
       </Flex>

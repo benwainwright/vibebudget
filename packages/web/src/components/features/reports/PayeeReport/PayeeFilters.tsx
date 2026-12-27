@@ -3,20 +3,10 @@ import { SearchBox } from '#src/components/core/SearchBox.tsx';
 import type { usePayeeReport } from './usePayeeReport.ts';
 
 type PayeeFiltersProperties = Readonly<
-  Pick<
-    ReturnType<typeof usePayeeReport>,
-    'grouping' | 'setGrouping' | 'what' | 'search' | 'setSearch' | 'shown'
-  >
+  Pick<ReturnType<typeof usePayeeReport>, 'grouping' | 'setGrouping' | 'what' | 'search' | 'setSearch' | 'shown'>
 >;
 
-export function PayeeFilters({
-  grouping,
-  setGrouping,
-  what,
-  search,
-  setSearch,
-  shown,
-}: PayeeFiltersProperties) {
+export function PayeeFilters({ grouping, setGrouping, what, search, setSearch, shown }: PayeeFiltersProperties) {
   return (
     <Flex gap={12} align="center" wrap>
       <Segmented<'payee' | 'tag'>

@@ -17,27 +17,18 @@ describe('scenarios editingx', () => {
       await open('Rent, March 2027');
       expect(screen.getByTestId('payment-Water')).toHaveTextContent('Any amount');
       await press('Edit Rent bill');
-      expect(dialog()).toHaveTextContent(
-        'Takes the place of your real Rent bill from the first payment below.',
-      );
+      expect(dialog()).toHaveTextContent('Takes the place of your real Rent bill from the first payment below.');
       fill('Amount', '1200');
       await press('Save');
-      expect(screen.getByTestId('payment-Rent bill')).toHaveTextContent(
-        'Monthly · 1 Mar 2027 · changed',
-      );
+      expect(screen.getByTestId('payment-Rent bill')).toHaveTextContent('Monthly · 1 Mar 2027 · changed');
       await press('Edit Rent bill');
       await press('Save');
       await closeDialog(user);
-      expect([amount('Rent, February 2027'), amount('Rent, March 2027')]).toEqual([
-        '£1,000',
-        '£1,200',
-      ]);
+      expect([amount('Rent, February 2027'), amount('Rent, March 2027')]).toEqual(['£1,000', '£1,200']);
       await open('Rent, February 2027');
       expect(screen.getByTestId('payment-Rent bill')).toHaveTextContent('stops or changes later');
       await press('Put Rent bill back');
-      expect(screen.getByTestId('payment-Rent bill')).toHaveTextContent(
-        'Monthly · 1 Feb 2027-£1,000.00',
-      );
+      expect(screen.getByTestId('payment-Rent bill')).toHaveTextContent('Monthly · 1 Feb 2027-£1,000.00');
       await press('Edit Water');
       expect(within(dialog()).getByLabelText('Amount')).toHaveValue('');
       await press('Cancel');
@@ -45,10 +36,7 @@ describe('scenarios editingx', () => {
       expect(screen.getByTestId('payment-Rent bill')).toHaveTextContent('removed');
       expect(dialog()).toHaveTextContent('Needs £0.00');
       await closeDialog(user);
-      expect([amount('Rent, January 2027'), amount('Rent, February 2027')]).toEqual([
-        '£1,000',
-        '–',
-      ]);
+      expect([amount('Rent, January 2027'), amount('Rent, February 2027')]).toEqual(['£1,000', '–']);
       await open('Rent, December 2026');
       expect(screen.queryByRole('button', { name: 'Edit Deposit' })).not.toBeInTheDocument();
     });
@@ -72,27 +60,20 @@ describe('scenarios editingx', () => {
       expect(dialog()).not.toHaveTextContent('Takes the place');
       fill('Date', '2027-02-23');
       await press('Save');
-      expect(screen.getByTestId('payment-Boiler')).toHaveTextContent(
-        'One-off · 23 Feb 2027 · changed',
-      );
+      expect(screen.getByTestId('payment-Boiler')).toHaveTextContent('One-off · 23 Feb 2027 · changed');
     });
 
     it('adds income, changes it and takes it away', async () => {
       const { create, press, remove, fill, dialog, user, saved } = setUp();
       await create();
-      expect(screen.getByTestId('income-Salary')).toHaveTextContent(
-        `Salary £2,500.00Monthly, next on ${formatDate('2026-12-28')}`,
-      );
+      expect(screen.getByTestId('income-Salary')).toHaveTextContent(`Salary £2,500.00Monthly, next on ${formatDate('2026-12-28')}`);
       expect(screen.queryByTestId('income-Refund')).not.toBeInTheDocument();
       await press('Edit Salary');
       fill('Amount', '2800');
       fill('First payment', '2027-04-28');
       await press('Save');
       const salaries = () => screen.getAllByTestId('income-Salary').map((each) => each.textContent);
-      expect(salaries()).toEqual([
-        'Salary £2,500.00Monthly, until 1 Apr 2027',
-        'Salary £2,800.00Monthly, from 28 Apr 2027',
-      ]);
+      expect(salaries()).toEqual(['Salary £2,500.00Monthly, until 1 Apr 2027', 'Salary £2,800.00Monthly, from 28 Apr 2027']);
       const raise = within(screen.getAllByTestId('income-Salary')[1] as HTMLElement);
       await user.click(raise.getByRole('button', { name: 'Edit Salary' }));
       fill('First payment', '2026-12-01');
@@ -111,9 +92,7 @@ describe('scenarios editingx', () => {
       await user.click(within(dialog()).getByLabelText('This is my salary'));
       await choose({ user, container: dialog(), label: 'How often', option: 'Custom' });
       await press('Add');
-      expect(screen.getByTestId('income-Lodger')).toHaveTextContent(
-        `£500.00Every month, from ${formatDate('2026-12-17')}`,
-      );
+      expect(screen.getByTestId('income-Lodger')).toHaveTextContent(`£500.00Every month, from ${formatDate('2026-12-17')}`);
       await press('Add income');
       fill('Name', 'Old thing');
       fill('Amount', '5');
@@ -126,30 +105,14 @@ describe('scenarios editingx', () => {
       await press('Add');
       await waitFor(() => {
         expect(saved()).toMatchObject({
-          payments: [
-            {
-              name: 'Lodger',
-              amount: 50_000,
-              categoryId: INCOME_CATEGORY_ID,
-              isSalary: true,
-              frequency: 'every 1 months',
-            },
-          ],
+          payments: [{ name: 'Lodger', amount: 50_000, categoryId: INCOME_CATEGORY_ID, isSalary: true, frequency: 'every 1 months' }],
           stopped: [{ recurringId: 'Salary' }],
         });
       });
     });
 
     it('puts changed income back, and says when there is none', async () => {
-      const raise = {
-        id: 'p',
-        name: 'Pay',
-        amount: 1,
-        frequency: 'monthly' as const,
-        date: '2027-04-28',
-        until: null,
-        categoryId: null,
-      };
+      const raise = { id: 'p', name: 'Pay', amount: 1, frequency: 'monthly' as const, date: '2027-04-28', until: null, categoryId: null };
       const { user, remove } = setUp({
         saved: [
           existing({
@@ -160,24 +123,13 @@ describe('scenarios editingx', () => {
         routes: {
           'GET /api/scenarios/base': {
             ...base,
-            recurring: [
-              schedule({
-                id: 'Salary',
-                amount: null,
-                anchorDate: '2026-12-28',
-                fields: { isSalary: true },
-              }),
-            ],
+            recurring: [schedule({ id: 'Salary', amount: null, anchorDate: '2026-12-28', fields: { isSalary: true } })],
           },
         },
         path: '/forecast?scenario=s1',
       });
       await user.click(await screen.findByRole('button', { name: /^Edit scenario/ }));
-      await user.click(
-        within(await screen.findByTestId('income-Pay')).getByRole('button', {
-          name: 'Put Pay back',
-        }),
-      );
+      await user.click(within(await screen.findByTestId('income-Pay')).getByRole('button', { name: 'Put Pay back' }));
       expect(screen.queryByTestId('income-Pay')).not.toBeInTheDocument();
       expect(screen.getByTestId('income-Salary')).toHaveTextContent('any amount');
       await remove('Salary');
@@ -242,11 +194,7 @@ describe('scenarios editingx', () => {
     });
 
     it('edits a scenario, and deletes it', async () => {
-      const { api, user, press, fill, dialog } = setUp({
-        saved: [existing()],
-        routes: {},
-        path: '/forecast?scenario=s1',
-      });
+      const { api, user, press, fill, dialog } = setUp({ saved: [existing()], routes: {}, path: '/forecast?scenario=s1' });
       await user.click(await screen.findByRole('button', { name: /^Edit scenario/ }));
       await screen.findByRole('table', { name: 'What each category needs' });
       fill('Name', 'Better job');
@@ -284,10 +232,7 @@ describe('scenarios editingx', () => {
     });
 
     it('says when the budget it is laid over can’t be read', async () => {
-      const { user } = setUp({
-        saved: [],
-        routes: { 'GET /api/scenarios/base': { status: 500, body: { error: 'Database is down' } } },
-      });
+      const { user } = setUp({ saved: [], routes: { 'GET /api/scenarios/base': { status: 500, body: { error: 'Database is down' } } } });
       await user.click(await screen.findByRole('button', { name: 'Add scenario' }));
       expect(await screen.findByText('Couldn’t load your budget')).toBeInTheDocument();
     });
@@ -309,33 +254,15 @@ describe('scenarios editingx', () => {
   });
 
   it('starts what stands in for a payment moved just once from its usual day', () => {
-    const rent = schedule({
-      id: 'Rent bill',
-      amount: -100_000,
-      anchorDate: '2026-12-28',
-    }) as unknown as RecurringTransaction;
-    const from = ({
-      due,
-      date,
-      fields = {},
-    }: {
-      due: string;
-      date: string;
-      fields?: Partial<RecurringTransaction>;
-    }) =>
-      standIn({
-        schedule: { ...rent, ...fields },
-        paymentChange: { due, date, amount: -100_000, splits: [] },
-        today,
-      }).date;
+    const rent = schedule({ id: 'Rent bill', amount: -100_000, anchorDate: '2026-12-28' }) as unknown as RecurringTransaction;
+    const from = ({ due, date, fields = {} }: { due: string; date: string; fields?: Partial<RecurringTransaction> }) =>
+      standIn({ schedule: { ...rent, ...fields }, paymentChange: { due, date, amount: -100_000, splits: [] }, today }).date;
     expect(from({ due: '2026-12-28', date: '2026-12-28' })).toBe('2026-12-28');
     expect(from({ due: '2026-12-28', date: '2026-12-30' })).toBe('2026-12-28');
     expect(from({ due: '2026-12-17', date: '2026-12-30' })).toBe('2026-12-17');
     expect(from({ due: '2026-12-16', date: '2026-12-30' })).toBe('2026-12-30');
     expect(from({ due: '2026-12-28', date: '2027-01-02' })).toBe('2027-01-02');
-    expect(from({ due: '2026-12-28', date: '2026-12-30', fields: { frequency: 'once' } })).toBe(
-      '2026-12-30',
-    );
+    expect(from({ due: '2026-12-28', date: '2026-12-30', fields: { frequency: 'once' } })).toBe('2026-12-30');
   });
 });
 

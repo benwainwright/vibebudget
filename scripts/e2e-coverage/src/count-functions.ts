@@ -17,20 +17,11 @@ function skipToCode(source: string, from: number): number {
   return position;
 }
 
-const bodyOf = (node: ts.Node): ts.Node | undefined =>
-  ts.isFunctionLike(node) && 'body' in node ? node.body : undefined;
+const bodyOf = (node: ts.Node): ts.Node | undefined => (ts.isFunctionLike(node) && 'body' in node ? node.body : undefined);
 
 function findFunctions(node: ts.Node, file: ts.SourceFile): SourceFunction[] {
   const body = bodyOf(node);
-  const found = body
-    ? [
-        {
-          start: node.getStart(file),
-          bodyStart: skipToCode(file.text, body.getStart(file)),
-          end: node.end,
-        },
-      ]
-    : [];
+  const found = body ? [{ start: node.getStart(file), bodyStart: skipToCode(file.text, body.getStart(file)), end: node.end }] : [];
   ts.forEachChild(node, (child) => {
     found.push(...findFunctions(child, file));
   });
@@ -48,15 +39,7 @@ const endOfCode = (source: string, end: number): number =>
     .split('')
     .findLastIndex((character) => !AFTER_CODE.has(character));
 
-const isRestOf = ({
-  source,
-  each,
-  recorded,
-}: {
-  source: string;
-  each: SourceFunction;
-  recorded: Range;
-}): boolean =>
+const isRestOf = ({ source, each, recorded }: { source: string; each: SourceFunction; recorded: Range }): boolean =>
   each.start >= recorded.start && endOfCode(source, each.end) === endOfCode(source, recorded.end);
 
 export function countFunctions({ sourcePath, source = '', data }: MeasuredFile): Range[] {
@@ -66,8 +49,7 @@ export function countFunctions({ sourcePath, source = '', data }: MeasuredFile):
   for (const recorded of recordings) {
     const recordedStart = skipToCode(source, recorded.start);
     const match =
-      functions.findLast((each) => isStartOf(each, recordedStart)) ??
-      functions.find((each) => isRestOf({ source, each, recorded }));
+      functions.findLast((each) => isStartOf(each, recordedStart)) ?? functions.find((each) => isRestOf({ source, each, recorded }));
     if (match) {
       match.count += recorded.count;
     }

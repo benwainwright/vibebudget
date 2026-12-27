@@ -34,15 +34,7 @@ export class PutAway {
     return more > 0 ? Math.max(more - this.stillDueFrom(line.id, month), 0) : more;
   }
 
-  public neededFor({
-    amount,
-    categoryId,
-    available,
-  }: {
-    amount: Minor;
-    categoryId: string;
-    available: Minor;
-  }): Minor {
+  public neededFor({ amount, categoryId, available }: { amount: Minor; categoryId: string; available: Minor }): Minor {
     const held = this.in(categoryId);
     return held === 0 ? 0 : Math.min(held, Math.max(amount - (available - held), 0));
   }

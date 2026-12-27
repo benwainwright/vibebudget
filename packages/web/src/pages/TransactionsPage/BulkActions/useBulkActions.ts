@@ -14,17 +14,12 @@ export function useBulkActions() {
   const [editing, setEditing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const remove = useBulk({
-    mutationFn: (removed: Transaction[]) =>
-      unwrap(
-        client.transactions['bulk-delete'].$post({ json: { ids: idsOf(removed) } }, sentOnce()),
-      ),
+    mutationFn: (removed: Transaction[]) => unwrap(client.transactions['bulk-delete'].$post({ json: { ids: idsOf(removed) } }, sentOnce())),
     kept: (removed) => ({ label: `Delete ${plural(removed.length)}` }),
     done: 'Deleted',
     update: (queryClient, removed) => {
       const ids = new Set(idsOf(removed));
-      updateTransactions(queryClient, (transaction) =>
-        ids.has(transaction.id) ? null : transaction,
-      );
+      updateTransactions(queryClient, (transaction) => (ids.has(transaction.id) ? null : transaction));
       for (const { accountId, amount } of removed) {
         adjustBalance({ queryClient, accountId, delta: -amount });
       }

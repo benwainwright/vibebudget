@@ -3,19 +3,11 @@ import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { PendingForm } from './PendingForm/PendingForm.tsx';
 import type { useRecentTransactions } from './useRecentTransactions.ts';
 
-interface PendingPanelProperties extends Pick<
-  ReturnType<typeof useRecentTransactions>,
-  'pending' | 'setPending' | 'actions'
-> {
+interface PendingPanelProperties extends Pick<ReturnType<typeof useRecentTransactions>, 'pending' | 'setPending' | 'actions'> {
   readonly lists: { readonly categories: Category[]; readonly accounts: Account[] | undefined };
 }
 
-export function PendingPanel({
-  pending,
-  setPending,
-  actions,
-  lists,
-}: Readonly<PendingPanelProperties>) {
+export function PendingPanel({ pending, setPending, actions, lists }: Readonly<PendingPanelProperties>) {
   return (
     <SlideIn
       open={pending !== null}

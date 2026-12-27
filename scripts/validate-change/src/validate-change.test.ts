@@ -75,14 +75,7 @@ const validate = async ({
     folderForRuns: 'runs',
     takeRuns: () =>
       ran.some((command) => command.startsWith('vitest'))
-        ? [
-            {
-              test: RULES_TEST,
-              filesRun: ['packages/web/src/RulesPage.tsx'],
-              filesLoaded: [],
-              setupFiles: [],
-            },
-          ]
+        ? [{ test: RULES_TEST, filesRun: ['packages/web/src/RulesPage.tsx'], filesLoaded: [], setupFiles: [] }]
         : [],
   });
   return { isValid, ran, printed: lines.join('\n') };
@@ -103,33 +96,22 @@ test('runs only what the staged files affect', async () => {
   expect(printed).not.toContain('Edited again');
 });
 
-test.each(['tsc', 'scripts/lint-edit.sh', 'prettier', 'vitest'])(
-  'shows what’s wrong when %s fails',
-  async (command) => {
-    const { isValid, ran, printed } = await validate({ staged: STAGED_PAGE, failing: [command] });
-    expect(isValid).toBe(false);
-    expect(ran).toEqual([TYPECHECK, LINT, FORMATTING, UNIT_TESTS]);
-    expect(printed).toContain(`${command} is unhappy`);
-    expect(printed).toContain('✗ The staged change has problems');
-  },
-);
+test.each(['tsc', 'scripts/lint-edit.sh', 'prettier', 'vitest'])('shows what’s wrong when %s fails', async (command) => {
+  const { isValid, ran, printed } = await validate({ staged: STAGED_PAGE, failing: [command] });
+  expect(isValid).toBe(false);
+  expect(ran).toEqual([TYPECHECK, LINT, FORMATTING, UNIT_TESTS]);
+  expect(printed).toContain(`${command} is unhappy`);
+  expect(printed).toContain('✗ The staged change has problems');
+});
 
 test('says when only the closest tests run, and when files changed after staging', async () => {
-  const { printed } = await validate({
-    staged: 'M\0packages/web/src/App.tsx\0',
-    unstaged: 'packages/web/src/App.tsx\0',
-  });
+  const { printed } = await validate({ staged: 'M\0packages/web/src/App.tsx\0', unstaged: 'packages/web/src/App.tsx\0' });
   expect(printed).toContain('The pipeline runs the rest');
-  expect(printed).toContain(
-    'Edited again since staging, so checked as they are on disk\n  packages/web/src/App.tsx',
-  );
+  expect(printed).toContain('Edited again since staging, so checked as they are on disk\n  packages/web/src/App.tsx');
 });
 
 test('runs nothing for a deleted document, or for a file with no tests that fails to lint', async () => {
-  await expect(validate({ staged: 'D\0README.md\0' })).resolves.toMatchObject({
-    isValid: true,
-    ran: [],
-  });
+  await expect(validate({ staged: 'D\0README.md\0' })).resolves.toMatchObject({ isValid: true, ran: [] });
   const { isValid, printed } = await validate({
     staged: 'M\0eslint.config.js\0',
     approvedConfig: 'eslint.config.js',
@@ -168,24 +150,15 @@ test('skips tests that passed earlier until something they run changes', async (
   expect(again.isValid).toBe(true);
   expect(again.ran).toEqual([TYPECHECK, LINT, FORMATTING]);
   expect(again.printed).toContain('Unit tests to run: none');
-  expect(again.printed).toContain(
-    `Unit tests that passed earlier, with nothing they run changed since\n  ${RULES_TEST}`,
-  );
+  expect(again.printed).toContain(`Unit tests that passed earlier, with nothing they run changed since\n  ${RULES_TEST}`);
 
-  const sources = new Map([
-    ...SOURCES,
-    ['packages/web/src/RulesPage.tsx', 'export const RulesPage = () => 1;'],
-  ]);
+  const sources = new Map([...SOURCES, ['packages/web/src/RulesPage.tsx', 'export const RulesPage = () => 1;']]);
   const edited = await validate({ staged: STAGED_PAGE, passes, sources });
   expect(edited.ran).toContain(UNIT_TESTS);
 });
 
 test('forgets a pass when something it ran was edited meanwhile', async () => {
   const passes = new Map<string, Pass>();
-  await validate({
-    staged: STAGED_PAGE,
-    passes,
-    editDuringTests: 'export const RulesPage = () => 2;',
-  });
+  await validate({ staged: STAGED_PAGE, passes, editDuringTests: 'export const RulesPage = () => 2;' });
   expect(passes.size).toBe(0);
 });

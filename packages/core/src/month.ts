@@ -32,8 +32,7 @@ export const dayPartOf = (date: IsoDate): string => date.slice(DAY_START);
 
 export const yearOf = (date: string): string => date.slice(0, YEAR_DIGITS);
 
-export const monthNumberOf = (date: string): number =>
-  Number(date.slice(YEAR_DIGITS + 1, MONTH_LENGTH));
+export const monthNumberOf = (date: string): number => Number(date.slice(YEAR_DIGITS + 1, MONTH_LENGTH));
 
 export const datePartOf = (timestamp: string): IsoDate => timestamp.slice(0, ISO_DATE_LENGTH);
 
@@ -51,11 +50,9 @@ function dateAt(time: number): IsoDate {
   return date;
 }
 
-export const addDays = (date: IsoDate, days: number): IsoDate =>
-  dateAt(Date.parse(date) + days * MS_PER_DAY);
+export const addDays = (date: IsoDate, days: number): IsoDate => dateAt(Date.parse(date) + days * MS_PER_DAY);
 
-export const daysBetween = (from: IsoDate, to: IsoDate): number =>
-  (Date.parse(to) - Date.parse(from)) / MS_PER_DAY;
+export const daysBetween = (from: IsoDate, to: IsoDate): number => (Date.parse(to) - Date.parse(from)) / MS_PER_DAY;
 
 export function addMonthsToDate(date: IsoDate, months: number): IsoDate {
   const month = addMonths(monthOf(date), months);
@@ -64,8 +61,7 @@ export function addMonthsToDate(date: IsoDate, months: number): IsoDate {
   return sameDay < last ? sameDay : last;
 }
 
-export const twoDigits = (value: number | string): string =>
-  String(value).padStart(MONTH_AND_DAY_DIGITS, '0');
+export const twoDigits = (value: number | string): string => String(value).padStart(MONTH_AND_DAY_DIGITS, '0');
 
 export function currentMonth(now: Date = new Date()): Month {
   return monthOf(toIsoDate(now));
@@ -73,12 +69,7 @@ export function currentMonth(now: Date = new Date()): Month {
 
 export const APP_TIME_ZONE = 'Europe/London';
 
-const dayFormat = new Intl.DateTimeFormat('en-CA', {
-  timeZone: APP_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
+const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 
 export function toIsoDate(date: Date): IsoDate {
   return dayFormat.format(date);
@@ -147,11 +138,7 @@ export function monthRange(start: Month, end: Month): Month[] {
   return months;
 }
 
-const monthFormat = new Intl.DateTimeFormat('en-GB', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+const monthFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export function formatMonth(month: Month): string {
   const [year, monthNumber] = parts(month);

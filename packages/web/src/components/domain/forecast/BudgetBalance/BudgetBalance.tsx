@@ -23,12 +23,7 @@ export function BudgetBalance({ funding, subject }: BudgetBalanceProperties) {
         <>
           <strong>{balanceTitle(funding, subject)}</strong>. <span>{balanceReason(funding)}</span>{' '}
           {short.length > 0 && (
-            <Button
-              type="link"
-              className={String(styles['toggle'])}
-              aria-expanded={isListed}
-              onClick={toggleList}
-            >
+            <Button type="link" className={String(styles['toggle'])} aria-expanded={isListed} onClick={toggleList}>
               {isListed ? 'Hide' : 'Show which'}
             </Button>
           )}

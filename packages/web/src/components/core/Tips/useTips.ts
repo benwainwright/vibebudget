@@ -9,11 +9,9 @@ export interface ShownTip {
   readonly place: DOMRect;
 }
 
-const tipAt = (target: EventTarget | null) =>
-  target instanceof Element ? target.closest<HTMLElement>(TIP) : null;
+const tipAt = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(TIP) : null);
 
-const isOnBubble = (target: EventTarget | null) =>
-  target instanceof Element && target.closest(BUBBLE) !== null;
+const isOnBubble = (target: EventTarget | null) => target instanceof Element && target.closest(BUBBLE) !== null;
 
 type Show = (tip: ShownTip | null) => void;
 

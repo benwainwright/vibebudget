@@ -15,8 +15,7 @@ const pots = (accountId: string, names: string[]) => ({
   error: null as string | null,
 });
 
-const readPots = (queryClient: QueryClient) =>
-  queryClient.query({ ...queries.pots(), staleTime: 0 });
+const readPots = (queryClient: QueryClient) => queryClient.query({ ...queries.pots(), staleTime: 0 });
 
 const list = (main: string[], joint: string[]) => ({
   accounts: [
@@ -31,16 +30,9 @@ describe('pots Monzo leaves out', () => {
     mockApi({ [POTS]: pots('main', ['Bills']) });
     await readPots(queryClient);
     mockApi({ [POTS]: pots('main', []) });
-    expect(await readPots(queryClient)).toMatchObject({
-      pots: [{ name: 'Bills' }],
-      plan: { transfers: ['Bills'] },
-    });
+    expect(await readPots(queryClient)).toMatchObject({ pots: [{ name: 'Bills' }], plan: { transfers: ['Bills'] } });
     mockApi({ [POTS]: { ...pots('main', []), error: 'offline' } });
-    expect(await readPots(queryClient)).toMatchObject({
-      pots: [{ name: 'Bills' }],
-      plan: null,
-      error: 'offline',
-    });
+    expect(await readPots(queryClient)).toMatchObject({ pots: [{ name: 'Bills' }], plan: null, error: 'offline' });
   });
 
   it('come without their last moves while something is overspent', async () => {
@@ -48,10 +40,7 @@ describe('pots Monzo leaves out', () => {
     mockApi({ [POTS]: pots('main', ['Bills']) });
     await readPots(queryClient);
     mockApi({ [POTS]: { ...pots('main', []), plan: { transfers: [], overspent: ['Food'] } } });
-    expect(await readPots(queryClient)).toMatchObject({
-      pots: [{ name: 'Bills' }],
-      plan: { transfers: [], overspent: ['Food'] },
-    });
+    expect(await readPots(queryClient)).toMatchObject({ pots: [{ name: 'Bills' }], plan: { transfers: [], overspent: ['Food'] } });
   });
 
   it('are gone for another account, or replaced by the ones it has now', async () => {
@@ -99,14 +88,8 @@ describe('refreshing after a change', () => {
   it('waits for the last of several, then covers them all, once', async () => {
     const queryClient = new QueryClient();
     const refresh = vi.spyOn(queryClient, 'invalidateQueries');
-    const [first, second] = [
-      Promise.withResolvers<undefined>(),
-      Promise.withResolvers<undefined>(),
-    ];
-    const saves = [
-      change(queryClient, first.promise).execute(undefined),
-      change(queryClient, second.promise).execute(undefined),
-    ];
+    const [first, second] = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()];
+    const saves = [change(queryClient, first.promise).execute(undefined), change(queryClient, second.promise).execute(undefined)];
     refreshOnceQuiet(queryClient, [['budget']]);
     refreshOnceQuiet(queryClient, [['rules']]);
     first.resolve(undefined);
@@ -150,20 +133,14 @@ describe('a list of transactions', () => {
   it('is fetched ahead only for the accounts on show', async () => {
     const shown = { id: 'shown', closed: false, hidden: false };
     const api = mockApi({
-      'GET /api/accounts': [
-        shown,
-        { ...shown, id: 'closed', closed: true },
-        { ...shown, id: 'hidden', hidden: true },
-      ].map((fields) => ({
+      'GET /api/accounts': [shown, { ...shown, id: 'closed', closed: true }, { ...shown, id: 'hidden', hidden: true }].map((fields) => ({
         ...account(),
         ...fields,
       })),
       'GET /api/transactions': { items: [], nextCursor: null },
     });
     await prefetchPage(new QueryClient(), '/transactions');
-    expect(api.sent('GET', '/api/transactions').map(({ query }) => query.get('accountId'))).toEqual(
-      ['shown'],
-    );
+    expect(api.sent('GET', '/api/transactions').map(({ query }) => query.get('accountId'))).toEqual(['shown']);
   });
 });
 

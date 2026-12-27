@@ -5,14 +5,10 @@ export function deleteWarning(transaction: Transaction, accounts: Account[] | un
   const other = accounts?.find((account) => account.id === transaction.transferAccountId)?.name;
   const parts = [`Delete ${name}?`];
   if (hasText(other)) {
-    parts.push(
-      `Its other side in ${other} goes too, or needs a category if it came from the bank.`,
-    );
+    parts.push(`Its other side in ${other} goes too, or needs a category if it came from the bank.`);
   }
   if (transaction.source === 'bank') {
-    parts.push(
-      'It won’t be imported again, so this account’s balance will no longer match the bank’s.',
-    );
+    parts.push('It won’t be imported again, so this account’s balance will no longer match the bank’s.');
   }
   return parts.join(' ');
 }

@@ -18,55 +18,16 @@ const addShop = ({
 const threeMonths = async () => {
   const food = await category('Food');
   const fun = await category('Fun');
-  await addShop({
-    accountId: seeded.current,
-    date: '2026-10-05',
-    amount: -3000,
-    extra: { categoryId: food.id },
-  });
-  await addShop({
-    accountId: seeded.current,
-    date: '2026-10-20',
-    amount: 500,
-    extra: { categoryId: food.id },
-  });
-  await addShop({
-    accountId: seeded.current,
-    date: '2026-12-01',
-    amount: -1000,
-    extra: { categoryId: food.id },
-  });
+  await addShop({ accountId: seeded.current, date: '2026-10-05', amount: -3000, extra: { categoryId: food.id } });
+  await addShop({ accountId: seeded.current, date: '2026-10-20', amount: 500, extra: { categoryId: food.id } });
+  await addShop({ accountId: seeded.current, date: '2026-12-01', amount: -1000, extra: { categoryId: food.id } });
   await addShop({ accountId: seeded.current, date: '2026-12-31', amount: -700 });
   await addShop({ accountId: seeded.current, date: '2026-12-15', amount: 9000 });
-  await addShop({
-    accountId: seeded.current,
-    date: '2026-12-02',
-    amount: 200_000,
-    extra: { categoryId: INCOME },
-  });
-  await addShop({
-    accountId: seeded.current,
-    date: '2026-12-03',
-    amount: -5000,
-    extra: { transferAccountId: seeded.cash },
-  });
-  await addShop({
-    accountId: seeded.savings,
-    date: '2026-12-04',
-    amount: -8000,
-    extra: { categoryId: fun.id },
-  });
-  await addShop({
-    accountId: seeded.current,
-    date: '2026-09-30',
-    amount: -100,
-    extra: { categoryId: food.id },
-  });
-  const { body: shared } = await addShop({
-    accountId: seeded.current,
-    date: '2026-11-11',
-    amount: -6000,
-  });
+  await addShop({ accountId: seeded.current, date: '2026-12-02', amount: 200_000, extra: { categoryId: INCOME } });
+  await addShop({ accountId: seeded.current, date: '2026-12-03', amount: -5000, extra: { transferAccountId: seeded.cash } });
+  await addShop({ accountId: seeded.savings, date: '2026-12-04', amount: -8000, extra: { categoryId: fun.id } });
+  await addShop({ accountId: seeded.current, date: '2026-09-30', amount: -100, extra: { categoryId: food.id } });
+  const { body: shared } = await addShop({ accountId: seeded.current, date: '2026-11-11', amount: -6000 });
   await split(shared.id, [
     { categoryId: food.id, amount: -2000 },
     { categoryId: fun.id, amount: -4000 },
@@ -87,37 +48,15 @@ const busyDecember = async () => {
     amount: number;
     payee: string;
     extra?: Record<string, unknown>;
-  }) =>
-    await testApp.call.body('POST', '/transactions', {
-      accountId: seeded.current,
-      date,
-      amount,
-      payee,
-      ...extra,
-    });
-  await add({
-    date: '2026-12-05',
-    amount: -3000,
-    payee: 'Tesco',
-    extra: { categoryId: food.id, memo: 'Weekly shop' },
-  });
+  }) => await testApp.call.body('POST', '/transactions', { accountId: seeded.current, date, amount, payee, ...extra });
+  await add({ date: '2026-12-05', amount: -3000, payee: 'Tesco', extra: { categoryId: food.id, memo: 'Weekly shop' } });
   await add({ date: '2026-12-06', amount: 500, payee: 'Tesco', extra: { categoryId: food.id } });
   await add({ date: '2026-12-07', amount: -900, payee: 'Cinema', extra: { categoryId: fun.id } });
   await add({ date: '2026-12-07', amount: -700, payee: 'Corner shop' });
   await add({ date: '2026-12-08', amount: 9000, payee: 'Someone' });
-  await add({
-    date: '2026-12-10',
-    amount: -5000,
-    payee: 'Savings',
-    extra: { transferAccountId: seeded.cash },
-  });
+  await add({ date: '2026-12-10', amount: -5000, payee: 'Savings', extra: { transferAccountId: seeded.cash } });
   await add({ date: '2026-11-30', amount: -100, payee: 'Tesco', extra: { categoryId: food.id } });
-  await add({
-    date: '2026-12-09',
-    amount: -100,
-    payee: 'Off budget',
-    extra: { categoryId: food.id, accountId: seeded.savings },
-  });
+  await add({ date: '2026-12-09', amount: -100, payee: 'Off budget', extra: { categoryId: food.id, accountId: seeded.savings } });
   const shared = await add({ date: '2026-12-11', amount: -6000, payee: 'Market' });
   await split(shared.id, [
     { categoryId: food.id, amount: -2000 },
@@ -137,10 +76,7 @@ const busyDecember = async () => {
   });
 
   const activity = async (kind: string, categories: string) =>
-    await testApp.call.body(
-      'GET',
-      `/reports/spending/activity?from=2026-12&to=2026-12&kind=${kind}&categories=${categories}`,
-    );
+    await testApp.call.body('GET', `/reports/spending/activity?from=2026-12&to=2026-12&kind=${kind}&categories=${categories}`);
   const lines = async (kind: string, categories: string) => {
     const activityResult = await activity(kind, categories);
     return activityResult.map((line) => [line.payee, line.amount]);
@@ -174,9 +110,7 @@ describe('spending report', () => {
     const { food } = await threeMonths();
     const days = await testApp.call.body('GET', '/reports/spending?from=2026-10-10&to=2026-12-01');
     expect(days.months).toEqual(['2026-10', '2026-11', '2026-12']);
-    expect(days.rows).toEqual(
-      expect.arrayContaining([{ categoryId: food.id, amounts: [-500, 2000, 1000], total: 2500 }]),
-    );
+    expect(days.rows).toEqual(expect.arrayContaining([{ categoryId: food.id, amounts: [-500, 2000, 1000], total: 2500 }]));
     expect(days.rows).toHaveLength(2);
   });
 
@@ -184,9 +118,7 @@ describe('spending report', () => {
     expect(await testApp.call.status('GET', '/reports/spending?from=2026-12&to=2026-10')).toBe(400);
     expect(await testApp.call.status('GET', '/reports/spending?from=2010-01&to=2026-12')).toBe(400);
     expect(await testApp.call.status('GET', '/reports/spending?from=2026-13&to=2026-12')).toBe(400);
-    expect(
-      await testApp.call.status('GET', '/reports/spending?from=2026-12-02&to=2026-12-01'),
-    ).toBe(400);
+    expect(await testApp.call.status('GET', '/reports/spending?from=2026-12-02&to=2026-12-01')).toBe(400);
   });
 
   it('lists the transactions behind its amounts, adding up to them', async () => {
@@ -229,9 +161,7 @@ describe('spending report', () => {
       expect(rows.length).toBeGreaterThan(1);
       for (const row of rows) {
         const items = await activity(kind, row.categoryId ?? 'none');
-        expect(
-          items.reduce((total: number, item: { amount: number }) => total + item.amount, 0),
-        ).toBe(row.total);
+        expect(items.reduce((total: number, item: { amount: number }) => total + item.amount, 0)).toBe(row.total);
       }
     }
   });
@@ -246,79 +176,23 @@ describe('spending report', () => {
   });
 
   it('refuses a list without categories, or of an unknown kind', async () => {
-    expect(
-      await testApp.call.status(
-        'GET',
-        '/reports/spending/activity?from=2026-12&to=2026-12&kind=spending',
-      ),
-    ).toBe(400);
-    expect(
-      await testApp.call.status(
-        'GET',
-        '/reports/spending/activity?from=2026-12&to=2026-12&kind=other&categories=none',
-      ),
-    ).toBe(400);
-    expect(
-      await testApp.call.status(
-        'GET',
-        '/reports/spending/activity?from=2026-12&to=2026-11&kind=spending&categories=none',
-      ),
-    ).toBe(400);
+    expect(await testApp.call.status('GET', '/reports/spending/activity?from=2026-12&to=2026-12&kind=spending')).toBe(400);
+    expect(await testApp.call.status('GET', '/reports/spending/activity?from=2026-12&to=2026-12&kind=other&categories=none')).toBe(400);
+    expect(await testApp.call.status('GET', '/reports/spending/activity?from=2026-12&to=2026-11&kind=spending&categories=none')).toBe(400);
   });
 
   it('adds up spending by payee, the most first, a split’s parts going to their own payees', async () => {
     const food = await category('Food');
-    const add = ({
-      date,
-      amount,
-      payee,
-      extra = {},
-    }: {
-      date: string;
-      amount: number;
-      payee: string;
-      extra?: Record<string, unknown>;
-    }) =>
-      testApp.call('POST', '/transactions', {
-        accountId: seeded.current,
-        date,
-        amount,
-        payee,
-        ...extra,
-      });
-    await add({
-      date: '2026-11-05',
-      amount: -3000,
-      payee: 'Tesco',
-      extra: { categoryId: food.id },
-    });
-    await add({
-      date: '2026-12-05',
-      amount: -1000,
-      payee: 'Tesco',
-      extra: { categoryId: food.id },
-    });
+    const add = ({ date, amount, payee, extra = {} }: { date: string; amount: number; payee: string; extra?: Record<string, unknown> }) =>
+      testApp.call('POST', '/transactions', { accountId: seeded.current, date, amount, payee, ...extra });
+    await add({ date: '2026-11-05', amount: -3000, payee: 'Tesco', extra: { categoryId: food.id } });
+    await add({ date: '2026-12-05', amount: -1000, payee: 'Tesco', extra: { categoryId: food.id } });
     await add({ date: '2026-12-06', amount: 500, payee: 'Tesco', extra: { categoryId: food.id } });
     await add({ date: '2026-12-07', amount: -700, payee: 'Corner shop' });
-    await add({
-      date: '2026-12-07',
-      amount: -2000,
-      payee: 'Bakery',
-      extra: { categoryId: food.id },
-    });
+    await add({ date: '2026-12-07', amount: -2000, payee: 'Bakery', extra: { categoryId: food.id } });
     await add({ date: '2026-12-08', amount: 9000, payee: 'Someone' });
-    await add({
-      date: '2026-12-09',
-      amount: 200_000,
-      payee: 'Employer',
-      extra: { categoryId: INCOME },
-    });
-    await add({
-      date: '2026-12-10',
-      amount: -5000,
-      payee: 'Savings',
-      extra: { transferAccountId: seeded.cash },
-    });
+    await add({ date: '2026-12-09', amount: 200_000, payee: 'Employer', extra: { categoryId: INCOME } });
+    await add({ date: '2026-12-10', amount: -5000, payee: 'Savings', extra: { transferAccountId: seeded.cash } });
     await add({ date: '2027-01-01', amount: -100, payee: 'Tesco', extra: { categoryId: food.id } });
     const { body: shared } = await add({ date: '2026-12-11', amount: -6000, payee: 'Market' });
     await split(shared.id, [

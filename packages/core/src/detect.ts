@@ -1,12 +1,7 @@
 import { firstDifference } from '#src/collections.ts';
 import { hasText } from '#src/text.ts';
 import { required, valueFor, keysOf } from './lookup.ts';
-import {
-  addPeriod,
-  toleranceDays,
-  type NamedFrequency,
-  type RecurringTransaction,
-} from './matching.ts';
+import { addPeriod, toleranceDays, type NamedFrequency, type RecurringTransaction } from './matching.ts';
 import { addToTotal, groupBy } from './collections.ts';
 import type { Minor } from './money.ts';
 import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/match.ts';
@@ -74,9 +69,7 @@ function frequencyOf(dates: readonly IsoDate[]): Repeating | null {
 }
 
 function byAmount(transactions: readonly Transaction[]): Transaction[][] {
-  const sorted = transactions.toSorted(
-    (first, second) => Math.abs(first.amount) - Math.abs(second.amount),
-  );
+  const sorted = transactions.toSorted((first, second) => Math.abs(first.amount) - Math.abs(second.amount));
   const runs: Transaction[][] = [];
   for (const transaction of sorted) {
     const run = runs.at(-1);
@@ -100,20 +93,12 @@ function mostCommonCategory(payments: readonly Transaction[]): string | null {
   return [...counts].toSorted((first, second) => second[1] - first[1])[0]?.[0] ?? null;
 }
 
-function usualAmount(payments: readonly Transaction[]): {
-  usual: Minor;
-  amount: Minor;
-  fixedAmount: boolean;
-} {
+function usualAmount(payments: readonly Transaction[]): { usual: Minor; amount: Minor; fixedAmount: boolean } {
   const last = required(payments.at(-1));
   const sizes = payments.map((payment) => Math.abs(payment.amount));
   const isFixedAmount = Math.max(...sizes) <= Math.min(...sizes) * (1 + SAME_AMOUNT);
   const usual = median(sizes);
-  return {
-    usual,
-    amount: Math.sign(last.amount) * (isFixedAmount ? Math.abs(last.amount) : usual),
-    fixedAmount: isFixedAmount,
-  };
+  return { usual, amount: Math.sign(last.amount) * (isFixedAmount ? Math.abs(last.amount) : usual), fixedAmount: isFixedAmount };
 }
 
 interface SuggestInput {
@@ -123,9 +108,7 @@ interface SuggestInput {
 }
 
 function suggest({ payee, payments, today }: SuggestInput): ScheduleSuggestion | null {
-  const recent = payments
-    .toSorted((first, second) => first.date.localeCompare(second.date))
-    .slice(-RECENT_PAYMENTS);
+  const recent = payments.toSorted((first, second) => first.date.localeCompare(second.date)).slice(-RECENT_PAYMENTS);
   if (recent.length < MIN_PAYMENTS) {
     return null;
   }
@@ -156,12 +139,7 @@ function suggest({ payee, payments, today }: SuggestInput): ScheduleSuggestion |
   };
 }
 
-const exampleOf = ({
-  id,
-  date,
-  amount,
-  payee,
-}: Transaction): ScheduleSuggestion['examples'][number] => ({ id, date, amount, payee });
+const exampleOf = ({ id, date, amount, payee }: Transaction): ScheduleSuggestion['examples'][number] => ({ id, date, amount, payee });
 
 const examplesOf = (recent: readonly Transaction[]) =>
   recent
@@ -177,10 +155,7 @@ const evidenceFrom = (recent: readonly Transaction[]) => ({
   examples: examplesOf(recent),
 });
 
-const canRepeat = (
-  { amount, date, categoryId, recurringId, transferAccountId }: Transaction,
-  today: IsoDate,
-): boolean =>
+const canRepeat = ({ amount, date, categoryId, recurringId, transferAccountId }: Transaction, today: IsoDate): boolean =>
   amount !== 0 &&
   date <= today &&
   recurringId === null &&
@@ -196,9 +171,7 @@ interface SuggestForPayeeInput {
 
 function suggestForPayee({ payee, payments, today }: SuggestForPayeeInput): ScheduleSuggestion[] {
   const suggestFrom = (runs: readonly Transaction[][]) =>
-    runs
-      .map((run) => suggest({ payee, payments: run, today }))
-      .filter((suggestion) => suggestion !== null);
+    runs.map((run) => suggest({ payee, payments: run, today })).filter((suggestion) => suggestion !== null);
   const fromRuns = suggestFrom(byAmount(payments));
   return fromRuns.length > 0 ? fromRuns : suggestFrom([[...payments]]);
 }
@@ -218,29 +191,18 @@ export function findSchedules({
   dismissed = [],
   names = NO_NAMES,
 }: FindSchedulesInput): ScheduleSuggestion[] {
-  const candidates = transactions.filter(
-    (transaction) => canRepeat(transaction, today) && payeeKey(transaction.payee) !== '',
-  );
-  const byPayee = groupBy(
-    candidates,
-    ({ amount, payee }) => `${amount < 0 ? '-' : '+'}${payeeKey(payee)}`,
-  );
+  const candidates = transactions.filter((transaction) => canRepeat(transaction, today) && payeeKey(transaction.payee) !== '');
+  const byPayee = groupBy(candidates, ({ amount, payee }) => `${amount < 0 ? '-' : '+'}${payeeKey(payee)}`);
   const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
 
   const isCovered = ({ examples }: ScheduleSuggestion) => {
     const latest = required(byId.get(required(examples[0]).id));
-    return schedules.some((schedule) =>
-      isQueryTextMatch({ text: schedule.query, item: latest, names }),
-    );
+    return schedules.some((schedule) => isQueryTextMatch({ text: schedule.query, item: latest, names }));
   };
   return [...byPayee]
     .flatMap(([key, payments]) => suggestForPayee({ payee: key.slice(1), payments, today }))
     .filter((suggestion) => !dismissed.includes(suggestion.key) && !isCovered(suggestion))
     .toSorted((first, second) =>
-      firstDifference(
-        second.lastDate.localeCompare(first.lastDate),
-        second.count - first.count,
-        first.name.localeCompare(second.name),
-      ),
+      firstDifference(second.lastDate.localeCompare(first.lastDate), second.count - first.count, first.name.localeCompare(second.name)),
     );
 }

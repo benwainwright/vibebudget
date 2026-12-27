@@ -12,16 +12,8 @@ import { account } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
-const pot = account({
-  id: 'a2',
-  name: 'Bills',
-  pot: { accountId: 'acc-1', potId: 'p1', spentOn: null },
-});
-const spentPot = account({
-  id: 'a3',
-  name: 'Treats',
-  pot: { accountId: 'acc-1', potId: 'p2', spentOn: 'fun' },
-});
+const pot = account({ id: 'a2', name: 'Bills', pot: { accountId: 'acc-1', potId: 'p1', spentOn: null } });
+const spentPot = account({ id: 'a3', name: 'Treats', pot: { accountId: 'acc-1', potId: 'p2', spentOn: 'fun' } });
 const accounts = [account(), account({ id: 'gone', closed: true }), pot, spentPot];
 
 describe('usePotSelect', () => {
@@ -66,20 +58,13 @@ describe('usePotsNav', () => {
         toggle(potId);
       });
     }
-    expect(hook.api.bodies('PATCH', '/api/pots/settings')[0]).toEqual({
-      hiddenPotIds: ['p2', 'p1'],
-    });
+    expect(hook.api.bodies('PATCH', '/api/pots/settings')[0]).toEqual({ hiddenPotIds: ['p2', 'p1'] });
     expect(hook.api.bodies('PATCH', '/api/pots/settings')).toHaveLength(2);
   });
 });
 
 describe('usePotsPanel', () => {
-  const status = {
-    pots: [],
-    settings: { accountId: 'acc-1', enabled: false },
-    plan: null,
-    error: null,
-  };
+  const status = { pots: [], settings: { accountId: 'acc-1', enabled: false }, plan: null, error: null };
 
   it('shows a changed setting at once', async () => {
     const saving = Promise.withResolvers();
@@ -92,18 +77,13 @@ describe('usePotsPanel', () => {
     await hook.act(({ save }) => {
       save.mutate({ enabled: true });
     });
-    expect(hook.current().status.data?.settings).toMatchObject({
-      accountId: 'acc-1',
-      enabled: true,
-    });
+    expect(hook.current().status.data?.settings).toMatchObject({ accountId: 'acc-1', enabled: true });
     saving.resolve(ok);
   });
 
   it('moves the money now, and is busy until it’s done', async () => {
     const moving = Promise.withResolvers();
-    const hook = runHook(usePotsPanel, {
-      routes: { 'GET /api/pots': status, 'POST /api/pots/sync': () => moving.promise },
-    });
+    const hook = runHook(usePotsPanel, { routes: { 'GET /api/pots': status, 'POST /api/pots/sync': () => moving.promise } });
     await hook.act(({ sync }) => {
       void sync();
     });
@@ -164,9 +144,7 @@ describe('usePotPage', () => {
 
 describe('usePotSpending', () => {
   it('takes the pot off the budget once it’s spent from', async () => {
-    const hook = runHook(() => usePotSpending({ pot: pot as Account }), {
-      routes: { 'PUT /api/accounts/a2/spent-on': ok },
-    });
+    const hook = runHook(() => usePotSpending({ pot: pot as Account }), { routes: { 'PUT /api/accounts/a2/spent-on': ok } });
     hook.queryClient.setQueryData(['accounts'], accounts);
     expect(hook.current().isOn).toBe(false);
     await hook.act(({ switchTo }) => {
@@ -174,9 +152,7 @@ describe('usePotSpending', () => {
     });
     expect(hook.current().isOn).toBe(true);
     await hook.act(({ save }) => save.mutateAsync('fun'));
-    expect(
-      hook.queryClient.getQueryData<Account[]>(['accounts'])?.find(({ id }) => id === 'a2'),
-    ).toMatchObject({
+    expect(hook.queryClient.getQueryData<Account[]>(['accounts'])?.find(({ id }) => id === 'a2')).toMatchObject({
       onBudget: false,
       pot: { spentOn: 'fun' },
     });
@@ -184,13 +160,8 @@ describe('usePotSpending', () => {
   });
 
   it('puts a pot back on the budget when switched off', async () => {
-    const spent = {
-      ...(pot as Account),
-      pot: { ...(pot as Account).pot, spentOn: 'fun' },
-    } as Account;
-    const hook = runHook(() => usePotSpending({ pot: spent }), {
-      routes: { 'PUT /api/accounts/a2/spent-on': ok },
-    });
+    const spent = { ...(pot as Account), pot: { ...(pot as Account).pot, spentOn: 'fun' } } as Account;
+    const hook = runHook(() => usePotSpending({ pot: spent }), { routes: { 'PUT /api/accounts/a2/spent-on': ok } });
     await hook.act(({ switchTo }) => {
       switchTo(false);
     });

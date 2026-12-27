@@ -19,11 +19,7 @@ const meta = {
   },
   render: () => (
     <SampleRows>
-      {(context) =>
-        TRANSACTIONS.map((item) => (
-          <TransactionRow key={item.id} transaction={item} context={context} />
-        ))
-      }
+      {(context) => TRANSACTIONS.map((item) => <TransactionRow key={item.id} transaction={item} context={context} />)}
     </SampleRows>
   ),
 } satisfies Meta<typeof TransactionTable>;

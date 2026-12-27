@@ -16,9 +16,8 @@ export function GivenUp({ month, amount, onAskAgain }: GivenUpProperties) {
       <Flex vertical gap={8} align="flex-start" className={styles['targetAction']}>
         <Button onClick={onAskAgain}>Ask for {money(amount)} again</Button>
         <Muted small>
-          You moved this money out, so the target asks for {money(amount)} less in{' '}
-          {formatMonth(month)} and auto budget won’t put it back. Scheduled payments are still
-          funded.
+          You moved this money out, so the target asks for {money(amount)} less in {formatMonth(month)} and auto budget won’t put it back.
+          Scheduled payments are still funded.
         </Muted>
       </Flex>
     )

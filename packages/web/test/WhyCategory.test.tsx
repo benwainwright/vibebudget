@@ -61,11 +61,7 @@ function show(why: unknown, shown: Partial<Transaction> = {}) {
   tokenStore.set('test-token');
   render(
     <Providers env="test">
-      <WhyCategory
-        transaction={{ ...transaction, ...shown }}
-        categories={categories as never}
-        accounts={accounts as never}
-      />
+      <WhyCategory transaction={{ ...transaction, ...shown }} categories={categories as never} accounts={accounts as never} />
     </Providers>,
   );
 }
@@ -80,10 +76,7 @@ describe('Why this category?', () => {
   it('opens from a transaction’s menu and goes through each step in order', async () => {
     mockApi({
       'GET /api/accounts': accounts,
-      'GET /api/categories': {
-        groups: [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }],
-        categories,
-      },
+      'GET /api/categories': { groups: [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }], categories },
       'GET /api/transactions': page([transaction]),
       'GET /api/transactions/t1/category-explanation': {
         categoryId: 'rent',
@@ -96,11 +89,7 @@ describe('Why this category?', () => {
         rules: [
           rule({ id: 'Tidy name', outcome: 'no-category', overrides: { categoryId: null } }),
           rule({ id: 'Fun stuff', outcome: 'schedule-first' }),
-          rule({
-            id: 'To savings',
-            outcome: 'disabled',
-            overrides: { categoryId: 'transfer', transferAccountId: 'acc-2' },
-          }),
+          rule({ id: 'To savings', outcome: 'disabled', overrides: { categoryId: 'transfer', transferAccountId: 'acc-2' } }),
         ],
         payeeCategoryId: 'fun',
         automaticCategoryId: 'rent',
@@ -131,18 +120,10 @@ describe('Why this category?', () => {
     let saved = transaction;
     const api = mockApi({
       'GET /api/accounts': accounts,
-      'GET /api/categories': {
-        groups: [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }],
-        categories,
-      },
+      'GET /api/categories': { groups: [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }], categories },
       'GET /api/transactions': () => page([saved]),
-      'GET /api/transactions/t1/category-explanation': {
-        ...nothing,
-        categoryId: 'rent',
-        source: 'other',
-      },
-      'PATCH /api/transactions/t1': ({ body }: { body: Partial<Transaction> }) =>
-        (saved = { ...saved, ...body }),
+      'GET /api/transactions/t1/category-explanation': { ...nothing, categoryId: 'rent', source: 'other' },
+      'PATCH /api/transactions/t1': ({ body }: { body: Partial<Transaction> }) => (saved = { ...saved, ...body }),
     });
     const { user } = renderApp('/transactions');
     await openMenu(user, 'Landlord');
@@ -155,14 +136,9 @@ describe('Why this category?', () => {
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/transactions/t1')).toHaveLength(1);
     });
-    expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({
-      categoryId: 'fun',
-      transferAccountId: null,
-    });
+    expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'fun', transferAccountId: null });
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Category for Landlord: Fun' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Category for Landlord: Fun' })).toBeInTheDocument();
     });
   }, 20_000);
 
@@ -177,44 +153,24 @@ describe('Why this category?', () => {
   it.each([
     [{ from: 'LL', ruleName: null }, 'From “LL”, but not by a current rule'],
     [{ from: '', ruleName: 'Tidy name' }, 'From a blank name by “Tidy name”'],
-    [
-      { from: null, ruleName: 'Tidy name' },
-      'Perhaps by “Tidy name”, but the bank’s name wasn’t kept',
-    ],
+    [{ from: null, ruleName: 'Tidy name' }, 'Perhaps by “Tidy name”, but the bank’s name wasn’t kept'],
   ])('says how it got its name from %o', async (...[rename, text]) => {
     await explain({ rename });
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it.each([
-    [
-      { schedules: [{ id: 's1', name: 'Rent', categoryId: null, outcome: 'links-only' }] },
-      '“Rent” matches, but has no category to give',
-    ],
-    [
-      { rules: [rule({ id: 'Second', outcome: 'earlier-rule' })] },
-      '“Second” would give Fun, but comes later in the list',
-    ],
-    [
-      { rules: [rule({ id: 'Self', outcome: 'same-account' })] },
-      '“Self” is skipped, as it would be a transfer to this same account',
-    ],
+    [{ schedules: [{ id: 's1', name: 'Rent', categoryId: null, outcome: 'links-only' }] }, '“Rent” matches, but has no category to give'],
+    [{ rules: [rule({ id: 'Second', outcome: 'earlier-rule' })] }, '“Second” would give Fun, but comes later in the list'],
+    [{ rules: [rule({ id: 'Self', outcome: 'same-account' })] }, '“Self” is skipped, as it would be a transfer to this same account'],
   ] as const)('says what else matched: %o', async (...[why, text]) => {
     await explain(why as never);
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it.each([
-    [
-      { source: 'rule', rules: [rule({ id: 'Fun stuff', outcome: 'sets-category' })] },
-      {},
-      'RentFrom the rule “Fun stuff”.',
-    ],
-    [
-      { source: 'payee' },
-      {},
-      'RentNo scheduled payment or rule gives it one, so it took the category last used for “Landlord”.',
-    ],
+    [{ source: 'rule', rules: [rule({ id: 'Fun stuff', outcome: 'sets-category' })] }, {}, 'RentFrom the rule “Fun stuff”.'],
+    [{ source: 'payee' }, {}, 'RentNo scheduled payment or rule gives it one, so it took the category last used for “Landlord”.'],
     [
       { source: 'split' },
       { splits: [{ categoryId: 'rent', amount: -1, payee: '', transferAccountId: null }] },

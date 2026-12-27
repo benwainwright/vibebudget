@@ -20,25 +20,12 @@ interface RowContextInput
   readonly list: Pick<ReturnType<typeof useTransactionSearch>, 'queryText' | 'search'>;
 }
 
-export function useRowContext({
-  accountId,
-  isReady,
-  known,
-  list,
-  hidden,
-  hasBalance,
-  ...row
-}: RowContextInput): RowContext {
+export function useRowContext({ accountId, isReady, known, list, hidden, hasBalance, ...row }: RowContextInput): RowContext {
   const actions = useTransactionActions();
   const { names, ...lists } = known;
   return {
     ...row,
-    columns: shownColumns({
-      layout: row.layout,
-      hidden,
-      hasAccount: isReady && !hasText(accountId),
-      hasBalance,
-    }),
+    columns: shownColumns({ layout: row.layout, hidden, hasAccount: isReady && !hasText(accountId), hasBalance }),
     ...lists,
     accountName: names.accounts,
     scheduleName: names.schedules,

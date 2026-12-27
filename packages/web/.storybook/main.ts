@@ -2,10 +2,7 @@ import type { StorybookConfig } from '@storybook/react-vite';
 import { mergeConfig } from 'vite';
 
 const config: StorybookConfig = {
-  framework: {
-    name: '@storybook/react-vite',
-    options: { builder: { viteConfigPath: '.storybook/vite.config.ts' } },
-  },
+  framework: { name: '@storybook/react-vite', options: { builder: { viteConfigPath: '.storybook/vite.config.ts' } } },
   stories: [
     { directory: '../stories/components', files: '**/*.stories.tsx' },
     { directory: '../stories/pages', files: '**/*.stories.tsx', titlePrefix: 'pages' },

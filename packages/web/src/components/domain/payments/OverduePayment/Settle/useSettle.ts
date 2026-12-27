@@ -9,8 +9,7 @@ export function useSettle({ payment, onDone }: SettleProperties) {
   const [search, setSearch] = useState('');
   const options = useOverdueOptions(payment.recurringId, payment.date);
   const accounts = useAccounts();
-  const accountName = (id: string) =>
-    accounts.data?.find((account) => account.id === id)?.name ?? '';
+  const accountName = (id: string) => accounts.data?.find((account) => account.id === id)?.name ?? '';
   const settle = useSettlePayment(payment);
   const choose = (transactionId: string | null) => {
     onDone();
@@ -19,8 +18,7 @@ export function useSettle({ payment, onDone }: SettleProperties) {
   const wanted = search.trim().toLowerCase();
   const found = (options.data ?? []).filter(
     (option: Transaction) =>
-      `${originalPayee(option)} ${option.memo}`.toLowerCase().includes(wanted) ||
-      money(Math.abs(option.amount)).includes(wanted),
+      `${originalPayee(option)} ${option.memo}`.toLowerCase().includes(wanted) || money(Math.abs(option.amount)).includes(wanted),
   );
   return { search, setSearch, options, accountName, choose, found };
 }

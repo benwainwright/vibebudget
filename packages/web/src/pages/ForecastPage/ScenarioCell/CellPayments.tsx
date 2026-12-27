@@ -12,15 +12,7 @@ type CellPaymentsProperties = Readonly<
     Pick<ScenarioCellProperties, 'month' | 'base' | 'onChange' | 'overlay'>
 >;
 
-export function CellPayments({
-  list,
-  edit,
-  add,
-  month,
-  base,
-  onChange,
-  overlay,
-}: CellPaymentsProperties) {
+export function CellPayments({ list, edit, add, month, base, onChange, overlay }: CellPaymentsProperties) {
   return (
     <Flex vertical gap={8}>
       <CardTitle>Payments</CardTitle>
@@ -36,9 +28,7 @@ export function CellPayments({
           }}
           onRemove={() => {
             onChange(
-              item.kind === 'own'
-                ? removePayment(overlay, item.payment.id)
-                : stopSchedule({ overlay, schedule: item.schedule, month }),
+              item.kind === 'own' ? removePayment(overlay, item.payment.id) : stopSchedule({ overlay, schedule: item.schedule, month }),
             );
           }}
           onPutBack={(recurringId) => {

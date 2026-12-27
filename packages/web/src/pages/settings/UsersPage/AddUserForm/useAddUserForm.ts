@@ -21,9 +21,7 @@ export function useAddUserForm({ onDone }: AddUserFormProperties) {
     },
     onError: notifyError,
   });
-  const { problems, show, isRight } = useProblems(
-    problemsByField(newUserSchema.safeParse({ name, password })),
-  );
+  const { problems, show, isRight } = useProblems(problemsByField(newUserSchema.safeParse({ name, password })));
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (isRight()) {

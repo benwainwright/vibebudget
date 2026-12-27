@@ -25,10 +25,7 @@ export function signInRoutes(signIn: MockSignIn) {
       const issued = isNew ? signIn.exchange(form['code']) : signIn.refresh(form['refresh_token']);
       return issued
         ? context.json(issued, HttpStatus.Ok)
-        : context.json(
-            { code: 'bad_request.invalid_grant', message: 'Invalid grant' },
-            HttpStatus.BadRequest,
-          );
+        : context.json({ code: 'bad_request.invalid_grant', message: 'Invalid grant' }, HttpStatus.BadRequest);
     });
 }
 
@@ -37,20 +34,14 @@ export const requireAccess =
   async (context, next) => {
     const access = signIn.accessOf(context.req.header('authorization'));
     if (!access) {
-      return context.json(
-        { code: 'unauthorized.bad_access_token', message: 'Invalid access token' },
-        HttpStatus.Unauthorized,
-      );
+      return context.json({ code: 'unauthorized.bad_access_token', message: 'Invalid access token' }, HttpStatus.Unauthorized);
     }
     if (!access.isExpired && access.isApproved) {
       return next();
     }
     access.isApproved = true;
     return context.json(
-      {
-        code: 'forbidden.insufficient_permissions',
-        message: 'Access forbidden due to insufficient permissions',
-      },
+      { code: 'forbidden.insufficient_permissions', message: 'Access forbidden due to insufficient permissions' },
       HttpStatus.Forbidden,
     );
   };

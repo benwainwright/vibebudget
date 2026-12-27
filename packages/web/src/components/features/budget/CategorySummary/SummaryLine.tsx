@@ -14,10 +14,7 @@ export function SummaryLine({ label, amount, strong = false }: SummaryLineProper
     <Flex justify="space-between" gap={12}>
       <dt>{label}</dt>
       <dd>
-        <Typography.Text
-          strong={strong}
-          {...definedOnly({ type: strong && amount !== null && amount < 0 ? 'danger' : undefined })}
-        >
+        <Typography.Text strong={strong} {...definedOnly({ type: strong && amount !== null && amount < 0 ? 'danger' : undefined })}>
           {amount === null ? (
             <>
               <span aria-hidden>—</span>

@@ -1,10 +1,4 @@
-import {
-  paymentChangeSchema,
-  recurringSchema,
-  reorderSchema,
-  upcomingQuerySchema,
-  updateRecurringSchema,
-} from '@budget/core';
+import { paymentChangeSchema, recurringSchema, reorderSchema, upcomingQuerySchema, updateRecurringSchema } from '@budget/core';
 import type { Tool } from '#src/mcp/tool.ts';
 import { idParameter } from '#src/routes/context.ts';
 import { changeParameter } from '#src/routes/schedules/changes.ts';
@@ -39,8 +33,7 @@ const SERIES_TOOLS: Tool[] = [
   {
     name: 'update_scheduled_transaction',
     title: 'Change a scheduled payment',
-    description:
-      'Change every payment of a schedule; only what you pass changes. id is the schedule.',
+    description: 'Change every payment of a schedule; only what you pass changes. id is the schedule.',
     method: 'PATCH',
     path: '/recurring/:id',
     params: idParameter,
@@ -65,8 +58,7 @@ const SERIES_TOOLS: Tool[] = [
   {
     name: 'list_schedule_suggestions',
     title: 'Find payments worth scheduling',
-    description:
-      'Payments that look regular but have no schedule. scope "all" looks through every transaction, not just recent ones.',
+    description: 'Payments that look regular but have no schedule. scope "all" looks through every transaction, not just recent ones.',
     method: 'GET',
     path: '/recurring/suggestions',
     query: scopeQuery,
@@ -85,8 +77,7 @@ const PAYMENT_TOOLS: Tool[] = [
   {
     name: 'change_scheduled_payment',
     title: 'Change one scheduled payment',
-    description:
-      'Change the date, amount or split of a single payment. id is the schedule and due the payment’s own date in it.',
+    description: 'Change the date, amount or split of a single payment. id is the schedule and due the payment’s own date in it.',
     method: 'PUT',
     path: '/recurring/:id/changes/:due',
     params: changeParameter,
@@ -95,8 +86,7 @@ const PAYMENT_TOOLS: Tool[] = [
   {
     name: 'undo_scheduled_payment_change',
     title: 'Undo a change to one scheduled payment',
-    description:
-      'Put a single payment back to what its schedule says. id is the schedule and due the payment’s own date in it.',
+    description: 'Put a single payment back to what its schedule says. id is the schedule and due the payment’s own date in it.',
     method: 'DELETE',
     path: '/recurring/:id/changes/:due',
     params: changeParameter,
@@ -104,8 +94,7 @@ const PAYMENT_TOOLS: Tool[] = [
   {
     name: 'list_overdue_payment_options',
     title: 'Find what may have paid an overdue payment',
-    description:
-      'Transactions that could have paid a scheduled payment. id is the schedule and date when it was due.',
+    description: 'Transactions that could have paid a scheduled payment. id is the schedule and date when it was due.',
     method: 'GET',
     path: '/recurring/:id/payments/:date/options',
     params: paymentParameter,
@@ -123,8 +112,7 @@ const PAYMENT_TOOLS: Tool[] = [
   {
     name: 'unsettle_overdue_payment',
     title: 'Undo matching or dismissing a payment',
-    description:
-      'Make a scheduled payment that was matched or dismissed due again. id is the schedule and date when it was due.',
+    description: 'Make a scheduled payment that was matched or dismissed due again. id is the schedule and date when it was due.',
     method: 'DELETE',
     path: '/recurring/:id/payments/:date',
     params: paymentParameter,

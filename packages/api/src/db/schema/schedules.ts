@@ -10,9 +10,7 @@ export const rules = pgTable('rules', {
   query: text('query').notNull().default(''),
   conditions: jsonb('conditions').$type<Condition[]>(),
   categoryId: text('category_id'),
-  transferAccountId: text('transfer_account_id').references(() => accounts.id, {
-    onDelete: 'set null',
-  }),
+  transferAccountId: text('transfer_account_id').references(() => accounts.id, { onDelete: 'set null' }),
   payee: text('payee'),
   memo: text('memo'),
 });

@@ -1,10 +1,4 @@
-import {
-  changePasswordSchema,
-  newUserSchema,
-  monzoClientSchema,
-  resetPasswordSchema,
-  updateMeSchema,
-} from '@budget/core';
+import { changePasswordSchema, newUserSchema, monzoClientSchema, resetPasswordSchema, updateMeSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { createSessionToken } from '#src/auth.ts';
@@ -33,13 +27,7 @@ function meRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
       }
       const { id, sessionVersion } = await people.setPassword(request.get('person').id, password);
       return request.json(
-        {
-          token: await createSessionToken({
-            session: { personId: id, version: sessionVersion },
-            secret: authSecret,
-            now: now(),
-          }),
-        },
+        { token: await createSessionToken({ session: { personId: id, version: sessionVersion }, secret: authSecret, now: now() }) },
         HttpStatus.Ok,
       );
     })
@@ -65,19 +53,14 @@ function usersRoutes({ people, ...dependencies }: AppDependencies, now: () => Da
       return request.json(people.summary(person), HttpStatus.Created);
     })
 
-    .post(
-      '/users/:id/password',
-      zValidator('param', idParameter),
-      zValidator('json', resetPasswordSchema),
-      async (request) => {
-        const { id } = request.req.valid('param');
-        if (id === request.get('person').id) {
-          throw new BadRequestError('Change your own password from your account');
-        }
-        await people.setPassword(id, request.req.valid('json').password);
-        return request.json({ ok: true }, HttpStatus.Ok);
-      },
-    )
+    .post('/users/:id/password', zValidator('param', idParameter), zValidator('json', resetPasswordSchema), async (request) => {
+      const { id } = request.req.valid('param');
+      if (id === request.get('person').id) {
+        throw new BadRequestError('Change your own password from your account');
+      }
+      await people.setPassword(id, request.req.valid('json').password);
+      return request.json({ ok: true }, HttpStatus.Ok);
+    })
 
     .delete('/users/:id', zValidator('param', idParameter), async (request) => {
       await people.remove(request.req.valid('param').id);
@@ -86,9 +69,7 @@ function usersRoutes({ people, ...dependencies }: AppDependencies, now: () => Da
 }
 
 const requireAdmin: MiddlewareHandler<SignedIn> = async (request, next) => {
-  return request.get('person').isAdmin
-    ? next()
-    : request.json({ error: 'Only the admin can do this' }, HttpStatus.Forbidden);
+  return request.get('person').isAdmin ? next() : request.json({ error: 'Only the admin can do this' }, HttpStatus.Forbidden);
 };
 
 export function peopleRoutes(dependencies: AppDependencies, now: () => Date) {

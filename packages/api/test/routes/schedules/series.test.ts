@@ -26,41 +26,20 @@ describe('recurring transactions', () => {
       query: queryOf([fuzzy('landlord'), between(90_000, 100_000)]),
     });
     expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({
-      name: 'Rent',
-      matched: 3,
-      lastDate: '2026-12-01',
-      lastAmount: -95_000,
-      nextDue: '2027-01-01',
-    });
+    expect(created.body).toMatchObject({ name: 'Rent', matched: 3, lastDate: '2026-12-01', lastAmount: -95_000, nextDue: '2027-01-01' });
 
-    const { items: linked } = await testApp.call.body(
-      'GET',
-      `/transactions?q=${encodeURIComponent('schedule = Rent')}`,
-    );
+    const { items: linked } = await testApp.call.body('GET', `/transactions?q=${encodeURIComponent('schedule = Rent')}`);
     expect(linked).toHaveLength(3);
     expect(linked.find((tx) => tx.id === existing.id)!.categoryId).toBe(INCOME_CATEGORY_ID);
     expect(linked.filter((tx) => tx.categoryId === rent)).toHaveLength(2);
 
     const narrowed = await testApp.call('PATCH', `/recurring/${created.body.id}`, {
-      query: queryOf([
-        fuzzy('landlord'),
-        { type: 'date', from: '2026-11-01', to: null },
-        between(90_000, null),
-      ]),
+      query: queryOf([fuzzy('landlord'), { type: 'date', from: '2026-11-01', to: null }, between(90_000, null)]),
     });
     expect(narrowed.body).toMatchObject({ matched: 2, nextDue: '2027-01-01' });
-    const renamed = await testApp.call('PATCH', `/recurring/${created.body.id}`, {
-      name: 'Flat',
-      frequency: 'quarterly',
-    });
+    const renamed = await testApp.call('PATCH', `/recurring/${created.body.id}`, { name: 'Flat', frequency: 'quarterly' });
     expect(renamed.body).toMatchObject({ name: 'Flat', matched: 2, nextDue: '2027-03-01' });
-    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({
-      categorised: 0,
-      linked: 0,
-      renamed: 0,
-      memos: 0,
-    });
+    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
   });
 
   it('lists, reorders and deletes recurring transactions, keeping the transactions', async () => {
@@ -79,15 +58,8 @@ describe('recurring transactions', () => {
       query: queryOf([fuzzy('gym')]),
     });
     expect(netflix).toMatchObject({ categoryId: null, matched: 1 });
-    expect(gym).toMatchObject({
-      matched: 0,
-      lastDate: null,
-      lastAmount: null,
-      nextDue: '2026-12-20',
-    });
-    const ordered = await testApp.call.body('PUT', '/recurring/order', {
-      ids: [gym.id, netflix.id],
-    });
+    expect(gym).toMatchObject({ matched: 0, lastDate: null, lastAmount: null, nextDue: '2026-12-20' });
+    const ordered = await testApp.call.body('PUT', '/recurring/order', { ids: [gym.id, netflix.id] });
     expect(ordered.map((series) => series.name)).toEqual(['Gym', 'Netflix']);
     expect(await testApp.call.status('DELETE', `/recurring/${netflix.id}`)).toBe(200);
     const { items } = await testApp.call.body('GET', '/transactions');
@@ -103,38 +75,18 @@ describe('a schedule’s date', () => {
 
   it('is needed to add a schedule, and can’t be taken away', async () => {
     expect(await testApp.call.status('POST', '/recurring', dateless)).toBe(400);
-    expect(await testApp.call.status('POST', '/recurring', { ...dateless, anchorDate: null })).toBe(
-      400,
-    );
-    const { id } = await testApp.call.body('POST', '/recurring', {
-      ...dateless,
-      anchorDate: '2026-12-11',
-    });
+    expect(await testApp.call.status('POST', '/recurring', { ...dateless, anchorDate: null })).toBe(400);
+    const { id } = await testApp.call.body('POST', '/recurring', { ...dateless, anchorDate: '2026-12-11' });
     expect(await testApp.call.status('PATCH', `/recurring/${id}`, { anchorDate: null })).toBe(400);
     const recurring = await testApp.call.body('GET', '/recurring');
     expect(recurring[0]).toMatchObject({ anchorDate: '2026-12-11' });
   });
 
   it('can be given to one saved before it needed one, which can still be cancelled', async () => {
-    const old = {
-      ...dateless,
-      categoryId: null,
-      amount: null,
-      anchorDate: null,
-      nextDate: null,
-      isSalary: false,
-    };
-    const { id } = await testApp.repository.schedules.createRecurring(
-      old as unknown as RecurringInput,
-    );
+    const old = { ...dateless, categoryId: null, amount: null, anchorDate: null, nextDate: null, isSalary: false };
+    const { id } = await testApp.repository.schedules.createRecurring(old as unknown as RecurringInput);
     expect(await testApp.call.body('GET', '/recurring')).toMatchObject([{ id, anchorDate: null }]);
-    expect(
-      await testApp.call.status('PATCH', `/recurring/${id}`, {
-        query: `${dateless.query} and date <= 2027-03-01`,
-      }),
-    ).toBe(200);
-    expect(
-      await testApp.call.body('PATCH', `/recurring/${id}`, { anchorDate: '2026-12-11' }),
-    ).toMatchObject({ nextDue: '2026-12-11' });
+    expect(await testApp.call.status('PATCH', `/recurring/${id}`, { query: `${dateless.query} and date <= 2027-03-01` })).toBe(200);
+    expect(await testApp.call.body('PATCH', `/recurring/${id}`, { anchorDate: '2026-12-11' })).toMatchObject({ nextDue: '2026-12-11' });
   });
 });

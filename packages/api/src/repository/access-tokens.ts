@@ -42,22 +42,11 @@ export class AccessTokensStore {
     return required(await this.createAccessTokenOnce({ ...input, tokenId: id() }));
   }
 
-  public async createAccessTokenOnce({
-    input,
-    now,
-    personId,
-    tokenId,
-  }: CreateOnceInput): Promise<NewAccessToken | null> {
+  public async createAccessTokenOnce({ input, now, personId, tokenId }: CreateOnceInput): Promise<NewAccessToken | null> {
     const token = `${ACCESS_TOKEN_PREFIX}${randomBytes(TOKEN_BYTES).toString('base64url')}.${personId}`;
     const [row] = await this.database
       .insert(schema.accessTokens)
-      .values({
-        id: tokenId,
-        name: input.name,
-        canChange: input.canChange,
-        hash: hashOf(token),
-        createdAt: now.toISOString(),
-      })
+      .values({ id: tokenId, name: input.name, canChange: input.canChange, hash: hashOf(token), createdAt: now.toISOString() })
       .onConflictDoNothing()
       .returning();
     return row ? { ...summary(row), token } : null;

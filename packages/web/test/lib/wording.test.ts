@@ -21,23 +21,15 @@ describe('describing a target', () => {
   it('says when a monthly one is due', () => {
     expect(describeTarget(rule({}))).toBe('£10.50 by the 22nd of each month');
     expect(describeTarget(rule({ dueDate: null }))).toBe('£10.50 by the last day of each month');
-    expect(describeTarget(rule({ dueDate: '2026-12-31' }))).toBe(
-      '£10.50 by the last day of each month',
-    );
+    expect(describeTarget(rule({ dueDate: '2026-12-31' }))).toBe('£10.50 by the last day of each month');
   });
 
   it('says when the others are due', () => {
     expect(describeTarget(rule({ kind: 'weekly' }))).toBe('£10.50 every Tuesday');
     expect(describeTarget(rule({ kind: 'yearly' }))).toBe('£10.50 by 22 Dec each year');
-    expect(describeTarget(rule({ kind: 'custom', repeat: false }))).toBe(
-      `£10.50 by ${formatDate('2026-12-22')}`,
-    );
-    expect(describeTarget(rule({ kind: 'custom' }))).toBe(
-      `£10.50 every month from ${formatDate('2026-12-22')}`,
-    );
-    expect(describeTarget(rule({ kind: 'custom', every: 3 }))).toBe(
-      `£10.50 every 3 months from ${formatDate('2026-12-22')}`,
-    );
+    expect(describeTarget(rule({ kind: 'custom', repeat: false }))).toBe(`£10.50 by ${formatDate('2026-12-22')}`);
+    expect(describeTarget(rule({ kind: 'custom' }))).toBe(`£10.50 every month from ${formatDate('2026-12-22')}`);
+    expect(describeTarget(rule({ kind: 'custom', every: 3 }))).toBe(`£10.50 every 3 months from ${formatDate('2026-12-22')}`);
   });
 });
 
@@ -51,11 +43,11 @@ describe('words for amounts, days and repeats', () => {
   });
 
   it('names a repeat', () => {
-    expect([
-      frequencyLabel('monthly'),
-      frequencyLabel('every 1 weeks'),
-      frequencyLabel('every 3 months'),
-    ]).toEqual(['Monthly', 'Every week', 'Every 3 months']);
+    expect([frequencyLabel('monthly'), frequencyLabel('every 1 weeks'), frequencyLabel('every 3 months')]).toEqual([
+      'Monthly',
+      'Every week',
+      'Every 3 months',
+    ]);
   });
 
   it('names the account a transfer goes to', () => {
@@ -63,9 +55,7 @@ describe('words for amounts, days and repeats', () => {
       { id: 'cash', name: 'Cash' },
       { id: 'isa', name: 'ISA' },
     ] as never;
-    expect(categoryName({ categoryId: 'transfer:isa', categories: [], accounts })).toBe(
-      'Transfer: ISA',
-    );
+    expect(categoryName({ categoryId: 'transfer:isa', categories: [], accounts })).toBe('Transfer: ISA');
   });
 });
 

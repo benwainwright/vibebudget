@@ -16,9 +16,7 @@ const sam = { ...user({ id: 'u1', name: 'Sam' }), ownMonzoClient: false };
 afterEach(() => vi.restoreAllMocks());
 
 function setup() {
-  const state = {
-    users: [user({ id: 'owner', name: 'Ben', isAdmin: true }), user({ id: 'u1', name: 'Sam' })],
-  };
+  const state = { users: [user({ id: 'owner', name: 'Ben', isAdmin: true }), user({ id: 'u1', name: 'Sam' })] };
   const api = mockApi({
     'GET /api/accounts': [],
     'GET /api/me': ben,
@@ -32,9 +30,7 @@ function setup() {
       return { status: 201, body: added };
     },
     'POST /api/users/u1/password': ({ body }: ApiRequest<{ password: string }>) =>
-      body.password === 'not allowed'
-        ? { status: 400, body: { error: 'Not that one' } }
-        : { ok: true },
+      body.password === 'not allowed' ? { status: 400, body: { error: 'Not that one' } } : { ok: true },
     'DELETE /api/users/u1': () => {
       state.users = state.users.filter((one) => one.id !== 'u1');
       return { ok: true };
@@ -64,21 +60,14 @@ describe('users', () => {
     await user.clear(within(panel).getByLabelText(/^Name/));
     await user.type(within(panel).getByLabelText(/^Name/), 'Kim');
     await user.click(within(panel).getByRole('button', { name: 'Add' }));
-    expect(await within(list).findByRole('listitem', { name: 'Kim' })).toHaveTextContent(
-      `Added ${formatDate('2026-12-25')}`,
-    );
-    expect(api.sent('POST', '/api/users')[1]?.body).toEqual({
-      name: 'Kim',
-      password: 'long password',
-    });
+    expect(await within(list).findByRole('listitem', { name: 'Kim' })).toHaveTextContent(`Added ${formatDate('2026-12-25')}`);
+    expect(api.sent('POST', '/api/users')[1]?.body).toEqual({ name: 'Kim', password: 'long password' });
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: 'Add user' }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }),
-    );
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -99,9 +88,7 @@ describe('users', () => {
     await user.type(within(panel).getByLabelText(/^New password/), 'long password');
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Sam has a new password')).toBeInTheDocument();
-    expect(api.sent('POST', '/api/users/u1/password')[1]?.body).toEqual({
-      password: 'long password',
-    });
+    expect(api.sent('POST', '/api/users/u1/password')[1]?.body).toEqual({ password: 'long password' });
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -112,30 +99,21 @@ describe('users', () => {
     const { user } = renderApp('/settings/users');
     await user.click(await screen.findByRole('button', { name: 'More for Sam' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: 'Delete Sam?' })).getByRole('button', {
-        name: 'Cancel',
-      }),
-    );
+    await user.click(within(await screen.findByRole('dialog', { name: 'Delete Sam?' })).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
     expect(api.sent('DELETE', '/api/users/u1')).toHaveLength(0);
     await user.click(await screen.findByRole('button', { name: 'More for Sam' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }),
-    );
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(screen.queryByRole('listitem', { name: 'Sam' })).not.toBeInTheDocument();
     });
   });
 
   it('are nobody else’s business', async () => {
-    mockApi({
-      'GET /api/me': sam,
-      'GET /api/users': { status: 403, body: { error: 'Only the admin can do this' } },
-    });
+    mockApi({ 'GET /api/me': sam, 'GET /api/users': { status: 403, body: { error: 'Only the admin can do this' } } });
     renderApp('/settings/users');
     expect(await screen.findByText('Only the admin can do this')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Your account' })).toBeInTheDocument();
@@ -177,9 +155,7 @@ describe('your account', () => {
     const api = mockApi({
       'GET /api/me': ben,
       'POST /api/me/password': ({ body }: ApiRequest<{ current: string }>) =>
-        body.current === 'old'
-          ? { token: 'newer' }
-          : { status: 400, body: { error: 'Your current password isn’t right' } },
+        body.current === 'old' ? { token: 'newer' } : { status: 400, body: { error: 'Your current password isn’t right' } },
     });
     const { user } = renderApp('/settings/account');
     const current = await screen.findByLabelText(/^Current password/);
@@ -250,9 +226,6 @@ describe('linking Monzo with a client of your own', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('button', { name: 'Continue to Monzo' })).toBeInTheDocument();
     expect(screen.queryByText('Set up Monzo')).not.toBeInTheDocument();
-    expect(api.sent('PUT', '/api/me/monzo-client')[1]?.body).toEqual({
-      clientId: 'oauth2client_1',
-      clientSecret: 'right',
-    });
+    expect(api.sent('PUT', '/api/me/monzo-client')[1]?.body).toEqual({ clientId: 'oauth2client_1', clientSecret: 'right' });
   });
 });

@@ -13,11 +13,7 @@ interface ApplyRulesInput {
   ruleId?: string;
 }
 
-export async function applyRules({
-  queryClient,
-  recategorise = false,
-  ruleId = '',
-}: ApplyRulesInput) {
+export async function applyRules({ queryClient, recategorise = false, ruleId = '' }: ApplyRulesInput) {
   try {
     const { categorised, linked, renamed, memos } = await unwrap(client.rules.apply.$post());
     const { recategorised } = recategorise
@@ -34,8 +30,5 @@ export async function applyRules({
 
 export function isSettingCategory(statement: string): boolean {
   const parsed = parseRuleStatement(statement);
-  return (
-    parsed.ok &&
-    (parsed.statement.set.category !== undefined || parsed.statement.set.transfer !== undefined)
-  );
+  return parsed.ok && (parsed.statement.set.category !== undefined || parsed.statement.set.transfer !== undefined);
 }

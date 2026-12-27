@@ -19,9 +19,7 @@ const doneUnlessFailed = (onDone: () => void) => (_saved: unknown, failure: Erro
 };
 
 const transfersFrom = (accounts: Account[], accountId: string | null) =>
-  accounts.some((account) => account.id === accountId && account.bank !== null)
-    ? []
-    : transferTargets(accounts, accountId);
+  accounts.some((account) => account.id === accountId && account.bank !== null) ? [] : transferTargets(accounts, accountId);
 
 export function useHandEntryForm({ accounts, pairing, onDone }: HandEntryFormProperties) {
   const fields = useEntryFields({ accounts, pairing });

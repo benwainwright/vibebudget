@@ -10,9 +10,7 @@ interface RuleSwitchProperties extends Pick<Rules, 'toggle'> {
 
 export function RuleSwitch({ rule, toggle }: Readonly<RuleSwitchProperties>) {
   return (
-    <SavedUnder
-      saving={{ ...toggle, isSuccess: toggle.isSuccess && toggle.variables.id === rule.id }}
-    >
+    <SavedUnder saving={{ ...toggle, isSuccess: toggle.isSuccess && toggle.variables.id === rule.id }}>
       <Switch
         aria-label={`${rule.name} is on`}
         disabled={isUnsaved(rule.id)}

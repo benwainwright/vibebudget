@@ -14,17 +14,10 @@ export interface OptionGroup {
   readonly options: CategoryOption[];
 }
 
-const optionOf = ({ id, name, available, needs }: Choice): CategoryOption => ({
-  value: id,
-  label: name,
-  available,
-  needs,
-});
+const optionOf = ({ id, name, available, needs }: Choice): CategoryOption => ({ value: id, label: name, available, needs });
 
 function entriesOf(group: string, choices: readonly Choice[]): (CategoryOption | OptionGroup)[] {
-  const options = choices
-    .filter((choice) => choice.group === group)
-    .map((choice) => optionOf(choice));
+  const options = choices.filter((choice) => choice.group === group).map((choice) => optionOf(choice));
   return group === '' ? options : [{ label: group, title: group, options }];
 }
 

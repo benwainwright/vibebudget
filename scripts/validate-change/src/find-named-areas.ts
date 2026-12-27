@@ -22,7 +22,5 @@ export const findAreasNamedInPath = (path: string): FeatureArea[] => {
     return [];
   }
   const words = toWords(path);
-  return FEATURE_AREAS.filter((area) =>
-    area.phrases.some((phrase) => words.includes(toWords(phrase))),
-  );
+  return FEATURE_AREAS.filter((area) => area.phrases.some((phrase) => words.includes(toWords(phrase))));
 };

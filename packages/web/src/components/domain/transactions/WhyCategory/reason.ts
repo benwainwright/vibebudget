@@ -1,12 +1,4 @@
-import {
-  hasText,
-  originalPayee,
-  required,
-  valueFor,
-  type Account,
-  type CategoryExplanation,
-  type Transaction,
-} from '@budget/core';
+import { hasText, originalPayee, required, valueFor, type Account, type CategoryExplanation, type Transaction } from '@budget/core';
 import type { NameCategory } from './steps.ts';
 
 interface ReasonInput {
@@ -30,12 +22,10 @@ const unexplained = ({ why, name }: Facts) =>
 
 const REASONS: Record<CategoryExplanation['source'], (facts: Facts) => string> = {
   schedule: ({ why }) => `From the scheduled payment “${required(why.schedules[0]).name}”.`,
-  rule: ({ why }) =>
-    `From the rule “${required(why.rules.find((rule) => rule.outcome === 'sets-category')).name}”.`,
+  rule: ({ why }) => `From the rule “${required(why.rules.find((rule) => rule.outcome === 'sets-category')).name}”.`,
   payee: ({ transaction }) =>
     `No scheduled payment or rule gives it one, so it took the category last used for “${originalPayee(transaction)}”.`,
-  hand: () =>
-    'You chose this yourself, so scheduled payments and rules leave it alone. Choose no category to hand it back to them.',
+  hand: () => 'You chose this yourself, so scheduled payments and rules leave it alone. Choose no category to hand it back to them.',
   split: () => 'You split it yourself, so scheduled payments and rules leave it alone.',
   none: uncategorised,
   other: unexplained,

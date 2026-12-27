@@ -1,9 +1,7 @@
 import { Flex, Radio } from 'antd';
 import type { useConnectPage } from './useConnectPage.ts';
 
-type ChooseAccessProperties = Readonly<
-  Pick<ReturnType<typeof useConnectPage>, 'canChange' | 'setCanChange'>
->;
+type ChooseAccessProperties = Readonly<Pick<ReturnType<typeof useConnectPage>, 'canChange' | 'setCanChange'>>;
 
 export function ChooseAccess({ canChange, setCanChange }: ChooseAccessProperties) {
   return (

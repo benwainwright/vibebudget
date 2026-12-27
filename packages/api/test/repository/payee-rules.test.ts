@@ -19,9 +19,7 @@ describe('the rule that merging payees makes', () => {
     const made = { name: 'Rename to Tesco', payee: 'Tesco', enabled: true };
     expect(await rules()).toEqual([{ ...made, query: 'payee = "TESCO 1"' }]);
     await merge(['TESCO 2', 'TESCO 3']);
-    expect(await rules()).toEqual([
-      { ...made, query: 'payee in ["TESCO 1", "TESCO 2", "TESCO 3"]' },
-    ]);
+    expect(await rules()).toEqual([{ ...made, query: 'payee in ["TESCO 1", "TESCO 2", "TESCO 3"]' }]);
   });
 
   it.each(['memo = "groceries"', 'memo in ["food", "drink"]', 'payee ~ "tes"'])(
@@ -42,11 +40,7 @@ describe('the rule that merging payees makes', () => {
   it('is a new one when a rule with its name renames to something else', async () => {
     const { spend } = await seed();
     await spend('TESCO 1');
-    await monzoApp.call.body('POST', '/rules', {
-      name: 'Rename to Tesco',
-      query: 'payee = "ASDA"',
-      payee: 'Asda',
-    });
+    await monzoApp.call.body('POST', '/rules', { name: 'Rename to Tesco', query: 'payee = "ASDA"', payee: 'Asda' });
     await merge(['TESCO 1']);
     expect(await rules()).toMatchObject([
       { payee: 'Tesco', query: 'payee = "TESCO 1"' },
@@ -59,13 +53,7 @@ describe('the rule that merging payees makes', () => {
     await spend('TESCO 1');
     expect(await merge(['TESCO 1'], { withRule: false })).toMatchObject({ renamed: 1, rules: [] });
     expect(await merge(['Tesco'])).toMatchObject({ renamed: 0, rules: [] });
-    expect(
-      await monzoApp.repository.payees.mergePayees({
-        payees: [' '],
-        name: 'Tesco',
-        addRules: true,
-      }),
-    ).toEqual({
+    expect(await monzoApp.repository.payees.mergePayees({ payees: [' '], name: 'Tesco', addRules: true })).toEqual({
       renamed: 0,
       rules: [],
     });
@@ -80,9 +68,7 @@ describe('payees', () => {
     await monzoApp.call('POST', '/transactions', { ...fields, payee: 'Costa COFFEE' });
     await monzoApp.call('POST', '/transactions', { ...fields, payee: '' });
     const { payees } = monzoApp.repository;
-    expect(await payees.payeeCategories(['COSTA coffee', '', 'Nero'])).toEqual(
-      new Map([['costa coffee', food]]),
-    );
+    expect(await payees.payeeCategories(['COSTA coffee', '', 'Nero'])).toEqual(new Map([['costa coffee', food]]));
     expect(await payees.payeeCategories([''])).toEqual(new Map());
   });
 

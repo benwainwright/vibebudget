@@ -23,11 +23,7 @@ async function glance({ jobContext: { bank }, accounts, watch }: GlanceInput): P
   try {
     return { seen: await watch.look(await bank.watched(accounts)) };
   } catch (error) {
-    logEvent({
-      area: 'sync',
-      message: 'Couldn’t check the bank for changes',
-      details: { error: messageOf(error) },
-    });
+    logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: messageOf(error) } });
     return { seen: null, waitMs: error instanceof ReconnectRequiredError ? QUIET_MS : RETRY_MS };
   }
 }
@@ -39,12 +35,7 @@ interface RememberForInput {
   synced: readonly SyncResult[];
 }
 
-async function rememberFor({
-  jobContext: { person },
-  watch,
-  glanced,
-  synced,
-}: RememberForInput): Promise<void> {
+async function rememberFor({ jobContext: { person }, watch, glanced, synced }: RememberForInput): Promise<void> {
   if (glanced.seen === null) {
     await watch.remember({ personId: person.id, seen: null, waitMs: glanced.waitMs });
   } else if (synced.some((result) => hasText(result.error))) {
@@ -80,12 +71,7 @@ export interface QuickSyncInput {
   address: string;
 }
 
-export async function quickSync({
-  context,
-  watch,
-  why,
-  address,
-}: QuickSyncInput): Promise<SyncResult[]> {
+export async function quickSync({ context, watch, why, address }: QuickSyncInput): Promise<SyncResult[]> {
   const started = Date.now();
   const results = await withLock({
     repository: context.repository,
@@ -95,10 +81,6 @@ export async function quickSync({
     work: () => syncWhatsNew({ context, watch, address }),
     busy: () => [],
   });
-  logEvent({
-    area: 'sync',
-    message: 'Quick sync',
-    details: { person: context.person.id, why, ms: Date.now() - started, results },
-  });
+  logEvent({ area: 'sync', message: 'Quick sync', details: { person: context.person.id, why, ms: Date.now() - started, results } });
   return results;
 }

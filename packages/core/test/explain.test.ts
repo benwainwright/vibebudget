@@ -33,10 +33,7 @@ const rule = (id: string, overrides: Partial<Rule> = {}): Rule => ({
   ...overrides,
 });
 
-const schedule = (
-  id: string,
-  overrides: Partial<RecurringTransaction> = {},
-): RecurringTransaction => ({
+const schedule = (id: string, overrides: Partial<RecurringTransaction> = {}): RecurringTransaction => ({
   id,
   name: id,
   frequency: 'monthly',
@@ -51,8 +48,7 @@ const schedule = (
 });
 
 const renameOf = (transaction: Partial<Explainable>, rules: Rule[]) =>
-  explainCategory({ transaction: tx(transaction), rules, recurring: [], payeeCategoryId: null })
-    .rename;
+  explainCategory({ transaction: tx(transaction), rules, recurring: [], payeeCategoryId: null }).rename;
 
 describe('explaining a category', () => {
   it('puts a schedule with a category before every rule', () => {
@@ -70,15 +66,7 @@ describe('explaining a category', () => {
         { id: 's1', name: 's1', categoryId: 'subs', outcome: 'sets-category' },
         { id: 's2', name: 's2', categoryId: 'subs', outcome: 'earlier-schedule' },
       ],
-      rules: [
-        {
-          id: 'r1',
-          name: 'r1',
-          categoryId: 'fun',
-          transferAccountId: null,
-          outcome: 'schedule-first',
-        },
-      ],
+      rules: [{ id: 'r1', name: 'r1', categoryId: 'fun', transferAccountId: null, outcome: 'schedule-first' }],
       payeeCategoryId: 'other',
       automaticCategoryId: 'subs',
       source: 'schedule',
@@ -96,15 +84,10 @@ describe('explaining a category', () => {
         rule('first'),
         rule('second', { categoryId: 'misc' }),
       ],
-      recurring: [
-        schedule('s1', { categoryId: null }),
-        schedule('unused', { query: 'payee ~ spotify' }),
-      ],
+      recurring: [schedule('s1', { categoryId: null }), schedule('unused', { query: 'payee ~ spotify' })],
       payeeCategoryId: null,
     });
-    expect(why.schedules).toEqual([
-      { id: 's1', name: 's1', categoryId: null, outcome: 'links-only' },
-    ]);
+    expect(why.schedules).toEqual([{ id: 's1', name: 's1', categoryId: null, outcome: 'links-only' }]);
     expect(why.rules.map(({ id, outcome }) => [id, outcome])).toEqual([
       ['off', 'disabled'],
       ['rename', 'no-category'],
@@ -120,27 +103,16 @@ describe('explaining a category', () => {
     const tidy = rule('tidy', { categoryId: null, payee: 'Netflix', query: 'payee = "NFLX 123"' });
 
     it('names the rule that changed the bank’s name, though it no longer matches the new one', () => {
-      const others = [
-        rule('off', { ...tidy, id: 'off', name: 'off', enabled: false }),
-        rule('other', { payee: 'Something else' }),
-      ];
-      expect(renameOf({ bankPayee: 'NFLX 123' }, [...others, tidy])).toEqual({
-        from: 'NFLX 123',
-        ruleName: 'tidy',
-      });
-      expect(
-        renameOf({ bankPayee: 'NFLX 123', payee: 'Transfer', originalPayee: 'Netflix' }, [tidy]),
-      ).toEqual({
+      const others = [rule('off', { ...tidy, id: 'off', name: 'off', enabled: false }), rule('other', { payee: 'Something else' })];
+      expect(renameOf({ bankPayee: 'NFLX 123' }, [...others, tidy])).toEqual({ from: 'NFLX 123', ruleName: 'tidy' });
+      expect(renameOf({ bankPayee: 'NFLX 123', payee: 'Transfer', originalPayee: 'Netflix' }, [tidy])).toEqual({
         from: 'NFLX 123',
         ruleName: 'tidy',
       });
     });
 
     it('blames no rule for a name that none gives, or that the bank sent', () => {
-      expect(renameOf({ bankPayee: 'NFLX 999' }, [tidy])).toEqual({
-        from: 'NFLX 999',
-        ruleName: null,
-      });
+      expect(renameOf({ bankPayee: 'NFLX 999' }, [tidy])).toEqual({ from: 'NFLX 999', ruleName: null });
       expect(renameOf({ bankPayee: 'Netflix' }, [tidy])).toBeNull();
     });
 
@@ -165,14 +137,9 @@ describe('explaining a category', () => {
   });
 
   it('falls back on the payee’s last category only when nothing else gives one', () => {
-    expect(
-      explainCategory({
-        transaction: tx({ categoryId: 'fun' }),
-        rules: [],
-        recurring: [],
-        payeeCategoryId: 'fun',
-      }).source,
-    ).toBe('payee');
+    expect(explainCategory({ transaction: tx({ categoryId: 'fun' }), rules: [], recurring: [], payeeCategoryId: 'fun' }).source).toBe(
+      'payee',
+    );
 
     expect(
       explainCategory({
@@ -186,32 +153,15 @@ describe('explaining a category', () => {
 
   it('tells splits, no category and a category from elsewhere apart', () => {
     expect(
-      explainCategory({
-        transaction: tx({ categoryId: SPLIT_CATEGORY_ID }),
-        rules: [],
-        recurring: [],
-        payeeCategoryId: null,
-      }).source,
+      explainCategory({ transaction: tx({ categoryId: SPLIT_CATEGORY_ID }), rules: [], recurring: [], payeeCategoryId: null }).source,
     ).toBe('split');
-    expect(
-      explainCategory({
-        transaction: tx(),
-        rules: [rule('r1')],
-        recurring: [],
-        payeeCategoryId: null,
-      }),
-    ).toMatchObject({
+    expect(explainCategory({ transaction: tx(), rules: [rule('r1')], recurring: [], payeeCategoryId: null })).toMatchObject({
       source: 'none',
       automaticCategoryId: 'fun',
     });
-    expect(
-      explainCategory({
-        transaction: tx({ categoryId: 'chosen' }),
-        rules: [],
-        recurring: [],
-        payeeCategoryId: null,
-      }).source,
-    ).toBe('other');
+    expect(explainCategory({ transaction: tx({ categoryId: 'chosen' }), rules: [], recurring: [], payeeCategoryId: null }).source).toBe(
+      'other',
+    );
     expect(
       explainCategory({
         transaction: tx({ categoryId: 'chosen', categoryByHand: true }),
@@ -223,25 +173,12 @@ describe('explaining a category', () => {
   });
 
   it('names the schedule it is linked to when another matches first now', () => {
-    const recurring = [
-      schedule('s1'),
-      schedule('old', { name: 'Old Netflix', query: 'payee ~ spotify' }),
-    ];
+    const recurring = [schedule('s1'), schedule('old', { name: 'Old Netflix', query: 'payee ~ spotify' })];
     expect(
-      explainCategory({
-        transaction: tx({ recurringId: 'old' }),
-        rules: [],
-        recurring,
-        payeeCategoryId: null,
-      }).otherLinkedSchedule,
+      explainCategory({ transaction: tx({ recurringId: 'old' }), rules: [], recurring, payeeCategoryId: null }).otherLinkedSchedule,
     ).toBe('Old Netflix');
     expect(
-      explainCategory({
-        transaction: tx({ recurringId: 'gone' }),
-        rules: [],
-        recurring,
-        payeeCategoryId: null,
-      }).otherLinkedSchedule,
+      explainCategory({ transaction: tx({ recurringId: 'gone' }), rules: [], recurring, payeeCategoryId: null }).otherLinkedSchedule,
     ).toBeNull();
   });
 });

@@ -19,9 +19,7 @@ export function ForecastSummary() {
   return (
     <Flex vertical gap={6} data-testid="forecast-summary">
       <BalanceVerdict funding={data.funding} />
-      {data.firstShortDay !== null && (
-        <ShortWarning shortDay={data.firstShortDay} emptyDay={data.firstEmptyDay} />
-      )}
+      {data.firstShortDay !== null && <ShortWarning shortDay={data.firstShortDay} emptyDay={data.firstEmptyDay} />}
       <LowestNote lowest={data.lowest} />
       <Link to={`/forecast?months=${String(FORECAST_MONTHS)}`}>See the forecast</Link>
     </Flex>

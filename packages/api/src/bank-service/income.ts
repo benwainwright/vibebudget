@@ -9,24 +9,14 @@ interface IncomeInInput {
   added: ReadonlySet<string>;
 }
 
-export async function incomeIn({
-  repository,
-  booked,
-  added,
-}: IncomeInInput): Promise<IncomeArrived[]> {
+export async function incomeIn({ repository, booked, added }: IncomeInInput): Promise<IncomeArrived[]> {
   const schedules = await repository.schedules.listRecurring();
-  const salaries = new Set(
-    schedules.filter((schedule) => schedule.isSalary).map((schedule) => schedule.id),
-  );
+  const salaries = new Set(schedules.filter((schedule) => schedule.isSalary).map((schedule) => schedule.id));
   const isIncome = ({ categoryId, recurringId }: ImportedTransaction) =>
     categoryId === INCOME_CATEGORY_ID || (hasText(recurringId) && salaries.has(recurringId));
   return booked
-    .filter(
-      (transaction) =>
-        added.has(transaction.importId) && transaction.amount > 0 && isIncome(transaction),
-    )
+    .filter((transaction) => added.has(transaction.importId) && transaction.amount > 0 && isIncome(transaction))
     .map(({ date, payee, amount }) => ({ date, payee, amount }));
 }
 
-export const incomeResult = (income: IncomeArrived[]): { income?: IncomeArrived[] } =>
-  income.length > 0 ? { income } : {};
+export const incomeResult = (income: IncomeArrived[]): { income?: IncomeArrived[] } => (income.length > 0 ? { income } : {});

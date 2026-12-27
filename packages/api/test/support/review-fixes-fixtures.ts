@@ -3,21 +3,8 @@ import { createTestApp } from './test-app.ts';
 
 export const testApp = perTest(() => createTestApp());
 
-const account = async ({
-  name,
-  type,
-  onBudget = true,
-}: {
-  name: string;
-  type: string;
-  onBudget?: boolean;
-}) => {
-  const { id } = await testApp.call.body('POST', '/accounts', {
-    name,
-    type,
-    onBudget,
-    startingBalance: 0,
-  });
+const account = async ({ name, type, onBudget = true }: { name: string; type: string; onBudget?: boolean }) => {
+  const { id } = await testApp.call.body('POST', '/accounts', { name, type, onBudget, startingBalance: 0 });
   return id;
 };
 
@@ -28,22 +15,8 @@ export const seeded = perTest(async () => {
   return { current, cash, savings };
 });
 
-export const spend = async ({
-  accountId,
-  amount,
-  extra = {},
-}: {
-  accountId: string;
-  amount: number;
-  extra?: Record<string, unknown>;
-}) =>
-  await testApp.call.body('POST', '/transactions', {
-    accountId,
-    date: '2026-12-10',
-    amount,
-    payee: 'Supermarket',
-    ...extra,
-  });
+export const spend = async ({ accountId, amount, extra = {} }: { accountId: string; amount: number; extra?: Record<string, unknown> }) =>
+  await testApp.call.body('POST', '/transactions', { accountId, date: '2026-12-10', amount, payee: 'Supermarket', ...extra });
 
 export const inAccount = async (accountId: string) => {
   const { items } = await testApp.call.body('GET', `/transactions?accountId=${accountId}`);
@@ -55,10 +28,7 @@ export const split = (transactionId: string, splits: Record<string, unknown>[]) 
 
 export async function category(name: string) {
   const group = await testApp.call.body('POST', '/groups', { name: `${name} group` });
-  return (await testApp.call.body('POST', '/categories', { groupId: group.id, name })) as {
-    id: string;
-    groupId: string;
-  };
+  return (await testApp.call.body('POST', '/categories', { groupId: group.id, name })) as { id: string; groupId: string };
 }
 
 export const add = ({

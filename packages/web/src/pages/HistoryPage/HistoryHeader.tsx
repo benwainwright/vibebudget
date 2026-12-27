@@ -3,12 +3,7 @@ import { Segmented } from 'antd';
 import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import type { useHistoryPage } from './useHistoryPage.ts';
 
-const LABELS: Record<HistoryShow, string> = {
-  all: 'All',
-  auto: 'Auto budget',
-  budget: 'Budget',
-  pots: 'Pots',
-};
+const LABELS: Record<HistoryShow, string> = { all: 'All', auto: 'Auto budget', budget: 'Budget', pots: 'Pots' };
 
 type HistoryHeaderProperties = Readonly<Pick<ReturnType<typeof useHistoryPage>, 'show' | 'choose'>>;
 

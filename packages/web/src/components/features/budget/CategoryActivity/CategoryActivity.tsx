@@ -23,12 +23,7 @@ export function CategoryActivity({ month, category, disabled }: CategoryActivity
       >
         {cell(category.activity)}
       </PlainButton>
-      <SlideIn
-        open={isOpen}
-        onClose={close}
-        title={`Activity in ${category.name}, ${formatMonth(month)}`}
-        isWide
-      >
+      <SlideIn open={isOpen} onClose={close} title={`Activity in ${category.name}, ${formatMonth(month)}`} isWide>
         <ActivityList month={month} category={category} />
       </SlideIn>
     </>

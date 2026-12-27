@@ -2,13 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ScheduledPayments } from '#src/components/features/budget/ScheduledPayments/ScheduledPayments.tsx';
 import { NEXT_WEEK } from '#stories/support/sample-money.ts';
 
-const DUE = {
-  recurringId: 'power',
-  name: 'Power Company',
-  date: NEXT_WEEK,
-  amount: -8500,
-  status: 'due' as const,
-};
+const DUE = { recurringId: 'power', name: 'Power Company', date: NEXT_WEEK, amount: -8500, status: 'due' as const };
 
 const meta = {
   component: ScheduledPayments,

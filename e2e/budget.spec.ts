@@ -11,12 +11,7 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const ids = await api.categories({ Bills: ['Rent'], Everyday: ['Groceries', 'Fun'] });
   await api.assign({ categoryId: ids['Rent'] as string, amount: 500 });
   await api.assign({ categoryId: ids['Groceries'] as string, amount: 200 });
-  await api.transaction({
-    accountId: id,
-    payee: 'Big shop',
-    amount: -250,
-    fields: { categoryId: ids['Groceries'] },
-  });
+  await api.transaction({ accountId: id, payee: 'Big shop', amount: -250, fields: { categoryId: ids['Groceries'] } });
   const app = await signedIn({ browser, api });
   await app.budget.goto();
   return { app, api };
@@ -36,9 +31,7 @@ test('moves money from one category to another', async () => {
 test('covers an overspent category from another', async () => {
   const { app } = prepared();
   const { budget } = app;
-  await expect(await budget.openMoveMoney('Groceries')).toContainText(
-    'Groceries has spent £50.00 more than it had.',
-  );
+  await expect(await budget.openMoveMoney('Groceries')).toContainText('Groceries has spent £50.00 more than it had.');
   await budget.move('50', { from: 'Fun' });
   await expect(budget.available('Groceries')).toHaveText('£0.00');
   await expect(budget.available('Fun')).toHaveText('£50.00');
@@ -49,10 +42,7 @@ test('covers an overspent category from another', async () => {
 test('lists the changes made to the budget in the history', async () => {
   const { app } = prepared();
   const { budget, page } = app;
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'History' })
-    .click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'History' }).click();
   const moves = page.getByRole('main').getByRole('listitem');
   await expect(moves.nth(0)).toContainText('Moved £50.00 from Fun to Groceries');
   await expect(moves.nth(1)).toContainText('Moved £100.00 from Rent to Fun');
@@ -88,19 +78,10 @@ test('sets a target for a date, saving up for it', async () => {
   const { app } = prepared();
   const due = new Date();
   due.setUTCMonth(due.getUTCMonth() + 3);
-  await app.budget.setTarget({
-    name: 'Rent',
-    amount: '1200',
-    kind: 'Custom',
-    due: due.toISOString().slice(0, 10),
-    once: true,
-  });
+  await app.budget.setTarget({ name: 'Rent', amount: '1200', kind: 'Custom', due: due.toISOString().slice(0, 10), once: true });
   await expect(app.budget.category('Rent')).toContainText('£1,200 by');
   await expect(app.budget.targetProgress('Rent').getByTestId('target-step')).toHaveCount(3);
-  await expect(app.budget.targetProgress('Rent')).toHaveAttribute(
-    'aria-valuetext',
-    /^£400\.00 of £1,200\.00 found\./,
-  );
+  await expect(app.budget.targetProgress('Rent')).toHaveAttribute('aria-valuetext', /^£400\.00 of £1,200\.00 found\./);
 });
 
 test('snoozes a target for one month, leaving the later ones to make it up', async () => {
@@ -152,9 +133,7 @@ test('refills a target up to its amount, asking for all of it again next month',
 test('saves up for a target due once a year, asking when it’s due first', async () => {
   const { app } = prepared();
   const { budget } = app;
-  const due = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 4, 15))
-    .toISOString()
-    .slice(0, 10);
+  const due = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 4, 15)).toISOString().slice(0, 10);
   const dialog = await budget.openTarget('Fun');
   await dialog.getByText('Yearly', { exact: true }).click();
   await dialog.getByLabel('I need').fill('300');

@@ -10,24 +10,13 @@ import { suggest, isDateField } from '#src/components/domain/rules/QueryInput/su
 import { suggestionKeys } from '#src/components/domain/rules/QueryInput/suggestion-keys.ts';
 import { GRAMMARS } from '#src/components/domain/rules/QueryText/grammars.ts';
 import { pieces } from '#src/components/domain/rules/QueryText/pieces.ts';
-import {
-  draggedOver,
-  droppedOn,
-  fillShown,
-  steppedBy,
-} from '#src/components/core/Sortable/lanes.ts';
+import { draggedOver, droppedOn, fillShown, steppedBy } from '#src/components/core/Sortable/lanes.ts';
 import { movedBy, reordered } from '#src/components/core/Sortable/reorder.ts';
 import { describeProgress } from '#src/components/features/budget/TargetProgressBar/describe-progress.ts';
 import { deleteWarning } from '#src/components/domain/transactions/TransactionRow/delete-warning.ts';
 import { transferTargets } from '#src/components/domain/transactions/TransactionRow/transfer-targets.ts';
-import {
-  listOrder,
-  orderedBy,
-} from '#src/components/domain/transactions/TransactionTable/list-order.ts';
-import {
-  collapseTransfers,
-  entryTransactions,
-} from '#src/components/features/transactions/TransfersRow/transfer-groups.ts';
+import { listOrder, orderedBy } from '#src/components/domain/transactions/TransactionTable/list-order.ts';
+import { collapseTransfers, entryTransactions } from '#src/components/features/transactions/TransfersRow/transfer-groups.ts';
 import { line, MONTHLY } from '#test/support/budget-lines.ts';
 
 const lanes = [
@@ -38,10 +27,9 @@ const lanes = [
 const itemsOf = (result: typeof lanes | null) => result?.map(({ items }) => items);
 
 const dropped = (over: string | null) =>
-  reordered(['a', 'b', 'c'], {
-    active: { id: 'a' },
-    over: over === null ? null : { id: over },
-  } as unknown as Parameters<typeof reordered>[1]);
+  reordered(['a', 'b', 'c'], { active: { id: 'a' }, over: over === null ? null : { id: over } } as unknown as Parameters<
+    typeof reordered
+  >[1]);
 
 describe('moving items between lists', () => {
   it('steps within its list, then into the next at the nearer end', () => {
@@ -49,27 +37,15 @@ describe('moving items between lists', () => {
       ['power', 'rent'],
       ['games', 'trips'],
     ]);
-    expect(itemsOf(steppedBy({ lanes, item: 'power', by: 1 }))).toEqual([
-      ['rent'],
-      ['power', 'games', 'trips'],
-    ]);
-    expect(itemsOf(steppedBy({ lanes, item: 'games', by: -1 }))).toEqual([
-      ['rent', 'power', 'games'],
-      ['trips'],
-    ]);
+    expect(itemsOf(steppedBy({ lanes, item: 'power', by: 1 }))).toEqual([['rent'], ['power', 'games', 'trips']]);
+    expect(itemsOf(steppedBy({ lanes, item: 'games', by: -1 }))).toEqual([['rent', 'power', 'games'], ['trips']]);
     expect(steppedBy({ lanes, item: 'rent', by: -1 })).toBeNull();
     expect(steppedBy({ lanes, item: 'trips', by: 1 })).toBeNull();
   });
 
   it('takes the place of what it’s dragged over, or goes last in a list', () => {
-    expect(itemsOf(draggedOver({ lanes, item: 'rent', over: 'trips' }))).toEqual([
-      ['power'],
-      ['games', 'rent', 'trips'],
-    ]);
-    expect(itemsOf(draggedOver({ lanes, item: 'rent', over: 'Fun' }))).toEqual([
-      ['power'],
-      ['games', 'trips', 'rent'],
-    ]);
+    expect(itemsOf(draggedOver({ lanes, item: 'rent', over: 'trips' }))).toEqual([['power'], ['games', 'rent', 'trips']]);
+    expect(itemsOf(draggedOver({ lanes, item: 'rent', over: 'Fun' }))).toEqual([['power'], ['games', 'trips', 'rent']]);
     for (const over of ['power', 'Bills', 'gone', null]) {
       expect(draggedOver({ lanes, item: 'rent', over })).toEqual(lanes);
     }
@@ -84,12 +60,7 @@ describe('moving items between lists', () => {
   });
 
   it('keeps the place of what isn’t shown', () => {
-    expect(fillShown(['a', 'hidden', 'b', 'c'], ['c', 'a', 'b'])).toEqual([
-      'c',
-      'hidden',
-      'a',
-      'b',
-    ]);
+    expect(fillShown(['a', 'hidden', 'b', 'c'], ['c', 'a', 'b'])).toEqual(['c', 'hidden', 'a', 'b']);
   });
 
   it('reorders one list', () => {
@@ -103,18 +74,9 @@ describe('moving items between lists', () => {
 });
 
 const transaction = (fields: Partial<Transaction>) =>
-  ({
-    id: 'one',
-    payee: 'Shop',
-    date: '2026-12-01',
-    source: 'manual',
-    categoryId: null,
-    transferAccountId: null,
-    ...fields,
-  }) as Transaction;
+  ({ id: 'one', payee: 'Shop', date: '2026-12-01', source: 'manual', categoryId: null, transferAccountId: null, ...fields }) as Transaction;
 
-const transfer = (id: string, date: string) =>
-  transaction({ id, date, categoryId: TRANSFER_CATEGORY_ID });
+const transfer = (id: string, date: string) => transaction({ id, date, categoryId: TRANSFER_CATEGORY_ID });
 
 const accounts = [
   { id: 'main', name: 'Main', closed: false },
@@ -122,10 +84,8 @@ const accounts = [
   { id: 'old', name: 'Old', closed: true },
 ] as Account[];
 
-const pressColumn = (
-  column: 'date' | 'payee',
-  current: { sort: 'date' | 'payee'; order: 'asc' | 'desc' },
-) => orderedBy({ query: '', column, current });
+const pressColumn = (column: 'date' | 'payee', current: { sort: 'date' | 'payee'; order: 'asc' | 'desc' }) =>
+  orderedBy({ query: '', column, current });
 
 const order = (query: string, sorted: { sortParam?: string; orderParam?: string } = {}) =>
   listOrder({ query, sortParam: null, orderParam: null, ...sorted });
@@ -140,11 +100,7 @@ describe('a list of transactions', () => {
     ];
     const entries = collapseTransfers(list, 'desc');
     expect(entries.map(({ kind }) => kind)).toEqual(['transfers', 'transaction', 'transaction']);
-    expect(entries.map((entry) => entryTransactions(entry).map(({ id }) => id))).toEqual([
-      ['a', 'c'],
-      ['b'],
-      ['d'],
-    ]);
+    expect(entries.map((entry) => entryTransactions(entry).map(({ id }) => id))).toEqual([['a', 'c'], ['b'], ['d']]);
   });
 
   it('gives a day’s transfers the balance after the latest of them, whichever way round they are', () => {
@@ -159,22 +115,10 @@ describe('a list of transactions', () => {
   it('is sorted by the search, then the address, then newest first', () => {
     expect(order('')).toEqual({ sort: 'date', order: 'desc' });
     expect(order('', { sortParam: 'amount' })).toEqual({ sort: 'amount', order: 'asc' });
-    expect(order('', { sortParam: 'amount', orderParam: 'desc' })).toEqual({
-      sort: 'amount',
-      order: 'desc',
-    });
-    expect(order('', { sortParam: 'date', orderParam: 'asc' })).toEqual({
-      sort: 'date',
-      order: 'asc',
-    });
-    expect(order('', { sortParam: 'colour', orderParam: 'sideways' })).toEqual({
-      sort: 'date',
-      order: 'desc',
-    });
-    expect(order('order by payee desc', { sortParam: 'amount', orderParam: 'asc' })).toEqual({
-      sort: 'payee',
-      order: 'desc',
-    });
+    expect(order('', { sortParam: 'amount', orderParam: 'desc' })).toEqual({ sort: 'amount', order: 'desc' });
+    expect(order('', { sortParam: 'date', orderParam: 'asc' })).toEqual({ sort: 'date', order: 'asc' });
+    expect(order('', { sortParam: 'colour', orderParam: 'sideways' })).toEqual({ sort: 'date', order: 'desc' });
+    expect(order('order by payee desc', { sortParam: 'amount', orderParam: 'asc' })).toEqual({ sort: 'payee', order: 'desc' });
   });
 
   it('turns round when its own column is pressed again', () => {
@@ -196,34 +140,17 @@ describe('a list of transactions', () => {
     expect(deleteWarning(transaction({ payee: '', transferAccountId: 'cash' }), accounts)).toMatch(
       /^Delete this transaction\? Its other side in Cash /,
     );
-    expect(deleteWarning(transaction({ source: 'bank' }), undefined)).toContain(
-      'It won’t be imported again',
-    );
+    expect(deleteWarning(transaction({ source: 'bank' }), undefined)).toContain('It won’t be imported again');
   });
 });
 
 describe('adding up chosen categories', () => {
   it('counts each kind of money', () => {
     const chosen = [
-      line('rent', {
-        assigned: 500,
-        activity: -200,
-        available: 400,
-        surplus: 50,
-        target: 1000,
-        targetRule: MONTHLY,
-        targetFunded: 500,
-      }),
+      line('rent', { assigned: 500, activity: -200, available: 400, surplus: 50, target: 1000, targetRule: MONTHLY, targetFunded: 500 }),
       line('games', { assigned: 50, activity: -10, available: 40 }),
     ];
-    expect(summarise(chosen)).toEqual({
-      leftover: 100,
-      assigned: 550,
-      activity: -210,
-      available: 440,
-      toAdd: 500,
-      overfunded: 50,
-    });
+    expect(summarise(chosen)).toEqual({ leftover: 100, assigned: 550, activity: -210, available: 440, toAdd: 500, overfunded: 50 });
     expect(summarise([line('games')])).toHaveProperty('overfunded', null);
   });
 });
@@ -231,10 +158,7 @@ describe('adding up chosen categories', () => {
 describe('charts', () => {
   it('have round steps that cover every value and nothing', () => {
     expect(scale([0, 450], 1)).toEqual({ ticks: [0, 100, 200, 300, 400, 500], domain: [0, 500] });
-    expect(scale([-150, 300], 1)).toEqual({
-      ticks: [-200, -100, 0, 100, 200, 300],
-      domain: [-200, 300],
-    });
+    expect(scale([-150, 300], 1)).toEqual({ ticks: [-200, -100, 0, 100, 200, 300], domain: [-200, 300] });
     expect(scale([], 100)).toEqual({ ticks: [0, 100], domain: [0, 100] });
   });
 
@@ -246,18 +170,13 @@ describe('charts', () => {
 
 const yearly = { ...MONTHLY, kind: 'yearly', unit: 'year', every: 1 } as typeof MONTHLY;
 
-const progress = (saved: number) =>
-  describeProgress(yearly, { saved, total: 1000, due: 500, steps: 1, step: 1 });
+const progress = (saved: number) => describeProgress(yearly, { saved, total: 1000, due: 500, steps: 1, step: 1 });
 
 describe('how far a target has got', () => {
   it('is behind only when less is saved than is due', () => {
     expect(progress(500).className).not.toBe(progress(499).className);
     expect(progress(1000).className).not.toBe(progress(500).className);
-    expect(progress(499)).toMatchObject({
-      share: 0.499,
-      shown: 499,
-      summary: '£4.99 of £10.00 found. £5.00 by the end of this month.',
-    });
+    expect(progress(499)).toMatchObject({ share: 0.499, shown: 499, summary: '£4.99 of £10.00 found. £5.00 by the end of this month.' });
     expect(progress(1200)).toMatchObject({ share: 1, shown: 1000 });
     expect(progress(-50)).toMatchObject({ share: 0, shown: 0 });
   });
@@ -266,11 +185,7 @@ describe('how far a target has got', () => {
 type Funding = Parameters<typeof balanceReason>[0];
 
 const reason = (perMonth: number, names: string[] = []) =>
-  balanceReason({
-    to: '2027-12-31',
-    trend: { perMonth },
-    gaps: names.map((name) => ({ kind: 'target', name })),
-  } as unknown as Funding);
+  balanceReason({ to: '2027-12-31', trend: { perMonth }, gaps: names.map((name) => ({ kind: 'target', name })) } as unknown as Funding);
 
 describe('why a budget balances or doesn’t', () => {
   it('is whether everything’s funded, then the trend', () => {
@@ -280,9 +195,7 @@ describe('why a budget balances or doesn’t', () => {
   });
 
   it('counts each thing that isn’t funded once', () => {
-    expect(reason(0, ['Rent', 'Rent'])).toMatch(
-      /^1 target or payment isn’t fully funded in the next \d+ months\.$/,
-    );
+    expect(reason(0, ['Rent', 'Rent'])).toMatch(/^1 target or payment isn’t fully funded in the next \d+ months\.$/);
     expect(reason(1000, ['Rent', 'Car'])).toMatch(/^2 targets and payments aren’t .* months\.$/);
     expect(reason(-1000, ['Rent'])).toMatch(/months, and the lowest .* is falling/);
   });
@@ -297,39 +210,20 @@ const completing = (text: string, values: string[] = []) => {
   };
 };
 
-const press = (
-  key: string,
-  showing: { isShowing: boolean; isPicking: boolean; isChosen?: boolean },
-) => {
-  const actions = {
-    step: vi.fn(),
-    onAccept: vi.fn(),
-    restart: vi.fn(),
-    dismiss: vi.fn(),
-    onSearch: vi.fn(),
-  };
+const press = (key: string, showing: { isShowing: boolean; isPicking: boolean; isChosen?: boolean }) => {
+  const actions = { step: vi.fn(), onAccept: vi.fn(), restart: vi.fn(), dismiss: vi.fn(), onSearch: vi.fn() };
   const event = { key, preventDefault: vi.fn(), stopPropagation: vi.fn() };
-  suggestionKeys({ ...actions, isChosen: false, ...showing })(
-    event as unknown as KeyboardEvent<HTMLInputElement>,
-  );
-  const all = Object.entries({
-    ...actions,
-    preventDefault: event.preventDefault,
-    stopPropagation: event.stopPropagation,
-  });
+  suggestionKeys({ ...actions, isChosen: false, ...showing })(event as unknown as KeyboardEvent<HTMLInputElement>);
+  const all = Object.entries({ ...actions, preventDefault: event.preventDefault, stopPropagation: event.stopPropagation });
   return all.flatMap(([name, call]) => call.mock.calls.map((given: unknown[]) => [name, ...given]));
 };
 
-const joined = (text: string) =>
-  joinSuggestion({ text, completion: { from: 3, to: 3 }, suggestion: { insert: 'x' } });
+const joined = (text: string) => joinSuggestion({ text, completion: { from: 3, to: 3 }, suggestion: { insert: 'x' } });
 
 describe('suggestions while searching', () => {
   it('match what’s typed so far, but not what’s already complete', () => {
     expect(completing('pay').labels).toEqual(['payee', 'payee.tag']);
-    expect(completing('payee = sh', ['Fish', 'Shop', 'Shop', 'Sh', 'Bank']).labels).toEqual([
-      'Shop',
-      'Fish',
-    ]);
+    expect(completing('payee = sh', ['Fish', 'Shop', 'Shop', 'Sh', 'Bank']).labels).toEqual(['Shop', 'Fish']);
   });
 
   it('quote names with spaces, but leave dates in words as they are', () => {
@@ -361,10 +255,7 @@ describe('suggestions while searching', () => {
     expect(press('Tab', shut)).toEqual([]);
     expect(press('Enter', shut)).toEqual([['onSearch'], ['preventDefault']]);
     expect(press('Escape', open)).toEqual([['dismiss'], ['stopPropagation']]);
-    expect(press('Escape', { isShowing: false, isPicking: true })).toEqual([
-      ['dismiss'],
-      ['stopPropagation'],
-    ]);
+    expect(press('Escape', { isShowing: false, isPicking: true })).toEqual([['dismiss'], ['stopPropagation']]);
     expect(press('Escape', shut)).toEqual([['dismiss']]);
   });
 

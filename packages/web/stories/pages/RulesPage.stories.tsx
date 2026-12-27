@@ -3,9 +3,7 @@ import { RulesPage } from '#src/pages/RulesPage/RulesPage.tsx';
 import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';
 
-const meta = { component: RulesPage, parameters: onPage({ at: '/settings/rules' }) } satisfies Meta<
-  typeof RulesPage
->;
+const meta = { component: RulesPage, parameters: onPage({ at: '/settings/rules' }) } satisfies Meta<typeof RulesPage>;
 
 export default meta;
 

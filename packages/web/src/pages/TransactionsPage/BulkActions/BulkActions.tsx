@@ -10,18 +10,11 @@ import type { RowContext } from '#src/components/domain/transactions/Transaction
 import type { useTransactionsPage } from '#src/pages/TransactionsPage/useTransactionsPage.ts';
 import { useBulkActions } from './useBulkActions.ts';
 
-interface BulkActionsProperties
-  extends BulkProperties, Pick<ReturnType<typeof useTransactionsPage>, 'shownRows' | 'pick'> {
+interface BulkActionsProperties extends BulkProperties, Pick<ReturnType<typeof useTransactionsPage>, 'shownRows' | 'pick'> {
   readonly context: RowContext;
 }
 
-export function BulkActions({
-  selected,
-  shownRows,
-  pick,
-  context,
-  onClear,
-}: Readonly<BulkActionsProperties>) {
+export function BulkActions({ selected, shownRows, pick, context, onClear }: Readonly<BulkActionsProperties>) {
   const { editing, openEditor, closeEditor, ...deleting } = useBulkActions();
   const finishEditing = () => {
     closeEditor();
@@ -32,23 +25,13 @@ export function BulkActions({
       label="Chosen transactions"
       count={selected.length}
       onClear={onClear}
-      pickAll={
-        context.layout === 'phone' && (
-          <PickAll shown={idsOf(shownRows)} picked={idsOf(selected)} pick={pick} />
-        )
-      }
+      pickAll={context.layout === 'phone' && <PickAll shown={idsOf(shownRows)} picked={idsOf(selected)} pick={pick} />}
     >
       <Button icon={<EditOutlined aria-hidden />} onClick={openEditor}>
         Edit
       </Button>
       <BulkDelete {...deleting} selected={selected} />
-      <BulkEditPanel
-        open={editing}
-        selected={selected}
-        context={context}
-        onClose={closeEditor}
-        onDone={finishEditing}
-      />
+      <BulkEditPanel open={editing} selected={selected} context={context} onClose={closeEditor} onDone={finishEditing} />
     </SelectionBar>
   );
 }

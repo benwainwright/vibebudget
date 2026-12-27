@@ -17,12 +17,7 @@ export function usePayeeList({ linked }: PayeesProperties) {
   const { search, searchFor, isSearched } = usePayeeSearch(linked);
   const { drawn, showMore } = useDrawnRows(search);
   const matching = matchingPayees({ payees: inPayeeOrder(all, sorted), search, linked });
-  const rows = {
-    shown: matching.slice(0, drawn),
-    hasMore: drawn < matching.length,
-    showMore,
-    knownTags: tagsOf(all),
-  };
+  const rows = { shown: matching.slice(0, drawn), hasMore: drawn < matching.length, showMore, knownTags: tagsOf(all) };
   const merging = useMerging(all);
   const names = rows.shown.map(({ name }) => name).filter((name) => name !== TRANSFER_PAYEE);
   const onPick = useRangePick({ ids: names, pick: merging.pick });

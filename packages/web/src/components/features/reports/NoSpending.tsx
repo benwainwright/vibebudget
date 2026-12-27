@@ -4,8 +4,7 @@ import { ToTransactions } from '#src/components/domain/transactions/ToTransactio
 export function NoSpending() {
   return (
     <EmptyPage action={<ToTransactions />}>
-      Nothing was spent or paid in between these dates. Reports are made from the transactions in
-      your accounts.
+      Nothing was spent or paid in between these dates. Reports are made from the transactions in your accounts.
     </EmptyPage>
   );
 }

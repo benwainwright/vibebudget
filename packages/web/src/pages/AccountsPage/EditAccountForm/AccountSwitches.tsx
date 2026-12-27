@@ -1,16 +1,9 @@
 import { SwitchField } from '#src/components/core/SwitchField.tsx';
 import type { useEditAccountForm } from './useEditAccountForm.ts';
 
-type AccountSwitchesProperties = Readonly<
-  Pick<ReturnType<typeof useEditAccountForm>, 'onBudget' | 'setOnBudget' | 'closed' | 'setClosed'>
->;
+type AccountSwitchesProperties = Readonly<Pick<ReturnType<typeof useEditAccountForm>, 'onBudget' | 'setOnBudget' | 'closed' | 'setClosed'>>;
 
-export function AccountSwitches({
-  onBudget,
-  setOnBudget,
-  closed,
-  setClosed,
-}: AccountSwitchesProperties) {
+export function AccountSwitches({ onBudget, setOnBudget, closed, setClosed }: AccountSwitchesProperties) {
   return (
     <>
       <SwitchField

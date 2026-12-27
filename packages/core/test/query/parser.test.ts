@@ -12,11 +12,7 @@ const text = (value: string) => ({ type: 'text', value });
 describe('reading a query', () => {
   it('joins terms side by side, whatever kind they are', () => {
     expect(read('x "y z"')).toEqual({ type: 'and', left: text('x'), right: text('y z') });
-    expect(read('x (y or z)')).toEqual({
-      type: 'and',
-      left: text('x'),
-      right: { type: 'or', left: text('y'), right: text('z') },
-    });
+    expect(read('x (y or z)')).toEqual({ type: 'and', left: text('x'), right: { type: 'or', left: text('y'), right: text('z') } });
   });
 
   it('says what it didn’t expect, and what was missing at the end', () => {
@@ -31,11 +27,7 @@ describe('reading a query', () => {
     const empty = { type: 'empty', field: 'note' };
     expect(read('note is empty')).toEqual(empty);
     expect(read('Note IS NOT Empty')).toEqual({ type: 'not', node: empty });
-    expect(read('not note is empty tesco')).toEqual({
-      type: 'and',
-      left: { type: 'not', node: empty },
-      right: text('tesco'),
-    });
+    expect(read('not note is empty tesco')).toEqual({ type: 'and', left: { type: 'not', node: empty }, right: text('tesco') });
     expect(read('amount is empty')).toBe('amount is never empty');
     expect(read('note is')).toBe('Expected empty or not empty after is');
     expect(read('note is late')).toBe('Expected empty or not empty after is');
@@ -45,19 +37,12 @@ describe('reading a query', () => {
   it('still takes is and empty as words anywhere else', () => {
     expect(read('is empty')).toEqual({ type: 'and', left: text('is'), right: text('empty') });
     expect(read('payee = empty')).toMatchObject({ field: 'payee', value: 'empty' });
-    expect(read('note "is" empty')).toMatchObject({
-      left: { left: text('note'), right: text('is') },
-      right: text('empty'),
-    });
+    expect(read('note "is" empty')).toMatchObject({ left: { left: text('note'), right: text('is') }, right: text('empty') });
   });
 
   it('keeps a payee named like a date as it was written', () => {
     expect(read('payee = Today')).toMatchObject({ field: 'payee', value: 'Today' });
-    expect(read('payee = Last week')).toMatchObject({
-      type: 'and',
-      left: { value: 'Last' },
-      right: { value: 'week' },
-    });
+    expect(read('payee = Last week')).toMatchObject({ type: 'and', left: { value: 'Last' }, right: { value: 'week' } });
   });
 
   it('refuses a relative date with a unit it doesn’t know, or with its last word in quotes', () => {
@@ -74,11 +59,7 @@ describe('taking the order off a query', () => {
   });
 
   it('happens only when there are dates to add', () => {
-    expect(boundedQuery({ query: 'pizza order by date', from: null, to: null })).toBe(
-      'pizza order by date',
-    );
-    expect(boundedQuery({ query: 'pizza order by date', from: '2026-12-01', to: null })).toBe(
-      'pizza and date >= 2026-12-01',
-    );
+    expect(boundedQuery({ query: 'pizza order by date', from: null, to: null })).toBe('pizza order by date');
+    expect(boundedQuery({ query: 'pizza order by date', from: '2026-12-01', to: null })).toBe('pizza and date >= 2026-12-01');
   });
 });

@@ -25,13 +25,7 @@ export function AccountPage() {
             <PasswordForm />
           </Card>
           {me.data.ownMonzoClient !== null && (
-            <Card
-              title={
-                <CardTitle>
-                  {me.data.ownMonzoClient ? 'Change your Monzo client' : 'Set up Monzo'}
-                </CardTitle>
-              }
-            >
+            <Card title={<CardTitle>{me.data.ownMonzoClient ? 'Change your Monzo client' : 'Set up Monzo'}</CardTitle>}>
               <MonzoClientForm />
             </Card>
           )}

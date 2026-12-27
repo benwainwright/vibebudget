@@ -1,20 +1,10 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { arrangeBudget } from '#src/budget/arrange-budget.ts';
-import {
-  account,
-  choose,
-  emptyBudget,
-  findOption,
-  mockApi,
-  openListOptions,
-  renderApp,
-} from './support/harness.tsx';
+import { account, choose, emptyBudget, findOption, mockApi, openListOptions, renderApp } from './support/harness.tsx';
 
 const groups = [{ id: 'g', name: 'Savings', sortOrder: 0, potId: null }];
-const categories = [
-  { id: 'invest', groupId: 'g', name: 'Investments', sortOrder: 0, hidden: false, potId: null },
-];
+const categories = [{ id: 'invest', groupId: 'g', name: 'Investments', sortOrder: 0, hidden: false, potId: null }];
 const roundUps = (spentOn: string | null) =>
   account({
     id: 'round-ups',
@@ -103,17 +93,10 @@ describe('a pot whose money counts as spent', () => {
   it('shows its moves under the category, and says why', async () => {
     setup('invest');
     const { user } = renderApp('/transactions?accountId=acc-1');
-    expect(
-      await screen.findByRole('button', { name: 'Category for Round-ups: Investments' }),
-    ).toBeInTheDocument();
-    await user.pointer({
-      keys: '[MouseRight]',
-      target: screen.getAllByTestId(/^transaction-/)[0] as HTMLElement,
-    });
+    expect(await screen.findByRole('button', { name: 'Category for Round-ups: Investments' })).toBeInTheDocument();
+    await user.pointer({ keys: '[MouseRight]', target: screen.getAllByTestId(/^transaction-/)[0] as HTMLElement });
     await user.click(await screen.findByText('Why this category?'));
-    expect(
-      await screen.findByText(/^Money put in Round-ups counts as spent on this\./),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/^Money put in Round-ups counts as spent on this\./)).toBeInTheDocument();
   }, 20_000);
 
   it('isn’t offered to hold the budget’s money', async () => {
@@ -121,23 +104,10 @@ describe('a pot whose money counts as spent', () => {
       { id: 'p1', name: 'Round-ups', balance: 174 },
       { id: 'p2', name: 'Rainy day', balance: 0 },
     ];
-    const settings = {
-      accountId: 'acc-1',
-      laterPotId: null,
-      enabled: false,
-      rolloverDays: 0,
-      autoBudgetOnIncome: false,
-    };
+    const settings = { accountId: 'acc-1', laterPotId: null, enabled: false, rolloverDays: 0, autoBudgetOnIncome: false };
     setup('invest', {
       'GET /api/budget/2026-12': arrangeBudget(emptyBudget('2026-12'), { groups, categories }),
-      'GET /api/pots': {
-        settings,
-        accounts: [{ id: 'acc-1', name: 'Monzo' }],
-        pots,
-        plan: null,
-        error: null,
-        recent: [],
-      },
+      'GET /api/pots': { settings, accounts: [{ id: 'acc-1', name: 'Monzo' }], pots, plan: null, error: null, recent: [] },
     });
     const { user } = renderApp('/budget/2026-12');
     await waitFor(() => {

@@ -7,10 +7,7 @@ import { DOWN } from '#stories/support/refusal.ts';
 import { DASHBOARD, TO_CATEGORISE } from '#stories/support/sample-budget.ts';
 import { TODAY } from '#stories/support/sample-money.ts';
 
-const NEEDS_ATTENTION = {
-  ...OVERSPENT,
-  'GET /api/dashboard': { ...DASHBOARD, toCategorise: [TO_CATEGORISE] },
-};
+const NEEDS_ATTENTION = { ...OVERSPENT, 'GET /api/dashboard': { ...DASHBOARD, toCategorise: [TO_CATEGORISE] } };
 
 const NEW = {
   ...NEW_BUDGET,
@@ -20,14 +17,7 @@ const NEW = {
   'GET /api/recurring': [],
   'GET /api/recurring/upcoming': [],
   'GET /api/recurring/suggestions': [],
-  'GET /api/reports/forecast': forecast({
-    today: TODAY,
-    months: 12,
-    opening: 0,
-    recurring: [],
-    matches: [],
-    budget: NOTHING,
-  }),
+  'GET /api/reports/forecast': forecast({ today: TODAY, months: 12, opening: 0, recurring: [], matches: [], budget: NOTHING }),
   'GET /api/budget/auto/runs': { running: false, unseen: 0, runs: [] },
 };
 
@@ -40,9 +30,7 @@ const FAILED = {
   'GET /api/reports/forecast': DOWN,
 };
 
-const meta = { component: DashboardPage, parameters: onPage({ at: '/' }) } satisfies Meta<
-  typeof DashboardPage
->;
+const meta = { component: DashboardPage, parameters: onPage({ at: '/' }) } satisfies Meta<typeof DashboardPage>;
 
 export default meta;
 

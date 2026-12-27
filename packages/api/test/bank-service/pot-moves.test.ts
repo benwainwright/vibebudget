@@ -21,27 +21,12 @@ describe('a bill paid from a pot, on a quick sync', () => {
 
   it('isn’t given a move of its own when the bank’s may be from before the days it asked for', async () => {
     const read = Reflect.get(MonzoProvider.prototype, 'read');
-    vi.spyOn(MonzoProvider.prototype, 'read').mockImplementation(async function (
-      this: MonzoProvider,
-      ...arguments_
-    ) {
+    vi.spyOn(MonzoProvider.prototype, 'read').mockImplementation(async function (this: MonzoProvider, ...arguments_) {
       const reading = await read.apply(this, arguments_);
-      return {
-        ...reading,
-        transactions: [
-          ...reading.transactions,
-          bill('early', '2026-12-10'),
-          bill('late', '2026-12-13'),
-        ],
-      };
+      return { ...reading, transactions: [...reading.transactions, bill('early', '2026-12-10'), bill('late', '2026-12-13')] };
     });
     await sync();
-    const imports = await monzoApp.repository.imports.knownImports(seeded.monzo, [
-      'early',
-      'early:from-pot',
-      'late',
-      'late:from-pot',
-    ]);
+    const imports = await monzoApp.repository.imports.knownImports(seeded.monzo, ['early', 'early:from-pot', 'late', 'late:from-pot']);
     expect([...imports].toSorted(inTextOrder)).toEqual(['early', 'late', 'late:from-pot']);
   });
 });

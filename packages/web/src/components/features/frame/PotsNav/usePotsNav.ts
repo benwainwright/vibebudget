@@ -14,19 +14,13 @@ export function usePotsNav() {
   const { pathname } = useLocation();
   const [choosing, setChoosing] = useState(false);
   const save = useOptimistic({
-    mutationFn: (hiddenPotIds: PotSettings['hiddenPotIds']) =>
-      unwrap(client.pots.settings.$patch({ json: { hiddenPotIds } })),
+    mutationFn: (hiddenPotIds: PotSettings['hiddenPotIds']) => unwrap(client.pots.settings.$patch({ json: { hiddenPotIds } })),
     scope: 'pot-settings',
     affects: [['pots']],
-    update: (cache, hiddenPotIds) =>
-      cache.setQueryData(queries.potList().queryKey, (old) => ({ ...required(old), hiddenPotIds })),
+    update: (cache, hiddenPotIds) => cache.setQueryData(queries.potList().queryKey, (old) => ({ ...required(old), hiddenPotIds })),
   });
-  const shownAccounts = new Set(
-    data?.filter((account) => !account.closed && !account.hidden).map((account) => account.id),
-  );
-  const accounts = (list.data?.accounts ?? []).filter((account) =>
-    shownAccounts.has(account.accountId),
-  );
+  const shownAccounts = new Set(data?.filter((account) => !account.closed && !account.hidden).map((account) => account.id));
+  const accounts = (list.data?.accounts ?? []).filter((account) => shownAccounts.has(account.accountId));
   const hidden = new Set(list.data?.hiddenPotIds);
   const toggle = (potId: string) => {
     save.mutate(hidden.has(potId) ? [...hidden].filter((id) => id !== potId) : [...hidden, potId]);

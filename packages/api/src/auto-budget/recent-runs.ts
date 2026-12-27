@@ -18,11 +18,6 @@ export async function recentRuns(repository: Repository, now: Date): Promise<Rec
     repository.settings.getSetting<string>(SEEN_KEY),
   ]);
   const runs = rows.map((row) => runRecord(row, now));
-  const isUnseen = ({ trigger, startedAt }: AutoBudgetRunRecord) =>
-    trigger.kind !== 'manual' && (seen === null || startedAt > seen);
-  return {
-    runs,
-    running: runs.some((run) => run.status === 'running'),
-    unseen: runs.filter((run) => isUnseen(run)).length,
-  };
+  const isUnseen = ({ trigger, startedAt }: AutoBudgetRunRecord) => trigger.kind !== 'manual' && (seen === null || startedAt > seen);
+  return { runs, running: runs.some((run) => run.status === 'running'), unseen: runs.filter((run) => isUnseen(run)).length };
 }

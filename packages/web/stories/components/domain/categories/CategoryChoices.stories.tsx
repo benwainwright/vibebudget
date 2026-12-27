@@ -1,18 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 import { RiskNote } from '#src/components/domain/payments/RiskNote.tsx';
-import {
-  CategoryChoices,
-  type CategoryChoice,
-} from '#src/components/domain/categories/CategoryChoices.tsx';
+import { CategoryChoices, type CategoryChoice } from '#src/components/domain/categories/CategoryChoices.tsx';
 
-const LATE_RENT = {
-  recurringId: 'rent',
-  name: 'Rent',
-  date: '2027-01-01',
-  amount: -95_000,
-  status: 'due' as const,
-};
+const LATE_RENT = { recurringId: 'rent', name: 'Rent', date: '2027-01-01', amount: -95_000, status: 'due' as const };
 
 const meta = {
   component: CategoryChoices<CategoryChoice>,

@@ -17,9 +17,7 @@ export function mcpRoutes({ callApi, ...check }: McpRoutesInput) {
     const access = await personOfAccessToken(token, check);
     if (!access) {
       const challenge = `Bearer resource_metadata="${resourceMetadataAddress(originOf(request))}"`;
-      return request.json({ error: 'Not signed in' }, HttpStatus.Unauthorized, {
-        'WWW-Authenticate': challenge,
-      });
+      return request.json({ error: 'Not signed in' }, HttpStatus.Unauthorized, { 'WWW-Authenticate': challenge });
     }
     const caller = { access, token, origin: originOf(request), callApi };
     const handler = createMcpHandler(() => mcpServer(caller), {

@@ -12,15 +12,7 @@ interface SheetGroupProperties {
   readonly onPick: (choice: Choice) => void;
 }
 
-export function SheetGroup({
-  name,
-  choices,
-  isFirst,
-  chosen,
-  stop,
-  onReach,
-  onPick,
-}: SheetGroupProperties) {
+export function SheetGroup({ name, choices, isFirst, chosen, stop, onReach, onPick }: SheetGroupProperties) {
   return (
     <div role="group" aria-label={name === '' ? 'General' : name}>
       <div aria-hidden>

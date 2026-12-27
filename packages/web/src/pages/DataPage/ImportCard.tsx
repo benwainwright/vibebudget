@@ -6,20 +6,10 @@ import { UploadOutlined } from '@ant-design/icons';
 import type { useDataPage } from './useDataPage.ts';
 
 type ImportCardProperties = Readonly<
-  Pick<
-    ReturnType<typeof useDataPage>,
-    'imports' | 'setFile' | 'file' | 'importData' | 'askToImport' | 'problem'
-  >
+  Pick<ReturnType<typeof useDataPage>, 'imports' | 'setFile' | 'file' | 'importData' | 'askToImport' | 'problem'>
 >;
 
-export function ImportCard({
-  imports,
-  setFile,
-  file,
-  importData,
-  askToImport,
-  problem,
-}: ImportCardProperties) {
+export function ImportCard({ imports, setFile, file, importData, askToImport, problem }: ImportCardProperties) {
   return (
     <Card title={<CardTitle>2. Import into the other copy</CardTitle>}>
       <Flex vertical gap={12} align="flex-start">
@@ -29,12 +19,7 @@ export function ImportCard({
           description="Whatever is in this copy now, including its link to Monzo, is replaced by what’s in the file. Moving money between Monzo pots is switched off."
         />
         <ExportFile imports={imports} file={file} setFile={setFile} problem={problem} />
-        <Button
-          danger
-          icon={<UploadOutlined aria-hidden />}
-          loading={importData.isPending}
-          onClick={askToImport}
-        >
+        <Button danger icon={<UploadOutlined aria-hidden />} loading={importData.isPending} onClick={askToImport}>
           Import
         </Button>
       </Flex>

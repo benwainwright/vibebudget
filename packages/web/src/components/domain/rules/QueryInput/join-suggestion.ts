@@ -10,14 +10,9 @@ interface JoinInput {
   readonly suggestion: Pick<QuerySuggestion, 'insert'>;
 }
 
-const gapBetween = (before: string, after: string) =>
-  ENDS_OPEN.test(before) || STARTS_CLOSED.test(after) ? '' : ' ';
+const gapBetween = (before: string, after: string) => (ENDS_OPEN.test(before) || STARTS_CLOSED.test(after) ? '' : ' ');
 
-export function joinSuggestion({
-  text,
-  completion: { from, to },
-  suggestion: { insert },
-}: JoinInput) {
+export function joinSuggestion({ text, completion: { from, to }, suggestion: { insert } }: JoinInput) {
   const start = text.slice(0, from);
   const taken = `${start}${gapBetween(start, insert)}${insert}`;
   const rest = text.slice(to).trimStart();

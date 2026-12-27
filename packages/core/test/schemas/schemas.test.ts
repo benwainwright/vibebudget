@@ -28,8 +28,7 @@ import { targetSchema } from '#src/schemas/targets.ts';
 import { newTransactionSchema } from '#src/schemas/transactions.ts';
 import { today } from '#test/support/fixtures.ts';
 
-const isAccepted = (target: Record<string, unknown>) =>
-  targetSchema.safeParse({ amount: 1000, ...target }).success;
+const isAccepted = (target: Record<string, unknown>) => targetSchema.safeParse({ amount: 1000, ...target }).success;
 
 describe('schemas', () => {
   it('validates months and dates', () => {
@@ -55,9 +54,7 @@ describe('schemas', () => {
   });
 
   it('applies transaction defaults', () => {
-    expect(
-      newTransactionSchema.parse({ accountId: 'a', date: '2026-12-01', amount: -100 }),
-    ).toEqual({
+    expect(newTransactionSchema.parse({ accountId: 'a', date: '2026-12-01', amount: -100 })).toEqual({
       accountId: 'a',
       date: '2026-12-01',
       amount: -100,
@@ -68,9 +65,7 @@ describe('schemas', () => {
       categoryId: null,
       transferAccountId: null,
     });
-    expect(
-      newTransactionSchema.safeParse({ accountId: 'a', date: '2026-12-01', amount: 1.5 }).success,
-    ).toBe(false);
+    expect(newTransactionSchema.safeParse({ accountId: 'a', date: '2026-12-01', amount: 1.5 }).success).toBe(false);
   });
 
   it('wants to know when a target is due, but for a monthly one or one being removed', () => {
@@ -84,27 +79,18 @@ describe('schemas', () => {
   });
 
   it('rejects moving money to the same category', () => {
-    expect(
-      moveMoneySchema.safeParse({ fromCategoryId: 'a', toCategoryId: 'a', amount: 1 }).success,
-    ).toBe(false);
-    expect(
-      moveMoneySchema.safeParse({ fromCategoryId: 'a', toCategoryId: 'b', amount: 0 }).success,
-    ).toBe(false);
-    expect(
-      moveMoneySchema.safeParse({ fromCategoryId: 'a', toCategoryId: 'b', amount: 1 }).success,
-    ).toBe(true);
+    expect(moveMoneySchema.safeParse({ fromCategoryId: 'a', toCategoryId: 'a', amount: 1 }).success).toBe(false);
+    expect(moveMoneySchema.safeParse({ fromCategoryId: 'a', toCategoryId: 'b', amount: 0 }).success).toBe(false);
+    expect(moveMoneySchema.safeParse({ fromCategoryId: 'a', toCategoryId: 'b', amount: 1 }).success).toBe(true);
   });
 
   it('requires a URL redirect origin for bank links', () => {
     expect(startBankLinkSchema.safeParse({ redirectOrigin: 'nope' }).success).toBe(false);
-    expect(startBankLinkSchema.safeParse({ redirectOrigin: 'http://localhost:5173' }).success).toBe(
-      true,
-    );
+    expect(startBankLinkSchema.safeParse({ redirectOrigin: 'http://localhost:5173' }).success).toBe(true);
   });
 });
 
-const canRead = (schema: { safeParse: (value: unknown) => { success: boolean } }, value: unknown) =>
-  schema.safeParse(value).success;
+const canRead = (schema: { safeParse: (value: unknown) => { success: boolean } }, value: unknown) => schema.safeParse(value).success;
 
 const parts = (...amounts: number[]) => amounts.map((amount) => ({ categoryId: 'food', amount }));
 
@@ -112,100 +98,65 @@ const isReportAccepted = (from: string, to: string) => canRead(reportQuerySchema
 
 const isUpcomingAccepted = (from: string, to: string) => canRead(upcomingQuerySchema, { from, to });
 
-const isSplitAccepted = (...amounts: number[]) =>
-  canRead(splitsSchema, { splits: parts(...amounts) });
+const isSplitAccepted = (...amounts: number[]) => canRead(splitsSchema, { splits: parts(...amounts) });
 
 describe('what the API takes', () => {
   it('limits a page to 1 to 500', () => {
-    expect(
-      ['0', '1', '500', '501'].map((limit) => canRead(transactionQuerySchema, { limit })),
-    ).toEqual([false, true, true, false]);
+    expect(['0', '1', '500', '501'].map((limit) => canRead(transactionQuerySchema, { limit }))).toEqual([false, true, true, false]);
   });
 
   it('wants days in order, and no more than it can cover', () => {
-    expect([
-      isReportAccepted('2026-12-01', '2026-12-01'),
-      isReportAccepted('2026-12-02', '2026-12-01'),
-    ]).toEqual([true, false]);
-    expect([
-      isReportAccepted('2022-01', '2026-12'),
-      isReportAccepted('2021-12', '2026-12'),
-    ]).toEqual([true, false]);
-    expect([
-      isUpcomingAccepted('2026-12-02', '2026-12-02'),
-      isUpcomingAccepted('2026-12-02', '2026-12-01'),
-    ]).toEqual([true, false]);
+    expect([isReportAccepted('2026-12-01', '2026-12-01'), isReportAccepted('2026-12-02', '2026-12-01')]).toEqual([true, false]);
+    expect([isReportAccepted('2022-01', '2026-12'), isReportAccepted('2021-12', '2026-12')]).toEqual([true, false]);
+    expect([isUpcomingAccepted('2026-12-02', '2026-12-02'), isUpcomingAccepted('2026-12-02', '2026-12-01')]).toEqual([true, false]);
 
-    expect(['2030-12-31', '2031-01-01'].map((to) => isUpcomingAccepted('2026-01-01', to))).toEqual([
-      true,
-      false,
-    ]);
+    expect(['2030-12-31', '2031-01-01'].map((to) => isUpcomingAccepted('2026-01-01', to))).toEqual([true, false]);
     expect(
-      [
-        {},
-        { from: today, to: today },
-        { from: today },
-        { to: today },
-        { from: today, to: '2026-12-15' },
-      ].map((days) => canRead(forecastQuerySchema, days)),
+      [{}, { from: today, to: today }, { from: today }, { to: today }, { from: today, to: '2026-12-15' }].map((days) =>
+        canRead(forecastQuerySchema, days),
+      ),
     ).toEqual([true, true, false, false, false]);
   });
 
   it('reads “no category” in a report’s activity', () => {
-    const parsed = reportActivityQuerySchema.parse({
-      from: '2026-12',
-      to: '2026-12',
-      kind: 'spending',
-      categories: 'food,none',
-    });
+    const parsed = reportActivityQuerySchema.parse({ from: '2026-12', to: '2026-12', kind: 'spending', categories: 'food,none' });
     expect(parsed.categories).toEqual(['food', null]);
   });
 
   it('wants both ends of a place in the history, or neither', () => {
     const before = '2026-12-01T00:00:00.000Z';
-    expect(
-      [{}, { before, beforeId: 'x' }, { before }, { beforeId: 'x' }].map((query) =>
-        canRead(historyQuerySchema, query),
-      ),
-    ).toEqual([true, true, false, false]);
+    expect([{}, { before, beforeId: 'x' }, { before }, { beforeId: 'x' }].map((query) => canRead(historyQuerySchema, query))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('wants parts that add up, and never just one', () => {
     const entry = { accountId: 'a', date: today, amount: -300, payee: 'Shop' };
-    const isHandEntryAccepted = (...amounts: number[]) =>
-      canRead(handEntrySchema, { ...entry, splits: parts(...amounts) });
-    expect([
-      isHandEntryAccepted(),
-      isHandEntryAccepted(-100, -200),
-      isHandEntryAccepted(-100, -100),
-      isHandEntryAccepted(-300),
-    ]).toEqual([true, true, false, false]);
-    expect([isSplitAccepted(), isSplitAccepted(-300), isSplitAccepted(-100, -200)]).toEqual([
+    const isHandEntryAccepted = (...amounts: number[]) => canRead(handEntrySchema, { ...entry, splits: parts(...amounts) });
+    expect([isHandEntryAccepted(), isHandEntryAccepted(-100, -200), isHandEntryAccepted(-100, -100), isHandEntryAccepted(-300)]).toEqual([
+      true,
       true,
       false,
-      true,
+      false,
     ]);
+    expect([isSplitAccepted(), isSplitAccepted(-300), isSplitAccepted(-100, -200)]).toEqual([true, false, true]);
   });
 
   it('doesn’t take a transfer for a schedule', () => {
-    const bill = {
-      name: 'Bill',
-      frequency: 'monthly',
-      query: 'payee = x',
-      amount: -100,
-      anchorDate: today,
-    };
-    expect(
-      [null, 'food', TRANSFER_CATEGORY_ID].map((categoryId) =>
-        canRead(recurringSchema, { ...bill, categoryId }),
-      ),
-    ).toEqual([true, true, false]);
+    const bill = { name: 'Bill', frequency: 'monthly', query: 'payee = x', amount: -100, anchorDate: today };
+    expect([null, 'food', TRANSFER_CATEGORY_ID].map((categoryId) => canRead(recurringSchema, { ...bill, categoryId }))).toEqual([
+      true,
+      true,
+      false,
+    ]);
 
-    expect(
-      [today, '2026-12-17'].map((nextDate) =>
-        canRead(recurringSchema, { ...bill, categoryId: null, nextDate }),
-      ),
-    ).toEqual([false, true]);
+    expect([today, '2026-12-17'].map((nextDate) => canRead(recurringSchema, { ...bill, categoryId: null, nextDate }))).toEqual([
+      false,
+      true,
+    ]);
   });
 
   it('takes the # off the front of a tag only', () => {
@@ -246,8 +197,7 @@ describe('what the API takes for schedules and pending payments', () => {
   });
 
   it('reads how often something repeats whole', () => {
-    const isFrequencyAccepted = (frequency: string) =>
-      canRead(updateRecurringSchema, { frequency });
+    const isFrequencyAccepted = (frequency: string) => canRead(updateRecurringSchema, { frequency });
     expect([
       isFrequencyAccepted('every 6 weeks'),
       isFrequencyAccepted('every 6 weeks more'),
@@ -273,40 +223,28 @@ const change = (fields: Partial<PaymentChange> = {}): PaymentChange => ({
   ...fields,
 });
 
-const problem = (fields: Partial<PaymentChange>) =>
-  paymentChangeSchema.safeParse({ ...change(), ...fields }).error?.issues[0]?.message;
+const problem = (fields: Partial<PaymentChange>) => paymentChangeSchema.safeParse({ ...change(), ...fields }).error?.issues[0]?.message;
 
-const incomeParts = (...amounts: number[]) =>
-  amounts.map((amount) => ({ categoryId: 'income', amount }));
+const incomeParts = (...amounts: number[]) => amounts.map((amount) => ({ categoryId: 'income', amount }));
 
 describe('paymentChangeSchema', () => {
   it('wants parts that add up, all going the same way, and none a transfer', () => {
     expect(problem({})).toBeUndefined();
     expect(problem({ amount: null, splits: [] })).toBeUndefined();
-    expect(problem({ amount: null, splits: incomeParts(440_000, 100_000) })).toBe(
-      'The parts must add up to the amount',
-    );
+    expect(problem({ amount: null, splits: incomeParts(440_000, 100_000) })).toBe('The parts must add up to the amount');
     expect(problem({ amount: 1 })).toBe('The parts must add up to the amount');
     expect(problem({ amount: null })).toBe('The parts must add up to the amount');
-    expect(problem({ splits: [{ categoryId: 'income', amount: 440_000 }] })).toBe(
-      'Split across at least two categories',
-    );
-    expect(problem({ splits: incomeParts(540_000, -100_000) })).toMatch(
-      /^Each part needs an amount/,
-    );
+    expect(problem({ splits: [{ categoryId: 'income', amount: 440_000 }] })).toBe('Split across at least two categories');
+    expect(problem({ splits: incomeParts(540_000, -100_000) })).toMatch(/^Each part needs an amount/);
     expect(problem({ splits: incomeParts(440_000, 0) })).toMatch(/^Each part needs an amount/);
-    expect(
-      problem({ splits: [...parts(300_000), { categoryId: 'transfer', amount: 140_000 }] }),
-    ).toMatch(/can’t be a transfer$/);
+    expect(problem({ splits: [...parts(300_000), { categoryId: 'transfer', amount: 140_000 }] })).toMatch(/can’t be a transfer$/);
   });
 });
 
 const parse = (fields: Record<string, unknown>) =>
   scenarioOverlaySchema.safeParse({
     ...EMPTY_OVERLAY,
-    payments: [
-      { id: 'a', name: 'A', amount: -1, frequency: 'monthly', date: '2027-02-01', ...fields },
-    ],
+    payments: [{ id: 'a', name: 'A', amount: -1, frequency: 'monthly', date: '2027-02-01', ...fields }],
   });
 
 describe('the scenario schema', () => {
@@ -326,36 +264,21 @@ describe('the scenario schema', () => {
 
 describe('rule and schedule schemas', () => {
   it('needs a rule to do something, and clearing the memo is something', () => {
-    expect(ruleSchema.safeParse({ name: 'x', query: 'a' }).error?.issues[0]?.message).toBe(
-      RULE_DOES_NOTHING,
-    );
-    expect(ruleSchema.parse({ name: 'x', query: 'a', memo: ' Lunch ' })).toMatchObject({
-      memo: 'Lunch',
-      payee: null,
-      categoryId: null,
-    });
+    expect(ruleSchema.safeParse({ name: 'x', query: 'a' }).error?.issues[0]?.message).toBe(RULE_DOES_NOTHING);
+    expect(ruleSchema.parse({ name: 'x', query: 'a', memo: ' Lunch ' })).toMatchObject({ memo: 'Lunch', payee: null, categoryId: null });
     expect(ruleSchema.parse({ name: 'x', query: 'a', memo: '' }).memo).toBe('');
   });
 
   it('needs a query that reads, and fills in defaults', () => {
+    expect(ruleSchema.safeParse({ name: 'x', query: ' ', categoryId: 'c' }).error?.issues[0]?.message).toBe(
+      'Enter a query to match transactions with',
+    );
+    expect(ruleSchema.safeParse({ name: 'x', query: 'amount > lots', categoryId: 'c' }).error?.issues[0]?.message).toBe(
+      'Expected an amount for amount, like 12.50',
+    );
+    expect(ruleSchema.parse({ name: 'x', query: ' account = a ', categoryId: 'c' })).toMatchObject({ enabled: true, query: 'account = a' });
     expect(
-      ruleSchema.safeParse({ name: 'x', query: ' ', categoryId: 'c' }).error?.issues[0]?.message,
-    ).toBe('Enter a query to match transactions with');
-    expect(
-      ruleSchema.safeParse({ name: 'x', query: 'amount > lots', categoryId: 'c' }).error?.issues[0]
-        ?.message,
-    ).toBe('Expected an amount for amount, like 12.50');
-    expect(ruleSchema.parse({ name: 'x', query: ' account = a ', categoryId: 'c' })).toMatchObject({
-      enabled: true,
-      query: 'account = a',
-    });
-    expect(
-      recurringSchema.parse({
-        name: 'Rent',
-        frequency: 'monthly',
-        query: 'account = a',
-        anchorDate: '2026-12-01',
-      }).categoryId,
+      recurringSchema.parse({ name: 'Rent', frequency: 'monthly', query: 'account = a', anchorDate: '2026-12-01' }).categoryId,
     ).toBeNull();
   });
 });
@@ -364,13 +287,7 @@ describe('what’s only just enough', () => {
   it('takes a rule that only renames the payee, but no transfer without its account', () => {
     const rule = { name: 'Shop', query: 'tesco' };
     expect(ruleSchema.safeParse({ ...rule, payee: 'Tesco' }).success).toBe(true);
-    expect(
-      ruleSchema.safeParse({
-        ...rule,
-        categoryId: TRANSFER_CATEGORY_ID,
-        transferAccountId: 'savings',
-      }).success,
-    ).toBe(true);
+    expect(ruleSchema.safeParse({ ...rule, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: 'savings' }).success).toBe(true);
     expect(ruleSchema.safeParse({ ...rule, categoryId: TRANSFER_CATEGORY_ID }).success).toBe(false);
   });
 

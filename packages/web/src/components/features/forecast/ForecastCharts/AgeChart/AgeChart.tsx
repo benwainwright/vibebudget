@@ -20,12 +20,7 @@ import { AgeKeys } from './AgeKeys.tsx';
 import { DayDetails } from './DayDetails.tsx';
 import { useAgeChart } from './useAgeChart.ts';
 
-const DAY_DOTS = {
-  stroke: 'none',
-  dot: { ...SMALL_DOT, fill: AGE },
-  activeDot: { ...POINTED_AT, fill: AGE },
-  isAnimationActive: false,
-};
+const DAY_DOTS = { stroke: 'none', dot: { ...SMALL_DOT, fill: AGE }, activeDot: { ...POINTED_AT, fill: AGE }, isAnimationActive: false };
 
 const dateLabel = (time: number) => monthLabel(utcDateOf(new Date(time)));
 
@@ -43,21 +38,10 @@ export function AgeChart({ forecast }: AgeChartProperties) {
     1,
   );
   return (
-    <Chart
-      title="Age of money"
-      note="Days between money being budgeted and spent"
-      legend={<AgeKeys />}
-    >
+    <Chart title="Age of money" note="Days between money being budgeted and spent" legend={<AgeKeys />}>
       <LineChart data={ages} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis
-          dataKey="time"
-          type="number"
-          domain={domain}
-          ticks={ticks}
-          tickFormatter={dateLabel}
-          {...X_AXIS}
-        />
+        <XAxis dataKey="time" type="number" domain={domain} ticks={ticks} tickFormatter={dateLabel} {...X_AXIS} />
         <YAxis {...upright} tickFormatter={days} {...Y_AXIS} />
         <Tooltip
           cursor={CROSSHAIR}

@@ -5,8 +5,7 @@ import type { HandEntryFormProperties } from './HandEntryForm/types.ts';
 import type { useAddTransactionPage } from './useAddTransactionPage.ts';
 
 type ChosenFormProperties = Readonly<
-  Pick<ReturnType<typeof useAddTransactionPage>, 'pairId' | 'typed' | 'bank'> &
-    Pick<HandEntryFormProperties, 'accounts' | 'onDone'>
+  Pick<ReturnType<typeof useAddTransactionPage>, 'pairId' | 'typed' | 'bank'> & Pick<HandEntryFormProperties, 'accounts' | 'onDone'>
 >;
 
 export function ChosenForm({ pairId, typed, bank, accounts, onDone }: ChosenFormProperties) {
@@ -14,12 +13,7 @@ export function ChosenForm({ pairId, typed, bank, accounts, onDone }: ChosenForm
     return <HandEntryForm accounts={accounts} onDone={onDone} />;
   }
   if (!bank || typed?.categoryId !== SPLIT_CATEGORY_ID) {
-    return (
-      <Notice
-        type="warning"
-        title="That transaction has been paired already, or the bank’s one is no longer there."
-      />
-    );
+    return <Notice type="warning" title="That transaction has been paired already, or the bank’s one is no longer there." />;
   }
   return <HandEntryForm accounts={accounts} pairing={{ typed, bank }} onDone={onDone} />;
 }

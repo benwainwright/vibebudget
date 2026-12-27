@@ -53,9 +53,7 @@ describe('noting which memos you typed', () => {
       ('blank', 'a', '2026-12-01', -100, '', 'manual'),
       ('typed', 'a', '2026-12-01', -100, 'With Sam', 'manual')`);
     await run(database, (name) => name >= MEMOS);
-    const { rows } = await database.query(
-      'select id, memo_by_hand as mine from transactions order by id',
-    );
+    const { rows } = await database.query('select id, memo_by_hand as mine from transactions order by id');
     expect(rows).toEqual([
       { id: 'bank', mine: false },
       { id: 'blank', mine: false },
@@ -84,9 +82,7 @@ describe('linking only to Monzo', () => {
       const { rows } = await database.query(query);
       return rows;
     };
-    expect(await rows('select id, external_id, status from bank_links')).toEqual([
-      { id: 'm', external_id: 'user_1', status: 'linked' },
-    ]);
+    expect(await rows('select id, external_id, status from bank_links')).toEqual([{ id: 'm', external_id: 'user_1', status: 'linked' }]);
     expect(await rows('select bank_link_id from bank_tokens')).toEqual([{ bank_link_id: 'm' }]);
     expect(await rows('select id, bank_link_id from accounts order by id')).toEqual([
       { id: 'a', bank_link_id: 'm' },

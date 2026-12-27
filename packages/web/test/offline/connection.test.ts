@@ -133,10 +133,7 @@ describe('being back online', () => {
       },
       'DELETE /api/rules/r1': { ok: true },
     });
-    keptChanges.add([
-      kept({ was: 4000 }),
-      kept({ id: 'k2', method: 'DELETE', path: '/api/rules/r1', body: undefined }),
-    ]);
+    keptChanges.add([kept({ was: 4000 }), kept({ id: 'k2', method: 'DELETE', path: '/api/rules/r1', body: undefined })]);
     const queryClient = watch();
     queryClient.setQueryData(['accounts'], []);
     expect(isOnline()).toBe(false);
@@ -188,15 +185,8 @@ describe('being back online', () => {
 
 describe('a change that can’t be saved', () => {
   it('waits for you when it was changed elsewhere, taking your later edits of the same thing with it', async () => {
-    const reply = {
-      status: 409,
-      body: { error: 'It was changed to £45.00 in the meantime', code: CHANGED_ELSEWHERE },
-    };
-    const api = mockApi({
-      ...HEALTHY,
-      [`PUT ${ASSIGN}`]: reply,
-      'DELETE /api/rules/r1': { ok: true },
-    });
+    const reply = { status: 409, body: { error: 'It was changed to £45.00 in the meantime', code: CHANGED_ELSEWHERE } };
+    const api = mockApi({ ...HEALTHY, [`PUT ${ASSIGN}`]: reply, 'DELETE /api/rules/r1': { ok: true } });
     keptChanges.add([
       kept({ was: 4000 }),
       kept({ id: 'k2', method: 'DELETE', path: '/api/rules/r1', body: undefined }),
@@ -218,24 +208,16 @@ describe('a change that can’t be saved', () => {
   });
 
   it('says why when it’s refused', async () => {
-    mockApi({
-      ...HEALTHY,
-      'POST /api/recurring/s1': { status: 400, body: { error: 'Choose a date' } },
-    });
+    mockApi({ ...HEALTHY, 'POST /api/recurring/s1': { status: 400, body: { error: 'Choose a date' } } });
     keptChanges.add([kept({ method: 'POST', path: '/api/recurring/s1', body: undefined })]);
     watch();
     await later();
-    expect(keptChanges.all()).toMatchObject([
-      { trouble: { message: 'Choose a date', isClash: false } },
-    ]);
+    expect(keptChanges.all()).toMatchObject([{ trouble: { message: 'Choose a date', isClash: false } }]);
   });
 
   it('is given up on after the server fails it three times', async () => {
     const statuses = [500, 429, 503];
-    const api = mockApi({
-      ...HEALTHY,
-      [`PUT ${ASSIGN}`]: () => ({ status: statuses.shift(), body: {} }),
-    });
+    const api = mockApi({ ...HEALTHY, [`PUT ${ASSIGN}`]: () => ({ status: statuses.shift(), body: {} }) });
     keptChanges.add([kept()]);
     watch();
     await later(16_000);
@@ -244,9 +226,7 @@ describe('a change that can’t be saved', () => {
     await later(15_000);
     expect(isOnline()).toBe(true);
     expect(api.sent('PUT', ASSIGN)).toHaveLength(3);
-    expect(keptChanges.all()).toMatchObject([
-      { trouble: { message: 'Budget couldn’t save this. Try it again in a while.' } },
-    ]);
+    expect(keptChanges.all()).toMatchObject([{ trouble: { message: 'Budget couldn’t save this. Try it again in a while.' } }]);
   });
 
   it('is tried again later while the server is still saving it, or the connection drops again', async () => {

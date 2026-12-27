@@ -9,12 +9,7 @@ const taggedPayees = async (spend: Spend) => {
   await spend('The Crown');
   await spend('Archies');
   await spend('Tesco');
-  expect(
-    await monzoApp.call.body('PUT', '/payees/tags', {
-      payee: 'The Crown',
-      tags: ['Bar', 'pub', 'bar'],
-    }),
-  ).toEqual({
+  expect(await monzoApp.call.body('PUT', '/payees/tags', { payee: 'The Crown', tags: ['Bar', 'pub', 'bar'] })).toEqual({
     payee: 'The Crown',
     tags: ['bar', 'pub'],
   });
@@ -37,11 +32,7 @@ describe('payees', () => {
       ['Tesco', 'TESCO STORES 3321'],
       ['Starbucks', 'Starbuks'],
     ]);
-    expect(
-      await monzoApp.call.status('POST', '/payees/not-same', {
-        payees: ['Starbucks', 'Starbuks', 'Starbucks'],
-      }),
-    ).toBe(200);
+    expect(await monzoApp.call.status('POST', '/payees/not-same', { payees: ['Starbucks', 'Starbuks', 'Starbucks'] })).toBe(200);
     expect(await similar()).toEqual([['Tesco', 'TESCO STORES 3321']]);
     await monzoApp.call('POST', '/payees/not-same', { payees: ['Tesco', 'TESCO STORES 3321'] });
     expect(await similar()).toEqual([]);
@@ -64,11 +55,7 @@ describe('payees', () => {
     await spend('Tesco', '2026-12-05');
     await spend('TESCO STORES');
     await spend('');
-    await monzoApp.call('POST', '/rules', {
-      name: 'Tesco',
-      query: queryOf([is('TESCO STORES')]),
-      payee: 'Tesco',
-    });
+    await monzoApp.call('POST', '/rules', { name: 'Tesco', query: queryOf([is('TESCO STORES')]), payee: 'Tesco' });
     expect(await monzoApp.call.body('GET', '/payees')).toEqual([
       { name: 'Tesco', count: 2, lastDate: '2026-12-05', renamedFrom: 1, tags: [] },
       { name: 'TESCO STORES', count: 1, lastDate: '2026-12-01', renamedFrom: 0, tags: [] },
@@ -77,42 +64,24 @@ describe('payees', () => {
 
   it('remembers the category of a payee with quotes and backslashes in its name', async () => {
     const group = await monzoApp.call.body('POST', '/groups', { name: 'Spending' });
-    const food = await monzoApp.call.body('POST', '/categories', {
-      groupId: group.id,
-      name: 'Food',
-    });
+    const food = await monzoApp.call.body('POST', '/categories', { groupId: group.id, name: 'Food' });
     const account = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash' });
     const payee = String.raw`the "corner" shop\cafe`;
-    await monzoApp.call('POST', '/transactions', {
-      accountId: account.id,
-      date: '2026-12-01',
-      payee,
-      amount: -100,
-      categoryId: food.id,
-    });
-    expect([...(await monzoApp.repository.payees.payeeCategories([payee]))]).toEqual([
-      [payee, food.id],
-    ]);
+    await monzoApp.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', payee, amount: -100, categoryId: food.id });
+    expect([...(await monzoApp.repository.payees.payeeCategories([payee]))]).toEqual([[payee, food.id]]);
   });
 
   it('tags payees, which rules and searches find with payee.tag, and keeps the tags when payees merge', async () => {
     const { food, spend } = await seed();
     await taggedPayees(spend);
     const search = async (query: string) => {
-      const { items } = await monzoApp.call.body(
-        'GET',
-        `/transactions?q=${encodeURIComponent(query)}`,
-      );
+      const { items } = await monzoApp.call.body('GET', `/transactions?q=${encodeURIComponent(query)}`);
       return (items as { payee: string }[]).map((tx) => tx.payee).toSorted(inTextOrder);
     };
     expect(await search('payee.tag = bar')).toEqual(['Archies', 'The Crown']);
     expect(await search('payee.tag != bar')).toEqual(['Tesco']);
 
-    await monzoApp.call('POST', '/rules', {
-      name: 'Bars',
-      query: 'payee.tag = bar',
-      categoryId: food,
-    });
+    await monzoApp.call('POST', '/rules', { name: 'Bars', query: 'payee.tag = bar', categoryId: food });
     await monzoApp.call('POST', '/rules/apply');
     const { items: updatedItems } = await monzoApp.call.body('GET', '/transactions');
     const categorised = updatedItems as { payee: string; categoryId: string | null }[];
@@ -123,22 +92,12 @@ describe('payees', () => {
         .toSorted(inTextOrder),
     ).toEqual(['Archies', 'The Crown']);
 
-    await monzoApp.call('POST', '/payees/merge', {
-      payees: ['The Crown', 'Tesco'],
-      name: 'Archies',
-      addRules: false,
-    });
+    await monzoApp.call('POST', '/payees/merge', { payees: ['The Crown', 'Tesco'], name: 'Archies', addRules: false });
     expect(await monzoApp.call.body('GET', '/payees')).toEqual([
       expect.objectContaining({ name: 'Archies', tags: ['bar', 'pub', 'shop'] }),
     ]);
-    await monzoApp.call('POST', '/payees/merge', {
-      payees: ['Archies'],
-      name: 'Pub',
-      addRules: false,
-    });
+    await monzoApp.call('POST', '/payees/merge', { payees: ['Archies'], name: 'Pub', addRules: false });
     await monzoApp.call('PUT', '/payees/tags', { payee: 'Pub', tags: [] });
-    expect(await monzoApp.call.body('GET', '/payees')).toEqual([
-      expect.objectContaining({ name: 'Pub', tags: [] }),
-    ]);
+    expect(await monzoApp.call.body('GET', '/payees')).toEqual([expect.objectContaining({ name: 'Pub', tags: [] })]);
   });
 });

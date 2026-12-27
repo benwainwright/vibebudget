@@ -8,28 +8,14 @@ import type { PayeeList } from './usePayeeList.ts';
 
 type ColumnsInput = Pick<
   PayeeList,
-  | 'toggle'
-  | 'names'
-  | 'pick'
-  | 'sortable'
-  | 'selected'
-  | 'knownTags'
-  | 'linked'
-  | 'isSearched'
-  | 'isNarrow'
+  'toggle' | 'names' | 'pick' | 'sortable' | 'selected' | 'knownTags' | 'linked' | 'isSearched' | 'isNarrow'
 >;
 
 type Columns = NonNullable<TableProps<PayeeSummary>['columns']>;
 
 const TAGS_INSET = 12;
 
-const WIDTHS = {
-  choice: '3rem',
-  tags: '12.5rem',
-  count: '9.375rem',
-  narrowCount: '5rem',
-  last: '8.75rem',
-};
+const WIDTHS = { choice: '3rem', tags: '12.5rem', count: '9.375rem', narrowCount: '5rem', last: '8.75rem' };
 
 const countColumn = ({ isNarrow, sortable }: ColumnsInput): Columns[number] => ({
   title: isNarrow ? 'Used' : 'Transactions',
@@ -48,16 +34,8 @@ const lastColumn = ({ sortable }: ColumnsInput): Columns[number] => ({
   render: (_item, payee) => formatDate(payee.lastDate),
 });
 
-const nameColumns = ({
-  knownTags,
-  linked,
-  isSearched,
-  isNarrow,
-  sortable,
-}: ColumnsInput): Columns => {
-  const tags = (payee: PayeeSummary) => (
-    <PayeeTags payee={payee} known={knownTags} autoFocus={payee.name === linked && !isSearched} />
-  );
+const nameColumns = ({ knownTags, linked, isSearched, isNarrow, sortable }: ColumnsInput): Columns => {
+  const tags = (payee: PayeeSummary) => <PayeeTags payee={payee} known={knownTags} autoFocus={payee.name === linked && !isSearched} />;
   if (isNarrow) {
     return [
       {
@@ -75,13 +53,7 @@ const nameColumns = ({
     ];
   }
   return [
-    {
-      title: 'Payee',
-      key: 'name',
-      rowScope: 'row',
-      ...sortable('name'),
-      render: (_item, payee) => <PayeeNameCell payee={payee} />,
-    },
+    { title: 'Payee', key: 'name', rowScope: 'row', ...sortable('name'), render: (_item, payee) => <PayeeNameCell payee={payee} /> },
     { title: 'Tags', key: 'tags', width: WIDTHS.tags, render: (_item, payee) => tags(payee) },
   ];
 };

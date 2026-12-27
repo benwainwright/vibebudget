@@ -2,25 +2,9 @@ import { cellsIn, getByTip } from '#test/support/finding.ts';
 import { required } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  account,
-  mockApi,
-  onPhone,
-  openListOptions,
-  openMenu,
-  page,
-  pendingPayment,
-  renderApp,
-  transaction,
-} from './support/harness.tsx';
+import { account, mockApi, onPhone, openListOptions, openMenu, page, pendingPayment, renderApp, transaction } from './support/harness.tsx';
 
-const cafe = transaction({
-  memo: 'CAFE 123',
-  note: 'With Sam',
-  tags: ['fun'],
-  recurringId: 's1',
-  originalPayee: 'CAFE LTD',
-});
+const cafe = transaction({ memo: 'CAFE 123', note: 'With Sam', tags: ['fun'], recurringId: 's1', originalPayee: 'CAFE LTD' });
 const plain = transaction({ id: 't2', payee: 'Shop', date: '2026-12-02' });
 
 const setup = (extra: Record<string, unknown> = {}) => {
@@ -42,8 +26,7 @@ const onScreenWhere = (isMatch: (query: string) => boolean) => {
   }));
 };
 
-const headings = () =>
-  screen.getAllByRole('columnheader').flatMap((heading) => heading.dataset['column'] ?? []);
+const headings = () => screen.getAllByRole('columnheader').flatMap((heading) => heading.dataset['column'] ?? []);
 
 describe('the columns of transactions on a computer', () => {
   it('include the memo and note, and can be hidden, shown and reset', async () => {
@@ -72,9 +55,7 @@ describe('the columns of transactions on a computer', () => {
   it('can be resized', async () => {
     setup();
     await screen.findByTestId('transaction-Cafe');
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 200, 40),
-    );
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 40));
     fireEvent.keyDown(screen.getByRole('slider', { name: /date/i }), { key: 'ArrowRight' });
     expect(document.querySelectorAll('col')[1]).toHaveStyle({ width: '210px' });
     expect(screen.queryByRole('slider', { name: /balance/i })).not.toBeInTheDocument();
@@ -174,9 +155,7 @@ describe('transactions on a phone', () => {
     for (const hint of ['Scheduled: Recurring', 'Tagged fun', 'Note: With Sam']) {
       expect(within(row).getByLabelText(hint)).toBeInTheDocument();
     }
-    expect(
-      within(screen.getByTestId('transaction-Shop')).queryByLabelText(/^(Scheduled|Tagged|Note)/),
-    ).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('transaction-Shop')).queryByLabelText(/^(Scheduled|Tagged|Note)/)).not.toBeInTheDocument();
   });
 
   it('are all ticked from the bar that shows once one is', async () => {
@@ -191,9 +170,7 @@ describe('transactions on a phone', () => {
 
   it('collapse a day’s transfers, and show pending payments with only what matters', async () => {
     onPhone();
-    const transfers = ['t3', 't4'].map((id) =>
-      transaction({ id, categoryId: 'transfer', payee: 'Transfer' }),
-    );
+    const transfers = ['t3', 't4'].map((id) => transaction({ id, categoryId: 'transfer', payee: 'Transfer' }));
     const { api, user } = setup({
       'GET /api/transactions': page(transfers),
       'GET /api/pending': [pendingPayment({ recurringId: 's1', typedId: 't9' })],

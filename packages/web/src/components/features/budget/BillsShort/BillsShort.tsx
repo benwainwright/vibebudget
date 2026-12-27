@@ -19,12 +19,7 @@ export function BillsShort({ name, short }: BillsShortProperties) {
       label="Bills still to pay"
       text={`${name} needs ${money(short)} more to cover the scheduled payments still to come before pay day.`}
     >
-      <Tag
-        className={String(styles['billsShort'])}
-        color="red"
-        icon={<WarningOutlined aria-hidden />}
-        data-testid="bills-short"
-      >
+      <Tag className={String(styles['billsShort'])} color="red" icon={<WarningOutlined aria-hidden />} data-testid="bills-short">
         {money(short)} short
       </Tag>
       <SpokenOnly> for bills from {name}</SpokenOnly>

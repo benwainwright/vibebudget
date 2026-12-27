@@ -3,10 +3,7 @@ import { MovePage } from '#src/pages/MovePage/MovePage.tsx';
 import { BUDGET_DOWN } from '#stories/support/budget-replies.ts';
 import { onPage } from '#stories/support/on-page.ts';
 
-const meta = {
-  component: MovePage,
-  parameters: onPage({ at: '/move/food', path: '/move/:categoryId' }),
-} satisfies Meta<typeof MovePage>;
+const meta = { component: MovePage, parameters: onPage({ at: '/move/food', path: '/move/:categoryId' }) } satisfies Meta<typeof MovePage>;
 
 export default meta;
 

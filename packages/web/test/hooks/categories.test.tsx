@@ -15,10 +15,7 @@ import { useCategorySummary } from '#src/components/features/budget/CategorySumm
 import { useSummaryResets } from '#src/components/features/budget/CategorySummary/SummaryResets/useSummaryResets.ts';
 import { useDashboardCustomiser } from '#src/components/features/home/DashboardCustomiser/useDashboardCustomiser.ts';
 import { useLazyCategorySelect } from '#src/components/domain/categories/LazyCategorySelect/useLazyCategorySelect.ts';
-import {
-  NONE_OPTION,
-  SPLIT_OPTION,
-} from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { NONE_OPTION, SPLIT_OPTION } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import { budget } from '#test/support/budget-page.tsx';
 import { account, onPhone } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
@@ -60,9 +57,7 @@ describe('useCategoryForm', () => {
       save('Mortgage');
     });
     expect(hook.api.requests.map(({ method }) => method)).toEqual(['PATCH']);
-    expect(hook.api.bodies('PATCH', '/api/categories/rent')).toEqual([
-      { name: 'Mortgage', potId: 'p1', hidden: true },
-    ]);
+    expect(hook.api.bodies('PATCH', '/api/categories/rent')).toEqual([{ name: 'Mortgage', potId: 'p1', hidden: true }]);
   });
 
   it('moves the category to another group', async () => {
@@ -74,10 +69,7 @@ describe('useCategoryForm', () => {
     await hook.act(({ save }) => {
       save('Rent');
     });
-    expect(hook.api.requests.map(({ path }) => path)).toEqual([
-      '/api/categories/rent',
-      '/api/categories/order',
-    ]);
+    expect(hook.api.requests.map(({ path }) => path)).toEqual(['/api/categories/rent', '/api/categories/order']);
     expect(hook.api.bodies('PATCH', '/api/categories/rent')).toEqual([{ groupId: 'g2' }]);
   });
 });
@@ -141,9 +133,7 @@ describe('useCategoryChoices', () => {
 
   it('offers only own categories, or other choices first, where asked', async () => {
     const first = [{ id: 'keep', name: 'Leave as it is', group: '', available: null, needs: 0 }];
-    const hook = runHook(() => useCategoryChoices({ value: 'rent', isOwnOnly: true, first }), {
-      routes,
-    });
+    const hook = runHook(() => useCategoryChoices({ value: 'rent', isOwnOnly: true, first }), { routes });
     await waitFor(() => {
       expect(hook.current().map(({ id }) => id)).toEqual(['keep', 'food', 'power', 'rent']);
     });
@@ -175,11 +165,7 @@ describe('useCategoryPicker', () => {
   });
 });
 
-const categoryList = async (properties: {
-  value: string | null;
-  onSplit?: () => void;
-  isRequired?: boolean;
-}) => {
+const categoryList = async (properties: { value: string | null; onSplit?: () => void; isRequired?: boolean }) => {
   const [onChange, onClose] = [vi.fn(), vi.fn()];
   const hook = runHook(() => useCategoryList({ onChange, onClose, ...properties }), { routes });
   await waitFor(() => {
@@ -193,11 +179,7 @@ describe('useCategoryList', () => {
     const { labels } = await categoryList({ value: 'rent', onSplit: vi.fn() });
     expect(labels).toEqual(['Uncategorised', 'Ready to Assign', 'Living', 'Bills', 'More']);
     for (const properties of [{ value: null }, { value: 'rent', isRequired: true }]) {
-      expect(await categoryList(properties)).toHaveProperty('labels', [
-        'Ready to Assign',
-        'Living',
-        'Bills',
-      ]);
+      expect(await categoryList(properties)).toHaveProperty('labels', ['Ready to Assign', 'Living', 'Bills']);
     }
   });
 
@@ -220,13 +202,7 @@ describe('useCategoryList', () => {
 const lazily = (properties: { value: string | null; onSplit?: () => void }) => {
   const onChange = vi.fn();
   const { result } = renderHook(() =>
-    useLazyCategorySelect({
-      label: 'Category',
-      categories: data.categories,
-      accounts: [],
-      onChange,
-      ...properties,
-    }),
+    useLazyCategorySelect({ label: 'Category', categories: data.categories, accounts: [], onChange, ...properties }),
   );
   act(() => {
     result.current.open();
@@ -237,12 +213,7 @@ const lazily = (properties: { value: string | null; onSplit?: () => void }) => {
 describe('useLazyCategorySelect', () => {
   it('closes once a category is chosen', () => {
     const { result, onChange } = lazily({ value: 'rent' });
-    expect(result.current).toMatchObject({
-      isListOpen: true,
-      isSheetOpen: false,
-      name: 'Rent',
-      split: undefined,
-    });
+    expect(result.current).toMatchObject({ isListOpen: true, isSheetOpen: false, name: 'Rent', split: undefined });
     act(() => {
       result.current.change('food');
     });
@@ -253,11 +224,7 @@ describe('useLazyCategorySelect', () => {
   it('opens a sheet instead on a phone', () => {
     onPhone();
     const { result } = lazily({ value: 'transfer:gone' });
-    expect(result.current).toMatchObject({
-      isListOpen: false,
-      isSheetOpen: true,
-      isTransfer: true,
-    });
+    expect(result.current).toMatchObject({ isListOpen: false, isSheetOpen: true, isTransfer: true });
   });
 
   it('closes on the way to splitting', () => {
@@ -272,8 +239,7 @@ describe('useLazyCategorySelect', () => {
   });
 });
 
-const isPhone = () =>
-  renderHook(() => useCategoryField({ opensPanel: false, onOpen: vi.fn() })).result.current.isPhone;
+const isPhone = () => renderHook(() => useCategoryField({ opensPanel: false, onOpen: vi.fn() })).result.current.isPhone;
 
 const isOpenedBy = (isPanel: boolean, key: Partial<KeyboardEvent>) => {
   const onOpen = vi.fn();
@@ -290,9 +256,7 @@ describe('useCategoryField', () => {
   });
 
   it('opens a list on the down arrow or typing, and a panel only on the arrow', () => {
-    expect(
-      ['ArrowDown', 'r', ' ', 'Tab', 'Enter'].map((key) => isOpenedBy(false, { key })),
-    ).toEqual([true, true, false, false, false]);
+    expect(['ArrowDown', 'r', ' ', 'Tab', 'Enter'].map((key) => isOpenedBy(false, { key }))).toEqual([true, true, false, false, false]);
     expect(['ArrowDown', 'r'].map((key) => isOpenedBy(true, { key }))).toEqual([true, false]);
     expect(isOpenedBy(false, { key: 'c', ctrlKey: true })).toBe(false);
     expect(isOpenedBy(false, { key: 'c', metaKey: true })).toBe(false);
@@ -303,11 +267,7 @@ describe('useCategoryField', () => {
 describe('useCategorySheet', () => {
   const savings = { ...account({ id: 'acc-2', name: 'Savings' }), type: 'savings' } as Account;
 
-  const sheet = async (properties: {
-    value: string | null;
-    transferAccounts?: Account[];
-    onSplit?: () => void;
-  }) => {
+  const sheet = async (properties: { value: string | null; transferAccounts?: Account[]; onSplit?: () => void }) => {
     const onChange = vi.fn();
     const hook = runHook(() => useCategorySheet({ onChange, ...properties }), { routes });
     await waitFor(() => {
@@ -333,24 +293,13 @@ describe('useCategorySheet', () => {
 
   it('searches, and tells choosing, clearing, transferring and splitting apart', async () => {
     const onSplit = vi.fn();
-    const { hook, onChange, names } = await sheet({
-      value: 'rent',
-      transferAccounts: [savings],
-      onSplit,
-    });
+    const { hook, onChange, names } = await sheet({ value: 'rent', transferAccounts: [savings], onSplit });
     await hook.act(({ shown, onPick }) => {
       for (const choice of shown) {
         onPick(choice);
       }
     });
-    expect(onChange.mock.calls).toEqual([
-      [null],
-      [INCOME_CATEGORY_ID],
-      ['food'],
-      ['power'],
-      ['rent'],
-      ['transfer:acc-2'],
-    ]);
+    expect(onChange.mock.calls).toEqual([[null], [INCOME_CATEGORY_ID], ['food'], ['power'], ['rent'], ['transfer:acc-2']]);
     expect(onSplit).toHaveBeenCalledOnce();
     await hook.act(({ setSearch }) => {
       setSearch(' SAV ');
@@ -365,29 +314,21 @@ describe('useCategorySummary', () => {
       .groups.flatMap((group) => group.categories)
       .filter(({ id }) => ['rent', 'power'].includes(id));
     const { result } = renderHook(() => useCategorySummary({ categories: lines }));
-    expect(result.current).toMatchObject({
-      totals: { assigned: 100_000, activity: -90_500, available: 9500, overfunded: null },
-    });
+    expect(result.current).toMatchObject({ totals: { assigned: 100_000, activity: -90_500, available: 9500, overfunded: null } });
   });
 });
 
 describe('useSummaryResets', () => {
   const [bills] = budget().groups;
-  const lines = bills!.categories.map((line) => ({
-    ...line,
-    surplus: line.id === 'rent' ? 4000 : null,
-  }));
+  const lines = bills!.categories.map((line) => ({ ...line, surplus: line.id === 'rent' ? 4000 : null }));
   const shown = { ...budget(), month: currentMonth(), groups: [{ ...bills!, categories: lines }] };
   const chosen = lines.filter(({ id }) => id === 'rent');
   const path = `/api/budget/${currentMonth()}`;
 
   const resetting = (overfunded: number | null = 4000) => {
-    const hook = runHook(
-      () => useSummaryResets({ month: currentMonth(), categories: chosen, overfunded }),
-      {
-        routes: { [`POST ${path}/reset-overfunded`]: ok, [`POST ${path}/reset-available`]: ok },
-      },
-    );
+    const hook = runHook(() => useSummaryResets({ month: currentMonth(), categories: chosen, overfunded }), {
+      routes: { [`POST ${path}/reset-overfunded`]: ok, [`POST ${path}/reset-available`]: ok },
+    });
     hook.queryClient.setQueryData(['budget', currentMonth()], shown);
     return hook;
   };
@@ -395,31 +336,20 @@ describe('useSummaryResets', () => {
   it.each([
     { reset: 'overfunded', assigned: 96_000, available: 6000, surplus: 0 },
     { reset: 'available', assigned: 90_000, available: 0, surplus: -6000 },
-  ] as const)(
-    'shows the money given back at once when resetting what’s $reset',
-    async ({ reset, ...after }) => {
-      const hook = resetting();
-      await hook.act(({ setConfirming }) => {
-        setConfirming(reset);
-      });
-      expect(hook.api.requests).toEqual([]);
-      await hook.act(({ confirm }) => {
-        confirm();
-      });
-      expect(hook.api.bodies('POST', `${path}/reset-${reset}`)).toEqual([
-        { categoryIds: ['rent'] },
-      ]);
-      const [group] = hook.queryClient.getQueryData<typeof shown>([
-        'budget',
-        currentMonth(),
-      ])!.groups;
-      expect(group!.categories.find(({ id }) => id === 'rent')).toMatchObject(after);
-      expect(group!.categories.find(({ id }) => id === 'power')).toMatchObject({
-        assigned: 0,
-        available: -500,
-      });
-    },
-  );
+  ] as const)('shows the money given back at once when resetting what’s $reset', async ({ reset, ...after }) => {
+    const hook = resetting();
+    await hook.act(({ setConfirming }) => {
+      setConfirming(reset);
+    });
+    expect(hook.api.requests).toEqual([]);
+    await hook.act(({ confirm }) => {
+      confirm();
+    });
+    expect(hook.api.bodies('POST', `${path}/reset-${reset}`)).toEqual([{ categoryIds: ['rent'] }]);
+    const [group] = hook.queryClient.getQueryData<typeof shown>(['budget', currentMonth()])!.groups;
+    expect(group!.categories.find(({ id }) => id === 'rent')).toMatchObject(after);
+    expect(group!.categories.find(({ id }) => id === 'power')).toMatchObject({ assigned: 0, available: -500 });
+  });
 
   it('has no overfunding to reset when there is none, or it isn’t known', () => {
     expect(resetting().current().canResetOverfunded).toBe(true);

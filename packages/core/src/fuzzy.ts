@@ -19,11 +19,7 @@ interface EditCostInput {
 
 function editCost({ haystack, needle, column, row, above, twoAbove, left }: EditCostInput): number {
   const isSame = needle[row - 1] === haystack[column - 1];
-  const isSwapped =
-    row > 1 &&
-    column > 1 &&
-    needle[row - 1] === haystack[column - SWAP] &&
-    needle[row - SWAP] === haystack[column - 1];
+  const isSwapped = row > 1 && column > 1 && needle[row - 1] === haystack[column - SWAP] && needle[row - SWAP] === haystack[column - 1];
   return Math.min(
     required(above.at(column)) + 1,
     left + 1,

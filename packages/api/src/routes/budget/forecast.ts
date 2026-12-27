@@ -28,9 +28,7 @@ function requireWithinReach(to: IsoDate | undefined, today: IsoDate): void {
   if (!hasText(to) || monthOf(to) <= addMonths(monthOf(today), MAX_FORECAST_MONTHS)) {
     return;
   }
-  throw new BadRequestError(
-    `A forecast looks at most ${String(MAX_FORECAST_MONTHS / MONTHS_PER_YEAR)} years ahead`,
-  );
+  throw new BadRequestError(`A forecast looks at most ${String(MAX_FORECAST_MONTHS / MONTHS_PER_YEAR)} years ahead`);
 }
 
 interface ReadForecastInputInput {
@@ -52,37 +50,18 @@ async function readForecastInput({
     repository.history.budgetedSince(addMonths(month, -BUDGETED_MONTHS)),
   ]);
   const between = hasText(from) && hasText(to) ? { from, to } : undefined;
-  return {
-    today,
-    months,
-    between,
-    opening: onHand(accounts),
-    recurring,
-    matches,
-    budget: input,
-    recent,
-    budgeted,
-  };
+  return { today, months, between, opening: onHand(accounts), recurring, matches, budget: input, recent, budgeted };
 }
 
 export function forecastRoutes({ repository, today: readToday }: AppContext) {
-  return new Hono().get(
-    '/reports/forecast',
-    zValidator('query', forecastQuerySchema),
-    async (request) => {
-      const query = request.req.valid('query');
-      const today = readToday();
-      requireWithinReach(query.to, today);
-      const [scenario, real] = await Promise.all([
-        hasText(query.scenario) ? repository.scenarios.getScenario(query.scenario) : null,
-        readForecastInput({ repository, forecastQuery: query, today }),
-      ]);
-      return request.json(
-        forecast(
-          scenario ? applyScenario({ input: real, overlay: scenario.overlay, today }) : real,
-        ),
-        HttpStatus.Ok,
-      );
-    },
-  );
+  return new Hono().get('/reports/forecast', zValidator('query', forecastQuerySchema), async (request) => {
+    const query = request.req.valid('query');
+    const today = readToday();
+    requireWithinReach(query.to, today);
+    const [scenario, real] = await Promise.all([
+      hasText(query.scenario) ? repository.scenarios.getScenario(query.scenario) : null,
+      readForecastInput({ repository, forecastQuery: query, today }),
+    ]);
+    return request.json(forecast(scenario ? applyScenario({ input: real, overlay: scenario.overlay, today }) : real), HttpStatus.Ok);
+  });
 }

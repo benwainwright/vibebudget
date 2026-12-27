@@ -9,9 +9,7 @@ import {
   type ScenarioTarget,
 } from '#src/index.ts';
 
-export const schedule = (
-  fields: Partial<RecurringTransaction> & { id: string },
-): RecurringTransaction => ({
+export const schedule = (fields: Partial<RecurringTransaction> & { id: string }): RecurringTransaction => ({
   name: fields.id,
   nextDate: null,
   frequency: 'monthly',
@@ -24,15 +22,7 @@ export const schedule = (
   ...fields,
 });
 
-export const category = ({
-  id,
-  sortOrder,
-  hidden = false,
-}: {
-  id: string;
-  sortOrder: number;
-  hidden?: boolean;
-}): Category => ({
+export const category = ({ id, sortOrder, hidden = false }: { id: string; sortOrder: number; hidden?: boolean }): Category => ({
   id,
   groupId: 'g1',
   name: id,
@@ -41,20 +31,9 @@ export const category = ({
   potId: 'pot',
 });
 
-export const pay = schedule({
-  id: 'Pay',
-  isSalary: true,
-  amount: 300_000,
-  anchorDate: '2026-11-25',
-  categoryId: INCOME_CATEGORY_ID,
-});
+export const pay = schedule({ id: 'Pay', isSalary: true, amount: 300_000, anchorDate: '2026-11-25', categoryId: INCOME_CATEGORY_ID });
 
-export const rent = schedule({
-  id: 'Rent',
-  categoryId: 'rent',
-  amount: -100_000,
-  anchorDate: '2026-12-01',
-});
+export const rent = schedule({ id: 'Rent', categoryId: 'rent', amount: -100_000, anchorDate: '2026-12-01' });
 
 export const budget: BudgetInput = {
   groups: [{ id: 'g1', name: 'Everything', sortOrder: 1, potId: null }],
@@ -67,15 +46,7 @@ export const budget: BudgetInput = {
   targets: [
     { categoryId: 'food', month: '2026-12', amount: 40_000 },
     { categoryId: 'food', month: '2027-06', amount: 50_000 },
-    {
-      categoryId: 'car',
-      month: '2026-12',
-      amount: 60_000,
-      kind: 'yearly',
-      dueDate: '2027-11-15',
-      unit: 'year',
-      mode: 'add',
-    },
+    { categoryId: 'car', month: '2026-12', amount: 60_000, kind: 'yearly', dueDate: '2027-11-15', unit: 'year', mode: 'add' },
     { categoryId: 'old', month: '2026-12', amount: 1000 },
   ],
   snoozes: [{ categoryId: 'food', month: '2027-03' }],
@@ -111,7 +82,4 @@ export const payment = (fields: Partial<ScenarioPayment>): ScenarioPayment => ({
   ...fields,
 });
 
-export const overlay = (fields: Partial<ScenarioOverlay>): ScenarioOverlay => ({
-  ...EMPTY_OVERLAY,
-  ...fields,
-});
+export const overlay = (fields: Partial<ScenarioOverlay>): ScenarioOverlay => ({ ...EMPTY_OVERLAY, ...fields });

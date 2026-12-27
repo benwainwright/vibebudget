@@ -2,11 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { pairKey, similarityKey, similarPayees } from '#src/similar.ts';
 
 const payees = (...names: (string | [string, number])[]) =>
-  names.map((name) =>
-    typeof name === 'string' ? { name, count: 1 } : { name: name[0], count: name[1] },
-  );
-const names = (groups: { name: string }[][]) =>
-  groups.map((group) => group.map((payee) => payee.name));
+  names.map((name) => (typeof name === 'string' ? { name, count: 1 } : { name: name[0], count: name[1] }));
+const names = (groups: { name: string }[][]) => groups.map((group) => group.map((payee) => payee.name));
 
 describe('similarityKey', () => {
   it('keeps what tells a payee apart', () => {

@@ -20,23 +20,17 @@ function showChanges(queryClient: QueryClient, input: BulkEditInput) {
   updateRecent(queryClient, (item) => (isPending(item) ? item : withBulkChanges(item, input)));
 }
 
-export function useBulkEditForm({
-  selected,
-  onDone,
-}: Pick<BulkEditFormProperties, 'selected' | 'onDone'>) {
+export function useBulkEditForm({ selected, onDone }: Pick<BulkEditFormProperties, 'selected' | 'onDone'>) {
   const fields = useBulkFields();
   const { data: known = [] } = useTags();
   const save = useBulk({
-    mutationFn: (json: BulkEditInput) =>
-      unwrap(client.transactions.bulk.$post({ json }, sentOnce())),
+    mutationFn: (json: BulkEditInput) => unwrap(client.transactions.bulk.$post({ json }, sentOnce())),
     kept: ({ ids }) => ({ label: `Change ${plural(ids.length)}` }),
     done: 'Changed',
     update: showChanges,
   });
   const changes = bulkChanges(fields);
-  const { problems, show, isRight } = useProblems({
-    changes: Object.keys(changes).length === 0 ? 'Fill in what to change' : undefined,
-  });
+  const { problems, show, isRight } = useProblems({ changes: Object.keys(changes).length === 0 ? 'Fill in what to change' : undefined });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (!isRight()) {
@@ -48,9 +42,7 @@ export function useBulkEditForm({
   return {
     ...fields,
     knownTags: known.map((item) => item.tag),
-    theirTags: [...new Set(selected.flatMap((transaction) => transaction.tags))].toSorted(
-      inTextOrder,
-    ),
+    theirTags: [...new Set(selected.flatMap((transaction) => transaction.tags))].toSorted(inTextOrder),
     isToTransfer: isToTransfer(fields.category),
     problem: show(problems.changes),
     submit,

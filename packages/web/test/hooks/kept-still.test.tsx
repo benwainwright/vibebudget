@@ -4,10 +4,7 @@ import { useImperativeHandle } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isAwaited } from '#src/lib/is-awaited.ts';
 import { CARD_QUERIES } from '#src/pages/DashboardPage/DashboardSections/HomeCard/card-queries.ts';
-import {
-  keepHeight,
-  keptHeight,
-} from '#src/pages/DashboardPage/DashboardSections/HomeCard/kept-heights.ts';
+import { keepHeight, keptHeight } from '#src/pages/DashboardPage/DashboardSections/HomeCard/kept-heights.ts';
 import { useHomeCard } from '#src/pages/DashboardPage/DashboardSections/HomeCard/useHomeCard.ts';
 import { useAccountTitle } from '#src/pages/TransactionsPage/TransactionsHeader/useAccountTitle.ts';
 import { useShownAccount } from '#src/pages/TransactionsPage/useShownAccount.ts';
@@ -27,12 +24,9 @@ describe('isAwaited', () => {
     { isPending: true, errorUpdateCount: 0, expected: true },
     { isPending: true, errorUpdateCount: 1, expected: false },
     { isPending: false, errorUpdateCount: 0, expected: false },
-  ])(
-    'waits for a first answer, but not again once it has failed: $isPending, $errorUpdateCount',
-    ({ expected, ...query }) => {
-      expect(isAwaited(query)).toBe(expected);
-    },
-  );
+  ])('waits for a first answer, but not again once it has failed: $isPending, $errorUpdateCount', ({ expected, ...query }) => {
+    expect(isAwaited(query)).toBe(expected);
+  });
 });
 
 const useCardOf = (element: HTMLDivElement) => {
@@ -51,10 +45,7 @@ describe('useHomeCard', () => {
     expect(hook.current().height).toBe(240);
     expect(watchers.flatMap(({ watched }) => watched)).not.toContain(element);
     act(() => {
-      hook.queryClient.setQueryData(
-        queries.budget(currentMonth()).queryKey,
-        emptyBudget(currentMonth()) as never,
-      );
+      hook.queryClient.setQueryData(queries.budget(currentMonth()).queryKey, emptyBudget(currentMonth()) as never);
     });
     await waitFor(() => {
       expect(hook.current().height).toBe(0);
@@ -76,9 +67,7 @@ describe('useHomeCard', () => {
   });
 
   it('knows what every card waits for', () => {
-    expect(DASHBOARD_SECTIONS.filter((id) => valueFor(CARD_QUERIES, id)().length === 0)).toEqual(
-      [],
-    );
+    expect(DASHBOARD_SECTIONS.filter((id) => valueFor(CARD_QUERIES, id)().length === 0)).toEqual([]);
   });
 });
 
@@ -114,9 +103,7 @@ describe('the last home page layout', () => {
 
 const useTitle = () => useAccountTitle(useShownAccount(undefined));
 const titleAt = (path: string) => runHook(useTitle, { path, routes: accounts });
-const accounts = {
-  'GET /api/accounts': [account({ name: 'Current' }), account({ id: 'a2', name: 'Joint' })],
-};
+const accounts = { 'GET /api/accounts': [account({ name: 'Current' }), account({ id: 'a2', name: 'Joint' })] };
 
 describe('useAccountTitle', () => {
   it.each([

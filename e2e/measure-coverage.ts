@@ -45,8 +45,7 @@ function delayLeavingUntilKept(): void {
     }
   };
   navigation.addEventListener('navigate', (event) => {
-    const isLeaving =
-      !event.destination.sameDocument && event.downloadRequest === null && event.formData === null;
+    const isLeaving = !event.destination.sameDocument && event.downloadRequest === null && event.formData === null;
     if (!isLeaving || !event.cancelable || kept.isDone) {
       return;
     }

@@ -6,14 +6,7 @@ import type { useRecurringForm } from './useRecurringForm.ts';
 type RecurringAmountProperties = Readonly<
   Pick<
     ReturnType<typeof useRecurringForm>,
-    | 'direction'
-    | 'setDirection'
-    | 'amountText'
-    | 'setAmountText'
-    | 'isSalary'
-    | 'setIsSalary'
-    | 'problems'
-    | 'show'
+    'direction' | 'setDirection' | 'amountText' | 'setAmountText' | 'isSalary' | 'setIsSalary' | 'problems' | 'show'
   >
 >;
 
@@ -40,9 +33,7 @@ export function RecurringAmount({ problems, show, ...fields }: RecurringAmountPr
         error={show(problems.amount)}
         width={160}
       />
-      {fields.direction === 'inflow' && (
-        <SalarySwitch isSalary={fields.isSalary} setIsSalary={fields.setIsSalary} />
-      )}
+      {fields.direction === 'inflow' && <SalarySwitch isSalary={fields.isSalary} setIsSalary={fields.setIsSalary} />}
     </Flex>
   );
 }

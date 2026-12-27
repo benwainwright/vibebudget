@@ -1,10 +1,4 @@
-import {
-  definedOnly,
-  CHANGE_KEY_HEADER,
-  CHANGED_ELSEWHERE,
-  STILL_SAVING,
-  type KeptChange,
-} from '@budget/core';
+import { definedOnly, CHANGE_KEY_HEADER, CHANGED_ELSEWHERE, STILL_SAVING, type KeptChange } from '@budget/core';
 import type { ApiError } from '#src/api/api-error.ts';
 import { signedFetch } from '#src/api/signed-fetch.ts';
 import { problemIn } from '#src/api/unwrap.ts';
@@ -45,9 +39,7 @@ function outcomeOf({ status, code, message }: ApiError, change: KeptChange): Out
 export async function sendOne(change: KeptChange): Promise<Outcome> {
   try {
     const response = await request(change);
-    return response.ok
-      ? { kind: 'sent', answer: await response.json() }
-      : outcomeOf(await problemIn(response), change);
+    return response.ok ? { kind: 'sent', answer: await response.json() } : outcomeOf(await problemIn(response), change);
   } catch (error) {
     return { kind: 'later', isServerAtFault: !isLostConnection(error) };
   }

@@ -3,16 +3,10 @@ import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx
 import type { PairPickerProperties, usePairPicker } from './usePairPicker.ts';
 
 type DeleteTypedProperties = Readonly<
-  Pick<PairPickerProperties, 'typed'> &
-    Pick<ReturnType<typeof usePairPicker>, 'removeTyped' | 'isDeleting' | 'setIsDeleting'>
+  Pick<PairPickerProperties, 'typed'> & Pick<ReturnType<typeof usePairPicker>, 'removeTyped' | 'isDeleting' | 'setIsDeleting'>
 >;
 
-export function DeleteTyped({
-  typed,
-  removeTyped,
-  isDeleting,
-  setIsDeleting,
-}: DeleteTypedProperties) {
+export function DeleteTyped({ typed, removeTyped, isDeleting, setIsDeleting }: DeleteTypedProperties) {
   return (
     <>
       <Button

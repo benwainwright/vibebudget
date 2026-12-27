@@ -15,18 +15,8 @@ export function GroupMenu({ group, onEdit }: GroupMenuProperties) {
   return (
     <RowContextMenu
       items={[
-        {
-          key: 'add',
-          icon: <PlusOutlined aria-hidden />,
-          label: 'Add category',
-          onClick: edit({ kind: 'new-category', group }),
-        },
-        {
-          key: 'edit',
-          icon: <EditOutlined aria-hidden />,
-          label: 'Edit',
-          onClick: edit({ kind: 'group', group }),
-        },
+        { key: 'add', icon: <PlusOutlined aria-hidden />, label: 'Add category', onClick: edit({ kind: 'new-category', group }) },
+        { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit', onClick: edit({ kind: 'group', group }) },
         {
           key: 'delete',
           icon: <DeleteOutlined aria-hidden />,

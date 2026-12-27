@@ -6,14 +6,7 @@ import { NavHeading } from './NavHeading.tsx';
 import type { SidebarProperties } from './Sidebar.tsx';
 import { SignOut } from './SignOut.tsx';
 
-export function SidebarLinks({
-  isNarrow,
-  page,
-  close,
-  warm,
-  shownAccount,
-  onSignOut,
-}: Omit<SidebarProperties, 'opened'>) {
+export function SidebarLinks({ isNarrow, page, close, warm, shownAccount, onSignOut }: Omit<SidebarProperties, 'opened'>) {
   return (
     <div style={{ padding: 8 }}>
       <MainMenu page={page} close={close} warm={warm} />

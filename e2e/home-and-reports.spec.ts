@@ -25,14 +25,8 @@ test('says on the home page whether the budget balances, and links to the foreca
   await expect(reports.dates('Next 12 months')).toBeVisible();
   await expect(reports.balance).toContainText('The budget doesn’t balance');
   await reports.balance.getByRole('button', { name: 'Show which' }).click();
-  await expect(reports.balance.getByRole('listitem')).toContainText(
-    /^Rent: £1,500.00 short on .*, and 12 more times$/,
-  );
-  for (const title of [
-    'Money on hand and set aside',
-    'Lowest on hand each month',
-    'Age of money',
-  ]) {
+  await expect(reports.balance.getByRole('listitem')).toContainText(/^Rent: £1,500.00 short on .*, and 12 more times$/);
+  for (const title of ['Money on hand and set aside', 'Lowest on hand each month', 'Age of money']) {
     await expect(reports.chart(title).locator('svg')).toBeVisible();
   }
   await expect(app.page.getByText('Trend, flat')).toBeVisible();
@@ -45,9 +39,7 @@ test('forecasts other dates, and says what’s on hand on the day pointed at', a
   await reports.showDates('To the end of next month');
   await expect(app.page).toHaveURL(/months=1/);
   await reports.chart('Money on hand and set aside').hover();
-  await expect(reports.chart('Money on hand and set aside')).toContainText(
-    /On hand-?£[\d,.]+Set aside£/,
-  );
+  await expect(reports.chart('Money on hand and set aside')).toContainText(/On hand-?£[\d,.]+Set aside£/);
   await shell.go('Home');
 });
 
@@ -72,12 +64,7 @@ test('warns about overspent categories', async () => {
   const { app, api, current, ids } = prepared();
   const { home } = app;
   await api.assign({ categoryId: ids['Groceries'] as string, amount: 100 });
-  await api.transaction({
-    accountId: current,
-    payee: 'Supermarket',
-    amount: -130,
-    fields: { categoryId: ids['Groceries'] },
-  });
+  await api.transaction({ accountId: current, payee: 'Supermarket', amount: -130, fields: { categoryId: ids['Groceries'] } });
   await app.reload();
   await expect(home.overspent).toContainText('Groceries');
   await expect(home.overspent).toContainText('£30.00 over');
@@ -102,16 +89,7 @@ test('arranges the home page, and keeps it that way', async () => {
   await home.closeCustomiser();
   await expect(home.customiser).toBeHidden();
 
-  const expected = [
-    'waiting',
-    'forecast',
-    'overspent',
-    'uncategorised',
-    'upcoming',
-    'summary',
-    'schedules',
-    'bills',
-  ];
+  const expected = ['waiting', 'forecast', 'overspent', 'uncategorised', 'upcoming', 'summary', 'schedules', 'bills'];
   await expect.poll(() => home.sections()).toEqual(expected);
   await app.reload();
   await expect.poll(() => home.sections()).toEqual(expected);
@@ -148,18 +126,14 @@ test('reports spending by category and month', async () => {
   await expect(reports.activity.filter({ hasText: 'Supermarket' }).first()).toBeVisible();
   await app.page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await reports.earlier();
-  await expect(
-    app.page.getByText(/^Nothing was spent or paid in between these dates/),
-  ).toBeVisible();
+  await expect(app.page.getByText(/^Nothing was spent or paid in between these dates/)).toBeVisible();
 });
 
 test('reports spending by payee, over the same dates', async () => {
   const { app, api } = prepared();
   const { reports } = app;
   await reports.tab('Spending by payee');
-  await expect(
-    app.page.getByText(/^Nothing was spent or paid in between these dates/),
-  ).toBeVisible();
+  await expect(app.page.getByText(/^Nothing was spent or paid in between these dates/)).toBeVisible();
   await reports.showDates('This month');
   await expect(reports.spendingWith('Supermarket')).toContainText('£130.00');
   await api.payeeTags('Supermarket', ['food']);

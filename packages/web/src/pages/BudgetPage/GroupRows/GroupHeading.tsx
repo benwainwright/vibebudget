@@ -19,13 +19,7 @@ interface GroupHeadingProperties {
   readonly onToggle: (groupId: string) => void;
 }
 
-export function GroupHeading({
-  group,
-  savedGroup,
-  tools,
-  expanded,
-  onToggle,
-}: GroupHeadingProperties) {
+export function GroupHeading({ group, savedGroup, tools, expanded, onToggle }: GroupHeadingProperties) {
   const { ticked, onTick, onEdit, isFixed } = tools;
   const ids = group.categories.map((category) => category.id);
   const count = ids.filter((id) => ticked.has(id)).length;
@@ -34,11 +28,7 @@ export function GroupHeading({
     onTick(ids, !isAllTicked);
   };
   return (
-    <tr
-      className="app-table-group"
-      data-testid={`group-${group.name}`}
-      {...(ids.length > 0 && pressableRow(tickAll))}
-    >
+    <tr className="app-table-group" data-testid={`group-${group.name}`} {...(ids.length > 0 && pressableRow(tickAll))}>
       <th scope="row">
         <Flex gap={8} align="center">
           <span className={clsx(styles['rowTool'], styles['rowMove'])}>

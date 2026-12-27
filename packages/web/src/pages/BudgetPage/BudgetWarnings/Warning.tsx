@@ -10,9 +10,7 @@ interface WarningProperties {
 
 export function Warning({ text, explanation }: WarningProperties) {
   return (
-    <ButtonWithPopover
-      opens={{ label: text, content: <div style={{ maxWidth: 320 }}>{explanation}</div> }}
-    >
+    <ButtonWithPopover opens={{ label: text, content: <div style={{ maxWidth: 320 }}>{explanation}</div> }}>
       <Tag color="gold" className={clsx(styles['warning'])}>
         {text}
       </Tag>

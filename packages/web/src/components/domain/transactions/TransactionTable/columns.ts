@@ -15,13 +15,7 @@ export const COLUMN_LABELS: Record<TransactionColumn, string> = {
 
 export const HIDEABLE_COLUMNS = TRANSACTION_COLUMNS.filter((column) => column !== 'payee');
 
-const TWO_LINE_COLUMNS: readonly TransactionColumn[] = [
-  'date',
-  'payee',
-  'category',
-  'amount',
-  'balance',
-];
+const TWO_LINE_COLUMNS: readonly TransactionColumn[] = ['date', 'payee', 'category', 'amount', 'balance'];
 
 const PHONE_COLUMNS: readonly TransactionColumn[] = ['payee', 'amount', 'category', 'date'];
 
@@ -32,12 +26,7 @@ interface ShownColumnsInput {
   readonly hasBalance: boolean;
 }
 
-export function shownColumns({
-  layout,
-  hidden,
-  hasAccount,
-  hasBalance,
-}: ShownColumnsInput): readonly TransactionColumn[] {
+export function shownColumns({ layout, hidden, hasAccount, hasBalance }: ShownColumnsInput): readonly TransactionColumn[] {
   if (layout === 'phone') {
     return PHONE_COLUMNS;
   }

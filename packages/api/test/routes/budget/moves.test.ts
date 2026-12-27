@@ -51,14 +51,8 @@ describe('budget', () => {
     expect(await testApp.call.status('POST', '/budget/2026-12/reset-available')).toBe(200);
     const after = await testApp.call.body('GET', '/budget/2026-12');
     const lines = after.groups.flatMap((group) => group.categories);
-    expect(lines.find((line) => line.name === 'Rent')).toMatchObject({
-      assigned: 30_000,
-      available: 0,
-    });
-    expect(lines.find((line) => line.name === 'Power')).toMatchObject({
-      assigned: 7000,
-      available: 0,
-    });
+    expect(lines.find((line) => line.name === 'Rent')).toMatchObject({ assigned: 30_000, available: 0 });
+    expect(lines.find((line) => line.name === 'Power')).toMatchObject({ assigned: 7000, available: 0 });
     expect(after.available).toBe(0);
     expect(after.readyToAssign).toBe(before.readyToAssign + 70_000 - 2000);
     const next = await testApp.call.body('GET', '/budget/2027-01');
@@ -69,29 +63,15 @@ describe('budget', () => {
     const { rent, power } = await seedBudget();
     await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100_000 });
     await testApp.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 5000 });
-    expect(
-      await testApp.call.status('POST', '/budget/2026-12/reset-available', {
-        categoryIds: [power.id],
-      }),
-    ).toBe(200);
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-available', { categoryIds: [power.id] })).toBe(200);
     const after = await testApp.call.body('GET', '/budget/2026-12');
     expect(after.groups[0]!.categories.map(({ available }) => available)).toEqual([100_000, 0]);
-    expect(
-      await testApp.call.status('POST', '/budget/2026-12/reset-available', { categoryIds: [] }),
-    ).toBe(400);
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-available', { categoryIds: [] })).toBe(400);
   });
 
   it('takes back only what the categories asked for have beyond their targets, this month', async () => {
     const { rent, power, games } = await seedBudget();
-    const target = {
-      kind: 'monthly',
-      mode: 'refill',
-      amount: 3000,
-      dueDate: null,
-      repeat: true,
-      every: 1,
-      unit: 'month',
-    };
+    const target = { kind: 'monthly', mode: 'refill', amount: 3000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     for (const { id } of [rent, power, games]) {
       await testApp.call('PUT', `/budget/2026-12/categories/${id}/target`, target);
     }
@@ -99,18 +79,10 @@ describe('budget', () => {
     await testApp.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 1000 });
     await testApp.call('PUT', `/budget/2026-12/categories/${games.id}`, { amount: 9000 });
     const before = await testApp.call.body('GET', '/budget/2026-12');
-    expect(
-      before.groups.flatMap((group) => group.categories.map(({ surplus }) => surplus)),
-    ).toEqual([2000, -2000, 6000]);
-    expect(
-      await testApp.call.status('POST', '/budget/2026-12/reset-overfunded', {
-        categoryIds: [rent.id, power.id],
-      }),
-    ).toBe(200);
+    expect(before.groups.flatMap((group) => group.categories.map(({ surplus }) => surplus))).toEqual([2000, -2000, 6000]);
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-overfunded', { categoryIds: [rent.id, power.id] })).toBe(200);
     const after = await testApp.call.body('GET', '/budget/2026-12');
-    expect(
-      after.groups.flatMap((group) => group.categories.map(({ assigned }) => assigned)),
-    ).toEqual([3000, 1000, 9000]);
+    expect(after.groups.flatMap((group) => group.categories.map(({ assigned }) => assigned))).toEqual([3000, 1000, 9000]);
 
     const later = await testApp.call('POST', '/budget/2027-01/reset-overfunded', {});
     expect(later.status).toBe(400);
@@ -119,15 +91,7 @@ describe('budget', () => {
 
   it('takes back overfunding everywhere when no categories are named, but not from a target yet to start', async () => {
     const { rent, power } = await seedBudget();
-    const target = {
-      kind: 'monthly',
-      mode: 'refill',
-      amount: 3000,
-      dueDate: null,
-      repeat: true,
-      every: 1,
-      unit: 'month',
-    };
+    const target = { kind: 'monthly', mode: 'refill', amount: 3000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     await testApp.call('PUT', `/budget/2027-02/categories/${power.id}/target`, target);
     await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 5000 });
     await testApp.call('PUT', `/budget/2026-12/categories/${power.id}`, { amount: 1000 });
@@ -138,32 +102,17 @@ describe('budget', () => {
 
   it('moves money to and from Ready to Assign', async () => {
     const { rent } = await seedBudget();
-    await testApp.call('POST', '/budget/2026-12/move', {
-      fromCategoryId: INCOME_CATEGORY_ID,
-      toCategoryId: rent.id,
-      amount: 5000,
-    });
+    await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: INCOME_CATEGORY_ID, toCategoryId: rent.id, amount: 5000 });
     let budget = await testApp.call.body('GET', '/budget/2026-12');
     expect(budget.groups[0]!.categories[0]!.assigned).toBe(5000);
     expect(budget.readyToAssign).toBe(295_000);
-    await testApp.call('POST', '/budget/2026-12/move', {
-      fromCategoryId: rent.id,
-      toCategoryId: INCOME_CATEGORY_ID,
-      amount: 2000,
-    });
+    await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: rent.id, toCategoryId: INCOME_CATEGORY_ID, amount: 2000 });
     budget = await testApp.call.body('GET', '/budget/2026-12');
     expect(budget.readyToAssign).toBe(297_000);
     expect(
-      await testApp.call.status('POST', '/budget/2026-12/move', {
-        fromCategoryId: rent.id,
-        toCategoryId: 'missing',
-        amount: 100,
-      }),
+      await testApp.call.status('POST', '/budget/2026-12/move', { fromCategoryId: rent.id, toCategoryId: 'missing', amount: 100 }),
     ).toBe(404);
-    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty(
-      'groups[0].categories[0].assigned',
-      3000,
-    );
+    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('groups[0].categories[0].assigned', 3000);
     const tooMuch = await testApp.call('POST', '/budget/2026-12/move', {
       fromCategoryId: rent.id,
       toCategoryId: INCOME_CATEGORY_ID,
@@ -176,9 +125,6 @@ describe('budget', () => {
       amount: 9_999_999,
     });
     expect(errorIn(more)).toBe('Ready to Assign only has £2,970.00 to move');
-    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty(
-      'groups[0].categories[0].assigned',
-      3000,
-    );
+    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('groups[0].categories[0].assigned', 3000);
   });
 });

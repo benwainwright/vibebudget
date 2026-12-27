@@ -1,12 +1,5 @@
 import { targetSchema } from './targets.ts';
-import {
-  idSchema,
-  monthSchema,
-  nameSchema,
-  amountSchema,
-  isoDateSchema,
-  nullableIdSchema,
-} from './fields.ts';
+import { idSchema, monthSchema, nameSchema, amountSchema, isoDateSchema, nullableIdSchema } from './fields.ts';
 import { z } from 'zod';
 import { frequencySchema, scheduleCategorySchema } from './schedules.ts';
 
@@ -20,11 +13,7 @@ const scenarioTargetSchema = targetSchema.safeExtend({
   until: monthSchema.nullable().default(null),
 });
 
-const scenarioSnoozeSchema = z.object({
-  categoryId: idSchema,
-  month: monthSchema,
-  snoozed: z.boolean(),
-});
+const scenarioSnoozeSchema = z.object({ categoryId: idSchema, month: monthSchema, snoozed: z.boolean() });
 
 const scenarioPaymentSchema = z
   .object({
@@ -39,10 +28,7 @@ const scenarioPaymentSchema = z
     fromTarget: z.boolean().default(false),
     recurringId: nullableIdSchema.default(null),
   })
-  .refine(({ date, until }) => until === null || until >= date, {
-    error: 'It must end after the first payment',
-    path: ['until'],
-  });
+  .refine(({ date, until }) => until === null || until >= date, { error: 'It must end after the first payment', path: ['until'] });
 
 const scenarioStopSchema = z.object({ recurringId: idSchema, from: isoDateSchema });
 

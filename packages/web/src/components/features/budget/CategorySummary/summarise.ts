@@ -3,8 +3,7 @@ import { targetToGo } from '#src/budget/budget-groups.ts';
 import { overfundedBy } from '#src/budget/reset-changes.ts';
 
 export function summarise(categories: readonly BudgetCategoryLine[]) {
-  const total = (of: (category: BudgetCategoryLine) => Minor) =>
-    categories.reduce((sum, category) => sum + of(category), 0);
+  const total = (of: (category: BudgetCategoryLine) => Minor) => categories.reduce((sum, category) => sum + of(category), 0);
   const isOverfundingKnown = categories.some(({ surplus }) => surplus !== undefined);
   return {
     leftover: total((category) => category.available - category.assigned - category.activity),

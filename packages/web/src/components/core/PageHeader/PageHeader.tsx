@@ -13,9 +13,7 @@ export function PageHeader({ title, extra, beside }: PageHeaderProperties) {
   return (
     <div className={styles['pageHeader']}>
       <PageTitle beside={beside}>{title}</PageTitle>
-      {hasContent(extra) && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{extra}</div>
-      )}
+      {hasContent(extra) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{extra}</div>}
     </div>
   );
 }

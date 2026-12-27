@@ -8,44 +8,18 @@ import styles from './SpendingTable.module.css';
 import type { useSpendingTable } from './useSpendingTable.ts';
 
 type SpendingRowsProperties = Readonly<
-  Pick<
-    ReturnType<typeof useSpendingTable>,
-    'months' | 'income' | 'sections' | 'spent' | 'left' | 'drill'
-  >
+  Pick<ReturnType<typeof useSpendingTable>, 'months' | 'income' | 'sections' | 'spent' | 'left' | 'drill'>
 >;
 
-export function SpendingRows({
-  months,
-  income,
-  sections,
-  spent,
-  left,
-  drill,
-}: SpendingRowsProperties) {
+export function SpendingRows({ months, income, sections, spent, left, drill }: SpendingRowsProperties) {
   return (
     <ReportScroll months={months}>
-      <table
-        className={clsx('app-table', styles['spendingRows'])}
-        aria-label="Spending by category and month"
-      >
+      <table className={clsx('app-table', styles['spendingRows'])} aria-label="Spending by category and month">
         <SpendingHead months={months} />
         <tbody>
-          {income.length > 0 && (
-            <SpendingSection
-              kind="income"
-              section={{ name: 'Income', rows: income }}
-              months={months}
-              drill={drill}
-            />
-          )}
+          {income.length > 0 && <SpendingSection kind="income" section={{ name: 'Income', rows: income }} months={months} drill={drill} />}
           {sections.map((section) => (
-            <SpendingSection
-              key={section.name}
-              kind="spending"
-              section={section}
-              months={months}
-              drill={drill}
-            />
+            <SpendingSection key={section.name} kind="spending" section={section} months={months} drill={drill} />
           ))}
         </tbody>
         <DrawnAfter>

@@ -29,8 +29,7 @@ const early = {
   ],
 };
 const PATH = '/api/recurring/pay/changes/2026-12-27';
-const NOTE =
-  'Just this once, usually 27 Dec and £3,000.00: £3,000.00 to Ready to Assign, £1,400.00 to Expenses';
+const NOTE = 'Just this once, usually 27 Dec and £3,000.00: £3,000.00 to Ready to Assign, £1,400.00 to Expenses';
 
 function setup(payment: Payment, extra: Record<string, unknown> = {}) {
   let now = payment;
@@ -38,13 +37,7 @@ function setup(payment: Payment, extra: Record<string, unknown> = {}) {
     'GET /api/accounts': [account()],
     'GET /api/categories': {
       groups: [{ id: 'g', name: 'All', sortOrder: 1 }],
-      categories: ['Expenses', 'Fun'].map((name, sortOrder) => ({
-        id: name.toLowerCase(),
-        groupId: 'g',
-        name,
-        sortOrder,
-        hidden: false,
-      })),
+      categories: ['Expenses', 'Fun'].map((name, sortOrder) => ({ id: name.toLowerCase(), groupId: 'g', name, sortOrder, hidden: false })),
     },
     'GET /api/dashboard': () => ({
       period: { from: '2026-11-27', to: '2026-12-26', fromPay: true },
@@ -138,9 +131,7 @@ describe('changing one payment that’s coming up', () => {
     await user.click(save());
     expect(await screen.findByText(NOTE)).toBeInTheDocument();
     expect(api.sent('PUT', PATH)[0]?.body).toEqual(early);
-    expect(screen.getByTestId('upcoming')).toHaveTextContent(
-      '23 DecSalarySplit: Ready to Assign, Expenses£4,400.00',
-    );
+    expect(screen.getByTestId('upcoming')).toHaveTextContent('23 DecSalarySplit: Ready to Assign, Expenses£4,400.00');
   });
 
   it('says what’s wrong, and takes a part away again', async () => {
@@ -185,21 +176,13 @@ describe('changing one payment that’s coming up', () => {
   });
 
   it('takes any amount, going the way the schedule does', async () => {
-    const any = {
-      ...pay,
-      amount: null,
-      usual: { amount: null, categoryId: null, isSalary: false },
-    };
+    const any = { ...pay, amount: null, usual: { amount: null, categoryId: null, isSalary: false } };
     const api = setup(any);
     const { user, type, save } = await open();
     await type('Paid out', '50');
     await user.click(save());
     await waitFor(() => {
-      expect(api.sent('PUT', PATH)[0]?.body).toEqual({
-        date: '2026-12-27',
-        amount: -5000,
-        splits: [],
-      });
+      expect(api.sent('PUT', PATH)[0]?.body).toEqual({ date: '2026-12-27', amount: -5000, splits: [] });
     });
     expect(await screen.findByText('Just this once, usually any amount')).toBeInTheDocument();
   });
@@ -210,16 +193,10 @@ describe('changing one payment that’s coming up', () => {
     await type('Paid in', '');
     await user.click(save());
     await waitFor(() => {
-      expect(api.sent('PUT', PATH)[0]?.body).toEqual({
-        date: '2026-12-27',
-        amount: null,
-        splits: [],
-      });
+      expect(api.sent('PUT', PATH)[0]?.body).toEqual({ date: '2026-12-27', amount: null, splits: [] });
     });
     await user.click(await screen.findByRole('button', { name: /^Change Salary/ }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }),
-    );
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });

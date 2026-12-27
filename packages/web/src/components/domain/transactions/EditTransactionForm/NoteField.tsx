@@ -2,9 +2,7 @@ import { Field } from '#src/components/core/Field.tsx';
 import { Input } from 'antd';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
-type NoteFieldProperties = Readonly<
-  Pick<ReturnType<typeof useEditTransactionForm>, 'note' | 'setNote'>
->;
+type NoteFieldProperties = Readonly<Pick<ReturnType<typeof useEditTransactionForm>, 'note' | 'setNote'>>;
 
 export function NoteField({ note, setNote }: NoteFieldProperties) {
   return (

@@ -4,8 +4,7 @@ import { HttpStatus } from '#src/http-status.ts';
 
 export const LONGEST_ANSWER = 140_000;
 
-const TOO_LONG =
-  'That answer is too long to send. Ask for less: a shorter time, a smaller limit, or a narrower search.';
+const TOO_LONG = 'That answer is too long to send. Ask for less: a shorter time, a smaller limit, or a narrower search.';
 
 const say = (text: string): CallToolResult => ({ content: [{ type: 'text', text }] });
 

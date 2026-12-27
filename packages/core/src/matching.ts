@@ -4,14 +4,7 @@ import type { Minor } from './money.ts';
 import { addDays, type IsoDate } from './month.ts';
 import { dateBounds } from './query/bounds.ts';
 import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/match.ts';
-import {
-  addRepeats,
-  longestRepeatDays,
-  repeatDates,
-  type Repeat,
-  type RepeatUnit,
-  REPEAT_UNITS,
-} from './repeats.ts';
+import { addRepeats, longestRepeatDays, repeatDates, type Repeat, type RepeatUnit, REPEAT_UNITS } from './repeats.ts';
 import type { ExpectedPayment } from './types.ts';
 import { SHORTEST_MONTH_DAYS } from './units.ts';
 
@@ -28,9 +21,7 @@ export interface Matchable {
 
 export function underEachName<T extends Matchable>(transaction: T): T[] {
   const { payee, bankPayee } = transaction;
-  return bankPayee !== payee && hasText(bankPayee)
-    ? [transaction, { ...transaction, payee: bankPayee }]
-    : [transaction];
+  return bankPayee !== payee && hasText(bankPayee) ? [transaction, { ...transaction, payee: bankPayee }] : [transaction];
 }
 
 export interface Rule {
@@ -45,14 +36,7 @@ export interface Rule {
   memo: string | null;
 }
 
-export const FREQUENCIES = [
-  'once',
-  'weekly',
-  'fortnightly',
-  'monthly',
-  'quarterly',
-  'yearly',
-] as const;
+export const FREQUENCIES = ['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'] as const;
 export type NamedFrequency = (typeof FREQUENCIES)[number];
 
 export type CustomFrequency = `every ${number} ${RepeatUnit}`;
@@ -71,8 +55,7 @@ const NAMED_REPEATS: Record<Exclude<NamedFrequency, 'once'>, Repeat> = {
 
 const EVERY = 'every ';
 
-export const isCustom = (frequency: string): frequency is CustomFrequency =>
-  frequency.startsWith(EVERY);
+export const isCustom = (frequency: string): frequency is CustomFrequency => frequency.startsWith(EVERY);
 
 export function repeatOf(frequency: RepeatingFrequency): Repeat {
   if (!isCustom(frequency)) {
@@ -117,31 +100,19 @@ export interface RecurringSummary extends RecurringTransaction {
   settledByHand: { date: IsoDate; dismissed: boolean } | null;
 }
 
-type Scheduled = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & {
-  nextDate?: IsoDate | null;
-  query?: string;
-};
+type Scheduled = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null; query?: string };
 
-export const stepDate = ({
-  date,
-  frequency,
-  count,
-}: {
-  date: IsoDate;
-  frequency: RepeatingFrequency;
-  count: number;
-}): IsoDate => addRepeats({ date, repeat: repeatOf(frequency), times: count });
+export const stepDate = ({ date, frequency, count }: { date: IsoDate; frequency: RepeatingFrequency; count: number }): IsoDate =>
+  addRepeats({ date, repeat: repeatOf(frequency), times: count });
 
-export const longestPeriod = (frequency: RepeatingFrequency): number =>
-  longestRepeatDays(repeatOf(frequency));
+export const longestPeriod = (frequency: RepeatingFrequency): number => longestRepeatDays(repeatOf(frequency));
 
 interface Between {
   from: IsoDate;
   to: IsoDate;
 }
 
-const onlyBetween = (date: IsoDate, { from, to }: Between): IsoDate[] =>
-  date >= from && date <= to ? [date] : [];
+const onlyBetween = (date: IsoDate, { from, to }: Between): IsoDate[] => (date >= from && date <= to ? [date] : []);
 
 function untilQueryEnds({ query = '' }: Scheduled, to: IsoDate): IsoDate {
   const end = dateBounds(query).to;
@@ -162,10 +133,7 @@ export function occurrences({ schedule, from, to }: { schedule: Scheduled } & Be
     return repeatDates({ anchor, repeat, from, to: until });
   }
   const laterFrom = from > next ? from : next;
-  return [
-    ...onlyBetween(anchor, { from, to: until }),
-    ...repeatDates({ anchor: next, repeat, from: laterFrom, to: until }),
-  ];
+  return [...onlyBetween(anchor, { from, to: until }), ...repeatDates({ anchor: next, repeat, from: laterFrom, to: until })];
 }
 
 export function addPeriod(date: IsoDate, frequency: RepeatingFrequency): IsoDate {
@@ -217,11 +185,7 @@ interface RecognisesInput {
   names?: QueryNames;
 }
 
-export function isRecognised({
-  schedule,
-  transaction,
-  names = NO_NAMES,
-}: RecognisesInput): boolean {
+export function isRecognised({ schedule, transaction, names = NO_NAMES }: RecognisesInput): boolean {
   if (isQueryTextMatch({ text: schedule.query, item: transaction, names })) {
     return true;
   }
@@ -230,15 +194,9 @@ export function isRecognised({
       return false;
     }
     const { amount: expected } = change;
-    const isNear =
-      expected !== null &&
-      Math.abs(transaction.amount - expected) <= Math.abs(expected) * AMOUNT_LEEWAY;
+    const isNear = expected !== null && Math.abs(transaction.amount - expected) <= Math.abs(expected) * AMOUNT_LEEWAY;
     const amount = isNear && schedule.amount !== null ? schedule.amount : transaction.amount;
-    return isQueryTextMatch({
-      text: schedule.query,
-      item: { ...transaction, date: change.due, amount },
-      names,
-    });
+    return isQueryTextMatch({ text: schedule.query, item: { ...transaction, date: change.due, amount }, names });
   });
 }
 
@@ -257,24 +215,15 @@ interface AutomateInput {
   names?: QueryNames;
 }
 
-export function automate({
-  transaction,
-  rules,
-  recurring,
-  names = NO_NAMES,
-}: AutomateInput): Automation {
+export function automate({ transaction, rules, recurring, names = NO_NAMES }: AutomateInput): Automation {
   const enabled = rules.filter((candidate) => candidate.enabled);
   const payee = payeeFrom({ rules: enabled, versions: [transaction], names });
   const known = underEachName(transaction);
   const named = payee === null ? known : [{ ...transaction, payee }, ...known];
   const memo = memoFrom({ rules: enabled, versions: named, names });
   const versions = memo === null ? named : [{ ...required(named[0]), memo }, ...named];
-  const series = recurring.find((schedule) =>
-    versions.some((version) => isRecognised({ schedule, transaction: version, names })),
-  );
-  const rule = hasText(series?.categoryId)
-    ? undefined
-    : categoryRuleFrom({ rules: enabled, versions, names });
+  const series = recurring.find((schedule) => versions.some((version) => isRecognised({ schedule, transaction: version, names })));
+  const rule = hasText(series?.categoryId) ? undefined : categoryRuleFrom({ rules: enabled, versions, names });
   return { payee, memo, recurringId: series?.id ?? null, ...categoryFrom(series, rule) };
 }
 
@@ -293,27 +242,18 @@ interface FindRuleInput {
   names: QueryNames;
 }
 
-const hasAnyMatch = ({
-  query,
-  versions,
-  names,
-}: { query: string } & Omit<FindRuleInput, 'rules'>): boolean =>
+const hasAnyMatch = ({ query, versions, names }: { query: string } & Omit<FindRuleInput, 'rules'>): boolean =>
   versions.some((version) => isQueryTextMatch({ text: query, item: version, names }));
 
 const payeeFrom = ({ rules, versions, names }: FindRuleInput): string | null =>
-  rules.find((rule) => rule.payee !== null && hasAnyMatch({ query: rule.query, versions, names }))
-    ?.payee ?? null;
+  rules.find((rule) => rule.payee !== null && hasAnyMatch({ query: rule.query, versions, names }))?.payee ?? null;
 
 const memoFrom = ({ rules, versions, names }: FindRuleInput): string | null =>
-  rules.find((rule) => rule.memo !== null && hasAnyMatch({ query: rule.query, versions, names }))
-    ?.memo ?? null;
+  rules.find((rule) => rule.memo !== null && hasAnyMatch({ query: rule.query, versions, names }))?.memo ?? null;
 
 function categoryRuleFrom({ rules, versions, names }: FindRuleInput): Rule | undefined {
   const { accountId } = required(versions[0]);
   return rules.find(
-    (rule) =>
-      rule.categoryId !== null &&
-      rule.transferAccountId !== accountId &&
-      hasAnyMatch({ query: rule.query, versions, names }),
+    (rule) => rule.categoryId !== null && rule.transferAccountId !== accountId && hasAnyMatch({ query: rule.query, versions, names }),
   );
 }

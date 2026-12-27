@@ -40,11 +40,7 @@ describe('computeBudget', () => {
   it('orders groups and categories by sort order then name', () => {
     const month = computeBudget({ input: input(), month: '2026-12' });
     expect(month.groups.map((group) => group.name)).toEqual(['Bills', 'Alpha', 'Fun']);
-    expect(month.groups[0]?.categories.map((category) => category.name)).toEqual([
-      'Rent',
-      'Power',
-      'Water',
-    ]);
+    expect(month.groups[0]?.categories.map((category) => category.name)).toEqual(['Rent', 'Power', 'Water']);
     expect(month.groups[0]?.categories[2]?.hidden).toBe(true);
   });
 
@@ -65,26 +61,13 @@ describe('computeBudget', () => {
     });
     const bills = month.groups[0];
     expect(bills).toMatchObject({ assigned: 106_000, activity: -104_000, available: 2000 });
-    expect(bills?.categories[1]).toMatchObject({
-      id: 'power',
-      assigned: 6000,
-      activity: -4000,
-      available: 2000,
-    });
-    expect(month).toMatchObject({
-      assigned: 106_000,
-      activity: -104_000,
-      available: 2000,
-      readyToAssign: 94_000,
-    });
+    expect(bills?.categories[1]).toMatchObject({ id: 'power', assigned: 6000, activity: -4000, available: 2000 });
+    expect(month).toMatchObject({ assigned: 106_000, activity: -104_000, available: 2000, readyToAssign: 94_000 });
   });
 
   it('rolls positive balances over to the next month', () => {
     const data = input({
-      transactions: [
-        salary('2026-11-01', 50_000),
-        spend({ date: '2026-12-05', categoryId: 'games', amount: 3000 }),
-      ],
+      transactions: [salary('2026-11-01', 50_000), spend({ date: '2026-12-05', categoryId: 'games', amount: 3000 })],
       assignments: [{ month: '2026-11', categoryId: 'games', amount: 10_000 }],
     });
     const december = computeBudget({ input: data, month: '2026-12' });
@@ -96,10 +79,7 @@ describe('computeBudget', () => {
 
   it('takes overspending out of next month Ready to Assign and resets the category', () => {
     const data = input({
-      transactions: [
-        salary('2026-11-01', 50_000),
-        spend({ date: '2026-11-20', categoryId: 'games', amount: 8000 }),
-      ],
+      transactions: [salary('2026-11-01', 50_000), spend({ date: '2026-11-20', categoryId: 'games', amount: 8000 })],
       assignments: [{ month: '2026-11', categoryId: 'games', amount: 5000 }],
     });
     const november = computeBudget({ input: data, month: '2026-11' });
@@ -123,35 +103,20 @@ describe('computeBudget', () => {
 
   it('takes overspending out of the next month only, even when that month is fully assigned', () => {
     const data = input({
-      transactions: [
-        salary('2026-12-01', 20_000),
-        spend({ date: '2026-12-20', categoryId: 'games', amount: 8000 }),
-      ],
+      transactions: [salary('2026-12-01', 20_000), spend({ date: '2026-12-20', categoryId: 'games', amount: 8000 })],
       assignments: [
         { month: '2026-12', categoryId: 'games', amount: 5000 },
         { month: '2027-01', categoryId: 'rent', amount: 15_000 },
       ],
     });
     expect(computeBudget({ input: data, month: '2026-12' }).readyToAssign).toBe(0);
-    expect(computeBudget({ input: data, month: '2027-01' })).toMatchObject({
-      readyToAssign: -3000,
-      overspentLastMonth: 3000,
-    });
+    expect(computeBudget({ input: data, month: '2027-01' })).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 3000 });
 
-    expect(computeBudget({ input: data, month: '2027-02' })).toMatchObject({
-      readyToAssign: -3000,
-      overspentLastMonth: 0,
-    });
+    expect(computeBudget({ input: data, month: '2027-02' })).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 0 });
 
-    const covered = {
-      ...data,
-      assignments: [...data.assignments, { month: '2026-12', categoryId: 'games', amount: 3000 }],
-    };
+    const covered = { ...data, assignments: [...data.assignments, { month: '2026-12', categoryId: 'games', amount: 3000 }] };
     expect(computeBudget({ input: covered, month: '2026-12' }).readyToAssign).toBe(-3000);
-    expect(computeBudget({ input: covered, month: '2027-01' })).toMatchObject({
-      readyToAssign: -3000,
-      overspentLastMonth: 0,
-    });
+    expect(computeBudget({ input: covered, month: '2027-01' })).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 0 });
   });
 
   it('does not count future income in earlier months', () => {
@@ -206,13 +171,8 @@ describe('computeBudget', () => {
     });
 
     expect(after.readyToAssign).toBe(10_500);
-    const transactions = [
-      salary('2026-12-01', 10_000),
-      spend({ date: '2026-12-02', categoryId: 'games', amount: 3000 }),
-    ];
-    expect(computeBudget({ input: input({ transactions }), month: '2027-01' }).readyToAssign).toBe(
-      7000,
-    );
+    const transactions = [salary('2026-12-01', 10_000), spend({ date: '2026-12-02', categoryId: 'games', amount: 3000 })];
+    expect(computeBudget({ input: input({ transactions }), month: '2027-01' }).readyToAssign).toBe(7000);
   });
 
   it('supports negative assignments (moving money back)', () => {
@@ -266,9 +226,6 @@ describe('a month with others after it', () => {
       computeBudget({ input: ended, month })
         .groups.flatMap((group) => group.categories)
         .find(({ id }) => id === 'rent');
-    expect([rentIn('2026-11')?.targetSnoozed, rentIn('2026-12')?.targetSnoozed]).toEqual([
-      true,
-      false,
-    ]);
+    expect([rentIn('2026-11')?.targetSnoozed, rentIn('2026-12')?.targetSnoozed]).toEqual([true, false]);
   });
 });

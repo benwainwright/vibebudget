@@ -1,14 +1,5 @@
 import type { Forecast } from '@budget/core';
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { monthLabel, whole } from '#src/lib/format.ts';
 import {
   AT_TOP,
@@ -30,18 +21,8 @@ import { BalanceKeys } from './BalanceKeys.tsx';
 import { DayDetails } from './DayDetails.tsx';
 import { GRADIENT_ID, useBalanceChart } from './useBalanceChart.ts';
 
-const BALANCE_AREA = {
-  ...SOLID_LINE,
-  type: 'stepAfter',
-  fillOpacity: 0.08,
-  activeDot: { ...POINTED_AT, fill: ON_HAND },
-} as const;
-const SET_ASIDE_LINE = {
-  ...SOLID_LINE,
-  type: 'stepAfter',
-  stroke: SET_ASIDE,
-  activeDot: POINTED_AT,
-} as const;
+const BALANCE_AREA = { ...SOLID_LINE, type: 'stepAfter', fillOpacity: 0.08, activeDot: { ...POINTED_AT, fill: ON_HAND } } as const;
+const SET_ASIDE_LINE = { ...SOLID_LINE, type: 'stepAfter', stroke: SET_ASIDE, activeDot: POINTED_AT } as const;
 
 interface BalanceChartProperties {
   readonly forecast: Forecast;
@@ -50,11 +31,7 @@ interface BalanceChartProperties {
 export function BalanceChart({ forecast }: BalanceChartProperties) {
   const { ticks, upright, isEverBelow, zero, colour } = useBalanceChart(forecast);
   return (
-    <Chart
-      title="Money on hand and set aside"
-      note="At the end of each day"
-      legend={<BalanceKeys />}
-    >
+    <Chart title="Money on hand and set aside" note="At the end of each day" legend={<BalanceKeys />}>
       <ComposedChart data={forecast.days} margin={MARGIN}>
         <defs>
           <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">

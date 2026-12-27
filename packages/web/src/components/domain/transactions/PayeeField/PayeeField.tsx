@@ -23,12 +23,9 @@ export function PayeeField({ value, onChange, placeholder, ...field }: PayeeFiel
           placeholder={placeholder}
           onChange={onChange}
           {...definedOnly({ status: hasContent(field.error) ? ('error' as const) : undefined })}
-          options={(payees.data ?? [])
-            .filter((payee) => payee.name !== TRANSFER_PAYEE)
-            .map((payee) => ({ value: payee.name }))}
+          options={(payees.data ?? []).filter((payee) => payee.name !== TRANSFER_PAYEE).map((payee) => ({ value: payee.name }))}
           showSearch={{
-            filterOption: (typed, option) =>
-              required(option?.value).toLowerCase().includes(typed.trim().toLowerCase()),
+            filterOption: (typed, option) => required(option?.value).toLowerCase().includes(typed.trim().toLowerCase()),
           }}
           onInputKeyDown={tabMovesOn}
           style={{ width: '100%' }}

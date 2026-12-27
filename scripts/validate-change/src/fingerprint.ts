@@ -11,8 +11,7 @@ export interface TestedCode {
 
 export type TakeFingerprint = (tested: TestedCode) => string;
 
-const SETTINGS =
-  /(?:^|\/)(?:package(?:-lock)?\.json|tsconfig[^/]*\.json|vite(?:st)?\.config\.ts|\.nvmrc)$/;
+const SETTINGS = /(?:^|\/)(?:package(?:-lock)?\.json|tsconfig[^/]*\.json|vite(?:st)?\.config\.ts|\.nvmrc)$/;
 const READ_BY_TESTS = /^packages\/.*\.(?!tsx?$|css$|md$|png$|svg$)[^./]+$/;
 const TEST_CHOOSER = /^scripts\/validate-change\/src\/.*(?<!\.test)\.ts$/;
 
@@ -20,8 +19,7 @@ const RUNS_NOTHING = { codeRunOnLoad: '', importsUsedOnLoad: [] };
 
 const digest = (text: string) => hash('sha256', text);
 
-const canAffectEveryTest = (file: string) =>
-  SETTINGS.test(file) || READ_BY_TESTS.test(file) || TEST_CHOOSER.test(file);
+const canAffectEveryTest = (file: string) => SETTINGS.test(file) || READ_BY_TESTS.test(file) || TEST_CHOOSER.test(file);
 
 const remember = (describe: (file: string) => string) => {
   const described = new Map<string, string>();
@@ -32,29 +30,17 @@ const remember = (describe: (file: string) => string) => {
   };
 };
 
-const describeEveryTestsNeeds = (
-  { paths, modules, readSource }: Codebase,
-  surroundings: string,
-) => {
-  const files = paths
-    .filter((file) => canAffectEveryTest(file))
-    .map((file) => `${file} ${digest(readSource(file))}`);
-  const renames = paths
-    .map((file) => [file, ...(modules.get(file)?.renamedReExports ?? [])])
-    .filter(({ length }) => length > 1);
+const describeEveryTestsNeeds = ({ paths, modules, readSource }: Codebase, surroundings: string) => {
+  const files = paths.filter((file) => canAffectEveryTest(file)).map((file) => `${file} ${digest(readSource(file))}`);
+  const renames = paths.map((file) => [file, ...(modules.get(file)?.renamedReExports ?? [])]).filter(({ length }) => length > 1);
   return JSON.stringify([surroundings, files, renames]);
 };
 
 const describeWhatRunsOnLoad = ({ paths, modules }: Codebase) => {
-  const dependencies = findDependencies(
-    { paths, modules },
-    ({ importsUsedOnLoad }) => importsUsedOnLoad,
-  );
+  const dependencies = findDependencies({ paths, modules }, ({ importsUsedOnLoad }) => importsUsedOnLoad);
   return (file: string) => {
     const { codeRunOnLoad, importsUsedOnLoad } = modules.get(file) ?? RUNS_NOTHING;
-    return codeRunOnLoad === ''
-      ? ''
-      : digest(JSON.stringify([codeRunOnLoad, importsUsedOnLoad, dependencies.get(file)]));
+    return codeRunOnLoad === '' ? '' : digest(JSON.stringify([codeRunOnLoad, importsUsedOnLoad, dependencies.get(file)]));
   };
 };
 

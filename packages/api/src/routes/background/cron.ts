@@ -13,29 +13,16 @@ import type { JobsOf } from './jobs-of.ts';
 const requireCronSecret =
   (cronSecret: string | undefined): MiddlewareHandler =>
   async (request, next) => {
-    return hasText(cronSecret) &&
-      areSecretsEqual(bearer(request.req.header('authorization')), cronSecret)
+    return hasText(cronSecret) && areSecretsEqual(bearer(request.req.header('authorization')), cronSecret)
       ? next()
       : request.json({ error: 'Forbidden' }, HttpStatus.Forbidden);
   };
 
-async function runFor({
-  person,
-  name,
-  job,
-}: {
-  person: Person;
-  name: string;
-  job: () => Promise<object>;
-}) {
+async function runFor({ person, name, job }: { person: Person; name: string; job: () => Promise<object> }) {
   try {
     return { person: person.id, ...(await job()) };
   } catch (error) {
-    logEvent({
-      area: 'sync',
-      message: `${name} sync failed`,
-      details: { person: person.id, error: messageOf(error) },
-    });
+    logEvent({ area: 'sync', message: `${name} sync failed`, details: { person: person.id, error: messageOf(error) } });
     return { person: person.id, error: messageOf(error) };
   }
 }
@@ -69,11 +56,7 @@ async function quickSyncFor({ person, jobsOf, watch, why, address }: QuickSyncFo
     const jobs = await jobsOf(person);
     return await jobs.quickSync({ watch, why, address });
   } catch (error) {
-    logEvent({
-      area: 'sync',
-      message: 'Quick sync failed',
-      details: { person: person.id, error: messageOf(error) },
-    });
+    logEvent({ area: 'sync', message: 'Quick sync failed', details: { person: person.id, error: messageOf(error) } });
     await watch.remember({ personId: person.id, seen: null, waitMs: RETRY_MS });
     return [];
   }
@@ -85,11 +68,7 @@ interface QuickSyncDueInput {
   address: string;
 }
 
-async function quickSyncDue({
-  appDependencies: { people, watch },
-  jobsOf,
-  address,
-}: QuickSyncDueInput) {
+async function quickSyncDue({ appDependencies: { people, watch }, jobsOf, address }: QuickSyncDueInput) {
   const due = watch && (await watch.due());
   if (!due) {
     return [];
@@ -113,42 +92,19 @@ export function cronRoutes(dependencies: AppDependencies, jobsOf: JobsOf) {
     .use('/cron/*', requireCronSecret(dependencies.cronSecret))
 
     .get('/cron/quick-sync', async (request) =>
-      request.json(
-        {
-          results: await quickSyncDue({
-            appDependencies: dependencies,
-            jobsOf,
-            address: address(request),
-          }),
-        },
-        HttpStatus.Ok,
-      ),
+      request.json({ results: await quickSyncDue({ appDependencies: dependencies, jobsOf, address: address(request) }) }, HttpStatus.Ok),
     )
 
     .get('/cron/sync', async (request) =>
       request.json(
-        {
-          people: await runForEveryone({
-            people,
-            jobsOf,
-            name: 'Daily',
-            job: (jobs) => jobs.dailySync(address(request)),
-          }),
-        },
+        { people: await runForEveryone({ people, jobsOf, name: 'Daily', job: (jobs) => jobs.dailySync(address(request)) }) },
         HttpStatus.Ok,
       ),
     )
 
     .get('/cron/midnight', async (request) =>
       request.json(
-        {
-          people: await runForEveryone({
-            people,
-            jobsOf,
-            name: 'Midnight',
-            job: (jobs) => jobs.midnightSync(address(request)),
-          }),
-        },
+        { people: await runForEveryone({ people, jobsOf, name: 'Midnight', job: (jobs) => jobs.midnightSync(address(request)) }) },
         HttpStatus.Ok,
       ),
     );

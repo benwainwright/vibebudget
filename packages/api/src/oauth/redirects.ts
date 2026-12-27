@@ -1,15 +1,10 @@
-const CLAUDE_REDIRECTS = new Set([
-  'https://claude.ai/api/mcp/auth_callback',
-  'https://claude.com/api/mcp/auth_callback',
-]);
+const CLAUDE_REDIRECTS = new Set(['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback']);
 
 const THIS_DEVICE = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-const readAddress = (address: string): URL | null =>
-  URL.canParse(address) ? new URL(address) : null;
+const readAddress = (address: string): URL | null => (URL.canParse(address) ? new URL(address) : null);
 
-const isOnThisDevice = ({ protocol, hostname }: URL): boolean =>
-  protocol === 'http:' && THIS_DEVICE.has(hostname);
+const isOnThisDevice = ({ protocol, hostname }: URL): boolean => protocol === 'http:' && THIS_DEVICE.has(hostname);
 
 export function isAllowedRedirect(address: string): boolean {
   const url = readAddress(address);

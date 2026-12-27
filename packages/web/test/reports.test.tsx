@@ -48,19 +48,13 @@ describe('sorting transactions and their running balance', () => {
     await screen.findByTestId('transaction-Cafe');
     const last = () => api.sent('GET', '/api/transactions').at(-1)?.query as URLSearchParams;
     expect(last().get('sort')).toBeNull();
-    expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute(
-      'aria-sort',
-      'descending',
-    );
+    expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute('aria-sort', 'descending');
 
     await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
     await waitFor(() => {
       expect([last().get('sort'), last().get('order')]).toEqual(['payee', 'asc']);
     });
-    expect(screen.getByRole('columnheader', { name: /Payee/ })).toHaveAttribute(
-      'aria-sort',
-      'ascending',
-    );
+    expect(screen.getByRole('columnheader', { name: /Payee/ })).toHaveAttribute('aria-sort', 'ascending');
     await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
     await waitFor(() => {
       expect(last().get('order')).toBe('desc');
@@ -99,10 +93,7 @@ describe('sorting transactions and their running balance', () => {
     const { user } = renderApp('/transactions?accountId=acc-1');
     const row = await screen.findByTestId('transaction-Cafe');
     await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
-    expect(screen.getByRole('columnheader', { name: /Payee/ })).toHaveAttribute(
-      'aria-sort',
-      'ascending',
-    );
+    expect(screen.getByRole('columnheader', { name: /Payee/ })).toHaveAttribute('aria-sort', 'ascending');
     expect(row).toBeInTheDocument();
     expect(row.closest('[aria-busy]')).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('columnheader', { name: 'Balance' })).toBeInTheDocument();
@@ -120,28 +111,17 @@ describe('sorting transactions and their running balance', () => {
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
       'GET /api/transactions': ({ query }: { query: URLSearchParams }) =>
-        page(
-          query.get('sort') === 'category'
-            ? [tx('Cafe')]
-            : [tx('Cafe', { balance: 5000 }), tx('Bakery', { balance: -2500 })],
-        ),
+        page(query.get('sort') === 'category' ? [tx('Cafe')] : [tx('Cafe', { balance: 5000 }), tx('Bakery', { balance: -2500 })]),
     });
     const { unmount } = renderApp('/transactions?accountId=acc-1');
-    expect(
-      within(await screen.findByTestId('transaction-Cafe')).getByTestId('balance'),
-    ).toHaveTextContent('£50.00');
-    expect(
-      within(screen.getByTestId('transaction-Bakery')).getByTestId('balance'),
-    ).toHaveTextContent('-£25.00');
+    expect(within(await screen.findByTestId('transaction-Cafe')).getByTestId('balance')).toHaveTextContent('£50.00');
+    expect(within(screen.getByTestId('transaction-Bakery')).getByTestId('balance')).toHaveTextContent('-£25.00');
     expect(screen.getByRole('columnheader', { name: 'Balance' })).toBeInTheDocument();
     unmount();
 
     renderApp('/transactions?accountId=acc-1&sort=category&order=desc');
     await screen.findByTestId('transaction-Cafe');
-    expect(screen.getByRole('columnheader', { name: /Category/ })).toHaveAttribute(
-      'aria-sort',
-      'descending',
-    );
+    expect(screen.getByRole('columnheader', { name: /Category/ })).toHaveAttribute('aria-sort', 'descending');
     expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
   }, 30_000);
 
@@ -153,11 +133,7 @@ describe('sorting transactions and their running balance', () => {
       'GET /api/transactions': page([tx('Cafe')]),
     });
     const sorts = () =>
-      api
-        .sent('GET', '/api/transactions')
-        .map(
-          (request) => `${String(request.query.get('sort'))} ${String(request.query.get('order'))}`,
-        );
+      api.sent('GET', '/api/transactions').map((request) => `${String(request.query.get('sort'))} ${String(request.query.get('order'))}`);
     const { unmount } = renderApp('/transactions?sort=account');
     await screen.findByTestId('transaction-Cafe');
     await waitFor(() => {
@@ -166,10 +142,7 @@ describe('sorting transactions and their running balance', () => {
     unmount();
     renderApp('/transactions?sort=colour&order=asc');
     await screen.findByTestId('transaction-Cafe');
-    expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute(
-      'aria-sort',
-      'ascending',
-    );
+    expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute('aria-sort', 'ascending');
     await waitFor(() => {
       expect(sorts()).toContain('date asc');
     });
@@ -177,21 +150,9 @@ describe('sorting transactions and their running balance', () => {
   });
 
   it('keys each order of the list apart, leaving the usual order out', () => {
-    expect(queries.transactions({ sort: 'date', order: 'desc' }).queryKey).toEqual([
-      'transactions',
-      'list',
-      {},
-    ]);
-    expect(queries.transactions({ order: 'asc' }).queryKey).toEqual([
-      'transactions',
-      'list',
-      { sort: 'date', order: 'asc' },
-    ]);
-    expect(queries.transactions({ sort: 'payee' }).queryKey).toEqual([
-      'transactions',
-      'list',
-      { sort: 'payee', order: 'desc' },
-    ]);
+    expect(queries.transactions({ sort: 'date', order: 'desc' }).queryKey).toEqual(['transactions', 'list', {}]);
+    expect(queries.transactions({ order: 'asc' }).queryKey).toEqual(['transactions', 'list', { sort: 'date', order: 'asc' }]);
+    expect(queries.transactions({ sort: 'payee' }).queryKey).toEqual(['transactions', 'list', { sort: 'payee', order: 'desc' }]);
   });
 });
 
@@ -241,28 +202,18 @@ describe('pots in the sidebar', () => {
     await user.click(screen.getByRole('menuitemcheckbox', { name: 'Bills' }));
     await user.click(screen.getByRole('menuitemcheckbox', { name: 'Holiday' }));
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({
-        hiddenPotIds: ['bills', 'holiday'],
-      });
+      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ hiddenPotIds: ['bills', 'holiday'] });
     });
     expect(await within(nav).findByText('Hidden pots (2)')).toBeVisible();
   }, 20_000);
 
   it('names each account when there are several, and says when pots can’t be read', async () => {
     mockApi({
-      'GET /api/accounts': [
-        account({ id: 'a', name: 'Joint' }),
-        account({ id: 'b', name: 'Personal' }),
-      ],
+      'GET /api/accounts': [account({ id: 'a', name: 'Joint' }), account({ id: 'b', name: 'Personal' })],
       'GET /api/pots/all': {
         accounts: [
           { accountId: 'a', accountName: 'Joint', pots: [], error: null },
-          {
-            accountId: 'b',
-            accountName: 'Personal',
-            pots: [],
-            error: 'Monzo needs you to re-approve access.',
-          },
+          { accountId: 'b', accountName: 'Personal', pots: [], error: 'Monzo needs you to re-approve access.' },
         ],
         hiddenPotIds: [],
       },
@@ -282,11 +233,7 @@ describe('pots in the sidebar', () => {
         account({ id: 'closed', name: 'Closed', closed: true }),
       ],
       'GET /api/pots/all': {
-        accounts: [
-          pots('acc-1', 'Shown pot'),
-          pots('hidden', 'Hidden pot'),
-          pots('closed', 'Closed pot'),
-        ],
+        accounts: [pots('acc-1', 'Shown pot'), pots('hidden', 'Hidden pot'), pots('closed', 'Closed pot')],
         hiddenPotIds: [],
       },
     });
@@ -334,10 +281,7 @@ describe('pots in the sidebar', () => {
         groups: [{ ...groups[0], potId: 'holiday' }],
         categories: [{ ...categories[0], potId: 'holiday' }, categories[1]],
       },
-      'GET /api/pots/all': {
-        accounts: [{ accountId: 'acc-1', accountName: 'Current', pots: [holiday], error: null }],
-        hiddenPotIds: [],
-      },
+      'GET /api/pots/all': { accounts: [{ accountId: 'acc-1', accountName: 'Current', pots: [holiday], error: null }], hiddenPotIds: [] },
     });
     const { user } = renderApp('/settings/data');
     const sidebar = await screen.findByTestId('pots-nav');
@@ -352,41 +296,27 @@ describe('pots in the sidebar', () => {
 
   it('says when a pot has no moves, holds nothing in the budget, or has no account yet', async () => {
     mockApi({
-      'GET /api/accounts': [
-        account(),
-        account({ id: 'quiet-acc', name: 'Quiet', pot: { accountId: 'acc-1', potId: 'quiet' } }),
-      ],
+      'GET /api/accounts': [account(), account({ id: 'quiet-acc', name: 'Quiet', pot: { accountId: 'acc-1', potId: 'quiet' } })],
       'GET /api/categories': { groups: [], categories: [] },
       'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
       'GET /api/transactions': { items: [], nextCursor: null },
     });
     const { unmount } = renderApp('/pots/acc-1/quiet');
-    expect(
-      await screen.findByText('Money you move in or out of this pot shows here.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Money you move in or out of this pot shows here.')).toBeInTheDocument();
     unmount();
     renderApp('/pots/acc-1/new');
-    expect(
-      await screen.findByText(
-        'This pot’s transactions show here after its account next syncs with the bank.',
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('This pot’s transactions show here after its account next syncs with the bank.')).toBeInTheDocument();
   });
 
   it('shows a pot’s transactions even when the categories won’t load', async () => {
     const api = mockApi({
-      'GET /api/accounts': [
-        account(),
-        account({ id: 'quiet-acc', name: 'Quiet', pot: { accountId: 'acc-1', potId: 'quiet' } }),
-      ],
+      'GET /api/accounts': [account(), account({ id: 'quiet-acc', name: 'Quiet', pot: { accountId: 'acc-1', potId: 'quiet' } })],
       'GET /api/categories': { status: 500, body: { error: 'x' } },
       'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
       'GET /api/transactions': { items: [], nextCursor: null },
     });
     renderApp('/pots/acc-1/quiet');
-    expect(
-      await screen.findByText('Money you move in or out of this pot shows here.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Money you move in or out of this pot shows here.')).toBeInTheDocument();
     expect(api.sent('GET', '/api/categories').length).toBeLessThan(5);
   });
 
@@ -394,12 +324,7 @@ describe('pots in the sidebar', () => {
     mockApi({
       'GET /api/accounts': [
         account(),
-        account({
-          id: 'fun-acc',
-          name: 'Fun pot',
-          balance: 5000,
-          pot: { accountId: 'acc-1', potId: 'fun' },
-        }),
+        account({ id: 'fun-acc', name: 'Fun pot', balance: 5000, pot: { accountId: 'acc-1', potId: 'fun' } }),
       ],
       'GET /api/categories': { groups: [], categories: [] },
       'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
@@ -440,20 +365,14 @@ describe('pots in the sidebar', () => {
   });
 
   it('leaves the heading out without an account that has pots', async () => {
-    mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
-    });
+    mockApi({ 'GET /api/accounts': [account()], 'GET /api/pots/all': { accounts: [], hiddenPotIds: [] } });
     renderApp('/settings/data');
     await screen.findByText('Current');
     expect(screen.queryByTestId('pots-nav')).not.toBeInTheDocument();
   });
 
   it('says why the pots couldn’t load, rather than leaving them out', async () => {
-    mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/pots/all': { status: 500, body: { error: 'Monzo is down' } },
-    });
+    mockApi({ 'GET /api/accounts': [account()], 'GET /api/pots/all': { status: 500, body: { error: 'Monzo is down' } } });
     renderApp('/settings/data');
     expect(await screen.findByText('Couldn’t load your pots')).toBeInTheDocument();
   });
@@ -486,11 +405,10 @@ const line = ({
 describe('spending report', () => {
   it('puts categories under their groups in budget order, with what has no group last', () => {
     expect(
-      arrange({
-        rows: [row('games'), row(null), row('water'), row('gone'), row('rent')],
-        groups,
-        categories,
-      }).map((section) => [section.name, section.rows.map((item) => item.name)]),
+      arrange({ rows: [row('games'), row(null), row('water'), row('gone'), row('rent')], groups, categories }).map((section) => [
+        section.name,
+        section.rows.map((item) => item.name),
+      ]),
     ).toEqual([
       ['Bills', ['Rent', 'Water']],
       ['Fun', ['Games']],
@@ -519,56 +437,27 @@ describe('spending report', () => {
     const { user } = renderApp('/reports');
     const table = await screen.findByRole('table', { name: 'Spending by category and month' });
     const { from, to } = presetRange(DEFAULT_PRESET);
-    expect(api.sent('GET', '/api/reports/spending')[0]?.query.toString()).toBe(
-      `from=${from}&to=${to}`,
-    );
-    const cells = (testId: string) =>
-      cellsIn(within(table).getByTestId(testId)).map((cell) => cell.textContent);
-    expect(cells('group-Bills')).toEqual([
-      'Bills',
-      '£1,000.00',
-      '£1,000.00',
-      '£2,000.00',
-      '£1,000.00',
-    ]);
+    expect(api.sent('GET', '/api/reports/spending')[0]?.query.toString()).toBe(`from=${from}&to=${to}`);
+    const cells = (testId: string) => cellsIn(within(table).getByTestId(testId)).map((cell) => cell.textContent);
+    expect(cells('group-Bills')).toEqual(['Bills', '£1,000.00', '£1,000.00', '£2,000.00', '£1,000.00']);
     expect(cells('row-Games')).toEqual(['Games', '–£0.00', '£30.00', '£30.00', '£15.00']);
-    expect(
-      cellsIn(await within(table).findByTestId('row-total')).map((cell) => cell.textContent),
-    ).toEqual(['£1,000.00', '£1,030.00', '£2,030.00', '£1,015.00']);
-    expect(cells('income-Income')).toEqual([
-      'Income',
-      '£2,500.00',
-      '£2,505.00',
-      '£5,005.00',
-      '£2,502.50',
+    expect(cellsIn(await within(table).findByTestId('row-total')).map((cell) => cell.textContent)).toEqual([
+      '£1,000.00',
+      '£1,030.00',
+      '£2,030.00',
+      '£1,015.00',
     ]);
-    expect(cells('income-Ready to Assign')).toEqual([
-      'Ready to Assign',
-      '£2,500.00',
-      '£2,500.00',
-      '£5,000.00',
-      '£2,500.00',
-    ]);
-    expect(cells('income-Uncategorised')).toEqual([
-      'Uncategorised',
-      '–£0.00',
-      '£5.00',
-      '£5.00',
-      '£2.50',
-    ]);
+    expect(cells('income-Income')).toEqual(['Income', '£2,500.00', '£2,505.00', '£5,005.00', '£2,502.50']);
+    expect(cells('income-Ready to Assign')).toEqual(['Ready to Assign', '£2,500.00', '£2,500.00', '£5,000.00', '£2,500.00']);
+    expect(cells('income-Uncategorised')).toEqual(['Uncategorised', '–£0.00', '£5.00', '£5.00', '£2.50']);
     expect(cells('row-left')).toEqual(['£1,500.00', '£1,475.00', '£2,975.00', '£1,487.50']);
 
     await choose({ user, container: document.body, label: 'Dates shown', option: 'Last 6 months' });
     await waitFor(() => {
-      expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(
-        presetRange('6').from,
-      );
+      expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(presetRange('6').from);
     });
     await user.click(screen.getByRole('tab', { name: 'Spending by category' }));
-    expect(screen.getByRole('tab', { name: 'Spending by category' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.getByRole('tab', { name: 'Spending by category' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('lists the transactions behind an amount, by category for a group', async () => {
@@ -581,12 +470,7 @@ describe('spending report', () => {
           line({ id: '', categoryId: 'water', amount: -500 }),
         ],
       ],
-      [
-        'games',
-        Array.from({ length: 30 }, (_item, index) =>
-          line({ id: `Game ${String(index)}`, categoryId: 'games', amount: 100 }),
-        ),
-      ],
+      ['games', Array.from({ length: 30 }, (_item, index) => line({ id: `Game ${String(index)}`, categoryId: 'games', amount: 100 }))],
     ]);
     let isFail = false;
     const api = mockApi({
@@ -603,9 +487,7 @@ describe('spending report', () => {
         income: [{ categoryId: 'income', amounts: [0, 250_000, 0], total: 250_000 }],
       },
       'GET /api/reports/spending/activity': ({ query }: { query: URLSearchParams }): unknown =>
-        isFail
-          ? { status: 500, body: { error: 'Database asleep' } }
-          : (behind.get(query.get('categories') ?? '') ?? []),
+        isFail ? { status: 500, body: { error: 'Database asleep' } } : (behind.get(query.get('categories') ?? '') ?? []),
     });
     const { user } = renderApp('/reports?from=2026-10-10&to=2026-12-05');
     const asked = () => api.sent('GET', '/api/reports/spending/activity').at(-1)?.query.toString();
@@ -643,11 +525,7 @@ describe('spending report', () => {
     await closeDialog(user);
 
     await user.click(within(table).getByRole('button', { name: 'Games, total: £30.00' }));
-    const games = within(
-      await screen.findByRole('table', {
-        name: `Games, ${formatDate('2026-10-10')} to ${formatDate('2026-12-05')}`,
-      }),
-    );
+    const games = within(await screen.findByRole('table', { name: `Games, ${formatDate('2026-10-10')} to ${formatDate('2026-12-05')}` }));
     expect(asked()).toBe('from=2026-10-10&to=2026-12-05&kind=spending&categories=games');
     expect(games.queryByTestId('activity-category-Games')).not.toBeInTheDocument();
     expect(games.getAllByTestId('activity')).toHaveLength(25);
@@ -658,9 +536,7 @@ describe('spending report', () => {
     await closeDialog(user);
 
     isFail = true;
-    await user.click(
-      within(table).getByRole('button', { name: 'Ready to Assign, Nov 2026: £2,500.00' }),
-    );
+    await user.click(within(table).getByRole('button', { name: 'Ready to Assign, Nov 2026: £2,500.00' }));
     expect(await screen.findByText('Couldn’t load the transactions')).toBeInTheDocument();
     expect(asked()).toBe('from=2026-11-01&to=2026-11-30&kind=income&categories=income');
   }, 30_000);
@@ -671,10 +547,7 @@ describe('spending report', () => {
       'GET /api/categories': { groups, categories },
       'GET /api/reports/spending': {
         months: ['2026-12'],
-        rows: [
-          ...categories.map(({ id }) => row(id)),
-          ...Array.from({ length: 30 }, (_item, index) => row(`gone-${String(index)}`)),
-        ],
+        rows: [...categories.map(({ id }) => row(id)), ...Array.from({ length: 30 }, (_item, index) => row(`gone-${String(index)}`))],
         income: [],
       },
     });
@@ -682,11 +555,7 @@ describe('spending report', () => {
     await waitFor(() => {
       expect(api.sent('GET', '/api/reports/spending')).toHaveLength(1);
     });
-    await user.click(
-      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
-        name: 'Reports',
-      }),
-    );
+    await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Reports' }));
     expect(await screen.findByTestId('group-Other')).toBeInTheDocument();
     expect(screen.getByTestId('row-Rent')).toBeInTheDocument();
   });
@@ -696,21 +565,12 @@ describe('spending report', () => {
     mockApi({
       'GET /api/accounts': [],
       'GET /api/reports/spending': () =>
-        isFail
-          ? { status: 400, body: { error: 'A report covers at most 60 months' } }
-          : { months: ['2026-12'], rows: [], income: [] },
+        isFail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [], income: [] },
     });
     const { user } = renderApp('/reports?tab=spending');
-    expect(
-      await screen.findByText(/^Nothing was spent or paid in between these dates/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/^Nothing was spent or paid in between these dates/)).toBeInTheDocument();
     isFail = true;
-    await choose({
-      user,
-      container: document.body,
-      label: 'Dates shown',
-      option: 'Last 24 months',
-    });
+    await choose({ user, container: document.body, label: 'Dates shown', option: 'Last 24 months' });
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();
   });
 });
@@ -742,9 +602,7 @@ describe('pending card payments', () => {
     expect(row).toHaveTextContent('Pending');
     expect(row).toHaveTextContent('-£3.50');
     expect(row).toHaveTextContent('Current');
-    expect(
-      screen.getByText(/Pending card payments aren’t in the account’s balance/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Pending card payments aren’t in the account’s balance/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
     await waitFor(() => {
       expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
@@ -752,15 +610,9 @@ describe('pending card payments', () => {
     unmount();
 
     renderApp('/transactions?accountId=acc-1');
-    expect(
-      within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance'),
-    ).toHaveTextContent('£6.50');
+    expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toHaveTextContent('£6.50');
     await waitFor(() => {
-      expect(
-        api
-          .sent('GET', '/api/pending')
-          .some((request) => request.query.get('accountId') === 'acc-1'),
-      ).toBe(true);
+      expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true);
     });
   });
 
@@ -771,19 +623,14 @@ describe('pending card payments', () => {
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
       'GET /api/pending': () => (isSettled ? [] : [pendingPayment]),
-      'GET /api/transactions': () =>
-        page(isSettled ? [tx('Coffee Cart'), tx('Cafe')] : [tx('Cafe')]),
+      'GET /api/transactions': () => page(isSettled ? [tx('Coffee Cart'), tx('Cafe')] : [tx('Cafe')]),
       'POST /api/pending/acc-1/p1/settle': () => {
         isSettled = true;
         return tx('Coffee Cart');
       },
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
-    await user.click(
-      within(await screen.findByTestId('pending-Coffee Cart')).getByRole('button', {
-        name: 'Settle Coffee Cart now',
-      }),
-    );
+    await user.click(within(await screen.findByTestId('pending-Coffee Cart')).getByRole('button', { name: 'Settle Coffee Cart now' }));
     await waitFor(() => {
       expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
     });
@@ -804,9 +651,7 @@ describe('pending card payments', () => {
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
     const row = await screen.findByTestId('pending-Coffee Cart');
-    await user.click(
-      within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }),
-    );
+    await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
     await user.click(await screen.findByRole('option', { name: 'Games' }));
     await waitFor(() => {
       expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(1);
@@ -829,13 +674,7 @@ describe('pending card payments', () => {
       'GET /api/tags': [],
       'GET /api/pending': [
         { ...pendingPayment, payee: 'Pret', typedId: 't1' },
-        {
-          ...pendingPayment,
-          importId: 'p2',
-          payee: 'Tesco',
-          categoryId: SPLIT_CATEGORY_ID,
-          typedId: 't2',
-        },
+        { ...pendingPayment, importId: 'p2', payee: 'Tesco', categoryId: SPLIT_CATEGORY_ID, typedId: 't2' },
       ],
       'GET /api/transactions': page([]),
     });
@@ -866,28 +705,17 @@ describe('pending card payments', () => {
     });
     const { user } = renderApp('/transactions');
     const row = await screen.findByTestId('pending-Coffee Cart');
-    expect(
-      await within(screen.getByTestId('pending-Bus')).findByText('Bus pass'),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByTestId('pending-Bus')).findByText('Bus pass')).toBeInTheDocument();
     expect(within(screen.getByTestId('pending-Gym')).getByText('Recurring')).toBeInTheDocument();
-    await user.click(
-      within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }),
-    );
+    await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
     await user.click(await screen.findByRole('option', { name: 'Games' }));
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({
-        categoryId: 'games',
-        transferAccountId: null,
-      });
+      expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'games', transferAccountId: null });
     });
     await waitFor(() => {
-      expect(
-        within(row).getByRole('button', { name: 'Category for pending Coffee Cart: Games' }),
-      ).toBeInTheDocument();
+      expect(within(row).getByRole('button', { name: 'Category for pending Coffee Cart: Games' })).toBeInTheDocument();
     });
-    await user.click(
-      within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }),
-    );
+    await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
     expect(screen.queryByRole('option', { name: /Split/ })).not.toBeInTheDocument();
   }, 20_000);
 
@@ -896,16 +724,11 @@ describe('pending card payments', () => {
       'GET /api/accounts': [],
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
-      'GET /api/pending': [
-        pendingPayment,
-        { ...pendingPayment, importId: 'p0', date: '2026-12-15', amount: -100, payee: 'Bus' },
-      ],
+      'GET /api/pending': [pendingPayment, { ...pendingPayment, importId: 'p0', date: '2026-12-15', amount: -100, payee: 'Bus' }],
       'GET /api/transactions': page([]),
     });
     renderApp('/transactions?accountId=acc-1');
-    expect(
-      within(await screen.findByTestId('pending-Coffee Cart')).queryByTestId('balance'),
-    ).toBeNull();
+    expect(within(await screen.findByTestId('pending-Coffee Cart')).queryByTestId('balance')).toBeNull();
   }, 15_000);
 
   it('says nothing when there are none', async () => {

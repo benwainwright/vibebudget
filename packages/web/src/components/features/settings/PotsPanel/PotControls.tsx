@@ -11,10 +11,7 @@ import { PotMinimums } from './PotMinimums.tsx';
 import { SyncButton } from './SyncButton.tsx';
 import type { usePotsPanel } from './usePotsPanel.ts';
 
-interface PotControlsProperties extends Pick<
-  ReturnType<typeof usePotsPanel>,
-  'save' | 'syncing' | 'sync'
-> {
+interface PotControlsProperties extends Pick<ReturnType<typeof usePotsPanel>, 'save' | 'syncing' | 'sync'> {
   readonly data: PotStatus;
 }
 
@@ -23,12 +20,10 @@ export function PotControls({ save, syncing, sync, data }: Readonly<PotControlsP
   return (
     <>
       <HowThisWorks>
-        Choose a pot for a group or category on <Link to="/budget">the budget</Link>, and the money
-        available in it is kept in that pot. Money you assign to later months is kept in the later
-        pot until the month begins, at midnight on the 1st, or as many days earlier as you choose.
-        Before money moves you’re shown what will, so you can stop it. When you pay from the wrong
-        place, the money is paid back from the category’s pot straight away. Nothing moves while any
-        category is overspent.
+        Choose a pot for a group or category on <Link to="/budget">the budget</Link>, and the money available in it is kept in that pot.
+        Money you assign to later months is kept in the later pot until the month begins, at midnight on the 1st, or as many days earlier as
+        you choose. Before money moves you’re shown what will, so you can stop it. When you pay from the wrong place, the money is paid back
+        from the category’s pot straight away. Nothing moves while any category is overspent.
       </HowThisWorks>
       <PotProblems data={data} settings={settings} />
       <PotFields save={save} data={data} settings={settings} />

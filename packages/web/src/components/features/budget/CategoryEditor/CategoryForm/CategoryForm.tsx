@@ -12,13 +12,7 @@ export interface CategoryFormProperties extends FormProperties {
   readonly isDeleting: boolean;
 }
 
-export function CategoryForm({
-  category,
-  isDeleting,
-  data,
-  edits,
-  onClose,
-}: CategoryFormProperties) {
+export function CategoryForm({ category, isDeleting, data, edits, onClose }: CategoryFormProperties) {
   const { save, ...fields } = useCategoryForm({ category, data, edits });
   const remove = (moveTo: string | null) => {
     onClose();

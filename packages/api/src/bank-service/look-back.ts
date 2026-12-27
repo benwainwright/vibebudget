@@ -6,11 +6,9 @@ export const QUICK_OVERLAP_DAYS = 5;
 
 export const POT_HISTORY_DAYS = 89;
 
-export const daysBefore = (time: string, days: number): IsoDate =>
-  toIsoDate(new Date(new Date(time).getTime() - days * MS_PER_DAY));
+export const daysBefore = (time: string, days: number): IsoDate => toIsoDate(new Date(new Date(time).getTime() - days * MS_PER_DAY));
 
-export const earliestOf = (...dates: [IsoDate, ...IsoDate[]]): IsoDate =>
-  required(dates.toSorted(inTextOrder)[0]);
+export const earliestOf = (...dates: [IsoDate, ...IsoDate[]]): IsoDate => required(dates.toSorted(inTextOrder)[0]);
 
 export function quickSyncFrom(lastSyncedAt: string, oldestPending: IsoDate | undefined): IsoDate {
   const usual = daysBefore(lastSyncedAt, QUICK_OVERLAP_DAYS);

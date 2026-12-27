@@ -13,5 +13,4 @@ export interface Tool {
   readsOnly?: boolean;
 }
 
-export const isReading = ({ method, readsOnly = false }: Tool): boolean =>
-  method === 'GET' || readsOnly;
+export const isReading = ({ method, readsOnly = false }: Tool): boolean => method === 'GET' || readsOnly;

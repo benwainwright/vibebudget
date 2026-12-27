@@ -17,22 +17,11 @@ export interface DashboardCustomiserProperties {
   readonly onClose: () => void;
 }
 
-export function DashboardCustomiser({
-  open,
-  layout,
-  saving,
-  onChange,
-  onClose,
-}: DashboardCustomiserProperties) {
+export function DashboardCustomiser({ open, layout, saving, onChange, onClose }: DashboardCustomiserProperties) {
   const { options } = useDashboardCustomiser();
 
   return (
-    <SlideIn
-      open={open}
-      onClose={onClose}
-      title="Customise the home page"
-      extra={<SavedNote saving={saving} />}
-    >
+    <SlideIn open={open} onClose={onClose} title="Customise the home page" extra={<SavedNote saving={saving} />}>
       <Flex vertical gap={20}>
         <SectionOrder layout={layout} onChange={onChange} />
         <SummaryCategories options={options} layout={layout} onChange={onChange} />

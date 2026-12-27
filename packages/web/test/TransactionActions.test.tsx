@@ -1,15 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { queryFor, ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
-import {
-  account,
-  choose,
-  mockApi,
-  openMenu,
-  page,
-  placeholderOf,
-  renderApp,
-} from './support/harness.tsx';
+import { account, choose, mockApi, openMenu, page, placeholderOf, renderApp } from './support/harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1, potId: null }];
 const categories = ['Groceries', 'Household', 'Fun'].map((name, index) => ({
@@ -45,33 +37,19 @@ function setup(transactions: unknown[], extra: Record<string, unknown> = {}) {
   });
 }
 
-const payee = (name: string) => ({
-  name,
-  count: 1,
-  lastDate: '2026-12-02',
-  renamedFrom: 0,
-  tags: [],
-});
+const payee = (name: string) => ({ name, count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: [] });
 
 describe('making things from a transaction', () => {
   it('suggests a query, a rule and a schedule like the transaction', () => {
     const shop = tx('LONDIS', { amount: -2599, categoryId: 'groceries' });
-    expect(queryFor(shop as never)).toBe(
-      'payee ~~ LONDIS and direction = out and amount >= 23.39 and amount <= 28.59',
-    );
+    expect(queryFor(shop as never)).toBe('payee ~~ LONDIS and direction = out and amount >= 23.39 and amount <= 28.59');
     expect(ruleFrom(tx('', { amount: 500, categoryId: 'split' }) as never)).toEqual({
       name: 'New rule',
       query: 'direction = in and amount >= 4.50 and amount <= 5.50',
       categoryId: null,
     });
-    expect(ruleFrom(shop as never)).toEqual({
-      name: 'LONDIS',
-      query: 'payee = LONDIS',
-      categoryId: 'groceries',
-    });
-    expect(
-      scheduleFrom(tx('ACME', { amount: 300_000, categoryId: 'income' }) as never),
-    ).toMatchObject({
+    expect(ruleFrom(shop as never)).toEqual({ name: 'LONDIS', query: 'payee = LONDIS', categoryId: 'groceries' });
+    expect(scheduleFrom(tx('ACME', { amount: 300_000, categoryId: 'income' }) as never)).toMatchObject({
       name: 'ACME',
       frequency: 'monthly',
       amount: 300_000,
@@ -79,24 +57,13 @@ describe('making things from a transaction', () => {
       isSalary: true,
     });
     expect(
-      scheduleFrom(
-        tx('Savings', {
-          amount: -500,
-          categoryId: 'transfer',
-          transferAccountId: 'acc-2',
-        }) as never,
-      ).categoryId,
+      scheduleFrom(tx('Savings', { amount: -500, categoryId: 'transfer', transferAccountId: 'acc-2' }) as never).categoryId,
     ).toBeNull();
-    expect(scheduleFrom(tx('', { amount: -5 }) as never)).toMatchObject({
-      name: 'New scheduled payment',
-      isSalary: false,
-    });
+    expect(scheduleFrom(tx('', { amount: -5 }) as never)).toMatchObject({ name: 'New scheduled payment', isSalary: false });
   });
 
   it('creates a rule from a transaction', async () => {
-    const api = setup([tx('LONDIS', { amount: -2599, categoryId: 'groceries' })], {
-      'POST /api/rules': { status: 201, body: {} },
-    });
+    const api = setup([tx('LONDIS', { amount: -2599, categoryId: 'groceries' })], { 'POST /api/rules': { status: 201, body: {} } });
     const { user } = renderApp('/transactions');
     await openMenu(user, 'LONDIS');
     await user.click(await screen.findByRole('menuitem', { name: 'Add rule' }));
@@ -104,17 +71,12 @@ describe('making things from a transaction', () => {
     expect(within(form).getByLabelText('Name')).toHaveValue('LONDIS');
     await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({
-        name: 'LONDIS',
-        categoryId: 'groceries',
-      });
+      expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({ name: 'LONDIS', categoryId: 'groceries' });
     });
   }, 20_000);
 
   it('schedules a transaction', async () => {
-    const api = setup([tx('ACME', { amount: 300_000, categoryId: 'income' })], {
-      'POST /api/recurring': { status: 201, body: {} },
-    });
+    const api = setup([tx('ACME', { amount: 300_000, categoryId: 'income' })], { 'POST /api/recurring': { status: 201, body: {} } });
     const { user } = renderApp('/transactions');
     await openMenu(user, 'ACME');
     await user.click(await screen.findByRole('menuitem', { name: 'Add scheduled payment' }));
@@ -138,16 +100,8 @@ describe('split transactions', () => {
     let saved: Record<string, unknown> = tx('Supermarket', { categoryId: 'groceries' });
     const api = setup([], {
       'GET /api/transactions': () => page([saved, tx('Other')]),
-      'PUT /api/transactions/Supermarket/splits': ({
-        body,
-      }: {
-        body: { splits: { categoryId: string; amount: number }[] };
-      }) => {
-        saved = {
-          ...saved,
-          categoryId: body.splits.length > 0 ? 'split' : null,
-          splits: body.splits,
-        };
+      'PUT /api/transactions/Supermarket/splits': ({ body }: { body: { splits: { categoryId: string; amount: number }[] } }) => {
+        saved = { ...saved, categoryId: body.splits.length > 0 ? 'split' : null, splits: body.splits };
         return saved;
       },
     });
@@ -164,21 +118,11 @@ describe('split transactions', () => {
     expect(within(form).getByText('Enter an amount, like 12.50')).toBeInTheDocument();
     await user.clear(within(form).getByLabelText('Amount 1'));
     await user.type(within(form).getByLabelText('Amount 1'), '30');
-    await choose({
-      user,
-      container: within(form).getByTestId('part-1'),
-      label: 'Category 1',
-      option: 'Household',
-    });
+    await choose({ user, container: within(form).getByTestId('part-1'), label: 'Category 1', option: 'Household' });
     await user.click(within(form).getByRole('button', { name: 'Add part' }));
     await user.type(within(form).getByLabelText('Amount 2'), '10');
     expect(within(form).getByLabelText('Amount 3')).toHaveValue('60.00');
-    await choose({
-      user,
-      container: within(form).getByTestId('part-2'),
-      label: 'Category 2',
-      option: 'Fun',
-    });
+    await choose({ user, container: within(form).getByTestId('part-2'), label: 'Category 2', option: 'Fun' });
     expect(placeholderOf(within(form).getByLabelText('Payee 1'))).toBe('Supermarket');
     await user.type(within(form).getByLabelText('Payee 2'), ' Cinema ');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
@@ -201,14 +145,10 @@ describe('split transactions', () => {
     expect(within(again).getByLabelText('Amount 2')).toHaveValue('70.00');
     await user.click(within(again).getByRole('button', { name: 'Undo split' }));
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[1]?.body).toEqual({
-        splits: [],
-      });
+      expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[1]?.body).toEqual({ splits: [] });
     });
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Category for Supermarket: Choose category' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Category for Supermarket: Choose category' })).toBeInTheDocument();
     });
   }, 30_000);
 
@@ -222,12 +162,7 @@ describe('split transactions', () => {
     await user.click(await screen.findByRole('option', { name: 'Split across categories…' }));
     const form = await screen.findByRole('form', { name: 'Split' });
     await user.type(within(form).getByLabelText('Payee 1'), 'Typed first');
-    await choose({
-      user,
-      container: within(form).getByTestId('part-1'),
-      label: 'Category 1',
-      option: 'Transfer: Cash',
-    });
+    await choose({ user, container: within(form).getByTestId('part-1'), label: 'Category 1', option: 'Transfer: Cash' });
     expect(within(form).queryByLabelText('Payee 1')).not.toBeInTheDocument();
     await user.type(within(form).getByLabelText('Amount 1'), '20');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
@@ -268,11 +203,7 @@ describe('split transactions', () => {
 
 describe('scheduled payment form', () => {
   it('saves a one-off payment, and checks its date and amount', async () => {
-    const api = mockApi({
-      'GET /api/accounts': [],
-      'GET /api/recurring': [],
-      'POST /api/recurring': { status: 201, body: {} },
-    });
+    const api = mockApi({ 'GET /api/accounts': [], 'GET /api/recurring': [], 'POST /api/recurring': { status: 201, body: {} } });
     const { user } = renderApp('/settings/scheduled');
     await user.click(await screen.findByRole('button', { name: 'Add scheduled payment' }));
     const form = await screen.findByRole('form', { name: 'Scheduled payment' });
@@ -280,9 +211,7 @@ describe('scheduled payment form', () => {
     await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~ dvla');
     await choose({ user, container: form, label: 'How often', option: 'One-off' });
     await user.click(within(form).getByRole('button', { name: 'Add' }));
-    expect(
-      await screen.findByText('Choose a date, or the budget and forecast will leave it out'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Choose a date, or the budget and forecast will leave it out')).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Date'), '2027-03-01');
     await user.type(within(form).getByLabelText('Amount'), 'lots');
     await user.click(within(form).getByRole('button', { name: 'Add' }));
@@ -332,36 +261,18 @@ describe('scheduled payment form', () => {
   });
 });
 
-const transfer = ({
-  id,
-  originalPayee,
-  transferAccountId,
-}: {
-  id: string;
-  originalPayee: string;
-  transferAccountId: string;
-}) => tx(id, { payee: 'Transfer', originalPayee, categoryId: 'transfer', transferAccountId });
+const transfer = ({ id, originalPayee, transferAccountId }: { id: string; originalPayee: string; transferAccountId: string }) =>
+  tx(id, { payee: 'Transfer', originalPayee, categoryId: 'transfer', transferAccountId });
 
 const payeeCell = (row: HTMLElement) => row.querySelector('.cPayee');
 
 describe('transfers', () => {
-  const accounts = [
-    account(),
-    account({ id: 'acc-2', name: 'Holiday' }),
-    account({ id: 'old', name: 'Earlier moves', closed: true }),
-  ];
+  const accounts = [account(), account({ id: 'acc-2', name: 'Holiday' }), account({ id: 'old', name: 'Earlier moves', closed: true })];
 
   it('makes rules and schedules by the name a transfer came with', () => {
     const atm = transfer({ id: 't1', originalPayee: 'ATM', transferAccountId: 'acc-2' }) as never;
-    expect(ruleFrom(atm)).toEqual({
-      name: 'ATM',
-      query: 'payee = ATM',
-      categoryId: 'transfer:acc-2',
-    });
-    expect(scheduleFrom(atm)).toMatchObject({
-      name: 'ATM',
-      query: expect.stringContaining('payee ~~ ATM') as unknown,
-    });
+    expect(ruleFrom(atm)).toEqual({ name: 'ATM', query: 'payee = ATM', categoryId: 'transfer:acc-2' });
+    expect(scheduleFrom(atm)).toMatchObject({ name: 'ATM', query: expect.stringContaining('payee ~~ ATM') as unknown });
   });
 
   it('shows the one payee, where the money went, and what it came as unless that says no more', async () => {
@@ -414,10 +325,7 @@ describe('transfers', () => {
   });
 
   it('can’t be chosen to merge on the Payees page', async () => {
-    setup([], {
-      'GET /api/payees': [payee('Transfer'), payee('Tesco')],
-      'GET /api/payees/similar': [],
-    });
+    setup([], { 'GET /api/payees': [payee('Transfer'), payee('Tesco')], 'GET /api/payees/similar': [] });
     renderApp('/settings/payees');
     expect(await screen.findByTestId('payee-Transfer')).toBeInTheDocument();
     expect(screen.getByLabelText('Choose Tesco')).toBeInTheDocument();

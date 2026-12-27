@@ -2,11 +2,9 @@ import type { BillAtRisk, BudgetCategoryLine } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { billsWarning, overspentWarning, uncategorisedWarning } from '#src/warnings/describe.ts';
 
-const bill = (name: string, short: number) =>
-  ({ categoryId: name.toLowerCase(), name, short }) as BillAtRisk;
+const bill = (name: string, short: number) => ({ categoryId: name.toLowerCase(), name, short }) as BillAtRisk;
 
-const line = (name: string, available: number) =>
-  ({ id: name.toLowerCase(), name, available }) as BudgetCategoryLine;
+const line = (name: string, available: number) => ({ id: name.toLowerCase(), name, available }) as BudgetCategoryLine;
 
 describe('a warning', () => {
   it('names one bill, or counts several', () => {
@@ -36,9 +34,6 @@ describe('a warning', () => {
 
   it('counts what needs a category', () => {
     expect(uncategorisedWarning(['a'])).toHaveProperty('title', '1 transaction needs a category');
-    expect(uncategorisedWarning(['a', 'b'])).toHaveProperty(
-      'title',
-      '2 transactions need a category',
-    );
+    expect(uncategorisedWarning(['a', 'b'])).toHaveProperty('title', '2 transactions need a category');
   });
 });

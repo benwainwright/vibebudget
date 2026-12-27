@@ -12,11 +12,7 @@ export function CategoryLink({ category, tools }: RowProperties) {
   const saved = savedCategory(category.id);
   return (
     <Flex gap={4} align="center">
-      <Link
-        to={categoryMonthLink(category.name, month)}
-        aria-label={`Activity in ${category.name}`}
-        className="category-link"
-      >
+      <Link to={categoryMonthLink(category.name, month)} aria-label={`Activity in ${category.name}`} className="category-link">
         {category.name}
       </Link>
       <RowTool

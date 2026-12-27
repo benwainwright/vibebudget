@@ -16,14 +16,7 @@ export function PotPage() {
     return <Loading />;
   }
   if (!pot) {
-    return (
-      <Muted>This pot’s transactions show here after its account next syncs with the bank.</Muted>
-    );
+    return <Muted>This pot’s transactions show here after its account next syncs with the bank.</Muted>;
   }
-  return (
-    <TransactionsPage
-      pot={pot}
-      options={holds.length === 0 && categories && <PotSpending key={pot.id} pot={pot} />}
-    />
-  );
+  return <TransactionsPage pot={pot} options={holds.length === 0 && categories && <PotSpending key={pot.id} pot={pot} />} />;
 }

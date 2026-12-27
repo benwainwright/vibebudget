@@ -6,8 +6,7 @@ import { useOptimistic } from './useOptimistic.ts';
 
 export const useSavePotSettings = () =>
   useOptimistic({
-    mutationFn: (changes: Partial<PotSettings>) =>
-      unwrap(client.pots.settings.$patch({ json: changes })),
+    mutationFn: (changes: Partial<PotSettings>) => unwrap(client.pots.settings.$patch({ json: changes })),
     scope: 'pot-settings',
     affects: [['pots'], ['budget']],
     update: (cache, changes) =>

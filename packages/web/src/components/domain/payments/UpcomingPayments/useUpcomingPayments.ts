@@ -11,10 +11,7 @@ export function useUpcomingPayments() {
   const categories = useCategories().data?.categories;
   const accounts = useAccounts().data;
 
-  const categoryOf = ({
-    splits,
-    usual,
-  }: Pick<ExpectedPayment, 'splits' | 'usual'>): UpcomingCategory | null => {
+  const categoryOf = ({ splits, usual }: Pick<ExpectedPayment, 'splits' | 'usual'>): UpcomingCategory | null => {
     if (!categories) {
       return null;
     }

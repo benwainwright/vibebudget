@@ -2,19 +2,11 @@ import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx
 import type { useScenarioEditor } from './useScenarioEditor.ts';
 import type { Scenario } from '@budget/core';
 
-interface ConfirmDeletingProperties extends Pick<
-  ReturnType<typeof useScenarioEditor>,
-  'deleting' | 'remove' | 'setDeleting'
-> {
+interface ConfirmDeletingProperties extends Pick<ReturnType<typeof useScenarioEditor>, 'deleting' | 'remove' | 'setDeleting'> {
   readonly scenario: Scenario;
 }
 
-export function ConfirmDeleting({
-  deleting,
-  remove,
-  setDeleting,
-  scenario,
-}: Readonly<ConfirmDeletingProperties>) {
+export function ConfirmDeleting({ deleting, remove, setDeleting, scenario }: Readonly<ConfirmDeletingProperties>) {
   return (
     <ConfirmPanel
       open={deleting}

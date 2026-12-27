@@ -4,10 +4,7 @@ import { Typography, Card } from 'antd';
 import { Entry } from '#src/pages/HistoryPage/Entry/Entry.tsx';
 import type { useHistoryPage } from '#src/pages/HistoryPage/useHistoryPage.ts';
 
-interface DayEntriesProperties extends Pick<
-  ReturnType<typeof useHistoryPage>,
-  'isOpen' | 'toggle'
-> {
+interface DayEntriesProperties extends Pick<ReturnType<typeof useHistoryPage>, 'isOpen' | 'toggle'> {
   readonly day: string;
   readonly happened: readonly HistoryEntry[];
 }

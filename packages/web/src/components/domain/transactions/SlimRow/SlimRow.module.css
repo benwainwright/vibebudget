@@ -7,9 +7,7 @@
 
 .row {
   display: grid;
-  grid-template: 'date name category edit amount' / 40px minmax(0, 1fr) fit-content(
-      40%
-    ) auto minmax(58px, auto);
+  grid-template: 'date name category edit amount' / 40px minmax(0, 1fr) fit-content(40%) auto minmax(58px, auto);
   align-items: center;
   column-gap: 6px;
 }

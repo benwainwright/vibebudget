@@ -14,20 +14,11 @@ export function potsRoutes({ pots }: AppContext) {
       request.json(await pots.updateSettings(request.req.valid('json')), HttpStatus.Ok),
     )
 
-    .put(
-      '/accounts/:id/spent-on',
-      zValidator('param', idParameter),
-      zValidator('json', potSpendingSchema),
-      async (request) =>
-        request.json(
-          await pots.spendOn(request.req.valid('param').id, request.req.valid('json').categoryId),
-          HttpStatus.Ok,
-        ),
+    .put('/accounts/:id/spent-on', zValidator('param', idParameter), zValidator('json', potSpendingSchema), async (request) =>
+      request.json(await pots.spendOn(request.req.valid('param').id, request.req.valid('json').categoryId), HttpStatus.Ok),
     )
 
-    .post('/pots/payments', async (request) =>
-      request.json({ imported: await pots.bringInPayments() }, HttpStatus.Ok),
-    )
+    .post('/pots/payments', async (request) => request.json({ imported: await pots.bringInPayments() }, HttpStatus.Ok))
 
     .post('/pots/sync', async (request) => request.json(await pots.run(), HttpStatus.Ok));
 }

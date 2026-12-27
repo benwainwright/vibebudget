@@ -1,23 +1,10 @@
-import {
-  required,
-  dayOfMonth,
-  LONGEST_MONTH_DAYS as LAST_DAY,
-  type TargetRule,
-  valueFor,
-} from '@budget/core';
+import { required, dayOfMonth, LONGEST_MONTH_DAYS as LAST_DAY, type TargetRule, valueFor } from '@budget/core';
 import { money, dayMonth, formatDate } from './format.ts';
 import { WEEKDAYS, weekday } from '#src/components/domain/targets/TargetEditor/target-dates.ts';
 
 const ORDINALS = new Intl.PluralRules('en-GB', { type: 'ordinal' });
 
-const SUFFIXES: Record<Intl.LDMLPluralRule, string> = {
-  zero: 'th',
-  one: 'st',
-  two: 'nd',
-  few: 'rd',
-  many: 'th',
-  other: 'th',
-};
+const SUFFIXES: Record<Intl.LDMLPluralRule, string> = { zero: 'th', one: 'st', two: 'nd', few: 'rd', many: 'th', other: 'th' };
 
 export const ordinal = (day: number) => `${String(day)}${valueFor(SUFFIXES, ORDINALS.select(day))}`;
 

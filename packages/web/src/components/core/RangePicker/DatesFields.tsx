@@ -16,13 +16,7 @@ export interface DatesFieldsProperties<Preset extends string> {
   readonly last?: IsoDate | undefined;
 }
 
-export function DatesFields<Preset extends string>({
-  range,
-  presets,
-  onChange,
-  first,
-  last,
-}: DatesFieldsProperties<Preset>) {
+export function DatesFields<Preset extends string>({ range, presets, onChange, first, last }: DatesFieldsProperties<Preset>) {
   const { from, to } = useDatesFields();
   return (
     <>
@@ -32,10 +26,7 @@ export function DatesFields<Preset extends string>({
         onChange={presetPicker<Preset>((preset) => {
           onChange({ preset });
         })}
-        options={[
-          ...presets,
-          ...(hasText(range.preset) ? [] : [{ value: CUSTOM, label: 'Your own dates' } as const]),
-        ]}
+        options={[...presets, ...(hasText(range.preset) ? [] : [{ value: CUSTOM, label: 'Your own dates' } as const])]}
         style={{ minWidth: 160 }}
       />
       <SpokenOnly>
@@ -46,10 +37,7 @@ export function DatesFields<Preset extends string>({
         id={{ start: from, end: to }}
         allowClear={false}
         format="D MMM YYYY"
-        {...definedOnly({
-          minDate: hasText(first) ? dayjs(first) : undefined,
-          maxDate: hasText(last) ? dayjs(last) : undefined,
-        })}
+        {...definedOnly({ minDate: hasText(first) ? dayjs(first) : undefined, maxDate: hasText(last) ? dayjs(last) : undefined })}
         value={[dayjs(range.from), dayjs(range.to)]}
         onChange={(dates) => {
           onChange(pickedRange(dates, range));

@@ -8,12 +8,7 @@ import { Suggestions } from './Suggestions.tsx';
 import type { QueryInputProperties } from './types.ts';
 import { useQueryInput } from './useQueryInput.ts';
 
-export function QueryInput({
-  label = 'Search transactions',
-  placeholder = label,
-  error,
-  ...properties
-}: QueryInputProperties) {
+export function QueryInput({ label = 'Search transactions', placeholder = label, error, ...properties }: QueryInputProperties) {
   const { token } = theme.useToken();
   const query = useQueryInput(properties);
   const { text, mirror, listId, choices, accept, completion } = query;
@@ -30,32 +25,13 @@ export function QueryInput({
           fontFamily: token.fontFamilyCode,
         }}
       >
-        <SearchOutlined
-          aria-hidden
-          className={styles['queryIcon']}
-          style={{ color: token.colorTextTertiary }}
-        />
-        <Highlight
-          text={text}
-          rule={properties.rule ?? false}
-          mirror={mirror}
-          isWrong={query.problem !== null}
-        />
-        <QueryBox
-          query={query}
-          problem={hasText(problem) ? problem : undefined}
-          label={label}
-          placeholder={placeholder}
-        />
+        <SearchOutlined aria-hidden className={styles['queryIcon']} style={{ color: token.colorTextTertiary }} />
+        <Highlight text={text} rule={properties.rule ?? false} mirror={mirror} isWrong={query.problem !== null} />
+        <QueryBox query={query} problem={hasText(problem) ? problem : undefined} label={label} placeholder={placeholder} />
         <Suggestions listId={listId} choices={choices} accept={accept} completion={completion} />
       </div>
       {hasText(problem) && (
-        <Typography.Text
-          id={problemId(listId)}
-          type="danger"
-          style={{ fontSize: '0.75rem' }}
-          role="alert"
-        >
+        <Typography.Text id={problemId(listId)} type="danger" style={{ fontSize: '0.75rem' }} role="alert">
           {problem}
         </Typography.Text>
       )}

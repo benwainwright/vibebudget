@@ -47,17 +47,7 @@ const rule = ({
   memo: null,
 });
 
-const memo = ({
-  id,
-  query,
-  text,
-  extra = {},
-}: {
-  id: string;
-  query: string;
-  text: string | null;
-  extra?: Partial<Rule>;
-}): Rule => ({
+const memo = ({ id, query, text, extra = {} }: { id: string; query: string; text: string | null; extra?: Partial<Rule> }): Rule => ({
   ...rule({ id, categoryId: '', conditions: [] }),
   categoryId: null,
   query,
@@ -123,19 +113,13 @@ describe('automate', () => {
   it('renames the payee first, then categorises by the new name', () => {
     const tesco: Condition = { type: 'text', field: 'payee', operator: 'is', value: 'Tesco' };
     const rename = {
-      ...rule({
-        id: 'rename',
-        categoryId: 'x',
-        conditions: [{ type: 'text', field: 'payee', operator: 'is', value: 'TESCO STORES 123' }],
-      }),
+      ...rule({ id: 'rename', categoryId: 'x', conditions: [{ type: 'text', field: 'payee', operator: 'is', value: 'TESCO STORES 123' }] }),
       categoryId: null,
       payee: 'Tesco',
     };
     const off = { ...rename, id: 'off', enabled: false, payee: 'Nope' };
     const rules = [off, rename, rule({ id: 'food', categoryId: 'groceries', conditions: [tesco] })];
-    expect(
-      automate({ transaction: tx({ payee: 'TESCO STORES 123' }), rules, recurring: [] }),
-    ).toEqual({
+    expect(automate({ transaction: tx({ payee: 'TESCO STORES 123' }), rules, recurring: [] })).toEqual({
       payee: 'Tesco',
       memo: null,
       categoryId: 'groceries',
@@ -156,9 +140,7 @@ describe('automate', () => {
       transferAccountId: null,
     });
 
-    expect(
-      automate({ transaction: tx({ payee: 'TESCO STORES 123' }), rules: [rename], recurring: [] }),
-    ).toEqual({
+    expect(automate({ transaction: tx({ payee: 'TESCO STORES 123' }), rules: [rename], recurring: [] })).toEqual({
       payee: 'Tesco',
       memo: null,
       categoryId: null,
@@ -172,19 +154,11 @@ describe('automate', () => {
       ...rule({
         id: 'eats',
         categoryId: 'junk',
-        conditions: [
-          { type: 'text', field: 'payee', operator: 'fuzzy', value: 'Abm Catering LTD - Zen' },
-        ],
+        conditions: [{ type: 'text', field: 'payee', operator: 'fuzzy', value: 'Abm Catering LTD - Zen' }],
       }),
       payee: 'Eats (Bet365)',
     };
-    expect(
-      automate({
-        transaction: tx({ payee: 'Abm Catering LTD - Zen' }),
-        rules: [both],
-        recurring: [],
-      }),
-    ).toMatchObject({
+    expect(automate({ transaction: tx({ payee: 'Abm Catering LTD - Zen' }), rules: [both], recurring: [] })).toMatchObject({
       payee: 'Eats (Bet365)',
       categoryId: 'junk',
     });
@@ -199,11 +173,7 @@ describe('automate', () => {
       memo({ id: 'second', query: 'memo ~ ref', text: 'Too late' }),
     ];
     expect(
-      automate({
-        transaction: londis1,
-        rules,
-        recurring: [series({ id: 'weekly', categoryId: 'bills', conditions: [londis] })],
-      }),
+      automate({ transaction: londis1, rules, recurring: [series({ id: 'weekly', categoryId: 'bills', conditions: [londis] })] }),
     ).toEqual({
       payee: 'Corner shop',
       memo: 'Milk run',
@@ -212,12 +182,7 @@ describe('automate', () => {
       transferAccountId: null,
     });
 
-    for (const query of [
-      'memo = "Milk run"',
-      'memo ~ ref',
-      'payee = "Corner shop" and memo ~ ref',
-      'payee ~ londis and memo ~ ref',
-    ]) {
+    for (const query of ['memo = "Milk run"', 'memo ~ ref', 'payee = "Corner shop" and memo ~ ref', 'payee ~ londis and memo ~ ref']) {
       expect(
         automate({
           transaction: londis1,
@@ -227,13 +192,7 @@ describe('automate', () => {
       ).toBe('food');
     }
 
-    expect(
-      automate({
-        transaction: londis1,
-        rules: [memo({ id: 'clear', query: 'memo ~ ref', text: '' })],
-        recurring: [],
-      }),
-    ).toMatchObject({
+    expect(automate({ transaction: londis1, rules: [memo({ id: 'clear', query: 'memo ~ ref', text: '' })], recurring: [] })).toMatchObject({
       payee: null,
       memo: '',
     });
@@ -242,11 +201,7 @@ describe('automate', () => {
   it('lets a recurring transaction claim a match, and its category beats the rules', () => {
     const rules = [rule({ id: 'shop', categoryId: 'groceries', conditions: [londis] })];
     expect(
-      automate({
-        transaction: tx(),
-        rules,
-        recurring: [series({ id: 'weekly-shop', categoryId: 'bills', conditions: [londis] })],
-      }),
+      automate({ transaction: tx(), rules, recurring: [series({ id: 'weekly-shop', categoryId: 'bills', conditions: [londis] })] }),
     ).toEqual({
       payee: null,
       memo: null,
@@ -255,11 +210,7 @@ describe('automate', () => {
       transferAccountId: null,
     });
     expect(
-      automate({
-        transaction: tx(),
-        rules,
-        recurring: [series({ id: 'weekly-shop', categoryId: null, conditions: [londis] })],
-      }),
+      automate({ transaction: tx(), rules, recurring: [series({ id: 'weekly-shop', categoryId: null, conditions: [londis] })] }),
     ).toEqual({
       payee: null,
       memo: null,
@@ -273,52 +224,25 @@ describe('automate', () => {
     const fromJan = { ...series({ id: 'rent', categoryId: 'bills', conditions: [londis] }) };
     fromJan.query = boundedQuery({ query: fromJan.query, from: '2027-01-01', to: null });
     expect(automate({ transaction: tx(), rules: [], recurring: [fromJan] }).recurringId).toBeNull();
-    expect(
-      automate({ transaction: tx({ date: '2027-01-02' }), rules: [], recurring: [fromJan] })
-        .recurringId,
-    ).toBe('rent');
+    expect(automate({ transaction: tx({ date: '2027-01-02' }), rules: [], recurring: [fromJan] }).recurringId).toBe('rent');
   });
 
   it('stops at the last date in a schedule’s query', () => {
     const ends = { ...series({ id: 'loan', categoryId: 'bills', conditions: [londis] }) };
     ends.query = boundedQuery({ query: ends.query, from: null, to: '2026-12-10' });
-    expect(
-      automate({ transaction: tx({ date: '2026-12-10' }), rules: [], recurring: [ends] })
-        .recurringId,
-    ).toBe('loan');
-    expect(
-      automate({ transaction: tx({ date: '2026-12-11' }), rules: [], recurring: [ends] })
-        .recurringId,
-    ).toBeNull();
-    const monthly = {
-      frequency: 'monthly' as const,
-      anchorDate: '2026-10-10',
-      query: 'date <= 2026-12-10',
-    };
-    expect(occurrences({ schedule: monthly, from: '2026-10-01', to: '2027-03-01' })).toEqual([
-      '2026-10-10',
-      '2026-11-10',
-      '2026-12-10',
-    ]);
+    expect(automate({ transaction: tx({ date: '2026-12-10' }), rules: [], recurring: [ends] }).recurringId).toBe('loan');
+    expect(automate({ transaction: tx({ date: '2026-12-11' }), rules: [], recurring: [ends] }).recurringId).toBeNull();
+    const monthly = { frequency: 'monthly' as const, anchorDate: '2026-10-10', query: 'date <= 2026-12-10' };
+    expect(occurrences({ schedule: monthly, from: '2026-10-01', to: '2027-03-01' })).toEqual(['2026-10-10', '2026-11-10', '2026-12-10']);
     expect(nextDue(monthly, '2026-11-10')).toBe('2026-12-10');
     expect(nextDue(monthly, '2026-12-10')).toBeNull();
-    expect(
-      nextDue(
-        { frequency: 'monthly', anchorDate: null, query: 'date <= 2026-12-10' },
-        '2026-11-10',
-      ),
-    ).toBe('2026-12-10');
-    expect(
-      nextDue({ frequency: 'monthly', anchorDate: null, query: 'date < 2026-12-02' }, '2026-11-10'),
-    ).toBeNull();
+    expect(nextDue({ frequency: 'monthly', anchorDate: null, query: 'date <= 2026-12-10' }, '2026-11-10')).toBe('2026-12-10');
+    expect(nextDue({ frequency: 'monthly', anchorDate: null, query: 'date < 2026-12-02' }, '2026-11-10')).toBeNull();
     expect(nextDue({ frequency: 'monthly', anchorDate: null }, '2026-11-10')).toBe('2026-12-10');
   });
 
   it('turns a match into a transfer, unless it is already in the account it would go to', () => {
-    const cash = {
-      ...rule({ id: 'atm', categoryId: TRANSFER_CATEGORY_ID, conditions: [londis] }),
-      transferAccountId: 'cash',
-    };
+    const cash = { ...rule({ id: 'atm', categoryId: TRANSFER_CATEGORY_ID, conditions: [londis] }), transferAccountId: 'cash' };
     expect(automate({ transaction: tx(), rules: [cash], recurring: [] })).toEqual({
       payee: null,
       memo: null,
@@ -326,9 +250,7 @@ describe('automate', () => {
       recurringId: null,
       transferAccountId: 'cash',
     });
-    expect(
-      automate({ transaction: tx({ accountId: 'cash' }), rules: [cash], recurring: [] }),
-    ).toEqual({
+    expect(automate({ transaction: tx({ accountId: 'cash' }), rules: [cash], recurring: [] })).toEqual({
       payee: null,
       memo: null,
       categoryId: null,
@@ -338,16 +260,9 @@ describe('automate', () => {
   });
 });
 
-const pay = (id: string, anchorDate: string) =>
-  simpleSchedule(id, { isSalary: true, anchorDate, amount: 1 });
+const pay = (id: string, anchorDate: string) => simpleSchedule(id, { isSalary: true, anchorDate, amount: 1 });
 
-const paid = (amount: number) => ({
-  accountId: 'a',
-  date: '2026-12-12',
-  amount,
-  payee: 'Gym',
-  memo: '',
-});
+const paid = (amount: number) => ({ accountId: 'a', date: '2026-12-12', amount, payee: 'Gym', memo: '' });
 
 const ruleWith = (id: string, fields: object) =>
   ({
@@ -364,43 +279,24 @@ const ruleWith = (id: string, fields: object) =>
 
 describe('schedules and rules', () => {
   it('puts pay days in order when two salaries come', () => {
-    expect(
-      payDays({
-        schedules: [pay('b', '2026-12-28'), pay('a', '2026-12-18')],
-        from: today,
-        to: '2026-12-31',
-      }),
-    ).toEqual(['2026-12-18', '2026-12-28']);
+    expect(payDays({ schedules: [pay('b', '2026-12-28'), pay('a', '2026-12-18')], from: today, to: '2026-12-31' })).toEqual([
+      '2026-12-18',
+      '2026-12-28',
+    ]);
   });
 
   it('keeps a first payment with its own date inside the days asked for', () => {
-    const late = {
-      frequency: 'monthly' as const,
-      anchorDate: '2026-12-10',
-      nextDate: '2027-01-14',
-    };
+    const late = { frequency: 'monthly' as const, anchorDate: '2026-12-10', nextDate: '2027-01-14' };
     expect(occurrences({ schedule: late, from: '2026-11-01', to: '2026-12-09' })).toEqual([]);
-    expect(occurrences({ schedule: late, from: '2026-12-10', to: '2027-01-14' })).toEqual([
-      '2026-12-10',
-      '2027-01-14',
-    ]);
+    expect(occurrences({ schedule: late, from: '2026-12-10', to: '2027-01-14' })).toEqual(['2026-12-10', '2027-01-14']);
   });
 
   it('recognises a changed payment by its new amount, up to a tenth out, only when there’s a usual one', () => {
     const change = { due: '2026-12-10', date: '2026-12-12', amount: -2000, splits: [] };
-    const gym = simpleSchedule('Gym', {
-      amount: -1000,
-      query: 'payee = Gym and amount = 10',
-      changes: [change],
-    });
+    const gym = simpleSchedule('Gym', { amount: -1000, query: 'payee = Gym and amount = 10', changes: [change] });
     expect(isRecognised({ schedule: gym, transaction: paid(-2200) })).toBe(true);
     expect(isRecognised({ schedule: gym, transaction: paid(-2201) })).toBe(false);
-    expect(
-      isRecognised({
-        schedule: { ...gym, changes: [{ ...change, amount: null }] },
-        transaction: paid(-2000),
-      }),
-    ).toBe(false);
+    expect(isRecognised({ schedule: { ...gym, changes: [{ ...change, amount: null }] }, transaction: paid(-2000) })).toBe(false);
   });
 
   it('renames with the first rule that both renames and matches', () => {
@@ -410,49 +306,30 @@ describe('schedules and rules', () => {
       ruleWith('other', { payee: 'Shell', query: 'payee ~ shell' }),
       ruleWith('name', { payee: 'Tesco' }),
     ];
-    expect(automate({ transaction: shop, rules, recurring: [] })).toMatchObject({
-      payee: 'Tesco',
-      memo: 'Food',
-    });
+    expect(automate({ transaction: shop, rules, recurring: [] })).toMatchObject({ payee: 'Tesco', memo: 'Food' });
   });
 
   it('gives target dates only up to the day asked for, over many years', () => {
-    const rule = {
-      kind: 'custom' as const,
-      dueDate: '2027-03-31',
-      repeat: false,
-      every: 1,
-      unit: 'month' as const,
-    };
+    const rule = { kind: 'custom' as const, dueDate: '2027-03-31', repeat: false, every: 1, unit: 'month' as const };
     expect(targetDates({ rule, start: '2026-12-01', to: '2026-12-31' })).toEqual([]);
-    expect(
-      targetDates({
-        rule: { ...rule, kind: 'yearly', repeat: true, unit: 'year' },
-        start: '2036-01-01',
-        to: '2036-12-31',
-      }),
-    ).toEqual(['2036-03-31']);
-    expect(
-      targetDates({ rule: { ...rule, repeat: true }, start: '2029-02-01', to: '2029-04-30' }),
-    ).toEqual(['2029-02-28', '2029-03-31', '2029-04-30']);
+    expect(targetDates({ rule: { ...rule, kind: 'yearly', repeat: true, unit: 'year' }, start: '2036-01-01', to: '2036-12-31' })).toEqual([
+      '2036-03-31',
+    ]);
+    expect(targetDates({ rule: { ...rule, repeat: true }, start: '2029-02-01', to: '2029-04-30' })).toEqual([
+      '2029-02-28',
+      '2029-03-31',
+      '2029-04-30',
+    ]);
   });
 });
 
 const within = (query: string) =>
-  occurrences({
-    schedule: simpleSchedule('Gym', { anchorDate: '2026-10-05', query }),
-    from: '2026-11-01',
-    to: '2027-01-31',
-  });
+  occurrences({ schedule: simpleSchedule('Gym', { anchorDate: '2026-10-05', query }), from: '2026-11-01', to: '2027-01-31' });
 
 describe('when a schedule’s query stops', () => {
   it('expects nothing after that, nor after the days asked for', () => {
     expect(within('gym and date <= 2026-12-31')).toEqual(['2026-11-05', '2026-12-05']);
-    expect(within('gym and date <= 2027-12-31')).toEqual([
-      '2026-11-05',
-      '2026-12-05',
-      '2027-01-05',
-    ]);
+    expect(within('gym and date <= 2027-12-31')).toEqual(['2026-11-05', '2026-12-05', '2027-01-05']);
     expect(within('gym')).toEqual(['2026-11-05', '2026-12-05', '2027-01-05']);
   });
 });

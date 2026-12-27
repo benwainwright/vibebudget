@@ -1,10 +1,4 @@
-import {
-  required,
-  type SpendingRow,
-  type CategoryGroup,
-  type Category,
-  INCOME_CATEGORY_ID,
-} from '@budget/core';
+import { required, type SpendingRow, type CategoryGroup, type Category, INCOME_CATEGORY_ID } from '@budget/core';
 
 export interface Section {
   name: string;
@@ -29,23 +23,16 @@ export function arrange({ rows, groups, categories }: ArrangeInput): Section[] {
         .map((category) => ({ name: category.name, row: required(byCategory.get(category.id)) })),
     }));
   const known = new Set(
-    categories
-      .filter((category) => groups.some((group) => group.id === category.groupId))
-      .map((category) => category.id),
+    categories.filter((category) => groups.some((group) => group.id === category.groupId)).map((category) => category.id),
   );
   const other = rows
     .filter((row) => row.categoryId === null || !known.has(row.categoryId))
-    .map((row) => ({
-      name: row.categoryId === null ? 'Uncategorised' : 'A deleted category',
-      row,
-    }));
+    .map((row) => ({ name: row.categoryId === null ? 'Uncategorised' : 'A deleted category', row }));
   return [...sections, { name: 'Other', rows: other }].filter((section) => section.rows.length > 0);
 }
 
 export const add = (rows: SpendingRow[], count: number) =>
-  Array.from({ length: count }, (_item, index) =>
-    rows.reduce((total, row) => total + required(row.amounts.at(index)), 0),
-  );
+  Array.from({ length: count }, (_item, index) => rows.reduce((total, row) => total + required(row.amounts.at(index)), 0));
 
 export const incomeRows = (rows: SpendingRow[]) =>
   [

@@ -53,14 +53,7 @@ export const atm = {
   memo: null,
 };
 
-const wages = {
-  ...atm,
-  id: 'r5',
-  name: 'Wages',
-  query: 'payee ~ acme',
-  categoryId: 'income',
-  transferAccountId: null,
-};
+const wages = { ...atm, id: 'r5', name: 'Wages', query: 'payee ~ acme', categoryId: 'income', transferAccountId: null };
 
 export function setup(extra: Record<string, unknown> = {}) {
   return mockApi({

@@ -11,27 +11,10 @@ export interface ScenarioTargetProperties extends Change {
   readonly onClose: () => void;
 }
 
-export function ScenarioTarget({
-  base,
-  overlay,
-  cell,
-  month,
-  onClose,
-  onChange,
-}: ScenarioTargetProperties) {
-  const { isSetHere, just, setJust, save, remove } = useScenarioTarget({
-    overlay,
-    cell,
-    month,
-    onChange,
-  });
+export function ScenarioTarget({ base, overlay, cell, month, onClose, onChange }: ScenarioTargetProperties) {
+  const { isSetHere, just, setJust, save, remove } = useScenarioTarget({ overlay, cell, month, onChange });
   const justThisMonth = (
-    <SwitchField
-      label={`Just ${formatMonth(month)}`}
-      description="Then it goes back to what it was."
-      checked={just}
-      onChange={setJust}
-    />
+    <SwitchField label={`Just ${formatMonth(month)}`} description="Then it goes back to what it was." checked={just} onChange={setJust} />
   );
   return (
     <>

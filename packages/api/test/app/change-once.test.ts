@@ -6,24 +6,10 @@ const LATER = new Date('2026-12-14T09:30:00Z');
 
 const sender = async () => {
   const { token } = await testApp.signIn('secret');
-  return async ({
-    path,
-    key,
-    json,
-    method = 'POST',
-  }: {
-    path: string;
-    key: string;
-    json?: unknown;
-    method?: string;
-  }) => {
+  return async ({ path, key, json, method = 'POST' }: { path: string; key: string; json?: unknown; method?: string }) => {
     const response = await testApp.app.request(`/api${path}`, {
       method,
-      headers: {
-        authorization: `Bearer ${token}`,
-        'content-type': 'application/json',
-        [CHANGE_KEY_HEADER]: key,
-      },
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', [CHANGE_KEY_HEADER]: key },
       ...(json !== undefined && { body: JSON.stringify(json) }),
     });
     return { status: response.status, body: (await response.json()) as Record<string, unknown> };
@@ -50,17 +36,11 @@ describe('a change sent with a key', () => {
     const { rent, power } = await seedBudget();
     const send = await sender();
     await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 5000 });
-    const move = {
-      path: '/budget/2026-12/move',
-      key: 'move',
-      json: { fromCategoryId: rent.id, toCategoryId: power.id, amount: 1000 },
-    };
+    const move = { path: '/budget/2026-12/move', key: 'move', json: { fromCategoryId: rent.id, toCategoryId: power.id, amount: 1000 } };
     await send(move);
     await send(move);
     const budget = await testApp.call.body('GET', '/budget/2026-12');
-    const assigned = budget.groups
-      .flatMap(({ categories }) => categories)
-      .map((line) => [line.name, line.assigned]);
+    const assigned = budget.groups.flatMap(({ categories }) => categories).map((line) => [line.name, line.assigned]);
     expect(assigned).toEqual(
       expect.arrayContaining([
         ['Rent', 4000],
@@ -71,14 +51,8 @@ describe('a change sent with a key', () => {
 
   it('can be sent again after being refused', async () => {
     const send = await sender();
-    expect(await send({ path: '/groups', key: 'one', json: { name: '' } })).toHaveProperty(
-      'status',
-      400,
-    );
-    expect(await send({ path: '/groups', key: 'one', json: { name: 'Bills' } })).toHaveProperty(
-      'status',
-      201,
-    );
+    expect(await send({ path: '/groups', key: 'one', json: { name: '' } })).toHaveProperty('status', 400);
+    expect(await send({ path: '/groups', key: 'one', json: { name: 'Bills' } })).toHaveProperty('status', 201);
   });
 
   it('waits for the first to finish, unless that has taken far too long', async () => {

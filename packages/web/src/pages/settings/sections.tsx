@@ -78,13 +78,7 @@ export const SETTINGS = [
     about: 'Connect Claude, or let a script use your budget',
     icon: <KeyOutlined aria-hidden />,
   },
-  {
-    to: '/settings/account',
-    group: 'Account',
-    label: 'Your account',
-    about: 'Your name and password',
-    icon: <UserOutlined aria-hidden />,
-  },
+  { to: '/settings/account', group: 'Account', label: 'Your account', about: 'Your name and password', icon: <UserOutlined aria-hidden /> },
 ];
 
 export const USERS = {

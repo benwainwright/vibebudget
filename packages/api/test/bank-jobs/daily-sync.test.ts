@@ -26,11 +26,7 @@ const paid = (data: Record<string, unknown>) =>
 
 const payDay = async () => {
   await monzoApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-  await monzoApp.call('POST', '/rules', {
-    name: 'Pay',
-    query: 'payee = "ACME Payroll"',
-    categoryId: INCOME_CATEGORY_ID,
-  });
+  await monzoApp.call('POST', '/rules', { name: 'Pay', query: 'payee = "ACME Payroll"', categoryId: INCOME_CATEGORY_ID });
   await monzoApp.monzoMock.request('/mock/transactions', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -44,10 +40,7 @@ describe('the daily sync', () => {
     const syncAll = vi.spyOn(monzoApp.bank, 'syncAll');
     const run = vi.spyOn(PotSync.prototype, 'run');
     const answer = await report();
-    expect(answer).toMatchObject({
-      results: [{ accountId, imported: 0 }],
-      pots: { live: false, made: [] },
-    });
+    expect(answer).toMatchObject({ results: [{ accountId, imported: 0 }], pots: { live: false, made: [] } });
     expect(answer).not.toHaveProperty('autoBudget');
     expect(syncAll).toHaveBeenCalledWith({ full: true });
     expect(run).toHaveBeenCalledWith({ justSynced: true });
@@ -73,11 +66,7 @@ describe('syncing an account by hand', () => {
     const sync = async () => monzoApp.call.body('POST', `/accounts/${accountId}/sync`);
     expect(await sync()).not.toHaveProperty('autoBudget');
     await payDay();
-    expect(await sync()).toMatchObject({
-      accountId,
-      imported: 1,
-      autoBudget: { pots: { made: [] } },
-    });
+    expect(await sync()).toMatchObject({ accountId, imported: 1, autoBudget: { pots: { made: [] } } });
   });
 });
 
@@ -93,10 +82,7 @@ describe('news of a payment', () => {
 
   it('is ignored when it’s about something else, even with an account', async () => {
     await link();
-    const response = await send({
-      type: 'account.updated',
-      data: { account_id: 'acc_mock_monzo', id: 'tx_x', amount: -1 },
-    });
+    const response = await send({ type: 'account.updated', data: { account_id: 'acc_mock_monzo', id: 'tx_x', amount: -1 } });
     expect(await response.json()).toMatchObject({ ignored: true });
     const missing = await send({ type: 'transaction.created' });
     expect(await missing.json()).toMatchObject({ ignored: true });

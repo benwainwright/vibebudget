@@ -11,15 +11,7 @@ type EditCategoryProperties = Readonly<
     Pick<EditTransactionFormProperties, 'onSplit' | 'transaction' | 'categories' | 'accounts'>
 >;
 
-export function EditCategory({
-  isSplit,
-  choice,
-  setChoice,
-  onSplit,
-  transaction,
-  categories,
-  accounts,
-}: EditCategoryProperties) {
+export function EditCategory({ isSplit, choice, setChoice, onSplit, transaction, categories, accounts }: EditCategoryProperties) {
   return isSplit ? (
     <Field label="Category">
       {(control) => (
@@ -37,9 +29,7 @@ export function EditCategory({
     <CategorySelect
       label="Category"
       value={choice}
-      transferAccounts={accounts.filter(
-        (account) => account.id !== transaction.accountId && !account.closed,
-      )}
+      transferAccounts={accounts.filter((account) => account.id !== transaction.accountId && !account.closed)}
       onChange={setChoice}
       onSplit={onSplit}
     />

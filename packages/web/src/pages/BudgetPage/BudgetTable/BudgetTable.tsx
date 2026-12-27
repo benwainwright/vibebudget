@@ -8,21 +8,11 @@ import { GroupRows } from '#src/pages/BudgetPage/GroupRows/GroupRows.tsx';
 import { useBudgetTable } from './useBudgetTable.ts';
 
 export function BudgetTable({ month, view }: BudgetViewProperties) {
-  const { drawn, lanes, nameOf, inLane, reorderGroups, moveCategory, isExpanded, toggleGroup } =
-    useBudgetTable(view);
+  const { drawn, lanes, nameOf, inLane, reorderGroups, moveCategory, isExpanded, toggleGroup } = useBudgetTable(view);
   return (
-    <SortableLanes
-      lanes={lanes}
-      onReorderLanes={reorderGroups}
-      onMoveItem={moveCategory}
-      overlay={(id) => <Dragged name={nameOf(id)} />}
-    >
+    <SortableLanes lanes={lanes} onReorderLanes={reorderGroups} onMoveItem={moveCategory} overlay={(id) => <Dragged name={nameOf(id)} />}>
       {(shown) => (
-        <table
-          aria-label="Budget"
-          className={clsx('app-table', styles['budgetTable'])}
-          data-arranging={view.isArranging}
-        >
+        <table aria-label="Budget" className={clsx('app-table', styles['budgetTable'])} data-arranging={view.isArranging}>
           <BudgetHead />
           {drawn.map((group) => (
             <GroupRows

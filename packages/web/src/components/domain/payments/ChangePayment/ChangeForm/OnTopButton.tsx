@@ -3,9 +3,7 @@ import { toDecimalString } from '@budget/core';
 import { money } from '#src/lib/format.ts';
 import type { useChangeForm } from './useChangeForm.ts';
 
-type OnTopButtonProperties = Readonly<
-  Pick<ReturnType<typeof useChangeForm>, 'onTop' | 'setAmountText'>
->;
+type OnTopButtonProperties = Readonly<Pick<ReturnType<typeof useChangeForm>, 'onTop' | 'setAmountText'>>;
 
 export function OnTopButton({ onTop, setAmountText }: OnTopButtonProperties) {
   return (

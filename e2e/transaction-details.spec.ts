@@ -13,18 +13,8 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const { id: current } = await api.account({ name: 'Current', startingBalance: 500 });
   const { id: savings } = await api.account({ name: 'Savings' });
   const ids = await api.categories({ Everyday: ['Groceries', 'Fun'] });
-  await api.transaction({
-    accountId: current,
-    payee: 'Bakery',
-    amount: -10,
-    fields: { categoryId: ids['Groceries'], tags: ['treat'] },
-  });
-  await api.transaction({
-    accountId: current,
-    payee: 'Cinema',
-    amount: -12,
-    fields: { categoryId: ids['Fun'] },
-  });
+  await api.transaction({ accountId: current, payee: 'Bakery', amount: -10, fields: { categoryId: ids['Groceries'], tags: ['treat'] } });
+  await api.transaction({ accountId: current, payee: 'Cinema', amount: -12, fields: { categoryId: ids['Fun'] } });
   const app = await signedIn({ browser, api });
   await app.transactions.goto(current);
   return { app, api, current, savings, ids };
@@ -50,9 +40,7 @@ test('splits a transaction into three from its category, then changes its parts'
 test('explains a split, and opens it from the edit form', async () => {
   const { transactions, page } = prepared().app;
   const why = await transactions.whyCategory('Bakery');
-  await expect(why).toContainText(
-    'You split it yourself, so scheduled payments and rules leave it alone.',
-  );
+  await expect(why).toContainText('You split it yourself, so scheduled payments and rules leave it alone.');
   await page.keyboard.press('Escape');
   await expect(why).toBeHidden();
   await transactions.menu('Bakery', 'Edit');
@@ -78,20 +66,8 @@ test('explains categories from schedules, and says when there’s none', async (
   const { transactions, page } = app;
   await api.transaction({ accountId: current, payee: 'Gym', amount: -20, fields: { date: TODAY } });
   await api.transaction({ accountId: current, payee: 'Mystery', amount: -1 });
-  await api.schedule({
-    name: 'Gym club',
-    amount: -2000,
-    anchorDate: TODAY,
-    categoryId: ids['Fun'],
-    query: 'payee = gym',
-  });
-  await api.schedule({
-    name: 'Gym again',
-    amount: -2000,
-    anchorDate: TODAY,
-    categoryId: ids['Fun'],
-    query: 'payee = gym',
-  });
+  await api.schedule({ name: 'Gym club', amount: -2000, anchorDate: TODAY, categoryId: ids['Fun'], query: 'payee = gym' });
+  await api.schedule({ name: 'Gym again', amount: -2000, anchorDate: TODAY, categoryId: ids['Fun'], query: 'payee = gym' });
   await api.call({ method: 'POST', path: '/rules/apply' });
   await app.reload();
   const gym = await transactions.whyCategory('Gym');
@@ -143,12 +119,7 @@ test('renames several at once and takes a tag off, leaving a transfer’s name a
 test('ticks all of a day’s transfers together', async () => {
   const { app, api, current, savings } = prepared();
   const { transactions, page } = app;
-  await api.transaction({
-    accountId: current,
-    payee: '',
-    amount: -6,
-    fields: { categoryId: 'transfer', transferAccountId: savings },
-  });
+  await api.transaction({ accountId: current, payee: '', amount: -6, fields: { categoryId: 'transfer', transferAccountId: savings } });
   await app.reload();
   const day = page.getByRole('checkbox', { name: /^Choose 2 transfers on / });
   await day.check();
@@ -165,9 +136,7 @@ test('makes a rule that turns payments into transfers', async () => {
   await form.name.fill('To savings');
   await form.statement.fill('set transfer = Savings where payee = mover');
   await form.save();
-  await expect(rules.rule('To savings')).toContainText(
-    'set transfer = Savings where payee = mover',
-  );
+  await expect(rules.rule('To savings')).toContainText('set transfer = Savings where payee = mover');
 });
 
 test('draws more transactions as the list is scrolled', async () => {
@@ -176,12 +145,7 @@ test('draws more transactions as the list is scrolled', async () => {
   await Array.fromAsync(
     Array.from({ length: MANY }, (_item, index) => index),
     (index) =>
-      api.transaction({
-        accountId: current,
-        payee: `Shop ${String(index)}`,
-        amount: -1,
-        fields: { date: daysFromToday(-1 - index) },
-      }),
+      api.transaction({ accountId: current, payee: `Shop ${String(index)}`, amount: -1, fields: { date: daysFromToday(-1 - index) } }),
   );
   await transactions.goto(current);
   await expect(transactions.transaction('Shop 0')).toBeVisible();
@@ -192,13 +156,9 @@ test('draws more transactions as the list is scrolled', async () => {
 test('puts a transaction’s category back when it can’t be saved', async () => {
   const { app } = prepared();
   const { transactions, page } = app;
-  await page.route(
-    '**/api/transactions/*',
-    (route) => route.fulfill({ status: 500, json: { error: 'The server is having a rest' } }),
-    {
-      times: 1,
-    },
-  );
+  await page.route('**/api/transactions/*', (route) => route.fulfill({ status: 500, json: { error: 'The server is having a rest' } }), {
+    times: 1,
+  });
   await transactions.categorise('Shop 0', 'Groceries');
   await expect(transactions.notice('The server is having a rest')).toBeVisible();
   await expect(transactions.category('Shop 0')).toHaveText('Choose category');
@@ -223,11 +183,7 @@ test('adds a transaction for another day, taking a part of a split off again', a
 test('reorders rules with the arrow keys', async () => {
   const { app, api, ids } = prepared();
   const { rules, page } = app;
-  await api.call({
-    method: 'POST',
-    path: '/rules',
-    data: { name: 'Second', query: 'payee = second', categoryId: ids['Fun'] },
-  });
+  await api.call({ method: 'POST', path: '/rules', data: { name: 'Second', query: 'payee = second', categoryId: ids['Fun'] } });
   await rules.goto();
   await rules.handle('Second').press('ArrowUp');
   await expect.poll(() => rules.ruleNames()).toEqual(['Second', 'To savings']);

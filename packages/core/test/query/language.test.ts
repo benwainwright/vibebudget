@@ -11,11 +11,7 @@ describe('tokenize', () => {
       ['unknown', '!'],
       ['word', 'x'],
     ]);
-    expect(tokenize('"open')[0]).toMatchObject({
-      kind: 'string',
-      value: 'open',
-      unterminated: true,
-    });
+    expect(tokenize('"open')[0]).toMatchObject({ kind: 'string', value: 'open', unterminated: true });
     expect(tokenize(' ) ')[0]).toMatchObject({ kind: 'close', start: 1, end: 2 });
   });
 });

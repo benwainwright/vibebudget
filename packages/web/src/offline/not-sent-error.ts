@@ -10,10 +10,8 @@ interface NotSent {
   readonly wasTried: boolean;
 }
 
-const NEVER_TRIED =
-  'That needs a connection, so nothing was changed. Try it again once you’re back online.';
-const LOST_TOUCH =
-  'The connection dropped before Budget answered, so check whether that went through once you’re back online.';
+const NEVER_TRIED = 'That needs a connection, so nothing was changed. Try it again once you’re back online.';
+const LOST_TOUCH = 'The connection dropped before Budget answered, so check whether that went through once you’re back online.';
 
 export class NotSentError extends UnreachableError {
   public override readonly name = 'NotSentError';

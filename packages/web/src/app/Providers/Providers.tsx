@@ -18,20 +18,12 @@ interface ProvidersProperties {
   readonly persist?: PersistOptions;
 }
 
-export function Providers({
-  children,
-  env: environment = 'default',
-  persist,
-}: ProvidersProperties) {
+export function Providers({ children, env: environment = 'default', persist }: ProvidersProperties) {
   const { client } = useProviders();
   const { textScale, isStill } = useReadersChoices();
   const isTest = environment === 'test';
   return (
-    <ConfigProvider
-      theme={themeFor({ textScale, isStill: isStill || isTest })}
-      locale={enGB}
-      virtual={!isTest}
-    >
+    <ConfigProvider theme={themeFor({ textScale, isStill: isStill || isTest })} locale={enGB} virtual={!isTest}>
       <AntApp>
         <NotificationHolder />
         <Tips />

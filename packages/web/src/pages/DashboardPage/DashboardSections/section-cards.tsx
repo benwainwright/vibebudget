@@ -14,10 +14,7 @@ import { PossibleSchedules } from '#src/pages/DashboardPage/PossibleSchedules/Po
 import { SummaryCard } from '#src/pages/DashboardPage/SummaryCard.tsx';
 import { UpcomingCard } from '#src/pages/DashboardPage/UpcomingCard/UpcomingCard.tsx';
 
-export const SECTION_CARDS: Record<
-  DashboardSection,
-  (summary: BudgetSummaryProperties) => ReactNode
-> = {
+export const SECTION_CARDS: Record<DashboardSection, (summary: BudgetSummaryProperties) => ReactNode> = {
   accounts: () => (
     <DashboardCard title="Accounts">
       <Balances />

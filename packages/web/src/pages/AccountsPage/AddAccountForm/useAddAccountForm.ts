@@ -25,17 +25,5 @@ export function useAddAccountForm({ onDone, preset }: AddAccountFormProperties) 
     create.mutate({ name, type, startingBalance: required(startingBalance), onBudget });
     onDone();
   };
-  return {
-    name,
-    setName,
-    type,
-    setType,
-    balance,
-    setBalance,
-    onBudget,
-    setOnBudget,
-    problems,
-    show,
-    submit,
-  };
+  return { name, setName, type, setType, balance, setBalance, onBudget, setOnBudget, problems, show, submit };
 }

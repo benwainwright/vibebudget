@@ -19,9 +19,7 @@ export function PotsPanel() {
       <Flex vertical gap={12}>
         {hasText(accountId) && (
           <div>
-            <Tag color={enabled ? 'green' : 'default'}>
-              {enabled ? 'Moving money' : 'Preview only'}
-            </Tag>
+            <Tag color={enabled ? 'green' : 'default'}>{enabled ? 'Moving money' : 'Preview only'}</Tag>
           </div>
         )}
         {accountId === null ? (

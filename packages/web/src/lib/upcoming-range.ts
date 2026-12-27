@@ -26,24 +26,16 @@ export const UPCOMING_PRESETS = [
 
 export type UpcomingPreset = (typeof UPCOMING_PRESETS)[number]['value'];
 
-export const lastUpcomingDay = (today: IsoDate): IsoDate =>
-  lastDayOf(addMonths(monthOf(today), MAX_UPCOMING_MONTHS - 1));
+export const lastUpcomingDay = (today: IsoDate): IsoDate => lastDayOf(addMonths(monthOf(today), MAX_UPCOMING_MONTHS - 1));
 
 const DEFAULT_PRESET = UPCOMING_PRESETS[1];
 
-export function upcomingRange(
-  parameters: URLSearchParams,
-  now = new Date(),
-): UpcomingRange & { preset: UpcomingPreset | null } {
+export function upcomingRange(parameters: URLSearchParams, now = new Date()): UpcomingRange & { preset: UpcomingPreset | null } {
   const today = toIsoDate(now);
-  const own = {
-    from: required([parameters.get('from') ?? '', today].toSorted(inTextOrder).pop()),
-    to: parameters.get('to') ?? '',
-  };
+  const own = { from: required([parameters.get('from') ?? '', today].toSorted(inTextOrder).pop()), to: parameters.get('to') ?? '' };
   if (upcomingQuerySchema.safeParse(own).success) {
     return { ...own, preset: null };
   }
-  const { value, period } =
-    UPCOMING_PRESETS.find((option) => option.value === parameters.get('range')) ?? DEFAULT_PRESET;
+  const { value, period } = UPCOMING_PRESETS.find((option) => option.value === parameters.get('range')) ?? DEFAULT_PRESET;
   return { from: today, to: addPeriod(today, period), preset: value };
 }

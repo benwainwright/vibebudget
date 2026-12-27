@@ -38,9 +38,7 @@ test('keeps what was changed offline, and saves it once back online', async () =
   await expect(budget.assigned('Fun')).toHaveValue('20.00');
 });
 
-test('asks which to keep when the same thing was changed on another device', async ({
-  browser,
-}) => {
+test('asks which to keep when the same thing was changed on another device', async ({ browser }) => {
   const { app, api } = prepared();
   const { budget, offline } = app;
   const phone = await signedIn({ browser, api });

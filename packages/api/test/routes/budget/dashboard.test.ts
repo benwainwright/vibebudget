@@ -7,27 +7,9 @@ import { queryOf } from '#test/support/query-of.ts';
 const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
 
 const mixedPayments = async ({ account, food }: { account: string; food: string }) => {
-  const { id: house } = await monzoApp.call.body('POST', '/accounts', {
-    name: 'House',
-    type: 'savings',
-    onBudget: false,
-  });
-  const add = ({
-    payee,
-    date,
-    extra = {},
-  }: {
-    payee: string;
-    date: string;
-    extra?: Record<string, unknown>;
-  }) =>
-    monzoApp.call('POST', '/transactions', {
-      accountId: account,
-      payee,
-      date,
-      amount: -100,
-      ...extra,
-    });
+  const { id: house } = await monzoApp.call.body('POST', '/accounts', { name: 'House', type: 'savings', onBudget: false });
+  const add = ({ payee, date, extra = {} }: { payee: string; date: string; extra?: Record<string, unknown> }) =>
+    monzoApp.call('POST', '/transactions', { accountId: account, payee, date, amount: -100, ...extra });
   for (let day = 1; day <= 6; day++) {
     await add({ payee: `Shop ${String(day)}`, date: `2026-11-0${String(day)}` });
   }
@@ -46,13 +28,7 @@ const mixedPayments = async ({ account, food }: { account: string; food: string 
   await monzoApp.repository.pending.replacePending(account, [
     { ...payment, importId: 'p1', payee: 'Card shop' },
     { ...payment, importId: 'p0', payee: 'Old card shop', date: '2026-10-30' },
-    {
-      ...payment,
-      importId: 'p2',
-      payee: 'To the house',
-      categoryId: 'transfer',
-      transferAccountId: house,
-    },
+    { ...payment, importId: 'p2', payee: 'To the house', categoryId: 'transfer', transferAccountId: house },
   ]);
 };
 
@@ -83,9 +59,7 @@ describe('dashboard', () => {
         monzoApp.call.body('GET', '/budget/2027-01'),
       ]);
       expect(period).toMatchObject({ from: '2026-12-10', to: '2027-01-09' });
-      const inMonth = [december, january].map(
-        (month) => month.groups[0]!.categories[0]!.billsShort,
-      );
+      const inMonth = [december, january].map((month) => month.groups[0]!.categories[0]!.billsShort);
       return [billsAtRisk.length, billsDue.length, ...inMonth];
     };
     expect(await short()).toEqual([1, 1, 0, 5000]);
@@ -98,17 +72,8 @@ describe('dashboard', () => {
     await spend('Unknown');
     await spend('Shop');
     await spend('Last month', '2026-11-20');
-    const tracking = await monzoApp.call.body('POST', '/accounts', {
-      name: 'House',
-      type: 'savings',
-      onBudget: false,
-    });
-    await monzoApp.call('POST', '/transactions', {
-      accountId: tracking.id,
-      date: '2026-12-01',
-      payee: 'Valuation',
-      amount: 100,
-    });
+    const tracking = await monzoApp.call.body('POST', '/accounts', { name: 'House', type: 'savings', onBudget: false });
+    await monzoApp.call('POST', '/transactions', { accountId: tracking.id, date: '2026-12-01', payee: 'Valuation', amount: 100 });
     await monzoApp.call('POST', '/recurring', {
       name: 'Pay',
       frequency: 'monthly',
@@ -130,41 +95,17 @@ describe('dashboard', () => {
     expect(dashboard).toEqual({
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
       billsAtRisk: [expect.objectContaining({ name: 'Food', needed: 5000, short: 5000 })],
-      billsDue: [
-        {
-          categoryId: food,
-          needed: 5000,
-          payments: [expect.objectContaining({ name: 'Big shop', date: '2026-12-20' })],
-        },
-      ],
+      billsDue: [{ categoryId: food, needed: 5000, payments: [expect.objectContaining({ name: 'Big shop', date: '2026-12-20' })] }],
       upcoming: [
-        expect.objectContaining({
-          name: 'Pay',
-          date: '2026-11-28',
-          amount: 250_000,
-          status: 'late',
-        }),
-        expect.objectContaining({
-          name: 'Big shop',
-          date: '2026-12-20',
-          amount: -5000,
-          status: 'due',
-        }),
+        expect.objectContaining({ name: 'Pay', date: '2026-11-28', amount: 250_000, status: 'late' }),
+        expect.objectContaining({ name: 'Big shop', date: '2026-12-20', amount: -5000, status: 'due' }),
       ],
       toCategorise: anyList,
       recent: anyList,
       month: '2026-12',
     });
-    expect(dashboard.toCategorise.map((item) => item.payee).toSorted(inTextOrder)).toEqual([
-      'Shop',
-      'Unknown',
-    ]);
-    expect(dashboard.toCategorise[0]).toMatchObject({
-      importId: null,
-      date: '2026-12-01',
-      amount: -100,
-      memo: '',
-    });
+    expect(dashboard.toCategorise.map((item) => item.payee).toSorted(inTextOrder)).toEqual(['Shop', 'Unknown']);
+    expect(dashboard.toCategorise[0]).toMatchObject({ importId: null, date: '2026-12-01', amount: -100, memo: '' });
   });
 
   it('lists the latest transactions in every account for the home page, without transfers', async () => {

@@ -21,18 +21,11 @@ const PERCENT = 100;
 const PACKAGE = /^packages\/(\w+)/;
 const PAGE = /^packages\/web\/src\/pages\/((?:settings\/)?\w+)/;
 
-const countRan = (ranges: Range[]): Count => ({
-  covered: ranges.filter(({ count }) => count > 0).length,
-  total: ranges.length,
-});
+const countRan = (ranges: Range[]): Count => ({ covered: ranges.filter(({ count }) => count > 0).length, total: ranges.length });
 
 export const countFile = (file: MeasuredCounts): FileCoverage => ({
   sourcePath: file.sourcePath,
-  summary: {
-    functions: countRan(countFunctions(file)),
-    branches: countRan(countBranches(file)),
-    lines: file.summary.lines,
-  },
+  summary: { functions: countRan(countFunctions(file)), branches: countRan(countBranches(file)), lines: file.summary.lines },
 });
 
 const add = (counts: Count[]): Count => ({
@@ -55,8 +48,7 @@ function groupBy(files: FileCoverage[], pattern: RegExp): Map<string, FileCovera
   return groups;
 }
 
-const functionsIn = (files: FileCoverage[]): Count =>
-  add(files.map(({ summary }) => summary.functions));
+const functionsIn = (files: FileCoverage[]): Count => add(files.map(({ summary }) => summary.functions));
 
 function summarisePackages(files: FileCoverage[]): string[] {
   const rows = [...groupBy(files, PACKAGE), ['All', files] as const].map(([name, members]) => {
@@ -72,24 +64,13 @@ function summarisePages(files: FileCoverage[]): string[] {
     .map(([name, members]) => ({ name, functions: functionsIn(members) }))
     .filter(({ functions }) => functions.total > 0)
     .toSorted((one, other) => share(one.functions) - share(other.functions))
-    .map(
-      ({ name, functions }) =>
-        `| ${name} | ${describeCount(functions)} | ${String(functions.total - functions.covered)} |`,
-    );
+    .map(({ name, functions }) => `| ${name} | ${describeCount(functions)} | ${String(functions.total - functions.covered)} |`);
   return ['| Page | Functions run | Functions never run |', '| --- | --- | --- |', ...rows];
 }
 
-const list = (items: string[]): string[] =>
-  items.length === 0 ? ['None.'] : items.map((item) => `- \`${item}\``);
+const list = (items: string[]): string[] => (items.length === 0 ? ['None.'] : items.map((item) => `- \`${item}\``));
 
-const fold = (title: string, lines: string[]): string[] => [
-  '<details>',
-  `<summary>${title}</summary>`,
-  '',
-  ...lines,
-  '',
-  '</details>',
-];
+const fold = (title: string, lines: string[]): string[] => ['<details>', `<summary>${title}</summary>`, '', ...lines, '', '</details>'];
 
 function summariseRoutes({ byBrowser, byOthers, never }: RouteUse): string[] {
   const total = byBrowser.length + byOthers.length + never.length;
@@ -105,14 +86,8 @@ function summariseRoutes({ byBrowser, byOthers, never }: RouteUse): string[] {
 }
 
 function summariseUntouched(files: FileCoverage[]): string[] {
-  const untouched = files.filter(
-    ({ summary }) => summary.functions.total > 0 && summary.functions.covered === 0,
-  );
-  return list(
-    untouched
-      .map(({ sourcePath }) => sourcePath)
-      .toSorted((one, other) => one.localeCompare(other)),
-  );
+  const untouched = files.filter(({ summary }) => summary.functions.total > 0 && summary.functions.covered === 0);
+  return list(untouched.map(({ sourcePath }) => sourcePath).toSorted((one, other) => one.localeCompare(other)));
 }
 
 export function summarise(files: FileCoverage[], routes: RouteUse): string {

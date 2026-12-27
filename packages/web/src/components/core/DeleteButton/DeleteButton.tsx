@@ -18,18 +18,9 @@ export interface Properties {
 }
 
 const appearance = (words: string | null): ButtonProps =>
-  hasText(words)
-    ? { danger: true, children: words }
-    : { type: 'text', icon: <DeleteOutlined aria-hidden /> };
+  hasText(words) ? { danger: true, children: words } : { type: 'text', icon: <DeleteOutlined aria-hidden /> };
 
-export function DeleteButton({
-  label,
-  verb = 'Delete',
-  disabled,
-  hasLabel = false,
-  isAsking = false,
-  ...bubble
-}: Properties) {
+export function DeleteButton({ label, verb = 'Delete', disabled, hasLabel = false, isAsking = false, ...bubble }: Properties) {
   const { opener, isOpen, setIsOpen, isUsed, open, close } = useDeleteButton(isAsking);
   const button = (
     <Button

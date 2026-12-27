@@ -2,18 +2,11 @@ import type { ScheduleSuggestion } from '@budget/core';
 import { Flex, Button } from 'antd';
 import type { useScheduleSuggestions } from './useScheduleSuggestions.ts';
 
-interface SuggestionButtonsProperties extends Pick<
-  ReturnType<typeof useScheduleSuggestions>,
-  'setCreating' | 'dismiss'
-> {
+interface SuggestionButtonsProperties extends Pick<ReturnType<typeof useScheduleSuggestions>, 'setCreating' | 'dismiss'> {
   readonly suggestion: ScheduleSuggestion;
 }
 
-export function SuggestionButtons({
-  setCreating,
-  dismiss,
-  suggestion,
-}: Readonly<SuggestionButtonsProperties>) {
+export function SuggestionButtons({ setCreating, dismiss, suggestion }: Readonly<SuggestionButtonsProperties>) {
   return (
     <Flex gap={4}>
       <Button

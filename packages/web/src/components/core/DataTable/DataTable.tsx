@@ -6,21 +6,12 @@ interface DataTableProperties<Row> extends TableProps<Row> {
   readonly isHeadSpoken?: boolean;
 }
 
-export function DataTable<Row extends object>({
-  label,
-  isHeadSpoken = false,
-  components,
-  ...rest
-}: Readonly<DataTableProperties<Row>>) {
+export function DataTable<Row extends object>({ label, isHeadSpoken = false, components, ...rest }: Readonly<DataTableProperties<Row>>) {
   return (
     <Table<Row>
       pagination={false}
       {...rest}
-      components={{
-        ...components,
-        ...tableLabel(label),
-        ...(isHeadSpoken && { header: SPOKEN_HEAD }),
-      }}
+      components={{ ...components, ...tableLabel(label), ...(isHeadSpoken && { header: SPOKEN_HEAD }) }}
     />
   );
 }

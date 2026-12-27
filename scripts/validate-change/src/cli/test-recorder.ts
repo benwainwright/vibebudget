@@ -4,11 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CoverageProvider, CoverageProviderModule, Vitest } from 'vitest/node';
 import { readFilesRun, startRecording } from '#scripts/validate-change/src/functions-run.ts';
-import {
-  describeRun,
-  keepPassed,
-  type TestRun,
-} from '#scripts/validate-change/src/run-collector.ts';
+import { describeRun, keepPassed, type TestRun } from '#scripts/validate-change/src/run-collector.ts';
 import { RUNS_FILE } from '#scripts/validate-change/src/unit-tests.ts';
 
 const RECORDING = 'testRecording';
@@ -18,19 +14,11 @@ const recording = (): Session | null => {
   return session instanceof Session ? session : null;
 };
 
-const optionsFor = (
-  session: Vitest | undefined,
-): ReturnType<CoverageProvider['resolveOptions']> => {
+const optionsFor = (session: Vitest | undefined): ReturnType<CoverageProvider['resolveOptions']> => {
   if (!session) {
     throw new Error('Vitest hasn’t started the test recorder yet');
   }
-  return {
-    ...session.config.coverage,
-    provider: 'custom',
-    enabled: true,
-    reporter: [],
-    reportOnFailure: true,
-  };
+  return { ...session.config.coverage, provider: 'custom', enabled: true, reporter: [], reportOnFailure: true };
 };
 
 const createProvider = (): CoverageProvider => {
@@ -71,9 +59,7 @@ const recorder: CoverageProviderModule = {
   takeCoverage: async (options) => {
     const session = recording();
     const starts = options?.moduleExecutionInfo;
-    return (
-      session && readFilesRun(session, (url) => starts?.get(fileURLToPath(url))?.startOffset ?? 0)
-    );
+    return session && readFilesRun(session, (url) => starts?.get(fileURLToPath(url))?.startOffset ?? 0);
   },
   stopCoverage: () => recording()?.disconnect(),
   getProvider: () => createProvider(),

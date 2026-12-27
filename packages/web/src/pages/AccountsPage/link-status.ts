@@ -8,8 +8,7 @@ interface LinkStatus {
   isUrgent: boolean;
 }
 
-const isSoon = (iso: string, now: Date) =>
-  daysBetween(toIsoDate(now), toIsoDate(new Date(iso))) <= DAYS_OF_NOTICE;
+const isSoon = (iso: string, now: Date) => daysBetween(toIsoDate(now), toIsoDate(new Date(iso))) <= DAYS_OF_NOTICE;
 
 export function linkStatus(bank: NonNullable<Account['bank']>, now: Date): LinkStatus {
   if (bank.status === 'expired') {
@@ -18,10 +17,5 @@ export function linkStatus(bank: NonNullable<Account['bank']>, now: Date): LinkS
   if (hasText(bank.accessExpiresAt) && isSoon(bank.accessExpiresAt, now)) {
     return { text: `Reconnect by ${formatDate(datePartOf(bank.accessExpiresAt))}`, isUrgent: true };
   }
-  return {
-    text: hasText(bank.lastSyncedAt)
-      ? `Synced ${formatDayAndTime(bank.lastSyncedAt)}`
-      : 'Not synced yet',
-    isUrgent: false,
-  };
+  return { text: hasText(bank.lastSyncedAt) ? `Synced ${formatDayAndTime(bank.lastSyncedAt)}` : 'Not synced yet', isUrgent: false };
 }

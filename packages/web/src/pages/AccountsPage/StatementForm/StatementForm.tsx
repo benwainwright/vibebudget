@@ -15,9 +15,7 @@ export interface StatementFormProperties {
 }
 
 export function StatementForm({ account, onDone }: StatementFormProperties) {
-  const { file, setFile, potMoves, setPotMoves, fill, problems, show, submit } = useStatementForm({
-    account,
-  });
+  const { file, setFile, potMoves, setPotMoves, fill, problems, show, submit } = useStatementForm({ account });
 
   if (fill.data) {
     return <FilledIn account={account} onDone={onDone} filled={fill.data} />;
@@ -26,14 +24,10 @@ export function StatementForm({ account, onDone }: StatementFormProperties) {
     <form onSubmit={submit} aria-label="Fill gaps from an export">
       <Flex vertical gap={12}>
         <Typography.Text>
-          Adds any transaction in the export that the app doesn’t have, such as card payments the
-          bank never marked as settled. Rules and payee memory choose their categories, as when
-          syncing. The starting balance then changes so the balance still matches the bank’s.
+          Adds any transaction in the export that the app doesn’t have, such as card payments the bank never marked as settled. Rules and
+          payee memory choose their categories, as when syncing. The starting balance then changes so the balance still matches the bank’s.
         </Typography.Text>
-        <Muted small>
-          Ones you deleted stay deleted. In the Monzo app, export the account’s transactions as a
-          CSV file.
-        </Muted>
+        <Muted small>Ones you deleted stay deleted. In the Monzo app, export the account’s transactions as a CSV file.</Muted>
         <ExportField file={file} setFile={setFile} error={show(problems.file)} />
         <PotMovesChoice potMoves={potMoves} setPotMoves={setPotMoves} />
         <FormButtons save="Add" onCancel={onDone} isSaving={fill.isPending} />

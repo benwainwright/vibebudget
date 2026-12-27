@@ -26,11 +26,7 @@ function goAlong(handle: HTMLElement, by: number) {
   }
 }
 
-export function useHandleKeys({
-  before,
-  after,
-  onDone,
-}: Pick<ColumnHandleInput, 'before' | 'after' | 'onDone'>) {
+export function useHandleKeys({ before, after, onDone }: Pick<ColumnHandleInput, 'before' | 'after' | 'onDone'>) {
   const [width, setWidth] = useState(widthOf({}, before));
   return {
     width: Math.round(width),

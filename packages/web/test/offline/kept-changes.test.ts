@@ -5,10 +5,7 @@ import { NotSentError } from '#src/offline/not-sent-error.ts';
 import { kept, signInAs } from '#test/support/offline.ts';
 
 const unsent = (id: string | null = 'k1') =>
-  new NotSentError({
-    changes: [{ id, method: 'POST', path: '/api/groups', body: { name: 'Bills' } }],
-    wasTried: false,
-  });
+  new NotSentError({ changes: [{ id, method: 'POST', path: '/api/groups', body: { name: 'Bills' } }], wasTried: false });
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -52,16 +49,12 @@ describe('changes kept on the device', () => {
   });
 
   it('follow what was added offline once it has its real id', () => {
-    keptChanges.add([
-      kept({ path: '/api/transactions/optimistic-1', body: { ids: ['optimistic-1'] } }),
-    ]);
+    keptChanges.add([kept({ path: '/api/transactions/optimistic-1', body: { ids: ['optimistic-1'] } })]);
     keptChanges.rename('optimistic-1', undefined);
     keptChanges.rename(undefined, 't9');
     expect(keptChanges.all()[0]?.path).toBe('/api/transactions/optimistic-1');
     keptChanges.rename('optimistic-1', 't9');
-    expect(keptChanges.all()).toMatchObject([
-      { path: '/api/transactions/t9', body: { ids: ['t9'] } },
-    ]);
+    expect(keptChanges.all()).toMatchObject([{ path: '/api/transactions/t9', body: { ids: ['t9'] } }]);
   });
 });
 
@@ -70,9 +63,7 @@ describe('keeping a change for later', () => {
     const error = unsent();
     expect(wasKeptForLater(error, { label: 'Add Bills', was: 4000 })).toBe(true);
     expect(isKeptForLater(error)).toBe(true);
-    expect(keptChanges.all()).toMatchObject([
-      { id: 'k1', path: '/api/groups', label: 'Add Bills', was: 4000, tries: 0 },
-    ]);
+    expect(keptChanges.all()).toMatchObject([{ id: 'k1', path: '/api/groups', label: 'Add Bills', was: 4000, tries: 0 }]);
   });
 
   it('leaves out what can’t wait', () => {

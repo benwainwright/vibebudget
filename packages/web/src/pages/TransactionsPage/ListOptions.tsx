@@ -14,14 +14,7 @@ interface ListOptionsProperties extends Pick<
   readonly children: ReactNode;
 }
 
-export function ListOptions({
-  canCollapse,
-  collapse,
-  setCollapse,
-  context,
-  columnChoice,
-  children,
-}: Readonly<ListOptionsProperties>) {
+export function ListOptions({ canCollapse, collapse, setCollapse, context, columnChoice, children }: Readonly<ListOptionsProperties>) {
   const { opener, isOpen, setIsOpen } = usePopUpOpener();
   const options = (
     <Flex vertical gap={16} style={{ maxWidth: 280 }}>
@@ -37,14 +30,7 @@ export function ListOptions({
     </Flex>
   );
   return (
-    <PopUp
-      label="List options"
-      placement="bottomLeft"
-      content={options}
-      isOpen={isOpen}
-      setIsOpen={setIsOpen}
-      opener={opener}
-    >
+    <PopUp label="List options" placement="bottomLeft" content={options} isOpen={isOpen} setIsOpen={setIsOpen} opener={opener}>
       <Button
         ref={opener}
         type="text"

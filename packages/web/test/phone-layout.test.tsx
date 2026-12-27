@@ -11,9 +11,7 @@ const setup = () =>
   mockApi({
     [`GET /api/budget/${month}`]: budget({ month }),
     'GET /api/accounts': [account()],
-    'GET /api/payees': [
-      { name: 'Tesco', count: 10, lastDate: '2026-12-10', renamedFrom: 0, tags: ['shop'] },
-    ],
+    'GET /api/payees': [{ name: 'Tesco', count: 10, lastDate: '2026-12-10', renamedFrom: 0, tags: ['shop'] }],
   });
 
 afterEach(() => {
@@ -27,9 +25,7 @@ describe('a phone', () => {
     const { user } = renderApp('/settings/payees');
     const bar = screen.getByRole('banner');
     expect(await within(bar).findByRole('heading', { name: 'Payees' })).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('main')).queryByRole('heading', { name: 'Payees' }),
-    ).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('heading', { name: 'Payees' })).not.toBeInTheDocument();
     expect(within(bar).queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
@@ -40,9 +36,7 @@ describe('a phone', () => {
     setup();
     renderApp('/budget');
     expect(await within(screen.getByRole('banner')).findByText('Budget')).toBeInTheDocument();
-    expect(
-      await within(screen.getByRole('main')).findByRole('button', { name: 'Next month' }),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole('main')).findByRole('button', { name: 'Next month' })).toBeInTheDocument();
   });
 
   it('has home, the budget, transactions and the forecast along the bottom', async () => {
@@ -61,12 +55,7 @@ describe('a phone', () => {
     setup();
     const { user } = renderApp('/budget');
     expect(await screen.findByRole('link', { name: 'Add transaction' })).toBeInTheDocument();
-    await user.click(
-      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
-        name: 'Settings',
-        hidden: true,
-      }),
-    );
+    await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Settings', hidden: true }));
     await waitFor(() => {
       expect(screen.queryByRole('link', { name: 'Add transaction' })).not.toBeInTheDocument();
     });

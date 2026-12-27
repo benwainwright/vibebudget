@@ -40,11 +40,7 @@ export function schedulePotSync(queryClient: QueryClient) {
 
 export const describeMoves = (transfers: readonly PotTransfer[]) =>
   transfers
-    .map((move) =>
-      move.amount > 0
-        ? `${money(move.amount)} into ${move.name}`
-        : `${money(-move.amount)} out of ${move.name}`,
-    )
+    .map((move) => (move.amount > 0 ? `${money(move.amount)} into ${move.name}` : `${money(-move.amount)} out of ${move.name}`))
     .join(', ');
 
 async function plannedMoves(queryClient: QueryClient): Promise<PotTransfer[]> {
@@ -68,20 +64,13 @@ function askBeforeMoving(queryClient: QueryClient, moves: PotTransfer[]) {
   };
   const move = settle(() => void syncPots(queryClient));
   const cancel = settle(() => {
-    notifySuccess(
-      'Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.',
-    );
+    notifySuccess('Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.');
   });
   const timer = pausable(move, POT_CONFIRM_MS);
   notices.show({
     key: POT_NOTICE_ID,
     title: `Moving money between pots in ${String(POT_CONFIRM_MS / MS_PER_SECOND)} seconds`,
-    description: createElement(PotSyncNotice, {
-      timer,
-      moves: describeMoves(moves),
-      onMove: move,
-      onCancel: cancel,
-    }),
+    description: createElement(PotSyncNotice, { timer, moves: describeMoves(moves), onMove: move, onCancel: cancel }),
   });
   potTimers.set(queryClient, timer);
 }

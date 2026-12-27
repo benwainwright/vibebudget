@@ -5,10 +5,7 @@ import { NoMatches } from '#src/components/core/NoMatches.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 import { useTransactionsHeader } from './TransactionsHeader/useTransactionsHeader.ts';
 
-interface EmptyListProperties extends Pick<
-  ReturnType<typeof useTransactionsPage>,
-  'queryText' | 'search' | 'shown'
-> {
+interface EmptyListProperties extends Pick<ReturnType<typeof useTransactionsPage>, 'queryText' | 'search' | 'shown'> {
   readonly isPot: boolean;
 }
 

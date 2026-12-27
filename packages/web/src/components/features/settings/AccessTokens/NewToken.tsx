@@ -13,12 +13,7 @@ export function NewToken({ made, setMade }: NewTokenProperties) {
         type="success"
         title="Copy your new token now. It won’t be shown again."
         description={
-          <Typography.Text
-            code
-            copyable={{ text: made }}
-            data-testid="new-token"
-            style={{ wordBreak: 'break-all' }}
-          >
+          <Typography.Text code copyable={{ text: made }} data-testid="new-token" style={{ wordBreak: 'break-all' }}>
             {made}
           </Typography.Text>
         }

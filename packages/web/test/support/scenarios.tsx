@@ -1,10 +1,4 @@
-import {
-  EMPTY_OVERLAY,
-  INCOME_CATEGORY_ID,
-  type Scenario,
-  type ScenarioInput,
-  type ScenarioOverlay,
-} from '@budget/core';
+import { EMPTY_OVERLAY, INCOME_CATEGORY_ID, type Scenario, type ScenarioInput, type ScenarioOverlay } from '@budget/core';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { mockApi, renderApp } from './harness.tsx';
 
@@ -35,17 +29,7 @@ export const schedule = ({
   ...fields,
 });
 
-const category = ({
-  id,
-  groupId,
-  sortOrder,
-  hidden = false,
-}: {
-  id: string;
-  groupId: string;
-  sortOrder: number;
-  hidden?: boolean;
-}) => ({
+const category = ({ id, groupId, sortOrder, hidden = false }: { id: string; groupId: string; sortOrder: number; hidden?: boolean }) => ({
   id: id.toLowerCase(),
   name: id,
   groupId,
@@ -108,36 +92,11 @@ export const base = {
     transactions: [],
   },
   recurring: [
-    schedule({
-      id: 'Salary',
-      amount: 250_000,
-      anchorDate: '2026-12-28',
-      fields: { categoryId: INCOME_CATEGORY_ID, isSalary: true },
-    }),
-    schedule({
-      id: 'Refund',
-      amount: 3000,
-      anchorDate: '2020-01-01',
-      fields: { frequency: 'once' },
-    }),
-    schedule({
-      id: 'Rent bill',
-      amount: -100_000,
-      anchorDate: '2027-01-01',
-      fields: { categoryId: 'rent' },
-    }),
-    schedule({
-      id: 'Deposit',
-      amount: -5000,
-      anchorDate: '2026-12-10',
-      fields: { categoryId: 'rent', frequency: 'once' },
-    }),
-    schedule({
-      id: 'Water',
-      amount: null,
-      anchorDate: '2027-01-05',
-      fields: { categoryId: 'rent' },
-    }),
+    schedule({ id: 'Salary', amount: 250_000, anchorDate: '2026-12-28', fields: { categoryId: INCOME_CATEGORY_ID, isSalary: true } }),
+    schedule({ id: 'Refund', amount: 3000, anchorDate: '2020-01-01', fields: { frequency: 'once' } }),
+    schedule({ id: 'Rent bill', amount: -100_000, anchorDate: '2027-01-01', fields: { categoryId: 'rent' } }),
+    schedule({ id: 'Deposit', amount: -5000, anchorDate: '2026-12-10', fields: { categoryId: 'rent', frequency: 'once' } }),
+    schedule({ id: 'Water', amount: null, anchorDate: '2027-01-05', fields: { categoryId: 'rent' } }),
     schedule({ id: 'Loan', amount: -7000, anchorDate: '2027-01-09' }),
   ],
 };
@@ -155,18 +114,12 @@ const forecast = {
   firstEmptyDay: null,
   shortPayments: [],
   trend: null,
-  funding: {
-    to: '2027-12-31',
-    balances: true,
-    gaps: [],
-    trend: { from: '2027-01', to: '2027-12', start: 1000, end: 1000, perMonth: 0 },
-  },
+  funding: { to: '2027-12-31', balances: true, gaps: [], trend: { from: '2027-01', to: '2027-12', start: 1000, end: 1000, perMonth: 0 } },
 };
 
 const dialog = () => screen.getAllByRole('dialog').at(-1) as HTMLElement;
 
-const cell = (name: string) =>
-  screen.getByRole('button', { name: (label) => label.startsWith(`${name}: `) });
+const cell = (name: string) => screen.getByRole('button', { name: (label) => label.startsWith(`${name}: `) });
 
 export function setUp({
   saved = [],
@@ -195,13 +148,10 @@ export function setUp({
     ...routes,
   });
   const { user } = renderApp(path);
-  const press = async (name: string | RegExp) =>
-    user.click(within(dialog()).getByRole('button', { name }));
+  const press = async (name: string | RegExp) => user.click(within(dialog()).getByRole('button', { name }));
   const remove = async (name: string) => {
     await press(`Delete ${name}`);
-    await user.click(
-      within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }),
-    );
+    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
   };
   const typeInto = (label: string, value: string) => {
     fireEvent.change(within(dialog()).getByLabelText(label), { target: { value } });
@@ -221,8 +171,7 @@ export function setUp({
       await user.click(await screen.findByRole('button', { name: 'Add scenario' }));
       await screen.findByRole('table', { name: 'What each category needs' });
     },
-    saved: (method = 'POST', to = '/api/scenarios') =>
-      (api.sent(method, to).at(-1)?.body as ScenarioInput).overlay,
+    saved: (method = 'POST', to = '/api/scenarios') => (api.sent(method, to).at(-1)?.body as ScenarioInput).overlay,
   };
 }
 

@@ -7,10 +7,7 @@ export const isSamePayment = (
   second: Pick<PendingTransaction, 'accountId' | 'importId'>,
 ) => first.accountId === second.accountId && first.importId === second.importId;
 
-export function updatePending(
-  queryClient: QueryClient,
-  change: (list: PendingTransaction[]) => PendingTransaction[],
-) {
+export function updatePending(queryClient: QueryClient, change: (list: PendingTransaction[]) => PendingTransaction[]) {
   const lists = queryClient.getQueriesData({ queryKey: ['pending'] });
   for (const [queryKey] of lists) {
     updateList<PendingTransaction>({ queryClient, queryKey, change });

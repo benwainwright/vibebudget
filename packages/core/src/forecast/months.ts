@@ -18,9 +18,7 @@ function movementsIn(
   month: Month,
 ): Pick<ForecastMonth, 'income' | 'bills' | 'unfunded' | 'alreadySpent'> {
   const lines = events.filter((event) => monthOf(event.date) === month);
-  const income = sum(
-    lines.map((event) => (event.kind === 'scheduled' ? Math.max(event.amount, 0) : 0)),
-  );
+  const income = sum(lines.map((event) => (event.kind === 'scheduled' ? Math.max(event.amount, 0) : 0)));
   const alreadySpent = sum(lines.map((event) => event.alreadySpent));
   return {
     income,
@@ -30,14 +28,7 @@ function movementsIn(
   };
 }
 
-export function summariseMonths({
-  from,
-  to,
-  days,
-  events,
-  known,
-  before,
-}: ForecastDays): ForecastMonth[] {
+export function summariseMonths({ from, to, days, events, known, before }: ForecastDays): ForecastMonth[] {
   const lowestIn = (month: Month) => lowestOf(known.filter((day) => monthOf(day.date) === month));
   const isCutShort = (month: Month) => month === monthOf(to) && to !== lastDayOf(month);
   const months: ForecastMonth[] = [];
@@ -48,15 +39,7 @@ export function summariseMonths({
     const last = required(days.findLast((day) => monthOf(day.date) === month));
     const lowest = required(lowestIn(month));
     const growth = low === null || isCutShort(month) ? null : lowest.balance - low.balance;
-    months.push({
-      month,
-      opening,
-      ...movementsIn(events, month),
-      closing: last.balance,
-      setAside: last.setAside,
-      lowest,
-      growth,
-    });
+    months.push({ month, opening, ...movementsIn(events, month), closing: last.balance, setAside: last.setAside, lowest, growth });
     opening = last.balance;
     low = lowest;
   }

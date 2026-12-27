@@ -15,8 +15,6 @@ export const IconAlone: Story = {};
 
 export const WithWord: Story = { args: { hasLabel: true } };
 
-export const Revoking: Story = {
-  args: { label: 'Revoke Laptop', verb: 'Revoke', hasLabel: true, warning: 'Revoke this token?' },
-};
+export const Revoking: Story = { args: { label: 'Revoke Laptop', verb: 'Revoke', hasLabel: true, warning: 'Revoke this token?' } };
 
 export const Disabled: Story = { args: { disabled: true } };

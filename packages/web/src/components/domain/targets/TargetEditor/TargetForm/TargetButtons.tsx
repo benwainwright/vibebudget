@@ -2,9 +2,7 @@ import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx
 import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import type { TargetFormProperties } from './TargetForm.tsx';
 
-type TargetButtonsProperties = Readonly<
-  Pick<TargetFormProperties, 'onDelete' | 'onCancel'> & { save: string }
->;
+type TargetButtonsProperties = Readonly<Pick<TargetFormProperties, 'onDelete' | 'onCancel'> & { save: string }>;
 
 export function TargetButtons({ save, onDelete, onCancel }: TargetButtonsProperties) {
   return (

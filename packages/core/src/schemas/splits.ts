@@ -38,14 +38,10 @@ export const handEntrySchema = z
     splits: splitPartsSchema.default([]),
   })
   .refine(hasTransferAccount, { error: TRANSFER_NEEDS_ACCOUNT, path: ['transferAccountId'] })
-  .refine(
-    ({ splits, amount }) =>
-      splits.length === 0 || splits.reduce((total, split) => total + split.amount, 0) === amount,
-    {
-      error: 'The parts must add up to the amount',
-      path: ['splits'],
-    },
-  );
+  .refine(({ splits, amount }) => splits.length === 0 || splits.reduce((total, split) => total + split.amount, 0) === amount, {
+    error: 'The parts must add up to the amount',
+    path: ['splits'],
+  });
 
 export type HandEntryInput = z.infer<typeof handEntrySchema>;
 

@@ -27,9 +27,7 @@ export function useStatementForm({ account }: UseStatementFormInput) {
     onSuccess: () => queryClient.invalidateQueries(),
     onError: notifyError,
   });
-  const { problems, show, isRight } = useProblems({
-    file: file === null ? 'Choose a file' : undefined,
-  });
+  const { problems, show, isRight } = useProblems({ file: file === null ? 'Choose a file' : undefined });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (isRight()) {

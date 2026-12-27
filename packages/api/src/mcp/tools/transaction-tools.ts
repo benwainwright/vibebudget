@@ -36,8 +36,7 @@ const READING_TOOLS: Tool[] = [
   {
     name: 'list_pending_payments',
     title: 'List pending payments',
-    description:
-      'Payments Monzo has not settled yet, which do not count in the budget until they do.',
+    description: 'Payments Monzo has not settled yet, which do not count in the budget until they do.',
     method: 'GET',
     path: '/pending',
     query: pendingQuery,
@@ -52,8 +51,7 @@ const READING_TOOLS: Tool[] = [
   {
     name: 'list_pair_options',
     title: 'Find bank transactions that match a typed-in one',
-    description:
-      'Settled bank transactions that could be the same as a typed-in one. id is the typed-in transaction.',
+    description: 'Settled bank transactions that could be the same as a typed-in one. id is the typed-in transaction.',
     method: 'GET',
     path: '/transactions/:id/pair-options',
     params: idParameter,
@@ -61,8 +59,7 @@ const READING_TOOLS: Tool[] = [
   {
     name: 'list_pending_pair_options',
     title: 'Find pending payments that match a typed-in transaction',
-    description:
-      'Pending payments that could be the same as a typed-in transaction. id is the typed-in transaction.',
+    description: 'Pending payments that could be the same as a typed-in transaction. id is the typed-in transaction.',
     method: 'GET',
     path: '/transactions/:id/pending-options',
     params: idParameter,
@@ -73,8 +70,7 @@ const EDITING_TOOLS: Tool[] = [
   {
     name: 'create_transaction',
     title: 'Add a transaction',
-    description:
-      'Add a transaction to an account kept by hand. For an account linked to Monzo, use create_transaction_awaiting_bank.',
+    description: 'Add a transaction to an account kept by hand. For an account linked to Monzo, use create_transaction_awaiting_bank.',
     method: 'POST',
     path: '/transactions',
     body: newTransactionSchema,
@@ -138,8 +134,7 @@ const BANK_MATCHING_TOOLS: Tool[] = [
   {
     name: 'pair_transaction_with_bank',
     title: 'Pair a typed-in transaction with the bank’s',
-    description:
-      'Say that a typed-in transaction and a bank transaction are the same one. id is the typed-in transaction.',
+    description: 'Say that a typed-in transaction and a bank transaction are the same one. id is the typed-in transaction.',
     method: 'POST',
     path: '/transactions/:id/pair',
     params: idParameter,
@@ -148,8 +143,7 @@ const BANK_MATCHING_TOOLS: Tool[] = [
   {
     name: 'pair_transaction_with_pending',
     title: 'Pair a typed-in transaction with a pending payment',
-    description:
-      'Say that a typed-in transaction and a pending payment are the same one. id is the typed-in transaction.',
+    description: 'Say that a typed-in transaction and a pending payment are the same one. id is the typed-in transaction.',
     method: 'POST',
     path: '/transactions/:id/pair-pending',
     params: idParameter,
@@ -182,8 +176,4 @@ const BANK_MATCHING_TOOLS: Tool[] = [
   },
 ];
 
-export const TRANSACTION_TOOLS: Tool[] = [
-  ...READING_TOOLS,
-  ...EDITING_TOOLS,
-  ...BANK_MATCHING_TOOLS,
-];
+export const TRANSACTION_TOOLS: Tool[] = [...READING_TOOLS, ...EDITING_TOOLS, ...BANK_MATCHING_TOOLS];

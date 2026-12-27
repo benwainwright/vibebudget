@@ -45,11 +45,7 @@ export class Codes {
   }
 
   public issue(grant: Grant): string {
-    const issued: IssuedGrant = {
-      ...grant,
-      tokenId: randomUUID(),
-      until: this.now().getTime() + CODE_LASTS_MS,
-    };
+    const issued: IssuedGrant = { ...grant, tokenId: randomUUID(), until: this.now().getTime() + CODE_LASTS_MS };
     return this.seal.close(JSON.stringify(issued));
   }
 

@@ -7,10 +7,7 @@ interface Logged {
 }
 
 const asLine = ({ area, ...details }: Logged, message: string): string =>
-  [
-    `[${area}] ${message}`,
-    ...(Object.keys(details).length > 0 ? [JSON.stringify(details)] : []),
-  ].join(' ');
+  [`[${area}] ${message}`, ...(Object.keys(details).length > 0 ? [JSON.stringify(details)] : [])].join(' ');
 
 export function captureLog(level: 'info' | 'warn' | 'error' = 'info'): string[] {
   const lines: string[] = [];

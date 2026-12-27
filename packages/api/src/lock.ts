@@ -15,23 +15,11 @@ interface LockedWork<T> {
   busy: () => T | Promise<T>;
 }
 
-export async function withLock<T>({
-  repository,
-  key,
-  times,
-  now,
-  work,
-  busy,
-}: LockedWork<T>): Promise<T> {
+export async function withLock<T>({ repository, key, times, now, work, busy }: LockedWork<T>): Promise<T> {
   const token = crypto.randomUUID();
   const deadline = Date.now() + times.waitMs;
   const canClaimLock = () =>
-    repository.settings.claimLock({
-      key,
-      token,
-      now: now().toISOString(),
-      until: new Date(now().getTime() + times.holdMs).toISOString(),
-    });
+    repository.settings.claimLock({ key, token, now: now().toISOString(), until: new Date(now().getTime() + times.holdMs).toISOString() });
   while (!(await canClaimLock())) {
     if (Date.now() >= deadline) {
       return busy();

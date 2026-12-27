@@ -9,10 +9,7 @@ import { plural } from './plural.ts';
 function report(done: string, { changed, skipped }: BulkResult) {
   const reasons = [...new Set(skipped.map((skip) => skip.reason))];
   notifySuccess(
-    `${done} ${plural(changed)}` +
-      (skipped.length > 0
-        ? `; left ${String(skipped.length)} as they were: ${reasons.join(' ')}`
-        : ''),
+    `${done} ${plural(changed)}` + (skipped.length > 0 ? `; left ${String(skipped.length)} as they were: ${reasons.join(' ')}` : ''),
   );
 }
 

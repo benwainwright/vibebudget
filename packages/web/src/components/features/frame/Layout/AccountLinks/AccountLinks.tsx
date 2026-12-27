@@ -12,12 +12,7 @@ export function AccountLinks({ shownAccount, close }: AccountLinksProperties) {
   const { shown, hidden, warm } = useAccountLinks();
   const linkTo = (account: Account) => (
     <li key={account.id}>
-      <AccountLink
-        account={account}
-        isActive={account.id === shownAccount}
-        close={close}
-        warm={warm}
-      />
+      <AccountLink account={account} isActive={account.id === shownAccount} close={close} warm={warm} />
     </li>
   );
   return (

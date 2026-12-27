@@ -85,15 +85,11 @@ export class SchedulePaymentsStore {
       await this.repository.categories.requireCategory(categoryId, true);
     }
     const tolerance = toleranceDays(schedule.frequency);
-    const clash = payments({
-      schedule,
-      from: addDays(change.date, -tolerance),
-      to: addDays(change.date, tolerance),
-    }).find((payment) => payment.due !== due);
+    const clash = payments({ schedule, from: addDays(change.date, -tolerance), to: addDays(change.date, tolerance) }).find(
+      (payment) => payment.due !== due,
+    );
     if (clash) {
-      throw new BadRequestError(
-        `That’s too close to the payment on ${clash.date} to tell them apart`,
-      );
+      throw new BadRequestError(`That’s too close to the payment on ${clash.date} to tell them apart`);
     }
     if (isPaid({ schedule, due: change.date, paid: settled })) {
       throw new BadRequestError('A payment has already arrived around that date');
@@ -101,40 +97,22 @@ export class SchedulePaymentsStore {
     await this.database
       .insert(schema.paymentChanges)
       .values({ recurringId, due, ...change })
-      .onConflictDoUpdate({
-        target: [schema.paymentChanges.recurringId, schema.paymentChanges.due],
-        set: change,
-      });
+      .onConflictDoUpdate({ target: [schema.paymentChanges.recurringId, schema.paymentChanges.due], set: change });
   }
 
   public async unchangePayment(recurringId: string, due: IsoDate): Promise<void> {
     await this.changeable(recurringId, due);
     await this.database
       .delete(schema.paymentChanges)
-      .where(
-        and(eq(schema.paymentChanges.recurringId, recurringId), eq(schema.paymentChanges.due, due)),
-      );
+      .where(and(eq(schema.paymentChanges.recurringId, recurringId), eq(schema.paymentChanges.due, due)));
   }
 
-  public async overdueOptions({
-    recurringId,
-    due,
-    today,
-  }: {
-    recurringId: string;
-    due: IsoDate;
-    today: IsoDate;
-  }): Promise<Transaction[]> {
+  public async overdueOptions({ recurringId, due, today }: { recurringId: string; due: IsoDate; today: IsoDate }): Promise<Transaction[]> {
     const { schedule, payment } = await this.overduePayment({ recurringId, date: due, today });
     return this.couldPay({ schedule, payment, today });
   }
 
-  public async settlePayment({
-    recurringId,
-    due,
-    today,
-    transactionId,
-  }: SettlePaymentInput): Promise<void> {
+  public async settlePayment({ recurringId, due, today, transactionId }: SettlePaymentInput): Promise<void> {
     const { schedule, payment } = await this.overduePayment({ recurringId, date: due, today });
     if (transactionId === null) {
       await this.database.insert(schema.settledPayments).values({ recurringId, date: due });
@@ -145,31 +123,17 @@ export class SchedulePaymentsStore {
     if (!transaction) {
       throw new BadRequestError('That transaction can’t be matched to this payment');
     }
-    await this.database
-      .insert(schema.settledPayments)
-      .values({ recurringId, date: due, transactionId });
-    await this.database
-      .update(schema.transactions)
-      .set({ recurringId })
-      .where(eq(schema.transactions.id, transactionId));
+    await this.database.insert(schema.settledPayments).values({ recurringId, date: due, transactionId });
+    await this.database.update(schema.transactions).set({ recurringId }).where(eq(schema.transactions.id, transactionId));
     if (!isCategoryKept(transaction)) {
-      await this.categoriseAsPlanned({
-        transaction,
-        recurringTransaction: schedule,
-        paymentChange: payment,
-      });
+      await this.categoriseAsPlanned({ transaction, recurringTransaction: schedule, paymentChange: payment });
     }
   }
 
   public async unsettlePayment(recurringId: string, due: IsoDate): Promise<string | null> {
     const [removed] = await this.database
       .delete(schema.settledPayments)
-      .where(
-        and(
-          eq(schema.settledPayments.recurringId, recurringId),
-          eq(schema.settledPayments.date, due),
-        ),
-      )
+      .where(and(eq(schema.settledPayments.recurringId, recurringId), eq(schema.settledPayments.date, due)))
       .returning();
     if (!removed) {
       throw new NotFoundError('Settled payment', due);
@@ -193,10 +157,7 @@ export class SchedulePaymentsStore {
     return { schedule, payment };
   }
 
-  private async changeable(
-    recurringId: string,
-    due: IsoDate,
-  ): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
+  private async changeable(recurringId: string, due: IsoDate): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
     const found = await this.repository.schedules.scheduleAndSettled(recurringId);
     const { schedule, settled } = found;
     const [usual] = payments({ schedule: { ...schedule, changes: [] }, from: due, to: due });
@@ -214,29 +175,18 @@ export class SchedulePaymentsStore {
     const candidates = await this.unusedTransactions({ schedule, payment, today });
     const tolerance = toleranceDays(schedule.frequency);
     const isPayingNothing = ({ recurringId, date }: Transaction) =>
-      recurringId === null ||
-      payments({ schedule, from: addDays(date, -tolerance), to: addDays(date, tolerance) })
-        .length === 0;
+      recurringId === null || payments({ schedule, from: addDays(date, -tolerance), to: addDays(date, tolerance) }).length === 0;
     const distance = (transaction: Transaction) =>
       pairDistance(
         { date: payment.date, amount: payment.amount ?? transaction.amount, payee: schedule.name },
         { ...transaction, payee: originalPayee(transaction) },
       );
-    return candidates
-      .filter((candidate) => isPayingNothing(candidate))
-      .toSorted((first, second) => distance(first) - distance(second));
+    return candidates.filter((candidate) => isPayingNothing(candidate)).toSorted((first, second) => distance(first) - distance(second));
   }
 
-  private async unusedTransactions({
-    schedule,
-    payment,
-    today,
-  }: UnusedTransactionsInput): Promise<Transaction[]> {
+  private async unusedTransactions({ schedule, payment, today }: UnusedTransactionsInput): Promise<Transaction[]> {
     const { transactions, settledPayments } = schema;
-    const unlinked = or(
-      isNull(transactions.recurringId),
-      eq(transactions.recurringId, schedule.id),
-    );
+    const unlinked = or(isNull(transactions.recurringId), eq(transactions.recurringId, schedule.id));
     const earliest = addDays(payment.date, -OVERDUE_DAYS);
     const rows = await this.database
       .select({ transaction: transactions })

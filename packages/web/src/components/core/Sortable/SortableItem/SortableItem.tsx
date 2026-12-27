@@ -9,13 +9,7 @@ export interface SortableItemProperties extends HTMLAttributes<HTMLDivElement> {
   readonly children: ReactNode;
 }
 
-export function SortableItem({
-  id,
-  disabled,
-  children,
-  style,
-  ...rest
-}: Readonly<SortableItemProperties>) {
+export function SortableItem({ id, disabled, children, style, ...rest }: Readonly<SortableItemProperties>) {
   const { handle, ref, props } = useSortableItem({ id, disabled, style });
   return (
     <HandleContext.Provider value={handle}>

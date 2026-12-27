@@ -6,9 +6,5 @@ export function withBulkChanges(transaction: Transaction, input: BulkEditInput):
     return transaction;
   }
   const kept = transaction.tags.filter((tag) => !removeTags.includes(tag));
-  return withShownPayee({
-    ...transaction,
-    ...definedOnly(changes),
-    tags: [...new Set([...kept, ...addTags])],
-  });
+  return withShownPayee({ ...transaction, ...definedOnly(changes), tags: [...new Set([...kept, ...addTags])] });
 }

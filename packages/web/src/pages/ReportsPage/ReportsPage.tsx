@@ -14,12 +14,7 @@ const ITEMS = [
     icon: <TableOutlined aria-hidden className="hide-narrow" />,
     children: <SpendingTable />,
   },
-  {
-    key: 'payees',
-    label: 'Spending by payee',
-    icon: <ShopOutlined aria-hidden className="hide-narrow" />,
-    children: <PayeeReport />,
-  },
+  { key: 'payees', label: 'Spending by payee', icon: <ShopOutlined aria-hidden className="hide-narrow" />, children: <PayeeReport /> },
 ];
 
 export function ReportsPage() {

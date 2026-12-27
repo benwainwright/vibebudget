@@ -22,11 +22,7 @@ export function OfflineStatus() {
           </PlainButton>
         )}
       </div>
-      <SlideIn
-        open={isOpen}
-        onClose={close}
-        title={isOnline ? 'Changes made offline' : 'You’re offline'}
-      >
+      <SlideIn open={isOpen} onClose={close} title={isOnline ? 'Changes made offline' : 'You’re offline'}>
         <KeptChanges kept={kept} isOnline={isOnline} isSending={isSending} />
       </SlideIn>
     </>

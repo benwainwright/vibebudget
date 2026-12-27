@@ -11,15 +11,14 @@ export function RiskNote({ risk }: RiskNoteProperties) {
   if (risk.atRisk) {
     return (
       <Typography.Text type="danger" style={{ fontSize: '0.75rem' }}>
-        <WarningOutlined aria-hidden /> Puts {risk.atRisk.name} at risk, due{' '}
-        {formatDate(risk.atRisk.date)}: its bills would be {money(risk.short)} short
+        <WarningOutlined aria-hidden /> Puts {risk.atRisk.name} at risk, due {formatDate(risk.atRisk.date)}: its bills would be{' '}
+        {money(risk.short)} short
       </Typography.Text>
     );
   }
   return (
     <Typography.Text type="success" style={{ fontSize: '0.75rem' }}>
-      <CheckCircleOutlined aria-hidden /> Its {money(risk.needed)} of bills stay covered.{' '}
-      {money(risk.spare)} is spare.
+      <CheckCircleOutlined aria-hidden /> Its {money(risk.needed)} of bills stay covered. {money(risk.spare)} is spare.
     </Typography.Text>
   );
 }

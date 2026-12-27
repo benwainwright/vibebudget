@@ -5,11 +5,7 @@ import { queryOf } from '#test/support/query-of.ts';
 describe('explaining a category', () => {
   it('says which schedule, rule or earlier payment to the payee gave a transaction its category', async () => {
     const { groceries, snacks, rent, spend } = await seed();
-    await testApp.call('POST', '/rules', {
-      name: 'Londis',
-      query: queryOf([fuzzy('londis')]),
-      categoryId: snacks,
-    });
+    await testApp.call('POST', '/rules', { name: 'Londis', query: queryOf([fuzzy('londis')]), categoryId: snacks });
     await testApp.call('POST', '/recurring', {
       name: 'Big shop',
       frequency: 'weekly',
@@ -34,19 +30,13 @@ describe('explaining a category', () => {
     await testApp.call('PATCH', `/transactions/${later.id}`, { categoryId: snacks });
     const corner = await spend('corner shop', -300);
     await testApp.call('PATCH', `/transactions/${corner.id}`, { categoryId: rent });
-    expect(
-      await testApp.call.body('GET', `/transactions/${corner.id}/category-explanation`),
-    ).toMatchObject({
+    expect(await testApp.call.body('GET', `/transactions/${corner.id}/category-explanation`)).toMatchObject({
       payeeCategoryId: rent,
       source: 'hand',
     });
-    expect(
-      await testApp.call.body('GET', `/transactions/${earlier.id}/category-explanation`),
-    ).toMatchObject({
+    expect(await testApp.call.body('GET', `/transactions/${earlier.id}/category-explanation`)).toMatchObject({
       payeeCategoryId: null,
     });
-    expect(await testApp.call.status('GET', '/transactions/missing/category-explanation')).toBe(
-      404,
-    );
+    expect(await testApp.call.status('GET', '/transactions/missing/category-explanation')).toBe(404);
   });
 });

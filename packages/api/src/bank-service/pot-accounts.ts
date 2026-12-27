@@ -26,11 +26,7 @@ export class PotAccounts {
     private readonly now: () => Date,
   ) {}
 
-  public async save({
-    linkedAccount: { id, bankLinkId },
-    pots,
-    fetched,
-  }: SaveInput): Promise<Map<string, PotAccount>> {
+  public async save({ linkedAccount: { id, bankLinkId }, pots, fetched }: SaveInput): Promise<Map<string, PotAccount>> {
     if (pots.length === 0) {
       return new Map();
     }
@@ -38,14 +34,9 @@ export class PotAccounts {
     const known = await this.repository.pots.potAccounts(id);
     const used = new Set(fetched.map((transaction) => transaction.potId));
     const saved = new Map<string, PotAccount>();
-    const wanted = pots.filter(
-      (candidate) => !candidate.deleted || used.has(candidate.id) || known.has(candidate.id),
-    );
+    const wanted = pots.filter((candidate) => !candidate.deleted || used.has(candidate.id) || known.has(candidate.id));
     for (const pot of wanted) {
-      const accountId = await this.repository.pots.savePotAccount(
-        { id, bankLinkId, currency },
-        pot,
-      );
+      const accountId = await this.repository.pots.savePotAccount({ id, bankLinkId, currency }, pot);
       saved.set(pot.id, { accountId, name: pot.name });
     }
     return saved;
@@ -65,16 +56,11 @@ export class PotAccounts {
       const potAccountId = required(potAccounts.get(pot.id)).accountId;
       const opening = pot.balance - required(balances.get(potAccountId));
       if (opening !== 0) {
-        await this.repository.imports.importNew(accountId, [
-          openingMove({ potId: pot.id, potAccountId, amount: opening, date }),
-        ]);
+        await this.repository.imports.importNew(accountId, [openingMove({ potId: pot.id, potAccountId, amount: opening, date })]);
       }
       total += opening;
     }
-    await this.repository.settings.setSetting(POT_OPENINGS_KEY, [
-      ...opened,
-      ...fresh.map((pot) => pot.id),
-    ]);
+    await this.repository.settings.setSetting(POT_OPENINGS_KEY, [...opened, ...fresh.map((pot) => pot.id)]);
     return total;
   }
 }
@@ -86,12 +72,7 @@ interface OpeningMoveInput {
   date: string;
 }
 
-const openingMove = ({
-  potId,
-  potAccountId,
-  amount,
-  date,
-}: OpeningMoveInput): ImportedTransaction => ({
+const openingMove = ({ potId, potAccountId, amount, date }: OpeningMoveInput): ImportedTransaction => ({
   importId: potOpeningId(potId),
   date,
   amount: -amount,

@@ -25,11 +25,7 @@ export function ModeField({ label, value, onChange, options }: ModeFieldProperti
           {...control}
           value={value}
           onChange={onChange}
-          options={options.map((option) => ({
-            value: option.value,
-            label: option.label,
-            help: option.help,
-          }))}
+          options={options.map((option) => ({ value: option.value, label: option.label, help: option.help }))}
           optionRender={(option) => (
             <Flex vertical style={{ whiteSpace: 'normal' }}>
               <span>{option.label}</span>

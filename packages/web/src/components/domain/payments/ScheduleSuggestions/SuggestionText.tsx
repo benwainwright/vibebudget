@@ -19,8 +19,8 @@ export function SuggestionText({ suggestion }: SuggestionTextProperties) {
         {!suggestion.fixedAmount && <Muted small>(varies)</Muted>}
       </Flex>
       <Muted small>
-        {suggestion.count} payments since {formatDate(suggestion.firstDate)}, last on{' '}
-        {formatDate(suggestion.lastDate)}. Next expected {formatDate(suggestion.nextDate)}.
+        {suggestion.count} payments since {formatDate(suggestion.firstDate)}, last on {formatDate(suggestion.lastDate)}. Next expected{' '}
+        {formatDate(suggestion.nextDate)}.
       </Muted>
     </Flex>
   );

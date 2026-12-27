@@ -9,10 +9,7 @@ const STEPS = new Map<string, -1 | 1>([
 ]);
 
 const placeText = ({ position, of, within }: Place) =>
-  [
-    `is now ${String(position)} of ${String(of)}`,
-    ...(hasText(within) ? [`in ${within}`] : []),
-  ].join(' ');
+  [`is now ${String(position)} of ${String(of)}`, ...(hasText(within) ? [`in ${within}`] : [])].join(' ');
 
 const stuckText = (by: -1 | 1) => (by === 1 ? 'is already last' : 'is already first');
 

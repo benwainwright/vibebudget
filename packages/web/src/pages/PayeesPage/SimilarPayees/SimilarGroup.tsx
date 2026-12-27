@@ -6,10 +6,7 @@ import { MergeCellsOutlined, CloseOutlined } from '@ant-design/icons';
 import type { useSimilarPayees } from './useSimilarPayees.ts';
 import type { SimilarPayeesProperties } from './SimilarPayees.tsx';
 
-interface SimilarGroupProperties
-  extends
-    Pick<ReturnType<typeof useSimilarPayees>, 'notSame'>,
-    Pick<SimilarPayeesProperties, 'onMerge'> {
+interface SimilarGroupProperties extends Pick<ReturnType<typeof useSimilarPayees>, 'notSame'>, Pick<SimilarPayeesProperties, 'onMerge'> {
   readonly group: PayeeSummary[];
 }
 

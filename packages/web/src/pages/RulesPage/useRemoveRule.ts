@@ -30,9 +30,7 @@ const useRestoreRule = () =>
     kept: ({ rule }) => ({ label: `Put back the rule ${rule.name}` }),
     affects: [RULES],
     update: (queryClient, { rule, order }) => {
-      updateRules(queryClient, (rules) =>
-        rules.toSpliced(order.indexOf(rule.id), 0, { ...rule, id: temporaryId() }),
-      );
+      updateRules(queryClient, (rules) => rules.toSpliced(order.indexOf(rule.id), 0, { ...rule, id: temporaryId() }));
     },
   });
 
@@ -40,8 +38,7 @@ export function useRemoveRule() {
   const queryClient = useQueryClient();
   const restore = useRestoreRule();
   const remove = useOptimistic({
-    mutationFn: ({ id }: Rule) =>
-      unwrap(client.rules[':id'].$delete({ param: { id } }, sentOnce())),
+    mutationFn: ({ id }: Rule) => unwrap(client.rules[':id'].$delete({ param: { id } }, sentOnce())),
     kept: ({ name }) => ({ label: `Delete the rule ${name}` }),
     affects: [RULES],
     update: (cache, { id }) => {

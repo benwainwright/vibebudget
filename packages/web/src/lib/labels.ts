@@ -63,9 +63,7 @@ export const splitNames = ({ splits, categories, accounts }: SplitNamesInput) =>
     .map(
       (part) =>
         categoryName({
-          categoryId: hasText(part.transferAccountId)
-            ? `${TRANSFER_CATEGORY_ID}:${part.transferAccountId}`
-            : part.categoryId,
+          categoryId: hasText(part.transferAccountId) ? `${TRANSFER_CATEGORY_ID}:${part.transferAccountId}` : part.categoryId,
           categories,
           accounts,
         }) + (part.payee ? ` (${part.payee})` : ''),

@@ -4,9 +4,7 @@ import { MoreTab } from './MoreTab.tsx';
 import { PAGES, TABS } from './menu-pages.tsx';
 import type { useLayout } from './useLayout.ts';
 
-type TabBarProperties = Readonly<
-  Pick<ReturnType<typeof useLayout>, 'close' | 'opened' | 'page' | 'setOpened'>
->;
+type TabBarProperties = Readonly<Pick<ReturnType<typeof useLayout>, 'close' | 'opened' | 'page' | 'setOpened'>>;
 
 export function TabBar({ close, opened, page, setOpened }: TabBarProperties) {
   return (

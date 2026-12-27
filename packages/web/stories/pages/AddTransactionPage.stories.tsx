@@ -4,9 +4,7 @@ import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';
 import { SHOPPING, SPLIT } from '#stories/support/sample-money.ts';
 
-const meta = { component: AddTransactionPage, parameters: onPage({ at: '/add' }) } satisfies Meta<
-  typeof AddTransactionPage
->;
+const meta = { component: AddTransactionPage, parameters: onPage({ at: '/add' }) } satisfies Meta<typeof AddTransactionPage>;
 
 export default meta;
 
@@ -17,9 +15,7 @@ export const Usual: Story = {};
 export const ChangingTheSplit: Story = {
   parameters: onPage({
     at: `/add?pair=${SPLIT.id}&with=${SHOPPING.id}`,
-    replies: {
-      'GET /api/transactions/awaiting': [{ ...SPLIT, source: 'manual', awaitingBank: true }],
-    },
+    replies: { 'GET /api/transactions/awaiting': [{ ...SPLIT, source: 'manual', awaitingBank: true }] },
   }),
 };
 

@@ -15,8 +15,7 @@ const DETAILS = [
   ['transferAccountId', 'transfer'],
 ] as const;
 
-const isSame = (first: unknown, second: unknown) =>
-  JSON.stringify(first) === JSON.stringify(second);
+const isSame = (first: unknown, second: unknown) => JSON.stringify(first) === JSON.stringify(second);
 
 export function requireAsSeen(transaction: Transaction, { was = {}, ...wanted }: Changes): void {
   const changed = DETAILS.filter(
@@ -26,8 +25,6 @@ export function requireAsSeen(transaction: Transaction, { was = {}, ...wanted }:
       !isSame(valueFor(transaction, detail), valueFor(wanted, detail)),
   );
   if (changed.length > 0) {
-    throw new ChangedElsewhereError(
-      `These were changed in the meantime: ${changed.map(([, name]) => name).join(', ')}`,
-    );
+    throw new ChangedElsewhereError(`These were changed in the meantime: ${changed.map(([, name]) => name).join(', ')}`);
   }
 }

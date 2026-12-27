@@ -18,26 +18,19 @@ const pairedEntry = ({ typed, bank }: Pairing) =>
 function useAccountChoice(accounts: readonly Account[]) {
   const [parameters] = useSearchParams();
   const asked = accounts.find((account) => account.id === parameters.get('account'));
-  const [accountId, setAccountId] = useState<string | null>(
-    (asked ?? defaultAccount(accounts))?.id ?? null,
-  );
+  const [accountId, setAccountId] = useState<string | null>((asked ?? defaultAccount(accounts))?.id ?? null);
   return { accountId, setAccountId };
 }
 
 const withoutTransfer = (choice: string | null) => (isTransferChoice(choice) ? null : choice);
 
-export function useEntryFields({
-  accounts,
-  pairing,
-}: Pick<HandEntryFormProperties, 'accounts' | 'pairing'>) {
+export function useEntryFields({ accounts, pairing }: Pick<HandEntryFormProperties, 'accounts' | 'pairing'>) {
   const start = pairing ? pairedEntry(pairing) : blankEntry;
   const [direction, setDirection] = useState<'out' | 'in'>(start.direction);
   const [amount, setAmount] = useState(start.amount);
   const [payee, setPayee] = useState(start.payee);
   const [choice, setChoice] = useState<string | null>(null);
-  const [parts, setParts] = useState<Part[]>(
-    () => pairing?.typed.splits.map((split) => partOf(split)) ?? [],
-  );
+  const [parts, setParts] = useState<Part[]>(() => pairing?.typed.splits.map((split) => partOf(split)) ?? []);
   const [date, setDate] = useState(toIsoDate(new Date()));
   const [note, setNote] = useState('');
   const what = { direction, setDirection, amount, setAmount, payee, setPayee };
@@ -47,17 +40,5 @@ export function useEntryFields({
     setChoice(withoutTransfer(choice));
     setParts(parts.map((part) => ({ ...part, choice: withoutTransfer(part.choice) })));
   };
-  return {
-    ...what,
-    accountId,
-    setAccountId: changeAccount,
-    choice,
-    setChoice,
-    parts,
-    setParts,
-    date,
-    setDate,
-    note,
-    setNote,
-  };
+  return { ...what, accountId, setAccountId: changeAccount, choice, setChoice, parts, setParts, date, setDate, note, setNote };
 }

@@ -21,10 +21,7 @@ const pending = async () => {
 describe('what still points at something deleted', () => {
   it('moves a pending payment’s category with the rest, or leaves it to be chosen again', async () => {
     const [food, fun] = [await category('Food'), await category('Fun')];
-    await testApp.repository.pending.replacePending(seeded.current, [
-      waiting('chosen'),
-      waiting('other'),
-    ]);
+    await testApp.repository.pending.replacePending(seeded.current, [waiting('chosen'), waiting('other')]);
     await testApp.repository.pending.categorisePending({
       accountId: seeded.current,
       importId: 'chosen',
@@ -42,10 +39,7 @@ describe('what still points at something deleted', () => {
   });
 
   it('forgets that a pending payment was a transfer to an account that’s gone', async () => {
-    await testApp.repository.pending.replacePending(seeded.current, [
-      waiting('cashpoint'),
-      waiting('kept'),
-    ]);
+    await testApp.repository.pending.replacePending(seeded.current, [waiting('cashpoint'), waiting('kept')]);
     await testApp.repository.pending.categorisePending({
       accountId: seeded.current,
       importId: 'cashpoint',
@@ -65,11 +59,7 @@ describe('what still points at something deleted', () => {
 
   it('doesn’t carry over a choice left behind by something deleted before it was cleared up', async () => {
     const food = await category('Food');
-    await testApp.repository.pending.replacePending(seeded.current, [
-      waiting('kept'),
-      waiting('gone'),
-      waiting('nowhere'),
-    ]);
+    await testApp.repository.pending.replacePending(seeded.current, [waiting('kept'), waiting('gone'), waiting('nowhere')]);
     await testApp.repository.pending.categorisePending({
       accountId: seeded.current,
       importId: 'kept',
@@ -80,9 +70,7 @@ describe('what still points at something deleted', () => {
       importId: 'gone',
       choice: { categoryId: food.id, transferAccountId: null },
     });
-    await testApp.database.db.execute(
-      sql`update pending_transactions set category_id = 'deleted' where import_id = 'gone'`,
-    );
+    await testApp.database.db.execute(sql`update pending_transactions set category_id = 'deleted' where import_id = 'gone'`);
     await testApp.repository.pending.categorisePending({
       accountId: seeded.current,
       importId: 'nowhere',

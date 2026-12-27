@@ -27,11 +27,7 @@ export function ForecastPage() {
       />
       {scenarios.error && <LoadFailed what="your scenarios" />}
       {scenario && <Muted>This is the scenario “{scenario.name}”, not your real budget.</Muted>}
-      {hasText(wanted) && scenarios.isPending ? (
-        <ForecastLoading />
-      ) : (
-        <ForecastReport scenario={scenario} />
-      )}
+      {hasText(wanted) && scenarios.isPending ? <ForecastLoading /> : <ForecastReport scenario={scenario} />}
       <ScenarioPanel
         editing={editing}
         onClose={() => {

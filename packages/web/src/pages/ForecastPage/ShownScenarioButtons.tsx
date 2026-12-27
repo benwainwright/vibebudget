@@ -4,18 +4,11 @@ import { Button } from 'antd';
 import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx';
 import type { useForecastPage } from './useForecastPage.ts';
 
-interface ShownScenarioButtonsProperties extends Pick<
-  ReturnType<typeof useForecastPage>,
-  'setEditing' | 'remove'
-> {
+interface ShownScenarioButtonsProperties extends Pick<ReturnType<typeof useForecastPage>, 'setEditing' | 'remove'> {
   readonly scenario: Scenario;
 }
 
-export function ShownScenarioButtons({
-  scenario,
-  setEditing,
-  remove,
-}: Readonly<ShownScenarioButtonsProperties>) {
+export function ShownScenarioButtons({ scenario, setEditing, remove }: Readonly<ShownScenarioButtonsProperties>) {
   return (
     <>
       <Button

@@ -5,13 +5,7 @@ import { UPCOMING } from '#stories/support/sample-budget.ts';
 
 const meta = {
   component: ChangedNote,
-  args: {
-    payment: {
-      ...required(UPCOMING[0]),
-      amount: -9000,
-      usual: { amount: -8500, categoryId: 'power', isSalary: false },
-    },
-  },
+  args: { payment: { ...required(UPCOMING[0]), amount: -9000, usual: { amount: -8500, categoryId: 'power', isSalary: false } } },
 } satisfies Meta<typeof ChangedNote>;
 
 export default meta;

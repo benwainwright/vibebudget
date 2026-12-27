@@ -48,8 +48,7 @@ export interface AccountCondition extends ConditionBase {
   accountId: string;
 }
 
-export type Condition =
-  TextCondition | AmountCondition | DateCondition | DayOfMonthCondition | AccountCondition;
+export type Condition = TextCondition | AmountCondition | DateCondition | DayOfMonthCondition | AccountCondition;
 
 function conditionGroups<T extends Condition>(conditions: readonly T[]): T[][] {
   const groups: T[][] = [];
@@ -63,35 +62,19 @@ function conditionGroups<T extends Condition>(conditions: readonly T[]): T[][] {
   return groups;
 }
 
-const TEXT_SYMBOLS: Record<TextOperator, string> = {
-  contains: '~',
-  is: '=',
-  starts_with: '^',
-  fuzzy: '~~',
-};
-const TEXT_FIELD_NAMES: Record<TextField, string> = {
-  payee: 'payee',
-  memo: 'memo',
-  either: 'text',
-};
+const TEXT_SYMBOLS: Record<TextOperator, string> = { contains: '~', is: '=', starts_with: '^', fuzzy: '~~' };
+const TEXT_FIELD_NAMES: Record<TextField, string> = { payee: 'payee', memo: 'memo', either: 'text' };
 
 const textClause = ({ field, operator, value }: TextCondition): string =>
   `${valueFor(TEXT_FIELD_NAMES, field)} ${valueFor(TEXT_SYMBOLS, operator)} ${quoteValue(value)}`;
 
 function amountClause({ direction, min, max }: AmountCondition): string {
-  const parts = amountClauses({
-    outflow: direction === 'either' ? null : direction === 'outflow',
-    min,
-    max,
-  });
+  const parts = amountClauses({ outflow: direction === 'either' ? null : direction === 'outflow', min, max });
   return parts.length > 0 ? parts.join(' and ') : 'amount >= 0';
 }
 
 function dateClause({ from, to }: DateCondition): string {
-  const parts = [
-    ...(from === null ? [] : [`date >= ${from}`]),
-    ...(to === null ? [] : [`date <= ${to}`]),
-  ];
+  const parts = [...(from === null ? [] : [`date >= ${from}`]), ...(to === null ? [] : [`date <= ${to}`])];
   return parts.length > 0 ? parts.join(' and ') : 'date >= 0001-01-01';
 }
 
@@ -99,9 +82,7 @@ function dayOfMonthClause({ from, to }: DayOfMonthCondition): string {
   if (from === to) {
     return `day = ${String(from)}`;
   }
-  return from < to
-    ? `day >= ${String(from)} and day <= ${String(to)}`
-    : `(day >= ${String(from)} or day <= ${String(to)})`;
+  return from < to ? `day >= ${String(from)} and day <= ${String(to)}` : `(day >= ${String(from)} or day <= ${String(to)})`;
 }
 
 function conditionClause(condition: Condition, accountName: (id: string) => string): string {
@@ -124,10 +105,7 @@ function conditionClause(condition: Condition, accountName: (id: string) => stri
   }
 }
 
-export function conditionsToQuery(
-  conditions: readonly Condition[],
-  accountName: (id: string) => string,
-): string {
+export function conditionsToQuery(conditions: readonly Condition[], accountName: (id: string) => string): string {
   const groups = conditionGroups(conditions).map((group) =>
     group
       .map((condition) => {
@@ -135,13 +113,9 @@ export function conditionsToQuery(
         if (condition.not !== true) {
           return clause;
         }
-        return clause.includes(' ') && !clause.startsWith('(') && / (and|or) /.test(clause)
-          ? `not (${clause})`
-          : `not ${clause}`;
+        return clause.includes(' ') && !clause.startsWith('(') && / (and|or) /.test(clause) ? `not (${clause})` : `not ${clause}`;
       })
       .join(' and '),
   );
-  return groups.length > 1
-    ? groups.map((group) => (/ and /.test(group) ? `(${group})` : group)).join(' or ')
-    : (groups[0] ?? '');
+  return groups.length > 1 ? groups.map((group) => (/ and /.test(group) ? `(${group})` : group)).join(' or ') : (groups[0] ?? '');
 }

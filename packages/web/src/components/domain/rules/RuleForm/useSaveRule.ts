@@ -20,9 +20,7 @@ export function useSaveRule(rule: Rule | null) {
   return useOptimistic({
     mutationFn: async ({ fields, isApplied, isOverwriting }: SaveRuleInput) => {
       const saved = rule
-        ? await unwrap(
-            client.rules[':id'].$patch({ param: { id: rule.id }, json: fields }, sentOnce()),
-          )
+        ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: fields }, sentOnce()))
         : await unwrap(client.rules.$post({ json: fields }, sentOnce()));
       if (isApplied) {
         await applyRules({ queryClient, recategorise: isOverwriting, ruleId: saved.id });
@@ -30,17 +28,14 @@ export function useSaveRule(rule: Rule | null) {
       return saved;
     },
     affects: [['rules']],
-    kept: ({ fields, isApplied }) =>
-      isApplied ? undefined : { label: `Save the rule ${fields.name}` },
+    kept: ({ fields, isApplied }) => (isApplied ? undefined : { label: `Save the rule ${fields.name}` }),
     update: (cache, { fields }) => {
       updateList<Rule>({
         queryClient: cache,
         queryKey: ['rules'],
         change: (rules) =>
           rule
-            ? rules.map((existing) =>
-                existing.id === rule.id ? { ...existing, ...fields } : existing,
-              )
+            ? rules.map((existing) => (existing.id === rule.id ? { ...existing, ...fields } : existing))
             : [...rules, { id: temporaryId(), sortOrder: Number.MAX_SAFE_INTEGER, ...fields }],
       });
     },

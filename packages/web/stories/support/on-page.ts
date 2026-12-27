@@ -13,10 +13,7 @@ const isReplies = (value: unknown): value is Replies => typeof value === 'object
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 
-export const onPage = (page: PageSetting) => ({
-  page,
-  docs: { story: { inline: false, height: HEIGHT_IN_DOCS } },
-});
+export const onPage = (page: PageSetting) => ({ page, docs: { story: { inline: false, height: HEIGHT_IN_DOCS } } });
 
 export function repliesIn(parameters: unknown): Replies {
   const replies = propertyOf(propertyOf(parameters, 'page'), 'replies');

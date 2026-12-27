@@ -17,14 +17,7 @@ interface FileFieldProperties {
   readonly onChoose: (file: File | null) => void;
 }
 
-export function FileField({
-  label,
-  description,
-  accept,
-  error,
-  file,
-  onChoose,
-}: FileFieldProperties) {
+export function FileField({ label, description, accept, error, file, onChoose }: FileFieldProperties) {
   const { input, open } = useFileField(file);
   return (
     <Field label={label} description={description} error={error}>

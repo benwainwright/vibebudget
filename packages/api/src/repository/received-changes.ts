@@ -13,16 +13,13 @@ export interface Answer {
   answer: string;
 }
 
-const before = (now: Date, milliseconds: number) =>
-  new Date(now.getTime() - milliseconds).toISOString();
+const before = (now: Date, milliseconds: number) => new Date(now.getTime() - milliseconds).toISOString();
 
 export class ReceivedChangesStore {
   public constructor(private readonly database: Database) {}
 
   public async isNew(key: string, now: Date): Promise<boolean> {
-    await this.database
-      .delete(receivedChanges)
-      .where(lt(receivedChanges.receivedAt, before(now, KEEP_DAYS * MS_PER_DAY)));
+    await this.database.delete(receivedChanges).where(lt(receivedChanges.receivedAt, before(now, KEEP_DAYS * MS_PER_DAY)));
     const receivedAt = now.toISOString();
     const claimed = await this.database
       .insert(receivedChanges)
@@ -37,13 +34,8 @@ export class ReceivedChangesStore {
   }
 
   public async answerTo(key: string): Promise<Answer | null> {
-    const [row] = await this.database
-      .select()
-      .from(receivedChanges)
-      .where(eq(receivedChanges.key, key));
-    return typeof row?.status === 'number' && row.answer !== null
-      ? { status: row.status, answer: row.answer }
-      : null;
+    const [row] = await this.database.select().from(receivedChanges).where(eq(receivedChanges.key, key));
+    return typeof row?.status === 'number' && row.answer !== null ? { status: row.status, answer: row.answer } : null;
   }
 
   public async answered(key: string, answer: Answer): Promise<void> {

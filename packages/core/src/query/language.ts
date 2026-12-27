@@ -18,10 +18,7 @@ export const QUERY_FIELDS = {
   schedule: { kind: 'text', description: 'The scheduled payment it’s linked to; none for none' },
   amount: { kind: 'money', description: 'How much, in or out, in pounds' },
   direction: { kind: 'direction', description: 'in or out' },
-  date: {
-    kind: 'date',
-    description: 'The day, as YYYY-MM-DD, or e.g. today, last week, last 3 months',
-  },
+  date: { kind: 'date', description: 'The day, as YYYY-MM-DD, or e.g. today, last week, last 3 months' },
   month: { kind: 'month', description: 'The month, as YYYY-MM, or e.g. this month, last month' },
   day: { kind: 'day', description: 'The day of the month, 1 to 31' },
   settled: { kind: 'flag', description: 'yes once the bank has settled it, no while it’s pending' },
@@ -78,8 +75,7 @@ const EMPTIABLE_FIELDS = [
 ] as const satisfies readonly QueryField[];
 export type EmptiableField = (typeof EMPTIABLE_FIELDS)[number];
 
-export const canBeEmpty = (field: QueryField): field is EmptiableField =>
-  isAnyOf(EMPTIABLE_FIELDS, field);
+export const canBeEmpty = (field: QueryField): field is EmptiableField => isAnyOf(EMPTIABLE_FIELDS, field);
 
 export interface QueryOrder {
   field: TransactionSort;
@@ -94,33 +90,11 @@ export const RULE_SET_FIELDS = {
 } as const;
 export type RuleSetField = keyof typeof RULE_SET_FIELDS;
 
-export const QUERY_KEYWORDS = [
-  'and',
-  'or',
-  'not',
-  'in',
-  'is',
-  'empty',
-  'order',
-  'by',
-  'asc',
-  'desc',
-  'set',
-  'where',
-] as const;
+export const QUERY_KEYWORDS = ['and', 'or', 'not', 'in', 'is', 'empty', 'order', 'by', 'asc', 'desc', 'set', 'where'] as const;
 export type Keyword = (typeof QUERY_KEYWORDS)[number];
 
 export interface QueryToken {
-  kind:
-    | 'word'
-    | 'string'
-    | 'operator'
-    | 'open'
-    | 'close'
-    | 'list-open'
-    | 'list-close'
-    | 'comma'
-    | 'unknown';
+  kind: 'word' | 'string' | 'operator' | 'open' | 'close' | 'list-open' | 'list-close' | 'comma' | 'unknown';
   text: string;
   value: string;
   start: number;
@@ -136,8 +110,7 @@ const WORD_END = /[\s()"=!~^<>]/;
 export const LIST_WORD_END = /[\s()"=!~^<>,\]]/;
 
 export const lower = (text: string) => text.toLowerCase();
-export const isKeyword = (token: QueryToken | undefined, keyword: Keyword) =>
-  token?.kind === 'word' && lower(token.value) === keyword;
+export const isKeyword = (token: QueryToken | undefined, keyword: Keyword) => token?.kind === 'word' && lower(token.value) === keyword;
 
 const BRACKETS: Partial<Record<string, QueryToken['kind']>> = { '(': 'open', ')': 'close' };
 
@@ -155,25 +128,10 @@ function readString(text: string, start: number): QueryToken {
   if (isClosed) {
     end++;
   }
-  return {
-    kind: 'string',
-    text: text.slice(start, end),
-    value,
-    start,
-    end,
-    ...(!isClosed && { unterminated: true }),
-  };
+  return { kind: 'string', text: text.slice(start, end), value, start, end, ...(!isClosed && { unterminated: true }) };
 }
 
-function readWord({
-  text,
-  start,
-  ends,
-}: {
-  text: string;
-  start: number;
-  ends: RegExp;
-}): QueryToken {
+function readWord({ text, start, ends }: { text: string; start: number; ends: RegExp }): QueryToken {
   let end = start;
   while (end < text.length && !ends.test(text.charAt(end))) {
     end++;
@@ -181,17 +139,7 @@ function readWord({
   return tokenAt({ text, kind: 'word', start, end });
 }
 
-function tokenAt({
-  text,
-  kind,
-  start,
-  end,
-}: {
-  text: string;
-  kind: QueryToken['kind'];
-  start: number;
-  end: number;
-}): QueryToken {
+function tokenAt({ text, kind, start, end }: { text: string; kind: QueryToken['kind']; start: number; end: number }): QueryToken {
   const written = text.slice(start, end);
   return { kind, text: written, value: written, start, end };
 }

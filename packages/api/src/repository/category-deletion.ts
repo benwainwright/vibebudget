@@ -39,25 +39,16 @@ export class CategoryDeletionStore {
       schema.pendingTransactions,
     ];
     for (const table of categorised) {
-      await this.database
-        .update(table)
-        .set({ categoryId: moveTo })
-        .where(eq(table.categoryId, categoryId));
+      await this.database.update(table).set({ categoryId: moveTo }).where(eq(table.categoryId, categoryId));
     }
-    await this.database
-      .update(schema.accounts)
-      .set({ spentOn: moveTo })
-      .where(eq(schema.accounts.spentOn, categoryId));
+    await this.database.update(schema.accounts).set({ spentOn: moveTo }).where(eq(schema.accounts.spentOn, categoryId));
     await this.replanSplits(categoryId, moveTo);
     await this.moveAssignments(categoryId, moveTo);
   }
 
   private async moveAssignments(categoryId: string, moveTo: string): Promise<void> {
     const { assignments } = schema;
-    const moving = await this.database
-      .select()
-      .from(assignments)
-      .where(eq(assignments.categoryId, categoryId));
+    const moving = await this.database.select().from(assignments).where(eq(assignments.categoryId, categoryId));
     for (const { month, amount } of moving) {
       await this.database
         .insert(assignments)
@@ -90,10 +81,7 @@ export class CategoryDeletionStore {
 
   private async stopPotsSpendingOn(categoryId: string): Promise<void> {
     const { accounts } = schema;
-    const pots = await this.database
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(eq(accounts.spentOn, categoryId));
+    const pots = await this.database.select({ id: accounts.id }).from(accounts).where(eq(accounts.spentOn, categoryId));
     for (const pot of pots) {
       await this.repository.pots.setPotSpending(pot.id, null);
     }
@@ -113,13 +101,8 @@ export class CategoryDeletionStore {
   private async dropFromRules(categoryId: string): Promise<void> {
     const { rules } = schema;
     const forCategory = eq(rules.categoryId, categoryId);
-    await this.database
-      .delete(rules)
-      .where(and(forCategory, isNull(rules.payee), isNull(rules.memo)));
-    await this.database
-      .update(rules)
-      .set({ categoryId: null, transferAccountId: null })
-      .where(forCategory);
+    await this.database.delete(rules).where(and(forCategory, isNull(rules.payee), isNull(rules.memo)));
+    await this.database.update(rules).set({ categoryId: null, transferAccountId: null }).where(forCategory);
   }
 
   private async replanSplits(categoryId: string, moveTo: string | null): Promise<void> {
@@ -131,19 +114,9 @@ export class CategoryDeletionStore {
       await this.database
         .update(schema.paymentChanges)
         .set({
-          splits:
-            moveTo === null
-              ? []
-              : splits.map((part) =>
-                  part.categoryId === categoryId ? { ...part, categoryId: moveTo } : part,
-                ),
+          splits: moveTo === null ? [] : splits.map((part) => (part.categoryId === categoryId ? { ...part, categoryId: moveTo } : part)),
         })
-        .where(
-          and(
-            eq(schema.paymentChanges.recurringId, recurringId),
-            eq(schema.paymentChanges.due, due),
-          ),
-        );
+        .where(and(eq(schema.paymentChanges.recurringId, recurringId), eq(schema.paymentChanges.due, due)));
     }
   }
 }

@@ -13,10 +13,7 @@ export function shortfall(line: BudgetCategoryLine, known: Dashboard | undefined
   return { over, bills, short: Math.max(over, bills - Math.max(line.available, 0)) };
 }
 
-export function shortfallText(
-  { name, available }: BudgetCategoryLine,
-  { over, bills, short }: Shortfall,
-): string {
+export function shortfallText({ name, available }: BudgetCategoryLine, { over, bills, short }: Shortfall): string {
   if (over === 0) {
     return `${name} has ${money(available)} for ${money(bills)} of bills still to pay, ${money(short)} short.`;
   }

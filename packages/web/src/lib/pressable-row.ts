@@ -5,8 +5,7 @@ const CONTROLS = 'a, button, input, label, .ant-select';
 
 const TYPED_IN = 'input:not([type="checkbox"])';
 
-const isTypedIn = (target: EventTarget) =>
-  target instanceof Element && target.closest(TYPED_IN) !== null;
+const isTypedIn = (target: EventTarget) => target instanceof Element && target.closest(TYPED_IN) !== null;
 
 export function pressableRow(onPress: (isRange: boolean) => void, except?: string) {
   return {

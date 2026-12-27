@@ -16,18 +16,8 @@ export interface SortableLanesProperties {
   readonly children: (lanes: readonly Lane[]) => ReactNode;
 }
 
-export function SortableLanes({
-  lanes,
-  onReorderLanes,
-  onMoveItem,
-  overlay,
-  children,
-}: SortableLanesProperties) {
-  const { drag, shown, laneIds, step, dragging } = useSortableLanes({
-    lanes,
-    onMoveItem,
-    onReorderLanes,
-  });
+export function SortableLanes({ lanes, onReorderLanes, onMoveItem, overlay, children }: SortableLanesProperties) {
+  const { drag, shown, laneIds, step, dragging } = useSortableLanes({ lanes, onMoveItem, onReorderLanes });
   return (
     <DndContext
       {...dragging}
@@ -37,9 +27,7 @@ export function SortableLanes({
     >
       <SortableContext items={laneIds} strategy={verticalListSortingStrategy}>
         <ListContext.Provider value={{ step: stepper(laneIds, onReorderLanes) }}>
-          <LanesContext.Provider value={{ lanes: shown, step }}>
-            {children(shown)}
-          </LanesContext.Provider>
+          <LanesContext.Provider value={{ lanes: shown, step }}>{children(shown)}</LanesContext.Provider>
         </ListContext.Provider>
       </SortableContext>
       <DragOverlay>{drag ? overlay(drag.item) : null}</DragOverlay>

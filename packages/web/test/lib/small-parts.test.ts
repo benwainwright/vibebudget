@@ -1,12 +1,5 @@
 import { foundText } from '#src/pages/TransactionsPage/found-text.ts';
-import {
-  inTextOrder,
-  type Category,
-  INCOME_CATEGORY_ID,
-  type Account,
-  type Transaction,
-  TRANSFER_CATEGORY_ID,
-} from '@budget/core';
+import { inTextOrder, type Category, INCOME_CATEGORY_ID, type Account, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { MouseEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { headline, triggerText } from '#src/auto-budget/run-text.ts';
@@ -22,15 +15,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const presses = ({
-  target,
-  except,
-  isShift = false,
-}: {
-  target: string;
-  except?: string;
-  isShift?: boolean;
-}) => {
+const presses = ({ target, except, isShift = false }: { target: string; except?: string; isShift?: boolean }) => {
   document.body.innerHTML = `
     <div id="row"><span id="text">Text</span><button><i id="icon"></i></button><em class="menu"><b id="choice"></b></em></div>
     <div id="elsewhere"></div>`;
@@ -112,14 +97,7 @@ describe('a category’s name', () => {
 });
 
 const transaction = (fields: Partial<Transaction>) =>
-  ({
-    payee: 'ACME',
-    date: '2026-12-01',
-    amount: 100,
-    categoryId: null,
-    transferAccountId: null,
-    ...fields,
-  }) as Transaction;
+  ({ payee: 'ACME', date: '2026-12-01', amount: 100, categoryId: null, transferAccountId: null, ...fields }) as Transaction;
 
 const isSalary = (fields: Partial<Transaction>) => scheduleFrom(transaction(fields)).isSalary;
 
@@ -131,20 +109,12 @@ describe('starting from a transaction', () => {
   });
 
   it('names a rule after the payee, without the spaces around it', () => {
-    expect(ruleFrom(transaction({ payee: '  ACME ' }))).toMatchObject({
-      name: 'ACME',
-      query: 'payee = ACME',
-    });
+    expect(ruleFrom(transaction({ payee: '  ACME ' }))).toMatchObject({ name: 'ACME', query: 'payee = ACME' });
     expect(ruleFrom(transaction({ payee: '  ' }))).toHaveProperty('name', 'New rule');
   });
 });
 
-const run = (fields: object) =>
-  ({
-    status: 'done',
-    outcome: { assigned: 0, steps: [] },
-    ...fields,
-  }) as unknown as AutoBudgetRunRecord;
+const run = (fields: object) => ({ status: 'done', outcome: { assigned: 0, steps: [] }, ...fields }) as unknown as AutoBudgetRunRecord;
 
 describe('what an auto budget run says', () => {
   it('is whether it finished, and what it assigned or took back', () => {
@@ -152,19 +122,10 @@ describe('what an auto budget run says', () => {
     expect(headline(run({ status: 'running', outcome: null }))).toBe('Auto budget is running');
     expect(headline(run({ status: 'failed' }))).toBe('Auto budget didn’t finish');
     expect(headline(run({ outcome: null }))).toBe('Auto budget didn’t finish');
-    expect(headline(run({ outcome: { assigned: 500, steps: [overfunded] } }))).toBe(
-      'Auto budget assigned £5.00',
+    expect(headline(run({ outcome: { assigned: 500, steps: [overfunded] } }))).toBe('Auto budget assigned £5.00');
+    expect(headline(run({ outcome: { assigned: 0, steps: [overfunded, { amount: 900, reason: { kind: 'target' } }] } }))).toBe(
+      'Auto budget put £3.00 back in Ready to Assign',
     );
-    expect(
-      headline(
-        run({
-          outcome: {
-            assigned: 0,
-            steps: [overfunded, { amount: 900, reason: { kind: 'target' } }],
-          },
-        }),
-      ),
-    ).toBe('Auto budget put £3.00 back in Ready to Assign');
     expect(headline(run({}))).toBe('Auto budget had nothing to assign');
   });
 
@@ -178,22 +139,11 @@ const isChange = (key: string | null) => isTokenChange(new StorageEvent('storage
 
 describe('what the browser keeps', () => {
   it('is forgotten on signing out, but not what belongs to this device', () => {
-    for (const key of [
-      'budget.token',
-      'budget.last.pots',
-      'budget.lastAutoBudgetRun',
-      'budget.theme',
-      'budget.cached',
-      'other',
-    ]) {
+    for (const key of ['budget.token', 'budget.last.pots', 'budget.lastAutoBudgetRun', 'budget.theme', 'budget.cached', 'other']) {
       localStorage.setItem(key, 'x');
     }
     forgetEverything();
-    expect(Object.keys(localStorage).toSorted(inTextOrder)).toEqual([
-      'budget.cached',
-      'budget.theme',
-      'other',
-    ]);
+    expect(Object.keys(localStorage).toSorted(inTextOrder)).toEqual(['budget.cached', 'budget.theme', 'other']);
   });
 
   it('is a change of session when the token changes, or everything is cleared', () => {

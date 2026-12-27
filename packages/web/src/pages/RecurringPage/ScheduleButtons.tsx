@@ -8,10 +8,7 @@ import { scheduleWarning } from './schedule-warning.ts';
 import { isInactive } from './sorting.ts';
 import type { Schedules } from './useRecurringPage.ts';
 
-interface ScheduleButtonsProperties extends Pick<
-  Schedules,
-  'today' | 'setEditing' | 'cancel' | 'remove'
-> {
+interface ScheduleButtonsProperties extends Pick<Schedules, 'today' | 'setEditing' | 'cancel' | 'remove'> {
   readonly series: RecurringSummary;
 }
 
@@ -27,13 +24,7 @@ const stopItem = (series: RecurringSummary, onConfirm: () => void): MoreItem => 
   },
 });
 
-export function ScheduleButtons({
-  series,
-  today,
-  setEditing,
-  cancel,
-  remove,
-}: Readonly<ScheduleButtonsProperties>) {
+export function ScheduleButtons({ series, today, setEditing, cancel, remove }: Readonly<ScheduleButtonsProperties>) {
   const stop = stopItem(series, () => {
     cancel.mutate(series);
   });

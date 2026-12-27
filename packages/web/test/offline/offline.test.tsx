@@ -11,10 +11,7 @@ import { goOffline, kept } from '#test/support/offline.ts';
 
 const month = currentMonth();
 const RENT = `/api/budget/${month}/categories/rent`;
-const BUDGET = {
-  [`GET /api/budget/${month}`]: () => ({ ...budgetOf(), month }),
-  'GET /api/accounts': [],
-};
+const BUDGET = { [`GET /api/budget/${month}`]: () => ({ ...budgetOf(), month }), 'GET /api/accounts': [] };
 const HEALTHY = { 'GET /api/health': { ok: true } };
 
 const status = () => screen.getByRole('status', { name: 'Connection' });
@@ -58,18 +55,14 @@ describe('using the app offline', () => {
     expect(api.sent('PUT', RENT)).toHaveLength(0);
     await user.click(within(status()).getByRole('button'));
     const panel = await screen.findByRole('dialog', { name: 'You’re offline' });
-    expect(within(panel).getByRole('listitem')).toHaveTextContent(
-      /^Assign £1,200.00 to Rent in .*Waiting to be saved · made \d\d:\d\d$/,
-    );
+    expect(within(panel).getByRole('listitem')).toHaveTextContent(/^Assign £1,200.00 to Rent in .*Waiting to be saved · made \d\d:\d\d$/);
     health.isBack = true;
     await user.click(within(panel).getByRole('button', { name: 'Try to connect now' }));
     await waitFor(() => {
       expect(status()).toBeEmptyDOMElement();
     });
     expect(api.bodies('PUT', RENT)).toEqual([{ amount: 120_000, was: 100_000 }]);
-    expect(
-      await screen.findByText('Saved 1 change made while you were offline'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Saved 1 change made while you were offline')).toBeInTheDocument();
   });
 
   it('refuses what needs a connection, and says nothing was changed', async () => {
@@ -79,9 +72,7 @@ describe('using the app offline', () => {
     act(goOffline);
     await user.click(screen.getByRole('button', { name: 'Auto budget' }));
     expect(
-      await screen.findByText(
-        'That needs a connection, so nothing was changed. Try it again once you’re back online.',
-      ),
+      await screen.findByText('That needs a connection, so nothing was changed. Try it again once you’re back online.'),
     ).toBeInTheDocument();
     expect(status()).toHaveTextContent('Offline');
   });
@@ -112,16 +103,12 @@ describe('using the app offline', () => {
 });
 
 describe('a change that clashes', () => {
-  const clash = {
-    status: 409,
-    body: { error: 'It was changed to £900.00 in the meantime', code: CHANGED_ELSEWHERE },
-  };
+  const clash = { status: 409, body: { error: 'It was changed to £900.00 in the meantime', code: CHANGED_ELSEWHERE } };
 
   const openClash = async () => {
     const { api, user } = await assignOffline({
       ...HEALTHY,
-      [`PUT ${RENT}`]: ({ body }: { body: { was?: number } }) =>
-        body.was === undefined ? { ok: true } : clash,
+      [`PUT ${RENT}`]: ({ body }: { body: { was?: number } }) => (body.was === undefined ? { ok: true } : clash),
     });
     comeBack();
     await waitFor(() => {
@@ -137,10 +124,7 @@ describe('a change that clashes', () => {
     const { api, user, panel } = await openClash();
     await user.click(within(panel).getByRole('button', { name: 'Use mine' }));
     await waitFor(() => {
-      expect(api.bodies('PUT', RENT)).toEqual([
-        { amount: 120_000, was: 100_000 },
-        { amount: 120_000 },
-      ]);
+      expect(api.bodies('PUT', RENT)).toEqual([{ amount: 120_000, was: 100_000 }, { amount: 120_000 }]);
     });
     expect(await within(panel).findByText('Everything is saved.')).toBeInTheDocument();
   });
@@ -160,10 +144,7 @@ describe('a change that’s refused', () => {
     await screen.findByLabelText('Assigned to Rent');
     const trouble = { message: 'That category no longer exists', isClash: false };
     act(() => {
-      keptChanges.add([
-        kept({ path: RENT, trouble }),
-        kept({ id: 'k2', label: 'Add the group Bills', trouble }),
-      ]);
+      keptChanges.add([kept({ path: RENT, trouble }), kept({ id: 'k2', label: 'Add the group Bills', trouble })]);
     });
     await user.click(await screen.findByRole('button', { name: /2 changes not saved/ }));
     const panel = await screen.findByRole('dialog', { name: 'Changes made offline' });
@@ -176,9 +157,7 @@ describe('a change that’s refused', () => {
     expect(api.bodies('PUT', RENT)).toEqual([{ amount: 5000 }]);
     await user.click(within(panel).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
-      expect(
-        screen.queryByRole('dialog', { name: 'Changes made offline' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Changes made offline' })).not.toBeInTheDocument();
     });
   });
 });
@@ -188,9 +167,7 @@ describe('signing out with changes waiting', () => {
     const { user } = await assignOffline();
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     const panel = await screen.findByRole('dialog', { name: 'Sign out and lose changes?' });
-    expect(panel).toHaveTextContent(
-      '1 change made offline still to be saved. Signing out now loses it.',
-    );
+    expect(panel).toHaveTextContent('1 change made offline still to be saved. Signing out now loses it.');
     await user.click(within(panel).getByRole('button', { name: 'Cancel' }));
     expect(keptChanges.all()).toHaveLength(1);
     keptChanges.add([kept()]);
@@ -206,19 +183,15 @@ describe('the words at the top', () => {
   const now = { isOnline: false, isSending: false, kept: [], figuresFrom: null };
 
   it('say what’s being saved', () => {
-    expect(describeStatus({ ...now, isSending: true, kept: [kept(), kept({ id: 'k2' })] })).toEqual(
-      {
-        title: 'Back online',
-        detail: 'Saving 2 changes',
-      },
-    );
+    expect(describeStatus({ ...now, isSending: true, kept: [kept(), kept({ id: 'k2' })] })).toEqual({
+      title: 'Back online',
+      detail: 'Saving 2 changes',
+    });
   });
 
   it('give the day for figures from before today', () => {
     vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00') });
-    expect(
-      describeStatus({ ...now, figuresFrom: new Date('2026-12-24T09:05:00').getTime() })?.detail,
-    ).toBe('Figures from 24 Dec, 09:05');
+    expect(describeStatus({ ...now, figuresFrom: new Date('2026-12-24T09:05:00').getTime() })?.detail).toBe('Figures from 24 Dec, 09:05');
     vi.useRealTimers();
     expect(onlineManager.isOnline()).toBe(true);
   });

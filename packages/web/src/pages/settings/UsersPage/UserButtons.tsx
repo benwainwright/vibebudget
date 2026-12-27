@@ -15,19 +15,8 @@ export function UserButtons({ setAsked, user }: Readonly<UserButtonsProperties>)
     <MoreMenu
       name={user.name}
       items={[
-        {
-          key: 'reset',
-          icon: <KeyOutlined aria-hidden />,
-          label: 'Reset password',
-          onChoose: ask('reset'),
-        },
-        {
-          key: 'delete',
-          icon: <DeleteOutlined aria-hidden />,
-          label: 'Delete',
-          danger: true,
-          onChoose: ask('remove'),
-        },
+        { key: 'reset', icon: <KeyOutlined aria-hidden />, label: 'Reset password', onChoose: ask('reset') },
+        { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Delete', danger: true, onChoose: ask('remove') },
       ]}
     />
   );

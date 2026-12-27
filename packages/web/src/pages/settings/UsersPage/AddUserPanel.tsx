@@ -2,9 +2,7 @@ import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { AddUserForm } from './AddUserForm/AddUserForm.tsx';
 import type { useUsersPage } from './useUsersPage.ts';
 
-type AddUserPanelProperties = Readonly<
-  Pick<ReturnType<typeof useUsersPage>, 'adding' | 'setAdding'>
->;
+type AddUserPanelProperties = Readonly<Pick<ReturnType<typeof useUsersPage>, 'adding' | 'setAdding'>>;
 
 export function AddUserPanel({ adding, setAdding }: AddUserPanelProperties) {
   return (

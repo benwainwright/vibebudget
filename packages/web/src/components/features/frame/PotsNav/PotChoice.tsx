@@ -36,22 +36,14 @@ export function PotChoice({ choosing, setChoosing, allPots, hidden, toggle }: Po
         }
       }}
       menu={{
-        items: [
-          { type: 'group', label: 'Show in the sidebar' },
-          ...allPots.map((pot) => potItem(pot, !hidden.has(pot.id))),
-        ],
+        items: [{ type: 'group', label: 'Show in the sidebar' }, ...allPots.map((pot) => potItem(pot, !hidden.has(pot.id)))],
         onClick: ({ key, domEvent }) => {
           domEvent.preventDefault();
           toggle(key);
         },
       }}
     >
-      <Button
-        type="text"
-        size="small"
-        icon={<SettingOutlined aria-hidden />}
-        aria-label="Choose which pots show"
-      />
+      <Button type="text" size="small" icon={<SettingOutlined aria-hidden />} aria-label="Choose which pots show" />
     </DropMenu>
   );
 }

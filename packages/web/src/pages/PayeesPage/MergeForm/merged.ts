@@ -1,20 +1,11 @@
-import {
-  required,
-  inTextOrder,
-  TRANSFER_CATEGORY_ID,
-  type PayeeSummary,
-  type Transaction,
-} from '@budget/core';
+import { required, inTextOrder, TRANSFER_CATEGORY_ID, type PayeeSummary, type Transaction } from '@budget/core';
 
 export interface Merge {
   readonly names: readonly string[];
   readonly name: string;
 }
 
-export function mergedPayees(
-  payees: readonly PayeeSummary[],
-  { names, name }: Merge,
-): PayeeSummary[] {
+export function mergedPayees(payees: readonly PayeeSummary[], { names, name }: Merge): PayeeSummary[] {
   const isMerged = (payee: PayeeSummary) => payee.name === name || names.includes(payee.name);
   const merged = payees.filter((payee) => isMerged(payee));
   const total: PayeeSummary = {
@@ -34,6 +25,4 @@ export function mergedPayees(
 }
 
 export const withMergedPayee = (transaction: Transaction, { names, name }: Merge): Transaction =>
-  transaction.categoryId !== TRANSFER_CATEGORY_ID && names.includes(transaction.payee)
-    ? { ...transaction, payee: name }
-    : transaction;
+  transaction.categoryId !== TRANSFER_CATEGORY_ID && names.includes(transaction.payee) ? { ...transaction, payee: name } : transaction;

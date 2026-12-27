@@ -11,16 +11,7 @@ type TargetButtonProperties = Readonly<
     Pick<Properties, 'name' | 'disabled' | 'rule' | 'snoozed' | 'givenUp'>
 >;
 
-export function TargetButton({
-  setShown,
-  setOpened,
-  toGo,
-  name,
-  disabled,
-  rule,
-  snoozed,
-  givenUp,
-}: TargetButtonProperties) {
+export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, snoozed, givenUp }: TargetButtonProperties) {
   const said = rule && { rule, snoozed, toGo, givenUp };
   return (
     <PlainButton
@@ -33,10 +24,7 @@ export function TargetButton({
     >
       <Typography.Text
         type={rule && toGo === 0 && !snoozed ? 'success' : 'secondary'}
-        style={{
-          fontSize: '0.75rem',
-          textDecoration: rule === null ? undefined : 'underline dotted',
-        }}
+        style={{ fontSize: '0.75rem', textDecoration: rule === null ? undefined : 'underline dotted' }}
       >
         {said ? shortTargetText(said) : 'Set target'}
       </Typography.Text>

@@ -13,14 +13,7 @@ import {
 } from '@budget/core';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { Repository } from '#src/repository/repository.ts';
-import {
-  changesToPending,
-  changesToSaved,
-  countChanges,
-  recategorisedBy,
-  type ApplyResult,
-  type Automations,
-} from './link-saved.ts';
+import { changesToPending, changesToSaved, countChanges, recategorisedBy, type ApplyResult, type Automations } from './link-saved.ts';
 import { readQueryNames } from './names.ts';
 import { payeesToLookUp, prepareImport, withPayeeCategory } from './prepare-import.ts';
 import { ScheduleSuggestions, type SuggestionScope } from './schedule-suggestions.ts';
@@ -39,23 +32,15 @@ export class Automation {
     return readQueryNames(this.repository);
   }
 
-  public async forImport<T extends ImportedTransaction>(
-    accountId: string,
-    transactions: readonly T[],
-  ): Promise<T[]> {
+  public async forImport<T extends ImportedTransaction>(accountId: string, transactions: readonly T[]): Promise<T[]> {
     const prepared = await this.forImportUnlessKnown(accountId, transactions);
     const lastUsed = await this.repository.payees.payeeCategories(payeesToLookUp(prepared));
     return prepared.map((transaction) => withPayeeCategory(transaction, lastUsed));
   }
 
-  public async forImportUnlessKnown<T extends ImportedTransaction>(
-    accountId: string,
-    transactions: readonly T[],
-  ): Promise<T[]> {
+  public async forImportUnlessKnown<T extends ImportedTransaction>(accountId: string, transactions: readonly T[]): Promise<T[]> {
     const automations = await this.automations();
-    return transactions.map((transaction) =>
-      prepareImport({ accountId, original: transaction, automations }),
-    );
+    return transactions.map((transaction) => prepareImport({ accountId, original: transaction, automations }));
   }
 
   public async apply({ rulesToo = true } = {}): Promise<ApplyResult> {
@@ -65,9 +50,7 @@ export class Automation {
     ]);
     const saved = changesToSaved(transactions, automations);
     await this.repository.rules.saveLinks(saved.map(({ after }) => after));
-    const pending = rulesToo
-      ? changesToPending(await this.repository.pending.listPending(), automations)
-      : [];
+    const pending = rulesToo ? changesToPending(await this.repository.pending.listPending(), automations) : [];
     await this.repository.rules.savePendingLinks(pending);
     return countChanges(saved, pending);
   }
@@ -91,10 +74,7 @@ export class Automation {
     const transaction = await this.repository.transactions.getTransaction(transactionId);
     const [{ rules, recurring, names }, payeeCategoryId] = await Promise.all([
       this.automations(),
-      this.repository.payees.previousPayeeCategory({
-        ...transaction,
-        payee: originalPayee(transaction),
-      }),
+      this.repository.payees.previousPayeeCategory({ ...transaction, payee: originalPayee(transaction) }),
     ]);
     return explainCategory({ transaction, rules, recurring, payeeCategoryId, names });
   }
@@ -104,10 +84,7 @@ export class Automation {
     return this.apply({ rulesToo: false });
   }
 
-  public suggestions(
-    today: IsoDate,
-    scope: SuggestionScope = 'all',
-  ): Promise<ScheduleSuggestion[]> {
+  public suggestions(today: IsoDate, scope: SuggestionScope = 'all'): Promise<ScheduleSuggestion[]> {
     return this.scheduleSuggestions.list(today, scope);
   }
 
@@ -125,19 +102,12 @@ export class Automation {
       this.automations({ rulesToo: false }),
     ]);
     const { recurringId: recognised } = automate({ transaction, rules: [], recurring, names });
-    await this.repository.rules.saveLinks([
-      { id: transactionId, categoryId: transaction.categoryId, recurringId: recognised },
-    ]);
+    await this.repository.rules.saveLinks([{ id: transactionId, categoryId: transaction.categoryId, recurringId: recognised }]);
   }
 
   public async preview(query: string): Promise<{ count: number; examples: Transaction[] }> {
-    const [transactions, names] = await Promise.all([
-      this.repository.transactions.listTransactions(),
-      this.names(),
-    ]);
-    const matches = transactions.filter((transaction) =>
-      isQueryTextMatch({ text: query, item: transaction, names }),
-    );
+    const [transactions, names] = await Promise.all([this.repository.transactions.listTransactions(), this.names()]);
+    const matches = transactions.filter((transaction) => isQueryTextMatch({ text: query, item: transaction, names }));
     return { count: matches.length, examples: matches.slice(0, PREVIEW_EXAMPLES) };
   }
 

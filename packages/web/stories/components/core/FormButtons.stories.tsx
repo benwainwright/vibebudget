@@ -21,7 +21,5 @@ export const Disabled: Story = { args: { isDisabled: true } };
 export const Dangerous: Story = { args: { save: 'Delete', isDanger: true } };
 
 export const WithExtra: Story = {
-  args: {
-    extra: <DeleteButton label="Delete Rent" hasLabel warning="Delete Rent?" onConfirm={fn()} />,
-  },
+  args: { extra: <DeleteButton label="Delete Rent" hasLabel warning="Delete Rent?" onConfirm={fn()} /> },
 };

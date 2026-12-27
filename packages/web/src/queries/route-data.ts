@@ -10,31 +10,18 @@ import { queries } from './queries.ts';
 async function fetchAccountTransactions(queryClient: QueryClient) {
   const accounts = await queryClient.query(queries.accounts());
   const shown = accounts.filter((account) => !account.closed && !account.hidden);
-  await Promise.all(
-    shown.map(({ id }) =>
-      quietly(queryClient.infiniteQuery(queries.transactions({ accountId: id }))),
-    ),
-  );
+  await Promise.all(shown.map(({ id }) => quietly(queryClient.infiniteQuery(queries.transactions({ accountId: id })))));
 }
 
 async function fetchPending(queryClient: QueryClient) {
-  const [accounts, pending] = await Promise.all([
-    queryClient.query(queries.accounts()),
-    queryClient.query(queries.pending()),
-  ]);
+  const [accounts, pending] = await Promise.all([queryClient.query(queries.accounts()), queryClient.query(queries.pending())]);
   for (const { id } of accounts) {
-    queryClient.setQueryData(
-      queries.pending(id).queryKey,
-      (known) => known ?? pending.filter(({ accountId }) => accountId === id),
-    );
+    queryClient.setQueryData(queries.pending(id).queryKey, (known) => known ?? pending.filter(({ accountId }) => accountId === id));
   }
 }
 
 const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
-  '/': (queryClient) => [
-    queryClient.query(queries.dashboard()),
-    queryClient.query(queries.accounts()),
-  ],
+  '/': (queryClient) => [queryClient.query(queries.dashboard()), queryClient.query(queries.accounts())],
   '/budget': (queryClient) => [
     queryClient.query(queries.budget(currentMonth())),
     fetchMonthsNear(queryClient, currentMonth()),
@@ -52,14 +39,8 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
     queryClient.query(queries.categories()),
     queryClient.query(queries.recurring()),
   ],
-  '/settings/rules': (queryClient) => [
-    queryClient.query(queries.rules()),
-    queryClient.query(queries.categories()),
-  ],
-  '/settings/scheduled': (queryClient) => [
-    queryClient.query(queries.recurring()),
-    queryClient.query(queries.categories()),
-  ],
+  '/settings/rules': (queryClient) => [queryClient.query(queries.rules()), queryClient.query(queries.categories())],
+  '/settings/scheduled': (queryClient) => [queryClient.query(queries.recurring()), queryClient.query(queries.categories())],
   '/scheduled/coming-up': (queryClient) => {
     const range = upcomingRange(new URLSearchParams());
     return [queryClient.query(queries.upcoming(range))];
@@ -74,10 +55,7 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
     return [queryClient.query(queries.spending(from, to)), queryClient.query(queries.categories())];
   },
   '/settings/payees': (queryClient) => [queryClient.query(queries.payees())],
-  '/forecast': (queryClient) => [
-    queryClient.query(queries.scenarios()),
-    queryClient.query(queries.forecast({ months: DEFAULT_FORECAST })),
-  ],
+  '/forecast': (queryClient) => [queryClient.query(queries.scenarios()), queryClient.query(queries.forecast({ months: DEFAULT_FORECAST }))],
 };
 
 export const prefetchPage = (queryClient: QueryClient, path: string) =>

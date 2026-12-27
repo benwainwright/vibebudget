@@ -3,9 +3,7 @@ import { RecurringForm } from '#src/components/domain/payments/RecurringForm/Rec
 import { scheduleFromSuggestion } from './schedule-from-suggestion.ts';
 import type { useScheduleSuggestions } from './useScheduleSuggestions.ts';
 
-type SuggestionPanelProperties = Readonly<
-  Pick<ReturnType<typeof useScheduleSuggestions>, 'creating' | 'setCreating'>
->;
+type SuggestionPanelProperties = Readonly<Pick<ReturnType<typeof useScheduleSuggestions>, 'creating' | 'setCreating'>>;
 
 export function SuggestionPanel({ creating, setCreating }: SuggestionPanelProperties) {
   return (

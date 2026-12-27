@@ -3,13 +3,7 @@ import { add, inAccount, seeded, testApp } from '#test/support/review-fixes-fixt
 
 describe('importing an export', () => {
   it('brings back every transaction, with transfers’ two sides joined', async () => {
-    await add({
-      accountId: seeded.current,
-      date: '2026-12-01',
-      amount: -900,
-      payee: 'Move',
-      extra: { transferAccountId: seeded.cash },
-    });
+    await add({ accountId: seeded.current, date: '2026-12-01', amount: -900, payee: 'Move', extra: { transferAccountId: seeded.cash } });
     await testApp.repository.imports.importNew(
       seeded.current,
       Array.from({ length: 1201 }, (_item, index) => ({
@@ -27,10 +21,7 @@ describe('importing an export', () => {
     expect(again.tables.transactions).toHaveLength(1203);
     const [side] = await inAccount(seeded.cash);
     await testApp.call('PATCH', `/transactions/${side!.id}`, { amount: 700 });
-    const { items } = await testApp.call.body(
-      'GET',
-      `/transactions?accountId=${seeded.current}&sort=amount&order=asc`,
-    );
+    const { items } = await testApp.call.body('GET', `/transactions?accountId=${seeded.current}&sort=amount&order=asc`);
     expect(items[0]).toMatchObject({ amount: -700, transferAccountId: seeded.cash });
     await testApp.call('DELETE', `/transactions/${items[0]!.id}`);
     expect(await testApp.repository.transactions.listTransactions()).toHaveLength(1201);

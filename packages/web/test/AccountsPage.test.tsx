@@ -25,13 +25,7 @@ const neverSynced = account({
     accessExpiresAt: null,
   },
 });
-const tracking = account({
-  id: 'acc-pension',
-  name: 'Pension',
-  onBudget: false,
-  closed: true,
-  type: 'cash',
-});
+const tracking = account({ id: 'acc-pension', name: 'Pension', onBudget: false, closed: true, type: 'cash' });
 
 const linkedFor = (name: string, days: number) =>
   account({
@@ -57,10 +51,7 @@ const expired = (name = 'Monzo Current Account ••1234') =>
 
 describe('AccountsPage', () => {
   it('says when a bank link needs renewing only once that’s near', async () => {
-    mockApi({
-      'GET /api/accounts': [linkedFor('Later', 15), linkedFor('Soon', 14)],
-      'GET /api/bank/status': { enabled: true },
-    });
+    mockApi({ 'GET /api/accounts': [linkedFor('Later', 15), linkedFor('Soon', 14)], 'GET /api/bank/status': { enabled: true } });
     renderApp('/accounts');
     const soon = await screen.findByTestId('account-Soon');
     expect(within(soon).getByText(/^Reconnect by /)).toBeInTheDocument();
@@ -78,9 +69,7 @@ describe('AccountsPage', () => {
       'POST /api/bank/links': { status: 201, body: { link: 'https://auth.monzo.test/?state=x' } },
     });
     const { user } = renderApp('/accounts');
-    expect(
-      await screen.findByText(/Monzo stopped sharing data, so it isn’t syncing/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Monzo stopped sharing data, so it isn’t syncing/)).toBeInTheDocument();
     expect(screen.getByText('Reconnect needed')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Sync/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Reconnect/ }));
@@ -99,9 +88,7 @@ describe('AccountsPage', () => {
       'POST /api/bank/links': { status: 502, body: { error: 'Monzo is down' } },
     });
     const { user } = renderApp('/accounts');
-    expect(
-      await screen.findByText(/Monzo stopped sharing data, so it isn’t syncing/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Monzo stopped sharing data, so it isn’t syncing/)).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: /^Reconnect/ })[0] as HTMLElement);
     expect(await screen.findByText('Monzo is down')).toBeInTheDocument();
   });
@@ -115,9 +102,7 @@ describe('AccountsPage', () => {
     const bankRow = await screen.findByTestId('account-Monzo Current');
     expect(within(bankRow).getByText('-£25.00')).toBeInTheDocument();
     expect(within(bankRow).getByText(/^Synced /)).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId('account-New Saver')).getByText('Not synced yet'),
-    ).toBeInTheDocument();
+    expect(within(screen.getByTestId('account-New Saver')).getByText('Not synced yet')).toBeInTheDocument();
     const pension = screen.getByTestId('account-Pension');
     expect(within(pension).getByText('Manual')).toBeInTheDocument();
     expect(within(pension).getByText('Tracking')).toBeInTheDocument();
@@ -127,15 +112,11 @@ describe('AccountsPage', () => {
 
   it('says how far an account that’s no longer linked was synced', async () => {
     mockApi({
-      'GET /api/accounts': [
-        account({ name: 'Imported', lastSyncedAt: '2026-12-01T08:00:00.000Z' }),
-      ],
+      'GET /api/accounts': [account({ name: 'Imported', lastSyncedAt: '2026-12-01T08:00:00.000Z' })],
       'GET /api/bank/status': { enabled: true },
     });
     renderApp('/accounts');
-    expect(
-      await screen.findByText(`Not linked · synced to ${formatDate('2026-12-01')}`),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(`Not linked · synced to ${formatDate('2026-12-01')}`)).toBeInTheDocument();
   });
 
   it('syncs a linked account', async () => {
@@ -174,14 +155,9 @@ describe('AccountsPage', () => {
     const row = await screen.findByTestId('account-Monzo Current');
     await user.click(within(row).getByRole('button', { name: /^Sync/ }));
     await waitFor(() => {
-      expect(within(row).getByRole('button', { name: /^Sync/ })).toHaveAttribute(
-        'data-loading',
-        'true',
-      );
+      expect(within(row).getByRole('button', { name: /^Sync/ })).toHaveAttribute('data-loading', 'true');
     });
-    expect(
-      within(screen.getByTestId('account-New Saver')).getByRole('button', { name: /^Sync/ }),
-    ).not.toHaveAttribute('data-loading');
+    expect(within(screen.getByTestId('account-New Saver')).getByRole('button', { name: /^Sync/ })).not.toHaveAttribute('data-loading');
     syncing.resolve({ accountId: 'acc-bank', imported: 0 });
     expect(await screen.findByText('Imported 0 new transactions')).toBeInTheDocument();
   });
@@ -201,10 +177,7 @@ describe('AccountsPage', () => {
     await user.click(screen.getByRole('link', { name: 'Settings' }));
     await user.click(await screen.findByRole('link', { name: /^Accounts/ }));
     const row = await screen.findByTestId('account-Monzo Current');
-    expect(within(row).getByRole('button', { name: /^Sync/ })).toHaveAttribute(
-      'data-loading',
-      'true',
-    );
+    expect(within(row).getByRole('button', { name: /^Sync/ })).toHaveAttribute('data-loading', 'true');
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
     syncing.resolve({ accountId: 'acc-bank', imported: 3 });
     expect(await screen.findByText('Imported 3 new transactions')).toBeInTheDocument();
@@ -265,44 +238,28 @@ describe('AccountsPage', () => {
     const api = mockApi({
       'GET /api/accounts': () => saved,
       'GET /api/bank/status': { enabled: false },
-      'POST /api/accounts': {
-        status: 201,
-        body: account({ id: 'cash', name: 'Cash', type: 'cash' }),
-      },
+      'POST /api/accounts': { status: 201, body: account({ id: 'cash', name: 'Cash', type: 'cash' }) },
       'PATCH /api/accounts/acc-1': ({ body }: { body: { hidden: boolean } }) => {
         saved = saved.map((item) => (item.id === 'acc-1' ? { ...item, ...body } : item));
         return saved[0];
       },
     });
     const { user } = renderApp('/accounts');
-    const inSidebar = (name: string) =>
-      screen.queryByRole('link', {
-        name: (label) => label.startsWith(name) && label.includes('£'),
-      });
+    const inSidebar = (name: string) => screen.queryByRole('link', { name: (label) => label.startsWith(name) && label.includes('£') });
     await waitFor(() => {
       expect(inSidebar('Current')).toBeInTheDocument();
     });
     expect(inSidebar('Old savings')).not.toBeVisible();
     expect(screen.getByText('Hidden accounts (1)')).toBeVisible();
-    expect(
-      within(screen.getByTestId('account-Old savings')).getByText('Hidden'),
-    ).toBeInTheDocument();
+    expect(within(screen.getByTestId('account-Old savings')).getByText('Hidden')).toBeInTheDocument();
 
-    await user.click(
-      within(screen.getByTestId('account-Current')).getByRole('button', {
-        name: 'More for Current',
-      }),
-    );
+    await user.click(within(screen.getByTestId('account-Current')).getByRole('button', { name: 'More for Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Hide from sidebar' }));
     await waitFor(() => {
       expect(inSidebar('Current')).not.toBeVisible();
     });
     expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({ hidden: true });
-    await user.click(
-      within(screen.getByTestId('account-Current')).getByRole('button', {
-        name: 'More for Current',
-      }),
-    );
+    await user.click(within(screen.getByTestId('account-Current')).getByRole('button', { name: 'More for Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Show in sidebar' }));
     await waitFor(() => {
       expect(inSidebar('Current')).toBeInTheDocument();
@@ -313,12 +270,7 @@ describe('AccountsPage', () => {
     expect(within(dialog).getByLabelText(/^Name/)).toHaveValue('Cash');
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({
-        name: 'Cash',
-        type: 'cash',
-        startingBalance: 0,
-        onBudget: true,
-      });
+      expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({ name: 'Cash', type: 'cash', startingBalance: 0, onBudget: true });
     });
   });
 
@@ -380,9 +332,7 @@ describe('unlinking and deleting accounts', () => {
     await screen.findByRole('dialog', { name: 'Unlink Monzo Current?' });
     await closeDialog(user);
     await waitFor(() => {
-      expect(
-        screen.queryByRole('dialog', { name: 'Unlink Monzo Current?' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Unlink Monzo Current?' })).not.toBeInTheDocument();
     });
     await user.click(within(row).getByRole('button', { name: 'More for Monzo Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Unlink from Monzo' }));

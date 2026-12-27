@@ -15,15 +15,7 @@ interface ColumnHeadingsProperties extends Pick<ColumnHandleInput, 'onDrag' | 'o
   readonly sorting: Sorting;
 }
 
-export function ColumnHeadings({
-  columns,
-  isResizable,
-  hasMenu,
-  pickAll,
-  sorting,
-  onDrag,
-  onDone,
-}: ColumnHeadingsProperties) {
+export function ColumnHeadings({ columns, isResizable, hasMenu, pickAll, sorting, onDrag, onDone }: ColumnHeadingsProperties) {
   return (
     <thead>
       <tr>
@@ -32,15 +24,7 @@ export function ColumnHeadings({
           const after = isResizable ? columns[index + 1] : undefined;
           return (
             <ColumnHeading key={column} column={column} sorting={sorting}>
-              {after && (
-                <ColumnHandle
-                  isFirst={index === 0}
-                  before={column}
-                  after={after}
-                  onDrag={onDrag}
-                  onDone={onDone}
-                />
-              )}
+              {after && <ColumnHandle isFirst={index === 0} before={column} after={after} onDrag={onDrag} onDone={onDone} />}
             </ColumnHeading>
           );
         })}

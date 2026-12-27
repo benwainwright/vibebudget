@@ -3,19 +3,13 @@ import type { ComponentProps } from 'react';
 import { Failed } from '#src/components/core/Failed.tsx';
 import { ErrorBoundary } from '#src/components/core/ErrorBoundary.tsx';
 
-const Guarded = ({
-  children,
-  fallback,
-}: Readonly<Pick<ComponentProps<typeof ErrorBoundary>, 'children' | 'fallback'>>) => (
+const Guarded = ({ children, fallback }: Readonly<Pick<ComponentProps<typeof ErrorBoundary>, 'children' | 'fallback'>>) => (
   <ErrorBoundary fallback={fallback}>{children}</ErrorBoundary>
 );
 
 const meta = {
   component: Guarded,
-  args: {
-    children: 'The page, when nothing goes wrong',
-    fallback: <Failed title="This couldn’t be shown" />,
-  },
+  args: { children: 'The page, when nothing goes wrong', fallback: <Failed title="This couldn’t be shown" /> },
 } satisfies Meta<typeof Guarded>;
 
 export default meta;

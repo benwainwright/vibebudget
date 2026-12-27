@@ -1,16 +1,9 @@
 import type { Change } from './ScenarioCell/ScenarioCell.tsx';
-import {
-  type EditedPayment,
-  ScenarioPaymentForm,
-} from './ScenarioPaymentForm/ScenarioPaymentForm.tsx';
+import { type EditedPayment, ScenarioPaymentForm } from './ScenarioPaymentForm/ScenarioPaymentForm.tsx';
 import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { savePayment, valueFor } from '@budget/core';
 
-const WHAT: Record<EditedPayment['kind'], string> = {
-  income: 'income',
-  'one-off': 'one-off payment',
-  recurring: 'scheduled payment',
-};
+const WHAT: Record<EditedPayment['kind'], string> = { income: 'income', 'one-off': 'one-off payment', recurring: 'scheduled payment' };
 
 const titleOf = ({ kind, payment, replaces }: EditedPayment) =>
   replaces === null && payment.name === '' ? `Add ${valueFor(WHAT, kind)}` : `Edit ${payment.name}`;
@@ -31,9 +24,7 @@ export function PaymentPanel({ edited, base, overlay, onChange, onClose }: Payme
           onCancel={onClose}
           onSave={(payment) => {
             onClose();
-            onChange(
-              savePayment({ overlay, payment, replaces: edited.replaces, month: edited.month }),
-            );
+            onChange(savePayment({ overlay, payment, replaces: edited.replaces, month: edited.month }));
           }}
         />
       )}

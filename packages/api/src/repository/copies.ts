@@ -9,9 +9,7 @@ export class CopiesStore {
   public constructor(private readonly database: Database) {}
 
   public async dataVersion(): Promise<number> {
-    const [row] = await this.database
-      .select({ version: schema.dataVersion.version })
-      .from(schema.dataVersion);
+    const [row] = await this.database.select({ version: schema.dataVersion.version }).from(schema.dataVersion);
     return required(row).version;
   }
 

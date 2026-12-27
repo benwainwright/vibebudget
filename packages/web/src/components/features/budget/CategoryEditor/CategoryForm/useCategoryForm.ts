@@ -4,11 +4,7 @@ import { sorted } from '#src/budget/arrange-budget.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { type CategoryFormProperties } from './CategoryForm.tsx';
 
-export function useCategoryForm({
-  category,
-  data,
-  edits,
-}: Pick<CategoryFormProperties, 'category' | 'data' | 'edits'>) {
+export function useCategoryForm({ category, data, edits }: Pick<CategoryFormProperties, 'category' | 'data' | 'edits'>) {
   const [name, setName] = useState(category.name);
   const [groupId, setGroupId] = useState(category.groupId);
   const [potId, setPotId] = useState(category.potId);
@@ -23,13 +19,7 @@ export function useCategoryForm({
       edits.updateCategory.mutate({ id: category.id, ...changes });
     }
     if (groupId !== category.groupId) {
-      edits.moveCategory.mutate(
-        moveAmongShown({
-          categoriesData: data,
-          id: category.id,
-          shown: [{ id: groupId, items: [category.id] }],
-        }),
-      );
+      edits.moveCategory.mutate(moveAmongShown({ categoriesData: data, id: category.id, shown: [{ id: groupId, items: [category.id] }] }));
     }
   };
   const groups = sorted(data.groups).filter((group) => !isUnsaved(group.id));

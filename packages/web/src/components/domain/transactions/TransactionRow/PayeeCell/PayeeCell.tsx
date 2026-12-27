@@ -29,17 +29,11 @@ export function PayeeCell({ transaction, context }: PayeeCellProperties) {
       name={<PayeeName payee={payee} listed context={context} />}
       tags={
         <>
-          {hasText(recurringId) && (
-            <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />
-          )}
+          {hasText(recurringId) && <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />}
           <TagButtons transaction={transaction} context={context} />
         </>
       }
-      details={
-        context.layout === 'table'
-          ? [came]
-          : [came, { kind: 'memo', text: memo }, { kind: 'note', text: note }]
-      }
+      details={context.layout === 'table' ? [came] : [came, { kind: 'memo', text: memo }, { kind: 'note', text: note }]}
     />
   );
 }

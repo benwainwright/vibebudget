@@ -53,15 +53,7 @@ const POT_PLAN: PotPlan = {
       minimum: 0,
       keptByMinimum: 0,
     },
-    {
-      potId: 'pot-holidays',
-      name: 'Holidays',
-      balance: 15_000,
-      target: 20_000,
-      sources: ['Holidays'],
-      minimum: 0,
-      keptByMinimum: 0,
-    },
+    { potId: 'pot-holidays', name: 'Holidays', balance: 15_000, target: 20_000, sources: ['Holidays'], minimum: 0, keptByMinimum: 0 },
   ],
   transfers: [{ potId: 'pot-holidays', name: 'Holidays', amount: 5000 }],
   missing: [],
@@ -78,9 +70,7 @@ export const POT_STATUS: InferResponseType<typeof client.pots.$get> = {
 };
 
 const POT_LIST: InferResponseType<typeof client.pots.all.$get> = {
-  accounts: [
-    { accountId: CURRENT_ACCOUNT.id, accountName: CURRENT_ACCOUNT.name, pots: POTS, error: null },
-  ],
+  accounts: [{ accountId: CURRENT_ACCOUNT.id, accountName: CURRENT_ACCOUNT.name, pots: POTS, error: null }],
   hiddenPotIds: [],
 };
 
@@ -96,13 +86,7 @@ export const RULE: Rule = {
   memo: null,
 };
 
-export const ME: Me = {
-  id: 'me',
-  name: 'Sam',
-  isAdmin: false,
-  createdAt: '2026-01-01T09:00:00Z',
-  ownMonzoClient: true,
-};
+export const ME: Me = { id: 'me', name: 'Sam', isAdmin: false, createdAt: '2026-01-01T09:00:00Z', ownMonzoClient: true };
 
 export const SUGGESTIONS: ScheduleSuggestion[] = [
   {
@@ -126,15 +110,7 @@ const EXPLANATION: CategoryExplanation = {
   rename: null,
   otherLinkedSchedule: null,
   schedules: [],
-  rules: [
-    {
-      id: RULE.id,
-      name: RULE.name,
-      categoryId: 'food',
-      transferAccountId: null,
-      outcome: 'sets-category',
-    },
-  ],
+  rules: [{ id: RULE.id, name: RULE.name, categoryId: 'food', transferAccountId: null, outcome: 'sets-category' }],
   payeeCategoryId: 'food',
   automaticCategoryId: 'food',
   source: 'rule',
@@ -152,10 +128,7 @@ const REPLIES = new Map<string, unknown>([
   ['GET /api/bank/status', { enabled: true }],
   ['GET /api/categories', { groups: GROUPS, categories: CATEGORIES }],
   ['GET /api/dashboard', DASHBOARD],
-  [
-    'GET /api/settings/dashboard',
-    { order: [...DASHBOARD_SECTIONS], hidden: [], categories: ['food'] },
-  ],
+  ['GET /api/settings/dashboard', { order: [...DASHBOARD_SECTIONS], hidden: [], categories: ['food'] }],
   ['GET /api/settings/notifications', DEFAULT_NOTIFICATION_SETTINGS],
   ['GET /api/pots', POT_STATUS],
   ['GET /api/pots/all', POT_LIST],
@@ -178,15 +151,7 @@ const REPLIES = new Map<string, unknown>([
   ['GET /api/reports/payees', PAYEE_REPORT],
   [
     'GET /api/access-tokens',
-    [
-      {
-        id: 'laptop',
-        name: 'Laptop',
-        canChange: true,
-        createdAt: '2026-01-01T09:00:00Z',
-        lastUsedAt: `${TODAY}T08:00:00Z`,
-      },
-    ],
+    [{ id: 'laptop', name: 'Laptop', canChange: true, createdAt: '2026-01-01T09:00:00Z', lastUsedAt: `${TODAY}T08:00:00Z` }],
   ],
   ['POST /api/rules/preview', { count: 1, examples: [SHOPPING] }],
 ]);
@@ -195,21 +160,11 @@ const REPLIES_BY_SHAPE: readonly { shape: RegExp; reply: unknown }[] = [
   { shape: /^GET \/api\/transactions\/[^/]+\/pair-options$/, reply: TRANSACTIONS.slice(0, 2) },
   { shape: /^GET \/api\/transactions\/[^/]+\/pending-options$/, reply: [PENDING] },
   { shape: /^GET \/api\/transactions\/[^/]+\/category-explanation$/, reply: EXPLANATION },
-  {
-    shape: /^GET \/api\/recurring\/[^/]+\/payments\/[^/]+\/options$/,
-    reply: TRANSACTIONS.slice(0, 2),
-  },
+  { shape: /^GET \/api\/recurring\/[^/]+\/payments\/[^/]+\/options$/, reply: TRANSACTIONS.slice(0, 2) },
   {
     shape: /^GET \/api\/budget\/[^/]+\/categories\/[^/]+\/activity$/,
     reply: [
-      {
-        id: 'shopping',
-        date: SHOPPING.date,
-        payee: 'Corner Shop',
-        amount: SHOPPING.amount,
-        account: CURRENT_ACCOUNT.name,
-        split: false,
-      },
+      { id: 'shopping', date: SHOPPING.date, payee: 'Corner Shop', amount: SHOPPING.amount, account: CURRENT_ACCOUNT.name, split: false },
     ],
   },
   { shape: /^(?:POST|PUT|PATCH|DELETE) /, reply: { ok: true } },
@@ -227,7 +182,5 @@ function budgetsFor(address: URL): unknown {
 export function replyTo(method: string, address: URL): unknown {
   const asked = `${method} ${address.pathname}`;
   const budgets = method === 'GET' ? budgetsFor(address) : undefined;
-  return (
-    budgets ?? REPLIES.get(asked) ?? REPLIES_BY_SHAPE.find(({ shape }) => shape.test(asked))?.reply
-  );
+  return budgets ?? REPLIES.get(asked) ?? REPLIES_BY_SHAPE.find(({ shape }) => shape.test(asked))?.reply;
 }

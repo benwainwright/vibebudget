@@ -14,17 +14,11 @@ export class ScenariosStore {
   public constructor(private readonly database: Database) {}
 
   public async listScenarios(): Promise<Scenario[]> {
-    return this.database
-      .select(COLUMNS)
-      .from(scenarios)
-      .orderBy(asc(scenarios.createdAt), asc(scenarios.name));
+    return this.database.select(COLUMNS).from(scenarios).orderBy(asc(scenarios.createdAt), asc(scenarios.name));
   }
 
   public async getScenario(scenarioId: string): Promise<Scenario> {
-    const [row] = await this.database
-      .select(COLUMNS)
-      .from(scenarios)
-      .where(eq(scenarios.id, scenarioId));
+    const [row] = await this.database.select(COLUMNS).from(scenarios).where(eq(scenarios.id, scenarioId));
     if (!row) {
       throw new NotFoundError('Scenario', scenarioId);
     }
@@ -40,11 +34,7 @@ export class ScenariosStore {
   }
 
   public async updateScenario(scenarioId: string, input: ScenarioInput): Promise<Scenario> {
-    const [row] = await this.database
-      .update(scenarios)
-      .set(input)
-      .where(eq(scenarios.id, scenarioId))
-      .returning(COLUMNS);
+    const [row] = await this.database.update(scenarios).set(input).where(eq(scenarios.id, scenarioId)).returning(COLUMNS);
     if (!row) {
       throw new NotFoundError('Scenario', scenarioId);
     }
@@ -52,10 +42,7 @@ export class ScenariosStore {
   }
 
   public async deleteScenario(scenarioId: string): Promise<void> {
-    const deleted = await this.database
-      .delete(scenarios)
-      .where(eq(scenarios.id, scenarioId))
-      .returning({ id: scenarios.id });
+    const deleted = await this.database.delete(scenarios).where(eq(scenarios.id, scenarioId)).returning({ id: scenarios.id });
     if (deleted.length === 0) {
       throw new NotFoundError('Scenario', scenarioId);
     }

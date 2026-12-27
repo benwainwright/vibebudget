@@ -32,10 +32,7 @@ export type RangePreset = (typeof RANGE_PRESETS)[number]['value'];
 
 export const DEFAULT_PRESET: RangePreset = '12';
 
-const months = (first: string, last: string): ReportRange => ({
-  from: `${first}-01`,
-  to: lastDayOf(last),
-});
+const months = (first: string, last: string): ReportRange => ({ from: `${first}-01`, to: lastDayOf(last) });
 
 export function presetRange(preset: RangePreset, now = new Date()): ReportRange {
   const month = currentMonth(now);
@@ -77,10 +74,7 @@ interface StepLimits {
   readonly last: IsoDate | undefined;
 }
 
-export function stepWithin(
-  range: ReportRange,
-  { direction, first = '', last }: StepLimits,
-): ReportRange | null {
+export function stepWithin(range: ReportRange, { direction, first = '', last }: StepLimits): ReportRange | null {
   const { from, to } = stepRange(range, direction);
   if (to < first || (hasText(last) && from > last)) {
     return null;
@@ -89,15 +83,10 @@ export function stepWithin(
 }
 
 export function chosenRange(from: string | null, to: string | null): ReportRange | null {
-  return hasText(from) && hasText(to) && isIsoDate(from) && isIsoDate(to) && from <= to
-    ? { from, to }
-    : null;
+  return hasText(from) && hasText(to) && isIsoDate(from) && isIsoDate(to) && from <= to ? { from, to } : null;
 }
 
-export function rangeFromParameters(
-  parameters: URLSearchParams,
-  now = new Date(),
-): ReportRange & { preset: RangePreset | null } {
+export function rangeFromParameters(parameters: URLSearchParams, now = new Date()): ReportRange & { preset: RangePreset | null } {
   const chosen = chosenRange(parameters.get('from'), parameters.get('to'));
   if (chosen) {
     const preset = RANGE_PRESETS.find((option) => {
@@ -106,8 +95,6 @@ export function rangeFromParameters(
     });
     return { ...chosen, preset: preset?.value ?? null };
   }
-  const preset =
-    RANGE_PRESETS.find((option) => option.value === parameters.get('range'))?.value ??
-    DEFAULT_PRESET;
+  const preset = RANGE_PRESETS.find((option) => option.value === parameters.get('range'))?.value ?? DEFAULT_PRESET;
   return { ...presetRange(preset, now), preset };
 }

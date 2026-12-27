@@ -1,13 +1,7 @@
 import { required } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { addMonths, type Month } from '#src/month.ts';
-import {
-  isShortTarget,
-  isLeftoverCounted,
-  targetMonth,
-  type TargetMonth,
-  type TargetRule,
-} from '#src/targets.ts';
+import { isShortTarget, isLeftoverCounted, targetMonth, type TargetMonth, type TargetRule } from '#src/targets.ts';
 import type { BudgetCategoryLine, Category, CategoryTarget } from '#src/types.ts';
 import type { MonthBalances } from './balances.ts';
 import type { Ledger } from './ledger.ts';
@@ -29,11 +23,7 @@ interface LikelyTargetInput {
   rule: TargetRule | null;
 }
 
-function likelyTarget({
-  monthView: { input, month, current, ledger, balances },
-  categoryId,
-  rule,
-}: LikelyTargetInput): Minor | null {
+function likelyTarget({ monthView: { input, month, current, ledger, balances }, categoryId, rule }: LikelyTargetInput): Minor | null {
   if (rule === null || month <= current || isShortTarget(rule)) {
     return null;
   }
@@ -56,11 +46,7 @@ interface TargetNeedInput {
   leftover: Minor;
 }
 
-function targetNeed({
-  monthView: { input, month, ledger },
-  set,
-  leftover,
-}: TargetNeedInput): TargetMonth | null {
+function targetNeed({ monthView: { input, month, ledger }, set, leftover }: TargetNeedInput): TargetMonth | null {
   const rule = ruleFrom(set);
   if (set === null || rule === null) {
     return null;
@@ -97,10 +83,7 @@ interface TargetFieldsInput {
   leftover: Minor;
 }
 
-const askedLess = (
-  { input, month }: MonthView,
-  categoryId: string,
-): Pick<BudgetCategoryLine, 'targetSnoozed' | 'targetGivenUp'> => ({
+const askedLess = ({ input, month }: MonthView, categoryId: string): Pick<BudgetCategoryLine, 'targetSnoozed' | 'targetGivenUp'> => ({
   targetSnoozed: isSnoozed({ snoozes: input.snoozes, categoryId, month }),
   targetGivenUp: amountGivenUp({ givenUp: input.givenUp, categoryId, month }),
 });
@@ -117,9 +100,7 @@ function targetFields({ view, categoryId, set, leftover }: TargetFieldsInput): T
     targetProgress: need?.progress ?? null,
     targetRule: rule,
     targetSetHere: isSetHere,
-    targetBefore: isSetHere
-      ? ruleFrom(targetIn({ targets: input.targets, categoryId, month: addMonths(month, -1) }))
-      : null,
+    targetBefore: isSetHere ? ruleFrom(targetIn({ targets: input.targets, categoryId, month: addMonths(month, -1) })) : null,
     ...(rule === null ? { targetSnoozed: false, targetGivenUp: 0 } : askedLess(view, categoryId)),
   };
 }
@@ -131,12 +112,7 @@ export function categoryLine(view: MonthView, { id, name, hidden }: Category): B
   const activity = ledger.activityIn(month, id);
   const leftover = available - assigned - activity;
   const set = targetIn({ targets: input.targets, categoryId: id, month });
-  const isCounts = isLeftoverCounted({
-    rule: ruleFrom(set),
-    month,
-    current,
-    spent: ledger.activityIn(current, id) < 0,
-  });
+  const isCounts = isLeftoverCounted({ rule: ruleFrom(set), month, current, spent: ledger.activityIn(current, id) < 0 });
   return {
     id,
     name,

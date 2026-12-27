@@ -9,8 +9,7 @@ const opened: { store?: UseStore } = {};
 
 const store = () => (opened.store ??= createStore('budget', 'pages'));
 
-const inStore = async <Result>(work: (pages: UseStore) => Promise<Result>): Promise<Result> =>
-  work(store());
+const inStore = async <Result>(work: (pages: UseStore) => Promise<Result>): Promise<Result> => work(store());
 
 const waitAtMost = async (delay: number) => {
   await new Promise((resolve) => {

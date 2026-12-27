@@ -1,6 +1,4 @@
-export async function ownersReport<Report = Record<string, unknown>>(
-  response: Response,
-): Promise<Report> {
+export async function ownersReport<Report = Record<string, unknown>>(response: Response): Promise<Report> {
   const { people } = (await response.json()) as { people: [{ person: string } & Report] };
   const [{ person, ...report }] = people;
   if (person !== 'owner') {

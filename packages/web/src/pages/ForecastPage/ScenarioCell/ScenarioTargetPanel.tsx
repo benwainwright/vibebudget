@@ -11,15 +11,7 @@ interface ScenarioTargetPanelProperties
   readonly cell: Cell;
 }
 
-export function ScenarioTargetPanel({
-  target,
-  setTarget,
-  base,
-  overlay,
-  month,
-  onChange,
-  cell,
-}: Readonly<ScenarioTargetPanelProperties>) {
+export function ScenarioTargetPanel({ target, setTarget, base, overlay, month, onChange, cell }: Readonly<ScenarioTargetPanelProperties>) {
   return (
     <SlideIn
       open={target}

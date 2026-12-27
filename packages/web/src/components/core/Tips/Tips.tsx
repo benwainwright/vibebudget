@@ -8,13 +8,7 @@ export function Tips() {
   return (
     shown &&
     createPortal(
-      <div
-        role="tooltip"
-        aria-hidden
-        data-bubble
-        className={styles['tip']}
-        style={tipPlace(shown.place)}
-      >
+      <div role="tooltip" aria-hidden data-bubble className={styles['tip']} style={tipPlace(shown.place)}>
         {shown.text}
       </div>,
       document.body,

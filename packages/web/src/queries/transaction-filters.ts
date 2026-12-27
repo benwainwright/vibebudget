@@ -11,8 +11,7 @@ export interface TransactionFilters {
   order?: SortOrder;
 }
 
-export const isNewestFirst = ({ sort = 'date', order = 'desc' }: TransactionFilters) =>
-  sort === 'date' && order === 'desc';
+export const isNewestFirst = ({ sort = 'date', order = 'desc' }: TransactionFilters) => sort === 'date' && order === 'desc';
 
 export const sortParameters = (filters: TransactionFilters) =>
   isNewestFirst(filters) ? {} : { sort: filters.sort ?? 'date', order: filters.order ?? 'desc' };
@@ -25,5 +24,4 @@ export const normalise = (filters: TransactionFilters): TransactionFilters => {
   };
 };
 
-export const isSearch = (queryKey: readonly unknown[]) =>
-  propertyOf(queryKey[2], 'query') !== undefined;
+export const isSearch = (queryKey: readonly unknown[]) => propertyOf(queryKey[2], 'query') !== undefined;

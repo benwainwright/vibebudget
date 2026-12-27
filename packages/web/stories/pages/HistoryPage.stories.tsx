@@ -4,9 +4,7 @@ import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';
 import { HISTORY } from '#stories/support/sample-history.ts';
 
-const meta = { component: HistoryPage, parameters: onPage({ at: '/history' }) } satisfies Meta<
-  typeof HistoryPage
->;
+const meta = { component: HistoryPage, parameters: onPage({ at: '/history' }) } satisfies Meta<typeof HistoryPage>;
 
 export default meta;
 
@@ -17,17 +15,10 @@ export const Usual: Story = {};
 export const AutoBudgetOnly: Story = {
   parameters: onPage({
     at: '/history?show=auto',
-    replies: {
-      'GET /api/history': {
-        ...HISTORY,
-        entries: HISTORY.entries.filter(({ kind }) => kind === 'auto'),
-      },
-    },
+    replies: { 'GET /api/history': { ...HISTORY, entries: HISTORY.entries.filter(({ kind }) => kind === 'auto') } },
   }),
 };
 
-export const Empty: Story = {
-  parameters: onPage({ replies: { 'GET /api/history': { entries: [], next: null } } }),
-};
+export const Empty: Story = { parameters: onPage({ replies: { 'GET /api/history': { entries: [], next: null } } }) };
 
 export const Failed: Story = { parameters: onPage({ replies: { 'GET /api/history': DOWN } }) };

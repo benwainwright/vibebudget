@@ -1,11 +1,4 @@
-import {
-  expectedPayment,
-  nextDue,
-  nextPayment,
-  type IsoDate,
-  type RecurringSummary,
-  type RecurringTransaction,
-} from '@budget/core';
+import { expectedPayment, nextDue, nextPayment, type IsoDate, type RecurringSummary, type RecurringTransaction } from '@budget/core';
 import type { RecurringMatch } from '#src/repository/schedules.ts';
 
 const latestOf = (matches: readonly RecurringMatch[]): RecurringMatch | undefined =>

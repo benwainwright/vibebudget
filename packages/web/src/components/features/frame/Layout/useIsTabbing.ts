@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const isPlainTab = ({ key, altKey, ctrlKey, metaKey }: KeyboardEvent) =>
-  key === 'Tab' && !altKey && !ctrlKey && !metaKey;
+const isPlainTab = ({ key, altKey, ctrlKey, metaKey }: KeyboardEvent) => key === 'Tab' && !altKey && !ctrlKey && !metaKey;
 
 export function useIsTabbing() {
   const [isTabbing, setIsTabbing] = useState(false);

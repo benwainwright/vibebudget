@@ -10,9 +10,7 @@ export interface ReportActivityFilter {
   categoryIds: (string | null)[];
 }
 
-export type ForecastAhead = ({ months: string } | { from: IsoDate; to: IsoDate }) & {
-  scenario?: string;
-};
+export type ForecastAhead = ({ months: string } | { from: IsoDate; to: IsoDate }) & { scenario?: string };
 
 export const reportQueries = {
   forecast: (ahead: ForecastAhead) =>
@@ -20,18 +18,11 @@ export const reportQueries = {
       queryKey: ['reports', 'forecast', ahead] as const,
       queryFn: () => unwrap(client.reports.forecast.$get({ query: ahead })),
       staleTime: 0,
-      placeholderData: (previous, previousQuery) =>
-        previousQuery?.queryKey[2].scenario === ahead.scenario ? previous : undefined,
+      placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2].scenario === ahead.scenario ? previous : undefined),
     }),
-  scenarios: () =>
-    queryOptions({ queryKey: ['scenarios'], queryFn: () => unwrap(client.scenarios.$get()) }),
+  scenarios: () => queryOptions({ queryKey: ['scenarios'], queryFn: () => unwrap(client.scenarios.$get()) }),
   scenarioBase: () =>
-    queryOptions({
-      queryKey: ['scenario-base'],
-      queryFn: () => unwrap(client.scenarios.base.$get()),
-      staleTime: 0,
-      gcTime: 0,
-    }),
+    queryOptions({ queryKey: ['scenario-base'], queryFn: () => unwrap(client.scenarios.base.$get()), staleTime: 0, gcTime: 0 }),
   spending: (from: IsoDate, to: IsoDate) =>
     queryOptions({
       queryKey: ['reports', 'spending', from, to],
@@ -45,12 +36,7 @@ export const reportQueries = {
       queryFn: () =>
         unwrap(
           client.reports.spending.activity.$get({
-            query: {
-              from,
-              to,
-              kind,
-              categories: categoryIds.map((id) => id ?? NO_CATEGORY).join(','),
-            },
+            query: { from, to, kind, categories: categoryIds.map((id) => id ?? NO_CATEGORY).join(',') },
           }),
         ),
       staleTime: 0,

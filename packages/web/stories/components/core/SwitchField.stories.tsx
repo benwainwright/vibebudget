@@ -5,12 +5,7 @@ import { Remembered } from '#stories/support/Remembered.tsx';
 
 const meta = {
   component: SwitchField,
-  args: {
-    label: 'Tell me about new payments',
-    description: 'On this device only',
-    checked: false,
-    onChange: fn(),
-  },
+  args: { label: 'Tell me about new payments', description: 'On this device only', checked: false, onChange: fn() },
   render: ({ checked, onChange, ...rest }) => (
     <Remembered<boolean | undefined>
       start={checked}

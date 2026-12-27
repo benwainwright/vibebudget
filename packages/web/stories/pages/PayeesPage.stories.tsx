@@ -13,23 +13,15 @@ const shop = ({ name, count }: Pick<PayeeSummary, 'name' | 'count'>): PayeeSumma
   tags: [],
 });
 
-const ALIKE = [
-  shop({ name: 'Corner Shop', count: 14 }),
-  shop({ name: 'Corner Shop Ltd', count: 2 }),
-];
+const ALIKE = [shop({ name: 'Corner Shop', count: 14 }), shop({ name: 'Corner Shop Ltd', count: 2 })];
 
-const meta = {
-  component: PayeesPage,
-  parameters: onPage({ at: '/settings/payees' }),
-} satisfies Meta<typeof PayeesPage>;
+const meta = { component: PayeesPage, parameters: onPage({ at: '/settings/payees' }) } satisfies Meta<typeof PayeesPage>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Usual: Story = {
-  parameters: onPage({ replies: { 'GET /api/payees/similar': [ALIKE] } }),
-};
+export const Usual: Story = { parameters: onPage({ replies: { 'GET /api/payees/similar': [ALIKE] } }) };
 
 export const Empty: Story = { parameters: onPage({ replies: { 'GET /api/payees': [] } }) };
 

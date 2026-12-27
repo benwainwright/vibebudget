@@ -53,14 +53,8 @@ describe('a budget’s connections', () => {
 });
 
 it('never puts anything but a budget’s name in SQL', async () => {
-  expect(budgetSchemaName('0a1b2c3d-0000-4000-8000-000000000000')).toBe(
-    'budget_0a1b2c3d000040008000000000000000',
-  );
-  expect(() => budgetSchemaName('x"; drop schema public')).toThrow(
-    'isn’t the name of a budget’s schema',
-  );
+  expect(budgetSchemaName('0a1b2c3d-0000-4000-8000-000000000000')).toBe('budget_0a1b2c3d000040008000000000000000');
+  expect(() => budgetSchemaName('x"; drop schema public')).toThrow('isn’t the name of a budget’s schema');
   const database = Object.create(null) as Database;
-  await expect(dropBudget(database, 'public')).rejects.toThrow(
-    'isn’t the name of a budget’s schema',
-  );
+  await expect(dropBudget(database, 'public')).rejects.toThrow('isn’t the name of a budget’s schema');
 });

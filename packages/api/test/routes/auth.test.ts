@@ -7,10 +7,7 @@ import { testApp } from '#test/support/review-fixes-fixtures.ts';
 const login = (password: string, address?: string) =>
   testApp.app.request('/api/auth/login', {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      ...(hasText(address) && { 'x-forwarded-for': `${address}, 10.0.0.1` }),
-    },
+    headers: { 'content-type': 'application/json', ...(hasText(address) && { 'x-forwarded-for': `${address}, 10.0.0.1` }) },
     body: JSON.stringify({ password }),
   });
 
@@ -21,9 +18,7 @@ describe('signing in', () => {
     }
     const blocked = await login('secret', '192.0.2.1');
     expect(blocked.status).toBe(429);
-    expect(await blocked.json()).toEqual({
-      error: 'Too many wrong passwords. Try again in a few minutes.',
-    });
+    expect(await blocked.json()).toEqual({ error: 'Too many wrong passwords. Try again in a few minutes.' });
     expect(await login('secret', '192.0.2.2')).toHaveProperty('status', 200);
     expect(await login('secret')).toHaveProperty('status', 200);
 

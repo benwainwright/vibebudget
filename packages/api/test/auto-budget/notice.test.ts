@@ -3,15 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { potMoves } from '#src/auto-budget/run-record.ts';
 import type { PotTransferRecord } from '#src/repository/shared.ts';
 
-const made = ({
-  potId,
-  amount,
-  error = null,
-}: {
-  potId: string;
-  amount: number;
-  error?: string | null;
-}) => ({ potId, amount, error, status: hasText(error) ? 'failed' : 'done' }) as PotTransferRecord;
+const made = ({ potId, amount, error = null }: { potId: string; amount: number; error?: string | null }) =>
+  ({ potId, amount, error, status: hasText(error) ? 'failed' : 'done' }) as PotTransferRecord;
 
 describe('the pots auto budget moved money between', () => {
   const plan = { pots: [{ potId: 'pot-1', name: 'Bills' }], overspent: [] } as unknown as PotPlan;
@@ -27,10 +20,7 @@ describe('the pots auto budget moved money between', () => {
       potMoves({
         live: true,
         plan,
-        made: [
-          made({ potId: 'pot-1', amount: 500 }),
-          made({ potId: 'pot-2', amount: -200, error: 'Refused' }),
-        ],
+        made: [made({ potId: 'pot-1', amount: 500 }), made({ potId: 'pot-2', amount: -200, error: 'Refused' })],
       }),
     ).toEqual({
       moves: [
@@ -39,13 +29,7 @@ describe('the pots auto budget moved money between', () => {
       ],
       error: null,
     });
-    expect(potMoves({ live: true, plan: { ...plan, overspent: ['Food'] }, made: [] })).toEqual({
-      moves: [],
-      error: 'Food is overspent',
-    });
-    expect(
-      potMoves({ live: true, plan: null, made: [made({ potId: 'pot-1', amount: 100 })] })?.moves[0]
-        ?.name,
-    ).toBe('A pot');
+    expect(potMoves({ live: true, plan: { ...plan, overspent: ['Food'] }, made: [] })).toEqual({ moves: [], error: 'Food is overspent' });
+    expect(potMoves({ live: true, plan: null, made: [made({ potId: 'pot-1', amount: 100 })] })?.moves[0]?.name).toBe('A pot');
   });
 });

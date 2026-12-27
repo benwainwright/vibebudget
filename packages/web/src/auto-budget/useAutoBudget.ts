@@ -12,10 +12,7 @@ export function useAutoBudget() {
     mutationFn: autoBudgetRequest,
     onSuccess: reportAutoBudget,
     onError: notifyError,
-    onSettled: () =>
-      Promise.all(
-        AUTO_BUDGET_CHANGES.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-      ),
+    onSettled: () => Promise.all(AUTO_BUDGET_CHANGES.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }
 
@@ -23,16 +20,11 @@ export function useRebudget() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (month: string) => {
-      await unwrap(
-        client.budget[':month']['reset-available'].$post({ param: { month }, json: {} }),
-      );
+      await unwrap(client.budget[':month']['reset-available'].$post({ param: { month }, json: {} }));
       return autoBudgetRequest();
     },
     onSuccess: reportAutoBudget,
     onError: notifyError,
-    onSettled: () =>
-      Promise.all(
-        AUTO_BUDGET_CHANGES.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-      ),
+    onSettled: () => Promise.all(AUTO_BUDGET_CHANGES.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }

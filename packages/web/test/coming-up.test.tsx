@@ -18,12 +18,7 @@ const PATH = '/scheduled/coming-up';
 const LIST = '/api/recurring/upcoming';
 
 function setup(extra: Record<string, unknown> = {}) {
-  let all = [
-    gym('2026-12-10', { status: 'late' }),
-    gym('2026-12-24'),
-    gym('2027-01-21'),
-    gym('2027-02-18'),
-  ];
+  let all = [gym('2026-12-10', { status: 'late' }), gym('2026-12-24'), gym('2027-01-21'), gym('2027-02-18')];
   return mockApi({
     'GET /api/accounts': [account()],
     'GET /api/categories': { groups: [], categories: [] },
@@ -36,12 +31,9 @@ function setup(extra: Record<string, unknown> = {}) {
       recent: [],
       month: '2026-12',
     },
-    [`GET ${LIST}`]: ({ query }: ApiRequest) =>
-      all.filter((payment) => payment.date <= (query.get('to') as string)),
+    [`GET ${LIST}`]: ({ query }: ApiRequest) => all.filter((payment) => payment.date <= (query.get('to') as string)),
     'PUT /api/recurring/gym/changes/2027-01-21': ({ body }: ApiRequest<Partial<Payment>>) => {
-      all = all.map((payment) =>
-        payment['due'] === '2027-01-21' ? { ...payment, ...body } : payment,
-      );
+      all = all.map((payment) => (payment['due'] === '2027-01-21' ? { ...payment, ...body } : payment));
       return { ok: true };
     },
     'POST /api/recurring/gym/payments/2026-12-10': () => {
@@ -52,8 +44,7 @@ function setup(extra: Record<string, unknown> = {}) {
     ...extra,
   });
 }
-const asked = (api: ReturnType<typeof setup>) =>
-  api.sent('GET', LIST).map(({ query }) => [query.get('from'), query.get('to')]);
+const asked = (api: ReturnType<typeof setup>) => api.sent('GET', LIST).map(({ query }) => [query.get('from'), query.get('to')]);
 const lists = () => screen.getAllByTestId('upcoming').map((list) => list.textContent);
 
 beforeEach(() => {
@@ -70,10 +61,7 @@ describe('everything coming up', () => {
     expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
     expect(asked(api).at(-1)).toEqual(['2026-12-22', '2027-01-22']);
-    expect(lists()).toEqual([
-      '10 DecGymOverdue, match or dismiss Gym, due 10 Dec-£35.0024 DecGym-£35.00',
-      '21 Jan 2027 2027Gym-£35.00',
-    ]);
+    expect(lists()).toEqual(['10 DecGymOverdue, match or dismiss Gym, due 10 Dec-£35.0024 DecGym-£35.00', '21 Jan 2027 2027Gym-£35.00']);
   });
 
   it('looks further ahead, or between your own dates', async () => {
@@ -148,9 +136,7 @@ describe('everything coming up', () => {
   it('says when there’s nothing, or it can’t be read', async () => {
     setup({ [`GET ${LIST}`]: [] });
     const { unmount } = renderApp(PATH);
-    expect(
-      await screen.findByText('Nothing is scheduled between these dates.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Nothing is scheduled between these dates.')).toBeInTheDocument();
     unmount();
     setup({ [`GET ${LIST}`]: { status: 500, body: { error: 'No list' } } });
     renderApp(PATH);

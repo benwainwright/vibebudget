@@ -1,9 +1,4 @@
-import {
-  INCOME_CATEGORY_ID,
-  SPLIT_CATEGORY_ID,
-  TRANSFER_CATEGORY_ID,
-  type QueryNames,
-} from '@budget/core';
+import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, type QueryNames } from '@budget/core';
 import type { Repository } from '#src/repository/repository.ts';
 
 interface Named {

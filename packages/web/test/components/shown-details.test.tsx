@@ -6,10 +6,7 @@ import { SummaryLines } from '#src/components/features/budget/CategorySummary/Su
 import { DayDetails as AgeDetails } from '#src/components/features/forecast/ForecastCharts/AgeChart/DayDetails.tsx';
 import { useAgeChart } from '#src/components/features/forecast/ForecastCharts/AgeChart/useAgeChart.ts';
 import { DayDetails as BalanceDetails } from '#src/components/features/forecast/ForecastCharts/BalanceChart/DayDetails.tsx';
-import {
-  BELOW_ZERO,
-  ON_HAND,
-} from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
+import { BELOW_ZERO, ON_HAND } from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
 import { Key } from '#src/components/features/forecast/ForecastCharts/Key.tsx';
 import { LowestKeys } from '#src/components/features/forecast/ForecastCharts/LowestChart/LowestKeys.tsx';
 import { MonthDetails } from '#src/components/features/forecast/ForecastCharts/LowestChart/MonthDetails.tsx';
@@ -28,14 +25,7 @@ const textOf = (element: ReactNode) => {
   return textContent;
 };
 
-const totals = {
-  leftover: 0,
-  assigned: 100,
-  activity: -50,
-  available: 50,
-  toAdd: 0,
-  overfunded: null,
-};
+const totals = { leftover: 0, assigned: 100, activity: -50, available: 50, toAdd: 0, overfunded: null };
 
 describe('the totals of chosen categories', () => {
   it('show income only for the whole budget, and a dash where there’s nothing to say', () => {
@@ -55,20 +45,9 @@ describe('the totals of chosen categories', () => {
 });
 
 const plan = (fields: object = {}) =>
-  ({
-    transfers: [],
-    heldBack: 0,
-    pots: [],
-    missing: [],
-    overspent: [],
-    ...fields,
-  }) as unknown as PotPlan;
+  ({ transfers: [], heldBack: 0, pots: [], missing: [], overspent: [], ...fields }) as unknown as PotPlan;
 
-const settings = {
-  enabled: true,
-  keepInAccount: 5000,
-  accountId: 'joint',
-} as unknown as PotSettings;
+const settings = { enabled: true, keepInAccount: 5000, accountId: 'joint' } as unknown as PotSettings;
 
 const summary = (fields: object) => textOf(<PlanSummary plan={plan(fields)} settings={settings} />);
 
@@ -90,12 +69,10 @@ describe('the pots panel', () => {
   it('says what it would move and what stays', () => {
     expect(summary({})).toBe('');
     expect(summary({ overspent: ['Food'] })).toBe('Waiting to move money: Food is overspent.');
-    expect(summary({ heldBack: 100 })).toBe(
-      '£1.00 stays out of the pots, to keep £50.00 in the account.',
+    expect(summary({ heldBack: 100 })).toBe('£1.00 stays out of the pots, to keep £50.00 in the account.');
+    expect(summary({ pots: [{ potId: 'c', name: 'Car', keptByMinimum: 1000, minimum: 1000 }] })).toBe(
+      '£10.00 stays in Car, to keep its £10.00 minimum.',
     );
-    expect(
-      summary({ pots: [{ potId: 'c', name: 'Car', keptByMinimum: 1000, minimum: 1000 }] }),
-    ).toBe('£10.00 stays in Car, to keep its £10.00 minimum.');
     const text = summary({
       transfers: [
         { potId: 'a', name: 'Bills', amount: 500 },
@@ -165,11 +142,7 @@ describe('what an overdue payment could be', () => {
 describe('the steps of a target', () => {
   it('are evenly spread, but for the one it’s at', () => {
     render(<TargetSteps steps={4} step={2} due={300} total={1000} />);
-    expect(screen.getAllByTestId('target-step').map(({ style }) => style.left)).toEqual([
-      '25%',
-      '30%',
-      '75%',
-    ]);
+    expect(screen.getAllByTestId('target-step').map(({ style }) => style.left)).toEqual(['25%', '30%', '75%']);
   });
 });
 
@@ -181,20 +154,14 @@ const colourOf = (element: ReactElement) => {
   return colours;
 };
 
-const paid = (count: number) =>
-  Array.from({ length: count }, (_item, index) => ({ name: `Bill ${String(index)}`, age: 3 }));
+const paid = (count: number) => Array.from({ length: count }, (_item, index) => ({ name: `Bill ${String(index)}`, age: 3 }));
 
-const trend = (perMonth: number) =>
-  textOf(<LowestKeys trend={{ perMonth } as Parameters<typeof LowestKeys>[0]['trend']} />);
+const trend = (perMonth: number) => textOf(<LowestKeys trend={{ perMonth } as Parameters<typeof LowestKeys>[0]['trend']} />);
 
 const details = (count: number) =>
   textOf(
     <AgeDetails
-      day={
-        { date: '2026-12-14', age: 3, average: 4, paid: paid(count) } as unknown as Parameters<
-          typeof AgeDetails
-        >[0]['day']
-      }
+      day={{ date: '2026-12-14', age: 3, average: 4, paid: paid(count) } as unknown as Parameters<typeof AgeDetails>[0]['day']}
     />,
   );
 
@@ -211,9 +178,7 @@ describe('chart details', () => {
     const day = { date: '2026-12-14', balance: 0, setAside: 0 };
     const overdrawn = colourOf(<BalanceDetails day={{ ...day, balance: -1 }} />);
     expect(overdrawn).toEqual(colourOf(<Key colour={BELOW_ZERO}>On hand</Key>));
-    expect(colourOf(<BalanceDetails day={day} />)).toEqual(
-      colourOf(<Key colour={ON_HAND}>On hand</Key>),
-    );
+    expect(colourOf(<BalanceDetails day={day} />)).toEqual(colourOf(<Key colour={ON_HAND}>On hand</Key>));
   });
 
   it('say which way the trend goes', () => {
@@ -222,11 +187,7 @@ describe('chart details', () => {
     expect(trend(0)).toBe('LowestTrend, flat');
     const month = { month: '2026-12', date: '2026-12-14', balance: 100, setAside: 0 };
     const details = (value: number | null) =>
-      textOf(
-        <MonthDetails
-          month={{ ...month, trend: value } as Parameters<typeof MonthDetails>[0]['month']}
-        />,
-      );
+      textOf(<MonthDetails month={{ ...month, trend: value } as Parameters<typeof MonthDetails>[0]['month']} />);
     expect(details(500)).toContain('Trend£5');
     expect(details(null)).not.toContain('Trend');
   });
@@ -241,9 +202,7 @@ describe('chart details', () => {
     const rows = [{ id: 'a' }, { id: 'b' }];
     const tooltip = pointing(rows, ({ id }) => id);
     const point = (isActive: boolean, payload: unknown) =>
-      tooltip({ active: isActive, payload: [{ payload }] } as unknown as Parameters<
-        typeof tooltip
-      >[0]);
+      tooltip({ active: isActive, payload: [{ payload }] } as unknown as Parameters<typeof tooltip>[0]);
     expect(point(true, rows[1])).toBe('b');
     expect(point(false, rows[1])).toBeNull();
     expect(point(true, { id: 'b' })).toBeNull();
@@ -262,22 +221,14 @@ const forecast = (fields: object) =>
     ...fields,
   }) as unknown as Forecast;
 
-const month = (name: string, balance: number) => ({
-  month: name,
-  lowest: { date: `${name}-10`, balance, setAside: 0 },
-});
+const month = (name: string, balance: number) => ({ month: name, lowest: { date: `${name}-10`, balance, setAside: 0 } });
 
 describe('the lowest on hand each month', () => {
   it('starts after this month, with the trend worked out for each', () => {
     const { current } = runHook(() =>
       useLowestChart(
         forecast({
-          months: [
-            month('2026-12', 1),
-            month('2027-01', 100),
-            month('2027-02', -100),
-            month('2027-03', 0),
-          ],
+          months: [month('2026-12', 1), month('2027-01', 100), month('2027-02', -100), month('2027-03', 0)],
           trend: { from: '2027-01', to: '2027-03', start: 0, end: 200, perMonth: 100 },
         }),
       ),
@@ -291,22 +242,15 @@ describe('the lowest on hand each month', () => {
   });
 
   it('is labelled until there are too many, and never below zero at nothing', () => {
-    const many = Array.from({ length: 15 }, (_item, index) =>
-      month(`2028-${String(index + 1).padStart(2, '0')}`, 0),
-    );
-    const chart = (count: number) =>
-      runHook(() => useLowestChart(forecast({ months: many.slice(0, count) }))).current();
+    const many = Array.from({ length: 15 }, (_item, index) => month(`2028-${String(index + 1).padStart(2, '0')}`, 0));
+    const chart = (count: number) => runHook(() => useLowestChart(forecast({ months: many.slice(0, count) }))).current();
     expect(chart(14)).toMatchObject({ isLabelled: true, isEverBelow: false });
     expect(chart(15)).toHaveProperty('isLabelled', false);
     expect(chart(1).months[0]).toHaveProperty('trend', null);
   });
 });
 
-const paidOn = (date: string, fields: { age: number | null; amount: number }) => ({
-  date,
-  name: 'Bill',
-  ...fields,
-});
+const paidOn = (date: string, fields: { age: number | null; amount: number }) => ({ date, name: 'Bill', ...fields });
 
 describe('the age of money', () => {
   it('averages each day by amount, and over the thirty days to it', () => {

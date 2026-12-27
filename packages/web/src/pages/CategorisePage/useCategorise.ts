@@ -1,12 +1,6 @@
 import { sentOnce } from '#src/offline/sent-once.ts';
 import { categorising } from '#src/offline/describe-change.ts';
-import {
-  type BudgetMonth,
-  currentMonth,
-  type Dashboard,
-  recentKey,
-  type ToCategorise,
-} from '@budget/core';
+import { type BudgetMonth, currentMonth, type Dashboard, recentKey, type ToCategorise } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -25,25 +19,16 @@ function saveCategory({ item, categoryId }: Categorising): Promise<unknown> {
   return item.importId === null
     ? unwrap(client.transactions[':id'].$patch({ param: { id: item.key }, json }, sentOnce()))
     : unwrap(
-        client.pending[':accountId'][':importId'].$put(
-          { param: { accountId: item.accountId, importId: item.importId }, json },
-          sentOnce(),
-        ),
+        client.pending[':accountId'][':importId'].$put({ param: { accountId: item.accountId, importId: item.importId }, json }, sentOnce()),
       );
 }
 
 function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget }: Categorising) {
   queryClient.setQueryData<Dashboard>(
     ['dashboard'],
-    (data) =>
-      data && {
-        ...data,
-        toCategorise: data.toCategorise.filter((other) => other.key !== item.key),
-      },
+    (data) => data && { ...data, toCategorise: data.toCategorise.filter((other) => other.key !== item.key) },
   );
-  updateRecent(queryClient, (other) =>
-    recentKey(other) === item.key ? { ...other, categoryId } : other,
-  );
+  updateRecent(queryClient, (other) => (recentKey(other) === item.key ? { ...other, categoryId } : other));
   if (!isOnBudget || item.importId !== null) {
     return;
   }

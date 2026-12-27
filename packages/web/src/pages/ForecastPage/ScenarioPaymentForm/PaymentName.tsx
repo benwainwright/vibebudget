@@ -2,9 +2,7 @@ import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.
 import { TextField } from '#src/components/core/TextField.tsx';
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 
-type PaymentNameProperties = Readonly<
-  Pick<ReturnType<typeof useScenarioPaymentForm>, 'kind' | 'name' | 'setName' | 'problems' | 'show'>
->;
+type PaymentNameProperties = Readonly<Pick<ReturnType<typeof useScenarioPaymentForm>, 'kind' | 'name' | 'setName' | 'problems' | 'show'>>;
 
 export function PaymentName({ kind, name, setName, problems, show }: PaymentNameProperties) {
   return (

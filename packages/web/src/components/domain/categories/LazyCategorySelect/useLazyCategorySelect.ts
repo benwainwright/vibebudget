@@ -6,10 +6,7 @@ import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { isFocusLost } from '#src/lib/focusable.ts';
 import type { CategorySelectProperties } from '#src/components/domain/categories/CategorySelect/types.ts';
 
-export interface LazyCategorySelectProperties extends Pick<
-  CategorySelectProperties,
-  'label' | 'value' | 'onChange' | 'transferAccounts'
-> {
+export interface LazyCategorySelectProperties extends Pick<CategorySelectProperties, 'label' | 'value' | 'onChange' | 'transferAccounts'> {
   readonly categories: readonly Category[];
   readonly accounts: Account[] | undefined;
   readonly onSplit?: () => void;
@@ -27,13 +24,7 @@ function useReturnedFocus(isListOpen: boolean) {
   return field;
 }
 
-export function useLazyCategorySelect({
-  value,
-  categories,
-  accounts,
-  onChange,
-  onSplit,
-}: LazyCategorySelectProperties) {
+export function useLazyCategorySelect({ value, categories, accounts, onChange, onSplit }: LazyCategorySelectProperties) {
   const [active, setActive] = useState(false);
   const isPhone = !useIsAtLeast('sm');
   const isListOpen = active && !isPhone;

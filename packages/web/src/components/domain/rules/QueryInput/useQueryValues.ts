@@ -1,12 +1,6 @@
 import type { Transaction } from '@budget/core';
 import type { ValueField } from './types.ts';
-import {
-  usePayees,
-  useCategories,
-  useAccounts,
-  useTags,
-  useRecurring,
-} from '#src/queries/use-queries.ts';
+import { usePayees, useCategories, useAccounts, useTags, useRecurring } from '#src/queries/use-queries.ts';
 import { searchValues } from './search-values.ts';
 
 interface QueryValuesInput {
@@ -14,10 +8,7 @@ interface QueryValuesInput {
   rule?: boolean;
 }
 
-export function useQueryValues({
-  rows = [],
-  rule = false,
-}: QueryValuesInput): (field: ValueField) => string[] {
+export function useQueryValues({ rows = [], rule = false }: QueryValuesInput): (field: ValueField) => string[] {
   const payees = usePayees();
   const categories = useCategories();
   const accounts = useAccounts();
@@ -32,8 +23,6 @@ export function useQueryValues({
       schedules: schedules.data,
       rows,
     });
-    return rule && field === 'category'
-      ? values.filter((value) => !['none', 'Transfer', 'Split'].includes(value))
-      : values;
+    return rule && field === 'category' ? values.filter((value) => !['none', 'Transfer', 'Split'].includes(value)) : values;
   };
 }

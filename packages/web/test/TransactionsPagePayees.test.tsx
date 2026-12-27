@@ -12,15 +12,9 @@ describe('selectOptions', () => {
   it('puts choices in their groups, and those without one on their own', () => {
     const plain = { available: null, needs: 0 };
     const rent = { id: 'rent', name: 'Rent', group: 'Bills', available: 500, needs: 100 };
-    expect(
-      selectOptions([{ id: 'income', name: 'Ready to Assign', group: '', ...plain }, rent]),
-    ).toEqual([
+    expect(selectOptions([{ id: 'income', name: 'Ready to Assign', group: '', ...plain }, rent])).toEqual([
       { value: 'income', label: 'Ready to Assign', ...plain },
-      {
-        label: 'Bills',
-        title: 'Bills',
-        options: [{ value: 'rent', label: 'Rent', available: 500, needs: 100 }],
-      },
+      { label: 'Bills', title: 'Bills', options: [{ value: 'rent', label: 'Rent', available: 500, needs: 100 }] },
     ]);
   });
 });
@@ -108,9 +102,7 @@ describe('a transaction’s payee', () => {
     await user.keyboard('{Escape}');
     await openMenu(user, 'Landlord');
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }),
-    );
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
     const memo = within(landlord).getByText('RENT');
     await user.pointer([
       { keys: '[MouseLeft>]', target: memo, offset: 0 },
@@ -130,10 +122,7 @@ describe('a transaction’s payee', () => {
       expect(screen.getByLabelText('Tags for Landlord')).toHaveFocus();
     });
     expect(screen.getByLabelText('Search payees')).toHaveValue('Landlord');
-    expect(screen.getAllByTestId(/^payee-/).map((row) => row.dataset['testid'])).toEqual([
-      'payee-Landlord',
-      'payee-Landlord Lettings',
-    ]);
+    expect(screen.getAllByTestId(/^payee-/).map((row) => row.dataset['testid'])).toEqual(['payee-Landlord', 'payee-Landlord Lettings']);
     await user.clear(screen.getByLabelText('Search payees'));
     await user.type(screen.getByLabelText('Search payees'), 'emp');
     expect(screen.queryByTestId('payee-Landlord')).toBeNull();

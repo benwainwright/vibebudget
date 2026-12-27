@@ -4,19 +4,13 @@
   padding-block: 12px;
 }
 
-.dashboardCard
-  > :global(.ant-card-head)
-  > :global(.ant-card-head-wrapper)
-  > :is(:global(.ant-card-head-title), :global(.ant-card-extra)) {
+.dashboardCard > :global(.ant-card-head) > :global(.ant-card-head-wrapper) > :is(:global(.ant-card-head-title), :global(.ant-card-extra)) {
   flex: 0 1 auto;
   margin: 0;
   padding: 0;
   white-space: normal;
 }
 
-.dashboardCard
-  > :global(.ant-card-head)
-  > :global(.ant-card-head-wrapper)
-  > :global(.ant-card-extra) {
+.dashboardCard > :global(.ant-card-head) > :global(.ant-card-head-wrapper) > :global(.ant-card-extra) {
   margin-inline-start: auto;
 }

@@ -29,8 +29,7 @@ export function useLayout() {
     setTitleSlot,
     canAdd: isNarrow && !isPageAt('/settings', pathname),
     pathname,
-    shownAccount:
-      pathname === '/transactions' ? new URLSearchParams(search).get('accountId') : null,
+    shownAccount: pathname === '/transactions' ? new URLSearchParams(search).get('accountId') : null,
     page,
     isFullWidth: page !== undefined && FULL_WIDTH.has(page.to),
     warm: (to: string) => () => {

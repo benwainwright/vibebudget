@@ -42,12 +42,7 @@ const mainSides = async () => {
 };
 async function move(amount: number) {
   moves.made += 1;
-  await monzoApp.bank.movePot({
-    accountId: seeded.monzo,
-    potId: BILLS,
-    amount,
-    dedupeId: `move-${String(moves.made)}`,
-  });
+  await monzoApp.bank.movePot({ accountId: seeded.monzo, potId: BILLS, amount, dedupeId: `move-${String(moves.made)}` });
   await monzoApp.call('POST', `/accounts/${seeded.monzo}/sync`);
 }
 const spendOn = async (categoryId: string | null, name = 'Bills') => {
@@ -57,8 +52,7 @@ const spendOn = async (categoryId: string | null, name = 'Bills') => {
 const budget = async () => await monzoApp.call.body('GET', `/budget/${MONTH}`);
 const activity = async (id: string): Promise<number> => {
   const { groups } = await budget();
-  return groups.flatMap((group) => group.categories).find((category) => category.id === id)!
-    .activity;
+  return groups.flatMap((group) => group.categories).find((category) => category.id === id)!.activity;
 };
 
 const monzoApp = perTest(() => createTestApp({ cronSecret: 'cron-secret' }));
@@ -66,15 +60,9 @@ const monzoApp = perTest(() => createTestApp({ cronSecret: 'cron-secret' }));
 const seeded = perTest(async () => {
   const monzo = await linkMonzo(monzoApp);
   const group = await monzoApp.call.body('POST', '/groups', { name: 'Savings' });
-  const category = await monzoApp.call.body('POST', '/categories', {
-    groupId: group.id,
-    name: 'Investments',
-  });
+  const category = await monzoApp.call.body('POST', '/categories', { groupId: group.id, name: 'Investments' });
   const invest = category.id;
-  const updatedCategory = await monzoApp.call.body('POST', '/categories', {
-    groupId: group.id,
-    name: 'Other',
-  });
+  const updatedCategory = await monzoApp.call.body('POST', '/categories', { groupId: group.id, name: 'Other' });
   const other = updatedCategory.id;
   return { monzo, invest, other };
 });
@@ -85,11 +73,7 @@ const spentOnInvesting = async () => {
   await move(100);
   const { readyToAssign: before } = await budget();
   const { body } = await spendOn(seeded.invest);
-  expect(body).toMatchObject({
-    onBudget: false,
-    balance: 100,
-    pot: { potId: BILLS, spentOn: seeded.invest },
-  });
+  expect(body).toMatchObject({ onBudget: false, balance: 100, pot: { potId: BILLS, spentOn: seeded.invest } });
   expect(await activity(seeded.invest)).toBe(-100);
   return before;
 };
@@ -118,11 +102,7 @@ describe('a pot whose money counts as spent', () => {
     expect(await pot()).toHaveProperty('balance', 0);
     expect(await budget()).toHaveProperty('readyToAssign', before);
 
-    await monzoApp.call('POST', '/rules', {
-      name: 'Bills',
-      query: 'payee = Bills',
-      categoryId: seeded.other,
-    });
+    await monzoApp.call('POST', '/rules', { name: 'Bills', query: 'payee = Bills', categoryId: seeded.other });
     await monzoApp.call('POST', '/rules/apply');
     expect(await activity(seeded.other)).toBe(0);
   });
@@ -144,10 +124,7 @@ describe('a pot whose money counts as spent', () => {
   it('can’t be money coming in, or the pot for later months', async () => {
     expect(await spendOn(INCOME_CATEGORY_ID)).toHaveProperty('status', 400);
     await monzoApp.call('PATCH', '/pots/settings', { laterPotId: BILLS });
-    expect(await spendOn(seeded.invest)).toMatchObject({
-      status: 400,
-      body: { error: textMatching(/holds the money for later months/) },
-    });
+    expect(await spendOn(seeded.invest)).toMatchObject({ status: 400, body: { error: textMatching(/holds the money for later months/) } });
     expect(await spendOn(null)).toHaveProperty('status', 200);
   });
 
@@ -155,25 +132,17 @@ describe('a pot whose money counts as spent', () => {
     await move(100);
     await spendOn(seeded.invest);
     const [side] = (await mainSides()) as [Item];
-    await monzoApp.call('PATCH', `/transactions/${side.id}`, {
-      categoryId: seeded.other,
-      transferAccountId: null,
-    });
+    await monzoApp.call('PATCH', `/transactions/${side.id}`, { categoryId: seeded.other, transferAccountId: null });
     expect(await activity(seeded.other)).toBe(-100);
     expect(await pot()).toHaveProperty('balance', 100);
     const { id } = await pot();
-    await monzoApp.call('PATCH', `/transactions/${side.id}`, {
-      categoryId: TRANSFER_CATEGORY_ID,
-      transferAccountId: id,
-    });
+    await monzoApp.call('PATCH', `/transactions/${side.id}`, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: id });
     expect(await activity(seeded.invest)).toBe(-100);
     const parts = [
       { categoryId: seeded.invest, amount: -50 },
       { categoryId: seeded.other, amount: -50 },
     ];
-    expect(
-      await monzoApp.call.status('PUT', `/transactions/${side.id}/splits`, { splits: parts }),
-    ).toBe(400);
+    expect(await monzoApp.call.status('PUT', `/transactions/${side.id}/splits`, { splits: parts })).toBe(400);
     expect(await pot()).toHaveProperty('balance', 100);
   });
 
@@ -217,25 +186,15 @@ describe('a pot whose money counts as spent', () => {
 
     expect(await spendOn(seeded.invest)).toHaveProperty('status', 200);
     const spent = /^Money put in Bills counts as spent/;
-    await refused(
-      await monzoApp.call('PATCH', `/categories/${seeded.other}`, { potId: BILLS }),
-      spent,
-    );
+    await refused(await monzoApp.call('PATCH', `/categories/${seeded.other}`, { potId: BILLS }), spent);
     await refused(await monzoApp.call('PATCH', '/pots/settings', { laterPotId: BILLS }), spent);
     const { id } = await pot();
+    await refused(await monzoApp.call('PATCH', `/accounts/${id}`, { onBudget: true }), /^Money put in this pot counts as spent/);
     await refused(
-      await monzoApp.call('PATCH', `/accounts/${id}`, { onBudget: true }),
-      /^Money put in this pot counts as spent/,
-    );
-    await refused(
-      await monzoApp.call('PUT', `/accounts/${seeded.monzo}/spent-on`, {
-        categoryId: seeded.invest,
-      }),
+      await monzoApp.call('PUT', `/accounts/${seeded.monzo}/spent-on`, { categoryId: seeded.invest }),
       /^Only money put in a pot/,
     );
-    expect(await monzoApp.call.status('PUT', '/accounts/nope/spent-on', { categoryId: null })).toBe(
-      404,
-    );
+    expect(await monzoApp.call.status('PUT', '/accounts/nope/spent-on', { categoryId: null })).toBe(404);
     await expect(monzoApp.repository.pots.setPotSpending('nope', null)).rejects.toThrow();
   });
 
@@ -245,26 +204,23 @@ describe('a pot whose money counts as spent', () => {
     await monzoApp.call('PUT', `/budget/${MONTH}/categories/${seeded.invest}`, { amount: 10_000 });
     await monzoApp.call('PATCH', '/pots/settings', { enabled: true, keepInAccount: 0 });
     await monzoApp.call('POST', '/pots/sync');
-    const sent = await monzoApp.app.request(
-      `/api/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          type: 'transaction.created',
-          data: {
-            account_id: 'acc_mock_monzo',
-            id: 'tx_round_up',
-            amount: -16,
-            created: '2026-12-14T10:00:00Z',
-            settled: '2026-12-14T10:00:00Z',
-            description: BILLS,
-            scheme: 'uk_retail_pot',
-            metadata: { pot_id: BILLS },
-          },
-        }),
-      },
-    );
+    const sent = await monzoApp.app.request(`/api/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        type: 'transaction.created',
+        data: {
+          account_id: 'acc_mock_monzo',
+          id: 'tx_round_up',
+          amount: -16,
+          created: '2026-12-14T10:00:00Z',
+          settled: '2026-12-14T10:00:00Z',
+          description: BILLS,
+          scheme: 'uk_retail_pot',
+          metadata: { pot_id: BILLS },
+        },
+      }),
+    });
     expect(sent.status).toBe(200);
     const { pots: updatedPots } = await monzoApp.call.body('GET', '/pots');
     const pots = updatedPots as { name: string; balance: number }[];

@@ -34,17 +34,5 @@ export function useQueryInput({ valuesFor, ...properties }: QueryInputProperties
     search();
   };
   const onKeyDown = suggestionKeys({ ...choices, onAccept: acceptActive, onSearch: searchNow });
-  return {
-    listId,
-    text,
-    problem,
-    input,
-    mirror,
-    track,
-    completion,
-    choices,
-    accept,
-    type,
-    onKeyDown,
-  };
+  return { listId, text, problem, input, mirror, track, completion, choices, accept, type, onKeyDown };
 }

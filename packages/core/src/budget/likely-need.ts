@@ -56,13 +56,7 @@ export function likelyNeed({ input, categoryId, month, current, history }: Likel
   let leftover = history.opening;
   const monthsBefore = monthRange(current, addMonths(month, -1));
   for (const each of monthsBefore) {
-    const { need, funded, due } = askOf({
-      budgetInput: input,
-      categoryId,
-      month: each,
-      assignedIn,
-      leftover,
-    });
+    const { need, funded, due } = askOf({ budgetInput: input, categoryId, month: each, assignedIn, leftover });
     const assigned = history.assignedIn(each) + Math.max(need - funded, 0);
     given.set(each, assigned);
 

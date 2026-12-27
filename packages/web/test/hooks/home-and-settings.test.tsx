@@ -51,9 +51,7 @@ describe('useBalances', () => {
     });
     expect(hook.current()).toMatchObject({ isLoading: true, sections: [] });
     await waitFor(() => {
-      expect(
-        hook.current().sections.map(({ title, accounts }) => [title, accounts.map(({ id }) => id)]),
-      ).toEqual([
+      expect(hook.current().sections.map(({ title, accounts }) => [title, accounts.map(({ id }) => id)])).toEqual([
         ['On budget', ['acc-1']],
         ['Tracking', ['a3']],
       ]);
@@ -64,16 +62,9 @@ describe('useBalances', () => {
 describe('useBillsAtRisk and useUpcomingCard', () => {
   it('share the dashboard', async () => {
     const dashboard = { billsAtRisk: [], upcoming: [{ name: 'Rent' }] };
-    const hook = runHook(() => ({ ...useBillsAtRisk(), ...useUpcomingCard() }), {
-      routes: { 'GET /api/dashboard': dashboard },
-    });
+    const hook = runHook(() => ({ ...useBillsAtRisk(), ...useUpcomingCard() }), { routes: { 'GET /api/dashboard': dashboard } });
     await waitFor(() => {
-      expect(hook.current()).toEqual({
-        dashboard,
-        upcoming: dashboard.upcoming,
-        hasFailed: false,
-        isLoading: false,
-      });
+      expect(hook.current()).toEqual({ dashboard, upcoming: dashboard.upcoming, hasFailed: false, isLoading: false });
     });
     expect(hook.api.requests).toHaveLength(1);
   });
@@ -81,9 +72,7 @@ describe('useBillsAtRisk and useUpcomingCard', () => {
 
 describe('useBudgetSummary', () => {
   it('gives the chosen categories in the order chosen, if they’re still there', async () => {
-    const hook = runHook(() => useBudgetSummary(['power', 'gone', 'rent']), {
-      routes: { [THIS_MONTH]: budget() },
-    });
+    const hook = runHook(() => useBudgetSummary(['power', 'gone', 'rent']), { routes: { [THIS_MONTH]: budget() } });
     expect(hook.current()).toMatchObject({ isLoading: true, lines: [] });
     await waitFor(() => {
       expect(hook.current().lines.map(({ name }) => name)).toEqual(['Power', 'Rent']);
@@ -103,9 +92,7 @@ describe('useOverspent', () => {
 
 describe('useForecastSummary', () => {
   it('looks a year ahead', async () => {
-    const hook = runHook(useForecastSummary, {
-      routes: { 'GET /api/reports/forecast': { days: [] } },
-    });
+    const hook = runHook(useForecastSummary, { routes: { 'GET /api/reports/forecast': { days: [] } } });
     await waitFor(() => {
       expect(hook.current().data).toEqual({ days: [] });
     });
@@ -133,9 +120,7 @@ describe('usePossibleSchedules', () => {
       { key: 'new', lastDate: addDays(today, -14) },
       { key: 'old', lastDate: addDays(today, -15) },
     ];
-    const hook = runHook(usePossibleSchedules, {
-      routes: { 'GET /api/recurring/suggestions': suggestions },
-    });
+    const hook = runHook(usePossibleSchedules, { routes: { 'GET /api/recurring/suggestions': suggestions } });
     await waitFor(() => {
       expect(hook.current().recent.map(({ key }) => key)).toEqual(['new']);
     });
@@ -145,10 +130,7 @@ describe('usePossibleSchedules', () => {
 describe('useDashboardPage', () => {
   it('shows every card until they’re customised', async () => {
     const hook = runHook(useDashboardPage, { routes: { 'PUT /api/settings/dashboard': ok } });
-    expect(hook.current()).toMatchObject({
-      customising: false,
-      layout: { hidden: [], categories: [] },
-    });
+    expect(hook.current()).toMatchObject({ customising: false, layout: { hidden: [], categories: [] } });
     await hook.act(({ startCustomising }) => {
       startCustomising();
     });
@@ -174,9 +156,7 @@ describe('useDataPage', () => {
   });
 
   it('forgets the file once it’s imported', async () => {
-    const hook = runHook(useDataPage, {
-      routes: { 'POST /api/import': { transactions: 3, accounts: 1 } },
-    });
+    const hook = runHook(useDataPage, { routes: { 'POST /api/import': { transactions: 3, accounts: 1 } } });
     const file = new File(['{}'], 'budget.json', { type: 'application/json' });
     await hook.act(({ setFile }) => {
       setFile(file);
@@ -187,12 +167,7 @@ describe('useDataPage', () => {
   });
 });
 
-const entry = (id: string) => ({
-  id,
-  at: '2026-12-14T12:00:00Z',
-  kind: 'auto',
-  run: { status: 'done' },
-});
+const entry = (id: string) => ({ id, at: '2026-12-14T12:00:00Z', kind: 'auto', run: { status: 'done' } });
 
 describe('useHistoryPage', () => {
   const routes = {
@@ -238,20 +213,13 @@ describe('useSeen', () => {
       () => {
         useSeen(isListed);
       },
-      {
-        routes: {
-          'GET /api/budget/auto/runs': { runs, unseen: 1 },
-          'POST /api/budget/auto/runs/seen': ok,
-        },
-      },
+      { routes: { 'GET /api/budget/auto/runs': { runs, unseen: 1 }, 'POST /api/budget/auto/runs/seen': ok } },
     );
 
   it('marks the newest finished run seen, only where runs are listed', async () => {
     const listed = seeing(true);
     await waitFor(() => {
-      expect(listed.api.bodies('POST', '/api/budget/auto/runs/seen')[0]).toEqual({
-        startedAt: 'earlier',
-      });
+      expect(listed.api.bodies('POST', '/api/budget/auto/runs/seen')[0]).toEqual({ startedAt: 'earlier' });
     });
     const elsewhere = seeing(false);
     await waitFor(() => {
@@ -263,9 +231,7 @@ describe('useSeen', () => {
 
 const signingIn = async (reply: unknown) => {
   const onSignedIn = vi.fn();
-  const hook = runHook(() => useLoginPage({ onSignedIn }), {
-    routes: { 'POST /api/auth/login': reply },
-  });
+  const hook = runHook(() => useLoginPage({ onSignedIn }), { routes: { 'POST /api/auth/login': reply } });
   await hook.act(({ setName, setPassword }) => {
     setName('someone');
     setPassword('a password');
@@ -279,30 +245,19 @@ const signingIn = async (reply: unknown) => {
 describe('useLoginPage', () => {
   it('keeps the token', async () => {
     const { hook, onSignedIn } = await signingIn({ token: 'a token' });
-    expect(hook.api.bodies('POST', '/api/auth/login')).toEqual([
-      { name: 'someone', password: 'a password' },
-    ]);
+    expect(hook.api.bodies('POST', '/api/auth/login')).toEqual([{ name: 'someone', password: 'a password' }]);
     expect(onSignedIn).toHaveBeenCalledOnce();
     expect(tokenStore.get()).toBe('a token');
   });
 
   it('says why it was refused, and can be tried again', async () => {
-    const { hook, onSignedIn } = await signingIn({
-      status: 401,
-      body: { error: 'Wrong password' },
-    });
+    const { hook, onSignedIn } = await signingIn({ status: 401, body: { error: 'Wrong password' } });
     expect(hook.current()).toMatchObject({ error: 'Wrong password', busy: false });
     expect(onSignedIn).not.toHaveBeenCalled();
   });
 });
 
-const me = {
-  id: 'u1',
-  name: 'someone',
-  isAdmin: true,
-  ownMonzoClient: true,
-  createdAt: '2026-12-01T00:00:00Z',
-};
+const me = { id: 'u1', name: 'someone', isAdmin: true, ownMonzoClient: true, createdAt: '2026-12-01T00:00:00Z' };
 
 describe('useAccountPage', () => {
   it('knows who’s signed in', async () => {
@@ -315,9 +270,7 @@ describe('useAccountPage', () => {
 
 describe('useNameForm', () => {
   it('shows the name as it was saved', async () => {
-    const hook = runHook(() => useNameForm({ me }), {
-      routes: { 'PATCH /api/me': { ...me, name: 'tidied' } },
-    });
+    const hook = runHook(() => useNameForm({ me }), { routes: { 'PATCH /api/me': { ...me, name: 'tidied' } } });
     await hook.act(({ submit }) => {
       submit(submitted());
     });
@@ -330,9 +283,7 @@ describe('useNameForm', () => {
 
 describe('usePasswordForm', () => {
   it('keeps the new token and clears the form', async () => {
-    const hook = runHook(usePasswordForm, {
-      routes: { 'POST /api/me/password': { token: 'new token' } },
-    });
+    const hook = runHook(usePasswordForm, { routes: { 'POST /api/me/password': { token: 'new token' } } });
     await hook.act(({ setCurrent, setPassword }) => {
       setCurrent('old one');
       setPassword('a new password');
@@ -344,17 +295,14 @@ describe('usePasswordForm', () => {
       expect(tokenStore.get()).toBe('new token');
     });
     expect(hook.current()).toMatchObject({ current: '', password: '' });
-    expect(hook.api.bodies('POST', '/api/me/password')).toEqual([
-      { current: 'old one', password: 'a new password' },
-    ]);
+    expect(hook.api.bodies('POST', '/api/me/password')).toEqual([{ current: 'old one', password: 'a new password' }]);
   });
 });
 
 describe('useSettingsGroups', () => {
   it('has users only for an admin', async () => {
     const hook = runHook(useSettingsGroups, { routes: { 'GET /api/me': me } });
-    const names = () =>
-      hook.current().flatMap(({ sections }) => sections.map(({ label }) => label));
+    const names = () => hook.current().flatMap(({ sections }) => sections.map(({ label }) => label));
     expect(names()).not.toContain('Users');
     await waitFor(() => {
       expect(names()).toContain('Users');
@@ -367,10 +315,7 @@ describe('useSettingsLayout', () => {
     const { groups, isNarrow } = runHook(useSettingsLayout).current();
     expect(groups.map(({ name, sections }) => [name, sections.map(({ label }) => label)])).toEqual([
       ['Money', ['Accounts', 'Scheduled', 'Monzo pots']],
-      [
-        'Automation',
-        ['Rules', 'Payees', 'Auto budget', 'Notifications', 'Access from other programs'],
-      ],
+      ['Automation', ['Rules', 'Payees', 'Auto budget', 'Notifications', 'Access from other programs']],
       ['Account', ['Import and export', 'Your account']],
     ]);
     expect(isNarrow).toBe(false);
@@ -380,9 +325,7 @@ describe('useSettingsLayout', () => {
 describe('useAddUserForm', () => {
   it('adds someone who can then sign in', async () => {
     const onDone = vi.fn();
-    const hook = runHook(() => useAddUserForm({ onDone }), {
-      routes: { 'POST /api/users': { id: 'u2', name: 'friend' } },
-    });
+    const hook = runHook(() => useAddUserForm({ onDone }), { routes: { 'POST /api/users': { id: 'u2', name: 'friend' } } });
     await hook.act(({ setName, setPassword }) => {
       setName('friend');
       setPassword('a password');
@@ -393,21 +336,16 @@ describe('useAddUserForm', () => {
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce();
     });
-    expect(hook.api.bodies('POST', '/api/users')).toEqual([
-      { name: 'friend', password: 'a password' },
-    ]);
+    expect(hook.api.bodies('POST', '/api/users')).toEqual([{ name: 'friend', password: 'a password' }]);
   });
 });
 
 describe('useResetPasswordForm', () => {
   it('gives that user a new password', async () => {
     const onDone = vi.fn();
-    const hook = runHook(
-      () => useResetPasswordForm({ user: { id: 'u2', name: 'friend' }, onDone } as never),
-      {
-        routes: { 'POST /api/users/u2/password': ok },
-      },
-    );
+    const hook = runHook(() => useResetPasswordForm({ user: { id: 'u2', name: 'friend' }, onDone } as never), {
+      routes: { 'POST /api/users/u2/password': ok },
+    });
     await hook.act(({ setPassword }) => {
       setPassword('another one');
     });
@@ -417,18 +355,14 @@ describe('useResetPasswordForm', () => {
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce();
     });
-    expect(hook.api.bodies('POST', '/api/users/u2/password')).toEqual([
-      { password: 'another one' },
-    ]);
+    expect(hook.api.bodies('POST', '/api/users/u2/password')).toEqual([{ password: 'another one' }]);
   });
 });
 
 describe('useUsersPage', () => {
   it('asks before removing someone', async () => {
     const friend = { id: 'u2', name: 'friend' } as never;
-    const hook = runHook(useUsersPage, {
-      routes: { 'GET /api/users': [friend], 'DELETE /api/users/u2': ok },
-    });
+    const hook = runHook(useUsersPage, { routes: { 'GET /api/users': [friend], 'DELETE /api/users/u2': ok } });
     await hook.act(({ setAsked }) => {
       setAsked({ about: friend, to: 'remove' });
     });

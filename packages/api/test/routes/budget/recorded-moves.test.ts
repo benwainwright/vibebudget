@@ -11,20 +11,14 @@ interface Assigned {
   month?: string;
 }
 
-const assign = ({ id, amount, month = DECEMBER }: Assigned) =>
-  testApp.call('PUT', `/budget/${month}/categories/${id}`, { amount });
+const assign = ({ id, amount, month = DECEMBER }: Assigned) => testApp.call('PUT', `/budget/${month}/categories/${id}`, { amount });
 
 const changesBy = async (how: BudgetMoveKind) => {
   const { entries } = await testApp.call.body('GET', '/history?show=budget');
-  return entries.flatMap((entry) =>
-    entry.kind === 'budget' && entry.how === how
-      ? { month: entry.month, changes: entry.changes }
-      : [],
-  );
+  return entries.flatMap((entry) => (entry.kind === 'budget' && entry.how === how ? { month: entry.month, changes: entry.changes } : []));
 };
 
-const until = (to: string) =>
-  testApp.call('GET', `/reports/forecast?from=2026-12-14&to=${to}` as '/reports/forecast');
+const until = (to: string) => testApp.call('GET', `/reports/forecast?from=2026-12-14&to=${to}` as '/reports/forecast');
 
 describe('what the history says of a reset', () => {
   it('is only the month’s own money', async () => {
@@ -32,18 +26,14 @@ describe('what the history says of a reset', () => {
     await assign({ id: power.id, amount: 700, month: '2027-01' });
     await assign({ id: rent.id, amount: 500 });
     await testApp.call('POST', '/budget/2026-12/reset');
-    expect(await changesBy('reset assigned')).toEqual([
-      { month: DECEMBER, changes: [{ name: 'Rent', amount: -500 }] },
-    ]);
+    expect(await changesBy('reset assigned')).toEqual([{ month: DECEMBER, changes: [{ name: 'Rent', amount: -500 }] }]);
   });
 
   it('is only the categories with something to take back', async () => {
     const { rent } = await seedBudget();
     await assign({ id: rent.id, amount: 500 });
     await testApp.call('POST', '/budget/2026-12/reset-available');
-    expect(await changesBy('reset available')).toEqual([
-      { month: DECEMBER, changes: [{ name: 'Rent', amount: -500 }] },
-    ]);
+    expect(await changesBy('reset available')).toEqual([{ month: DECEMBER, changes: [{ name: 'Rent', amount: -500 }] }]);
     expect(await testApp.repository.assignments.listAssignments()).toEqual([]);
   });
 });
@@ -54,11 +44,7 @@ describe('moving money', () => {
     await assign({ id: rent.id, amount: 900 });
     await assign({ id: power.id, amount: 300 });
     const move = (amount: number) =>
-      testApp.call('POST', '/budget/2026-12/move', {
-        fromCategoryId: power.id,
-        toCategoryId: games.id,
-        amount,
-      });
+      testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: power.id, toCategoryId: games.id, amount });
     expect(errorIn(await move(301))).toBe('Power only has £3.00 to move');
     expect(await move(300)).toHaveProperty('status', 200);
     expect(await changesBy('move')).toMatchObject([
@@ -76,22 +62,14 @@ describe('moving money', () => {
     for (const { id } of [rent, power]) {
       await testApp.call('PUT', `/budget/2026-12/categories/${id}/target`, { amount: 1000 });
       await assign({ id, amount: 1000 });
-      await testApp.call('POST', '/budget/2026-12/move', {
-        fromCategoryId: id,
-        toCategoryId: games.id,
-        amount: 400,
-      });
+      await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: id, toCategoryId: games.id, amount: 400 });
     }
     const givenUp = async () => {
       const saved = await testApp.repository.targets.listGivenUp();
       return Object.fromEntries(saved.map(({ categoryId, amount }) => [categoryId, amount]));
     };
     expect(await givenUp()).toEqual({ [rent.id]: 400, [power.id]: 400 });
-    await testApp.call('POST', '/budget/2026-12/move', {
-      fromCategoryId: INCOME_CATEGORY_ID,
-      toCategoryId: rent.id,
-      amount: 100,
-    });
+    await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: INCOME_CATEGORY_ID, toCategoryId: rent.id, amount: 100 });
     expect(await givenUp()).toEqual({ [rent.id]: 300, [power.id]: 400 });
   });
 });

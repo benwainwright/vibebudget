@@ -51,11 +51,7 @@ describe('Storybook, which shares the live app’s address', () => {
     expect(localStorage.getItem(TOKEN)).toBeNull();
     localStorage.setItem(TOKEN, 'made-up');
     localStorage.setItem('other', 'kept');
-    expect([localStorage.length, localStorage.key(0), localStorage.key(5)]).toEqual([
-      2,
-      TOKEN,
-      null,
-    ]);
+    expect([localStorage.length, localStorage.key(0), localStorage.key(5)]).toEqual([2, TOKEN, null]);
     localStorage.removeItem(TOKEN);
     expect(localStorage.getItem(TOKEN)).toBeNull();
     localStorage.clear();
@@ -74,10 +70,7 @@ describe('Storybook, which shares the live app’s address', () => {
 
   test('lets a story choose its own replies, failures included', async () => {
     chooseReplies({ 'GET /api/rules': [], 'GET /api/payees': DOWN });
-    const [chosen, failed] = [
-      await fetch(`${location.origin}/api/rules`),
-      await fetch(`${location.origin}/api/payees`),
-    ];
+    const [chosen, failed] = [await fetch(`${location.origin}/api/rules`), await fetch(`${location.origin}/api/payees`)];
     expect(await chosen.json()).toEqual([]);
     expect(failed.status).toBe(400);
     expect(realFetch).not.toHaveBeenCalled();
@@ -87,8 +80,6 @@ describe('Storybook, which shares the live app’s address', () => {
     const info = vi.fn();
     holdNotification({ info } as unknown as NotificationInstance);
     browser.go('https://auth.monzo.com');
-    expect(info.mock.calls.flat()).toMatchObject([
-      { title: 'In the app, this opens another page. Storybook stays here.' },
-    ]);
+    expect(info.mock.calls.flat()).toMatchObject([{ title: 'In the app, this opens another page. Storybook stays here.' }]);
   });
 });

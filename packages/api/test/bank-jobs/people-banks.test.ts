@@ -66,22 +66,13 @@ describe('each person’s bank', () => {
   it('needs a Monzo client of their own, which is kept encrypted', async () => {
     const sam = await add('Sam');
     expect(await sam.call.body('GET', '/bank/status')).toEqual({ enabled: false });
-    expect(
-      await sam.call.status('PUT', '/me/monzo-client', { clientId: ' ', clientSecret: 'x' }),
-    ).toBe(400);
-    expect(await sam.call.body('PUT', '/me/monzo-client', own)).toHaveProperty(
-      'ownMonzoClient',
-      true,
-    );
+    expect(await sam.call.status('PUT', '/me/monzo-client', { clientId: ' ', clientSecret: 'x' })).toBe(400);
+    expect(await sam.call.body('PUT', '/me/monzo-client', own)).toHaveProperty('ownMonzoClient', true);
     expect(await sam.call.body('GET', '/bank/status')).toEqual({ enabled: true });
     const person = (await testApp.people.find(sam.id))!;
     expect(person.monzoClient).not.toContain('sams');
     expect(testApp.people.monzoClientOf(person)).toEqual(own);
-    expect(
-      new People({ db: testApp.database.db, appPassword: 'secret', authSecret: 'another' }).me(
-        person,
-      ).ownMonzoClient,
-    ).toBe(false);
+    expect(new People({ db: testApp.database.db, appPassword: 'secret', authSecret: 'another' }).me(person).ownMonzoClient).toBe(false);
     expect(new Seal('monzo-client', 'another').open(person.monzoClient as string)).toBeNull();
     expect(await testApp.call.status('PUT', '/me/monzo-client', own)).toBe(400);
   });
@@ -103,16 +94,8 @@ describe('each person’s bank', () => {
     };
     const theirs = webhookSecret('auth-secret', sam.id);
     expect(theirs).not.toBe(webhookSecret('auth-secret', OWNER_ID));
-    expect(await testApp.send.body('POST', `/webhooks/monzo/${theirs}`, payment)).toEqual({
-      imported: 1,
-    });
-    expect(
-      await testApp.send.body(
-        'POST',
-        `/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`,
-        payment,
-      ),
-    ).toEqual({
+    expect(await testApp.send.body('POST', `/webhooks/monzo/${theirs}`, payment)).toEqual({ imported: 1 });
+    expect(await testApp.send.body('POST', `/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`, payment)).toEqual({
       ignored: true,
     });
     expect(await testApp.send.status('POST', '/webhooks/monzo/made-up', payment)).toBe(403);
@@ -153,9 +136,7 @@ describe('each person’s bank', () => {
 
   it('failing doesn’t stop anyone else’s, by the minute or by the day', async () => {
     const sam = await add('Sam');
-    const broken = vi
-      .spyOn(testApp.bank, 'accountsWithPots')
-      .mockRejectedValue(new Error('broken'));
+    const broken = vi.spyOn(testApp.bank, 'accountsWithPots').mockRejectedValue(new Error('broken'));
     await quickSync();
     expect(seeded.logs).toContain('[sync] Quick sync failed {"person":"owner","error":"broken"}');
     expect(synced()).toEqual([[sam.id, 'nothing to compare with']]);

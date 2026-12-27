@@ -13,22 +13,13 @@ interface MonthEnd {
 
 const START: MonthEnd = { available: new Map(), overspend: 0, overspendBefore: 0, unspent: 0 };
 
-function nextMonthEnd({
-  ledger,
-  month,
-  previous,
-}: {
-  ledger: Ledger;
-  month: Month;
-  previous: MonthEnd;
-}): MonthEnd {
+function nextMonthEnd({ ledger, month, previous }: { ledger: Ledger; month: Month; previous: MonthEnd }): MonthEnd {
   let assigned: Minor = 0;
   let overspend: Minor = 0;
   const available = new Map<string, Minor>();
   for (const id of ledger.categoryIds) {
     const assignedHere = ledger.assignedIn(month, id);
-    const balance =
-      Math.max(previous.available.get(id) ?? 0, 0) + assignedHere + ledger.activityIn(month, id);
+    const balance = Math.max(previous.available.get(id) ?? 0, 0) + assignedHere + ledger.activityIn(month, id);
     available.set(id, balance);
     assigned += assignedHere;
     overspend += Math.min(balance, 0);
@@ -48,15 +39,7 @@ export interface MonthBalances {
   overspentLastMonth: Minor;
 }
 
-export function balancesIn({
-  ledger,
-  month,
-  current,
-}: {
-  ledger: Ledger;
-  month: Month;
-  current: Month;
-}): MonthBalances {
+export function balancesIn({ ledger, month, current }: { ledger: Ledger; month: Month; current: Month }): MonthBalances {
   const ends = new Map<Month, MonthEnd>();
   let previous = START;
   let opening: MonthBalances['opening'] = new Map();

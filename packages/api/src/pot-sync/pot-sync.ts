@@ -60,8 +60,7 @@ export class PotSync {
   }
 
   public async settings(): Promise<PotSettings> {
-    const saved =
-      (await this.repository.settings.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
+    const saved = (await this.repository.settings.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
     const settings = { ...DEFAULT_POT_SETTINGS, ...saved };
     const accounts = await this.bank.potAccountIds();
     if (settings.accountId === null || !accounts.includes(settings.accountId)) {
@@ -72,8 +71,7 @@ export class PotSync {
 
   public async updateSettings(changes: PotSettingsInput): Promise<PotSettings> {
     await this.repository.pots.requirePotToHold(changes.laterPotId);
-    const saved =
-      (await this.repository.settings.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
+    const saved = (await this.repository.settings.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
     await this.repository.settings.setSetting(SETTINGS_KEY, { ...saved, ...changes });
     return this.settings();
   }
@@ -83,25 +81,18 @@ export class PotSync {
     const { pot } = await this.repository.accounts.getAccount(accountId);
     const { laterPotId } = await this.settings();
     if (pot && categoryId !== null && pot.potId === laterPotId) {
-      throw new BadRequestError(
-        'This pot holds the money for later months. Choose another pot for that first.',
-      );
+      throw new BadRequestError('This pot holds the money for later months. Choose another pot for that first.');
     }
     await this.repository.pots.setPotSpending(accountId, categoryId);
     return this.repository.accounts.getAccount(accountId);
   }
 
   public async status(): Promise<PotStatus> {
-    const [settings, accounts] = await Promise.all([
-      this.settings(),
-      this.repository.accounts.listAccounts(),
-    ]);
+    const [settings, accounts] = await Promise.all([this.settings(), this.repository.accounts.listAccounts()]);
     const potAccounts = new Set(await this.bank.potAccountIds());
     const status: PotStatus = {
       settings,
-      accounts: accounts
-        .filter((account) => potAccounts.has(account.id))
-        .map(({ id, name }) => ({ id, name })),
+      accounts: accounts.filter((account) => potAccounts.has(account.id)).map(({ id, name }) => ({ id, name })),
       pots: [],
       plan: null,
       error: null,
@@ -116,10 +107,7 @@ export class PotSync {
       }
       Object.assign(status, { pots, plan });
     } catch (error) {
-      log.error(
-        { area: 'pots', accountId: settings.accountId, error: messageOf(error) },
-        POTS_UNREAD,
-      );
+      log.error({ area: 'pots', accountId: settings.accountId, error: messageOf(error) }, POTS_UNREAD);
       status.error = messageOf(error);
     }
     return status;
@@ -131,11 +119,7 @@ export class PotSync {
       this.repository.accounts.listAccounts(),
       this.bank.potAccountIds(),
     ]);
-    const groups = await Promise.all(
-      accounts
-        .filter((account) => potAccounts.includes(account.id))
-        .map((account) => this.potsOf(account)),
-    );
+    const groups = await Promise.all(accounts.filter((account) => potAccounts.includes(account.id)).map((account) => this.potsOf(account)));
     return { accounts: groups, hiddenPotIds: settings.hiddenPotIds };
   }
 
@@ -155,11 +139,7 @@ export class PotSync {
     return accountId === null ? 0 : this.bank.syncPotPayments(accountId);
   }
 
-  public async repay({
-    accountId,
-    importId,
-    potId: paidFrom,
-  }: PaymentMade): Promise<PotSyncResult | null> {
+  public async repay({ accountId, importId, potId: paidFrom }: PaymentMade): Promise<PotSyncResult | null> {
     const { enabled } = await this.settings();
     if (!enabled) {
       return null;
@@ -168,15 +148,8 @@ export class PotSync {
     if (spent.length === 0) {
       return null;
     }
-    const [groups, categories] = await Promise.all([
-      this.repository.categories.listGroups(),
-      this.repository.categories.listCategories(),
-    ]);
-    const owing = new Set(
-      categories
-        .filter((category) => spent.includes(category.id))
-        .map((category) => potOf(category, groups)),
-    );
+    const [groups, categories] = await Promise.all([this.repository.categories.listGroups(), this.repository.categories.listCategories()]);
+    const owing = new Set(categories.filter((category) => spent.includes(category.id)).map((category) => potOf(category, groups)));
     owing.delete(paidFrom);
     owing.delete(null);
     if (owing.size === 0) {
@@ -188,10 +161,7 @@ export class PotSync {
     });
   }
 
-  private async plan(
-    settings: PotSettings,
-    include?: OnlyFor['include'],
-  ): Promise<{ pots: Pot[]; plan: PotPlan }> {
+  private async plan(settings: PotSettings, include?: OnlyFor['include']): Promise<{ pots: Pot[]; plan: PotPlan }> {
     const accountId = required(settings.accountId);
     const today = toIsoDate(this.now());
     const [pots, mainBalance, settled, pending] = await Promise.all([
@@ -204,15 +174,7 @@ export class PotSync {
     return { pots, plan: planPots({ budget, pots, settings, mainBalance, today, include }) };
   }
 
-  private async freshId({
-    move,
-    potId,
-    today,
-  }: {
-    move: string;
-    potId: string;
-    today: string;
-  }): Promise<string> {
+  private async freshId({ move, potId, today }: { move: string; potId: string; today: string }): Promise<string> {
     const done = await this.repository.pots.donePotMoves(potId, today);
     const isSame = (id: string) => id === move || id.startsWith(`${move}#`);
     const times = done.filter((id) => isSame(id)).length;
@@ -237,10 +199,7 @@ export class PotSync {
     });
   }
 
-  private async runLocked(
-    only: OnlyFor | undefined,
-    wasJustSynced: boolean,
-  ): Promise<PotSyncResult> {
+  private async runLocked(only: OnlyFor | undefined, wasJustSynced: boolean): Promise<PotSyncResult> {
     const settings = await this.settings();
     if (settings.accountId === null) {
       return { live: settings.enabled, plan: null, made: [] };
@@ -256,12 +215,7 @@ export class PotSync {
     const made: PotTransferRecord[] = [];
     for (const transfer of plan.transfers) {
       const pot = required(plan.pots.find((candidate) => candidate.potId === transfer.potId));
-      const record = await this.makeTransfer({
-        transfer,
-        pot,
-        accountId: settings.accountId,
-        only,
-      });
+      const record = await this.makeTransfer({ transfer, pot, accountId: settings.accountId, only });
       made.push(record);
       if (record.status === 'failed') {
         break;
@@ -270,45 +224,22 @@ export class PotSync {
     return { live: true, plan, made };
   }
 
-  private async makeTransfer({
-    transfer: { potId, amount },
-    pot,
-    accountId,
-    only,
-  }: MakeTransferInput): Promise<PotTransferRecord> {
+  private async makeTransfer({ transfer: { potId, amount }, pot, accountId, only }: MakeTransferInput): Promise<PotTransferRecord> {
     const today = toIsoDate(this.now());
-    const move = [
-      'budget',
-      today,
-      potId,
-      pot.balance,
-      pot.target,
-      ...(only ? [only.importId] : []),
-    ].join(':');
+    const move = ['budget', today, potId, pot.balance, pot.target, ...(only ? [only.importId] : [])].join(':');
     const dedupeId = await this.freshId({ move, potId, today: `budget:${today}:` });
     const about = { potId, amount, dedupeId, balanceBefore: pot.balance };
     try {
       await this.bank.movePot({ accountId, potId, amount, dedupeId });
-      return await this.repository.pots.recordPotTransfer({
-        ...about,
-        status: 'done',
-        error: null,
-      });
+      return await this.repository.pots.recordPotTransfer({ ...about, status: 'done', error: null });
     } catch (error) {
       const refusal = messageOf(error);
-      const message =
-        amount < 0 && refusal.includes('insufficient_funds')
-          ? await this.rememberMinimum(pot)
-          : refusal;
+      const message = amount < 0 && refusal.includes('insufficient_funds') ? await this.rememberMinimum(pot) : refusal;
       return this.repository.pots.recordPotTransfer({ ...about, status: 'failed', error: message });
     }
   }
 
-  private async rememberMinimum({
-    potId,
-    name,
-    balance,
-  }: PotPlan['pots'][number]): Promise<string> {
+  private async rememberMinimum({ potId, name, balance }: PotPlan['pots'][number]): Promise<string> {
     const { potMinimums } = await this.settings();
     await this.updateSettings({ potMinimums: { ...potMinimums, [potId]: balance } });
     return `Monzo wouldn’t let this money out of ${name}, so its minimum is now ${formatMoney({ amount: balance })}. Set it lower under Monzo pots if you know it.`;

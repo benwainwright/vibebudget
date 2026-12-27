@@ -5,11 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  POT_CONFIRM_MS,
-  POT_SYNC_DELAY_MS,
-  schedulePotSync,
-} from '#src/pot-sync/schedule-pot-sync.ts';
+import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { queries } from '#src/queries/queries.ts';
 import { choose, mockApi, renderApp } from './support/harness.tsx';
 
@@ -17,17 +13,7 @@ const groups = [
   { id: 'g1', name: 'Bills', sortOrder: 1, potId: 'pot-bills' },
   { id: 'g2', name: 'Fun', sortOrder: 2, potId: null },
 ];
-const cat = ({
-  id,
-  groupId,
-  name,
-  potId = null,
-}: {
-  id: string;
-  groupId: string;
-  name: string;
-  potId?: string | null;
-}) => ({
+const cat = ({ id, groupId, name, potId = null }: { id: string; groupId: string; name: string; potId?: string | null }) => ({
   id,
   groupId,
   name,
@@ -73,12 +59,7 @@ const status = (overrides: Record<string, unknown> = {}) => ({
 });
 
 function setup(potStatus: unknown, extra: Record<string, unknown> = {}) {
-  return mockApi({
-    'GET /api/accounts': [],
-    'GET /api/categories': { groups, categories },
-    'GET /api/pots': potStatus,
-    ...extra,
-  });
+  return mockApi({ 'GET /api/accounts': [], 'GET /api/categories': { groups, categories }, 'GET /api/pots': potStatus, ...extra });
 }
 
 afterEach(() => {
@@ -114,10 +95,7 @@ describe('keeping pots when the bank can’t be reached', () => {
         hiddenPotIds: [],
       },
     ];
-    mockApi({
-      'GET /api/pots': () => replies.shift(),
-      'GET /api/pots/all': () => groupsReplies.shift(),
-    });
+    mockApi({ 'GET /api/pots': () => replies.shift(), 'GET /api/pots/all': () => groupsReplies.shift() });
     const queryClient = new QueryClient();
     const fresh = () => queryClient.query({ ...queries.pots(), staleTime: 0 });
     expect(await fresh()).toMatchObject({ pots });
@@ -144,45 +122,28 @@ describe('keeping pots when the bank can’t be reached', () => {
     localStorage.clear();
     const replies = [status(), status({ pots: [], plan: null, error: 'Monzo timed out' })];
     const lists = [
-      {
-        accounts: [{ accountId: 'acc-1', accountName: 'Monzo', pots, error: null }],
-        hiddenPotIds: [],
-      },
-      {
-        accounts: [
-          { accountId: 'acc-1', accountName: 'Monzo', pots: [], error: 'Monzo timed out' },
-        ],
-        hiddenPotIds: [],
-      },
+      { accounts: [{ accountId: 'acc-1', accountName: 'Monzo', pots, error: null }], hiddenPotIds: [] },
+      { accounts: [{ accountId: 'acc-1', accountName: 'Monzo', pots: [], error: 'Monzo timed out' }], hiddenPotIds: [] },
     ];
     mockApi({ 'GET /api/pots': () => replies.shift(), 'GET /api/pots/all': () => lists.shift() });
     await new QueryClient().query(queries.pots());
     await new QueryClient().query(queries.potList());
     expect(await new QueryClient().query(queries.pots())).toMatchObject({ pots });
-    expect(await new QueryClient().query(queries.potList())).toMatchObject({
-      accounts: [{ pots }],
-    });
+    expect(await new QueryClient().query(queries.potList())).toMatchObject({ accounts: [{ pots }] });
     localStorage.clear();
   });
 });
 
 const enabled = () => {
   const queryClient = new QueryClient();
-  queryClient.setQueryData(
-    queries.pots().queryKey,
-    status({ settings: { ...settings, enabled: true } }) as never,
-  );
+  queryClient.setQueryData(queries.pots().queryKey, status({ settings: { ...settings, enabled: true } }) as never);
   return queryClient;
 };
 
 async function noticeOnScreen() {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const api = setup(status({ settings: { ...settings, enabled: true } }), {
-    'POST /api/pots/sync': {
-      live: true,
-      plan: null,
-      made: [{ potId: 'pot-holiday', status: 'done' }],
-    },
+    'POST /api/pots/sync': { live: true, plan: null, made: [{ potId: 'pot-holiday', status: 'done' }] },
   });
   renderApp('/settings/pots');
   await screen.findByTestId('pots');
@@ -283,14 +244,8 @@ describe('syncing pots after budget changes', () => {
   it('makes no moves when there are none, and lets the moves be stopped', async () => {
     vi.useFakeTimers();
     const show = vi.spyOn(notices, 'show');
-    let reply = status({
-      settings: { ...settings, enabled: true },
-      plan: { ...status().plan, transfers: [] },
-    });
-    const api = mockApi({
-      'POST /api/pots/sync': { live: true, plan: null, made: [] },
-      'GET /api/pots': () => reply,
-    });
+    let reply = status({ settings: { ...settings, enabled: true }, plan: { ...status().plan, transfers: [] } });
+    const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': () => reply });
     const on = enabled();
     schedulePotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
@@ -341,13 +296,9 @@ describe('syncing pots after budget changes', () => {
 
 describe('the Monzo pots settings', () => {
   it('asks for a Monzo account when there is none', async () => {
-    setup(
-      status({ settings: { ...settings, accountId: null }, accounts: [], pots: [], plan: null }),
-    );
+    setup(status({ settings: { ...settings, accountId: null }, accounts: [], pots: [], plan: null }));
     renderApp('/settings/pots');
-    expect(
-      await screen.findByText('Link a Monzo account to keep its pots in step with your budget.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Link a Monzo account to keep its pots in step with your budget.')).toBeInTheDocument();
   });
 
   it('says when pots could not be read, or there are none', async () => {
@@ -359,9 +310,7 @@ describe('the Monzo pots settings', () => {
 
     setup(status({ pots: [], plan: null, accounts: [{ id: 'acc-9', name: 'Joint' }] }));
     renderApp('/settings/pots');
-    expect(
-      await screen.findByText('Monzo didn’t return any pots for this account.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Monzo didn’t return any pots for this account.')).toBeInTheDocument();
   });
 
   it('shows the pot status error', async () => {
@@ -379,9 +328,7 @@ describe('the Monzo pots settings', () => {
     expect(plan).toHaveTextContent('Transfers the app would make');
     expect(plan).toHaveTextContent('£50.00 out of Bills pot');
     expect(plan).toHaveTextContent('£100.00 into Holiday');
-    expect(
-      within(panel).getByText(/A pot that is chosen here no longer exist/),
-    ).toBeInTheDocument();
+    expect(within(panel).getByText(/A pot that is chosen here no longer exist/)).toBeInTheDocument();
     expect(within(panel).queryByRole('button', { name: 'Sync pots now' })).not.toBeInTheDocument();
   });
 
@@ -396,13 +343,7 @@ describe('the Monzo pots settings', () => {
             { id: 'acc-2', name: 'Monzo Joint Account' },
           ],
           error: 'Monzo is having a moment',
-          plan: {
-            month: '2026-12',
-            pots: [],
-            transfers: [],
-            missing: ['gone-1', 'gone-2'],
-            overspent: [],
-          },
+          plan: { month: '2026-12', pots: [], transfers: [], missing: ['gone-1', 'gone-2'], overspent: [] },
         }),
       'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => {
         saved = { ...saved, ...request.body };
@@ -435,16 +376,11 @@ describe('the Monzo pots settings', () => {
 
   it('keeps money in the account, and says what stays out of the pots', async () => {
     const api = setup(status({ plan: { ...status().plan, heldBack: 2500 } }), {
-      'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => ({
-        ...settings,
-        ...request.body,
-      }),
+      'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => ({ ...settings, ...request.body }),
     });
     const { user } = renderApp('/settings/pots');
     const panel = await screen.findByTestId('pots');
-    expect(
-      within(panel).getByText('£25.00 stays out of the pots, to keep £100.00 in the account.'),
-    ).toBeInTheDocument();
+    expect(within(panel).getByText('£25.00 stays out of the pots, to keep £100.00 in the account.')).toBeInTheDocument();
     const keep = within(panel).getByLabelText('Always keep this much outside the pots');
     await user.clear(keep);
     await user.type(keep, '50');
@@ -466,9 +402,7 @@ describe('the Monzo pots settings', () => {
     });
     const sent = () => api.bodies('PATCH', '/api/pots/settings');
     const { user } = renderApp('/settings/pots');
-    const keep = within(await screen.findByTestId('pots')).getByLabelText(
-      'Always keep this much outside the pots',
-    );
+    const keep = within(await screen.findByTestId('pots')).getByLabelText('Always keep this much outside the pots');
     await user.clear(keep);
     await user.type(keep, '50');
     await waitFor(() => {
@@ -489,48 +423,22 @@ describe('the Monzo pots settings', () => {
     const plan = {
       ...status().plan,
       pots: [
-        {
-          potId: 'pot-holiday',
-          name: 'Holiday',
-          balance: 30_000,
-          target: 0,
-          sources: ['Holiday'],
-          minimum: 20_000,
-          keptByMinimum: 20_000,
-        },
-        {
-          potId: 'pot-bills',
-          name: 'Bills pot',
-          balance: 15_000,
-          target: 15_000,
-          sources: ['Rent'],
-          minimum: 0,
-          keptByMinimum: 0,
-        },
+        { potId: 'pot-holiday', name: 'Holiday', balance: 30_000, target: 0, sources: ['Holiday'], minimum: 20_000, keptByMinimum: 20_000 },
+        { potId: 'pot-bills', name: 'Bills pot', balance: 15_000, target: 15_000, sources: ['Rent'], minimum: 0, keptByMinimum: 0 },
       ],
     };
-    const api = setup(
-      status({ settings: { ...settings, potMinimums: { 'pot-holiday': 20_000 } }, plan }),
-      {
-        'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => ({
-          ...settings,
-          ...request.body,
-        }),
-      },
-    );
+    const api = setup(status({ settings: { ...settings, potMinimums: { 'pot-holiday': 20_000 } }, plan }), {
+      'PATCH /api/pots/settings': (request: { body: Record<string, unknown> }) => ({ ...settings, ...request.body }),
+    });
     const { user } = renderApp('/settings/pots');
     const panel = await screen.findByTestId('pots');
-    expect(
-      within(panel).getByText('£200.00 stays in Holiday, to keep its £200.00 minimum.'),
-    ).toBeInTheDocument();
+    expect(within(panel).getByText('£200.00 stays in Holiday, to keep its £200.00 minimum.')).toBeInTheDocument();
     const minimum = within(panel).getByLabelText('Minimum in Bills pot');
     await user.clear(minimum);
     await user.type(minimum, '50');
     await user.tab();
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({
-        potMinimums: { 'pot-holiday': 20_000, 'pot-bills': 5000 },
-      });
+      expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ potMinimums: { 'pot-holiday': 20_000, 'pot-bills': 5000 } });
     });
   }, 20_000);
 
@@ -547,12 +455,7 @@ describe('the Monzo pots settings', () => {
       { live: true, plan: null, made: [{ potId: 'pot-holiday', status: 'done' }] },
       {
         live: true,
-        plan: {
-          ...status().plan,
-          pots: [
-            { potId: 'pot-holiday', name: 'Holiday', balance: 0, target: 10_000, sources: [] },
-          ],
-        },
+        plan: { ...status().plan, pots: [{ potId: 'pot-holiday', name: 'Holiday', balance: 0, target: 10_000, sources: [] }] },
         made: [{ potId: 'pot-holiday', status: 'failed', error: 'Insufficient funds' }],
       },
       { live: true, plan: null, made: [{ potId: 'pot-x', status: 'failed', error: 'Locked' }] },
@@ -560,9 +463,7 @@ describe('the Monzo pots settings', () => {
       { live: true, plan: null, made: [] },
       { status: 502, body: { error: 'Monzo is down' } },
     ];
-    const api = setup(status({ settings: { ...settings, enabled: true } }), {
-      'POST /api/pots/sync': () => replies.shift(),
-    });
+    const api = setup(status({ settings: { ...settings, enabled: true } }), { 'POST /api/pots/sync': () => replies.shift() });
     const { user } = renderApp('/settings/pots');
     const panel = await screen.findByTestId('pots');
     expect(within(panel).getByTestId('pot-plan')).toHaveTextContent('Transfers waiting to be made');

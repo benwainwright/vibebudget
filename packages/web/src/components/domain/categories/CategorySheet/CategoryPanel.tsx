@@ -10,12 +10,7 @@ interface CategoryPanelProperties extends ChoosingProperties {
 
 export function CategoryPanel({ label, open, onClose, ...choosing }: CategoryPanelProperties) {
   return (
-    <SlideIn
-      open={open}
-      onClose={onClose}
-      title={label}
-      bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column' }}
-    >
+    <SlideIn open={open} onClose={onClose} title={label} bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column' }}>
       <CategorySheet {...choosing} />
     </SlideIn>
   );

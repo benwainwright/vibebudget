@@ -22,36 +22,16 @@ export function DialogForm({ dialog, onSplit, onDialog, ...properties }: DialogF
       return <EditDialog {...properties} transaction={transaction} onDialog={onDialog} />;
     }
     case 'rule': {
-      return (
-        <RuleForm
-          rule={null}
-          initial={ruleFrom(transaction)}
-          onAdded={sayRuleAdded}
-          onDone={properties.onClose}
-        />
-      );
+      return <RuleForm rule={null} initial={ruleFrom(transaction)} onAdded={sayRuleAdded} onDone={properties.onClose} />;
     }
     case 'why': {
       return <WhyCategory {...properties} transaction={transaction} />;
     }
     case 'delete': {
-      return (
-        <DeleteDialog
-          transaction={transaction}
-          accounts={properties.accounts}
-          onClose={properties.onClose}
-        />
-      );
+      return <DeleteDialog transaction={transaction} accounts={properties.accounts} onClose={properties.onClose} />;
     }
     case 'schedule': {
-      return (
-        <RecurringForm
-          series={null}
-          initial={scheduleFrom(transaction)}
-          onAdded={sayScheduleAdded}
-          onDone={properties.onClose}
-        />
-      );
+      return <RecurringForm series={null} initial={scheduleFrom(transaction)} onAdded={sayScheduleAdded} onDone={properties.onClose} />;
     }
   }
 }

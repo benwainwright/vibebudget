@@ -61,8 +61,7 @@ const PAYEE_TOOLS: Tool[] = [
   {
     name: 'merge_payees',
     title: 'Merge payees',
-    description:
-      'Rename every transaction of the payees listed to one name. addRules also renames future ones.',
+    description: 'Rename every transaction of the payees listed to one name. addRules also renames future ones.',
     method: 'POST',
     path: '/payees/merge',
     body: mergePayeesSchema,
@@ -73,16 +72,14 @@ const RULE_TOOLS: Tool[] = [
   {
     name: 'list_rules',
     title: 'List rules',
-    description:
-      'The rules that categorise, rename or set memos on imported transactions, in the order they apply.',
+    description: 'The rules that categorise, rename or set memos on imported transactions, in the order they apply.',
     method: 'GET',
     path: '/rules',
   },
   {
     name: 'create_rule',
     title: 'Add a rule',
-    description:
-      'Add a rule for the transactions a query matches. It sets a category, a payee or a memo.',
+    description: 'Add a rule for the transactions a query matches. It sets a category, a payee or a memo.',
     method: 'POST',
     path: '/rules',
     body: ruleSchema,
@@ -115,8 +112,7 @@ const RULE_TOOLS: Tool[] = [
   {
     name: 'preview_query',
     title: 'See what a query matches',
-    description:
-      'The transactions a rule or schedule with this query would match. Changes nothing.',
+    description: 'The transactions a rule or schedule with this query would match. Changes nothing.',
     method: 'POST',
     path: '/rules/preview',
     body: previewMatchSchema,
@@ -125,16 +121,14 @@ const RULE_TOOLS: Tool[] = [
   {
     name: 'apply_rules',
     title: 'Apply every rule and schedule',
-    description:
-      'Categorise existing transactions again by every rule and schedule. Categories chosen by hand stay.',
+    description: 'Categorise existing transactions again by every rule and schedule. Categories chosen by hand stay.',
     method: 'POST',
     path: '/rules/apply',
   },
   {
     name: 'recategorise_by_rule',
     title: 'Apply one rule to existing transactions',
-    description:
-      'Give one rule’s category to the existing transactions it matches. id is the rule.',
+    description: 'Give one rule’s category to the existing transactions it matches. id is the rule.',
     method: 'POST',
     path: '/rules/:id/recategorise',
     params: idParameter,

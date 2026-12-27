@@ -34,24 +34,11 @@ export function useTargetFields(rule: TargetRule | null, month: Month) {
   const [mode, setMode] = useState<TargetMode>(start.mode);
   const [text, setText] = useState(rule ? toDecimalString(rule.amount) : '');
   const [day, setDay] = useState(hasText(due) && start.kind === 'weekly' ? weekday(due) : SATURDAY);
-  const [dayOfMonth, setDayOfMonth] = useState(
-    hasText(due) && start.kind === 'monthly' ? dayOfMonthOf(due) : LAST_DAY,
-  );
+  const [dayOfMonth, setDayOfMonth] = useState(hasText(due) && start.kind === 'monthly' ? dayOfMonthOf(due) : LAST_DAY);
   const [date, setDate] = useState(() => startingDate(start, month));
   const [repeat, setRepeat] = useState(start.repeat);
   const [every, setEvery] = useState(start.every);
   const [unit, setUnit] = useState<TargetUnit>(start.kind === 'custom' ? start.unit : 'month');
-  const basics = {
-    kind,
-    setKind,
-    mode,
-    setMode,
-    text,
-    setText,
-    day,
-    setDay,
-    dayOfMonth,
-    setDayOfMonth,
-  };
+  const basics = { kind, setKind, mode, setMode, text, setText, day, setDay, dayOfMonth, setDayOfMonth };
   return { ...basics, date, setDate, repeat, setRepeat, every, setEvery, unit, setUnit };
 }

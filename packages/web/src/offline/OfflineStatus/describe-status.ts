@@ -15,24 +15,16 @@ interface Described {
   readonly detail: string;
 }
 
-export function describeStatus({
-  isOnline,
-  isSending,
-  kept,
-  figuresFrom,
-}: Status): Described | null {
+export function describeStatus({ isOnline, isSending, kept, figuresFrom }: Status): Described | null {
   const waiting = kept.filter((change) => isWaiting(change)).length;
   if (isOnline) {
-    return kept.length === 0
-      ? null
-      : { title: `${counted(kept.length, 'change')} not saved`, detail: 'See what to do' };
+    return kept.length === 0 ? null : { title: `${counted(kept.length, 'change')} not saved`, detail: 'See what to do' };
   }
   if (isSending) {
     return { title: 'Back online', detail: `Saving ${counted(waiting, 'change')}` };
   }
   return {
     title: kept.length === 0 ? 'Offline' : `Offline · ${String(kept.length)} to save`,
-    detail:
-      figuresFrom === null ? 'Waiting for a connection' : `Figures from ${timeOrDay(figuresFrom)}`,
+    detail: figuresFrom === null ? 'Waiting for a connection' : `Figures from ${timeOrDay(figuresFrom)}`,
   };
 }

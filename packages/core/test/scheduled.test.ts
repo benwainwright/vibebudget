@@ -63,11 +63,7 @@ const short = (available: number, paid: string[] = []) =>
   withScheduled({
     budget: budget([line('cleaning', available)]),
     recurring: [
-      schedule({
-        id: 'Cleaner',
-        categoryId: 'cleaning',
-        extra: { anchorDate: '2026-11-24', frequency: 'monthly', amount: -5500 },
-      }),
+      schedule({ id: 'Cleaner', categoryId: 'cleaning', extra: { anchorDate: '2026-11-24', frequency: 'monthly', amount: -5500 } }),
     ],
     matches: paid.map((date) => ({ recurringId: 'Cleaner', date })),
     today: '2026-11-23',
@@ -77,16 +73,8 @@ const inMonthOn = (today: string) =>
   withScheduled({
     budget: budget([line('cleaning', 5712)]),
     recurring: [
-      schedule({
-        id: 'Cleaner',
-        categoryId: 'cleaning',
-        extra: { anchorDate: '2026-12-21', frequency: 'monthly', amount: -5500 },
-      }),
-      schedule({
-        id: 'Cleaner 2',
-        categoryId: 'cleaning',
-        extra: { anchorDate: '2026-12-30', frequency: 'once', amount: -5500 },
-      }),
+      schedule({ id: 'Cleaner', categoryId: 'cleaning', extra: { anchorDate: '2026-12-21', frequency: 'monthly', amount: -5500 } }),
+      schedule({ id: 'Cleaner 2', categoryId: 'cleaning', extra: { anchorDate: '2026-12-30', frequency: 'once', amount: -5500 } }),
     ],
     matches: [],
     today,
@@ -96,13 +84,7 @@ const inMonthOn = (today: string) =>
 const run = (matches: { recurringId: string; date: string }[]) =>
   withScheduled({
     budget: budget([line('power', 0)]),
-    recurring: [
-      schedule({
-        id: 'Power',
-        categoryId: 'power',
-        extra: { anchorDate: '2026-11-28', frequency: 'monthly', amount: -20_000 },
-      }),
-    ],
+    recurring: [schedule({ id: 'Power', categoryId: 'power', extra: { anchorDate: '2026-11-28', frequency: 'monthly', amount: -20_000 } })],
     matches,
     today: '2026-12-23',
     period: { from: '2026-11-27', to: '2027-01-28', fromPay: true },
@@ -112,26 +94,14 @@ const untilPay = (to: string) =>
   withScheduled({
     budget: budget([line('cleaning', 1000)]),
     recurring: [
-      schedule({
-        id: 'Cleaner',
-        categoryId: 'cleaning',
-        extra: { anchorDate: '2026-12-21', frequency: 'monthly', amount: -5500 },
-      }),
+      schedule({ id: 'Cleaner', categoryId: 'cleaning', extra: { anchorDate: '2026-12-21', frequency: 'monthly', amount: -5500 } }),
     ],
     matches: [],
     today: '2026-11-28',
     period: { from: '2026-11-27', to, fromPay: true },
   });
 
-const weekly = ({
-  extra,
-  paid = [],
-  dismissed = [],
-}: {
-  extra: Partial<RecurringTransaction>;
-  paid?: string[];
-  dismissed?: string[];
-}) =>
+const weekly = ({ extra, paid = [], dismissed = [] }: { extra: Partial<RecurringTransaction>; paid?: string[]; dismissed?: string[] }) =>
   withScheduled({
     budget: budget([line('cleaning', 0)]),
     recurring: [schedule({ id: 'Cleaner', categoryId: 'cleaning', extra })],
@@ -155,13 +125,7 @@ describe('withScheduled', () => {
       today: '2026-12-15',
     });
     const [category] = result.groups[0]?.categories ?? [];
-    expect(category?.scheduled.map((payment) => payment.status)).toEqual([
-      'dismissed',
-      'paid',
-      'due',
-      'due',
-      'due',
-    ]);
+    expect(category?.scheduled.map((payment) => payment.status)).toEqual(['dismissed', 'paid', 'due', 'due', 'due']);
     expect(category?.billsShort).toBe(9000);
   });
 
@@ -171,16 +135,8 @@ describe('withScheduled', () => {
       recurring: [
         schedule({ id: 'Cleaner', categoryId: 'cleaning' }),
         schedule({ id: 'Pay', categoryId: null, extra: { amount: 200_000 } }),
-        schedule({
-          id: 'Refund',
-          categoryId: 'cleaning',
-          extra: { frequency: 'once', anchorDate: '2026-12-20', amount: 500 },
-        }),
-        schedule({
-          id: 'Window cleaner',
-          categoryId: 'cleaning',
-          extra: { frequency: 'once', anchorDate: '2026-12-20', amount: null },
-        }),
+        schedule({ id: 'Refund', categoryId: 'cleaning', extra: { frequency: 'once', anchorDate: '2026-12-20', amount: 500 } }),
+        schedule({ id: 'Window cleaner', categoryId: 'cleaning', extra: { frequency: 'once', anchorDate: '2026-12-20', amount: null } }),
       ],
       matches: [
         { recurringId: 'Cleaner', date: '2026-12-02' },
@@ -189,9 +145,7 @@ describe('withScheduled', () => {
       today: '2026-12-15',
     });
     const [cleaning, rent] = result.groups[0]!.categories;
-    expect(
-      cleaning!.scheduled.map((payment) => [payment.date, payment.name, payment.status]),
-    ).toEqual([
+    expect(cleaning!.scheduled.map((payment) => [payment.date, payment.name, payment.status])).toEqual([
       ['2026-12-02', 'Cleaner', 'paid'],
 
       ['2026-12-09', 'Cleaner', 'late'],
@@ -240,20 +194,12 @@ describe('withScheduled', () => {
     }) =>
       withScheduled({
         budget: budget([{ ...line('tv', 2598), leftoverNotCounted: 0, ...extra }]),
-        recurring: [
-          schedule({
-            id: 'Disney',
-            categoryId: 'tv',
-            extra: { anchorDate: '2026-11-27', frequency: 'monthly', amount: -1599 },
-          }),
-        ],
+        recurring: [schedule({ id: 'Disney', categoryId: 'tv', extra: { anchorDate: '2026-11-27', frequency: 'monthly', amount: -1599 } })],
         matches,
         today,
       }).groups[0]!.categories[0]!.leftoverNotCounted;
     expect(notCounted({ extra: {} })).toBe(1599);
-    expect(
-      notCounted({ extra: {}, matches: [{ recurringId: 'Disney', date: '2026-11-27' }] }),
-    ).toBe(0);
+    expect(notCounted({ extra: {}, matches: [{ recurringId: 'Disney', date: '2026-11-27' }] })).toBe(0);
 
     expect(notCounted({ extra: { assigned: 2098 } })).toBe(500);
 
@@ -276,11 +222,9 @@ describe('withScheduled', () => {
       expect(found.billsShort).toBe(6000);
     }
     expect(
-      weekly({
-        extra: { anchorDate: '2026-12-23' },
-        paid: ['2026-12-09'],
-        dismissed: ['2026-12-16'],
-      }).scheduled.map((payment) => payment.status),
+      weekly({ extra: { anchorDate: '2026-12-23' }, paid: ['2026-12-09'], dismissed: ['2026-12-16'] }).scheduled.map(
+        (payment) => payment.status,
+      ),
     ).toEqual(['paid', 'dismissed', 'due', 'due']);
   });
 
@@ -308,26 +252,11 @@ const month = ({
 }) => {
   const input = computeBudget({ input: simpleBudget(fields), month: shown });
   const pay = { from: '2026-12-01', to: '2027-01-20', fromPay: true };
-  return withScheduled({ budget: input, recurring, matches, today, period: pay }).groups[0]
-    ?.categories[0];
+  return withScheduled({ budget: input, recurring, matches, today, period: pay }).groups[0]?.categories[0];
 };
 
-const bill = ({
-  id,
-  anchorDate,
-  fields = {},
-}: {
-  id: string;
-  anchorDate: string;
-  fields?: Partial<RecurringTransaction>;
-}) =>
-  simpleSchedule(id, {
-    categoryId: 'bills',
-    amount: -10_000,
-    anchorDate,
-    frequency: 'once',
-    ...fields,
-  });
+const bill = ({ id, anchorDate, fields = {} }: { id: string; anchorDate: string; fields?: Partial<RecurringTransaction> }) =>
+  simpleSchedule(id, { categoryId: 'bills', amount: -10_000, anchorDate, frequency: 'once', ...fields });
 
 describe('a month with its scheduled payments', () => {
   it('stops at the last day of the month, for the list and what’s short', () => {
@@ -343,17 +272,10 @@ describe('a month with its scheduled payments', () => {
   });
 
   it('is late only once its days of grace are over, and never short in a month that’s gone', () => {
-    const status = (date: string) =>
-      month({ recurring: [bill({ id: 'A', anchorDate: date })] })?.scheduled[0]?.status;
+    const status = (date: string) => month({ recurring: [bill({ id: 'A', anchorDate: date })] })?.scheduled[0]?.status;
     expect(status('2026-12-09')).toBe('due');
     expect(status('2026-12-08')).toBe('late');
-    expect(
-      month({
-        recurring: [bill({ id: 'Old', anchorDate: '2026-11-20' })],
-        fields: {},
-        shown: '2026-11',
-      }),
-    ).toMatchObject({
+    expect(month({ recurring: [bill({ id: 'Old', anchorDate: '2026-11-20' })], fields: {}, shown: '2026-11' })).toMatchObject({
       billsShort: 0,
       scheduled: [{ status: 'late' }],
     });
@@ -361,14 +283,9 @@ describe('a month with its scheduled payments', () => {
 
   it('counts only a schedule’s own payments as settling what’s owed before a later month', () => {
     const matches = [{ recurringId: 'Someone else’s', date: '2026-12-20' }];
-    expect(
-      month({
-        recurring: [bill({ id: 'A', anchorDate: '2026-12-20' })],
-        fields: {},
-        shown: '2027-01',
-        matches,
-      })?.owedBefore,
-    ).toBe(10_000);
+    expect(month({ recurring: [bill({ id: 'A', anchorDate: '2026-12-20' })], fields: {}, shown: '2027-01', matches })?.owedBefore).toBe(
+      10_000,
+    );
     expect(
       month({
         recurring: [bill({ id: 'A', anchorDate: '2026-12-20' })],
@@ -380,10 +297,7 @@ describe('a month with its scheduled payments', () => {
 
     expect(
       month({
-        recurring: [
-          bill({ id: 'A', anchorDate: '2027-01-01' }),
-          bill({ id: 'In', anchorDate: '2026-12-20', fields: { amount: 500 } }),
-        ],
+        recurring: [bill({ id: 'A', anchorDate: '2027-01-01' }), bill({ id: 'In', anchorDate: '2026-12-20', fields: { amount: 500 } })],
         fields: {},
         shown: '2027-01',
       })?.owedBefore,
@@ -398,9 +312,7 @@ describe('a month with its scheduled payments', () => {
       ],
       transactions: [{ date: '2027-01-02', amount: -1000, categoryId: 'bills' }],
     };
-    expect(
-      month({ recurring: [bill({ id: 'A', anchorDate: '2026-12-20' })], fields, shown: '2027-01' }),
-    ).toMatchObject({
+    expect(month({ recurring: [bill({ id: 'A', anchorDate: '2026-12-20' })], fields, shown: '2027-01' })).toMatchObject({
       owedBefore: 10_000,
       leftoverNotCounted: 7000,
     });

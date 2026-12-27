@@ -11,14 +11,7 @@ interface UserRowProperties extends Pick<ReturnType<typeof useUsersPage>, 'setAs
 
 export function UserRow({ setAsked, user }: Readonly<UserRowProperties>) {
   return (
-    <Flex
-      justify="space-between"
-      align="center"
-      gap={12}
-      wrap
-      role="listitem"
-      aria-label={user.name}
-    >
+    <Flex justify="space-between" align="center" gap={12} wrap role="listitem" aria-label={user.name}>
       <Flex vertical gap={2}>
         <Flex gap={8} align="center">
           <Typography.Text strong>{user.name}</Typography.Text>

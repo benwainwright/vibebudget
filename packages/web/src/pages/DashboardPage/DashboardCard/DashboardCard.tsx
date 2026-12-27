@@ -11,11 +11,7 @@ interface DashboardCardProperties {
 
 export function DashboardCard({ title, extra, children }: DashboardCardProperties) {
   return (
-    <Card
-      className={String(styles['dashboardCard'])}
-      title={<CardTitle>{title}</CardTitle>}
-      extra={extra}
-    >
+    <Card className={String(styles['dashboardCard'])} title={<CardTitle>{title}</CardTitle>} extra={extra}>
       {children}
     </Card>
   );

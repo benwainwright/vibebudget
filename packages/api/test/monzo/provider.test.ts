@@ -11,21 +11,12 @@ describe('MonzoProvider', () => {
     const { client } = mockMonzo();
     const store = memoryStore({ link: tokens({ accessToken: 'stale' }) });
     const provider = new MonzoProvider({ client, tokens: store, now });
-    vi.spyOn(client, 'refresh').mockResolvedValueOnce({
-      access_token: 'fresh',
-      refresh_token: 'r2',
-      expires_in: 60,
-      user_id: 'u',
-    });
+    vi.spyOn(client, 'refresh').mockResolvedValueOnce({ access_token: 'fresh', refresh_token: 'r2', expires_in: 60, user_id: 'u' });
     const accounts = vi
       .spyOn(client, 'accounts')
       .mockRejectedValueOnce(new MonzoError(401, '{}'))
-      .mockResolvedValueOnce([
-        { id: 'acc_1', description: 'user_1', created: '2020-01-01T00:00:00Z' },
-      ]);
-    await expect(
-      provider.completeLink({ reference: 'link', externalId: 'x', code: undefined }),
-    ).resolves.toEqual({
+      .mockResolvedValueOnce([{ id: 'acc_1', description: 'user_1', created: '2020-01-01T00:00:00Z' }]);
+    await expect(provider.completeLink({ reference: 'link', externalId: 'x', code: undefined })).resolves.toEqual({
       externalId: 'user_1',
       accounts: [{ externalId: 'acc_1', name: 'Monzo Current Account', currency: 'GBP' }],
     });
@@ -37,34 +28,26 @@ describe('MonzoProvider', () => {
     const { client } = mockMonzo();
     const store = memoryStore({ old: tokens({ expiresAt: 0 }) });
     const provider = new MonzoProvider({ client, tokens: store, now });
-    await expect(
-      provider.read({ accountId: 'acc', dateFrom: undefined, linkId: 'missing' }),
-    ).rejects.toBeInstanceOf(ReconnectRequiredError);
+    await expect(provider.read({ accountId: 'acc', dateFrom: undefined, linkId: 'missing' })).rejects.toBeInstanceOf(
+      ReconnectRequiredError,
+    );
     vi.spyOn(client, 'refresh').mockRejectedValueOnce(new MonzoError(401, '{}'));
-    await expect(
-      provider.read({ accountId: 'acc', dateFrom: undefined, linkId: 'old' }),
-    ).rejects.toThrow(/access has ended/);
+    await expect(provider.read({ accountId: 'acc', dateFrom: undefined, linkId: 'old' })).rejects.toThrow(/access has ended/);
     vi.spyOn(client, 'refresh').mockRejectedValueOnce(new MonzoError(500, 'down'));
-    await expect(
-      provider.read({ accountId: 'acc', dateFrom: undefined, linkId: 'old' }),
-    ).rejects.toBeInstanceOf(MonzoError);
+    await expect(provider.read({ accountId: 'acc', dateFrom: undefined, linkId: 'old' })).rejects.toBeInstanceOf(MonzoError);
   });
 
   it('passes other errors through', async () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider({ client, tokens: memoryStore({ link: tokens() }), now });
     vi.spyOn(client, 'accounts').mockRejectedValueOnce(new MonzoError(500, 'down'));
-    await expect(
-      provider.completeLink({ reference: 'link', externalId: 'x', code: undefined }),
-    ).rejects.toBeInstanceOf(MonzoError);
+    await expect(provider.completeLink({ reference: 'link', externalId: 'x', code: undefined })).rejects.toBeInstanceOf(MonzoError);
     vi.spyOn(client, 'transactions').mockRejectedValueOnce(new MonzoError(500, 'down'));
-    await expect(
-      provider.read({ accountId: 'acc', dateFrom: '2026-12-01', linkId: 'link' }),
-    ).rejects.toBeInstanceOf(MonzoError);
+    await expect(provider.read({ accountId: 'acc', dateFrom: '2026-12-01', linkId: 'link' })).rejects.toBeInstanceOf(MonzoError);
     vi.spyOn(client, 'accounts').mockRejectedValueOnce(new MonzoError(403, '{}'));
-    await expect(
-      provider.completeLink({ reference: 'link', externalId: 'x', code: undefined }),
-    ).rejects.toBeInstanceOf(ApprovalPendingError);
+    await expect(provider.completeLink({ reference: 'link', externalId: 'x', code: undefined })).rejects.toBeInstanceOf(
+      ApprovalPendingError,
+    );
   });
 
   it('works out the settled balance from the same list of transactions, since the day asked for', async () => {
@@ -82,21 +65,11 @@ describe('MonzoProvider', () => {
         settled: '2026-12-19T09:00:00Z',
         amount: 300,
       }),
-      tx({
-        created: NOW.toISOString(),
-        scheme: 'uk_retail_pot',
-        metadata: { pot_id: 'pot_1' },
-        settled: undefined,
-        amount: 50,
-      }),
+      tx({ created: NOW.toISOString(), scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' }, settled: undefined, amount: 50 }),
       tx({ amount: -200 }),
     ]);
-    expect(
-      await provider.read({ accountId: 'acc', dateFrom: '2026-12-07', linkId: 'link' }),
-    ).toHaveProperty('balance', 10_814);
-    expect(transactions.mock.calls).toEqual([
-      [{ accessToken: 'access', accountId: 'acc', since: '2026-12-07T00:00:00Z' }],
-    ]);
+    expect(await provider.read({ accountId: 'acc', dateFrom: '2026-12-07', linkId: 'link' })).toHaveProperty('balance', 10_814);
+    expect(transactions.mock.calls).toEqual([[{ accessToken: 'access', accountId: 'acc', since: '2026-12-07T00:00:00Z' }]]);
   });
 
   it('books payments that never settled once they’ve been pending longer than the pending list looks back', async () => {
@@ -106,20 +79,9 @@ describe('MonzoProvider', () => {
     vi.spyOn(client, 'transactions').mockResolvedValueOnce([
       tx({ id: 'stuck', settled: '', created: '2026-11-20T09:00:00.000Z', amount: -997 }),
       tx({ id: 'recent', settled: '', created: '2026-12-10T09:00:00.000Z', amount: -500 }),
-      tx({
-        id: 'declined',
-        settled: '',
-        created: '2026-11-20T09:00:00.000Z',
-        decline_reason: 'INSUFFICIENT_FUNDS',
-      }),
+      tx({ id: 'declined', settled: '', created: '2026-11-20T09:00:00.000Z', decline_reason: 'INSUFFICIENT_FUNDS' }),
       tx({ id: 'check', settled: '', created: '2026-11-20T09:00:00.000Z', amount: 0 }),
-      tx({
-        id: 'pot',
-        settled: '',
-        created: '2026-11-20T09:00:00.000Z',
-        scheme: 'uk_retail_pot',
-        metadata: { pot_id: 'pot_1' },
-      }),
+      tx({ id: 'pot', settled: '', created: '2026-11-20T09:00:00.000Z', scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }),
       tx({ id: 'done' }),
     ]);
     const read = await provider.read({ accountId: 'acc', dateFrom: '2026-11-01', linkId: 'link' });
@@ -134,20 +96,10 @@ describe('MonzoProvider', () => {
     vi.spyOn(client, 'transactions').mockResolvedValueOnce([
       tx({ id: 'waiting', settled: '', amount: -500 }),
       tx({ id: 'check', settled: '', amount: 0 }),
-      tx({
-        id: 'pot',
-        settled: '',
-        amount: -100,
-        scheme: 'uk_retail_pot',
-        metadata: { pot_id: 'pot_1' },
-      }),
+      tx({ id: 'pot', settled: '', amount: -100, scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }),
       tx({ id: 'done', amount: -200 }),
     ]);
-    const { pending } = await provider.read({
-      accountId: 'acc',
-      dateFrom: '2026-12-01',
-      linkId: 'link',
-    });
+    const { pending } = await provider.read({ accountId: 'acc', dateFrom: '2026-12-01', linkId: 'link' });
     expect(pending.map((item) => item.importId)).toEqual(['waiting']);
   });
 
@@ -168,12 +120,7 @@ describe('MonzoProvider', () => {
     const provider = new MonzoProvider({ client, tokens: store, now });
     const refresh = vi
       .spyOn(client, 'refresh')
-      .mockResolvedValue({
-        access_token: 'fresh',
-        refresh_token: 'r2',
-        expires_in: 3600,
-        user_id: 'u',
-      });
+      .mockResolvedValue({ access_token: 'fresh', refresh_token: 'r2', expires_in: 3600, user_id: 'u' });
     const pots = vi.spyOn(client, 'pots').mockResolvedValue([]);
     await Promise.all([provider.pots('one', 'link'), provider.pots('two', 'link')]);
     expect(refresh).toHaveBeenCalledOnce();

@@ -13,18 +13,12 @@ interface ReadyToAssignOnceCoveredInput {
   overspent: readonly BudgetCategoryLine[];
 }
 
-export function readyToAssignOnceCovered({
-  budget,
-  month,
-  readyToAssign,
-  overspent,
-}: ReadyToAssignOnceCoveredInput): Minor {
+export function readyToAssignOnceCovered({ budget, month, readyToAssign, overspent }: ReadyToAssignOnceCoveredInput): Minor {
   if (overspent.length === 0) {
     return readyToAssign;
   }
   const cover = overspent.map((line) => ({ month, categoryId: line.id, amount: -line.available }));
-  return monthBalances({ ...budget, assignments: [...budget.assignments, ...cover] }, month)
-    .readyToAssign;
+  return monthBalances({ ...budget, assignments: [...budget.assignments, ...cover] }, month).readyToAssign;
 }
 
 interface UnassignedMoneyParts {
@@ -42,23 +36,16 @@ export class UnassignedMoney {
   public constructor({ startMonth, assignments, toShareOut }: UnassignedMoneyParts) {
     this.startMonth = startMonth;
     const ahead = assignments.filter((assignment) => assignment.month > startMonth);
-    const lastMonth = required(
-      [startMonth, ...ahead.map(({ month }) => month)].toSorted(inTextOrder).at(-1),
-    );
+    const lastMonth = required([startMonth, ...ahead.map(({ month }) => month)].toSorted(inTextOrder).at(-1));
     this.months = monthRange(startMonth, lastMonth);
-    const assignedBy = this.months.map((month) =>
-      sum(ahead.filter((each) => each.month <= month).map((each) => each.amount)),
-    );
+    const assignedBy = this.months.map((month) => sum(ahead.filter((each) => each.month <= month).map((each) => each.amount)));
     const most = Math.max(...assignedBy);
     this.left = assignedBy.map((soFar) => toShareOut + most - soFar);
   }
 
   public roomIn(month: Month): Minor {
     const from = Math.min(monthRange(this.startMonth, month).length, this.months.length) - 1;
-    return Math.max(
-      Math.min(...this.left.slice(from)) - (month > this.startMonth ? this.uncovered : 0),
-      0,
-    );
+    return Math.max(Math.min(...this.left.slice(from)) - (month > this.startMonth ? this.uncovered : 0), 0);
   }
 
   public roomInLastMonth(): Minor {
@@ -71,9 +58,7 @@ export class UnassignedMoney {
 
   public take(month: Month, amount: Minor): void {
     const last = this.months.length - 1;
-    this.left = this.left.map((left, index) =>
-      index === last || required(this.months.at(index)) >= month ? left - amount : left,
-    );
+    this.left = this.left.map((left, index) => (index === last || required(this.months.at(index)) >= month ? left - amount : left));
   }
 
   public leaveUncovered(amount: Minor): void {

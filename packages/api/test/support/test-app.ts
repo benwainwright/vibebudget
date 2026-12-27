@@ -50,21 +50,11 @@ function banksWith({ client, hasMonzo, now }: BanksParts) {
   return (store: Repository, hasClient = true): BankService => {
     const tokens = new EncryptedTokenStore(store.bankLinks, AUTH_SECRET);
     const provider = new MonzoProvider({ client, tokens, now: () => now().getTime() });
-    return new BankService({
-      repository: store,
-      monzo: hasMonzo && hasClient ? provider : null,
-      now,
-    });
+    return new BankService({ repository: store, monzo: hasMonzo && hasClient ? provider : null, now });
   };
 }
 
-function budgetsOf({
-  repository,
-  bank,
-  database,
-  people,
-  bankFor,
-}: BudgetsParts): AppDependencies['openBudget'] {
+function budgetsOf({ repository, bank, database, people, bankFor }: BudgetsParts): AppDependencies['openBudget'] {
   return async (person): Promise<Budget> => {
     const schema = people.budgetOf(person);
     if (schema === null) {
@@ -83,11 +73,7 @@ function recordPushes() {
     if (failure) {
       return Promise.reject(failure);
     }
-    pushes.push({
-      endpoint: subscription.endpoint,
-      payload: JSON.parse(payload) as Record<string, string>,
-      origin,
-    });
+    pushes.push({ endpoint: subscription.endpoint, payload: JSON.parse(payload) as Record<string, string>, origin });
     return Promise.resolve();
   };
   return { pushes, pushFailures, sendPush };
@@ -104,30 +90,12 @@ async function openTestBudgets(clock: { now: Date }, hasMonzo: boolean) {
   const people = new People({ db: database.db, appPassword: 'secret', authSecret: AUTH_SECRET });
   await people.ensureOwner('admin');
   const watch = hasMonzo
-    ? new BankWatch({
-        store: memoryStore(),
-        secret: AUTH_SECRET,
-        client: monzo.client,
-        now: () => clock.now.getTime(),
-      })
+    ? new BankWatch({ store: memoryStore(), secret: AUTH_SECRET, client: monzo.client, now: () => clock.now.getTime() })
     : null;
-  return {
-    repository,
-    database,
-    people,
-    watch,
-    monzoMock: monzo.bank,
-    bank: bankFor(repository),
-    bankFor,
-  };
+  return { repository, database, people, watch, monzoMock: monzo.bank, bank: bankFor(repository), bankFor };
 }
 
-export async function createTestApp({
-  monzo = true,
-  cronSecret,
-  publicUrl,
-  buildId,
-}: TestAppOptions = {}) {
+export async function createTestApp({ monzo = true, cronSecret, publicUrl, buildId }: TestAppOptions = {}) {
   const clock = { now: NOW };
   const { bankFor, ...opened } = await openTestBudgets(clock, monzo);
   const { people, watch } = opened;
@@ -151,26 +119,14 @@ export async function createTestApp({
     return Object.assign(callAs(token), { token });
   };
   const cron = async (path: string, secret = cronSecret) => {
-    const request = new Request(`http://localhost/api/cron/${path}`, {
-      headers: { authorization: `Bearer ${String(secret)}` },
-    });
+    const request = new Request(`http://localhost/api/cron/${path}`, { headers: { authorization: `Bearer ${String(secret)}` } });
     const quiet = await quietMinute({ request, cronSecret, watch });
     return { quiet: quiet !== null, response: quiet ?? (await app.request(request)) };
   };
   const setNow = (value: Date) => {
     clock.now = value;
   };
-  return {
-    ...opened,
-    ...pushed,
-    app,
-    send,
-    callAs,
-    signIn,
-    cron,
-    setNow,
-    call: await signIn('secret'),
-  };
+  return { ...opened, ...pushed, app, send, callAs, signIn, cron, setNow, call: await signIn('secret') };
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;

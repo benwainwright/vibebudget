@@ -11,34 +11,15 @@ interface MonthPickerProperties {
 
 export function MonthPicker({ first, value, onChange }: MonthPickerProperties) {
   const last = addMonths(first, MAX_FORECAST_MONTHS);
-  const options = monthRange(first, last).map((month) => ({
-    value: month,
-    label: formatMonth(month),
-  }));
+  const options = monthRange(first, last).map((month) => ({ value: month, label: formatMonth(month) }));
   const step = (by: -1 | 1) => () => {
     onChange(addMonths(value, by));
   };
   return (
     <Flex gap={8} align="flex-end">
-      <Button
-        icon={<LeftOutlined aria-hidden />}
-        aria-label="Month before"
-        disabled={value === first}
-        onClick={step(-1)}
-      />
-      <SelectField
-        label="Month"
-        value={value}
-        onChange={onChange}
-        options={options}
-        style={{ flex: 1 }}
-      />
-      <Button
-        icon={<RightOutlined aria-hidden />}
-        aria-label="Month after"
-        disabled={value === last}
-        onClick={step(1)}
-      />
+      <Button icon={<LeftOutlined aria-hidden />} aria-label="Month before" disabled={value === first} onClick={step(-1)} />
+      <SelectField label="Month" value={value} onChange={onChange} options={options} style={{ flex: 1 }} />
+      <Button icon={<RightOutlined aria-hidden />} aria-label="Month after" disabled={value === last} onClick={step(1)} />
     </Flex>
   );
 }

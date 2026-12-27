@@ -7,10 +7,7 @@ interface CategoryOptionProperties {
   readonly onChoose: () => void;
 }
 
-export function CategoryOption({
-  option: { name, available, needs, left, risk },
-  onChoose,
-}: CategoryOptionProperties) {
+export function CategoryOption({ option: { name, available, needs, left, risk }, onChoose }: CategoryOptionProperties) {
   return (
     <PickerOption
       action="Put it in"

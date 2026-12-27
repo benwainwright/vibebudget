@@ -17,12 +17,7 @@ export function MinimumField({ save, pot, settings }: Readonly<MinimumFieldPrope
       prefix="£"
       value={pot.minimum / PENCE_PER_POUND}
       onChange={(pounds) => {
-        save.mutate({
-          potMinimums: {
-            ...settings.potMinimums,
-            [pot.potId]: Math.round(pounds * PENCE_PER_POUND),
-          },
-        });
+        save.mutate({ potMinimums: { ...settings.potMinimums, [pot.potId]: Math.round(pounds * PENCE_PER_POUND) } });
       }}
     />
   );

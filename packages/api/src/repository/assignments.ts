@@ -1,11 +1,4 @@
-import {
-  type Assignment,
-  type Month,
-  INCOME_CATEGORY_ID,
-  type IsoDate,
-  monthOf,
-  hasText,
-} from '@budget/core';
+import { type Assignment, type Month, INCOME_CATEGORY_ID, type IsoDate, monthOf, hasText } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Database } from '#src/db/client.ts';
@@ -32,9 +25,7 @@ export class AssignmentsStore {
     const [row] = await this.database
       .select({ amount: schema.assignments.amount })
       .from(schema.assignments)
-      .where(
-        and(eq(schema.assignments.month, month), eq(schema.assignments.categoryId, categoryId)),
-      );
+      .where(and(eq(schema.assignments.month, month), eq(schema.assignments.categoryId, categoryId)));
     return row?.amount ?? 0;
   }
 
@@ -42,40 +33,22 @@ export class AssignmentsStore {
     await this.database.delete(schema.assignments).where(eq(schema.assignments.month, month));
   }
 
-  public async assign({
-    month,
-    categoryId,
-    amount,
-  }: {
-    month: Month;
-    categoryId: string;
-    amount: number;
-  }): Promise<Assignment> {
+  public async assign({ month, categoryId, amount }: { month: Month; categoryId: string; amount: number }): Promise<Assignment> {
     await this.repository.categories.requireCategory(categoryId, false);
     if (amount === 0) {
       await this.database
         .delete(schema.assignments)
-        .where(
-          and(eq(schema.assignments.month, month), eq(schema.assignments.categoryId, categoryId)),
-        );
+        .where(and(eq(schema.assignments.month, month), eq(schema.assignments.categoryId, categoryId)));
     } else {
       await this.database
         .insert(schema.assignments)
         .values({ month, categoryId, amount })
-        .onConflictDoUpdate({
-          target: [schema.assignments.month, schema.assignments.categoryId],
-          set: { amount },
-        });
+        .onConflictDoUpdate({ target: [schema.assignments.month, schema.assignments.categoryId], set: { amount } });
     }
     return { month, categoryId, amount };
   }
 
-  public async moveMoney({
-    month,
-    fromCategoryId,
-    toCategoryId,
-    amount,
-  }: MoveMoneyInput): Promise<void> {
+  public async moveMoney({ month, fromCategoryId, toCategoryId, amount }: MoveMoneyInput): Promise<void> {
     const sides = (
       [
         [fromCategoryId, -amount],
@@ -86,18 +59,12 @@ export class AssignmentsStore {
       await this.repository.categories.requireCategory(categoryId, false);
     }
     for (const [categoryId, change] of sides) {
-      await this.assign({
-        month,
-        categoryId,
-        amount: (await this.getAssigned(month, categoryId)) + change,
-      });
+      await this.assign({ month, categoryId, amount: (await this.getAssigned(month, categoryId)) + change });
     }
   }
 
   public async budgetStart(today: IsoDate): Promise<Month> {
-    const [row] = await this.database
-      .select({ month: sql<string | null>`min(${schema.assignments.month})` })
-      .from(schema.assignments);
+    const [row] = await this.database.select({ month: sql<string | null>`min(${schema.assignments.month})` }).from(schema.assignments);
     const current = monthOf(today);
     return hasText(row?.month) && row.month < current ? row.month : current;
   }

@@ -19,12 +19,9 @@ export interface Base {
   recurring: RecurringTransaction[];
 }
 
-export const isIncome = (schedule: Pick<RecurringTransaction, 'amount' | 'isSalary'>) =>
-  (schedule.amount ?? 0) > 0 || schedule.isSalary;
+export const isIncome = (schedule: Pick<RecurringTransaction, 'amount' | 'isSalary'>) => (schedule.amount ?? 0) > 0 || schedule.isSalary;
 
-export const blankPayment = (
-  fields: Partial<ScenarioPayment> & { date: IsoDate },
-): ScenarioPayment => ({
+export const blankPayment = (fields: Partial<ScenarioPayment> & { date: IsoDate }): ScenarioPayment => ({
   id: crypto.randomUUID(),
   name: '',
   amount: 0,
@@ -43,17 +40,12 @@ interface StandInInput {
   today: IsoDate;
 }
 
-export const standIn = ({
-  schedule,
-  paymentChange: { date, due },
-  today,
-}: StandInInput): ScenarioPayment =>
+export const standIn = ({ schedule, paymentChange: { date, due }, today }: StandInInput): ScenarioPayment =>
   blankPayment({
     name: schedule.name,
     amount: schedule.amount ?? 0,
     frequency: schedule.frequency,
-    date:
-      schedule.frequency !== 'once' && monthOf(due) === monthOf(date) && due >= today ? due : date,
+    date: schedule.frequency !== 'once' && monthOf(due) === monthOf(date) && due >= today ? due : date,
     until: dateBounds(schedule.query).to,
     categoryId: schedule.categoryId,
     isSalary: schedule.isSalary,
@@ -61,8 +53,7 @@ export const standIn = ({
   });
 
 export type CellPayment = { payments: PaymentChange[] } & (
-  | { kind: 'real' | 'stopping' | 'stopped'; schedule: RecurringTransaction }
-  | { kind: 'own'; payment: ScenarioPayment }
+  { kind: 'real' | 'stopping' | 'stopped'; schedule: RecurringTransaction } | { kind: 'own'; payment: ScenarioPayment }
 );
 
 interface CellPaymentsInput {
@@ -73,17 +64,10 @@ interface CellPaymentsInput {
   month: Month;
 }
 
-export function cellPayments({
-  base,
-  overlay,
-  applied,
-  categoryId,
-  month,
-}: CellPaymentsInput): CellPayment[] {
+export function cellPayments({ base, overlay, applied, categoryId, month }: CellPaymentsInput): CellPayment[] {
   const known = new Set(base.budget.categories.map((category) => category.id));
   const isHere = (id: string | null) => (id !== null && known.has(id) ? id : null) === categoryId;
-  const now = (id: string) =>
-    paymentsIn(required(applied.find((schedule) => schedule.id === id)), month);
+  const now = (id: string) => paymentsIn(required(applied.find((schedule) => schedule.id === id)), month);
   const own = overlay.payments
     .filter((payment) => payment.amount < 0 && isHere(payment.categoryId))
     .map((payment) => ({ kind: 'own' as const, payment, payments: now(scenarioId(payment)) }))
@@ -102,9 +86,7 @@ export function cellPayments({
       if (left.length > 0) {
         return [{ kind: 'stopping', schedule, payments: left }];
       }
-      return own.some(({ payment }) => payment.recurringId === schedule.id)
-        ? []
-        : [{ kind: 'stopped', schedule, payments: usual }];
+      return own.some(({ payment }) => payment.recurringId === schedule.id) ? [] : [{ kind: 'stopped', schedule, payments: usual }];
     });
   return [...real, ...own];
 }

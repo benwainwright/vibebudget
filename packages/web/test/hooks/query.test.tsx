@@ -35,8 +35,7 @@ describe('useMatchPreview', () => {
   });
 });
 
-const matched = (value: string, isRule: boolean) =>
-  runHook(() => useQueryEditor({ value, rule: isRule })).current().matched;
+const matched = (value: string, isRule: boolean) => runHook(() => useQueryEditor({ value, rule: isRule })).current().matched;
 
 describe('useQueryEditor', () => {
   it('previews a search as it is, and a rule by its conditions', () => {
@@ -53,9 +52,7 @@ describe('useQueryValues', () => {
   };
 
   it('gives the values of a field, from what’s loaded and the rows shown', async () => {
-    const hook = runHook(() => useQueryValues({ rows: [transaction({ memo: 'Lunch' })] }), {
-      routes,
-    });
+    const hook = runHook(() => useQueryValues({ rows: [transaction({ memo: 'Lunch' })] }), { routes });
     await waitFor(() => {
       expect(hook.current()('account')).toEqual(['Current']);
     });
@@ -73,9 +70,7 @@ describe('useQueryValues', () => {
 const searching = (value = '') => {
   vi.useFakeTimers();
   const onSearch = vi.fn();
-  const hook = renderHook((shown: string) => useSearchText({ value: shown, onSearch }), {
-    initialProps: value,
-  });
+  const hook = renderHook((shown: string) => useSearchText({ value: shown, onSearch }), { initialProps: value });
   const type = (text: string) => {
     act(() => {
       hook.result.current.setText(text);
@@ -123,12 +118,7 @@ describe('useSearchText', () => {
 
 describe('useSuggestions', () => {
   it('steps round the suggestions, until they’re dismissed', () => {
-    const { result } = renderHook(() =>
-      useSuggestions({
-        completion: completeQuery('direction = ', 12),
-        valuesFor: () => ['in', 'out'],
-      }),
-    );
+    const { result } = renderHook(() => useSuggestions({ completion: completeQuery('direction = ', 12), valuesFor: () => ['in', 'out'] }));
     expect(result.current.isShowing).toBe(false);
     act(() => {
       result.current.track(true);
@@ -186,28 +176,15 @@ describe('useCursor', () => {
 
 describe('useCompletion', () => {
   it('looks past a suggestion just taken to what comes next, until the text or cursor changes', () => {
-    const { result, rerender } = renderHook(
-      (position) => useCompletion({ complete: completeQuery, ...position }),
-      {
-        initialProps: { text: 'pay', cursor: 3 },
-      },
-    );
-    expect(result.current.completion).toMatchObject({
-      expect: 'term',
-      prefix: 'pay',
-      from: 0,
-      to: 3,
+    const { result, rerender } = renderHook((position) => useCompletion({ complete: completeQuery, ...position }), {
+      initialProps: { text: 'pay', cursor: 3 },
     });
+    expect(result.current.completion).toMatchObject({ expect: 'term', prefix: 'pay', from: 0, to: 3 });
     act(() => {
       expect(result.current.take({ insert: 'payee' })).toEqual({ text: 'payee', cursor: 5 });
     });
     rerender({ text: 'payee', cursor: 5 });
-    expect(result.current.completion).toMatchObject({
-      expect: 'operator',
-      prefix: '',
-      from: 5,
-      to: 5,
-    });
+    expect(result.current.completion).toMatchObject({ expect: 'operator', prefix: '', from: 5, to: 5 });
     rerender({ text: 'payee', cursor: 3 });
     expect(result.current.completion).toMatchObject({ expect: 'term', prefix: 'pay' });
     rerender({ text: 'payees', cursor: 5 });
@@ -218,9 +195,7 @@ describe('useCompletion', () => {
 describe('useQueryInput', () => {
   it('types, takes a suggestion and searches', () => {
     const onSearch = vi.fn();
-    const { result } = renderHook(() =>
-      useQueryInput({ value: '', valuesFor: NOTHING_KNOWN, onSearch }),
-    );
+    const { result } = renderHook(() => useQueryInput({ value: '', valuesFor: NOTHING_KNOWN, onSearch }));
     act(() => {
       result.current.choices.track(true);
       result.current.type({ target: { value: 'pay', selectionStart: 3 } } as never);
@@ -249,15 +224,7 @@ describe('useQueryInput', () => {
 describe('useQueryColours', () => {
   it('has a colour for every part of a query', () => {
     const colours = renderHook(useQueryColours).result.current;
-    expect(Object.keys(colours)).toEqual([
-      'keyword',
-      'field',
-      'operator',
-      'value',
-      'text',
-      'bracket',
-      'error',
-    ]);
+    expect(Object.keys(colours)).toEqual(['keyword', 'field', 'operator', 'value', 'text', 'bracket', 'error']);
     expect(renderHook(useQueryText).result.current.colours).toEqual(colours);
   });
 });
@@ -271,8 +238,6 @@ describe('useQueryText', () => {
 describe('suggestValues', () => {
   it('suggests nothing where the query names no field', () => {
     expect(suggestValues(completeQuery('', 0), () => ['Cafe'])).toEqual([]);
-    expect(suggestValues(completeQuery('payee = ', 8), () => ['Cafe'])).toEqual([
-      { kind: 'value', label: 'Cafe', insert: 'Cafe' },
-    ]);
+    expect(suggestValues(completeQuery('payee = ', 8), () => ['Cafe'])).toEqual([{ kind: 'value', label: 'Cafe', insert: 'Cafe' }]);
   });
 });

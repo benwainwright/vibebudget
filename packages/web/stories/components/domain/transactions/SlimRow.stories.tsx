@@ -28,8 +28,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Usual: Story = {};
 
-export const LongName: Story = {
-  args: { name: 'The Very Long Named Corner Shop and Post Office of Little Snoring' },
-};
+export const LongName: Story = { args: { name: 'The Very Long Named Corner Shop and Post Office of Little Snoring' } };
 
 export const Late: Story = { args: { category: <SlimPill color="red">Overdue</SlimPill> } };

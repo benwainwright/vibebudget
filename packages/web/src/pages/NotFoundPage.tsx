@@ -7,9 +7,7 @@ export function NotFoundPage() {
   return (
     <Flex vertical gap={16}>
       <PageHeader title="Page not found" />
-      <Muted>
-        There’s nothing at this address. It may have moved, or the link may be mistyped.
-      </Muted>
+      <Muted>There’s nothing at this address. It may have moved, or the link may be mistyped.</Muted>
       <Link to="/">Go to Home</Link>
     </Flex>
   );

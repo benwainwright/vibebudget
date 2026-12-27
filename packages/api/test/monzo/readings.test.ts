@@ -23,20 +23,11 @@ const held = perTest(() => {
 const inSeconds = (seconds: number) => new Date(NOW.getTime() + seconds * 1000).toISOString();
 
 const refreshes = () =>
-  vi
-    .spyOn(held.client, 'refresh')
-    .mockResolvedValue({
-      access_token: 'fresh',
-      refresh_token: 'r2',
-      expires_in: 3600,
-      user_id: 'u',
-    });
+  vi.spyOn(held.client, 'refresh').mockResolvedValue({ access_token: 'fresh', refresh_token: 'r2', expires_in: 3600, user_id: 'u' });
 
 const balanceWith = async (expiresInMs: number) => {
   held.store.data.set('link', tokens({ expiresAt: NOW.getTime() + expiresInMs }));
-  const balance = vi
-    .spyOn(held.client, 'balance')
-    .mockResolvedValue({ balance: 1, currency: 'GBP' });
+  const balance = vi.spyOn(held.client, 'balance').mockResolvedValue({ balance: 1, currency: 'GBP' });
   await held.provider.mainBalance('acc', 'link');
   return balance.mock.calls.map(([token]) => token);
 };
@@ -62,9 +53,7 @@ describe('access to Monzo', () => {
   it.each([400, 401])('has to be given again when renewing answers %i', async (status) => {
     held.store.data.set('link', tokens({ expiresAt: 0 }));
     vi.spyOn(held.client, 'refresh').mockRejectedValue(new MonzoError(status, '{}'));
-    await expect(held.provider.mainBalance('acc', 'link')).rejects.toBeInstanceOf(
-      ReconnectRequiredError,
-    );
+    await expect(held.provider.mainBalance('acc', 'link')).rejects.toBeInstanceOf(ReconnectRequiredError);
   });
 });
 
@@ -76,9 +65,7 @@ describe('what Monzo says', () => {
       tx({ id: 'out-later', amount: -50, settled: inSeconds(3600) }),
       tx({ id: 'in-now', amount: 7, settled: inSeconds(-1) }),
     ]);
-    expect(
-      await held.provider.read({ accountId: 'acc', dateFrom: undefined, linkId: 'link' }),
-    ).toHaveProperty('balance', 1200);
+    expect(await held.provider.read({ accountId: 'acc', dateFrom: undefined, linkId: 'link' })).toHaveProperty('balance', 1200);
   });
 
   it('leaves out deleted pots, and warns when no others are listed', async () => {
@@ -89,17 +76,11 @@ describe('what Monzo says', () => {
       { ...pot, id: 'kept' },
       { ...pot, id: 'gone', deleted: true },
     ] as Awaited<ReturnType<typeof held.client.pots>>);
-    expect(await held.provider.pots('acc', 'link')).toEqual([
-      { id: 'kept', name: 'Bills', balance: 5 },
-    ]);
+    expect(await held.provider.pots('acc', 'link')).toEqual([{ id: 'kept', name: 'Bills', balance: 5 }]);
     expect(lines).toEqual([]);
-    pots.mockResolvedValue([{ ...pot, id: 'gone', deleted: true }] as Awaited<
-      ReturnType<typeof held.client.pots>
-    >);
+    pots.mockResolvedValue([{ ...pot, id: 'gone', deleted: true }] as Awaited<ReturnType<typeof held.client.pots>>);
     expect(await held.provider.pots('acc', 'link')).toEqual([]);
-    expect(lines).toEqual([
-      '[pots] Monzo listed no pots in use {"accountId":"acc","listed":1,"deleted":1}',
-    ]);
+    expect(lines).toEqual(['[pots] Monzo listed no pots in use {"accountId":"acc","listed":1,"deleted":1}']);
   });
 
   it('logs what it left out of a pot’s own payments', async () => {
@@ -108,11 +89,7 @@ describe('what Monzo says', () => {
       tx({ id: 'transfer', scheme: 'uk_retail_pot', amount: 300 }),
     ]);
     const lines = captureLog();
-    const paid = await held.provider.potPayments({
-      pot: { id: 'pot', potAccountId: 'acc' },
-      since: '2026-12-01',
-      linkId: 'link',
-    });
+    const paid = await held.provider.potPayments({ pot: { id: 'pot', potAccountId: 'acc' }, since: '2026-12-01', linkId: 'link' });
     expect(paid!.settled.map(({ importId }) => importId)).toEqual(['card']);
     expect(lines).toEqual([
       '[sync] Read a pot’s own payments {"pot":"pot","since":"2026-12-01","cardPayments":1,"leftOut":[{"scheme":"uk_retail_pot","amount":300}]}',
@@ -121,9 +98,7 @@ describe('what Monzo says', () => {
 
   it('names an account by the last four digits of its number', () => {
     const account: MonzoAccount = { id: 'acc', description: '', created: '2020-01-01T00:00:00Z' };
-    expect(accountName({ ...account, account_number: '12345678' })).toBe(
-      'Monzo Current Account ••5678',
-    );
+    expect(accountName({ ...account, account_number: '12345678' })).toBe('Monzo Current Account ••5678');
     expect(accountName(account)).toBe('Monzo Current Account');
   });
 
@@ -136,9 +111,7 @@ describe('what Monzo says', () => {
     expect(bill).not.toHaveProperty('potAccountId');
     const move = tx({ scheme: 'uk_retail_pot', metadata: { pot_id: 'pot' } });
     expect(mapTransaction(move)).not.toHaveProperty('potAccountId');
-    expect(
-      mapTransaction({ ...move, metadata: { pot_id: 'pot', pot_account_id: 'acc_pot' } }),
-    ).toMatchObject({
+    expect(mapTransaction({ ...move, metadata: { pot_id: 'pot', pot_account_id: 'acc_pot' } })).toMatchObject({
       potId: 'pot',
       potTransfer: true,
       potAccountId: 'acc_pot',

@@ -16,8 +16,7 @@ import { NotFoundError, BadRequestError } from '#src/errors.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
-const isSameDirection = (first: { amount: number }, second: { amount: number }) =>
-  first.amount < 0 === second.amount < 0;
+const isSameDirection = (first: { amount: number }, second: { amount: number }) => first.amount < 0 === second.amount < 0;
 
 export class PendingPairsStore {
   public constructor(
@@ -29,12 +28,7 @@ export class PendingPairsStore {
     const [row] = await this.database
       .select({ id: schema.transactions.id })
       .from(schema.transactions)
-      .where(
-        and(
-          eq(schema.transactions.accountId, accountId),
-          eq(schema.transactions.importId, importId),
-        ),
-      );
+      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, importId)));
     if (!row) {
       throw new NotFoundError('Pending payment', importId);
     }
@@ -45,18 +39,8 @@ export class PendingPairsStore {
     const rows = await this.database
       .select()
       .from(schema.transactions)
-      .where(
-        and(
-          eq(schema.transactions.awaitingBank, true),
-          isNotNull(schema.transactions.pendingImportId),
-        ),
-      );
-    return new Map(
-      rows.map((row) => [
-        pendingKey({ accountId: row.accountId, importId: required(row.pendingImportId) }),
-        row,
-      ]),
-    );
+      .where(and(eq(schema.transactions.awaitingBank, true), isNotNull(schema.transactions.pendingImportId)));
+    return new Map(rows.map((row) => [pendingKey({ accountId: row.accountId, importId: required(row.pendingImportId) }), row]));
   }
 
   public async pairPendingByItself(accountId: string): Promise<void> {
@@ -93,24 +77,15 @@ export class PendingPairsStore {
   public async pendingPairOptions(typedId: string): Promise<PendingTransaction[]> {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
     const taken = await this.pendingTaken();
-    const distance = (payment: PendingTransaction) =>
-      pairDistance(typed, { ...payment, payee: originalPayee(payment) });
+    const distance = (payment: PendingTransaction) => pairDistance(typed, { ...payment, payee: originalPayee(payment) });
     const pending = await this.repository.pending.listPending();
     return pending
       .filter((payment) => isSameDirection(payment, typed) && !taken.has(pendingKey(payment)))
-      .toSorted((first, second) =>
-        firstDifference(
-          sameAccountFirst({ typed, first, second }),
-          distance(first) - distance(second),
-        ),
-      )
+      .toSorted((first, second) => firstDifference(sameAccountFirst({ typed, first, second }), distance(first) - distance(second)))
       .slice(0, SHOWN_PAIR_OPTIONS);
   }
 
-  public async pairWithPending(
-    typedId: string,
-    { accountId, importId }: PendingKey,
-  ): Promise<Transaction> {
+  public async pairWithPending(typedId: string, { accountId, importId }: PendingKey): Promise<Transaction> {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
     const pending = await this.repository.pending.listPending(accountId);
     const payment = pending.find((row) => row.importId === importId);
@@ -126,9 +101,7 @@ export class PendingPairsStore {
       throw new BadRequestError('That pending payment is already paired');
     }
     if (typed.categoryId === SPLIT_CATEGORY_ID && payment.amount !== typed.amount) {
-      throw new BadRequestError(
-        'A split can pair with the bank’s payment once the amounts match, or once it settles',
-      );
+      throw new BadRequestError('A split can pair with the bank’s payment once the amounts match, or once it settles');
     }
     await this.database
       .update(schema.transactions)
@@ -140,8 +113,6 @@ export class PendingPairsStore {
   private async freePayments(accountId: string): Promise<PendingTransaction[]> {
     const taken = await this.pendingTaken();
     const pending = await this.repository.pending.listPending(accountId);
-    return pending
-      .filter((payment) => !taken.has(pendingKey(payment)))
-      .map((payment) => ({ ...payment, payee: originalPayee(payment) }));
+    return pending.filter((payment) => !taken.has(pendingKey(payment))).map((payment) => ({ ...payment, payee: originalPayee(payment) }));
   }
 }

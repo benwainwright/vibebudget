@@ -1,11 +1,6 @@
 import { required, sum, hasText } from '@budget/core';
 import { requireOnBooks } from './shared.ts';
-import {
-  type Transaction,
-  SPLIT_CATEGORY_ID,
-  type Split,
-  TRANSFER_CATEGORY_ID,
-} from '@budget/core';
+import { type Transaction, SPLIT_CATEGORY_ID, type Split, TRANSFER_CATEGORY_ID } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { inArray, asc, and, eq, isNotNull } from 'drizzle-orm';
 import { BadRequestError } from '#src/errors.ts';
@@ -26,9 +21,7 @@ export class SplitsStore {
   ) {}
 
   public async withSplits(transactions: Transaction[]): Promise<Transaction[]> {
-    const split = transactions
-      .filter((transaction) => transaction.categoryId === SPLIT_CATEGORY_ID)
-      .map((transaction) => transaction.id);
+    const split = transactions.filter((transaction) => transaction.categoryId === SPLIT_CATEGORY_ID).map((transaction) => transaction.id);
     if (split.length === 0) {
       return transactions;
     }
@@ -41,12 +34,7 @@ export class SplitsStore {
       ...transaction,
       splits: rows
         .filter((row) => row.transactionId === transaction.id)
-        .map(({ categoryId, amount, payee, transferAccountId }) => ({
-          categoryId,
-          amount,
-          payee,
-          transferAccountId,
-        })),
+        .map(({ categoryId, amount, payee, transferAccountId }) => ({ categoryId, amount, payee, transferAccountId })),
     }));
   }
 
@@ -54,12 +42,7 @@ export class SplitsStore {
     const parts = await this.database
       .select({ transferId: schema.transactionSplits.transferId })
       .from(schema.transactionSplits)
-      .where(
-        and(
-          eq(schema.transactionSplits.transactionId, transactionId),
-          isNotNull(schema.transactionSplits.transferId),
-        ),
-      );
+      .where(and(eq(schema.transactionSplits.transactionId, transactionId), isNotNull(schema.transactionSplits.transferId)));
     for (const { transferId } of parts) {
       if (transferId !== null && transferId !== keep) {
         await this.repository.transfers.dropSide(transferId);
@@ -69,19 +52,14 @@ export class SplitsStore {
 
   public async undoSplit(transactionId: string, keep?: string): Promise<void> {
     await this.breakSplitTransfers(transactionId, keep);
-    await this.database
-      .delete(schema.transactionSplits)
-      .where(eq(schema.transactionSplits.transactionId, transactionId));
+    await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
     await this.database
       .update(schema.transactions)
       .set({ categoryId: null, categoryByHand: false })
       .where(eq(schema.transactions.id, transactionId));
   }
 
-  public async splitTransaction(
-    transactionId: string,
-    splits: readonly Split[],
-  ): Promise<Transaction> {
+  public async splitTransaction(transactionId: string, splits: readonly Split[]): Promise<Transaction> {
     const existing = await this.repository.transactions.transactionRow(transactionId);
     await this.requireCanSplit(existing, splits);
     await this.repository.transfers.breakTransfer(existing);
@@ -101,15 +79,10 @@ export class SplitsStore {
 
   public async clearSplits(transactionId: string): Promise<void> {
     await this.breakSplitTransfers(transactionId);
-    await this.database
-      .delete(schema.transactionSplits)
-      .where(eq(schema.transactionSplits.transactionId, transactionId));
+    await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
   }
 
-  private async requireCanSplit(
-    transaction: TransactionRow,
-    splits: readonly Split[],
-  ): Promise<void> {
+  private async requireCanSplit(transaction: TransactionRow, splits: readonly Split[]): Promise<void> {
     if (await this.repository.transfers.spentInPot(transaction)) {
       throw new BadRequestError('Money moved to or from a pot can’t be split');
     }
@@ -122,34 +95,18 @@ export class SplitsStore {
         continue;
       }
       requireOnBooks(transaction);
-      await this.repository.accounts.requireTransferAccount(
-        transaction.accountId,
-        required(split.transferAccountId),
-      );
+      await this.repository.accounts.requireTransferAccount(transaction.accountId, required(split.transferAccountId));
     }
   }
 
   private async addPart({ transaction, split, sortOrder }: AddPartInput): Promise<void> {
-    const transferAccountId =
-      split.categoryId === TRANSFER_CATEGORY_ID ? split.transferAccountId : null;
+    const transferAccountId = split.categoryId === TRANSFER_CATEGORY_ID ? split.transferAccountId : null;
     const payee = split.payee || transaction.payee;
     const transferId = hasText(transferAccountId)
-      ? await this.repository.transfers.otherSide({
-          row: transaction,
-          amount: split.amount,
-          payee,
-          toAccountId: transferAccountId,
-        })
+      ? await this.repository.transfers.otherSide({ row: transaction, amount: split.amount, payee, toAccountId: transferAccountId })
       : null;
     await this.database
       .insert(schema.transactionSplits)
-      .values({
-        id: id(),
-        transactionId: transaction.id,
-        ...split,
-        transferAccountId,
-        transferId,
-        sortOrder,
-      });
+      .values({ id: id(), transactionId: transaction.id, ...split, transferAccountId, transferId, sortOrder });
   }
 }

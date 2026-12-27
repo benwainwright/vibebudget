@@ -1,9 +1,5 @@
 import { monthRange, type Forecast, type LowestTrend, type Month } from '@budget/core';
-import {
-  BELOW_ZERO,
-  ON_HAND,
-  POUND,
-} from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
+import { BELOW_ZERO, ON_HAND, POUND } from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
 import { scale } from '#src/components/features/forecast/ForecastCharts/scale.ts';
 import { useLabelled } from '#src/components/features/forecast/ForecastCharts/useLabelled.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
@@ -13,9 +9,7 @@ const MOST_LABELS = { narrow: 5, wide: 14 };
 const trendIn = (month: Month, trend: LowestTrend | null): number | null => {
   const trended = trend ? monthRange(trend.from, trend.to) : [];
   const at = trended.indexOf(month);
-  return trend && at !== -1
-    ? trend.start + ((trend.end - trend.start) * at) / (trended.length - 1)
-    : null;
+  return trend && at !== -1 ? trend.start + ((trend.end - trend.start) * at) / (trended.length - 1) : null;
 };
 
 const lowestByMonth = ({ months, trend, funding }: Forecast) =>
@@ -38,11 +32,5 @@ export function useLowestChart(forecast: Forecast) {
     months.flatMap((month) => [month.balance, month.trend ?? 0]),
     POUND,
   );
-  return {
-    months,
-    ticks,
-    upright,
-    isEverBelow: months.some((month) => month.balance < 0),
-    isLabelled: months.length <= mostLabels,
-  };
+  return { months, ticks, upright, isEverBelow: months.some((month) => month.balance < 0), isLabelled: months.length <= mostLabels };
 }

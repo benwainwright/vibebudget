@@ -15,15 +15,7 @@ const groups: CategoryGroup[] = [
   { id: 'bills', name: 'Bills', sortOrder: 1, potId: 'pot-bills' },
   { id: 'fun', name: 'Fun', sortOrder: 2, potId: null },
 ];
-const category = ({
-  id,
-  groupId,
-  potId = null,
-}: {
-  id: string;
-  groupId: string;
-  potId?: string | null;
-}): Category => ({
+const category = ({ id, groupId, potId = null }: { id: string; groupId: string; potId?: string | null }): Category => ({
   id,
   groupId,
   name: id,
@@ -87,20 +79,13 @@ const planKeeping = (minimum: number) =>
   planPots({
     budget: budget(),
     pots,
-    settings: {
-      laterPotId: null,
-      rolloverDays: 0,
-      keepInAccount: 0,
-      potMinimums: { 'pot-holiday': minimum },
-    },
+    settings: { laterPotId: null, rolloverDays: 0, keepInAccount: 0, potMinimums: { 'pot-holiday': minimum } },
     mainBalance: 1_000_000,
     today: '2026-12-15',
   });
 
 const overspending = (categoryId: string) => ({
-  budget: budget({
-    transactions: [...budget().transactions, { date: '2026-12-04', amount: -900_000, categoryId }],
-  }),
+  budget: budget({ transactions: [...budget().transactions, { date: '2026-12-04', amount: -900_000, categoryId }] }),
   pots,
   mainBalance: 1_000_000,
 });
@@ -130,33 +115,9 @@ describe('pots', () => {
     expect(plan.month).toBe('2026-12');
     expect(plan.missing).toEqual([]);
     expect(plan.pots).toEqual([
-      {
-        potId: 'pot-bills',
-        name: 'Bills',
-        balance: 50_000,
-        target: 100_000,
-        sources: ['rent', 'power'],
-        minimum: 0,
-        keptByMinimum: 0,
-      },
-      {
-        potId: 'pot-holiday',
-        name: 'Holiday',
-        balance: 30_000,
-        target: 20_000,
-        sources: ['holiday'],
-        minimum: 0,
-        keptByMinimum: 0,
-      },
-      {
-        potId: 'pot-later',
-        name: 'Later',
-        balance: 0,
-        target: 105_000,
-        sources: [LATER_SOURCE],
-        minimum: 0,
-        keptByMinimum: 0,
-      },
+      { potId: 'pot-bills', name: 'Bills', balance: 50_000, target: 100_000, sources: ['rent', 'power'], minimum: 0, keptByMinimum: 0 },
+      { potId: 'pot-holiday', name: 'Holiday', balance: 30_000, target: 20_000, sources: ['holiday'], minimum: 0, keptByMinimum: 0 },
+      { potId: 'pot-later', name: 'Later', balance: 0, target: 105_000, sources: [LATER_SOURCE], minimum: 0, keptByMinimum: 0 },
     ]);
     expect(plan.transfers).toEqual([
       { potId: 'pot-holiday', name: 'Holiday', amount: -10_000 },
@@ -177,26 +138,19 @@ describe('pots', () => {
     expect(plan(() => false).transfers).toEqual([]);
   });
 
-  it.each(['rent', 'games'])(
-    'moves nothing while %s is overspent, whether or not it has a pot',
-    (name) => {
-      const held = planPots({ ...overspending(name), settings: holdSettings, today: '2026-12-15' });
-      expect(held).toMatchObject({ overspent: [name], transfers: [], heldBack: 0 });
-    },
-  );
+  it.each(['rent', 'games'])('moves nothing while %s is overspent, whether or not it has a pot', (name) => {
+    const held = planPots({ ...overspending(name), settings: holdSettings, today: '2026-12-15' });
+    expect(held).toMatchObject({ overspent: [name], transfers: [], heldBack: 0 });
+  });
 
   it('waits for this month’s overspending even when next month’s money is due to move early', () => {
     const early = { ...holdSettings, rolloverDays: 3 };
-    expect(
-      planPots({ ...overspending('games'), settings: early, today: '2026-12-29' }),
-    ).toMatchObject({
+    expect(planPots({ ...overspending('games'), settings: early, today: '2026-12-29' })).toMatchObject({
       month: '2027-01',
       overspent: ['games'],
       transfers: [],
     });
-    expect(
-      planPots({ ...overspending('games'), settings: holdSettings, today: '2027-01-01' }),
-    ).toMatchObject({ overspent: [] });
+    expect(planPots({ ...overspending('games'), settings: holdSettings, today: '2027-01-01' })).toMatchObject({ overspent: [] });
   });
 
   it('moves next month out of the later pot when the month is about to turn', () => {
@@ -241,32 +195,17 @@ describe('pots', () => {
     ]);
     expect(planWith(5000).heldBack).toBe(150_000);
 
-    expect(planWith(null).transfers).toEqual([
-      { potId: 'pot-holiday', name: 'Holiday', amount: -10_000 },
-    ]);
+    expect(planWith(null).transfers).toEqual([{ potId: 'pot-holiday', name: 'Holiday', amount: -10_000 }]);
   });
 
   it('takes money out of a pot only down to its minimum, leaving the rest in it', () => {
-    expect(planKeeping(25_000).pots.find((pot) => pot.potId === 'pot-holiday')).toMatchObject({
-      minimum: 25_000,
-      keptByMinimum: 5000,
-    });
-    expect(planKeeping(25_000).transfers[0]).toEqual({
-      potId: 'pot-holiday',
-      name: 'Holiday',
-      amount: -5000,
-    });
+    expect(planKeeping(25_000).pots.find((pot) => pot.potId === 'pot-holiday')).toMatchObject({ minimum: 25_000, keptByMinimum: 5000 });
+    expect(planKeeping(25_000).transfers[0]).toEqual({ potId: 'pot-holiday', name: 'Holiday', amount: -5000 });
 
-    expect(planKeeping(40_000).pots.find((pot) => pot.potId === 'pot-holiday')).toMatchObject({
-      keptByMinimum: 10_000,
-    });
+    expect(planKeeping(40_000).pots.find((pot) => pot.potId === 'pot-holiday')).toMatchObject({ keptByMinimum: 10_000 });
     expect(planKeeping(40_000).transfers.map((transfer) => transfer.potId)).toEqual(['pot-bills']);
 
-    expect(planKeeping(15_000).transfers[0]).toEqual({
-      potId: 'pot-holiday',
-      name: 'Holiday',
-      amount: -10_000,
-    });
+    expect(planKeeping(15_000).transfers[0]).toEqual({ potId: 'pot-holiday', name: 'Holiday', amount: -10_000 });
     expect(potSettingsSchema.safeParse({ potMinimums: { 'pot-holiday': -1 } }).success).toBe(false);
   });
 
@@ -290,13 +229,7 @@ describe('pots', () => {
 describe('without a pot for later months', () => {
   it('looks for no pot to put their money in', () => {
     const settings = { laterPotId: null, rolloverDays: 0, keepInAccount: 0 };
-    const planned = planPots({
-      budget: budget(),
-      pots,
-      settings,
-      mainBalance: 0,
-      today: '2026-12-15',
-    });
+    const planned = planPots({ budget: budget(), pots, settings, mainBalance: 0, today: '2026-12-15' });
     expect(planned.missing).toEqual([]);
     expect(planned.pots.map((pot) => pot.potId)).toEqual(['pot-bills', 'pot-holiday']);
   });

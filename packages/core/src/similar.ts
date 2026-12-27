@@ -4,8 +4,7 @@ import { groupBy } from './collections.ts';
 import { allowedTypos } from './fuzzy.ts';
 import { sum } from './money.ts';
 
-const PREFIXES =
-  /^(sq|sumup|sum up|zettle|izettle|iz|pp|paypal|crv|sp|tst|ccbill|gc|dd)\s*[*_]+\s*/i;
+const PREFIXES = /^(sq|sumup|sum up|zettle|izettle|iz|pp|paypal|crv|sp|tst|ccbill|gc|dd)\s*[*_]+\s*/i;
 const NOISE = new Set([
   'ltd',
   'limited',
@@ -68,11 +67,7 @@ function editDistance(first: string, second: string): number {
     const costs = [row];
     for (let column = 1; column <= second.length; column++) {
       const change = first[row - 1] === second[column - 1] ? 0 : 1;
-      const [added, removed, changed] = [
-        required(above.at(column)),
-        required(costs.at(-1)),
-        required(above.at(column - 1)),
-      ];
+      const [added, removed, changed] = [required(above.at(column)), required(costs.at(-1)), required(above.at(column - 1))];
       costs.push(Math.min(added + 1, removed + 1, changed + change));
     }
     above = costs;
@@ -80,8 +75,7 @@ function editDistance(first: string, second: string): number {
   return required(above.at(-1));
 }
 
-export const pairKey = (first: string, second: string) =>
-  JSON.stringify(first < second ? [first, second] : [second, first]);
+export const pairKey = (first: string, second: string) => JSON.stringify(first < second ? [first, second] : [second, first]);
 
 interface Counted {
   name: string;
@@ -109,20 +103,12 @@ const mostUsedFirst = (first: Counted, second: Counted) =>
 
 const total = (group: readonly Counted[]) => sum(group.map(({ count }) => count));
 
-export function similarPayees<T extends Counted>(
-  payees: readonly T[],
-  notSame: ReadonlySet<string>,
-): T[][] {
+export function similarPayees<T extends Counted>(payees: readonly T[], notSame: ReadonlySet<string>): T[][] {
   const numbers = groupNumbers(payees, notSame);
   const numbered = payees.map((payee, index) => ({ payee, number: required(numbers.at(index)) }));
-  return Array.from(groupBy(numbered, ({ number }) => number).values(), (group) =>
-    group.map(({ payee }) => payee).toSorted(mostUsedFirst),
-  )
+  return Array.from(groupBy(numbered, ({ number }) => number).values(), (group) => group.map(({ payee }) => payee).toSorted(mostUsedFirst))
     .filter((group) => group.length > 1)
     .toSorted((first, second) =>
-      firstDifference(
-        total(second) - total(first),
-        required(first[0]).name.localeCompare(required(second[0]).name),
-      ),
+      firstDifference(total(second) - total(first), required(first[0]).name.localeCompare(required(second[0]).name)),
     );
 }

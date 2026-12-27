@@ -7,8 +7,7 @@ import type { useTargetEditor } from './useTargetEditor.ts';
 import type { Properties } from './types.ts';
 
 type ResetTargetProperties = Readonly<
-  Pick<ReturnType<typeof useTargetEditor>, 'setOpened'> &
-    Pick<Properties, 'before' | 'onReset' | 'month'>
+  Pick<ReturnType<typeof useTargetEditor>, 'setOpened'> & Pick<Properties, 'before' | 'onReset' | 'month'>
 >;
 
 export function ResetTarget({ setOpened, before, onReset, month }: ResetTargetProperties) {
@@ -24,8 +23,7 @@ export function ResetTarget({ setOpened, before, onReset, month }: ResetTargetPr
           Reset to earlier target
         </Button>
         <Muted small>
-          Goes back to {describeTarget(before)}, as it was before you changed it in{' '}
-          {formatMonth(month)}.
+          Goes back to {describeTarget(before)}, as it was before you changed it in {formatMonth(month)}.
         </Muted>
       </Flex>
     )

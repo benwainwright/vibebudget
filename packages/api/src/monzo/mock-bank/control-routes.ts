@@ -55,12 +55,7 @@ const potRoutes = (monzo: MockMonzo) =>
     })
 
     .post('/mock/pots/:id/payments', async (context) => {
-      const {
-        amount,
-        name,
-        created = monzo.now(),
-        pending = false,
-      } = await context.req.json<PotPaymentRequest>();
+      const { amount, name, created = monzo.now(), pending = false } = await context.req.json<PotPaymentRequest>();
       const pot = required(monzo.potWith(context.req.param('id')));
       monzo.addPotPayment({ pot, amount: inPence(amount), name, created, pending });
       return context.json({ ok: true }, HttpStatus.Created);
@@ -80,10 +75,7 @@ export function controlRoutes(monzo: MockMonzo, signIn: MockSignIn) {
 
     .post('/mock/transactions', async (context) => {
       const transaction = pay(monzo, await context.req.json<PaymentRequest>());
-      return context.json(
-        { ok: true, transaction: { account_id: ACCOUNT_ID, ...transaction } },
-        HttpStatus.Created,
-      );
+      return context.json({ ok: true, transaction: { account_id: ACCOUNT_ID, ...transaction } }, HttpStatus.Created);
     })
 
     .get('/mock/webhooks', (context) => context.json({ webhooks: monzo.webhooks }, HttpStatus.Ok))

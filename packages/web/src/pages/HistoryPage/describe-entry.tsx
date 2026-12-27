@@ -22,11 +22,7 @@ const describeRun = ({ run }: Extract<HistoryEntry, { kind: 'auto' }>): Describe
   details: <RunDetails run={run} />,
 });
 
-function describePotMove({
-  amount,
-  name,
-  error,
-}: Extract<HistoryEntry, { kind: 'pot' }>): DescribedEntry {
+function describePotMove({ amount, name, error }: Extract<HistoryEntry, { kind: 'pot' }>): DescribedEntry {
   const pot = hasText(name) ? `the ${name} pot` : 'a pot';
   const what = `${money(Math.abs(amount))} ${amount > 0 ? 'into' : 'out of'} ${pot}`;
   return {

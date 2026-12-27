@@ -42,8 +42,7 @@ describe('text that’s nearly right', () => {
 
   it('pairs payees and amounts by how near they are', () => {
     const typed = { date: '2026-12-10', amount: -1000, payee: 'Tesco' };
-    const far = (fields: Partial<typeof typed>) =>
-      pairDistance(typed, { ...typed, payee: 'Shell', ...fields });
+    const far = (fields: Partial<typeof typed>) => pairDistance(typed, { ...typed, payee: 'Shell', ...fields });
     expect(far({})).toBe(0);
     expect(far({ amount: -1100 })).toBe(100);
     expect(far({ date: '2026-12-12' })).toBe(200);

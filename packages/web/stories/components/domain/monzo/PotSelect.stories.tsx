@@ -6,13 +6,7 @@ import { POT_STATUS } from '#stories/support/sample-replies.ts';
 
 const meta = {
   component: PotSelect,
-  args: {
-    label: 'Pot for Rent',
-    value: 'pot-bills',
-    placeholder: 'No pot',
-    pots: POT_STATUS.pots,
-    onChange: fn(),
-  },
+  args: { label: 'Pot for Rent', value: 'pot-bills', placeholder: 'No pot', pots: POT_STATUS.pots, onChange: fn() },
   render: ({ value, onChange, ...rest }) => (
     <Remembered start={value} onChange={onChange}>
       {(chosen, choose) => <PotSelect {...rest} value={chosen} onChange={choose} />}

@@ -1,11 +1,4 @@
-import {
-  monthNumberOf,
-  monthOf,
-  monthRange,
-  type Forecast,
-  type IsoDate,
-  type Month,
-} from '@budget/core';
+import { monthNumberOf, monthOf, monthRange, type Forecast, type IsoDate, type Month } from '@budget/core';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 
 const ROOM = { narrow: 6, wide: 14 };

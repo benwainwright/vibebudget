@@ -13,61 +13,31 @@ import {
   SPLIT_CATEGORY_ID,
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
-import {
-  sql,
-  eq,
-  and,
-  or,
-  inArray,
-  isNull,
-  gte,
-  lte,
-  type SQL,
-  isNotNull,
-  notInArray,
-  lt,
-  gt,
-  not,
-} from 'drizzle-orm';
+import { sql, eq, and, or, inArray, isNull, gte, lte, type SQL, isNotNull, notInArray, lt, gt, not } from 'drizzle-orm';
 import { ON_BOOKS, STARTING_BALANCE_ID } from './shared.ts';
 import type { Database } from '#src/db/client.ts';
 
 const NOT_SPENDING = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID];
 
-const TYPED_STARTING_BALANCE = and(
-  eq(schema.transactions.source, 'manual'),
-  eq(schema.transactions.payee, 'Starting balance'),
-);
+const TYPED_STARTING_BALANCE = and(eq(schema.transactions.source, 'manual'), eq(schema.transactions.payee, 'Starting balance'));
 
 const STARTING_BALANCE = required(
-  or(
-    sql`${schema.transactions.importId} is not distinct from ${STARTING_BALANCE_ID}`,
-    TYPED_STARTING_BALANCE,
-  ),
+  or(sql`${schema.transactions.importId} is not distinct from ${STARTING_BALANCE_ID}`, TYPED_STARTING_BALANCE),
 );
 
-const UNCATEGORISED_INCOME = and(
-  isNull(schema.transactions.categoryId),
-  gt(schema.transactions.amount, 0),
-);
+const UNCATEGORISED_INCOME = and(isNull(schema.transactions.categoryId), gt(schema.transactions.amount, 0));
 
 const COUNTED: Record<ReportKind, { whole: SQL | undefined; part: SQL; sign: 1 | -1 }> = {
   spending: {
     whole: or(
-      and(
-        isNotNull(schema.transactions.categoryId),
-        notInArray(schema.transactions.categoryId, NOT_SPENDING),
-      ),
+      and(isNotNull(schema.transactions.categoryId), notInArray(schema.transactions.categoryId, NOT_SPENDING)),
       and(isNull(schema.transactions.categoryId), lt(schema.transactions.amount, 0)),
     ),
     part: notInArray(schema.transactionSplits.categoryId, NOT_SPENDING),
     sign: -1,
   },
   income: {
-    whole: and(
-      or(eq(schema.transactions.categoryId, INCOME_CATEGORY_ID), UNCATEGORISED_INCOME),
-      not(STARTING_BALANCE),
-    ),
+    whole: and(or(eq(schema.transactions.categoryId, INCOME_CATEGORY_ID), UNCATEGORISED_INCOME), not(STARTING_BALANCE)),
     part: eq(schema.transactionSplits.categoryId, INCOME_CATEGORY_ID),
     sign: 1,
   },
@@ -93,8 +63,7 @@ function byMonth<R extends { month: string; amount: string }, K>({
   });
 }
 
-const chosenIds = (categories: readonly (string | null)[]): string[] =>
-  categories.filter((categoryId) => categoryId !== null);
+const chosenIds = (categories: readonly (string | null)[]): string[] => categories.filter((categoryId) => categoryId !== null);
 
 const ACTIVITY_COLUMNS = {
   transactionId: schema.transactions.id,
@@ -113,12 +82,7 @@ interface ReportDays {
 }
 
 const inRange = ({ from, to }: ReportDays) =>
-  and(
-    eq(schema.accounts.onBudget, true),
-    ON_BOOKS,
-    gte(schema.transactions.date, from),
-    lte(schema.transactions.date, to),
-  );
+  and(eq(schema.accounts.onBudget, true), ON_BOOKS, gte(schema.transactions.date, from), lte(schema.transactions.date, to));
 
 const monthsOf = ({ from, to }: ReportDays): string[] => monthRange(monthOf(from), monthOf(to));
 
@@ -132,27 +96,17 @@ export class ReportsStore {
 
   public async spendingReport(from: IsoDate, to: IsoDate): Promise<SpendingReport> {
     const days = { from, to };
-    const [rows, income] = await Promise.all([
-      this.categoryRows('spending', days),
-      this.categoryRows('income', days),
-    ]);
+    const [rows, income] = await Promise.all([this.categoryRows('spending', days), this.categoryRows('income', days)]);
     return { months: monthsOf(days), rows, income };
   }
 
   public async reportActivity(request: ReportActivityRequest): Promise<ReportActivity[]> {
     const { sign } = COUNTED[request.kind];
-    const [transactions, parts] = await Promise.all([
-      this.wholeActivity(request),
-      this.splitActivity(request),
-    ]);
+    const [transactions, parts] = await Promise.all([this.wholeActivity(request), this.splitActivity(request)]);
     return [...transactions, ...parts]
       .map((row) => ({ ...row, amount: row.amount * sign }))
       .toSorted((first, second) =>
-        firstDifference(
-          second.date.localeCompare(first.date),
-          second.amount - first.amount,
-          first.id.localeCompare(second.id),
-        ),
+        firstDifference(second.date.localeCompare(first.date), second.amount - first.amount, first.id.localeCompare(second.id)),
       );
   }
 
@@ -165,9 +119,7 @@ export class ReportsStore {
     const countOf = (payee: string) => sum(required(byPayee.get(payee)).map((row) => row.count));
     const rows = byMonth({ months, rows: sums, keyOf: (row) => row.payee })
       .map(({ key, amounts, total }) => ({ payee: key, amounts, total, count: countOf(key) }))
-      .toSorted((first, second) =>
-        firstDifference(second.total - first.total, first.payee.localeCompare(second.payee)),
-      );
+      .toSorted((first, second) => firstDifference(second.total - first.total, first.payee.localeCompare(second.payee)));
     return { months, rows };
   }
 
@@ -177,33 +129,20 @@ export class ReportsStore {
     const inPeriod = { whole: and(inRange(days), whole), part: and(inRange(days), part) };
     const [wholeSums, partSums] = await Promise.all([
       this.database
-        .select({
-          month: MONTH,
-          categoryId: transactions.categoryId,
-          amount: sql<string>`sum(${transactions.amount})`,
-        })
+        .select({ month: MONTH, categoryId: transactions.categoryId, amount: sql<string>`sum(${transactions.amount})` })
         .from(transactions)
         .innerJoin(accounts, eq(transactions.accountId, accounts.id))
         .where(inPeriod.whole)
         .groupBy(MONTH, transactions.categoryId),
       this.database
-        .select({
-          month: MONTH,
-          categoryId: transactionSplits.categoryId,
-          amount: sql<string>`sum(${transactionSplits.amount})`,
-        })
+        .select({ month: MONTH, categoryId: transactionSplits.categoryId, amount: sql<string>`sum(${transactionSplits.amount})` })
         .from(transactionSplits)
         .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
         .innerJoin(accounts, eq(transactions.accountId, accounts.id))
         .where(inPeriod.part)
         .groupBy(MONTH, transactionSplits.categoryId),
     ]);
-    const sums = byMonth({
-      months: monthsOf(days),
-      rows: [...wholeSums, ...partSums],
-      keyOf: (row) => row.categoryId,
-      sign,
-    });
+    const sums = byMonth({ months: monthsOf(days), rows: [...wholeSums, ...partSums], keyOf: (row) => row.categoryId, sign });
     return sums.map(({ key, amounts, total }) => ({ categoryId: key, amounts, total }));
   }
 
@@ -245,12 +184,7 @@ export class ReportsStore {
   private payeeSums(days: ReportDays) {
     const { transactions, accounts } = schema;
     return this.database
-      .select({
-        month: MONTH,
-        payee: transactions.payee,
-        amount: sql<string>`sum(${transactions.amount})`,
-        count: COUNT,
-      })
+      .select({ month: MONTH, payee: transactions.payee, amount: sql<string>`sum(${transactions.amount})`, count: COUNT })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(and(inRange(days), COUNTED.spending.whole))
@@ -260,12 +194,7 @@ export class ReportsStore {
   private splitPayeeSums(days: ReportDays) {
     const { transactions, transactionSplits, accounts } = schema;
     return this.database
-      .select({
-        month: MONTH,
-        payee: PART_PAYEE,
-        amount: sql<string>`sum(${transactionSplits.amount})`,
-        count: COUNT,
-      })
+      .select({ month: MONTH, payee: PART_PAYEE, amount: sql<string>`sum(${transactionSplits.amount})`, count: COUNT })
       .from(transactionSplits)
       .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))

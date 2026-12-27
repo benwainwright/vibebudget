@@ -13,10 +13,7 @@ const NOTHING = {
 
 const FOUND = { ...NOTHING, 'GET /api/transactions': { items: [SHOPPING], nextCursor: null } };
 
-const meta = {
-  component: TransactionsPage,
-  parameters: onPage({ at: '/transactions' }),
-} satisfies Meta<typeof TransactionsPage>;
+const meta = { component: TransactionsPage, parameters: onPage({ at: '/transactions' }) } satisfies Meta<typeof TransactionsPage>;
 
 export default meta;
 
@@ -25,15 +22,10 @@ type Story = StoryObj<typeof meta>;
 export const Usual: Story = {};
 
 export const Searching: Story = {
-  parameters: onPage({
-    at: `/transactions?${new URLSearchParams({ [SEARCH_PARAMETER]: 'payee ~~ "corner shop"' })}`,
-    replies: FOUND,
-  }),
+  parameters: onPage({ at: `/transactions?${new URLSearchParams({ [SEARCH_PARAMETER]: 'payee ~~ "corner shop"' })}`, replies: FOUND }),
 };
 
-export const NothingFound: Story = {
-  parameters: onPage({ at: '/transactions?q=zebra', replies: NOTHING }),
-};
+export const NothingFound: Story = { parameters: onPage({ at: '/transactions?q=zebra', replies: NOTHING }) };
 
 export const Empty: Story = { parameters: onPage({ replies: NOTHING }) };
 

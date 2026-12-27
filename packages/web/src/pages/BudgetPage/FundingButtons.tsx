@@ -4,9 +4,7 @@ import { SyncOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { ResetMenu } from './ResetMenu.tsx';
 import type { useBudgetActions } from './BudgetActions/useBudgetActions.ts';
 
-type FundingButtonsProperties = Readonly<
-  Pick<ReturnType<typeof useBudgetActions>, 'rebudget' | 'auto' | 'setConfirming'>
->;
+type FundingButtonsProperties = Readonly<Pick<ReturnType<typeof useBudgetActions>, 'rebudget' | 'auto' | 'setConfirming'>>;
 
 export function FundingButtons({ rebudget, auto, setConfirming }: FundingButtonsProperties) {
   return (
@@ -29,9 +27,7 @@ export function FundingButtons({ rebudget, auto, setConfirming }: FundingButtons
         onClick={() => {
           auto.mutate();
         }}
-        {...tip(
-          'Funds scheduled payments, then targets, one pay period at a time until the money runs out',
-        )}
+        {...tip('Funds scheduled payments, then targets, one pay period at a time until the money runs out')}
       >
         Auto budget
       </Button>

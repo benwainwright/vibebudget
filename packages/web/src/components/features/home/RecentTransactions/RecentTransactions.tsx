@@ -12,18 +12,7 @@ import { recentKey } from '@budget/core';
 import { Muted } from '#src/components/core/Muted.tsx';
 
 export function RecentTransactions() {
-  const {
-    data,
-    categories,
-    hasFailed,
-    accounts,
-    actions,
-    dialog,
-    setDialog,
-    closeDialog,
-    pending,
-    setPending,
-  } = useRecentTransactions();
+  const { data, categories, hasFailed, accounts, actions, dialog, setDialog, closeDialog, pending, setPending } = useRecentTransactions();
 
   if (hasFailed) {
     return <LoadFailed what="your recent transactions" />;
@@ -43,13 +32,7 @@ export function RecentTransactions() {
           <RecentRow key={recentKey(item)} item={item} {...row} />
         ))}
       </SlimList>
-      <TransactionDialog
-        dialog={dialog}
-        {...lists}
-        onSplit={actions.split}
-        onDialog={setDialog}
-        onClose={closeDialog}
-      />
+      <TransactionDialog dialog={dialog} {...lists} onSplit={actions.split} onDialog={setDialog} onClose={closeDialog} />
       <PendingPanel pending={pending} setPending={setPending} actions={actions} lists={lists} />
     </>
   );

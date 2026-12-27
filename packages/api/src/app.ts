@@ -27,10 +27,7 @@ export function createApp(dependencies: AppDependencies) {
   const site = new Hono<SignedIn>().route('/', discoveryRoutes());
   const app = site.basePath('/api').onError(answerError);
   const oauth = { people, authSecret, now, budgetOf };
-  app.route(
-    '/',
-    mcpRoutes({ people, authSecret, now, budgetOf, callApi: (request) => app.fetch(request) }),
-  );
+  app.route('/', mcpRoutes({ people, authSecret, now, budgetOf, callApi: (request) => app.fetch(request) }));
   const account = app
     .route('/', authRoutes({ people, authSecret, now }))
     .route('/', oauthRoutes(oauth))

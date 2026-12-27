@@ -17,15 +17,7 @@ export function input(overrides: Partial<BudgetInput> = {}): BudgetInput {
   return { groups, categories, assignments: [], transactions: [], targets: [], ...overrides };
 }
 
-export const spend = ({
-  date,
-  categoryId,
-  amount,
-}: {
-  date: string;
-  categoryId: string | null;
-  amount: number;
-}) => ({
+export const spend = ({ date, categoryId, amount }: { date: string; categoryId: string | null; amount: number }) => ({
   date,
   amount: -amount,
   categoryId,

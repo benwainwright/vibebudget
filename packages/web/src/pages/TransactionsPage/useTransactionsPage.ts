@@ -37,18 +37,5 @@ export function useTransactionsPage(pot: string | undefined) {
     onMenu: openMenu,
   });
   const selected = list.rows.filter((transaction) => picked.has(transaction.id));
-  return {
-    ...search,
-    ...list,
-    ...rowMenu,
-    shown,
-    valuesFor,
-    dialog,
-    setDialog,
-    pick,
-    pickNone,
-    columnChoice,
-    context,
-    selected,
-  };
+  return { ...search, ...list, ...rowMenu, shown, valuesFor, dialog, setDialog, pick, pickNone, columnChoice, context, selected };
 }

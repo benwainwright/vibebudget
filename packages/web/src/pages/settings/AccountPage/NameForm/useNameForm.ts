@@ -16,15 +16,11 @@ export function useNameForm({ me }: NameFormProperties) {
     onSuccess: async (saved) => {
       setName(saved.name);
       notifySuccess(`You sign in as ${saved.name} now`);
-      await Promise.all(
-        [['me'], ['users']].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-      );
+      await Promise.all([['me'], ['users']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
     onError: notifyError,
   });
-  const { problems, show, isRight } = useProblems(
-    problemsByField(updateMeSchema.safeParse({ name })),
-  );
+  const { problems, show, isRight } = useProblems(problemsByField(updateMeSchema.safeParse({ name })));
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (isRight()) {

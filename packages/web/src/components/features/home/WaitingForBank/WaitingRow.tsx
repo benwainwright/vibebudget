@@ -16,12 +16,7 @@ export function WaitingRow({ transaction, category, account, onOpen }: WaitingRo
   const { payee, date, amount } = transaction;
   return (
     <div role="listitem">
-      <button
-        type="button"
-        className="picker-option"
-        onClick={onOpen}
-        data-testid={`waiting-${payee}`}
-      >
+      <button type="button" className="picker-option" onClick={onOpen} data-testid={`waiting-${payee}`}>
         <Flex gap={10} align="center">
           <ClockCircleOutlined aria-hidden style={{ color: '#fa8c16' }} />
           <Flex vertical gap={0}>

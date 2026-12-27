@@ -1,9 +1,5 @@
 import { required, sum, toDecimalString, type Minor, type Split } from '@budget/core';
-import {
-  fromChoice,
-  isTransferChoice,
-  toChoice,
-} from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { fromChoice, isTransferChoice, toChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import { positiveAmount } from '#src/lib/positive-amount.ts';
 import { CHOOSE_CATEGORY, ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
 
@@ -27,30 +23,19 @@ const blankPart = (choice: string | null = null): Part => ({ choice, amount: '',
 
 export const startSplit = (choice: string | null): Part[] => [blankPart(), blankPart(choice)];
 
-export const withAnotherPart = (parts: readonly Part[]): Part[] => [
-  ...parts.slice(0, -1),
-  blankPart(),
-  ...parts.slice(-1),
-];
+export const withAnotherPart = (parts: readonly Part[]): Part[] => [...parts.slice(0, -1), blankPart(), ...parts.slice(-1)];
 
-export const partOf = ({
-  categoryId,
-  amount,
-  ...split
-}: Pick<Split, 'categoryId' | 'amount'> & Partial<Split>): Part => ({
+export const partOf = ({ categoryId, amount, ...split }: Pick<Split, 'categoryId' | 'amount'> & Partial<Split>): Part => ({
   choice: toChoice(categoryId, split.transferAccountId ?? null),
   amount: toDecimalString(Math.abs(amount)),
   payee: split.payee ?? '',
 });
 
-const typedAmounts = (parts: readonly Part[]) =>
-  parts.slice(0, -1).map((part) => positiveAmount(part.amount));
+const typedAmounts = (parts: readonly Part[]) => parts.slice(0, -1).map((part) => positiveAmount(part.amount));
 
-export const partsAdded = (parts: readonly Part[]): Minor =>
-  sum(typedAmounts(parts).map((amount) => amount ?? 0));
+export const partsAdded = (parts: readonly Part[]): Minor => sum(typedAmounts(parts).map((amount) => amount ?? 0));
 
-export const restOf = ({ parts, total }: PartsInput): Minor | null =>
-  total === null ? null : total - partsAdded(parts);
+export const restOf = ({ parts, total }: PartsInput): Minor | null => (total === null ? null : total - partsAdded(parts));
 
 export function partProblems({ parts, total }: PartsInput): PartProblems[] {
   const rest = restOf({ parts, total });
@@ -58,10 +43,7 @@ export function partProblems({ parts, total }: PartsInput): PartProblems[] {
     ...typedAmounts(parts).map((amount) => (amount === null ? ENTER_AMOUNT : undefined)),
     rest !== null && rest <= 0 ? 'The other parts leave nothing for this one' : undefined,
   ];
-  return parts.map(({ choice }, index) => ({
-    category: choice === null ? CHOOSE_CATEGORY : undefined,
-    amount: amounts.at(index),
-  }));
+  return parts.map(({ choice }, index) => ({ category: choice === null ? CHOOSE_CATEGORY : undefined, amount: amounts.at(index) }));
 }
 
 export const areWithoutProblems = (problems: readonly PartProblems[]): boolean =>

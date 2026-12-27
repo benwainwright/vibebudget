@@ -5,9 +5,7 @@ const CORE = 'components/core/';
 const DOMAIN = 'components/domain/';
 const FEATURES = 'components/features/';
 
-const FEATURE_FOLDERS = readdirSync(
-  path.join(import.meta.dirname, 'packages/web/src', FEATURES),
-).map((name) => `${FEATURES}${name}/`);
+const FEATURE_FOLDERS = readdirSync(path.join(import.meta.dirname, 'packages/web/src', FEATURES)).map((name) => `${FEATURES}${name}/`);
 
 export const COMPONENT_LAYERS = [
   {
@@ -30,46 +28,25 @@ export const COMPONENT_LAYERS = [
     folder,
     refused: {
       regex: `^#src/${FEATURES}(?!${folder.slice(FEATURES.length)})`,
-      message:
-        'A feature doesn’t import from another one. Move what both need to its subject in components/domain.',
+      message: 'A feature doesn’t import from another one. Move what both need to its subject in components/domain.',
     },
   })),
 ];
 
 const GENERAL_HELPERS = {
   name: '@budget/core',
-  allowImportNames: [
-    'definedOnly',
-    'hasText',
-    'propertyOf',
-    'required',
-    'IsoDate',
-    'MIN_PASSWORD_LENGTH',
-  ],
-  message:
-    'Core components use only the general helpers from @budget/core. One that needs budgeting logic belongs in components/domain.',
+  allowImportNames: ['definedOnly', 'hasText', 'propertyOf', 'required', 'IsoDate', 'MIN_PASSWORD_LENGTH'],
+  message: 'Core components use only the general helpers from @budget/core. One that needs budgeting logic belongs in components/domain.',
 };
 
 export const SHARED_PIECES = [
-  {
-    names: ['Modal', 'Drawer'],
-    use: 'SlideIn, or ConfirmPanel to ask first',
-    homes: ['components/core/SlideIn/Panel.tsx'],
-  },
+  { names: ['Modal', 'Drawer'], use: 'SlideIn, or ConfirmPanel to ask first', homes: ['components/core/SlideIn/Panel.tsx'] },
   { names: ['Popconfirm'], use: 'DeleteButton, or ConfirmPanel for something bigger', homes: [] },
   { names: ['message', 'notification'], use: 'the notices in #src/notify/notify.ts', homes: [] },
-  {
-    names: ['Alert'],
-    use: 'Notice, which interrupts a screen reader only for errors',
-    homes: ['components/core/Notice.tsx'],
-  },
+  { names: ['Alert'], use: 'Notice, which interrupts a screen reader only for errors', homes: ['components/core/Notice.tsx'] },
   { names: ['Empty', 'Result'], use: 'EmptyPage, NoMatches or Failed', homes: [] },
   { names: ['Skeleton'], use: 'Loading', homes: ['components/core/Loading.tsx'] },
-  {
-    names: ['Spin'],
-    use: 'Loading, or Working to say what is being done',
-    homes: ['components/core/Working.tsx'],
-  },
+  { names: ['Spin'], use: 'Loading, or Working to say what is being done', homes: ['components/core/Working.tsx'] },
   { names: ['Form', 'Upload'], use: 'Field and FormButtons, or FileField', homes: [] },
   {
     names: ['InputNumber'],
@@ -97,10 +74,7 @@ export const SHARED_PIECES = [
   {
     names: ['AutoComplete'],
     use: 'PayeeField',
-    homes: [
-      'components/domain/transactions/PayeeField/PayeeField.tsx',
-      'pages/PayeesPage/MergeForm/NameToKeep.tsx',
-    ],
+    homes: ['components/domain/transactions/PayeeField/PayeeField.tsx', 'pages/PayeesPage/MergeForm/NameToKeep.tsx'],
   },
   {
     names: ['Switch'],
@@ -155,7 +129,6 @@ export const SHARED_PIECES = [
   },
 ];
 
-export const refusedIn = (home) =>
-  COMPONENT_LAYERS.filter(({ folder }) => home.startsWith(folder)).map(({ refused }) => refused);
+export const refusedIn = (home) => COMPONENT_LAYERS.filter(({ folder }) => home.startsWith(folder)).map(({ refused }) => refused);
 
 export const namesOnlyFor = (home) => (home.startsWith(CORE) ? [GENERAL_HELPERS] : []);

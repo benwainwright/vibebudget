@@ -13,9 +13,7 @@ describe('BudgetPage', () => {
     const rent = screen.getByTestId('category-Rent');
     expect(within(rent).getByLabelText('Assigned to Rent')).toHaveValue('1000.00');
     expect(within(rent).getByText('-£900.00')).toBeInTheDocument();
-    expect(within(screen.getByTestId('category-Power')).getByTestId('available')).toHaveTextContent(
-      '-£5.00',
-    );
+    expect(within(screen.getByTestId('category-Power')).getByTestId('available')).toHaveTextContent('-£5.00');
     expect(screen.queryByTestId('category-Water')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
   });
@@ -86,19 +84,13 @@ describe('BudgetPage', () => {
           groups: [
             {
               ...bills,
-              categories: bills!.categories.map((category) =>
-                category.id === 'rent' ? { ...category, assigned: 125_000 } : category,
-              ),
+              categories: bills!.categories.map((category) => (category.id === 'rent' ? { ...category, assigned: 125_000 } : category)),
             },
           ],
         });
         return { month, categoryId: 'rent', ...body };
       },
-      'PUT /api/budget/2026-12/categories/power': ({ body }: { body: { amount: number } }) => ({
-        month,
-        categoryId: 'power',
-        ...body,
-      }),
+      'PUT /api/budget/2026-12/categories/power': ({ body }: { body: { amount: number } }) => ({ month, categoryId: 'power', ...body }),
     });
     const { user } = renderApp(`/budget/${month}`);
     const rent = await screen.findByLabelText('Assigned to Rent');
@@ -107,9 +99,7 @@ describe('BudgetPage', () => {
     await waitFor(() => {
       expect(api.sent('PUT', '/api/budget/2026-12/categories/rent')).toHaveLength(1);
     });
-    expect(api.sent('PUT', '/api/budget/2026-12/categories/rent')[0]?.body).toEqual({
-      amount: 125_050,
-    });
+    expect(api.sent('PUT', '/api/budget/2026-12/categories/rent')[0]?.body).toEqual({ amount: 125_050 });
     await waitFor(() => {
       expect(rent).toHaveValue('1250.00');
     });
@@ -131,9 +121,7 @@ describe('BudgetPage', () => {
   });
 
   it('shows an error when assigning fails', async () => {
-    setup(budget(), {
-      'PUT /api/budget/2026-12/categories/rent': { status: 400, body: { error: 'Nope' } },
-    });
+    setup(budget(), { 'PUT /api/budget/2026-12/categories/rent': { status: 400, body: { error: 'Nope' } } });
     const { user } = renderApp(`/budget/${month}`);
     const rent = await screen.findByLabelText('Assigned to Rent');
     await user.clear(rent);
@@ -148,9 +136,7 @@ describe('BudgetPage', () => {
       { recurringId: 'c', name: 'Cleaner', date: '2026-12-09', amount: -3000, status: 'late' },
       { recurringId: 'w', name: 'Window cleaner', date: '2026-12-20', amount: null, status: 'due' },
     ];
-    const due = [
-      { recurringId: 'r', name: 'Rent', date: '2026-12-28', amount: -100_000, status: 'due' },
-    ];
+    const due = [{ recurringId: 'r', name: 'Rent', date: '2026-12-28', amount: -100_000, status: 'due' }];
     setup(
       budget({
         groups: [
@@ -168,18 +154,11 @@ describe('BudgetPage', () => {
     const { user } = renderApp(`/budget/${month}`);
     const power = await screen.findByTestId('category-Power');
     expect(within(power).getByTestId('bills-short')).toHaveTextContent('£35.00 short');
-    expect(
-      within(screen.getByTestId('category-Rent')).queryByTestId('bills-short'),
-    ).not.toBeInTheDocument();
-    expect(
-      within(screen.getByTestId('category-Rent')).getByText('1 scheduled'),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId('category-Phone')).queryByText(/scheduled/),
-    ).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Rent')).queryByTestId('bills-short')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Rent')).getByText('1 scheduled')).toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Phone')).queryByText(/scheduled/)).not.toBeInTheDocument();
 
-    const summary = () =>
-      within(power).getByRole('button', { name: /scheduled payments for Power$/ });
+    const summary = () => within(power).getByRole('button', { name: /scheduled payments for Power$/ });
     expect(summary()).toHaveTextContent('3 scheduled, 2 to come, 1 overdue');
     await user.click(summary());
     expect(summary()).toHaveClass('plain-button', 'ant-popover-open');
@@ -194,41 +173,21 @@ describe('BudgetPage', () => {
 
   it('lists the transactions a category’s activity is made of, from its amount', async () => {
     const path = `GET /api/budget/${month}/categories/power/activity`;
-    const item = {
-      id: 'a',
-      date: '2026-12-04',
-      payee: 'Power Co',
-      amount: -700,
-      account: 'Current',
-      split: false,
-    };
+    const item = { id: 'a', date: '2026-12-04', payee: 'Power Co', amount: -700, account: 'Current', split: false };
     const api = setup(budget(), {
-      [path]: [
-        item,
-        { ...item, id: 'b', date: '2026-12-02', payee: 'Big shop', amount: 200, split: true },
-      ],
+      [path]: [item, { ...item, id: 'b', date: '2026-12-02', payee: 'Big shop', amount: 200, split: true }],
       [`GET /api/budget/${month}/categories/phone/activity`]: [],
-      [`GET /api/budget/${month}/categories/rent/activity`]: {
-        status: 500,
-        body: { error: 'Nope' },
-      },
+      [`GET /api/budget/${month}/categories/rent/activity`]: { status: 500, body: { error: 'Nope' } },
     });
     const { user } = renderApp(`/budget/${month}`);
     const open = async (name: string) =>
-      user.click(
-        await screen.findByRole('button', {
-          name: (label) => label.startsWith(`What makes up activity in ${name}`),
-        }),
-      );
+      user.click(await screen.findByRole('button', { name: (label) => label.startsWith(`What makes up activity in ${name}`) }));
     await screen.findByTestId('category-Power');
     expect(api.sent('GET', path.slice(4))).toHaveLength(0);
 
     await open('Power');
     const rows = await screen.findAllByTestId('activity');
-    expect(rows.map((row) => row.textContent)).toEqual([
-      '4 DecPower Co Current-£7.00',
-      '2 DecBig shop Part of a splitCurrent£2.00',
-    ]);
+    expect(rows.map((row) => row.textContent)).toEqual(['4 DecPower Co Current-£7.00', '2 DecBig shop Part of a splitCurrent£2.00']);
     expect(screen.getByText('Activity in Power, December 2026')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open in Transactions' })).toHaveAttribute(
       'href',
@@ -276,36 +235,16 @@ describe('BudgetPage', () => {
 
   it('totals up the categories ticked, one at a time or a group at once', async () => {
     const [bills] = budget().groups;
-    const rule = {
-      kind: 'monthly',
-      mode: 'add',
-      amount: 5000,
-      dueDate: null,
-      repeat: true,
-      every: 1,
-      unit: 'month',
-    };
+    const rule = { kind: 'monthly', mode: 'add', amount: 5000, dueDate: null, repeat: true, every: 1, unit: 'month' };
     const lines: Record<string, Record<string, unknown>> = {
-      rent: {
-        surplus: 500,
-        available: 12_000,
-        target: 103_000,
-        targetFunded: 100_000,
-        targetRule: rule,
-      },
+      rent: { surplus: 500, available: 12_000, target: 103_000, targetFunded: 100_000, targetRule: rule },
       power: { surplus: -300, target: 5000, targetLikely: 4000, targetRule: rule },
       phone: { surplus: null, target: 5000, targetRule: rule, targetSnoozed: true },
     };
     setup(
       budget({
         groups: [
-          {
-            ...bills,
-            categories: bills!.categories.map((category) => ({
-              ...category,
-              ...lines[category.id],
-            })),
-          },
+          { ...bills, categories: bills!.categories.map((category) => ({ ...category, ...lines[category.id] })) },
           { ...bills, id: 'g2', name: 'Empty', categories: [] },
         ],
       }),
@@ -317,9 +256,7 @@ describe('BudgetPage', () => {
         .map((each) => each.textContent);
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select Rent' }));
-    expect(
-      within(screen.getByRole('region', { name: 'Summary' })).getByText('1 chosen'),
-    ).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Summary' })).getByText('1 chosen')).toBeInTheDocument();
     expect(totals()).toEqual(['£20.00', '£1,000.00', '-£900.00', '£120.00', '£30.00', '£5.00']);
     const all = screen.getByRole('checkbox', { name: 'Select all of Bills' });
     expect(all).toBePartiallyChecked();
@@ -365,10 +302,7 @@ describe('BudgetPage', () => {
 
   it('resets only the ticked categories, once you confirm', async () => {
     const [bills] = budget().groups;
-    const categories = bills!.categories.map((category) => ({
-      ...category,
-      surplus: category.id === 'rent' ? 4000 : null,
-    }));
+    const categories = bills!.categories.map((category) => ({ ...category, surplus: category.id === 'rent' ? 4000 : null }));
     const api = setup(budget({ groups: [{ ...bills, categories }] }), {
       [`POST /api/budget/${month}/reset-overfunded`]: { ok: true },
       [`POST /api/budget/${month}/reset-available`]: { ok: true },
@@ -381,18 +315,14 @@ describe('BudgetPage', () => {
     expect(overfunding).toHaveTextContent('£40.00 goes back to Ready to Assign');
     await user.click(within(overfunding).getByRole('button', { name: 'Reset' }));
     await waitFor(() => {
-      expect(api.bodies('POST', `/api/budget/${month}/reset-overfunded`)).toEqual([
-        { categoryIds: ['rent'] },
-      ]);
+      expect(api.bodies('POST', `/api/budget/${month}/reset-overfunded`)).toEqual([{ categoryIds: ['rent'] }]);
     });
 
     await user.click(screen.getByRole('button', { name: 'Reset available' }));
     const available = await screen.findByRole('dialog', { name: 'Reset available in Rent?' });
     await user.click(within(available).getByRole('button', { name: 'Reset' }));
     await waitFor(() => {
-      expect(api.bodies('POST', `/api/budget/${month}/reset-available`)).toEqual([
-        { categoryIds: ['rent'] },
-      ]);
+      expect(api.bodies('POST', `/api/budget/${month}/reset-available`)).toEqual([{ categoryIds: ['rent'] }]);
     });
   });
 
@@ -458,12 +388,7 @@ describe('BudgetPage', () => {
 
   it('searches categories by their name or their group’s, looking inside collapsed groups', async () => {
     const [bills] = budget().groups;
-    const fun = {
-      ...bills!,
-      id: 'g2',
-      name: 'Fun',
-      categories: [{ ...bills!.categories[0]!, id: 'games', name: 'Games' }],
-    };
+    const fun = { ...bills!, id: 'g2', name: 'Fun', categories: [{ ...bills!.categories[0]!, id: 'games', name: 'Games' }] };
     setup(budget({ groups: [bills, fun] }));
     renderApp(`/budget/${month}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Bills' }));
@@ -491,9 +416,7 @@ describe('BudgetPage', () => {
     const next = { ...budget(), month: '2027-01' };
     setup(budget(), { 'GET /api/budget/2027-01': next });
     renderApp(`/budget/${month}`);
-    fireEvent.change(await screen.findByLabelText('Search categories'), {
-      target: { value: 'rent' },
-    });
+    fireEvent.change(await screen.findByLabelText('Search categories'), { target: { value: 'rent' } });
     fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
     expect(await screen.findByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
     expect(await screen.findByLabelText('Search categories')).toHaveValue('rent');
@@ -504,10 +427,7 @@ describe('BudgetPage', () => {
     setup(emptyBudget(month));
     renderApp(`/budget/${month}`);
     expect(await screen.findByText(/Start by adding a category group/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Read the getting started guide' })).toHaveAttribute(
-      'href',
-      '/guide.html',
-    );
+    expect(screen.getByRole('link', { name: 'Read the getting started guide' })).toHaveAttribute('href', '/guide.html');
   });
 
   it('moves between months', async () => {
@@ -588,9 +508,7 @@ describe('auto budget', () => {
 
     await user.click(button);
     const dialog = await screen.findByRole('dialog');
-    expect(
-      within(dialog).getByText(/then runs auto budget to share it out again/),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/then runs auto budget to share it out again/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Re-budget' }));
     expect(await screen.findByText('Auto budget assigned £12.00')).toBeInTheDocument();
     expect(order).toEqual(['reset', 'auto']);
@@ -601,16 +519,11 @@ describe('auto budget', () => {
 
   it('doesn’t run auto budget when re-budget couldn’t reset', async () => {
     const api = setup(budget(), {
-      [`POST /api/budget/${currentMonth()}/reset-available`]: {
-        status: 500,
-        body: { error: 'Database is down' },
-      },
+      [`POST /api/budget/${currentMonth()}/reset-available`]: { status: 500, body: { error: 'Database is down' } },
     });
     const { user } = renderApp(`/budget/${month}`);
     await user.click(await screen.findByRole('button', { name: 'Re-budget' }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Re-budget' }),
-    );
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Re-budget' }));
     expect(await screen.findByText('Database is down')).toBeInTheDocument();
     expect(api.sent('POST', '/api/budget/auto')).toHaveLength(0);
   });

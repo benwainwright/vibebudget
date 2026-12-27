@@ -11,10 +11,7 @@ const MINUTE = 60_000;
 class Checkout {
   public readonly files = new Map([
     [PAGE, 'export const RulesPage = () => 1;'],
-    [
-      PAGE_TEST,
-      `import { RulesPage } from '../src/RulesPage.tsx';\ntest('works', () => RulesPage());`,
-    ],
+    [PAGE_TEST, `import { RulesPage } from '../src/RulesPage.tsx';\ntest('works', () => RulesPage());`],
     [OWN_CODE, ''],
   ]);
   public readonly changed = new Set<string>();
@@ -57,18 +54,9 @@ class Checkout {
         this.printed.push(line);
       },
       describeSurroundings: () => 'today',
-      passes: {
-        read: (path) => this.passes.get(path),
-        save: (pass) => this.passes.set(pass.test, pass),
-      },
+      passes: { read: (path) => this.passes.get(path), save: (pass) => this.passes.set(pass.test, pass) },
       folderForRuns: 'runs',
-      takeRuns: () =>
-        (this.runs.at(-1) ?? []).map((path) => ({
-          test: path,
-          filesRun: [PAGE],
-          filesLoaded: [],
-          setupFiles: [],
-        })),
+      takeRuns: () => (this.runs.at(-1) ?? []).map((path) => ({ test: path, filesRun: [PAGE], filesLoaded: [], setupFiles: [] })),
       isCommitting: () => this.isCommitting,
       isStillWanted: () => this.isStillWanted,
       wait: (milliseconds) => this.wait(milliseconds),

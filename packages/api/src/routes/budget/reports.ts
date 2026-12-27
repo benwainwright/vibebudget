@@ -11,14 +11,8 @@ export function reportRoutes({ repository }: AppContext) {
       return request.json(await repository.reports.spendingReport(from, to), HttpStatus.Ok);
     })
 
-    .get(
-      '/reports/spending/activity',
-      zValidator('query', reportActivityQuerySchema),
-      async (request) =>
-        request.json(
-          await repository.reports.reportActivity(request.req.valid('query')),
-          HttpStatus.Ok,
-        ),
+    .get('/reports/spending/activity', zValidator('query', reportActivityQuerySchema), async (request) =>
+      request.json(await repository.reports.reportActivity(request.req.valid('query')), HttpStatus.Ok),
     )
 
     .get('/reports/payees', zValidator('query', reportQuerySchema), async (request) => {

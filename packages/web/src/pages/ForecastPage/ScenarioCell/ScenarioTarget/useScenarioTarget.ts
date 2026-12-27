@@ -13,14 +13,7 @@ export function useScenarioTarget({
   const save = (rule: TargetRule | { amount: null }) => {
     onChange(
       setScenarioTarget(overlay, {
-        ...(line.targetRule ?? {
-          kind: 'monthly',
-          mode: 'refill',
-          dueDate: null,
-          repeat: true,
-          every: 1,
-          unit: 'month',
-        }),
+        ...(line.targetRule ?? { kind: 'monthly', mode: 'refill', dueDate: null, repeat: true, every: 1, unit: 'month' }),
         ...rule,
         categoryId: line.id,
         month,

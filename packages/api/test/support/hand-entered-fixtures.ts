@@ -20,15 +20,9 @@ export const seeded = perTest(async () => {
   const account = await testApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash' });
   const cashAccount = account.id;
   const group = await testApp.call.body('POST', '/groups', { name: 'Everyday' });
-  const category = await testApp.call.body('POST', '/categories', {
-    groupId: group.id,
-    name: 'Food',
-  });
+  const category = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Food' });
   const food = category.id;
-  const updatedCategory = await testApp.call.body('POST', '/categories', {
-    groupId: group.id,
-    name: 'Fun',
-  });
+  const updatedCategory = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Fun' });
   const fun = updatedCategory.id;
   return { bankAccount, cashAccount, food, fun };
 });
@@ -45,14 +39,7 @@ export const typeIn = (fields: Record<string, unknown>) =>
 
 export const bankSends = (importId: string, fields: Record<string, unknown> = {}) =>
   testApp.repository.imports.importNew(seeded.bankAccount, [
-    {
-      importId,
-      date: '2026-12-15',
-      amount: -1250,
-      payee: 'PRET A MANGER',
-      memo: 'card',
-      ...fields,
-    },
+    { importId, date: '2026-12-15', amount: -1250, payee: 'PRET A MANGER', memo: 'card', ...fields },
   ]);
 
 export const inAccount = async () => {

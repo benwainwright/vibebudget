@@ -4,9 +4,7 @@ import { tidyTags } from '#src/components/domain/transactions/EditTransactionFor
 import { MAX_TAGS } from '@budget/core';
 import type { useBulkEditForm } from './useBulkEditForm.ts';
 
-type TagsToAddProperties = Readonly<
-  Pick<ReturnType<typeof useBulkEditForm>, 'tagsToAdd' | 'setAddTags' | 'knownTags'>
->;
+type TagsToAddProperties = Readonly<Pick<ReturnType<typeof useBulkEditForm>, 'tagsToAdd' | 'setAddTags' | 'knownTags'>>;
 
 export function TagsToAdd({ tagsToAdd, setAddTags, knownTags }: TagsToAddProperties) {
   return (

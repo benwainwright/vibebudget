@@ -9,9 +9,7 @@ function fillClass(share: number, isBehind: boolean) {
   if (share >= 1) {
     return clsx(styles['targetProgressFill'], styles['done']);
   }
-  return isBehind
-    ? clsx(styles['targetProgressFill'], styles['behind'])
-    : styles['targetProgressFill'];
+  return isBehind ? clsx(styles['targetProgressFill'], styles['behind']) : styles['targetProgressFill'];
 }
 
 export function describeProgress(rule: TargetRule, { saved, total, due }: TargetProgress) {
@@ -22,8 +20,6 @@ export function describeProgress(rule: TargetRule, { saved, total, due }: Target
     share,
     shown: within(saved, total),
     className: fillClass(share, !isShort && saved < due),
-    summary: isShort
-      ? `${found} this month.`
-      : `${found} found. ${money(due)} by the end of this month.`,
+    summary: isShort ? `${found} this month.` : `${found} found. ${money(due)} by the end of this month.`,
   };
 }

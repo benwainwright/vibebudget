@@ -22,11 +22,7 @@ const IDLE_TIMEOUT_MS = 10_000;
 export function withSslMode(url: string): string {
   const parsed = new URL(url);
   const mode = parsed.searchParams.get('sslmode');
-  if (
-    !hasText(mode) ||
-    !['prefer', 'require', 'verify-ca'].includes(mode) ||
-    parsed.searchParams.has('uselibpqcompat')
-  ) {
+  if (!hasText(mode) || !['prefer', 'require', 'verify-ca'].includes(mode) || parsed.searchParams.has('uselibpqcompat')) {
     return url;
   }
   parsed.searchParams.set('sslmode', 'verify-full');
@@ -34,16 +30,9 @@ export function withSslMode(url: string): string {
 }
 
 function openPool(url: string): Pool {
-  const pool = new Pool({
-    connectionString: withSslMode(url),
-    max: MOST_CONNECTIONS,
-    idleTimeoutMillis: IDLE_TIMEOUT_MS,
-  });
+  const pool = new Pool({ connectionString: withSslMode(url), max: MOST_CONNECTIONS, idleTimeoutMillis: IDLE_TIMEOUT_MS });
   pool.on('error', (error) => {
-    log.error(
-      { area: 'database', error: error.message },
-      'A database connection dropped while idle',
-    );
+    log.error({ area: 'database', error: error.message }, 'A database connection dropped while idle');
   });
   return pool;
 }
@@ -56,10 +45,7 @@ async function retrySetUp(setUp: () => Promise<void>, attempt = 0): Promise<void
     if (wait === undefined || !(isPassingProblem(error) || hasLostRace(error))) {
       throw databaseProblem(error);
     }
-    log.info(
-      { area: 'database', reason: reasonOf(error), waitMs: wait },
-      'The database wasn’t ready, so trying again',
-    );
+    log.info({ area: 'database', reason: reasonOf(error), waitMs: wait }, 'The database wasn’t ready, so trying again');
     await new Promise((resolve) => setTimeout(resolve, wait));
     await retrySetUp(setUp, attempt + 1);
   }

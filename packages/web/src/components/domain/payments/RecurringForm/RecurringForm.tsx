@@ -20,48 +20,21 @@ export interface RecurringFormProperties {
   readonly onDelete?: () => void;
 }
 
-export function RecurringForm({
-  series,
-  initial,
-  onDone,
-  onAdded,
-  onDelete,
-}: RecurringFormProperties) {
-  const { submit, ...form } = useRecurringForm({
-    series,
-    initial,
-    onDone,
-    ...definedOnly({ onAdded }),
-  });
+export function RecurringForm({ series, initial, onDone, onAdded, onDelete }: RecurringFormProperties) {
+  const { submit, ...form } = useRecurringForm({ series, initial, onDone, ...definedOnly({ onAdded }) });
   return (
     <form onSubmit={submit} aria-label="Scheduled payment">
       <Flex vertical gap={16}>
         <NameAndDates {...form} />
         <RecurringAmount {...form} />
-        <QueryEditor
-          value={form.query}
-          onChange={form.setQuery}
-          error={form.show(form.problems.query)}
-        />
-        <CategorySelect
-          label="Category"
-          optional
-          value={form.categoryId}
-          onChange={form.setCategoryId}
-        />
+        <QueryEditor value={form.query} onChange={form.setQuery} error={form.show(form.problems.query)} />
+        <CategorySelect label="Category" optional value={form.categoryId} onChange={form.setCategoryId} />
         <FormButtons
           save={series ? 'Save' : 'Add'}
           onCancel={onDone}
           extra={
             series &&
-            onDelete && (
-              <DeleteButton
-                hasLabel
-                label={`Delete ${series.name}`}
-                warning={scheduleWarning(series)}
-                onConfirm={onDelete}
-              />
-            )
+            onDelete && <DeleteButton hasLabel label={`Delete ${series.name}`} warning={scheduleWarning(series)} onConfirm={onDelete} />
           }
         />
       </Flex>

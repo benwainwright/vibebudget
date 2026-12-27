@@ -11,9 +11,7 @@ const syncPotsRequest = () => unwrap(client.pots.sync.$post());
 
 function whyHeld({ live, plan }: PotSyncResult): string | null {
   const overspent = plan?.overspent ?? [];
-  return live && overspent.length > 0
-    ? `Pot moves are waiting: ${describeOverspent(overspent)}. They carry on once that’s covered.`
-    : null;
+  return live && overspent.length > 0 ? `Pot moves are waiting: ${describeOverspent(overspent)}. They carry on once that’s covered.` : null;
 }
 
 function reportMoves({ made: moves, plan }: PotSyncResult) {
@@ -53,10 +51,6 @@ export async function syncPots(queryClient: QueryClient) {
     notifyError(error);
     return null;
   } finally {
-    await Promise.all(
-      [queries.pots().queryKey, ['history']].map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey }),
-      ),
-    );
+    await Promise.all([queries.pots().queryKey, ['history']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }
 }

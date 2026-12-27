@@ -9,8 +9,7 @@ interface BudgetActionsProperties {
 }
 
 export function BudgetActions({ month }: BudgetActionsProperties) {
-  const { auto, rebudget, isConfirming, setConfirming, confirmation, confirm } =
-    useBudgetActions(month);
+  const { auto, rebudget, isConfirming, setConfirming, confirmation, confirm } = useBudgetActions(month);
   return (
     <>
       <Flex gap={8} align="center" wrap data-testid="budget-actions">

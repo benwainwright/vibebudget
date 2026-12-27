@@ -7,10 +7,7 @@ import { convertConditions } from './convert-conditions.ts';
 import * as schema from './schema.ts';
 import { sharedMigrations } from './shared-migrations.ts';
 
-export async function setUpPGlite(
-  client: PGlite,
-  migrationsFolder: string,
-): Promise<DatabaseHandle> {
+export async function setUpPGlite(client: PGlite, migrationsFolder: string): Promise<DatabaseHandle> {
   const database = drizzle(client, { schema });
   await migrate(database, { migrationsFolder });
   await migrate(database, sharedMigrations(migrationsFolder));
@@ -23,7 +20,5 @@ export async function setUpPGlite(
   return { db: database, openBudget, close: () => client.close() };
 }
 
-export const openPGlite = (
-  directory: string | undefined,
-  migrationsFolder: string,
-): Promise<DatabaseHandle> => setUpPGlite(new PGlite(directory), migrationsFolder);
+export const openPGlite = (directory: string | undefined, migrationsFolder: string): Promise<DatabaseHandle> =>
+  setUpPGlite(new PGlite(directory), migrationsFolder);

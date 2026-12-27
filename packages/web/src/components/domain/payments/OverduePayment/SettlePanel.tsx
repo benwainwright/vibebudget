@@ -4,8 +4,7 @@ import type { useOverduePayment } from './useOverduePayment.ts';
 import type { OverduePaymentProperties } from './OverduePayment.tsx';
 
 type SettlePanelProperties = Readonly<
-  Pick<ReturnType<typeof useOverduePayment>, 'open' | 'setOpen'> &
-    Pick<OverduePaymentProperties, 'payment'>
+  Pick<ReturnType<typeof useOverduePayment>, 'open' | 'setOpen'> & Pick<OverduePaymentProperties, 'payment'>
 >;
 
 export function SettlePanel({ open, setOpen, payment }: SettlePanelProperties) {

@@ -2,9 +2,7 @@ import { TextField } from '#src/components/core/TextField.tsx';
 import { PayeeField } from '#src/components/domain/transactions/PayeeField/PayeeField.tsx';
 import type { HandEntry } from './useHandEntryForm.ts';
 
-type PaidToProperties = Readonly<
-  Pick<HandEntry, 'payee' | 'setPayee' | 'show' | 'problems' | 'pairing'>
->;
+type PaidToProperties = Readonly<Pick<HandEntry, 'payee' | 'setPayee' | 'show' | 'problems' | 'pairing'>>;
 
 export function PaidTo({ payee, setPayee, show, problems, pairing }: PaidToProperties) {
   return pairing ? (

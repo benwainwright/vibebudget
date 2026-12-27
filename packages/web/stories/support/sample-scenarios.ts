@@ -25,13 +25,6 @@ export const SCENARIO: Scenario = {
   },
 };
 
-const SCENARIO_BASE: InferResponseType<typeof client.scenarios.base.$get> = {
-  today: TODAY,
-  budget: BUDGET,
-  recurring: SCHEDULES,
-};
+const SCENARIO_BASE: InferResponseType<typeof client.scenarios.base.$get> = { today: TODAY, budget: BUDGET, recurring: SCHEDULES };
 
-export const WITH_SCENARIO = {
-  'GET /api/scenarios': [SCENARIO],
-  'GET /api/scenarios/base': SCENARIO_BASE,
-};
+export const WITH_SCENARIO = { 'GET /api/scenarios': [SCENARIO], 'GET /api/scenarios/base': SCENARIO_BASE };

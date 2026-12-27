@@ -8,27 +8,17 @@ import { isSamePayment, updatePending } from '#src/cache/pending.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { CategoryChange } from './category-change.ts';
 
-const parametersOf = ({ accountId, importId }: PendingTransaction) => ({
-  param: { accountId, importId },
-});
+const parametersOf = ({ accountId, importId }: PendingTransaction) => ({ param: { accountId, importId } });
 
 export function useCategorisePending() {
   return useOptimistic({
     mutationFn: ({ payment, ...choice }: CategoryChange & { payment: PendingTransaction }) =>
-      unwrap(
-        client.pending[':accountId'][':importId'].$put(
-          { ...parametersOf(payment), json: choice },
-          sentOnce(),
-        ),
-      ),
-    kept: ({ payment, ...choice }, queryClient) => ({
-      label: categorising({ queryClient, item: payment, choice }),
-    }),
+      unwrap(client.pending[':accountId'][':importId'].$put({ ...parametersOf(payment), json: choice }, sentOnce())),
+    kept: ({ payment, ...choice }, queryClient) => ({ label: categorising({ queryClient, item: payment, choice }) }),
     affects: [['pending'], ['budget'], ['dashboard']],
     scope: 'pending',
     update: (queryClient, { payment, ...choice }) => {
-      const change = (item: PendingTransaction) =>
-        isSamePayment(item, payment) ? withShownPayee({ ...item, ...choice }) : item;
+      const change = (item: PendingTransaction) => (isSamePayment(item, payment) ? withShownPayee({ ...item, ...choice }) : item);
       updatePending(queryClient, (list) => list.map((item) => change(item)));
       updateRecent(queryClient, (item) => (isPending(item) ? change(item) : item));
     },
@@ -38,9 +28,7 @@ export function useCategorisePending() {
 export function useSettlePending() {
   return useOptimistic({
     mutationFn: (payment: PendingTransaction) =>
-      unwrap(
-        client.pending[':accountId'][':importId'].settle.$post(parametersOf(payment), sentOnce()),
-      ),
+      unwrap(client.pending[':accountId'][':importId'].settle.$post(parametersOf(payment), sentOnce())),
     kept: (payment) => ({ label: `Settle ${itemNamed(payment)}` }),
     affects: [['pending'], ['transactions'], ['accounts'], ['budget'], ['dashboard']],
     scope: 'pending',

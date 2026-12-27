@@ -15,13 +15,9 @@ export function DueNote({ payment }: DueNoteProperties) {
             <Amount value={payment.amount} /> was{' '}
           </>
         )}
-        {payment.amount === null ? 'Due' : 'due'} on {formatDate(payment.date)}, and no transaction
-        has matched it.
+        {payment.amount === null ? 'Due' : 'due'} on {formatDate(payment.date)}, and no transaction has matched it.
       </Typography.Text>
-      <Muted small>
-        If it arrived, pick the transaction that paid it. If it isn’t coming, dismiss it: later
-        payments stay scheduled.
-      </Muted>
+      <Muted small>If it arrived, pick the transaction that paid it. If it isn’t coming, dismiss it: later payments stay scheduled.</Muted>
     </Flex>
   );
 }

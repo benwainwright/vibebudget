@@ -28,10 +28,9 @@ export function WhyCategory(properties: WhyCategoryProperties) {
         ))}
       </ol>
       <HowThisWorks>
-        A transaction takes the first category it finds, going down this list. The last category
-        used for the payee counts only as a payment comes in from the bank. A category you choose
-        yourself always stays, as do splits and transfers. This shows the rules and schedules as
-        they are now.
+        A transaction takes the first category it finds, going down this list. The last category used for the payee counts only as a payment
+        comes in from the bank. A category you choose yourself always stays, as do splits and transfers. This shows the rules and schedules
+        as they are now.
       </HowThisWorks>
     </Flex>
   );

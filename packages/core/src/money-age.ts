@@ -17,17 +17,7 @@ export interface Spent {
   pennyDays: number;
 }
 
-function take({
-  lots,
-  amount,
-  newest,
-  from,
-}: {
-  lots: Lot[];
-  amount: Minor;
-  newest: boolean;
-  from: (lot: Lot) => boolean;
-}): Lot[] {
+function take({ lots, amount, newest, from }: { lots: Lot[]; amount: Minor; newest: boolean; from: (lot: Lot) => boolean }): Lot[] {
   const taken: Lot[] = [];
   let left = amount;
   const inTurn = newest ? lots.toReversed() : lots;
@@ -60,9 +50,7 @@ export class MoneyAges {
   private readonly lots = new Map<string, Lot[]>();
 
   public constructor({ assignments, budgeted, today }: MoneyAgesParts) {
-    const oldestFirst = assignments.toSorted((first, second) =>
-      inTextOrder(first.month, second.month),
-    );
+    const oldestFirst = assignments.toSorted((first, second) => inTextOrder(first.month, second.month));
     const recorded = new Map<string, Lot[]>();
     for (const { categoryId, ...lot } of budgeted) {
       const known = recorded.get(lotKey(lot.month, categoryId)) ?? [];
@@ -80,9 +68,7 @@ export class MoneyAges {
         newest: true,
         from: () => true,
       }).toReversed();
-      const date = required(
-        [`${month}-01`, today, ...known.map((lot) => lot.date)].toSorted(inTextOrder)[0],
-      );
+      const date = required([`${month}-01`, today, ...known.map((lot) => lot.date)].toSorted(inTextOrder)[0]);
       this.budget(categoryId, { month, date, amount: amount - total(known) });
       for (const lot of known) {
         this.budget(categoryId, lot);
@@ -100,17 +86,7 @@ export class MoneyAges {
     }
   }
 
-  public spend({
-    categoryId,
-    date,
-    amount,
-    onHand,
-  }: {
-    categoryId: string;
-    date: IsoDate;
-    amount: Minor;
-    onHand: Minor;
-  }): Spent {
+  public spend({ categoryId, date, amount, onHand }: { categoryId: string; date: IsoDate; amount: Minor; onHand: Minor }): Spent {
     const month = monthOf(date);
     const lots = (this.lots.get(categoryId) ?? [])
       .filter((lot) => lot.amount > 0)
@@ -118,16 +94,8 @@ export class MoneyAges {
     this.lots.set(categoryId, lots);
     const isReady = (lot: Lot) => lot.month <= month;
 
-    take({
-      lots,
-      amount: total(lots.filter((lot) => isReady(lot))) - onHand,
-      newest: false,
-      from: isReady,
-    });
+    take({ lots, amount: total(lots.filter((lot) => isReady(lot))) - onHand, newest: false, from: isReady });
     const used = take({ lots, amount, newest: false, from: isReady });
-    return {
-      amount: total(used),
-      pennyDays: used.reduce((sum, lot) => sum + lot.amount * daysBetween(lot.date, date), 0),
-    };
+    return { amount: total(used), pennyDays: used.reduce((sum, lot) => sum + lot.amount * daysBetween(lot.date, date), 0) };
   }
 }

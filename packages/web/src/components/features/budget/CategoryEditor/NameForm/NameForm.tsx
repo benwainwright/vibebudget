@@ -15,15 +15,7 @@ export interface NameFormProperties {
   readonly children?: ReactNode;
 }
 
-export function NameForm({
-  name,
-  setName,
-  save,
-  onSubmit,
-  onClose,
-  remove,
-  children,
-}: NameFormProperties) {
+export function NameForm({ name, setName, save, onSubmit, onClose, remove, children }: NameFormProperties) {
   const { error, submit } = useNameForm({ name, onSubmit, onClose });
   return (
     <form onSubmit={submit}>

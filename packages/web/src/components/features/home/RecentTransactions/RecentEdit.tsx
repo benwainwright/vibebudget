@@ -1,20 +1,12 @@
 import { nameTip } from '#src/lib/tip.ts';
-import {
-  isPending,
-  SPLIT_CATEGORY_ID,
-  type PendingTransaction,
-  type Transaction,
-} from '@budget/core';
+import { isPending, SPLIT_CATEGORY_ID, type PendingTransaction, type Transaction } from '@budget/core';
 import { Button } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
 import { isSettling } from '#src/cache/settling.ts';
 import { formatDate } from '#src/lib/format.ts';
 import type { useRecentTransactions } from './useRecentTransactions.ts';
 
-interface RecentEditProperties extends Pick<
-  ReturnType<typeof useRecentTransactions>,
-  'setPending' | 'setDialog'
-> {
+interface RecentEditProperties extends Pick<ReturnType<typeof useRecentTransactions>, 'setPending' | 'setDialog'> {
   readonly item: Transaction | PendingTransaction;
 }
 

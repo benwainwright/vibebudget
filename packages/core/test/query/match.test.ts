@@ -30,8 +30,7 @@ const query = (text: string): QueryNode | null => {
   }
   return parsed.query;
 };
-const isMatch = (text: string, overrides: Partial<Searchable> = {}) =>
-  isQueryMatch({ query: query(text), item: item(overrides), names });
+const isMatch = (text: string, overrides: Partial<Searchable> = {}) => isQueryMatch({ query: query(text), item: item(overrides), names });
 
 describe('isQueryMatch', () => {
   it('matches text fields every way, a negative one only when nothing matches', () => {
@@ -48,13 +47,7 @@ describe('isQueryMatch', () => {
     expect(isMatch('text ~ card and text !~ tesco')).toBe(true);
     expect(isMatch('note = milk')).toBe(true);
     expect(isMatch('tag = shop')).toBe(true);
-    const bare: Searchable = {
-      accountId: 'acc-1',
-      date: '2026-12-14',
-      amount: -2599,
-      payee: 'LONDIS 1234',
-      memo: '',
-    };
+    const bare: Searchable = { accountId: 'acc-1', date: '2026-12-14', amount: -2599, payee: 'LONDIS 1234', memo: '' };
     const isBareMatch = (text: string) => isQueryMatch({ query: query(text), item: bare, names });
     expect(isBareMatch('note = milk')).toBe(false);
     expect(isBareMatch('tag = shop')).toBe(false);
@@ -63,32 +56,12 @@ describe('isQueryMatch', () => {
   });
 
   it('finds fields with nothing in them, or something', () => {
-    const blank: Searchable = {
-      accountId: 'acc-1',
-      date: '2026-12-14',
-      amount: -2599,
-      payee: '',
-      memo: ' ',
-    };
+    const blank: Searchable = { accountId: 'acc-1', date: '2026-12-14', amount: -2599, payee: '', memo: ' ' };
     const full = item({ recurringId: 's1' });
     const tagged = { ...names, payeeTags: new Map([['LONDIS 1234', ['corner shops']]]) };
-    const found = (text: string) =>
-      [blank, full].map((each) => isQueryMatch({ query: query(text), item: each, names: tagged }));
-    for (const field of [
-      'payee',
-      'memo',
-      'text',
-      'note',
-      'tag',
-      'payee.tag',
-      'category',
-      'schedule',
-    ]) {
-      expect({
-        field,
-        empty: found(`${field} is empty`),
-        full: found(`${field} is not empty`),
-      }).toEqual({
+    const found = (text: string) => [blank, full].map((each) => isQueryMatch({ query: query(text), item: each, names: tagged }));
+    for (const field of ['payee', 'memo', 'text', 'note', 'tag', 'payee.tag', 'category', 'schedule']) {
+      expect({ field, empty: found(`${field} is empty`), full: found(`${field} is not empty`) }).toEqual({
         field,
         empty: [true, false],
         full: [false, true],
@@ -97,9 +70,7 @@ describe('isQueryMatch', () => {
     expect(isMatch('note is empty', { note: '' })).toBe(true);
     expect(isMatch('category is empty', { categoryId: null })).toBe(true);
     expect(isMatch('category is empty', { categoryId: 'deleted' })).toBe(false);
-    expect(
-      isMatch('payee is empty', { payee: '', splits: [{ categoryId: 'fun', payee: 'Butcher' }] }),
-    ).toBe(false);
+    expect(isMatch('payee is empty', { payee: '', splits: [{ categoryId: 'fun', payee: 'Butcher' }] })).toBe(false);
   });
 
   it('matches categories by name, split ones included, and none for no category', () => {
@@ -108,9 +79,7 @@ describe('isQueryMatch', () => {
     expect(isMatch('category != none')).toBe(true);
     expect(isMatch('category = none', { categoryId: null })).toBe(true);
     expect(isMatch('category ~ none', { categoryId: null })).toBe(false);
-    expect(
-      isMatch('category = fun', { categoryId: 'split', splits: [{ categoryId: 'fun' }] }),
-    ).toBe(true);
+    expect(isMatch('category = fun', { categoryId: 'split', splits: [{ categoryId: 'fun' }] })).toBe(true);
     expect(isMatch('category != fun', { categoryId: 'deleted' })).toBe(true);
   });
 
@@ -145,14 +114,8 @@ const isLinkedMatch = (recurringId: string | null, text: string) =>
 
 describe('matching the schedule a transaction is linked to', () => {
   it('reads none as no schedule only for is and isn’t', () => {
-    expect([
-      isLinkedMatch(null, 'schedule = none'),
-      isLinkedMatch('s1', 'schedule = none'),
-    ]).toEqual([true, false]);
-    expect([
-      isLinkedMatch(null, 'schedule != none'),
-      isLinkedMatch('s1', 'schedule != none'),
-    ]).toEqual([false, true]);
+    expect([isLinkedMatch(null, 'schedule = none'), isLinkedMatch('s1', 'schedule = none')]).toEqual([true, false]);
+    expect([isLinkedMatch(null, 'schedule != none'), isLinkedMatch('s1', 'schedule != none')]).toEqual([false, true]);
     expect([
       isLinkedMatch(null, 'schedule ~ none'),
       isLinkedMatch('s1', 'schedule ~ none'),

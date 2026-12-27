@@ -14,10 +14,8 @@ const answering = (missing?: Month) =>
         .filter((month) => month !== missing)
         .map((month) => ({ ...budget(), month })),
   });
-const freshFor = (staleTime: number) =>
-  new QueryClient({ defaultOptions: { queries: { staleTime } } });
-const asked = (api: ReturnType<typeof mockApi>) =>
-  api.sent('GET', '/api/budgets').map(({ query }) => query.get('months'));
+const freshFor = (staleTime: number) => new QueryClient({ defaultOptions: { queries: { staleTime } } });
+const asked = (api: ReturnType<typeof mockApi>) => api.sent('GET', '/api/budgets').map(({ query }) => query.get('months'));
 
 const AROUND_DECEMBER = '2026-08,2026-09,2026-10,2026-11,2027-01,2027-02,2027-03,2027-04';
 
@@ -39,10 +37,7 @@ describe('fetching the budgets of the months around one', () => {
   it('fetches out of date months again, but not twice at once', async () => {
     const api = answering();
     const queryClient = new QueryClient();
-    await Promise.all([
-      fetchMonthsNear(queryClient, '2026-12'),
-      fetchMonthsNear(queryClient, '2026-12'),
-    ]);
+    await Promise.all([fetchMonthsNear(queryClient, '2026-12'), fetchMonthsNear(queryClient, '2026-12')]);
     expect(asked(api)).toEqual([AROUND_DECEMBER]);
     await fetchMonthsNear(queryClient, '2026-12');
     expect(asked(api)).toEqual([AROUND_DECEMBER, AROUND_DECEMBER]);

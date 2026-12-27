@@ -25,51 +25,35 @@ const noteOf =
   });
 
 export const assignment = (month: Month): BudgetChange<Line & { amount: Minor }> => ({
-  save: ({ categoryId: id, amount }) =>
-    unwrap(categoryClient.$put({ param: { month, id }, json: { amount } }, sentOnce())),
+  save: ({ categoryId: id, amount }) => unwrap(categoryClient.$put({ param: { month, id }, json: { amount } }, sentOnce())),
   show: (budget, input) => assignByHandInBudget({ budget, ...input }),
   kept: (input, queryClient) => ({
-    ...noteOf<typeof input>(month, ({ amount }) => `Assign ${money(amount)} to`)(
-      input,
-      queryClient,
-    ),
+    ...noteOf<typeof input>(month, ({ amount }) => `Assign ${money(amount)} to`)(input, queryClient),
     was: assignedNow({ queryClient, month, categoryId: input.categoryId }),
   }),
 });
 
 export const targetChange = (month: Month): BudgetChange<Line & { rule: TargetRule | null }> => ({
   save: ({ categoryId: id, rule }) =>
-    unwrap(
-      categoryClient.target.$put(
-        { param: { month, id }, json: rule ?? { amount: null } },
-        sentOnce(),
-      ),
-    ),
+    unwrap(categoryClient.target.$put({ param: { month, id }, json: rule ?? { amount: null } }, sentOnce())),
   show: (budget, input) => targetInBudget({ budget, ...input }),
   kept: noteOf(month, ({ rule }) => (rule ? 'Set the target for' : 'Delete the target for')),
 });
 
 export const targetReset = (month: Month): BudgetChange<Line & { before: TargetRule }> => ({
-  save: ({ categoryId: id }) =>
-    unwrap(categoryClient.target.$delete({ param: { month, id } }, sentOnce())),
+  save: ({ categoryId: id }) => unwrap(categoryClient.target.$delete({ param: { month, id } }, sentOnce())),
   show: (budget, input) => resetTargetInBudget({ budget, ...input }),
   kept: noteOf(month, () => 'Reset the target for'),
 });
 
 export const snoozing = (month: Month): BudgetChange<Line & { snoozed: boolean }> => ({
-  save: ({ categoryId: id, snoozed }) =>
-    unwrap(
-      categoryClient.target.snooze.$put({ param: { month, id }, json: { snoozed } }, sentOnce()),
-    ),
+  save: ({ categoryId: id, snoozed }) => unwrap(categoryClient.target.snooze.$put({ param: { month, id }, json: { snoozed } }, sentOnce())),
   show: (budget, input) => snoozeInBudget({ budget, ...input }),
-  kept: noteOf(month, ({ snoozed }) =>
-    snoozed ? 'Snooze the target for' : 'Stop snoozing the target for',
-  ),
+  kept: noteOf(month, ({ snoozed }) => (snoozed ? 'Snooze the target for' : 'Stop snoozing the target for')),
 });
 
 export const askingAgain = (month: Month): BudgetChange<Line> => ({
-  save: ({ categoryId: id }) =>
-    unwrap(categoryClient.target['given-up'].$delete({ param: { month, id } }, sentOnce())),
+  save: ({ categoryId: id }) => unwrap(categoryClient.target['given-up'].$delete({ param: { month, id } }, sentOnce())),
   show: (budget, { categoryId }) => changeGivenUp({ budget, categoryId, givenUpIn: () => 0 }),
   kept: noteOf(month, () => 'Ask again for the target of'),
 });

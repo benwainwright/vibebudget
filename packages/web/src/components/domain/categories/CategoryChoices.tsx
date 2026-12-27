@@ -20,12 +20,7 @@ interface CategoryChoicesProperties<T extends CategoryChoice> {
   readonly onChoose: (choice: T) => void;
 }
 
-export function CategoryChoices<T extends CategoryChoice>({
-  label,
-  choices,
-  disabled,
-  onChoose,
-}: CategoryChoicesProperties<T>) {
+export function CategoryChoices<T extends CategoryChoice>({ label, choices, disabled, onChoose }: CategoryChoicesProperties<T>) {
   return (
     <div role="list" aria-label={label} className="cover-sources">
       {choices.map((choice, index) => (

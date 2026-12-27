@@ -32,10 +32,7 @@ export function SignIn({ quiet }: SignInProperties) {
   };
   return (
     <Flex vertical gap={16} align="flex-start">
-      <Muted>
-        You'll sign in at Monzo, then allow access in the Monzo app. Monzo asks you to approve
-        access again every 90 days.
-      </Muted>
+      <Muted>You'll sign in at Monzo, then allow access in the Monzo app. Monzo asks you to approve access again every 90 days.</Muted>
       <Button type="primary" loading={starting} onClick={() => void start()}>
         Continue to Monzo
       </Button>

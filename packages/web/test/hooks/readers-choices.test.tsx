@@ -5,13 +5,7 @@ import { themeFor } from '#src/app/theme.ts';
 
 const PHONE_FONT = '-apple-system-body';
 
-const onScreen = ({
-  matching = '',
-  text,
-}: {
-  readonly matching?: string;
-  readonly text: number;
-}) => {
+const onScreen = ({ matching = '', text }: { readonly matching?: string; readonly text: number }) => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: matching !== '' && query.includes(matching),
     addEventListener: () => undefined,
@@ -75,15 +69,8 @@ describe('useReadersChoices', () => {
 
 describe('themeFor', () => {
   it('grows text and controls together, and stops moving only when asked', () => {
-    expect(themeFor({ textScale: 1, isStill: false }).token).toMatchObject({
-      fontSize: 14,
-      controlHeight: 32,
-    });
+    expect(themeFor({ textScale: 1, isStill: false }).token).toMatchObject({ fontSize: 14, controlHeight: 32 });
     expect(themeFor({ textScale: 1, isStill: false }).token).not.toHaveProperty('motion');
-    expect(themeFor({ textScale: 2, isStill: true }).token).toMatchObject({
-      fontSize: 28,
-      controlHeight: 64,
-      motion: false,
-    });
+    expect(themeFor({ textScale: 2, isStill: true }).token).toMatchObject({ fontSize: 28, controlHeight: 64, motion: false });
   });
 });

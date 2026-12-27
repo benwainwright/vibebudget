@@ -7,9 +7,7 @@ import { OnDark } from './OnDark.tsx';
 import { SignOut } from './SignOut.tsx';
 import type { useLayout } from './useLayout.ts';
 
-type TopBarProperties = LayoutProperties &
-  Behind &
-  Readonly<Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'page' | 'setTitleSlot'>>;
+type TopBarProperties = LayoutProperties & Behind & Readonly<Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'page' | 'setTitleSlot'>>;
 
 export function TopBar({ isBehind, isNarrow, page, setTitleSlot, onSignOut }: TopBarProperties) {
   return (

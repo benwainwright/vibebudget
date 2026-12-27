@@ -2,10 +2,7 @@ import { CheckOutlined, SearchOutlined } from '@ant-design/icons';
 import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
 import type { PendingRowProperties } from './PendingRow.tsx';
 
-export function pendingMenu({
-  payment,
-  context,
-}: Pick<PendingRowProperties, 'payment' | 'context'>): RowMenuItem[] {
+export function pendingMenu({ payment, context }: Pick<PendingRowProperties, 'payment' | 'context'>): RowMenuItem[] {
   const { payee } = payment;
   const settle = {
     key: 'settle',

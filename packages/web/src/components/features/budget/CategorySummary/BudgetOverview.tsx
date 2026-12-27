@@ -14,10 +14,7 @@ interface BudgetOverviewProperties {
 export function BudgetOverview({ budget }: BudgetOverviewProperties) {
   const categories = budget.groups.flatMap((group) => group.categories);
   return (
-    <section
-      aria-label="Whole budget"
-      className={clsx(styles['categorySummary'], styles['beside'])}
-    >
+    <section aria-label="Whole budget" className={clsx(styles['categorySummary'], styles['beside'])}>
       <Subtitle isUnderPage>Whole budget</Subtitle>
       <SummaryLines totals={summarise(categories)} income={budget.income} />
       <div className={styles['footer']}>

@@ -13,27 +13,19 @@ const ASKED = new URLSearchParams({
   code_challenge_method: 'S256',
 }).toString();
 
-const meta = {
-  component: ConnectPage,
-  parameters: onPage({ at: `/connect?${ASKED}` }),
-} satisfies Meta<typeof ConnectPage>;
+const meta = { component: ConnectPage, parameters: onPage({ at: `/connect?${ASKED}` }) } satisfies Meta<typeof ConnectPage>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Usual: Story = {
-  parameters: onPage({
-    replies: { 'GET /api/oauth/request': { name: 'Claude', host: 'claude.ai' } },
-  }),
-};
+export const Usual: Story = { parameters: onPage({ replies: { 'GET /api/oauth/request': { name: 'Claude', host: 'claude.ai' } } }) };
 
 export const NotTrusted: Story = {
   parameters: onPage({
     replies: {
       'GET /api/oauth/request': new Refusal({
-        error:
-          'This app didn’t ask to connect in a way that can be trusted. Try again from the app.',
+        error: 'This app didn’t ask to connect in a way that can be trusted. Try again from the app.',
       }),
     },
   }),

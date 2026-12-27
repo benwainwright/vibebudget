@@ -6,13 +6,7 @@ import { tokenStore } from '#src/api/token-store.ts';
 import { PushSwitch } from '#src/components/features/settings/PushSwitch/PushSwitch.tsx';
 import { isPushOn, stopPush } from '#src/lib/push.ts';
 import { mockApi } from './support/harness.tsx';
-import {
-  badgedBrowser,
-  browserWithoutWorker,
-  forgetBrowser,
-  pushBrowser,
-  SUBSCRIBED_AS,
-} from './support/push-browser.ts';
+import { badgedBrowser, browserWithoutWorker, forgetBrowser, pushBrowser, SUBSCRIBED_AS } from './support/push-browser.ts';
 
 function show() {
   tokenStore.set('test-token');
@@ -51,18 +45,13 @@ describe('push notifications on this device', () => {
     await waitFor(() => {
       expect(toggle).toBeChecked();
     });
-    expect(pushManager.subscribe).toHaveBeenCalledWith({
-      userVisibleOnly: true,
-      applicationServerKey: 'public-key',
-    });
+    expect(pushManager.subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: 'public-key' });
     expect(api.sent('POST', '/api/push/subscriptions')[0]?.body).toEqual(SUBSCRIBED_AS);
     await user.click(toggle);
     await waitFor(() => {
       expect(toggle).not.toBeChecked();
     });
-    expect(api.sent('DELETE', '/api/push/subscriptions')[0]?.body).toEqual({
-      endpoint: SUBSCRIBED_AS.endpoint,
-    });
+    expect(api.sent('DELETE', '/api/push/subscriptions')[0]?.body).toEqual({ endpoint: SUBSCRIBED_AS.endpoint });
     expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 
@@ -88,9 +77,7 @@ describe('push notifications on this device', () => {
     const user = show();
     await user.click(await screen.findByRole('switch', { name: /Notify me on this device/ }));
     expect(
-      await screen.findByText(
-        'Notifications are blocked for this app. Allow them in your settings, then try again.',
-      ),
+      await screen.findByText('Notifications are blocked for this app. Allow them in your settings, then try again.'),
     ).toBeInTheDocument();
   });
 
@@ -106,10 +93,7 @@ describe('push notifications on this device', () => {
 
   it('stays off, in the browser too, when the server doesn’t hear of it', async () => {
     const { subscription } = pushBrowser();
-    mockApi({
-      'GET /api/push/key': { publicKey: 'public-key' },
-      'POST /api/push/subscriptions': { status: 500, body: { error: 'Down' } },
-    });
+    mockApi({ 'GET /api/push/key': { publicKey: 'public-key' }, 'POST /api/push/subscriptions': { status: 500, body: { error: 'Down' } } });
     const user = show();
     const toggle = await screen.findByRole('switch', { name: /Notify me on this device/ });
     await user.click(toggle);
@@ -123,9 +107,7 @@ describe('push notifications on this device', () => {
     const setAppBadge = badgedBrowser();
     mockApi({ 'DELETE /api/push/subscriptions': { ok: true } });
     const user = show();
-    await user.click(
-      await screen.findByRole('switch', { name: /Notify me on this device/, checked: true }),
-    );
+    await user.click(await screen.findByRole('switch', { name: /Notify me on this device/, checked: true }));
     await waitFor(() => {
       expect(setAppBadge.mock.calls).toEqual([[0]]);
     });

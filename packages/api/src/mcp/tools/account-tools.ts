@@ -14,16 +14,14 @@ const LEDGER_TOOLS: Tool[] = [
   {
     name: 'list_accounts',
     title: 'List accounts',
-    description:
-      'Every account and Monzo pot, with its balance, whether it is in the budget, and whether it is linked to Monzo.',
+    description: 'Every account and Monzo pot, with its balance, whether it is in the budget, and whether it is linked to Monzo.',
     method: 'GET',
     path: '/accounts',
   },
   {
     name: 'create_account',
     title: 'Add an account',
-    description:
-      'Add an account kept by hand, such as cash or a pension. Accounts at Monzo come from linking it instead.',
+    description: 'Add an account kept by hand, such as cash or a pension. Accounts at Monzo come from linking it instead.',
     method: 'POST',
     path: '/accounts',
     body: newAccountSchema,
@@ -31,8 +29,7 @@ const LEDGER_TOOLS: Tool[] = [
   {
     name: 'update_account',
     title: 'Change an account',
-    description:
-      'Rename, close or hide an account, or take it in or out of the budget. id is the account.',
+    description: 'Rename, close or hide an account, or take it in or out of the budget. id is the account.',
     method: 'PATCH',
     path: '/accounts/:id',
     params: idParameter,
@@ -41,8 +38,7 @@ const LEDGER_TOOLS: Tool[] = [
   {
     name: 'delete_account',
     title: 'Delete an account',
-    description:
-      'Delete an account and every transaction in it. This cannot be undone. id is the account.',
+    description: 'Delete an account and every transaction in it. This cannot be undone. id is the account.',
     method: 'DELETE',
     path: '/accounts/:id',
     params: idParameter,
@@ -50,8 +46,7 @@ const LEDGER_TOOLS: Tool[] = [
   {
     name: 'reconcile_account',
     title: 'Reconcile an account',
-    description:
-      'Make a linked account’s balance match what Monzo says, by adding an adjustment. id is the account.',
+    description: 'Make a linked account’s balance match what Monzo says, by adding an adjustment. id is the account.',
     method: 'POST',
     path: '/accounts/:id/reconcile',
     params: idParameter,
@@ -107,8 +102,7 @@ const BANK_TOOLS: Tool[] = [
   {
     name: 'sync_all_accounts',
     title: 'Sync every account with Monzo',
-    description:
-      'Bring in what is new at Monzo. Income arriving can set off auto budget, if that is switched on.',
+    description: 'Bring in what is new at Monzo. Income arriving can set off auto budget, if that is switched on.',
     method: 'POST',
     path: '/bank/sync',
   },
@@ -142,8 +136,7 @@ const POT_TOOLS: Tool[] = [
   {
     name: 'update_pot_settings',
     title: 'Change how pots follow the budget',
-    description:
-      'Switch moving money between pots on or off (enabled), and choose the pots and limits it uses.',
+    description: 'Switch moving money between pots on or off (enabled), and choose the pots and limits it uses.',
     method: 'PATCH',
     path: '/pots/settings',
     body: potSettingsSchema,
@@ -151,8 +144,7 @@ const POT_TOOLS: Tool[] = [
   {
     name: 'set_pot_spent_on',
     title: 'Count money put in a pot as spent',
-    description:
-      'Treat money put in a pot as spending in a category, or as a transfer again with null. id is the pot’s account.',
+    description: 'Treat money put in a pot as spending in a category, or as a transfer again with null. id is the pot’s account.',
     method: 'PUT',
     path: '/accounts/:id/spent-on',
     params: idParameter,

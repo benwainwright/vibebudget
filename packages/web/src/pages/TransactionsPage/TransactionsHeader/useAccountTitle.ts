@@ -9,8 +9,7 @@ const FIRST_ACCOUNT = 'first';
 
 const titleKey = (accountId: string) => `budget.last.account-title.${accountId}`;
 
-const lastTitle = (accountId = FIRST_ACCOUNT) =>
-  localStorage.getItem(titleKey(accountId)) ?? NOT_KNOWN_YET;
+const lastTitle = (accountId = FIRST_ACCOUNT) => localStorage.getItem(titleKey(accountId)) ?? NOT_KNOWN_YET;
 
 type ShownAccount = ReturnType<typeof useShownAccount>;
 

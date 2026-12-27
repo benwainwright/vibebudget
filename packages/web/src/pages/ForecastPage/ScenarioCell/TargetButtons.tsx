@@ -6,17 +6,10 @@ import type { useScenarioCell } from './useScenarioCell.ts';
 import type { ScenarioCellProperties } from './ScenarioCell.tsx';
 
 type TargetButtonsProperties = Readonly<
-  Pick<ReturnType<typeof useScenarioCell>, 'own' | 'setTarget' | 'rule'> &
-    Pick<ScenarioCellProperties, 'onChange' | 'overlay'>
+  Pick<ReturnType<typeof useScenarioCell>, 'own' | 'setTarget' | 'rule'> & Pick<ScenarioCellProperties, 'onChange' | 'overlay'>
 >;
 
-export function TargetButtons({
-  own,
-  setTarget,
-  rule,
-  onChange,
-  overlay,
-}: TargetButtonsProperties) {
+export function TargetButtons({ own, setTarget, rule, onChange, overlay }: TargetButtonsProperties) {
   return (
     <Flex gap={4}>
       {own && (

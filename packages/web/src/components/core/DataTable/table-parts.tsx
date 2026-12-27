@@ -17,7 +17,5 @@ export function tableLabel(label: string) {
 }
 
 export const SPOKEN_HEAD = {
-  wrapper: (properties: HTMLAttributes<HTMLTableSectionElement>) => (
-    <thead {...properties} className={styles['spokenHead']} />
-  ),
+  wrapper: (properties: HTMLAttributes<HTMLTableSectionElement>) => <thead {...properties} className={styles['spokenHead']} />,
 };

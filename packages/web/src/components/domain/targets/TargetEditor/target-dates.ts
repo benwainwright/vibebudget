@@ -1,14 +1,6 @@
 import { addDays, DAYS_PER_WEEK, type IsoDate, type Month, type TargetUnit } from '@budget/core';
 
-export const WEEKDAYS = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export const UNITS: { value: TargetUnit; label: string }[] = [
   { value: 'day', label: 'Day' },

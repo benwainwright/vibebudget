@@ -13,12 +13,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Finished: Story = {};
 
-export const Running: Story = {
-  args: { run: { ...AUTO_BUDGET_RUN, status: 'running', finishedAt: null, outcome: null } },
-};
+export const Running: Story = { args: { run: { ...AUTO_BUDGET_RUN, status: 'running', finishedAt: null, outcome: null } } };
 
-export const StoppedEarly: Story = {
-  args: {
-    run: { ...AUTO_BUDGET_RUN, status: 'failed', error: 'Monzo didn’t answer', outcome: null },
-  },
-};
+export const StoppedEarly: Story = { args: { run: { ...AUTO_BUDGET_RUN, status: 'failed', error: 'Monzo didn’t answer', outcome: null } } };

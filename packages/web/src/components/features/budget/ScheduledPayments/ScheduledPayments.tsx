@@ -15,15 +15,10 @@ export function ScheduledPayments({ name, payments }: ScheduledPaymentsPropertie
     return null;
   }
   const late = payments.filter((payment) => payment.status === 'late').length;
-  const toCome = payments.filter(
-    (payment) => payment.status === 'due' || payment.status === 'late',
-  ).length;
+  const toCome = payments.filter((payment) => payment.status === 'due' || payment.status === 'late').length;
   return (
     <ButtonWithPopover
-      opens={{
-        label: `Scheduled for ${name} this month`,
-        content: <PaymentList name={name} payments={payments} late={late} />,
-      }}
+      opens={{ label: `Scheduled for ${name} this month`, content: <PaymentList name={name} payments={payments} late={late} /> }}
     >
       <PaymentCount payments={payments} late={late} toCome={toCome} />
       <SpokenOnly>, scheduled payments for {name}</SpokenOnly>

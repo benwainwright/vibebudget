@@ -23,10 +23,7 @@ describe('notes and tags', () => {
     expect(patched).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] });
 
     const tagged = async (tag: string) => {
-      const { items } = await testApp.call.body(
-        'GET',
-        `/transactions?tag=${encodeURIComponent(tag)}`,
-      );
+      const { items } = await testApp.call.body('GET', `/transactions?tag=${encodeURIComponent(tag)}`);
       return items.map((tx) => tx.payee);
     };
     expect(await tagged('WORK')).toEqual(['Supermarket', 'Cafe']);
@@ -37,9 +34,7 @@ describe('notes and tags', () => {
       { tag: 'travel', count: 1 },
       { tag: 'work', count: 2 },
     ]);
-    expect(await testApp.call.status('PATCH', `/transactions/${train.id}`, { tags: [''] })).toBe(
-      400,
-    );
+    expect(await testApp.call.status('PATCH', `/transactions/${train.id}`, { tags: [''] })).toBe(400);
   });
 });
 
@@ -51,20 +46,8 @@ const payees = async (query: string) => {
 const threePayees = async () => {
   const food = await category('Food');
   const bills = await category('Bills');
-  await add({
-    accountId: seeded.current,
-    date: '2026-12-01',
-    amount: -500,
-    payee: 'banana',
-    extra: { categoryId: food.id },
-  });
-  await add({
-    accountId: seeded.cash,
-    date: '2026-12-02',
-    amount: -9000,
-    payee: 'Apple',
-    extra: { categoryId: bills.id },
-  });
+  await add({ accountId: seeded.current, date: '2026-12-01', amount: -500, payee: 'banana', extra: { categoryId: food.id } });
+  await add({ accountId: seeded.cash, date: '2026-12-02', amount: -9000, payee: 'Apple', extra: { categoryId: bills.id } });
   await add({ accountId: seeded.current, date: '2026-12-03', amount: 2000, payee: 'cherry' });
 };
 
@@ -81,10 +64,7 @@ describe('sorting and running balances', () => {
       ['Salary', 100_000],
     ]);
     expect(await list('tag=none')).toHaveProperty('items', []);
-    expect(await list(`accountId=${seeded.current}&month=2026-12&limit=1`)).toHaveProperty(
-      'items[0].balance',
-      87_500,
-    );
+    expect(await list(`accountId=${seeded.current}&month=2026-12&limit=1`)).toHaveProperty('items[0].balance', 87_500);
   });
 
   it('sorts by any column, both ways, a page at a time', async () => {
@@ -105,13 +85,7 @@ describe('sorting and running balances', () => {
       ['second', 'Beta'],
       ['first', 'alpha'],
     ] as const) {
-      await add({
-        accountId: seeded.current,
-        date: '2026-12-01',
-        amount: -1,
-        payee,
-        extra: { [column]: text },
-      });
+      await add({ accountId: seeded.current, date: '2026-12-01', amount: -1, payee, extra: { [column]: text } });
     }
     expect(await payees(`sort=${column}&order=asc`)).toEqual(['first', 'second', 'blank']);
     expect(await payees(`sort=${column}&order=desc`)).toEqual(['second', 'first', 'blank']);
@@ -122,21 +96,11 @@ describe('sorting and running balances', () => {
     const first = await list('sort=payee&order=asc&limit=2');
     expect(first.items.map((tx) => tx.payee)).toEqual(['Apple', 'banana']);
     const second = await list(`sort=payee&order=asc&limit=2&cursor=${String(first.nextCursor)}`);
-    expect(second).toMatchObject({
-      items: [expect.objectContaining({ payee: 'cherry' })],
-      nextCursor: null,
-    });
+    expect(second).toMatchObject({ items: [expect.objectContaining({ payee: 'cherry' })], nextCursor: null });
 
     const newest = await list('limit=1');
-    expect(
-      await testApp.call.status(
-        'GET',
-        `/transactions?sort=payee&cursor=${String(newest.nextCursor)}`,
-      ),
-    ).toBe(400);
-    expect(
-      await testApp.call.status('GET', `/transactions?cursor=${String(first.nextCursor)}`),
-    ).toBe(400);
+    expect(await testApp.call.status('GET', `/transactions?sort=payee&cursor=${String(newest.nextCursor)}`)).toBe(400);
+    expect(await testApp.call.status('GET', `/transactions?cursor=${String(first.nextCursor)}`)).toBe(400);
     expect(await testApp.call.status('GET', '/transactions?sort=colour')).toBe(400);
   });
 });

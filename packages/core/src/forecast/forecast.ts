@@ -15,11 +15,7 @@ interface FundingUntilInput {
   playedForecast: PlayedForecast;
 }
 
-function fundingUntil({
-  to,
-  today,
-  playedForecast: { events, days },
-}: FundingUntilInput): Forecast['funding'] {
+function fundingUntil({ to, today, playedForecast: { events, days } }: FundingUntilInput): Forecast['funding'] {
   const gaps = events
     .filter((event) => event.short > 0 && event.date <= to)
     .map(({ date, name, kind, short }) => ({ date, name, kind, short }));
@@ -44,20 +40,10 @@ function dayBefore({
   from,
   playedForecast: { days, saved },
 }: DayBeforeInput): Omit<ForecastDay, 'date'> {
-  return from === today
-    ? { balance: opening - saved, setAside: saved }
-    : required(days[days.findIndex((day) => day.date === from) - 1]);
+  return from === today ? { balance: opening - saved, setAside: saved } : required(days[days.findIndex((day) => day.date === from) - 1]);
 }
 
-function trendAfter({
-  today,
-  to,
-  months,
-}: {
-  today: IsoDate;
-  to: IsoDate;
-  months: Forecast['months'];
-}): Forecast['trend'] {
+function trendAfter({ today, to, months }: { today: IsoDate; to: IsoDate; months: Forecast['months'] }): Forecast['trend'] {
   const whole = months.filter(({ month }) => month > monthOf(today) && lastDayOf(month) <= to);
   return whole.length < MIN_TREND_MONTHS ? null : trendOf(whole);
 }

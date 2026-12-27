@@ -41,14 +41,8 @@ describe('loadConfig', () => {
   });
 
   it('prefers the public address it’s given to Vercel’s production domain', () => {
-    const environment = {
-      APP_PASSWORD: 'p',
-      AUTH_SECRET: 's',
-      VERCEL_PROJECT_PRODUCTION_URL: 'budget.vercel.app',
-    };
-    expect(loadConfig({ ...environment, PUBLIC_URL: 'https://budget.example' }).publicUrl).toBe(
-      'https://budget.example',
-    );
+    const environment = { APP_PASSWORD: 'p', AUTH_SECRET: 's', VERCEL_PROJECT_PRODUCTION_URL: 'budget.vercel.app' };
+    expect(loadConfig({ ...environment, PUBLIC_URL: 'https://budget.example' }).publicUrl).toBe('https://budget.example');
   });
 
   it('uses local defaults in development', () => {
@@ -62,10 +56,7 @@ describe('loadConfig', () => {
       cronSecret: undefined,
       monzo: null,
     });
-    expect(
-      loadConfig({ MONZO_CLIENT_ID: 'id', MONZO_CLIENT_SECRET: 'secret' }, { development: true })
-        .monzo,
-    ).toEqual({
+    expect(loadConfig({ MONZO_CLIENT_ID: 'id', MONZO_CLIENT_SECRET: 'secret' }, { development: true }).monzo).toEqual({
       clientId: 'id',
       clientSecret: 'secret',
       apiUrl: undefined,
@@ -86,11 +77,7 @@ describe('auth', () => {
     const token = await createSessionToken({ session, secret: 'secret', now: new Date() });
     expect(await readSessionToken(token, 'secret')).toEqual(session);
     expect(await readSessionToken(token, 'other')).toBeNull();
-    const old = await createSessionToken({
-      session,
-      secret: 'secret',
-      now: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000),
-    });
+    const old = await createSessionToken({ session, secret: 'secret', now: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) });
     expect(await readSessionToken(old, 'secret')).toBeNull();
     vi.restoreAllMocks();
   });

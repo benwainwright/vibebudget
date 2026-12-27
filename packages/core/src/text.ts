@@ -2,6 +2,4 @@ export const hasText = <Text extends string>(value: Text | null | undefined): va
   value !== null && value !== undefined && value !== '';
 
 export const describeOverspent = (names: readonly string[]): string =>
-  names.length === 1
-    ? `${names.join('')} is overspent`
-    : `${String(names.length)} categories are overspent`;
+  names.length === 1 ? `${names.join('')} is overspent` : `${String(names.length)} categories are overspent`;

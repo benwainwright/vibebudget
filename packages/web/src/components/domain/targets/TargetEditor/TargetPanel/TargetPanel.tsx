@@ -9,19 +9,7 @@ import type { Properties } from '#src/components/domain/targets/TargetEditor/typ
 
 export type TargetPanelProperties = Readonly<
   Pick<ReturnType<typeof useTargetEditor>, 'opened' | 'setOpened' | 'setShown' | 'save'> &
-    Pick<
-      Properties,
-      | 'name'
-      | 'rule'
-      | 'month'
-      | 'snoozed'
-      | 'onSnooze'
-      | 'givenUp'
-      | 'onAskAgain'
-      | 'before'
-      | 'onReset'
-      | 'setHere'
-    >
+    Pick<Properties, 'name' | 'rule' | 'month' | 'snoozed' | 'onSnooze' | 'givenUp' | 'onAskAgain' | 'before' | 'onReset' | 'setHere'>
 >;
 
 export function TargetPanel(properties: TargetPanelProperties) {
@@ -32,14 +20,7 @@ export function TargetPanel(properties: TargetPanelProperties) {
       {rule && <Snooze month={month} rule={rule} snoozed={properties.snoozed} onChange={snooze} />}
       <GivenUp month={month} amount={properties.givenUp} onAskAgain={askAgain} />
       <ResetTarget setOpened={setOpened} before={before} onReset={onReset} month={month} />
-      <TargetForm
-        month={month}
-        rule={rule}
-        setHere={setHere}
-        onCancel={close}
-        onDelete={remove}
-        onSave={save}
-      />
+      <TargetForm month={month} rule={rule} setHere={setHere} onCancel={close} onDelete={remove} onSave={save} />
     </SlideIn>
   );
 }

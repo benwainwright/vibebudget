@@ -9,9 +9,5 @@ interface ExplainedProperties {
 }
 
 export function Explained({ label, text, children }: ExplainedProperties) {
-  return (
-    <ButtonWithPopover opens={{ label, content: <p className={styles['text']}>{text}</p> }}>
-      {children}
-    </ButtonWithPopover>
-  );
+  return <ButtonWithPopover opens={{ label, content: <p className={styles['text']}>{text}</p> }}>{children}</ButtonWithPopover>;
 }

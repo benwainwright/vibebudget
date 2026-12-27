@@ -42,9 +42,7 @@ describe('adding a transaction by hand', () => {
     await user.type(screen.getByLabelText('Payee'), 'Pret');
     await user.click(screen.getByRole('button', { name: 'Category' }));
     const list = await screen.findByRole('listbox', { name: 'Categories' });
-    expect(within(list).getByRole('option', { name: /Groceries/ })).toHaveTextContent(
-      'Groceries£300.00',
-    );
+    expect(within(list).getByRole('option', { name: /Groceries/ })).toHaveTextContent('Groceries£300.00');
     expect(within(list).getByRole('option', { name: /Old/ })).toBeInTheDocument();
     expect(within(list).getByRole('option', { name: 'Ready to Assign' })).toBeInTheDocument();
     await user.type(screen.getByLabelText('Search categories'), 'zzz');
@@ -55,9 +53,7 @@ describe('adding a transaction by hand', () => {
     await user.clear(screen.getByLabelText('Search categories'));
     await user.type(screen.getByLabelText('Search categories'), 'eat');
     await user.click(within(list).getByRole('option', { name: /Eating out/ }));
-    expect(screen.getByRole('button', { name: 'Category' })).toHaveTextContent(
-      'Eating out · -£5.00 left',
-    );
+    expect(screen.getByRole('button', { name: 'Category' })).toHaveTextContent('Eating out · -£5.00 left');
 
     await user.type(screen.getByLabelText('Note'), ' Lunch ');
     await user.click(await submitButton());
@@ -74,18 +70,11 @@ describe('adding a transaction by hand', () => {
       transferAccountId: null,
       splits: [],
     });
-    expect(
-      await screen.findByText(
-        'Added. It waits on the home page until the bank’s transaction pairs with it.',
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Added. It waits on the home page until the bank’s transaction pairs with it.')).toBeInTheDocument();
   });
 
   it('adds money in, to another account and date, and says when it paired at once or didn’t need to', async () => {
-    const replies = [
-      tx('Pay', { awaitingBank: false, source: 'bank' }),
-      tx('Gift', { awaitingBank: false }),
-    ];
+    const replies = [tx('Pay', { awaitingBank: false, source: 'bank' }), tx('Gift', { awaitingBank: false })];
     const api = base({ 'POST /api/transactions/by-hand': () => replies.shift() });
     const { user, unmount } = renderApp('/add');
     await user.click(await screen.findByText('Paid in'));
@@ -96,9 +85,7 @@ describe('adding a transaction by hand', () => {
     fireEvent.change(date, { target: { value: '' } });
     fireEvent.change(date, { target: { value: '2026-12-01' } });
     await user.click(await submitButton());
-    expect(
-      await screen.findByText('Added, and paired with the bank’s transaction'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Added, and paired with the bank’s transaction')).toBeInTheDocument();
     expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toMatchObject({
       amount: 200_000,
       categoryId: 'income',
@@ -114,10 +101,7 @@ describe('adding a transaction by hand', () => {
     await user.click(await screen.findByTitle('Cash'));
     await user.click(await submitButton());
     expect(await screen.findByText('Added')).toBeInTheDocument();
-    expect(api.sent('POST', '/api/transactions/by-hand')[1]?.body).toMatchObject({
-      accountId: 'cash',
-      amount: -500,
-    });
+    expect(api.sent('POST', '/api/transactions/by-hand')[1]?.body).toMatchObject({ accountId: 'cash', amount: -500 });
   });
 
   it('splits between categories and payees, with the last part taking what’s left', async () => {
@@ -174,10 +158,7 @@ describe('adding a transaction by hand', () => {
     expect(screen.queryByLabelText('Payee')).not.toBeInTheDocument();
     await user.click(await submitButton());
     await waitFor(() => {
-      expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toMatchObject({
-        payee: 'Transfer',
-        transferAccountId: 'bank',
-      });
+      expect(api.sent('POST', '/api/transactions/by-hand')[0]?.body).toMatchObject({ payee: 'Transfer', transferAccountId: 'bank' });
     });
   });
 

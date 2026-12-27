@@ -6,29 +6,14 @@ import { type AppContext, idParameter } from '#src/routes/context.ts';
 
 export function ledgerRoutes({ repository, today }: AppContext) {
   return new Hono()
-    .get('/accounts', async (request) =>
-      request.json(await repository.accounts.listAccounts(), HttpStatus.Ok),
-    )
+    .get('/accounts', async (request) => request.json(await repository.accounts.listAccounts(), HttpStatus.Ok))
 
     .post('/accounts', zValidator('json', newAccountSchema), async (request) =>
-      request.json(
-        await repository.accounts.createAccount(request.req.valid('json'), today()),
-        HttpStatus.Created,
-      ),
+      request.json(await repository.accounts.createAccount(request.req.valid('json'), today()), HttpStatus.Created),
     )
 
-    .patch(
-      '/accounts/:id',
-      zValidator('param', idParameter),
-      zValidator('json', updateAccountSchema),
-      async (request) =>
-        request.json(
-          await repository.accounts.updateAccount(
-            request.req.valid('param').id,
-            request.req.valid('json'),
-          ),
-          HttpStatus.Ok,
-        ),
+    .patch('/accounts/:id', zValidator('param', idParameter), zValidator('json', updateAccountSchema), async (request) =>
+      request.json(await repository.accounts.updateAccount(request.req.valid('param').id, request.req.valid('json')), HttpStatus.Ok),
     )
 
     .delete('/accounts/:id', zValidator('param', idParameter), async (request) => {

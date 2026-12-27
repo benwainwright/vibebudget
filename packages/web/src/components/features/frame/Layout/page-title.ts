@@ -19,9 +19,6 @@ const potName = (pathname: string, accounts: readonly Account[]) =>
   accounts.find(({ pot }) => pot !== null && pathname === potPath(pot))?.name;
 
 export function pageTitle(pathname: string, accounts: readonly Account[]): string {
-  const label =
-    NAMED.find((page) => isPageAt(page.to, pathname))?.label ??
-    potName(pathname, accounts) ??
-    APP_NAME;
+  const label = NAMED.find((page) => isPageAt(page.to, pathname))?.label ?? potName(pathname, accounts) ?? APP_NAME;
   return label === APP_NAME ? APP_NAME : `${label} · ${APP_NAME}`;
 }

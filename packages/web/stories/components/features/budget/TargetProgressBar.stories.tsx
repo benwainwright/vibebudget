@@ -17,10 +17,6 @@ type Story = StoryObj<typeof meta>;
 
 export const OnTrack: Story = {};
 
-export const Behind: Story = {
-  args: { progress: { saved: 10_000, total: 60_000, steps: 6, step: 3, due: 30_000 } },
-};
+export const Behind: Story = { args: { progress: { saved: 10_000, total: 60_000, steps: 6, step: 3, due: 30_000 } } };
 
-export const Done: Story = {
-  args: { progress: { saved: 60_000, total: 60_000, steps: 6, step: 3, due: 30_000 } },
-};
+export const Done: Story = { args: { progress: { saved: 60_000, total: 60_000, steps: 6, step: 3, due: 30_000 } } };

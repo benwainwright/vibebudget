@@ -29,13 +29,7 @@ export function UpcomingRow({ payment, category }: UpcomingRowProperties) {
         to={searchLink(clause('schedule', payment.name))}
         category={payment.status === 'late' ? <OverduePayment payment={payment} /> : pill}
         edit={<ChangePayment payment={payment} />}
-        amount={
-          payment.amount === null ? (
-            <Muted small>Any amount</Muted>
-          ) : (
-            <Amount value={payment.amount} />
-          )
-        }
+        amount={payment.amount === null ? <Muted small>Any amount</Muted> : <Amount value={payment.amount} />}
       />
       <ChangedNote payment={payment} />
     </li>

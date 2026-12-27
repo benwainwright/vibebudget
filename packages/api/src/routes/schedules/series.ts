@@ -1,11 +1,4 @@
-import {
-  recurringSchema,
-  reorderSchema,
-  upcomingPayments,
-  upcomingQuerySchema,
-  updateRecurringSchema,
-  hasText,
-} from '@budget/core';
+import { recurringSchema, reorderSchema, upcomingPayments, upcomingQuerySchema, updateRecurringSchema, hasText } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { type AppContext, idParameter } from '#src/routes/context.ts';
@@ -19,14 +12,8 @@ export function seriesRoutes(context: AppContext) {
     .get('/recurring', async (request) => request.json(await summariesOf(context), HttpStatus.Ok))
 
     .get('/recurring/upcoming', zValidator('query', upcomingQuerySchema), async (request) => {
-      const [recurring, matches] = await Promise.all([
-        repository.schedules.listRecurring(),
-        repository.schedules.recurringMatches(),
-      ]);
-      return request.json(
-        upcomingPayments({ recurring, matches, today: today(), ...request.req.valid('query') }),
-        HttpStatus.Ok,
-      );
+      const [recurring, matches] = await Promise.all([repository.schedules.listRecurring(), repository.schedules.recurringMatches()]);
+      return request.json(upcomingPayments({ recurring, matches, today: today(), ...request.req.valid('query') }), HttpStatus.Ok);
     })
 
     .put('/recurring/order', zValidator('json', reorderSchema), async (request) => {
@@ -53,18 +40,13 @@ export function seriesEditRoutes(context: AppContext) {
       return request.json(await summaryOf(created.id), HttpStatus.Created);
     })
 
-    .patch(
-      '/recurring/:id',
-      zValidator('param', idParameter),
-      zValidator('json', updateRecurringSchema),
-      async (request) => {
-        const { id } = request.req.valid('param');
-        const changes = request.req.valid('json');
-        await repository.schedules.updateRecurring(id, changes);
-        if (hasText(changes.query) || hasText(changes.categoryId)) {
-          await automation.relink(id);
-        }
-        return request.json(await summaryOf(id), HttpStatus.Ok);
-      },
-    );
+    .patch('/recurring/:id', zValidator('param', idParameter), zValidator('json', updateRecurringSchema), async (request) => {
+      const { id } = request.req.valid('param');
+      const changes = request.req.valid('json');
+      await repository.schedules.updateRecurring(id, changes);
+      if (hasText(changes.query) || hasText(changes.categoryId)) {
+        await automation.relink(id);
+      }
+      return request.json(await summaryOf(id), HttpStatus.Ok);
+    });
 }

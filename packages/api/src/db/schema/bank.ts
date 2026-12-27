@@ -1,12 +1,4 @@
-import {
-  pgTable,
-  text,
-  timestamp,
-  integer,
-  boolean,
-  type AnyPgColumn,
-  primaryKey,
-} from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, integer, boolean, type AnyPgColumn, primaryKey } from 'drizzle-orm/pg-core';
 
 export const bankLinks = pgTable('bank_links', {
   id: text('id').primaryKey(),

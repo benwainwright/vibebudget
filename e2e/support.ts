@@ -1,18 +1,7 @@
 import { hasText } from '@budget/core';
-import {
-  expect,
-  type APIRequestContext,
-  type APIResponse,
-  type PlaywrightWorkerArgs,
-} from '@playwright/test';
+import { expect, type APIRequestContext, type APIResponse, type PlaywrightWorkerArgs } from '@playwright/test';
 import { OWNER_ID, webhookSecret } from '#packages/api/src/auth.ts';
-import {
-  API_URL,
-  E2E_AUTH_SECRET,
-  E2E_CRON_SECRET,
-  E2E_PASSWORD,
-  MOCK_BANK_URL,
-} from './environment.ts';
+import { API_URL, E2E_AUTH_SECRET, E2E_CRON_SECRET, E2E_PASSWORD, MOCK_BANK_URL } from './environment.ts';
 
 export const MONTH = new Date().toISOString().slice(0, 7);
 export const TODAY = new Date().toISOString().slice(0, 10);
@@ -44,25 +33,12 @@ export class Api {
     await api.call({
       method: 'POST',
       path: '/import',
-      data: {
-        format: 'budget-export',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        tables: {},
-      },
+      data: { format: 'budget-export', version: 1, exportedAt: new Date().toISOString(), tables: {} },
     });
     return api;
   }
 
-  public async call<T = Record<string, unknown>>({
-    method,
-    path,
-    data,
-  }: {
-    method: string;
-    path: string;
-    data?: unknown;
-  }): Promise<T> {
+  public async call<T = Record<string, unknown>>({ method, path, data }: { method: string; path: string; data?: unknown }): Promise<T> {
     const response = await this.request.fetch(`${API_URL}${path}`, {
       method,
       headers: { authorization: `Bearer ${this.token}` },
@@ -83,31 +59,15 @@ export class Api {
     for (const [group, names] of Object.entries(groups)) {
       const { id: groupId } = await this.group(group);
       for (const name of names) {
-        const { id } = await this.call<{ id: string }>({
-          method: 'POST',
-          path: '/categories',
-          data: { groupId, name },
-        });
+        const { id } = await this.call<{ id: string }>({ method: 'POST', path: '/categories', data: { groupId, name } });
         ids.set(name, id);
       }
     }
     return Object.fromEntries(ids);
   }
 
-  public async assign({
-    categoryId,
-    amount,
-    month = MONTH,
-  }: {
-    categoryId: string;
-    amount: number;
-    month?: string;
-  }) {
-    await this.call({
-      method: 'PUT',
-      path: `/budget/${month}/categories/${categoryId}`,
-      data: { amount: pounds(amount) },
-    });
+  public async assign({ categoryId, amount, month = MONTH }: { categoryId: string; amount: number; month?: string }) {
+    await this.call({ method: 'PUT', path: `/budget/${month}/categories/${categoryId}`, data: { amount: pounds(amount) } });
   }
 
   public async target({
@@ -194,12 +154,7 @@ export class Api {
   }
 
   public async bankSends({ amount, name, date = TODAY, ...options }: BankPayment) {
-    await this.mockMonzo('transactions', {
-      amount,
-      name,
-      ...(hasText(date) && { date }),
-      ...options,
-    });
+    await this.mockMonzo('transactions', { amount, name, ...(hasText(date) && { date }), ...options });
   }
 
   public async monzoPayment({
@@ -220,17 +175,7 @@ export class Api {
     return transaction;
   }
 
-  public async payFromPot({
-    potId,
-    amount,
-    name,
-    pending = false,
-  }: {
-    potId: string;
-    amount: string;
-    name: string;
-    pending?: boolean;
-  }) {
+  public async payFromPot({ potId, amount, name, pending = false }: { potId: string; amount: string; name: string; pending?: boolean }) {
     const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${potId}/payments`, {
       data: { amount, name, pending, created: new Date().toISOString() },
     });
@@ -243,12 +188,9 @@ export class Api {
   }
 
   public async monzoTells(type: string, data: MonzoPayment) {
-    const response = await this.request.post(
-      `${API_URL}/webhooks/monzo/${webhookSecret(E2E_AUTH_SECRET, OWNER_ID)}`,
-      {
-        data: { type, data },
-      },
-    );
+    const response = await this.request.post(`${API_URL}/webhooks/monzo/${webhookSecret(E2E_AUTH_SECRET, OWNER_ID)}`, {
+      data: { type, data },
+    });
     expect(response.ok()).toBe(true);
   }
 
@@ -277,9 +219,7 @@ export class Api {
   }
 
   public async schedulerCalls(job: 'sync' | 'quick-sync'): Promise<APIResponse> {
-    return this.request.get(`${API_URL}/cron/${job}`, {
-      headers: { authorization: `Bearer ${E2E_CRON_SECRET}` },
-    });
+    return this.request.get(`${API_URL}/cron/${job}`, { headers: { authorization: `Bearer ${E2E_CRON_SECRET}` } });
   }
 
   public async dispose() {

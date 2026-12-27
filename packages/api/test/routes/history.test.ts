@@ -14,51 +14,21 @@ const history = async (query = '') => await testApp.call.body('GET', `/history?$
 
 async function setUp() {
   const group = await testApp.call.body('POST', '/groups', { name: 'Everyday' });
-  const { id: food } = await testApp.call.body('POST', '/categories', {
-    groupId: group.id,
-    name: 'Food',
-  });
-  const { id: fun } = await testApp.call.body('POST', '/categories', {
-    groupId: group.id,
-    name: 'Fun',
-  });
-  const account = await testApp.call.body('POST', '/accounts', {
-    name: 'Current',
-    type: 'current',
-    startingBalance: 100_000,
-  });
+  const { id: food } = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Food' });
+  const { id: fun } = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Fun' });
+  const account = await testApp.call.body('POST', '/accounts', { name: 'Current', type: 'current', startingBalance: 100_000 });
   expect(account.id).toBeTruthy();
   return { food, fun };
 }
 
-async function change({
-  minute,
-  method,
-  path,
-  body,
-}: {
-  minute: number;
-  method: Method;
-  path: string;
-  body?: unknown;
-}) {
+async function change({ minute, method, path, body }: { minute: number; method: Method; path: string; body?: unknown }) {
   testApp.setNow(new Date(Date.UTC(2026, 11, 14, 13, minute)));
   expect(await testApp.call.status(method, `/budget/2026-12${path}`, body)).toBe(200);
 }
 
 const database = () => databaseOf(testApp.repository);
 
-const move = ({
-  id,
-  createdAt,
-  amount,
-  more = {},
-}: {
-  id: string;
-  createdAt: string;
-  amount: number;
-  more?: Record<string, unknown>;
-}) => ({
+const move = ({ id, createdAt, amount, more = {} }: { id: string; createdAt: string; amount: number; more?: Record<string, unknown> }) => ({
   id,
   potId: 'pot_bills',
   amount,
@@ -69,9 +39,7 @@ const move = ({
 });
 
 const inOrder = (list: { month: string; categoryId: string }[]) =>
-  list.toSorted((first, second) =>
-    `${first.month}${first.categoryId}`.localeCompare(`${second.month}${second.categoryId}`),
-  );
+  list.toSorted((first, second) => `${first.month}${first.categoryId}`.localeCompare(`${second.month}${second.categoryId}`));
 
 describe('history', () => {
   it('keeps each change you make to the budget', async () => {
@@ -79,12 +47,7 @@ describe('history', () => {
     await change({ minute: 0, method: 'PUT', path: `/categories/${food}`, body: { amount: 5000 } });
     await change({ minute: 1, method: 'PUT', path: `/categories/${food}`, body: { amount: 5000 } });
     await change({ minute: 2, method: 'PUT', path: `/categories/${food}`, body: { amount: 3000 } });
-    await change({
-      minute: 3,
-      method: 'POST',
-      path: '/move',
-      body: { fromCategoryId: food, toCategoryId: fun, amount: 1000 },
-    });
+    await change({ minute: 3, method: 'POST', path: '/move', body: { fromCategoryId: food, toCategoryId: fun, amount: 1000 } });
     await change({
       minute: 4,
       method: 'POST',
@@ -99,9 +62,7 @@ describe('history', () => {
 
     const { entries, next } = await history('show=budget');
     expect(next).toBeNull();
-    expect(
-      entries.map((entry) => (entry.kind === 'budget' ? [entry.how, entry.changes] : [entry.kind])),
-    ).toEqual([
+    expect(entries.map((entry) => (entry.kind === 'budget' ? [entry.how, entry.changes] : [entry.kind]))).toEqual([
       ['reset assigned', [{ name: 'Fun', amount: -700 }]],
       ['assign', [{ name: 'Fun', amount: 700 }]],
       [
@@ -122,11 +83,7 @@ describe('history', () => {
       ['assign', [{ name: 'Food', amount: -2000 }]],
       ['assign', [{ name: 'Food', amount: 5000 }]],
     ]);
-    expect(entries[0]).toMatchObject({
-      kind: 'budget',
-      month: '2026-12',
-      at: '2026-12-14T13:07:00.000000Z',
-    });
+    expect(entries[0]).toMatchObject({ kind: 'budget', month: '2026-12', at: '2026-12-14T13:07:00.000000Z' });
   });
 
   it('lists auto budget’s runs, and the pot moves none of them made', async () => {
@@ -140,18 +97,9 @@ describe('history', () => {
       pots: { moves: [{ name: 'Bills', amount: 2000, error: null }], error: null },
     };
     const startedAt = '2026-12-14T09:00:00.000Z';
-    await testApp.repository.autoBudgetRuns.startAutoBudgetRun(
-      { id: 'run-1', trigger: { kind: 'manual' }, startedAt },
-      30,
-    );
-    await testApp.repository.autoBudgetRuns.finishAutoBudgetRun('run-1', {
-      finishedAt: '2026-12-14T09:00:10.000Z',
-      outcome,
-      error: null,
-    });
-    await database()
-      .insert(schema.accounts)
-      .values({ id: 'pot-account', name: 'Bills', type: 'savings', externalId: 'pot_bills' });
+    await testApp.repository.autoBudgetRuns.startAutoBudgetRun({ id: 'run-1', trigger: { kind: 'manual' }, startedAt }, 30);
+    await testApp.repository.autoBudgetRuns.finishAutoBudgetRun('run-1', { finishedAt: '2026-12-14T09:00:10.000Z', outcome, error: null });
+    await database().insert(schema.accounts).values({ id: 'pot-account', name: 'Bills', type: 'savings', externalId: 'pot_bills' });
     await database()
       .insert(schema.potTransfers)
       .values([
@@ -170,28 +118,9 @@ describe('history', () => {
     };
     const { entries } = await history();
     expect(entries).toEqual([
-      {
-        id: 'later',
-        at: '2026-12-14T10:00:00.000000Z',
-        kind: 'pot',
-        name: null,
-        amount: 2000,
-        error: 'Refused',
-      },
-      {
-        id: 'meanwhile',
-        at: '2026-12-14T09:00:05.000000Z',
-        kind: 'pot',
-        name: 'Bills',
-        amount: -300,
-        error: null,
-      },
-      {
-        id: 'run-1',
-        at: '2026-12-14T09:00:00.000000Z',
-        kind: 'auto',
-        run: including({ id: 'run-1', startedAt, outcome }),
-      },
+      { id: 'later', at: '2026-12-14T10:00:00.000000Z', kind: 'pot', name: null, amount: 2000, error: 'Refused' },
+      { id: 'meanwhile', at: '2026-12-14T09:00:05.000000Z', kind: 'pot', name: 'Bills', amount: -300, error: null },
+      { id: 'run-1', at: '2026-12-14T09:00:00.000000Z', kind: 'auto', run: including({ id: 'run-1', startedAt, outcome }) },
     ]);
     expect(await ids('show=pots')).toEqual(['later', 'by-the-run', 'meanwhile']);
     expect(await ids('show=auto')).toEqual(['run-1']);
@@ -236,12 +165,7 @@ describe('history', () => {
         }));
 
     const all = await testApp.repository.history.budgetedSince('2026-12');
-    expect(all[0]).toEqual({
-      date: '2026-12-14',
-      month: '2026-12',
-      categoryId: food,
-      amount: 3000,
-    });
+    expect(all[0]).toEqual({ date: '2026-12-14', month: '2026-12', categoryId: food, amount: 3000 });
     expect(inOrder(all.slice(1))).toEqual(inOrder([...steps('2026-12'), ...steps('2027-01')]));
     expect(await testApp.repository.history.budgetedSince('2027-02')).toEqual([]);
   });

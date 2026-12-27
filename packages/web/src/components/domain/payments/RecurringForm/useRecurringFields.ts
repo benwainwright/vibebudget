@@ -2,11 +2,9 @@ import { addPeriod, toDecimalString, type Frequency } from '@budget/core';
 import { useState } from 'react';
 import type { RecurringInput } from './recurring-input.ts';
 
-const directionOf = (amount: number | null) =>
-  amount !== null && amount > 0 ? 'inflow' : 'outflow';
+const directionOf = (amount: number | null) => (amount !== null && amount > 0 ? 'inflow' : 'outflow');
 
-const amountTextOf = (amount: number | null) =>
-  amount === null ? '' : toDecimalString(Math.abs(amount));
+const amountTextOf = (amount: number | null) => (amount === null ? '' : toDecimalString(Math.abs(amount)));
 
 export function useRecurringFields(start: RecurringInput) {
   const [name, setName] = useState(start.name);
@@ -20,28 +18,6 @@ export function useRecurringFields(start: RecurringInput) {
   const [isSalary, setIsSalary] = useState(start.isSalary);
   const followsOn = frequency !== 'once' && anchorDate ? addPeriod(anchorDate, frequency) : '';
   const nextShown = frequency === 'once' ? '' : (nextText ?? followsOn);
-  const schedule = {
-    name,
-    setName,
-    frequency,
-    setFrequency,
-    categoryId,
-    setCategoryId,
-    query,
-    setQuery,
-    anchorDate,
-    setAnchorDate,
-  };
-  return {
-    ...schedule,
-    setNextText,
-    followsOn,
-    nextShown,
-    direction,
-    setDirection,
-    amountText,
-    setAmountText,
-    isSalary,
-    setIsSalary,
-  };
+  const schedule = { name, setName, frequency, setFrequency, categoryId, setCategoryId, query, setQuery, anchorDate, setAnchorDate };
+  return { ...schedule, setNextText, followsOn, nextShown, direction, setDirection, amountText, setAmountText, isSalary, setIsSalary };
 }

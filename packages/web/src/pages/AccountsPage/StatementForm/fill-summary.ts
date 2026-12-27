@@ -13,15 +13,9 @@ export function fillSummary(fill: StatementFill, currency: string): string[] {
       text: `Changed the starting balance by ${change}, so the balance still matches the bank’s.`,
     },
     { isTold: true, text: `The balance is now ${money(fill.balance, currency)}.` },
-    {
-      isTold: fill.potMovesAdded > 0,
-      text: `Added ${movesAdded} to and from pots, as transfers to a closed account of their own.`,
-    },
+    { isTold: fill.potMovesAdded > 0, text: `Added ${movesAdded} to and from pots, as transfers to a closed account of their own.` },
     { isTold: fill.deleted > 0, text: `Left out ${String(fill.deleted)} you’d deleted.` },
-    {
-      isTold: fill.potMoves > 0,
-      text: `Left out ${counted(fill.potMoves, 'move')} to and from pots from before the app kept them.`,
-    },
+    { isTold: fill.potMoves > 0, text: `Left out ${counted(fill.potMoves, 'move')} to and from pots from before the app kept them.` },
   ];
   return lines.filter(({ isTold }) => isTold).map(({ text }) => text);
 }

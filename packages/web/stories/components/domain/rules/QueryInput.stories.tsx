@@ -4,11 +4,7 @@ import { QueryInput } from '#src/components/domain/rules/QueryInput/QueryInput.t
 
 const meta = {
   component: QueryInput,
-  args: {
-    value: '',
-    onSearch: fn(),
-    valuesFor: (field) => (field === 'category' ? ['Food', 'Going out'] : []),
-  },
+  args: { value: '', onSearch: fn(), valuesFor: (field) => (field === 'category' ? ['Food', 'Going out'] : []) },
 } satisfies Meta<typeof QueryInput>;
 
 export default meta;

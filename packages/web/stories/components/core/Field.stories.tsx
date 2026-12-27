@@ -13,9 +13,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Usual: Story = {};
 
-export const Explained: Story = {
-  args: { description: 'Shown on the Budget page', optional: true },
-};
+export const Explained: Story = { args: { description: 'Shown on the Budget page', optional: true } };
 
 export const WithProblem: Story = { args: { error: 'Enter a name' } };
 

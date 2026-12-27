@@ -8,18 +8,13 @@ import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 const LAYOUT_KEY = ['dashboard-layout'];
 
-const DEFAULT_LAYOUT: DashboardLayout = {
-  order: [...DASHBOARD_SECTIONS],
-  hidden: [],
-  categories: [],
-};
+const DEFAULT_LAYOUT: DashboardLayout = { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
 
 export function useDashboardPage() {
   const layout = useDashboardLayout().data ?? DEFAULT_LAYOUT;
   const [customising, setCustomising] = useState(false);
   const save = useOptimistic({
-    mutationFn: (next: DashboardLayout) =>
-      unwrap(client.settings.dashboard.$put({ json: next }, sentOnce())),
+    mutationFn: (next: DashboardLayout) => unwrap(client.settings.dashboard.$put({ json: next }, sentOnce())),
     kept: () => ({ label: 'Rearrange the home page' }),
     scope: 'dashboard-layout',
     affects: [LAYOUT_KEY],
