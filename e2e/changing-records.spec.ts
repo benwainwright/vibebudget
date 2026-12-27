@@ -91,8 +91,8 @@ test('deletes a category without moving what was in it', async () => {
   await budget.goto();
   await budget.delete({ name: 'Old', warning: 'Delete Old?' });
   await transactions.goto(cash);
-  await expect(transactions.category('Kiosk')).toHaveValue('');
-  await expect(transactions.category('Department store')).toHaveValue('');
+  await expect(transactions.category('Kiosk')).toHaveText('Choose category');
+  await expect(transactions.category('Department store')).toHaveText('Choose category');
   await rules.goto();
   await expect(rules.rule('Memo too')).toBeVisible();
   await expect(rules.rule('Only the category')).toHaveCount(0);
@@ -115,7 +115,7 @@ test('puts what a rule already categorised in its new category', async () => {
   await form.saveAndApply();
   await expect(form.dialog).toBeHidden();
   await transactions.goto(cash);
-  await expect(transactions.category('Cinema')).toHaveValue('Fun');
+  await expect(transactions.category('Cinema')).toHaveText('Fun');
 });
 
 test('merges payees with quotes in their names, adding to an earlier merge', async () => {

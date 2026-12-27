@@ -7,9 +7,9 @@ type NameFieldProperties = Readonly<Pick<ReturnType<typeof useLoginPage>, 'name'
 export function NameField({ name, setName }: NameFieldProperties) {
   return (
     <Field label="Name">
-      {(id) => (
+      {(control) => (
         <Input
-          id={id}
+          {...control}
           value={name}
           onChange={(event) => {
             setName(event.currentTarget.value);

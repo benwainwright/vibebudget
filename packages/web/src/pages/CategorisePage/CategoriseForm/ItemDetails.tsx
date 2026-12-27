@@ -1,8 +1,9 @@
 import { hasText, type ToCategorise } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
 import { Amount } from '#src/components/Amount.tsx';
+import { Announced } from '#src/components/Announced/Announced.tsx';
 import { Muted } from '#src/components/Muted.tsx';
-import { formatDate } from '#src/lib/format.ts';
+import { formatDate, money } from '#src/lib/format.ts';
 
 interface ItemDetailsProperties {
   readonly item: ToCategorise;
@@ -14,6 +15,7 @@ interface ItemDetailsProperties {
 export function ItemDetails({ item, position, count, accountName }: ItemDetailsProperties) {
   return (
     <Flex vertical gap={4} data-testid="categorise-item">
+      <Announced text={`${String(position)} of ${String(count)}: ${item.payee}, ${money(item.amount)}`} />
       <Flex justify="space-between" align="baseline" gap={8}>
         <span style={{ fontSize: 20 }}>
           <Amount value={item.amount} strong />

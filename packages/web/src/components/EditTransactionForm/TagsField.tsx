@@ -1,5 +1,5 @@
 import { Field } from '#src/components/Field.tsx';
-import { Select } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
 import { tidyTags } from './tidy-tags.ts';
 import { MAX_TAGS } from '@budget/core';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
@@ -9,9 +9,9 @@ type TagsFieldProperties = Readonly<Pick<ReturnType<typeof useEditTransactionFor
 export function TagsField({ known, tags, setTags }: TagsFieldProperties) {
   return (
     <Field label="Tags" optional description="Press Enter or comma after each tag. To find tagged transactions, search for tag = holiday.">
-      {(id) => (
-        <Select
-          id={id}
+      {(control) => (
+        <ChoiceList
+          {...control}
           mode="tags"
           tokenSeparators={[',']}
           placeholder="holiday, work expenses"

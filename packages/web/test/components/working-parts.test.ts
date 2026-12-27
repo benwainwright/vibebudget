@@ -210,10 +210,10 @@ const completing = (text: string, values: string[] = []) => {
   };
 };
 
-const press = (key: string, showing: { isShowing: boolean; isPicking: boolean }) => {
-  const actions = { onStep: vi.fn(), onAccept: vi.fn(), onDismiss: vi.fn(), onSearch: vi.fn() };
+const press = (key: string, showing: { isShowing: boolean; isPicking: boolean; isChosen?: boolean }) => {
+  const actions = { step: vi.fn(), onAccept: vi.fn(), restart: vi.fn(), dismiss: vi.fn(), onSearch: vi.fn() };
   const event = { key, preventDefault: vi.fn(), stopPropagation: vi.fn() };
-  suggestionKeys({ ...actions, ...showing })(event as unknown as KeyboardEvent<HTMLInputElement>);
+  suggestionKeys({ ...actions, isChosen: false, ...showing })(event as unknown as KeyboardEvent<HTMLInputElement>);
   const all = Object.entries({ ...actions, preventDefault: event.preventDefault, stopPropagation: event.stopPropagation });
   return all.flatMap(([name, call]) => call.mock.calls.map((given: unknown[]) => [name, ...given]));
 };
@@ -244,14 +244,19 @@ describe('suggestions while searching', () => {
   it('answer to the keyboard only while they show', () => {
     const open = { isShowing: true, isPicking: false };
     const shut = { isShowing: false, isPicking: false };
-    expect(press('ArrowDown', open)).toEqual([['onStep', 1], ['preventDefault']]);
-    expect(press('ArrowUp', open)).toEqual([['onStep', -1], ['preventDefault']]);
-    expect(press('Tab', open)).toEqual([['onAccept'], ['preventDefault']]);
+    expect(press('ArrowDown', open)).toEqual([['step', 1], ['preventDefault']]);
+    expect(press('ArrowUp', open)).toEqual([['step', -1], ['preventDefault']]);
+    expect(press('ArrowDown', shut)).toEqual([['restart'], ['preventDefault']]);
+    expect(press('ArrowUp', shut)).toEqual([]);
+    expect(press('ArrowDown', { isShowing: false, isPicking: true })).toEqual([]);
+    expect(press('Tab', open)).toEqual([]);
+    expect(press('Enter', { ...open, isChosen: true })).toEqual([['onAccept'], ['preventDefault']]);
+    expect(press('Enter', open)).toEqual([['onSearch'], ['preventDefault']]);
     expect(press('Tab', shut)).toEqual([]);
     expect(press('Enter', shut)).toEqual([['onSearch'], ['preventDefault']]);
-    expect(press('Escape', open)).toEqual([['onDismiss'], ['stopPropagation']]);
-    expect(press('Escape', { isShowing: false, isPicking: true })).toEqual([['onDismiss'], ['stopPropagation']]);
-    expect(press('Escape', shut)).toEqual([['onDismiss']]);
+    expect(press('Escape', open)).toEqual([['dismiss'], ['stopPropagation']]);
+    expect(press('Escape', { isShowing: false, isPicking: true })).toEqual([['dismiss'], ['stopPropagation']]);
+    expect(press('Escape', shut)).toEqual([['dismiss']]);
   });
 
   it('colour each part of a search, losing none of it', () => {

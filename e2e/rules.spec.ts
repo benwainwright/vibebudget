@@ -32,7 +32,7 @@ test('previews what a new rule matches, then saves and applies it', async () => 
   await transactions.goto(current);
   await expect(transactions.transaction('Costa')).toHaveCount(2);
   await expect(transactions.transaction('Costa').first()).toContainText('Flat white');
-  await expect(transactions.category('Costa').first()).toHaveValue('Eating out');
+  await expect(transactions.category('Costa').first()).toHaveText('Eating out');
   await rules.goto();
 });
 
@@ -63,7 +63,7 @@ test('explains where a transaction’s category came from', async () => {
   await expect(why).toHaveCount(0);
 
   await transactions.categorise('Shell', 'Eating out');
-  await expect(transactions.category('Shell')).toHaveValue('Eating out');
+  await expect(transactions.category('Shell')).toHaveText('Eating out');
   await expect(await transactions.whyCategory('Shell')).toContainText(
     'You chose this yourself, so scheduled payments and rules leave it alone.',
   );
@@ -72,7 +72,7 @@ test('explains where a transaction’s category came from', async () => {
   await rules.applyRules();
   await expect(rules.notice(/./).first()).toBeVisible();
   await transactions.goto(current);
-  await expect(transactions.category('Shell')).toHaveValue('Eating out');
+  await expect(transactions.category('Shell')).toHaveText('Eating out');
   await rules.goto();
 });
 
@@ -102,5 +102,5 @@ test('deletes a rule, leaving what it categorised', async () => {
   await rules.delete('Coffee shops');
   await expect(rules.rule('Coffee shops')).toHaveCount(0);
   await transactions.goto(current);
-  await expect(transactions.category('Costa').first()).toHaveValue('Eating out');
+  await expect(transactions.category('Costa').first()).toHaveText('Eating out');
 });

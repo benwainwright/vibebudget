@@ -1,26 +1,34 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { RowMenuItem } from '#src/components/RowMenu/useRowMenu.ts';
 import type { Asked, MoreItem } from './more-item.ts';
 
 export function useMoreMenu(items: readonly MoreItem[]) {
   const [asked, setAsked] = useState<Asked | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const afterReturning = (act: () => void) => () => {
+    opener.current?.focus({ preventScroll: true });
+    act();
+  };
   const menuItems = items.map((item): RowMenuItem => {
     if ('ask' in item) {
       const { ask, ...shown } = item;
       return {
         ...shown,
-        onClick: () => {
+        onClick: afterReturning(() => {
           setAsked(ask);
-        },
+        }),
       };
     }
     const { onChoose, ...shown } = item;
-    return { ...shown, onClick: onChoose };
+    return { ...shown, onClick: afterReturning(onChoose) };
   });
+  const stopAsking = () => {
+    setAsked(null);
+  };
   const closeBubble = (isOpen: boolean) => {
     if (!isOpen) {
-      setAsked(null);
+      stopAsking();
     }
   };
-  return { asked, setAsked, closeBubble, menuItems };
+  return { opener, asked, stopAsking, closeBubble, menuItems };
 }

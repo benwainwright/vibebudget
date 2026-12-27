@@ -1,6 +1,7 @@
 import type { TargetMode } from '@budget/core';
 import { Field } from '#src/components/Field.tsx';
-import { Select, Flex } from 'antd';
+import { Flex } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 
 interface ModeOption {
@@ -19,9 +20,9 @@ interface ModeFieldProperties {
 export function ModeField({ label, value, onChange, options }: ModeFieldProperties) {
   return (
     <Field label={label}>
-      {(id) => (
-        <Select<TargetMode, ModeOption>
-          id={id}
+      {(control) => (
+        <ChoiceList<TargetMode, ModeOption>
+          {...control}
           value={value}
           onChange={onChange}
           options={options.map((option) => ({ value: option.value, label: option.label, help: option.help }))}

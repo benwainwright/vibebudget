@@ -169,7 +169,7 @@ test('categorises what is still pending once a new rule matches it', async () =>
   await form.saveAndApply();
   await expect(form.dialog).toBeHidden();
   await app.transactions.goto(monzo);
-  await expect(app.transactions.pendingCategory('Tea room')).toHaveValue('Drinks');
+  await expect(app.transactions.pendingCategory('Tea room')).toHaveText('Drinks');
 });
 
 test('starts an account afresh from an export when its starting balance was deleted', async () => {

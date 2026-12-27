@@ -19,9 +19,6 @@ export function SuggestionList({ listId, choices, accept }: SuggestionListProper
           onAccept={() => {
             accept(suggestion);
           }}
-          onActivate={() => {
-            choices.setActive(index);
-          }}
         />
       ))}
     </ul>

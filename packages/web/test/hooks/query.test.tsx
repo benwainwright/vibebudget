@@ -121,8 +121,13 @@ describe('useSuggestions', () => {
     const { result } = renderHook(() => useSuggestions({ completion: completeQuery('direction = ', 12), valuesFor: () => ['in', 'out'] }));
     expect(result.current.isShowing).toBe(false);
     act(() => {
-      result.current.setFocused(true);
+      result.current.track(true);
     });
+    expect(result.current.isShowing).toBe(false);
+    act(() => {
+      result.current.restart();
+    });
+    expect(result.current.activeIndex).toBe(-1);
     const { length } = result.current.suggestions;
     expect(length).toBeGreaterThan(0);
     act(() => {
@@ -136,7 +141,16 @@ describe('useSuggestions', () => {
     act(() => {
       result.current.restart();
     });
-    expect(result.current).toMatchObject({ isShowing: true, activeIndex: 0 });
+    expect(result.current).toMatchObject({ isShowing: true, activeIndex: -1 });
+    act(() => {
+      result.current.step(1);
+    });
+    expect(result.current.activeIndex).toBe(0);
+    act(() => {
+      result.current.track(false);
+      result.current.track(true);
+    });
+    expect(result.current.isShowing).toBe(false);
   });
 });
 
@@ -183,7 +197,7 @@ describe('useQueryInput', () => {
     const onSearch = vi.fn();
     const { result } = renderHook(() => useQueryInput({ value: '', valuesFor: NOTHING_KNOWN, onSearch }));
     act(() => {
-      result.current.choices.setFocused(true);
+      result.current.choices.track(true);
       result.current.type({ target: { value: 'pay', selectionStart: 3 } } as never);
     });
     expect(result.current.text).toBe('pay');
@@ -192,7 +206,11 @@ describe('useQueryInput', () => {
         result.current.onKeyDown({ key, preventDefault: vi.fn() } as never);
       });
     };
-    press('Tab');
+    press('Enter');
+    expect(onSearch).not.toHaveBeenCalledWith('payee');
+    press('ArrowDown');
+    press('ArrowDown');
+    press('Enter');
     expect(result.current.text).toMatch(/^payee/);
     act(() => {
       result.current.type({ target: { value: 'payee = Cafe', selectionStart: 12 } } as never);

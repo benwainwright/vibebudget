@@ -23,12 +23,16 @@ export function PreviewButton({ preview, result, query }: PreviewButtonPropertie
         Preview matches
       </Button>
       {result && (
-        <Typography.Text data-testid="match-count">
+        <Typography.Text role="status" data-testid="match-count">
           Matches {result.count} saved transaction{result.count === 1 ? '' : 's'}
           {result.count > result.examples.length ? `, latest ${String(result.examples.length)} shown` : ''}
         </Typography.Text>
       )}
-      {preview.error && <Typography.Text type="danger">{preview.error.message}</Typography.Text>}
+      {preview.error && (
+        <Typography.Text type="danger" role="alert">
+          {preview.error.message}
+        </Typography.Text>
+      )}
     </Flex>
   );
 }

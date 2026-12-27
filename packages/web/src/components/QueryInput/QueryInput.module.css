@@ -80,3 +80,7 @@
   padding: 4px 8px;
   cursor: pointer;
 }
+
+.querySuggestion:hover {
+  background: rgb(0 0 0 / 4%);
+}

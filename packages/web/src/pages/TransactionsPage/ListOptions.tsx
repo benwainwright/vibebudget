@@ -1,6 +1,8 @@
 import { MoreOutlined } from '@ant-design/icons';
-import { Button, Flex, Popover } from 'antd';
+import { Button, Flex } from 'antd';
 import type { ReactNode } from 'react';
+import { opensPopUp, PopUp } from '#src/components/PopUp/PopUp.tsx';
+import { usePopUpOpener } from '#src/components/PopUp/usePopUpOpener.ts';
 import { SwitchField } from '#src/components/SwitchField.tsx';
 import { ColumnChoices } from '#src/components/TransactionTable/ColumnChoices.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
@@ -13,6 +15,7 @@ interface ListOptionsProperties extends Pick<
 }
 
 export function ListOptions({ canCollapse, collapse, setCollapse, context, columnChoice, children }: Readonly<ListOptionsProperties>) {
+  const { opener, isOpen, setIsOpen } = usePopUpOpener();
   const options = (
     <Flex vertical gap={16} style={{ maxWidth: 280 }}>
       <SwitchField
@@ -27,8 +30,15 @@ export function ListOptions({ canCollapse, collapse, setCollapse, context, colum
     </Flex>
   );
   return (
-    <Popover trigger="click" placement="bottomLeft" content={options}>
-      <Button type="text" aria-label="List options" icon={<MoreOutlined aria-hidden />} style={{ color: 'inherit' }} />
-    </Popover>
+    <PopUp label="List options" placement="bottomLeft" content={options} isOpen={isOpen} setIsOpen={setIsOpen} opener={opener}>
+      <Button
+        ref={opener}
+        type="text"
+        aria-label="List options"
+        {...opensPopUp(isOpen)}
+        icon={<MoreOutlined aria-hidden />}
+        style={{ color: 'inherit' }}
+      />
+    </PopUp>
   );
 }

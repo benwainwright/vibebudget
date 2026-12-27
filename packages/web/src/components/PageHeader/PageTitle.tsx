@@ -13,7 +13,7 @@ export function PageTitle({ children, beside }: PageTitleProperties) {
   const slot = useTitleSlot();
   const heading = (
     <>
-      <Typography.Title level={1} style={{ margin: 0 }}>
+      <Typography.Title level={1} tabIndex={-1} style={{ margin: 0 }}>
         {children}
       </Typography.Title>
       {beside}

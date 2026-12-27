@@ -89,7 +89,7 @@ for (const { screen, options } of [
       test(`keeps ${path} still while it loads`, async () => {
         const { app, isQuiet } = prepared();
         const loaded = async () => {
-          await expect(app.page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+          await expect(app.page.getByRole('heading', { name: title, exact: true, level: 1 })).toBeVisible();
           await expect.poll(isQuiet, { intervals: [100] }).toBe(true);
         };
         await app.page.goto(path);

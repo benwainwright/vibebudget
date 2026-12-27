@@ -22,14 +22,14 @@ test('shows a card payment as soon as Monzo says so, and once only when it settl
   await app.reload();
   await expect(transactions.pending('Noodle Bar')).toContainText('-£6.40');
   await transactions.categorisePending('Noodle Bar', 'Fun');
-  await expect(transactions.pendingCategory('Noodle Bar')).toHaveValue('Fun');
+  await expect(transactions.pendingCategory('Noodle Bar')).toHaveText('Fun');
 
   await api.monzoSettles(payment);
   await api.monzoSettles(payment);
   await api.sync(monzo);
   await app.reload();
   await expect(transactions.transaction('Noodle Bar')).toHaveCount(1);
-  await expect(transactions.category('Noodle Bar')).toHaveValue('Fun');
+  await expect(transactions.category('Noodle Bar')).toHaveText('Fun');
   await expect(transactions.pending('Noodle Bar')).toHaveCount(0);
 });
 
@@ -103,14 +103,14 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   expect(await holidayBalance()).toBe(before - 400);
   await page.goto(`/pots/${monzo}/pot_mock_holiday`);
   await expect(transactions.transaction('Noodle Bar')).toContainText('-£4.00');
-  await expect(transactions.category('Noodle Bar')).toHaveValue('Fun');
+  await expect(transactions.category('Noodle Bar')).toHaveText('Fun');
 
   await api.payFromPot({ potId: 'pot_mock_holiday', amount: '-2.50', name: 'Tea Room', pending: true });
   await api.call({ method: 'POST', path: '/pots/sync' });
   await app.reload();
   await expect(transactions.pending('Tea Room')).toContainText('-£2.50');
   await transactions.categorisePending('Tea Room', 'Fun');
-  await expect(transactions.pendingCategory('Tea Room')).toHaveValue('Fun');
+  await expect(transactions.pendingCategory('Tea Room')).toHaveText('Fun');
   await expect
     .poll(async () => {
       const pending = await api.call<{ payee: string; categoryId: string }[]>({ method: 'GET', path: '/pending' });

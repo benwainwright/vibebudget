@@ -1,5 +1,6 @@
 import type { StatementFill } from '@budget/core';
-import { Flex, Alert, Button } from 'antd';
+import { Flex, Button } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { fillSummary } from './fill-summary.ts';
 import type { StatementFormProperties } from './StatementForm.tsx';
 
@@ -10,7 +11,8 @@ interface FilledInProperties extends Pick<StatementFormProperties, 'account' | '
 export function FilledIn({ account, onDone, filled }: FilledInProperties) {
   return (
     <Flex vertical gap={12} align="flex-start">
-      <Alert
+      <Notice
+        kind="news"
         type="success"
         title="Done"
         description={

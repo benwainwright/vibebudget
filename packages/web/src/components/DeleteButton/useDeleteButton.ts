@@ -1,14 +1,15 @@
 import { useState } from 'react';
+import { usePopUpOpener } from '#src/components/PopUp/usePopUpOpener.ts';
 
 export function useDeleteButton(isAsking: boolean) {
-  const [isOpen, setIsOpen] = useState(isAsking);
+  const popUp = usePopUpOpener(isAsking);
   const [isUsed, setIsUsed] = useState(isAsking);
   const open = () => {
     setIsUsed(true);
-    setIsOpen(true);
+    popUp.setIsOpen(true);
   };
   const close = () => {
-    setIsOpen(false);
+    popUp.setIsOpen(false);
   };
-  return { isOpen, setIsOpen, isUsed, open, close };
+  return { ...popUp, isUsed, open, close };
 }

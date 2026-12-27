@@ -1,11 +1,12 @@
 import { definedOnly, hasText } from '@budget/core';
-import { Select } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
+import type { FieldControl } from '#src/components/field-control.ts';
 import { OptionLine } from './OptionLine.tsx';
 import type { ChoosingProperties } from './types.ts';
 import { useCategoryList } from './useCategoryList.ts';
 
 export interface CategoryListProperties extends ChoosingProperties {
-  readonly id?: string;
+  readonly control?: FieldControl;
   readonly label?: string;
   readonly error?: string | undefined;
   readonly onClose?: () => void;
@@ -18,13 +19,14 @@ const LOOK = {
   placeholder: 'Choose category',
 } as const;
 
-export function CategoryList({ id, label, error, onClose, ...choosing }: CategoryListProperties) {
+export function CategoryList({ control, label, error, onClose, ...choosing }: CategoryListProperties) {
   const { options, onOpenChange, choose } = useCategoryList({ ...choosing, onClose });
   const isOpened = onClose !== undefined;
   return (
-    <Select
+    <ChoiceList
       {...LOOK}
-      {...definedOnly({ id, 'aria-label': label, value: choosing.value ?? undefined, status: hasText(error) ? 'error' : undefined })}
+      {...control}
+      {...definedOnly({ 'aria-label': label, value: choosing.value ?? undefined, status: hasText(error) ? 'error' : undefined })}
       defaultOpen={isOpened}
       autoFocus={isOpened}
       size={isOpened ? 'small' : 'middle'}

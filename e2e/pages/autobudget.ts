@@ -7,7 +7,7 @@ export class AutoBudgetPage extends Component {
   }
 
   public get ranNotice(): Locator {
-    return this.page.getByRole('alert').filter({ hasText: /^Auto budget/ });
+    return this.page.getByRole('status').filter({ hasText: /^Auto budget/ });
   }
 
   public get runs(): Locator {

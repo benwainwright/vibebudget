@@ -16,6 +16,7 @@ const PAGE_HEADING_LINE = 38;
 const READABLE = {
   colorPrimary: BLUE,
   colorPrimaryHover: BLUE_POINTED_AT,
+  colorPrimaryBorder: BLUE_POINTED_AT,
   colorLink: BLUE,
   colorLinkHover: BLUE_POINTED_AT,
   colorError: RED,

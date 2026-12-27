@@ -239,11 +239,28 @@ describe('useLazyCategorySelect', () => {
   });
 });
 
+const isPhone = () => renderHook(() => useCategoryField({ opensPanel: false, onOpen: vi.fn() })).result.current.isPhone;
+
+const isOpenedBy = (isPanel: boolean, key: Partial<KeyboardEvent>) => {
+  const onOpen = vi.fn();
+  const { result } = renderHook(() => useCategoryField({ opensPanel: isPanel, onOpen }));
+  result.current.openByKey({ preventDefault: vi.fn(), ...key } as never);
+  return onOpen.mock.calls.length === 1;
+};
+
 describe('useCategoryField', () => {
   it('knows a phone from anything wider', () => {
-    expect(renderHook(useCategoryField).result.current.isPhone).toBe(false);
+    expect(isPhone()).toBe(false);
     onPhone();
-    expect(renderHook(useCategoryField).result.current.isPhone).toBe(true);
+    expect(isPhone()).toBe(true);
+  });
+
+  it('opens a list on the down arrow or typing, and a panel only on the arrow', () => {
+    expect(['ArrowDown', 'r', ' ', 'Tab', 'Enter'].map((key) => isOpenedBy(false, { key }))).toEqual([true, true, false, false, false]);
+    expect(['ArrowDown', 'r'].map((key) => isOpenedBy(true, { key }))).toEqual([true, false]);
+    expect(isOpenedBy(false, { key: 'c', ctrlKey: true })).toBe(false);
+    expect(isOpenedBy(false, { key: 'c', metaKey: true })).toBe(false);
+    expect(isOpenedBy(false, { key: 'c', altKey: true })).toBe(false);
   });
 });
 

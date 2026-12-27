@@ -4,6 +4,7 @@ import { Button } from 'antd';
 import type { ReactNode } from 'react';
 import { Field } from '#src/components/Field.tsx';
 import { Muted } from '#src/components/Muted.tsx';
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import styles from './FileField.module.css';
 import { useFileField } from './useFileField.ts';
 
@@ -17,10 +18,10 @@ interface FileFieldProperties {
 }
 
 export function FileField({ label, description, accept, error, file, onChoose }: FileFieldProperties) {
-  const { input, open } = useFileField();
+  const { input, open } = useFileField(file);
   return (
     <Field label={label} description={description} error={error}>
-      {(id) => (
+      {({ id, ...notes }) => (
         <div className={styles['chosen']}>
           <input
             ref={input}
@@ -33,8 +34,8 @@ export function FileField({ label, description, accept, error, file, onChoose }:
               onChoose(required(event.currentTarget.files).item(0));
             }}
           />
-          <Button icon={<FolderOpenOutlined aria-hidden />} onClick={open}>
-            Choose file
+          <Button {...notes} icon={<FolderOpenOutlined aria-hidden />} onClick={open}>
+            Choose file<SpokenOnly> for {label}</SpokenOnly>
           </Button>
           <Muted>{file?.name ?? 'No file chosen'}</Muted>
         </div>

@@ -1,5 +1,5 @@
 import type { Forecast } from '@budget/core';
-import { Alert } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { formatDate, money } from '#src/lib/format.ts';
 import { Muted } from '#src/components/Muted.tsx';
 import { ShortDetails } from './ShortDetails.tsx';
@@ -23,7 +23,8 @@ export function LowestPoint({ forecast }: LowestPointProperties) {
       ? `You’d need money set aside for longer targets on ${formatDate(firstShortDay)}`
       : `Money runs out on ${formatDate(firstEmptyDay)}`;
   return (
-    <Alert
+    <Notice
+      kind="standing"
       type={firstEmptyDay === null ? 'warning' : 'error'}
       showIcon
       title={title}

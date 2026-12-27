@@ -21,9 +21,9 @@ export function PotField({ name, value, groupPotId = null, onChange }: PotFieldP
   const heldNote = held > 0 ? ` ${money(held)} more stays there, to keep the pot’s minimum.` : '';
   return (
     <Field label="Pot" description={`The Monzo pot its money is kept in.${heldNote}`}>
-      {(id) => (
+      {(control) => (
         <PotSelect
-          id={id}
+          control={control}
           label={`Pot for ${name}`}
           placeholder={hasText(groupPot) ? `${groupPot} (group’s pot)` : 'No pot'}
           value={value}

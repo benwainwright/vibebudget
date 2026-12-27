@@ -1,3 +1,4 @@
+import { namedWithContent } from '#src/components/field-control.ts';
 import { Field } from '#src/components/Field.tsx';
 import { Button } from 'antd';
 import { splitNames } from '#src/lib/labels.ts';
@@ -13,8 +14,13 @@ type EditCategoryProperties = Readonly<
 export function EditCategory({ isSplit, choice, setChoice, onSplit, transaction, categories, accounts }: EditCategoryProperties) {
   return isSplit ? (
     <Field label="Category">
-      {(id) => (
-        <Button id={id} style={{ height: 'auto', whiteSpace: 'normal', textAlign: 'left' }} onClick={onSplit}>
+      {(control) => (
+        <Button
+          {...namedWithContent(control)}
+          aria-haspopup="dialog"
+          style={{ height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}
+          onClick={onSplit}
+        >
           Split: {splitNames({ splits: transaction.splits, categories, accounts })}
         </Button>
       )}

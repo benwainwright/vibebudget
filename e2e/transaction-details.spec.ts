@@ -161,7 +161,7 @@ test('puts a transaction’s category back when it can’t be saved', async () =
   });
   await transactions.categorise('Shop 0', 'Groceries');
   await expect(transactions.notice('The server is having a rest')).toBeVisible();
-  await expect(transactions.category('Shop 0')).toHaveValue('');
+  await expect(transactions.category('Shop 0')).toHaveText('Choose category');
 });
 
 test('adds a transaction for another day, taking a part of a split off again', async () => {

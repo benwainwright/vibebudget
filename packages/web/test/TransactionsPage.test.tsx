@@ -21,9 +21,9 @@ describe('TransactionsPage', () => {
     });
     expect(screen.getByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
     await waitFor(() => {
-      expect(within(screen.getByTestId('transaction-Employer')).getByLabelText('Category for Employer', { selector: 'input' })).toHaveValue(
-        'Ready to Assign',
-      );
+      expect(
+        within(screen.getByTestId('transaction-Employer')).getByRole('button', { name: 'Category for Employer: Ready to Assign' }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -31,7 +31,7 @@ describe('TransactionsPage', () => {
     const api = setup({ 'PATCH /api/transactions/t1': { ...transactions[0], categoryId: 'rent' } });
     const { user } = renderApp('/transactions');
     const landlord = await screen.findByTestId('transaction-Landlord');
-    await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
+    await user.click(within(landlord).getByRole('button', { name: /^Category for Landlord:/ }));
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'rent', transferAccountId: null });
@@ -42,7 +42,7 @@ describe('TransactionsPage', () => {
     setup({ 'GET /api/accounts': { status: 500, body: { error: 'Broken' } } });
     const { user } = renderApp('/transactions');
     const landlord = await screen.findByTestId('transaction-Landlord');
-    await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
+    await user.click(within(landlord).getByRole('button', { name: /^Category for Landlord:/ }));
     await screen.findByRole('option', { name: 'Rent' });
     expect(screen.queryByRole('option', { name: /^Transfer/ })).not.toBeInTheDocument();
   });
@@ -58,14 +58,14 @@ describe('TransactionsPage', () => {
     });
     const { user } = renderApp('/transactions');
     const landlord = await screen.findByTestId('transaction-Landlord');
-    await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
+    await user.click(within(landlord).getByRole('button', { name: /^Category for Landlord:/ }));
     expect(screen.queryByRole('option', { name: 'Transfer: Current' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Transfer: Savings' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'transfer', transferAccountId: 'acc-2' });
     });
     await waitFor(() => {
-      expect(within(landlord).getByLabelText('Category for Landlord')).toHaveValue('Transfer: Savings');
+      expect(within(landlord).getByRole('button', { name: 'Category for Landlord: Transfer: Savings' })).toBeInTheDocument();
     });
   });
 
@@ -77,7 +77,7 @@ describe('TransactionsPage', () => {
     });
     const { user } = renderApp('/transactions');
     const landlord = await screen.findByTestId('transaction-Landlord');
-    await user.click(within(landlord).getByLabelText('Category for Landlord', { selector: 'input' }));
+    await user.click(within(landlord).getByRole('button', { name: /^Category for Landlord:/ }));
     await user.click(await screen.findByRole('option', { name: 'Rent' }));
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
 
@@ -140,7 +140,7 @@ describe('TransactionsPage', () => {
   it('takes a category off a transaction', async () => {
     const api = setup({ 'PATCH /api/transactions/t2': { ...transactions[1], categoryId: null } });
     const { user } = renderApp('/transactions');
-    await user.click(await screen.findByLabelText('Category for Employer'));
+    await user.click(await screen.findByRole('button', { name: /^Category for Employer:/ }));
     await user.click(await findOption('Uncategorised'));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/transactions/t2')[0]?.body).toEqual({ categoryId: null, transferAccountId: null });

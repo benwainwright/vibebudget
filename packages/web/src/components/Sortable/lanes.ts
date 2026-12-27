@@ -5,6 +5,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 
 export interface Lane {
   id: string;
+  name?: string;
   items: string[];
 }
 

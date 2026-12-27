@@ -1,4 +1,5 @@
-import { Dropdown, Button } from 'antd';
+import { Button } from 'antd';
+import { DropMenu } from '#src/components/DropMenu.tsx';
 import { UndoOutlined, DownOutlined } from '@ant-design/icons';
 import type { useBudgetActions } from './BudgetActions/useBudgetActions.ts';
 
@@ -6,8 +7,7 @@ type ResetMenuProperties = Readonly<Pick<ReturnType<typeof useBudgetActions>, 's
 
 export function ResetMenu({ setConfirming }: ResetMenuProperties) {
   return (
-    <Dropdown
-      trigger={['click']}
+    <DropMenu
       menu={{
         items: [
           {
@@ -31,6 +31,6 @@ export function ResetMenu({ setConfirming }: ResetMenuProperties) {
         <span className="hide-narrow">Reset</span>
         <DownOutlined aria-hidden style={{ fontSize: 10 }} />
       </Button>
-    </Dropdown>
+    </DropMenu>
   );
 }

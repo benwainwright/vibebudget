@@ -14,7 +14,7 @@ export function HiddenLinks({ what, count, children }: HiddenLinksProperties) {
         <summary>
           Hidden {what} ({count})
         </summary>
-        {children}
+        <ul className="plain-list">{children}</ul>
       </details>
     )
   );

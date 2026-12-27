@@ -16,7 +16,7 @@ export function BudgetToolbar({ month, budget, view }: BudgetToolbarProperties) 
     <div className={styles['toolbar']}>
       {view.hasVisible && (
         <div className={styles['search']}>
-          <CategorySearch search={view.search} setSearch={view.setSearch} />
+          <CategorySearch found={view.found.flatMap((group) => group.categories).length} search={view.search} setSearch={view.setSearch} />
           <ArrangeButton {...view} />
         </div>
       )}

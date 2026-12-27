@@ -3,40 +3,50 @@ import type { KeyboardEvent } from 'react';
 interface KeyActions {
   readonly isShowing: boolean;
   readonly isPicking: boolean;
-  readonly onStep: (by: 1 | -1) => void;
+  readonly isChosen: boolean;
+  readonly step: (by: 1 | -1) => void;
   readonly onAccept: () => void;
-  readonly onDismiss: () => void;
+  readonly restart: () => void;
+  readonly dismiss: () => void;
   readonly onSearch: () => void;
 }
 
-const showingActions = ({ onStep, onAccept }: KeyActions) =>
+const showingActions = ({ step }: KeyActions) =>
   new Map([
     [
       'ArrowDown',
       () => {
-        onStep(1);
+        step(1);
       },
     ],
     [
       'ArrowUp',
       () => {
-        onStep(-1);
+        step(-1);
       },
     ],
-    ['Tab', onAccept],
   ]);
 
+function actFor(key: string, actions: KeyActions) {
+  if (key === 'Enter') {
+    return actions.isChosen ? actions.onAccept : actions.onSearch;
+  }
+  if (actions.isShowing) {
+    return showingActions(actions).get(key);
+  }
+  return key === 'ArrowDown' && !actions.isPicking ? actions.restart : undefined;
+}
+
 export const suggestionKeys = (actions: KeyActions) => (event: KeyboardEvent<HTMLInputElement>) => {
-  const { isShowing, isPicking, onDismiss, onSearch } = actions;
+  const { isShowing, isPicking, dismiss } = actions;
   if (event.key === 'Escape') {
     if (isShowing || isPicking) {
       event.stopPropagation();
     }
-    onDismiss();
+    dismiss();
     return;
   }
-  const shownAct = isShowing ? showingActions(actions).get(event.key) : undefined;
-  const act = event.key === 'Enter' ? onSearch : shownAct;
+  const act = actFor(event.key, actions);
   if (act === undefined) {
     return;
   }

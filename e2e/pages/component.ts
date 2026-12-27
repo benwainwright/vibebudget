@@ -56,7 +56,7 @@ export class Component {
 
   public async pickCategory(choice: { within: Locator | Page; label: string; name: string }) {
     if (await this.isOnPhone()) {
-      await choice.within.getByRole('button', { name: choice.label, exact: true }).click();
+      await choice.within.getByLabel(choice.label, { exact: true }).click();
       await this.page.getByRole('option', { name: choice.name }).click();
       return;
     }

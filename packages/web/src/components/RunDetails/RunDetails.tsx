@@ -3,7 +3,8 @@ import { StepSection } from './StepSection.tsx';
 
 import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
 import { Muted } from '#src/components/Muted.tsx';
-import { Alert, Flex, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { summary, periodsText } from '#src/auto-budget/run-text.ts';
 import { sections } from '#src/auto-budget/sections.ts';
 
@@ -17,7 +18,7 @@ export function RunDetails({ run }: RunDetailsProperties) {
     return <Muted>It’s sharing out your money now. This will fill in when it’s done.</Muted>;
   }
   if (!outcome) {
-    return <Alert type="warning" title={`It stopped part of the way through: ${String(run.error)}`} />;
+    return <Notice type="warning" title={`It stopped part of the way through: ${String(run.error)}`} />;
   }
   return (
     <Flex vertical gap={16}>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { type FieldProperties, Field } from './Field.tsx';
-import { Select } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
 import { definedOnly } from '@budget/core';
 
 export interface Option<T extends string = string> {
@@ -19,9 +19,9 @@ interface SelectFieldProperties<T extends string> extends FieldProperties {
 export function SelectField<T extends string>({ value, onChange, options, placeholder, disabled, ...field }: SelectFieldProperties<T>) {
   return (
     <Field {...field}>
-      {(id) => (
-        <Select<T>
-          id={id}
+      {(control) => (
+        <ChoiceList<T>
+          {...control}
           {...definedOnly({
             value: value ?? undefined,
             placeholder,

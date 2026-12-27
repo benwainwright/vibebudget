@@ -27,7 +27,7 @@ test('adds money coming in on the page for adding one, straight to Ready to Assi
   await expect(app.page.getByText('Added', { exact: true })).toBeVisible();
   await transactions.goto(current);
   await expect(transactions.transaction('Gift')).toContainText('£50.00');
-  await expect(transactions.category('Gift')).toHaveValue('Ready to Assign');
+  await expect(transactions.category('Gift')).toHaveText('Ready to Assign');
 });
 
 test('shows a running balance for one account', async () => {
@@ -115,7 +115,7 @@ test('moves money to another account by choosing it as the category', async () =
   await api.transaction({ accountId: current, payee: 'Cash machine', amount: -20 });
   await app.reload();
   await transactions.categorise('Cash machine', 'Transfer: Savings');
-  await expect(transactions.category('Transfer')).toHaveValue('Transfer: Savings');
+  await expect(transactions.category('Transfer')).toHaveText('Transfer: Savings');
   await expect(app.shell.account('Savings')).toContainText('£21.00');
 });
 
@@ -161,10 +161,10 @@ test('changes several transactions at once, then deletes them together', async (
   await transactions.editChosen({ category: 'Groceries', tags: ['weekend'] });
   await expect(transactions.chosen).toBeHidden();
   for (const payee of ['Gift', 'Cinema']) {
-    await expect(transactions.category(payee)).toHaveValue('Groceries');
+    await expect(transactions.category(payee)).toHaveText('Groceries');
     await expect(transactions.tag(payee, 'weekend')).toBeVisible();
   }
-  await expect(transactions.category('Village Bakery')).toHaveValue('Groceries');
+  await expect(transactions.category('Village Bakery')).toHaveText('Groceries');
   await expect(transactions.tag('Village Bakery', 'weekend')).toHaveCount(0);
 
   await transactions.choose('Gift');
@@ -182,13 +182,13 @@ test('categorises a pending card payment, which keeps its category once it settl
   await transactions.goto(monzo);
   await expect(transactions.pending('Coffee Cart')).toContainText('Pending');
   await transactions.categorisePending('Coffee Cart', 'Fun');
-  await expect(transactions.pendingCategory('Coffee Cart')).toHaveValue('Fun');
+  await expect(transactions.pendingCategory('Coffee Cart')).toHaveText('Fun');
 
   await api.settlePending();
   await api.sync(monzo);
   await app.reload();
   await expect(transactions.pending('Coffee Cart')).toHaveCount(0);
-  await expect(transactions.category('Coffee Cart')).toHaveValue('Fun');
+  await expect(transactions.category('Coffee Cart')).toHaveText('Fun');
 });
 
 test('settles a pending payment by hand, and the bank’s settling it later doesn’t add it twice', async () => {
@@ -201,7 +201,7 @@ test('settles a pending payment by hand, and the bank’s settling it later does
   await transactions.categorisePending('Deli', 'Fun');
   await transactions.settle('Deli');
   await expect(transactions.pending('Deli')).toHaveCount(0);
-  await expect(transactions.category('Deli')).toHaveValue('Fun');
+  await expect(transactions.category('Deli')).toHaveText('Fun');
 
   await api.sync(monzo);
   await app.reload();
@@ -211,7 +211,7 @@ test('settles a pending payment by hand, and the bank’s settling it later does
   await api.sync(monzo);
   await app.reload();
   await expect(transactions.transaction('Deli')).toHaveCount(1);
-  await expect(transactions.category('Deli')).toHaveValue('Fun');
+  await expect(transactions.category('Deli')).toHaveText('Fun');
 });
 
 test('shows a day’s transfers as one entry, opened by pressing its name, unless that’s turned off', async () => {

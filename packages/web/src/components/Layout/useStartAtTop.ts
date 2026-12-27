@@ -1,7 +1,7 @@
 import { useContext, useEffectEvent, useLayoutEffect } from 'react';
 import { Returning } from '#src/components/FirstRows/returning-context.ts';
 
-const pageOf = (pathname: string) => (pathname.startsWith('/budget/') ? '/budget' : pathname);
+import { pageOf } from './page-of.ts';
 
 export function useStartAtTop(pathname: string) {
   const isReturning = useContext(Returning);

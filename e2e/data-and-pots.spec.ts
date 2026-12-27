@@ -141,7 +141,7 @@ test('shows Monzo pots in the sidebar, each with its own page', async () => {
   await expect(shell.heading('Holiday')).toBeVisible();
   await expect(pot.balance).toHaveText('£100.00');
   await expect(pot.transaction('Transfer')).toContainText('£100.00');
-  await expect(pot.transaction('Transfer').getByLabel('Category for Transfer')).toHaveValue('Transfer: Monzo Current Account ••1234');
+  await expect(pot.transaction('Transfer').getByLabel('Category for Transfer')).toHaveText('Transfer: Monzo Current Account ••1234');
 });
 
 test('shows a day’s moves in and out of a pot as one entry, unless that’s turned off', async () => {

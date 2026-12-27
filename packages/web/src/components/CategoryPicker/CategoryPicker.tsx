@@ -9,7 +9,7 @@ export function CategoryPicker({ label, optional = false, error, ...choosing }: 
   return (
     <>
       <Field label={label} optional={optional} error={error}>
-        {(id) => <PickerButton id={id} onOpen={open} chosen={chosen} error={error} />}
+        {(control) => <PickerButton control={control} onOpen={open} chosen={chosen} error={error} />}
       </Field>
       <CategoryPanel {...choosing} label={label} open={isOpen} onClose={close} onChange={change} onSplit={split} />
     </>

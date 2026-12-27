@@ -14,7 +14,7 @@ export class AddTransactionPage extends Component {
   }
 
   public get categoryButton(): Locator {
-    return this.page.getByRole('button', { name: 'Category', exact: true });
+    return this.page.getByRole('button', { name: /^Category [^\d]/ });
   }
 
   public categoryOption(name: string): Locator {
@@ -22,7 +22,7 @@ export class AddTransactionPage extends Component {
   }
 
   public async searchCategories(button: string, search: string) {
-    await this.page.getByRole('button', { name: button, exact: true }).click();
+    await this.page.getByLabel(button, { exact: true }).click();
     await this.page.getByLabel('Search categories').fill(search);
   }
 

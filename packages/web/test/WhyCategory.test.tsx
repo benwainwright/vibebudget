@@ -131,14 +131,14 @@ describe('Why this category?', () => {
     await screen.findByText(/No scheduled payment or rule gives it this now/);
     await closeDialog(user);
 
-    await user.click(screen.getByLabelText('Category for Landlord'));
+    await user.click(screen.getByRole('button', { name: /^Category for Landlord:/ }));
     await user.click(await screen.findByRole('option', { name: 'Fun' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/transactions/t1')).toHaveLength(1);
     });
     expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).toEqual({ categoryId: 'fun', transferAccountId: null });
     await waitFor(() => {
-      expect(screen.getByLabelText('Category for Landlord')).toHaveValue('Fun');
+      expect(screen.getByRole('button', { name: 'Category for Landlord: Fun' })).toBeInTheDocument();
     });
   }, 20_000);
 

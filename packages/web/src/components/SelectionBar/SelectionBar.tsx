@@ -1,5 +1,6 @@
 import { Button, Flex, Typography } from 'antd';
 import type { ReactNode } from 'react';
+import { Announced } from '#src/components/Announced/Announced.tsx';
 import styles from './SelectionBar.module.css';
 
 interface SelectionBarProperties {
@@ -11,17 +12,19 @@ interface SelectionBarProperties {
 }
 
 export function SelectionBar({ label, count, pickAll, onClear, children }: SelectionBarProperties) {
-  if (count === 0) {
-    return null;
-  }
   return (
-    <Flex gap={8} align="center" wrap className={styles['selectionBar']} data-hides-add role="toolbar" aria-label={label}>
-      {pickAll}
-      <Typography.Text strong>{count} chosen</Typography.Text>
-      {children}
-      <Button type="text" onClick={onClear}>
-        Clear
-      </Button>
-    </Flex>
+    <>
+      <Announced text={count === 0 ? 'None chosen' : `${String(count)} chosen`} />
+      {count > 0 && (
+        <Flex gap={8} align="center" wrap className={styles['selectionBar']} data-hides-add role="toolbar" aria-label={label}>
+          {pickAll}
+          <Typography.Text strong>{count} chosen</Typography.Text>
+          {children}
+          <Button type="text" onClick={onClear}>
+            Clear
+          </Button>
+        </Flex>
+      )}
+    </>
   );
 }

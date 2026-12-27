@@ -1,4 +1,4 @@
-import { Alert } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { money } from '#src/lib/format.ts';
 import type { Pairing } from './types.ts';
 
@@ -10,7 +10,7 @@ export function PairingNote({ pairing }: PairingNoteProperties) {
   const said = money(Math.abs(pairing.bank.amount));
   const typed = money(Math.abs(pairing.typed.amount));
   return (
-    <Alert
+    <Notice
       type="info"
       showIcon
       title={`The bank says ${said}, not ${typed}`}

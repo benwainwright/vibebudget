@@ -1,5 +1,6 @@
 import type { KeptChange } from '@budget/core';
-import { Alert, Flex, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { timeOrDay } from '#src/lib/format.ts';
 import { TroubleButtons } from './TroubleButtons.tsx';
@@ -22,7 +23,7 @@ export function KeptItem({ change }: KeptItemProperties) {
         </Flex>
         {trouble && (
           <>
-            <Alert type="warning" title={trouble.message} />
+            <Notice kind="news" type="warning" title={trouble.message} />
             <TroubleButtons id={change.id} isClash={trouble.isClash} />
           </>
         )}

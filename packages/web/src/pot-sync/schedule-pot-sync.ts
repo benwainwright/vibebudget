@@ -1,4 +1,5 @@
 import { type Minor, MS_PER_SECOND } from '@budget/core';
+import { pausable, type Pausable } from '#src/lib/pausable.ts';
 import { quietly } from '#src/lib/quietly.ts';
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { notices, notifySuccess } from '#src/notify/notify.ts';
@@ -22,10 +23,10 @@ interface PotTransfer {
   readonly amount: Minor;
 }
 
-const potTimers = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
+const potTimers = new WeakMap<QueryClient, Pausable>();
 
 export function stopWaitingPotSync(queryClient: QueryClient) {
-  clearTimeout(potTimers.get(queryClient));
+  potTimers.get(queryClient)?.stop();
   notices.hide(POT_NOTICE_ID);
 }
 
@@ -33,7 +34,7 @@ export function schedulePotSync(queryClient: QueryClient) {
   stopWaitingPotSync(queryClient);
   potTimers.set(
     queryClient,
-    setTimeout(() => void syncPotsIfOn(queryClient), POT_SYNC_DELAY_MS),
+    pausable(() => void syncPotsIfOn(queryClient), POT_SYNC_DELAY_MS),
   );
 }
 
@@ -65,12 +66,13 @@ function askBeforeMoving(queryClient: QueryClient, moves: PotTransfer[]) {
   const cancel = settle(() => {
     notifySuccess('Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.');
   });
+  const timer = pausable(move, POT_CONFIRM_MS);
   notices.show({
     key: POT_NOTICE_ID,
     title: `Moving money between pots in ${String(POT_CONFIRM_MS / MS_PER_SECOND)} seconds`,
-    description: createElement(PotSyncNotice, { moves: describeMoves(moves), onMove: move, onCancel: cancel }),
+    description: createElement(PotSyncNotice, { timer, moves: describeMoves(moves), onMove: move, onCancel: cancel }),
   });
-  potTimers.set(queryClient, setTimeout(move, POT_CONFIRM_MS));
+  potTimers.set(queryClient, timer);
 }
 
 async function syncPotsIfOn(queryClient: QueryClient) {

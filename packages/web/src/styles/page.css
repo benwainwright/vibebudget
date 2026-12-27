@@ -66,6 +66,5 @@ input[type='date'].ant-input::-webkit-date-and-time-value {
 }
 
 .recharts-surface {
-  outline: none;
   overflow: visible;
 }

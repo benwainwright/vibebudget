@@ -1,6 +1,6 @@
 import { FormPage } from '#src/components/FormPage.tsx';
 import { hasText } from '@budget/core';
-import { Alert } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { AllowApp } from './AllowApp.tsx';
@@ -11,7 +11,7 @@ export function ConnectPage() {
   return (
     <FormPage>
       <PageHeader title="Connect an app" />
-      {hasText(problem) && <Alert type="error" title="This app can’t connect" description={problem} />}
+      {hasText(problem) && <Notice type="error" title="This app can’t connect" description={problem} />}
       {!hasText(problem) && !app && <Loading />}
       {app && <AllowApp app={app} canChange={canChange} setCanChange={setCanChange} answer={answer} />}
     </FormPage>

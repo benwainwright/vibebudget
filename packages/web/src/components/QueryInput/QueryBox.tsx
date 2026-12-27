@@ -4,36 +4,44 @@ import type { QueryInputProperties } from './types.ts';
 import type { useQueryInput } from './useQueryInput.ts';
 
 interface QueryBoxProperties extends Required<Pick<QueryInputProperties, 'label' | 'placeholder'>> {
+  readonly problem: string | undefined;
   readonly query: ReturnType<typeof useQueryInput>;
 }
 
-const listAttributes = (listId: string, { isShowing, activeIndex }: ReturnType<typeof useQueryInput>['choices']) =>
+export const problemId = (listId: string) => `${listId}-problem`;
+
+const listAttributes = (listId: string, { isChosen, activeIndex }: ReturnType<typeof useQueryInput>['choices']) =>
   ({
     'aria-autocomplete': 'list',
-    'aria-activedescendant': isShowing ? `${listId}-${String(activeIndex)}` : undefined,
+    'aria-activedescendant': isChosen ? `${listId}-${String(activeIndex)}` : undefined,
   }) as const;
 
-const focusTracking = ({ setFocused }: ReturnType<typeof useQueryInput>['choices']) => ({
+const showing = ({ track, choices }: ReturnType<typeof useQueryInput>) => ({
+  onClick: () => {
+    track();
+    choices.restart();
+  },
   onFocus: () => {
-    setFocused(true);
+    choices.track(true);
   },
   onBlur: () => {
-    setFocused(false);
+    choices.track(false);
   },
 });
 
-export function QueryBox({ query, label, placeholder }: QueryBoxProperties) {
+export function QueryBox({ query, label, placeholder, problem }: QueryBoxProperties) {
   const { token } = theme.useToken();
-  const { listId, text, problem, input, track, choices, type, onKeyDown } = query;
+  const { listId, text, input, track, choices, type, onKeyDown } = query;
   return (
     <input
       ref={input}
       role="combobox"
       aria-label={label}
       aria-expanded={choices.isShowing}
-      aria-controls={listId}
+      aria-controls={choices.isShowing ? listId : undefined}
       {...listAttributes(listId, choices)}
-      aria-invalid={problem !== null}
+      aria-invalid={problem !== undefined}
+      aria-describedby={problem === undefined ? undefined : problemId(listId)}
       spellCheck={false}
       autoComplete="off"
       placeholder={placeholder}
@@ -41,9 +49,8 @@ export function QueryBox({ query, label, placeholder }: QueryBoxProperties) {
       onChange={type}
       onKeyDown={onKeyDown}
       onKeyUp={track}
-      onClick={track}
       onScroll={track}
-      {...focusTracking(choices)}
+      {...showing(query)}
       className={styles['queryBox']}
       style={{ caretColor: token.colorText, fontFamily: token.fontFamilyCode }}
     />

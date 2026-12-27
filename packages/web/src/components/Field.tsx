@@ -1,5 +1,6 @@
 import { hasContent } from '#src/lib/has-content.ts';
 import { type ReactNode, type CSSProperties, useId } from 'react';
+import { type FieldControl, fieldControl, noteId } from './field-control.ts';
 import { Muted } from './Muted.tsx';
 import { SavedNote } from './SavedNote/SavedNote.tsx';
 import type { Saving } from './SavedNote/saving.ts';
@@ -16,23 +17,34 @@ export interface FieldProperties {
 }
 
 interface FieldWithControl extends FieldProperties {
-  readonly children: (id: string) => ReactNode;
+  readonly children: (control: FieldControl) => ReactNode;
 }
+
+const notesOf = ({ error, optional, description }: Pick<FieldProperties, 'error' | 'optional' | 'description'>) => [
+  ...(hasContent(error) ? (['error'] as const) : []),
+  ...(optional === true ? (['optional'] as const) : []),
+  ...(hasContent(description) ? (['description'] as const) : []),
+];
 
 export function Field({ label, description, error, optional = false, width, style, saving, children }: FieldWithControl) {
   const id = useId();
+  const control = fieldControl(id, notesOf({ optional, description, error }));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width, ...style }}>
       <div style={{ fontSize: 14 }}>
-        <label htmlFor={id} style={{ fontWeight: 500 }}>
+        <label id={noteId(id, 'label')} htmlFor={id} style={{ fontWeight: 500 }}>
           {label}
         </label>
-        {optional && ' (optional)'} {saving && <SavedNote saving={saving} />}
+        {optional && <span id={noteId(id, 'optional')}> (optional)</span>} {saving && <SavedNote saving={saving} />}
       </div>
-      {children(id)}
-      {hasContent(description) && <Muted small>{description}</Muted>}
+      {children(control)}
+      {hasContent(description) && (
+        <div id={noteId(id, 'description')}>
+          <Muted small>{description}</Muted>
+        </div>
+      )}
       {hasContent(error) && (
-        <Typography.Text type="danger" style={{ fontSize: 12 }}>
+        <Typography.Text id={noteId(id, 'error')} type="danger" style={{ fontSize: 12 }}>
           {error}
         </Typography.Text>
       )}

@@ -8,7 +8,7 @@ export function CategorySelect(properties: CategorySelectProperties) {
   const { label, optional = false, error, ...choosing } = properties;
   return useIsAtLeast('sm') ? (
     <Field label={label} optional={optional} error={error}>
-      {(id) => <CategoryList {...choosing} id={id} error={error} />}
+      {(control) => <CategoryList {...choosing} control={control} error={error} />}
     </Field>
   ) : (
     <CategoryPicker {...properties} />

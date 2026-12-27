@@ -22,9 +22,9 @@ export function DateField({ value, onChange, canClear = false, ...field }: DateF
   }
   return (
     <Field {...field}>
-      {(id) => (
+      {(control) => (
         <DatePicker
-          id={id}
+          {...control}
           format={FORMATS}
           value={value === '' ? null : dayjs(value)}
           onChange={pick}

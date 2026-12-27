@@ -1,7 +1,8 @@
 import { hasText } from '@budget/core';
 import { SignInPassword } from './SignInPassword.tsx';
 import { NameField } from './NameField.tsx';
-import { Flex, Card, Typography, Alert, Button } from 'antd';
+import { Flex, Card, Typography, Button } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 
 import { useLoginPage } from './useLoginPage.ts';
@@ -24,7 +25,7 @@ export function LoginPage({ onSignedIn }: LoginPageProperties) {
               </Typography.Title>
               <Muted>Give every pound a job.</Muted>
             </div>
-            {hasText(error) && <Alert type="error" title={error} />}
+            {hasText(error) && <Notice type="error" title={error} />}
             <NameField name={name} setName={setName} />
             <SignInPassword password={password} setPassword={setPassword} />
             <Button type="primary" htmlType="submit" loading={busy}>

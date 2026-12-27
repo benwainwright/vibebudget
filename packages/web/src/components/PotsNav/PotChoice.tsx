@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { Pot } from '@budget/core';
-import { Dropdown, Checkbox, Button } from 'antd';
+import { DropMenu } from '#src/components/DropMenu.tsx';
+import { Checkbox, Button } from 'antd';
 import { SettingOutlined } from '@ant-design/icons';
 
 interface PotChoiceProperties {
@@ -22,8 +23,7 @@ const potItem = (pot: Pot, isShown: boolean) => ({
 
 export function PotChoice({ choosing, setChoosing, allPots, hidden, toggle }: PotChoiceProperties) {
   return (
-    <Dropdown
-      trigger={['click']}
+    <DropMenu
       open={choosing}
       onOpenChange={(open, info) => {
         if (info.source === 'trigger') {
@@ -39,6 +39,6 @@ export function PotChoice({ choosing, setChoosing, allPots, hidden, toggle }: Po
       }}
     >
       <Button type="text" size="small" icon={<SettingOutlined aria-hidden />} aria-label="Choose which pots show" />
-    </Dropdown>
+    </DropMenu>
   );
 }

@@ -8,32 +8,44 @@ interface SuggestionsInput {
   readonly valuesFor: ValuesFor;
 }
 
-export function useSuggestions({ completion, valuesFor }: SuggestionsInput) {
+const NONE_CHOSEN = -1;
+
+const canPick = ({ expect, field }: QueryCompletion) => ['value', 'assigned'].includes(expect) && isDateField(field);
+
+const stepped = ({ from, by, count }: { from: number; by: 1 | -1; count: number }) =>
+  from === NONE_CHOSEN && by === -1 ? count - 1 : (from + by + count) % count;
+
+function useWanted() {
   const [focused, setFocused] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const [active, setActive] = useState(0);
-  const isOpen = focused && !dismissed;
-  const isPicking = isOpen && ['value', 'assigned'].includes(completion.expect) && isDateField(completion.field);
+  const [wanted, setWanted] = useState(false);
+  const [active, setActive] = useState(NONE_CHOSEN);
+  const want = (isWanted: boolean) => () => {
+    setWanted(isWanted);
+    setActive(NONE_CHOSEN);
+  };
+  const dismiss = want(false);
+  const track = (isFocused: boolean) => {
+    setFocused(isFocused);
+    if (!isFocused) {
+      dismiss();
+    }
+  };
+  return { isOpen: focused && wanted, active, setActive, track, dismiss, restart: want(true) };
+}
+
+export function useSuggestions({ completion, valuesFor }: SuggestionsInput) {
+  const { isOpen, active, setActive, ...wanting } = useWanted();
   const suggestions = isOpen ? suggest(completion, valuesFor) : [];
-  const step = (by: 1 | -1) => {
-    setActive((current) => (current + by + suggestions.length) % suggestions.length);
-  };
-  const dismiss = () => {
-    setDismissed(true);
-  };
-  const restart = () => {
-    setDismissed(false);
-    setActive(0);
-  };
+  const activeIndex = Math.min(active, suggestions.length - 1);
   return {
+    ...wanting,
     suggestions,
-    isPicking,
+    isPicking: isOpen && canPick(completion),
     isShowing: suggestions.length > 0,
-    activeIndex: Math.min(active, suggestions.length - 1),
-    setFocused,
-    setActive,
-    dismiss,
-    restart,
-    step,
+    isChosen: activeIndex >= 0,
+    activeIndex,
+    step: (by: 1 | -1) => {
+      setActive((current) => stepped({ from: current, by, count: suggestions.length }));
+    },
   };
 }

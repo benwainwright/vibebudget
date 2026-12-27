@@ -5,11 +5,11 @@ import { Remembered } from '#stories/support/Remembered.tsx';
 
 const meta = {
   component: FindCategory,
-  args: { value: '', onChange: fn(), children: 'Showing 5 of 5 categories' },
-  render: ({ value, onChange, children }) => (
+  args: { found: 5, value: '', onChange: fn(), children: 'Showing 5 of 5 categories' },
+  render: ({ found, value, onChange, children }) => (
     <Remembered start={value} onChange={onChange}>
       {(text, setText) => (
-        <FindCategory value={text} onChange={setText}>
+        <FindCategory found={found} value={text} onChange={setText}>
           {children}
         </FindCategory>
       )}

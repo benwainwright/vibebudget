@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useDragSensors } from './useDragSensors.ts';
 import { DndContext, closestCenter } from '@dnd-kit/core';
+import { DRAG_HELP } from './drag-help.ts';
 import { reordered } from './reorder.ts';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ListContext } from './contexts.ts';
@@ -16,6 +17,7 @@ export function SortableList<T extends string>({ ids, onReorder, children }: Sor
   const sensors = useDragSensors();
   return (
     <DndContext
+      accessibility={DRAG_HELP}
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={(event) => {

@@ -13,9 +13,9 @@ interface PasswordFieldProperties {
 export function PasswordField({ label, value, onChange, isNew = false, error }: PasswordFieldProperties) {
   return (
     <Field label={label} error={error} description={isNew && `At least ${String(MIN_PASSWORD_LENGTH)} characters`}>
-      {(id) => (
+      {(control) => (
         <Input.Password
-          id={id}
+          {...control}
           value={value}
           onChange={(event) => {
             onChange(event.currentTarget.value);

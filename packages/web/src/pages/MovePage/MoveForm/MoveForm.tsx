@@ -1,6 +1,7 @@
 import { hasText } from '@budget/core';
 import type { BudgetCategoryLine, BudgetMonth, Month } from '@budget/core';
-import { Alert, Flex, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { MoneyField } from '#src/components/MoneyField.tsx';
 
 import { CategoryChoices } from '#src/components/CategoryChoices.tsx';
@@ -21,7 +22,7 @@ export function MoveForm(properties: MoveFormProperties) {
   const { text, setText, find, setFind, problem, places, give } = useMoveForm(properties);
   const { line, given } = properties;
   if (line.available <= 0) {
-    return <Alert type="info" title={`${line.name} has no money to move this month.`} />;
+    return <Notice type="info" title={`${line.name} has no money to move this month.`} />;
   }
   return (
     <Flex vertical gap={16}>
@@ -29,7 +30,7 @@ export function MoveForm(properties: MoveFormProperties) {
         {line.name} has {money(line.available)}.
       </Typography.Text>
       <MoneyField label="Amount to move" value={text} onChange={setText} error={problem} />
-      <FindCategory value={find} onChange={setFind}>
+      <FindCategory found={places.length} value={find} onChange={setFind}>
         Choose where it goes.
       </FindCategory>
       {places.length === 0 ? (

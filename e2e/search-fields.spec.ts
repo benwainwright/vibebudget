@@ -148,7 +148,8 @@ test('takes a suggestion with the keyboard', async () => {
   await transactions.search.press('ArrowDown');
   await transactions.search.press('ArrowDown');
   await transactions.search.press('ArrowUp');
-  await transactions.search.press('Tab');
+  await transactions.search.press('ArrowDown');
+  await transactions.search.press('Enter');
   await expect(transactions.search).toHaveValue('direction = out');
 });
 

@@ -1,4 +1,5 @@
-import { Alert, Button, Flex } from 'antd';
+import { Button, Flex } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { headline, triggerText } from '#src/auto-budget/run-text.ts';
 import { formatDayAndTime } from '#src/lib/format.ts';
 import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
@@ -19,7 +20,8 @@ export function RanNotice({ newest, unseen, onOpen, onDismiss }: RanNoticeProper
     onDismiss(newest.startedAt);
   };
   return (
-    <Alert
+    <Notice
+      kind="news"
       type={newest.status === 'failed' ? 'warning' : 'success'}
       showIcon
       title={isOnlyOne ? headline(newest) : `Auto budget ran ${String(unseen)} times since you last looked`}

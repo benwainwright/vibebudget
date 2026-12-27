@@ -5,7 +5,7 @@ import { Remembered } from '#stories/support/Remembered.tsx';
 
 const meta = {
   component: SearchBox,
-  args: { label: 'Search categories', value: '', onChange: fn() },
+  args: { what: 'categories', found: 3, value: '', onChange: fn() },
   render: ({ value, onChange, ...rest }) => (
     <Remembered start={value} onChange={onChange}>
       {(chosen, choose) => <SearchBox {...rest} value={chosen} onChange={choose} />}

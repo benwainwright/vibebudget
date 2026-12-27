@@ -93,7 +93,7 @@ describe('a pot whose money counts as spent', () => {
   it('shows its moves under the category, and says why', async () => {
     setup('invest');
     const { user } = renderApp('/transactions?accountId=acc-1');
-    expect(await screen.findByLabelText('Category for Round-ups')).toHaveValue('Investments');
+    expect(await screen.findByRole('button', { name: 'Category for Round-ups: Investments' })).toBeInTheDocument();
     await user.pointer({ keys: '[MouseRight]', target: screen.getAllByTestId(/^transaction-/)[0] as HTMLElement });
     await user.click(await screen.findByText('Why this category?'));
     expect(await screen.findByText(/^Money put in Round-ups counts as spent on this\./)).toBeInTheDocument();

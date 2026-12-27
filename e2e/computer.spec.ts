@@ -39,7 +39,7 @@ test('keeps the menu, Ready to Assign and the headings in view down a long budge
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
   await expect(budget.readyToAssign).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('columnheader', { name: 'Assigned' })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('menuitem', { name: 'Transactions' })).toBeInViewport({ ratio: 1 });
+  await expect(prepared().app.shell.mainMenu.getByRole('link', { name: 'Transactions' })).toBeInViewport({ ratio: 1 });
 });
 
 const bottomOf = async (locator: Locator) => {

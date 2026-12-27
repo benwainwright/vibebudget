@@ -69,7 +69,12 @@ test('makes a token that can change data, and stops showing it once closed', asy
   await data.gotoTokens();
   await data.makeToken('Importer', true);
   await expect(data.token('Importer')).toContainText('Can change data');
-  await page.getByRole('alert').getByRole('button').last().click();
+  await page
+    .getByRole('status')
+    .filter({ has: page.getByTestId('new-token') })
+    .getByRole('button')
+    .last()
+    .click();
   await expect(page.getByTestId('new-token')).toHaveCount(0);
 });
 

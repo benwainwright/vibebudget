@@ -1,5 +1,6 @@
 import { hasText } from '@budget/core';
-import { Alert, Typography } from 'antd';
+import { Typography } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import type { useAccessTokens } from './useAccessTokens.ts';
 
 type NewTokenProperties = Readonly<Pick<ReturnType<typeof useAccessTokens>, 'made' | 'setMade'>>;
@@ -7,7 +8,8 @@ type NewTokenProperties = Readonly<Pick<ReturnType<typeof useAccessTokens>, 'mad
 export function NewToken({ made, setMade }: NewTokenProperties) {
   return (
     hasText(made) && (
-      <Alert
+      <Notice
+        kind="news"
         type="success"
         title="Copy your new token now. It won’t be shown again."
         description={

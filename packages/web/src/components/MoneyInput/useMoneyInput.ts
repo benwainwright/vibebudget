@@ -1,9 +1,11 @@
 import { useState, type KeyboardEvent } from 'react';
 import { toDecimalString } from '@budget/core';
+import { money } from '#src/lib/format.ts';
+import { notifyInfo } from '#src/notify/notify.ts';
 import { evaluateMoneyInput } from '#src/lib/money-input.ts';
 import type { Properties } from './MoneyInput.tsx';
 
-type UseMoneyInputInput = Readonly<Pick<Properties, 'value' | 'onCommit'>>;
+type UseMoneyInputInput = Readonly<Pick<Properties, 'label' | 'value' | 'onCommit'>>;
 
 const STEPS = new Map([
   ['Enter', 1],
@@ -32,7 +34,7 @@ function handleKey(event: KeyboardEvent<HTMLInputElement>, reset: () => void) {
   }
 }
 
-export function useMoneyInput({ value, onCommit }: UseMoneyInputInput) {
+export function useMoneyInput({ label, value, onCommit }: UseMoneyInputInput) {
   const [text, setText] = useState(toDecimalString(value));
   const [lastValue, setLastValue] = useState(value);
   const reset = () => {
@@ -50,6 +52,7 @@ export function useMoneyInput({ value, onCommit }: UseMoneyInputInput) {
     const parsed = evaluateMoneyInput(text, value);
     if (parsed === null) {
       reset();
+      notifyInfo(`“${text}” isn’t an amount, so “${label}” is still ${money(value)}`);
       return;
     }
     setText(toDecimalString(parsed));

@@ -1,5 +1,5 @@
 import { Button } from 'antd';
-import { definedOnly, required } from '@budget/core';
+import { definedOnly } from '@budget/core';
 import { HolderOutlined } from '@ant-design/icons';
 import { useDragHandle } from './useDragHandle.ts';
 
@@ -9,7 +9,7 @@ interface DragHandleProperties {
 }
 
 export function DragHandle({ name, disabled }: DragHandleProperties) {
-  const { id, attributes, listeners, setActivatorNodeRef, step } = useDragHandle();
+  const { attributes, listeners, setActivatorNodeRef, onKeyDown } = useDragHandle(name);
   return (
     <Button
       {...definedOnly({ ref: setActivatorNodeRef, disabled })}
@@ -23,13 +23,7 @@ export function DragHandle({ name, disabled }: DragHandleProperties) {
       title="Drag to move, or use the arrow keys"
 
       style={{ cursor: disabled === true ? undefined : 'grab', touchAction: 'none' }}
-      onKeyDown={(event) => {
-        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
-          return;
-        }
-        event.preventDefault();
-        step(required(id), event.key === 'ArrowUp' ? -1 : 1);
-      }}
+      onKeyDown={onKeyDown}
     />
   );
 }

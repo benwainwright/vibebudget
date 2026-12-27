@@ -18,7 +18,7 @@ export function useQueryInput({ valuesFor, ...properties }: QueryInputProperties
     const next = take(suggestion);
     setText(next.text);
     moveCursor(next.cursor);
-    choices.setActive(0);
+    choices.restart();
   };
   const acceptActive = () => {
     accept(required(choices.suggestions[choices.activeIndex]));
@@ -33,8 +33,6 @@ export function useQueryInput({ valuesFor, ...properties }: QueryInputProperties
     choices.dismiss();
     search();
   };
-  const { isShowing, isPicking, step, dismiss } = choices;
-  const keys = { onStep: step, onAccept: acceptActive, onDismiss: dismiss, onSearch: searchNow };
-  const onKeyDown = suggestionKeys({ isShowing, isPicking, ...keys });
+  const onKeyDown = suggestionKeys({ ...choices, onAccept: acceptActive, onSearch: searchNow });
   return { listId, text, problem, input, mirror, track, completion, choices, accept, type, onKeyDown };
 }

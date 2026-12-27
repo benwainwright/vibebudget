@@ -3,7 +3,7 @@ import styles from './QueryInput.module.css';
 import { SearchOutlined } from '@ant-design/icons';
 import { theme, Typography } from 'antd';
 import { Highlight } from './Highlight.tsx';
-import { QueryBox } from './QueryBox.tsx';
+import { problemId, QueryBox } from './QueryBox.tsx';
 import { Suggestions } from './Suggestions.tsx';
 import type { QueryInputProperties } from './types.ts';
 import { useQueryInput } from './useQueryInput.ts';
@@ -27,11 +27,11 @@ export function QueryInput({ label = 'Search transactions', placeholder = label,
       >
         <SearchOutlined aria-hidden className={styles['queryIcon']} style={{ color: token.colorTextTertiary }} />
         <Highlight text={text} rule={properties.rule ?? false} mirror={mirror} isWrong={query.problem !== null} />
-        <QueryBox query={query} label={label} placeholder={placeholder} />
+        <QueryBox query={query} problem={hasText(problem) ? problem : undefined} label={label} placeholder={placeholder} />
         <Suggestions listId={listId} choices={choices} accept={accept} completion={completion} />
       </div>
       {hasText(problem) && (
-        <Typography.Text type="danger" style={{ fontSize: 12 }} role="alert">
+        <Typography.Text id={problemId(listId)} type="danger" style={{ fontSize: 12 }} role="alert">
           {problem}
         </Typography.Text>
       )}

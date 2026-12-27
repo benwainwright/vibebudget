@@ -652,7 +652,7 @@ describe('pending card payments', () => {
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
     const row = await screen.findByTestId('pending-Coffee Cart');
-    await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
+    await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
     await user.click(await screen.findByRole('option', { name: 'Games' }));
     await waitFor(() => {
       expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(1);
@@ -708,15 +708,15 @@ describe('pending card payments', () => {
     const row = await screen.findByTestId('pending-Coffee Cart');
     expect(await within(screen.getByTestId('pending-Bus')).findByText('Bus pass')).toBeInTheDocument();
     expect(within(screen.getByTestId('pending-Gym')).getByText('Recurring')).toBeInTheDocument();
-    await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
+    await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
     await user.click(await screen.findByRole('option', { name: 'Games' }));
     await waitFor(() => {
       expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'games', transferAccountId: null });
     });
     await waitFor(() => {
-      expect(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' })).toHaveValue('Games');
+      expect(within(row).getByRole('button', { name: 'Category for pending Coffee Cart: Games' })).toBeInTheDocument();
     });
-    await user.click(within(row).getByLabelText('Category for pending Coffee Cart', { selector: 'input' }));
+    await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
     expect(screen.queryByRole('option', { name: /Split/ })).not.toBeInTheDocument();
   }, 20_000);
 

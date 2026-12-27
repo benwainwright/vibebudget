@@ -4,6 +4,8 @@ import { SortableContext } from '@dnd-kit/sortable';
 import type { ReactNode } from 'react';
 import { valueFor } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
+import { useAnnouncer } from '#src/components/Announcer/useAnnouncer.ts';
+import { DRAG_HELP } from '#src/components/Sortable/drag-help.ts';
 import { HandleContext, LanesContext, ListContext } from '#src/components/Sortable/contexts.ts';
 import { useDragHandle } from '#src/components/Sortable/DragHandle/useDragHandle.ts';
 import { useSortableBody } from '#src/components/Sortable/SortableBody/useSortableBody.ts';
@@ -28,14 +30,44 @@ const Sorting = ({ children }: { readonly children: ReactNode }) => (
 );
 
 describe('useDragHandle', () => {
-  it('belongs to the item it’s in, and moves with its list', () => {
-    const step = vi.fn();
+  it('moves the item it’s in with the arrow keys, and says where it went', () => {
+    const step = vi
+      .fn()
+      .mockReturnValueOnce({ position: 1, of: 3 })
+      .mockReturnValueOnce({ position: 2, of: 4, within: 'Bills' })
+      .mockReturnValue(null);
     const wrapper = ({ children }: { readonly children: ReactNode }) => (
       <ListContext value={{ step }}>
         <HandleContext value={{ id: 'rent' }}>{children}</HandleContext>
       </ListContext>
     );
-    expect(renderHook(useDragHandle, { wrapper }).result.current).toMatchObject({ id: 'rent', step });
+    const { onKeyDown } = renderHook(() => useDragHandle('Rent'), { wrapper }).result.current;
+    const announcer = renderHook(useAnnouncer).result;
+    const press = (key: string) => {
+      act(() => {
+        onKeyDown({ key, preventDefault: vi.fn() } as never);
+      });
+      return announcer.current.spoken;
+    };
+    expect(press('Tab')).toBe('');
+    expect(press('ArrowUp')).toBe('Rent is now 1 of 3');
+    expect(press('ArrowDown')).toBe('Rent is now 2 of 4 in Bills');
+    expect(press('ArrowDown')).toBe('Rent is already last');
+    expect(press('ArrowUp')).toBe('Rent is already first');
+    expect(step.mock.calls).toEqual([
+      ['rent', -1],
+      ['rent', 1],
+      ['rent', 1],
+      ['rent', -1],
+    ]);
+  });
+});
+
+describe('DRAG_HELP', () => {
+  it('leaves saying where things went to the handle', () => {
+    for (const say of Object.values(DRAG_HELP.announcements)) {
+      expect(say()).toBeUndefined();
+    }
   });
 });
 

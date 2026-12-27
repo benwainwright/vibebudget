@@ -1,10 +1,11 @@
 import { SearchBox } from '#src/components/SearchBox.tsx';
 
 interface CategorySearchProperties {
+  readonly found: number;
   readonly search: string;
   readonly setSearch: (search: string) => void;
 }
 
-export function CategorySearch({ search, setSearch }: CategorySearchProperties) {
-  return <SearchBox label="Search categories" value={search} onChange={setSearch} />;
+export function CategorySearch({ found, search, setSearch }: CategorySearchProperties) {
+  return <SearchBox what="categories" found={found} value={search} onChange={setSearch} />;
 }

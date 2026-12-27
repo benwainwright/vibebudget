@@ -1,5 +1,6 @@
 import { type ReactNode, type CSSProperties } from 'react';
 import { Drawer, Typography } from 'antd';
+import { Announcer } from '#src/components/Announcer/Announcer.tsx';
 import { KeptWhileClosing } from './KeptWhileClosing.tsx';
 import { definedOnly } from '@budget/core';
 import { drawerPlace } from './drawer-place.ts';
@@ -39,6 +40,7 @@ export function Panel({ open, title, onClose, onClosed, bodyStyle, extra, childr
     >
       <Settled.Provider value={settled}>
         <KeptWhileClosing open={open}>{children}</KeptWhileClosing>
+        <Announcer />
       </Settled.Provider>
     </Drawer>
   );

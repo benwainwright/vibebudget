@@ -17,7 +17,9 @@ export function ScheduledPayments({ name, payments }: ScheduledPaymentsPropertie
   const late = payments.filter((payment) => payment.status === 'late').length;
   const toCome = payments.filter((payment) => payment.status === 'due' || payment.status === 'late').length;
   return (
-    <ButtonWithPopover opens={{ placement: 'bottomLeft', content: <PaymentList name={name} payments={payments} late={late} /> }}>
+    <ButtonWithPopover
+      opens={{ label: `Scheduled for ${name} this month`, content: <PaymentList name={name} payments={payments} late={late} /> }}
+    >
       <PaymentCount payments={payments} late={late} toCome={toCome} />
       <SpokenOnly>, scheduled payments for {name}</SpokenOnly>
     </ButtonWithPopover>

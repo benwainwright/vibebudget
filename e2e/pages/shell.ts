@@ -59,6 +59,6 @@ export class Shell extends Component {
   }
 
   public heading(name: string): Locator {
-    return this.page.getByRole('heading', { name });
+    return this.page.getByRole('heading', { name, level: 1 });
   }
 }

@@ -7,9 +7,9 @@ type SignInPasswordProperties = Readonly<Pick<ReturnType<typeof useLoginPage>, '
 export function SignInPassword({ password, setPassword }: SignInPasswordProperties) {
   return (
     <Field label="Password">
-      {(id) => (
+      {(control) => (
         <Input.Password
-          id={id}
+          {...control}
           value={password}
           onChange={(event) => {
             setPassword(event.currentTarget.value);

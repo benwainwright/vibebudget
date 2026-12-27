@@ -33,8 +33,10 @@ Object.defineProperties(globalThis, {
   getComputedStyle: { value: getComputedStyle, writable: true },
   fetch: { value: () => new Promise<Response>(() => undefined), writable: true, configurable: true },
 });
+Element.prototype.checkVisibility = () => true;
 Element.prototype.scrollIntoView = () => undefined;
-HTMLElement.prototype.scrollIntoView = () => undefined;
+HTMLElement.prototype.checkVisibility = () => true;
+Element.prototype.scrollIntoView = () => undefined;
 
 afterEach(() => {
   cleanup();

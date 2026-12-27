@@ -209,10 +209,10 @@ describe('optimistic writes', () => {
     });
     const { user } = renderApp('/transactions');
     for (const payee of ['Landlord', 'Shop']) {
-      await user.click(await screen.findByLabelText(`Category for ${payee}`));
+      await user.click(await screen.findByRole('button', { name: `Category for ${payee}: Choose category` }));
       await user.click(await screen.findByRole('option', { name: 'Rent' }));
       await waitFor(() => {
-        expect(screen.getByLabelText(`Category for ${payee}`)).toHaveValue('Rent');
+        expect(screen.getByRole('button', { name: `Category for ${payee}: Rent` })).toBeInTheDocument();
       });
     }
     await waitFor(() => {
@@ -269,13 +269,13 @@ describe('optimistic writes', () => {
     });
     expect(await screen.findByText('No transactions this month.')).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
-    await user.click(await screen.findByLabelText('Category for Landlord'));
+    await user.click(await screen.findByRole('button', { name: /^Category for Landlord:/ }));
     await user.click(await screen.findByRole('option', { name: 'Fun' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/transactions/Landlord')).toHaveLength(1);
     });
     await waitFor(() => {
-      expect(screen.getByLabelText('Category for Landlord')).toHaveValue('Fun');
+      expect(screen.getByRole('button', { name: 'Category for Landlord: Fun' })).toBeInTheDocument();
     });
   }, 20_000);
 
@@ -319,7 +319,7 @@ describe('optimistic writes', () => {
     });
     renderApp('/transactions');
     await waitFor(() => {
-      expect(screen.getByLabelText('Category for Shop')).toHaveValue('Old');
+      expect(screen.getByRole('button', { name: 'Category for Shop: Old' })).toBeInTheDocument();
     });
   });
 });

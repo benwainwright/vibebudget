@@ -18,7 +18,9 @@ export function useBudgetTable({ found, lines, list, edits, isSearching }: Budge
     rowsIn: (group) => (collapsed.has(group.id) ? 1 : group.categories.length + 1),
   });
   const byId = new Map(lines.map((category) => [category.id, category]));
-  const lanes = useUnchanged<Lane[]>(drawn.map((group) => ({ id: group.id, items: group.categories.map((category) => category.id) })));
+  const lanes = useUnchanged<Lane[]>(
+    drawn.map((group) => ({ id: group.id, name: group.name, items: group.categories.map((category) => category.id) })),
+  );
   const { mutate: saveGroupOrder } = edits.reorderGroups;
   const { mutate: saveMove } = edits.moveCategory;
   const nameOf = (id: string) => required(byId.get(id)).name;

@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 import { DndContext, MeasuringStrategy, DragOverlay } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ListContext, LanesContext } from '#src/components/Sortable/contexts.ts';
+import { DRAG_HELP } from '#src/components/Sortable/drag-help.ts';
 import { stepper } from '#src/components/Sortable/stepper.ts';
 import { useSortableLanes } from './useSortableLanes.ts';
 
@@ -18,7 +19,12 @@ export interface SortableLanesProperties {
 export function SortableLanes({ lanes, onReorderLanes, onMoveItem, overlay, children }: SortableLanesProperties) {
   const { drag, shown, laneIds, step, dragging } = useSortableLanes({ lanes, onMoveItem, onReorderLanes });
   return (
-    <DndContext {...dragging} collisionDetection={laneCollisions(shown)} measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}>
+    <DndContext
+      {...dragging}
+      accessibility={DRAG_HELP}
+      collisionDetection={laneCollisions(shown)}
+      measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+    >
       <SortableContext items={laneIds} strategy={verticalListSortingStrategy}>
         <ListContext.Provider value={{ step: stepper(laneIds, onReorderLanes) }}>
           <LanesContext.Provider value={{ lanes: shown, step }}>{children(shown)}</LanesContext.Provider>

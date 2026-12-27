@@ -1,24 +1,29 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Input } from 'antd';
+import { Announced } from './Announced/Announced.tsx';
 
 interface SearchBoxProperties {
-  readonly label: string;
+  readonly what: string;
+  readonly found: number;
   readonly placeholder?: string;
   readonly value: string;
   readonly onChange: (text: string) => void;
 }
 
-export function SearchBox({ label, placeholder = label, value, onChange }: SearchBoxProperties) {
+export function SearchBox({ what, found, placeholder = `Search ${what}`, value, onChange }: SearchBoxProperties) {
   return (
-    <Input
-      aria-label={label}
-      placeholder={placeholder}
-      prefix={<SearchOutlined aria-hidden />}
-      value={value}
-      onChange={(event) => {
-        onChange(event.currentTarget.value);
-      }}
-      allowClear
-    />
+    <>
+      <Announced text={found === 0 || value.trim() === '' ? '' : `Showing ${String(found)} ${what}`} />
+      <Input
+        aria-label={`Search ${what}`}
+        placeholder={placeholder}
+        prefix={<SearchOutlined aria-hidden />}
+        value={value}
+        onChange={(event) => {
+          onChange(event.currentTarget.value);
+        }}
+        allowClear
+      />
+    </>
   );
 }

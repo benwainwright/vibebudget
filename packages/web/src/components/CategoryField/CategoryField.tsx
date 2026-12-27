@@ -1,40 +1,35 @@
 import { clsx } from 'clsx';
 import { DownOutlined } from '@ant-design/icons';
-import { CategoryInput } from './CategoryInput.tsx';
+import type { RefObject } from 'react';
 import styles from './CategoryField.module.css';
 import { useCategoryField } from './useCategoryField.ts';
 
 const PLACEHOLDER = 'Choose category';
 
-interface CategoryFieldProperties {
+export interface CategoryFieldProperties {
   readonly label: string;
   readonly name: string;
   readonly quiet: boolean;
   readonly opensPanel?: boolean;
   readonly onOpen: () => void;
+  readonly field?: RefObject<HTMLButtonElement | null> | undefined;
 }
 
-export function CategoryField({ label, name, quiet, opensPanel = false, onOpen }: CategoryFieldProperties) {
-  const { isPhone } = useCategoryField();
-  const look = clsx(styles['text'], quiet && styles['quiet'], !name && styles['missing']);
-  if (isPhone || opensPanel) {
-    return (
-      <button
-        type="button"
-        aria-label={`${label}: ${name || PLACEHOLDER}`}
-        aria-haspopup="dialog"
-        className={styles['tap']}
-        onClick={onOpen}
-      >
-        <span className={look}>{name || PLACEHOLDER}</span>
-        {!isPhone && <DownOutlined aria-hidden className={styles['arrow']} />}
-      </button>
-    );
-  }
+export function CategoryField({ label, name, quiet, opensPanel = false, onOpen, field }: CategoryFieldProperties) {
+  const { isPhone, isPanel, openByKey } = useCategoryField({ opensPanel, onOpen });
+  const shown = name || PLACEHOLDER;
   return (
-    <span className={styles['field']}>
-      <CategoryInput aria-label={label} placeholder={PLACEHOLDER} value={name} className={look} onFocus={onOpen} />
-      <DownOutlined aria-hidden className={styles['arrow']} />
-    </span>
+    <button
+      type="button"
+      ref={field}
+      aria-label={`${label}: ${shown}`}
+      aria-haspopup={isPanel ? 'dialog' : 'listbox'}
+      className={styles['field']}
+      onClick={onOpen}
+      onKeyDown={openByKey}
+    >
+      <span className={clsx(styles['text'], quiet && styles['quiet'], !name && styles['missing'])}>{shown}</span>
+      {!isPhone && <DownOutlined aria-hidden className={styles['arrow']} />}
+    </button>
   );
 }

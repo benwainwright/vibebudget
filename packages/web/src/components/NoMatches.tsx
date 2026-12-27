@@ -1,3 +1,4 @@
+import { Announced } from './Announced/Announced.tsx';
 import { Muted } from './Muted.tsx';
 
 interface NoMatchesProperties {
@@ -6,9 +7,11 @@ interface NoMatchesProperties {
 }
 
 export function NoMatches({ what, search }: NoMatchesProperties) {
+  const text = `No ${what} match “${search.trim()}”.`;
   return (
-    <Muted>
-      No {what} match “{search.trim()}”.
-    </Muted>
+    <>
+      <Announced atOnce text={text} />
+      <Muted>{text}</Muted>
+    </>
   );
 }

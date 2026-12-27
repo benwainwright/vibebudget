@@ -5,7 +5,7 @@ import { CategoryList } from '#src/components/CategorySelect/CategoryList.tsx';
 import { useLazyCategorySelect, type LazyCategorySelectProperties } from './useLazyCategorySelect.ts';
 
 export function LazyCategorySelect(properties: LazyCategorySelectProperties) {
-  const { isSheetOpen, isListOpen, name, isTransfer, open, close, change, split } = useLazyCategorySelect(properties);
+  const { isSheetOpen, isListOpen, field, name, isTransfer, open, close, change, split } = useLazyCategorySelect(properties);
   const { label, value, transferAccounts } = properties;
   const choosing = { label, value, transferAccounts, onSplit: split, onChange: change };
   if (isListOpen) {
@@ -17,7 +17,7 @@ export function LazyCategorySelect(properties: LazyCategorySelectProperties) {
   }
   return (
     <>
-      <CategoryField label={label} name={name} quiet={isTransfer} onOpen={open} />
+      <CategoryField field={field} label={label} name={name} quiet={isTransfer} onOpen={open} />
       <CategoryPanel {...choosing} open={isSheetOpen} onClose={close} />
     </>
   );

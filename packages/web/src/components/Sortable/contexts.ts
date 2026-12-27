@@ -3,8 +3,14 @@ import type { DraggableAttributes } from '@dnd-kit/core';
 import type { useSortable } from '@dnd-kit/sortable';
 import type { Lane } from './lanes.ts';
 
+export interface Place {
+  readonly position: number;
+  readonly of: number;
+  readonly within?: string | undefined;
+}
+
 interface List {
-  step: (id: string, by: -1 | 1) => void;
+  step: (id: string, by: -1 | 1) => Place | null;
 }
 
 export const ListContext = createContext<List | null>(null);

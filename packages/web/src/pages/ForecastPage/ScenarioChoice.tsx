@@ -1,4 +1,4 @@
-import { Select } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
 import { REAL } from './real-budget.ts';
 import type { useForecastPage } from './useForecastPage.ts';
 
@@ -7,7 +7,7 @@ type ScenarioChoiceProperties = Readonly<Pick<ReturnType<typeof useForecastPage>
 export function ScenarioChoice({ scenarios, scenario, show }: ScenarioChoiceProperties) {
   return (
     (scenarios.data?.length ?? 0) > 0 && (
-      <Select
+      <ChoiceList
         aria-label="Forecast of"
         value={scenario?.id ?? REAL}
         onChange={show}

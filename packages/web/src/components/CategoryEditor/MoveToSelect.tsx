@@ -2,7 +2,7 @@ import { required, type Category, type CategoryGroup } from '@budget/core';
 import { sorted } from '#src/budget/arrange-budget.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { Field } from '#src/components/Field.tsx';
-import { Select } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
 
 interface MoveToSelectProperties {
   readonly value: string | null;
@@ -24,9 +24,9 @@ export function MoveToSelect({ value, onChange, exclude, groups, categories }: M
     .filter((group) => group.options.length > 0);
   return (
     <Field label="Move its transactions and money to">
-      {(id) => (
-        <Select
-          id={id}
+      {(control) => (
+        <ChoiceList
+          {...control}
           placeholder="Nowhere: leave them uncategorised"
           size="small"
           options={options}

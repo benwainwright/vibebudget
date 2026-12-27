@@ -1,4 +1,4 @@
-import { Dropdown } from 'antd';
+import { DropMenu } from '#src/components/DropMenu.tsx';
 import { clsx } from 'clsx';
 import styles from './RowMenu.module.css';
 import type { useRowMenu } from './useRowMenu.ts';
@@ -16,16 +16,14 @@ export function RowMenu({ menu, closeMenu, showRing }: Readonly<RowMenuPropertie
     },
   }));
   return (
-    <Dropdown
+    <DropMenu
       open
-      autoFocus
-      trigger={['click']}
       placement="bottomLeft"
       rootClassName={clsx(!menu.isRinged && styles['ringless'])}
       onOpenChange={closeMenu}
       menu={{ items, onKeyDown: showRing }}
     >
       <span style={{ position: 'fixed', width: 1, height: 1, ...menu.place }} />
-    </Dropdown>
+    </DropMenu>
   );
 }

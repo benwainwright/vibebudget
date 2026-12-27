@@ -2,21 +2,22 @@ import { clsx } from 'clsx';
 import { hasText } from '@budget/core';
 import { RightOutlined } from '@ant-design/icons';
 import type { Choice } from '#src/components/CategorySelect/category-choice.ts';
+import { type FieldControl, namedWithContent } from '#src/components/field-control.ts';
 import { LeftAmount } from '#src/components/LeftAmount.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 
 interface PickerButtonProperties {
-  readonly id: string;
+  readonly control: FieldControl;
   readonly chosen: Choice | undefined;
   readonly error: string | undefined;
   readonly onOpen: () => void;
 }
 
-export function PickerButton({ id, chosen, error, onOpen }: PickerButtonProperties) {
+export function PickerButton({ control, chosen, error, onOpen }: PickerButtonProperties) {
   return (
     <button
       type="button"
-      id={id}
+      {...namedWithContent(control)}
       className={clsx('picker-button', hasText(error) && 'picker-button-error')}
       aria-haspopup="dialog"
       onClick={onOpen}

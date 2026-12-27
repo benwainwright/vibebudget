@@ -75,10 +75,7 @@ describe('a transaction’s menu', () => {
   it('opens from anywhere in the row, links and the category included', async () => {
     const { user } = setup();
     const row = await screen.findByTestId('transaction-Cafe');
-    const category = within(row).getByLabelText('Category for Cafe');
-    expect(fireEvent.mouseDown(category, { button: 2 })).toBe(false);
-    expect(fireEvent.mouseDown(category, { button: 0, ctrlKey: true })).toBe(false);
-    expect(fireEvent.mouseDown(category, { button: 0 })).toBe(true);
+    const category = within(row).getByRole('button', { name: /^Category for Cafe:/ });
     for (const part of [
       within(row).getByRole('link', { name: 'Open Cafe in Payees' }),
       within(row).getByTitle('Edit this scheduled payment'),
@@ -93,7 +90,7 @@ describe('a transaction’s menu', () => {
   it('leaves what a row opens elsewhere on the page alone', async () => {
     const { user } = setup();
     const row = await screen.findByTestId('transaction-Cafe');
-    await user.click(within(row).getByLabelText('Category for Cafe'));
+    await user.click(within(row).getByRole('button', { name: /^Category for Cafe:/ }));
     const list = await waitFor(() => required(document.querySelector('.ant-select-dropdown')));
     expect(row).not.toContainElement(list as HTMLElement);
     expect(fireEvent.contextMenu(list)).toBe(true);

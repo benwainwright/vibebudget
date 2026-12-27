@@ -23,7 +23,7 @@ export function PayeeReport() {
         What went to each payee, after refunds, the most first. Income and transfers between accounts aren’t spending; a split’s parts count
         for their own payees.
       </ReportHeading>
-      <PayeeFilters grouping={grouping} setGrouping={setGrouping} what={what} search={search} setSearch={setSearch} />
+      <PayeeFilters shown={shown} grouping={grouping} setGrouping={setGrouping} what={what} search={search} setSearch={setSearch} />
       {grouping === 'tag' && (
         <Muted small>A payee with more than one tag counts under each, so the tags can add up to more than was spent.</Muted>
       )}

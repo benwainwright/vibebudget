@@ -1,5 +1,6 @@
 import { required } from '@budget/core';
-import { Alert, Flex, Typography, Button } from 'antd';
+import { Flex, Typography, Button } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import type { useBankCallbackPage } from './useBankCallbackPage.ts';
 
 interface ApproveInAppProperties extends Pick<ReturnType<typeof useBankCallbackPage>, 'complete' | 'reference'> {
@@ -8,7 +9,8 @@ interface ApproveInAppProperties extends Pick<ReturnType<typeof useBankCallbackP
 
 export function ApproveInApp({ complete, reference, state }: Readonly<ApproveInAppProperties>) {
   return (
-    <Alert
+    <Notice
+      kind="news"
       type="info"
       title="Approve access in the Monzo app"
       description={

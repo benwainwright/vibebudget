@@ -12,7 +12,7 @@ export function CategorySheet(properties: ChoosingProperties) {
     <>
       <div className={styles['search']}>
         <FocusOnceOpen>
-          <SearchBox label="Search categories" value={search} onChange={setSearch} />
+          <SearchBox what="categories" found={shown.length} value={search} onChange={setSearch} />
         </FocusOnceOpen>
       </div>
       {shown.length === 0 && (

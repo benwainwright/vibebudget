@@ -1,5 +1,5 @@
 import { Field } from '#src/components/Field.tsx';
-import { Select } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
 import type { useBulkEditForm } from './useBulkEditForm.ts';
 
 type TagsToRemoveProperties = Readonly<Pick<ReturnType<typeof useBulkEditForm>, 'theirTags' | 'tagsToRemove' | 'setRemoveTags'>>;
@@ -8,9 +8,9 @@ export function TagsToRemove({ theirTags, tagsToRemove, setRemoveTags }: TagsToR
   return (
     theirTags.length > 0 && (
       <Field label="Take off tags">
-        {(id) => (
-          <Select
-            id={id}
+        {(control) => (
+          <ChoiceList
+            {...control}
             mode="multiple"
             options={theirTags.map((tag) => ({ value: tag, label: tag }))}
             value={tagsToRemove}

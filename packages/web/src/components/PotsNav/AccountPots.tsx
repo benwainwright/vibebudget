@@ -15,12 +15,18 @@ export function AccountPots({ account, isOnlyAccount, hidden, pathname, onNaviga
   const { accountId, accountName, error, pots } = account;
   const shown = pots.filter((pot) => !hidden.has(pot.id));
   const rest = pots.filter((pot) => hidden.has(pot.id));
-  const linkTo = (pot: Pot) => <PotLink key={pot.id} accountId={accountId} pot={pot} pathname={pathname} onNavigate={onNavigate} />;
+  const linkTo = (pot: Pot) => (
+    <li key={pot.id}>
+      <PotLink accountId={accountId} pot={pot} pathname={pathname} onNavigate={onNavigate} />
+    </li>
+  );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {!isOnlyAccount && <NavNote>{accountName}</NavNote>}
       {hasText(error) && <NavNote>Couldn’t read the pots: {error}</NavNote>}
-      {shown.map((pot) => linkTo(pot))}
+      <ul className="plain-list" aria-label={`Pots of ${accountName}`} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {shown.map((pot) => linkTo(pot))}
+      </ul>
       {!hasText(error) && pots.length === 0 && <NavNote>No pots.</NavNote>}
       <HiddenLinks what="pots" count={rest.length}>
         {rest.map((pot) => linkTo(pot))}

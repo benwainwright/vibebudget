@@ -1,4 +1,4 @@
-import { Divider } from 'antd';
+import { NavHeading } from '#src/components/Layout/NavHeading.tsx';
 import { AccountPots } from './AccountPots.tsx';
 import { NavNote } from './NavNote.tsx';
 import { PotChoice } from './PotChoice.tsx';
@@ -9,16 +9,13 @@ interface PotsNavProperties {
 }
 
 export function PotsNav({ onNavigate }: PotsNavProperties) {
-  const { error, accounts, hidden, pathname, choosing, setChoosing, toggle } = usePotsNav();
+  const { error, accounts, pathname, ...choice } = usePotsNav();
   if (!error && accounts.length === 0) {
     return null;
   }
-  const allPots = accounts.flatMap((account) => account.pots);
   return (
     <>
-      <Divider titlePlacement="start" plain style={{ margin: '12px 0 8px' }}>
-        Pots {!error && <PotChoice choosing={choosing} setChoosing={setChoosing} allPots={allPots} hidden={hidden} toggle={toggle} />}
-      </Divider>
+      <NavHeading beside={!error && <PotChoice {...choice} allPots={accounts.flatMap((account) => account.pots)} />}>Pots</NavHeading>
       {error ? (
         <NavNote>Couldn’t load your pots</NavNote>
       ) : (
@@ -28,7 +25,7 @@ export function PotsNav({ onNavigate }: PotsNavProperties) {
               key={account.accountId}
               account={account}
               isOnlyAccount={accounts.length === 1}
-              hidden={hidden}
+              hidden={choice.hidden}
               pathname={pathname}
               onNavigate={onNavigate}
             />

@@ -1,14 +1,12 @@
-import { Layout as AppLayout, Divider } from 'antd';
+import { Layout as AppLayout } from 'antd';
 import { OnDark } from './OnDark.tsx';
-import { MainMenu } from './MainMenu.tsx';
-import { AccountLinks } from './AccountLinks/AccountLinks.tsx';
-import { PotsNav } from '#src/components/PotsNav/PotsNav.tsx';
 import { TAB_BAR_HEIGHT } from './tab-bar-height.ts';
 import type { LayoutProperties } from './Layout.tsx';
-import { SignOut } from './SignOut.tsx';
+import { useSidebar } from './useSidebar.ts';
 import type { useLayout } from './useLayout.ts';
+import { SidebarLinks } from './SidebarLinks.tsx';
 
-type SidebarProperties = LayoutProperties &
+export type SidebarProperties = LayoutProperties &
   Readonly<Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'opened' | 'page' | 'close' | 'warm' | 'shownAccount'>>;
 
 const OVER_PAGE = {
@@ -28,30 +26,23 @@ const BESIDE_PAGE = {
   overscrollBehavior: 'contain',
 } as const;
 
-export function Sidebar({ isNarrow, opened, page, close, warm, shownAccount, onSignOut }: SidebarProperties) {
+export function Sidebar({ isNarrow, opened, close, ...links }: SidebarProperties) {
+  const isShut = isNarrow && !opened;
+  const { menu, closeOnEscape } = useSidebar({ isShut, isOverPage: isNarrow, close });
   return (
     <AppLayout.Sider
+      ref={menu}
+      tabIndex={-1}
+      inert={isShut}
+      onKeyDown={closeOnEscape}
       width={260}
       collapsedWidth={0}
-      collapsed={isNarrow && !opened}
+      collapsed={isShut}
       trigger={null}
       style={{ overflowY: 'auto', ...(isNarrow ? OVER_PAGE : BESIDE_PAGE) }}
     >
       <OnDark>
-        <div style={{ padding: 8 }}>
-          <MainMenu page={page} close={close} warm={warm} />
-          <Divider titlePlacement="start" plain style={{ margin: '12px 0 8px' }}>
-            Accounts
-          </Divider>
-          <AccountLinks shownAccount={shownAccount} close={close} />
-          <PotsNav onNavigate={close} />
-          {isNarrow && (
-            <>
-              <Divider style={{ margin: '12px 0 8px' }} />
-              <SignOut onSignOut={onSignOut} />
-            </>
-          )}
-        </div>
+        <SidebarLinks {...links} isNarrow={isNarrow} close={close} />
       </OnDark>
     </AppLayout.Sider>
   );

@@ -2,7 +2,8 @@ import { Loading } from '#src/components/Loading.tsx';
 import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { useBankStatus } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
-import { Alert, Flex, Button } from 'antd';
+import { Flex, Button } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { wasSentToMonzo } from '#src/lib/sent-to-monzo.ts';
 import { Muted } from '#src/components/Muted.tsx';
 
@@ -20,7 +21,7 @@ export function SignIn({ quiet }: SignInProperties) {
     return <LoadFailed what="whether Monzo is set up" />;
   }
   if (!status.data.enabled) {
-    return quiet ? null : <Alert type="info" title="Monzo is not set up on the server." />;
+    return quiet ? null : <Notice type="info" title="Monzo is not set up on the server." />;
   }
 
   const start = async () => {

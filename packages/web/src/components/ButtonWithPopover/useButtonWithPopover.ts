@@ -1,16 +1,15 @@
 import { useState } from 'react';
-
-const focusOn = (button: HTMLButtonElement | null) => {
-  button?.focus();
-};
+import { usePopUpOpener } from '#src/components/PopUp/usePopUpOpener.ts';
 
 export function useButtonWithPopover() {
   const [isUsed, setIsUsed] = useState(false);
+  const popUp = usePopUpOpener();
   return {
+    ...popUp,
     isUsed,
     use: () => {
       setIsUsed(true);
+      popUp.setIsOpen(true);
     },
-    focusOn,
   };
 }

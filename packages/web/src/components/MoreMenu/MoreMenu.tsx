@@ -1,6 +1,8 @@
 import { MoreOutlined } from '@ant-design/icons';
-import { Button, Dropdown, Popover } from 'antd';
+import { Button } from 'antd';
+import { DropMenu } from '#src/components/DropMenu.tsx';
 import { ConfirmBubble } from '#src/components/DeleteButton/ConfirmBubble.tsx';
+import { PopUp } from '#src/components/PopUp/PopUp.tsx';
 import { RowContextMenu } from '#src/components/RowMenu/RowContextMenu.tsx';
 import type { MoreItem } from './more-item.ts';
 import { useMoreMenu } from './useMoreMenu.ts';
@@ -12,30 +14,22 @@ interface MoreMenuProperties {
 }
 
 export function MoreMenu({ name, items, disabled = false }: MoreMenuProperties) {
-  const { asked, setAsked, closeBubble, menuItems } = useMoreMenu(items);
+  const { opener, asked, stopAsking, closeBubble, menuItems } = useMoreMenu(items);
   return (
-    <Popover
-      open={asked !== null}
-      onOpenChange={closeBubble}
-      trigger="click"
+    <PopUp
+      label={`Delete ${name}`}
+      isOpen={asked !== null}
+      setIsOpen={closeBubble}
+      opener={opener}
       placement="bottomRight"
-      content={
-        asked && (
-          <ConfirmBubble
-            {...asked}
-            onClose={() => {
-              setAsked(null);
-            }}
-          />
-        )
-      }
+      content={asked && <ConfirmBubble {...asked} onClose={stopAsking} />}
     >
       <span>
-        <Dropdown trigger={['click']} placement="bottomRight" disabled={disabled} menu={{ items: menuItems.map((item) => ({ ...item })) }}>
-          <Button type="text" icon={<MoreOutlined aria-hidden />} aria-label={`More for ${name}`} disabled={disabled} />
-        </Dropdown>
+        <DropMenu placement="bottomRight" disabled={disabled} menu={{ items: menuItems.map((item) => ({ ...item })) }}>
+          <Button ref={opener} type="text" icon={<MoreOutlined aria-hidden />} aria-label={`More for ${name}`} disabled={disabled} />
+        </DropMenu>
         {!disabled && <RowContextMenu items={menuItems} />}
       </span>
-    </Popover>
+    </PopUp>
   );
 }

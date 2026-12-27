@@ -1,6 +1,7 @@
 import { definedOnly, hasText } from '@budget/core';
 import { Field } from '#src/components/Field.tsx';
 import { AutoComplete } from 'antd';
+import { tabMovesOn } from '#src/lib/tab-moves-on.ts';
 import type { useMergeForm } from './useMergeForm.ts';
 import type { MergeFormProperties } from './MergeForm.tsx';
 
@@ -13,14 +14,15 @@ interface NameToKeepProperties extends Readonly<
 export function NameToKeep({ name, setName, payees, error }: NameToKeepProperties) {
   return (
     <Field label="Name to keep" error={error}>
-      {(id) => (
+      {(control) => (
         <AutoComplete
-          id={id}
+          {...control}
           options={payees.map((payee) => ({ value: payee.name }))}
           value={name}
           onChange={setName}
           {...definedOnly({ status: hasText(error) ? ('error' as const) : undefined })}
           showSearch={{ filterOption: true }}
+          onInputKeyDown={tabMovesOn}
           style={{ width: '100%' }}
         />
       )}

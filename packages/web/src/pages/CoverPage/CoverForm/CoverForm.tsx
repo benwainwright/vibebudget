@@ -31,7 +31,7 @@ export function CoverForm(properties: CoverFormProperties) {
     <Flex vertical gap={16}>
       <Typography.Text data-testid="cover-need">{shortfallText(line, need)}</Typography.Text>
       <MoneyField label="Amount to move" value={text} onChange={setText} error={isWrong ? ENTER_AMOUNT : undefined} />
-      <FindCategory value={find} onChange={setFind}>
+      <FindCategory found={sources.length} value={find} onChange={setFind}>
         Choose where it comes from. If that has less, it gives what it has.
         {isNow && ' Each says whether its own bills due before your next pay would still be covered.'}
       </FindCategory>

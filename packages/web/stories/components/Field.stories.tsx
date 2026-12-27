@@ -4,7 +4,7 @@ import { Field } from '#src/components/Field.tsx';
 
 const meta = {
   component: Field,
-  args: { label: 'Name', children: (id) => <Input id={id} /> },
+  args: { label: 'Name', children: (control) => <Input {...control} /> },
 } satisfies Meta<typeof Field>;
 
 export default meta;

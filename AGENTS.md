@@ -327,6 +327,23 @@ reader, voice control or tired eyes.
   more to make sense, add it with `SpokenOnly` rather than replacing
   them with an `aria-label`, which hides an amount or a status from
   screen readers. Icons alone need an `aria-label`.
+- The shared components do most of this for you, so use them, and fix a
+  problem there rather than on one page:
+  - `Field` ties its label, help and error to its control. Spread what it
+    gives you: `{(control) => <Input {...control} />}`. `useProblems`
+    moves to the first problem when a form is sent.
+  - `ChoiceList` says what's chosen, `DropMenu` opens a menu, and `PopUp`
+    (or `ButtonWithPopover`) takes the keyboard in and puts it back.
+  - `Notice` interrupts only for errors. Set `kind="news"` when it
+    appears after something happened.
+  - `Announced` says what changed without moving anyone, such as how many
+    results a search found. `SearchBox` does that itself.
+  - A notice with a button (`notifyUndoable`) waits while it's in use,
+    and F8 goes to it.
+- When what has the focus disappears, `useKeptFocus` moves it to what
+  comes next. Check that this lands somewhere sensible.
+- The focus ring comes from `--focus-ring` in `styles/controls.css`.
+  Never take an outline away without putting that one in its place.
 - Each page has one level 1 heading (`PageHeader`), and headings go
   down one level at a time.
 - Take text colours from the theme (`packages/web/src/app/theme.ts`):

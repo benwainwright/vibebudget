@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
-import { Alert } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { HandEntryForm } from './HandEntryForm/HandEntryForm.tsx';
 import type { HandEntryFormProperties } from './HandEntryForm/types.ts';
 import type { useAddTransactionPage } from './useAddTransactionPage.ts';
@@ -13,7 +13,7 @@ export function ChosenForm({ pairId, typed, bank, accounts, onDone }: ChosenForm
     return <HandEntryForm accounts={accounts} onDone={onDone} />;
   }
   if (!bank || typed?.categoryId !== SPLIT_CATEGORY_ID) {
-    return <Alert type="warning" title="That transaction has been paired already, or the bank’s one is no longer there." />;
+    return <Notice type="warning" title="That transaction has been paired already, or the bank’s one is no longer there." />;
   }
   return <HandEntryForm accounts={accounts} pairing={{ typed, bank }} onDone={onDone} />;
 }

@@ -5,12 +5,13 @@ import { AutoBudgetNotice } from '#src/components/AutoBudgetNotice/AutoBudgetNot
 import { Failed } from '#src/components/Failed.tsx';
 import { Outlet } from 'react-router';
 import { AddButton } from './AddButton/AddButton.tsx';
+import type { Behind } from './behind.ts';
+import { MAIN } from './SkipLink.tsx';
 import { TAB_BAR_HEIGHT } from './tab-bar-height.ts';
 import type { useLayout } from './useLayout.ts';
 
-type PageContentProperties = Readonly<
-  Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'canAdd' | 'pathname' | 'isFullWidth' | 'shownAccount' | 'close'>
->;
+type PageContentProperties = Behind &
+  Readonly<Pick<ReturnType<typeof useLayout>, 'isNarrow' | 'canAdd' | 'pathname' | 'isFullWidth' | 'shownAccount' | 'close'>>;
 
 const GAP = 12;
 const ADD_BUTTON_ROOM = 84;
@@ -28,9 +29,14 @@ const widePadding = (isFullWidth: boolean) => ({
   ...(!isFullWidth && ({ boxSizing: 'border-box', maxWidth: WIDEST_PAGE + PADDING + PADDING } as const)),
 });
 
-export function PageContent({ isNarrow, canAdd, pathname, isFullWidth, shownAccount, close }: PageContentProperties) {
+export function PageContent({ isBehind, isNarrow, canAdd, pathname, isFullWidth, shownAccount, close }: PageContentProperties) {
   return (
-    <AppLayout.Content style={{ minWidth: 0, ...(isNarrow ? narrowPadding(canAdd) : widePadding(isFullWidth)) }}>
+    <AppLayout.Content
+      id={MAIN}
+      tabIndex={-1}
+      inert={isBehind}
+      style={{ minWidth: 0, ...(isNarrow ? narrowPadding(canAdd) : widePadding(isFullWidth)) }}
+    >
       <ErrorBoundary fallback={null}>
         <AutoBudgetNotice />
         <AppBadge />

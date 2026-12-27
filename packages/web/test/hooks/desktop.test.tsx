@@ -175,7 +175,7 @@ describe('useDateField', () => {
 
 describe('useFileField', () => {
   it('opens the browser’s own choice of file from the button', () => {
-    const { result } = renderHook(useFileField);
+    const { result } = renderHook(() => useFileField(null));
     expect(() => {
       result.current.open();
     }).not.toThrow();
@@ -183,7 +183,7 @@ describe('useFileField', () => {
     const { rerender } = render(<FileField label="Statement" description="" accept=".csv" file={null} onChoose={onChoose} />);
     const input = screen.getByLabelText('Statement');
     const click = vi.spyOn(input, 'click');
-    fireEvent.click(screen.getByRole('button', { name: 'Choose file' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose file for Statement' }));
     expect(click).toHaveBeenCalledOnce();
     expect(screen.getByText('No file chosen')).toBeInTheDocument();
     const file = new File(['a'], 'december.csv');

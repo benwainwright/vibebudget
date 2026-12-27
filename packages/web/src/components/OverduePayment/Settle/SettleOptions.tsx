@@ -16,7 +16,13 @@ export function SettleOptions({ options, search, setSearch, found, choose, accou
     options.data &&
     options.data.length > 0 && (
       <Flex vertical gap={8}>
-        <SearchBox label="Search transactions" placeholder="Search transactions by payee or amount" value={search} onChange={setSearch} />
+        <SearchBox
+          what="transactions"
+          found={found.length}
+          placeholder="Search transactions by payee or amount"
+          value={search}
+          onChange={setSearch}
+        />
         <div role="list" aria-label="Transactions it could be">
           {found.slice(0, SHOWN).map((option) => (
             <SettleOption key={option.id} choose={choose} accountName={accountName} option={option} />

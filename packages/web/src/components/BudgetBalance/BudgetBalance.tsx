@@ -1,4 +1,5 @@
-import { Alert, Button } from 'antd';
+import { Button } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { type Funding, balanceReason, balanceTitle } from './balance-text.ts';
 import styles from './BudgetBalance.module.css';
 import { ShortList } from './ShortList.tsx';
@@ -12,7 +13,8 @@ export interface BudgetBalanceProperties {
 export function BudgetBalance({ funding, subject }: BudgetBalanceProperties) {
   const { isListed, toggleList, short } = useBudgetBalance({ funding });
   return (
-    <Alert
+    <Notice
+      kind="standing"
       data-testid="budget-balance"
       className={String(styles['budgetBalance'])}
       type={funding.balances ? 'success' : 'error'}

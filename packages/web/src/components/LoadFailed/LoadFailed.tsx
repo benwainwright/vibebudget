@@ -1,4 +1,5 @@
-import { Alert, Button } from 'antd';
+import { Button } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { ApiError } from '#src/api/api-error.ts';
 import { useTryAgain } from './useTryAgain.ts';
 
@@ -14,7 +15,7 @@ const reasonToShow = (error: unknown) => (error instanceof ApiError && error.sta
 export function LoadFailed({ what, error }: LoadFailedProperties) {
   const { isTrying, tryAgain } = useTryAgain();
   return (
-    <Alert
+    <Notice
       type="error"
       showIcon
       description={reasonToShow(error)}

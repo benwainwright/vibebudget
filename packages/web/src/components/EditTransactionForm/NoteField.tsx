@@ -7,9 +7,9 @@ type NoteFieldProperties = Readonly<Pick<ReturnType<typeof useEditTransactionFor
 export function NoteField({ note, setNote }: NoteFieldProperties) {
   return (
     <Field label="Note" optional>
-      {(id) => (
+      {(control) => (
         <Input.TextArea
-          id={id}
+          {...control}
           placeholder="Anything you want to remember about this"
           autoSize={{ minRows: 2 }}
           maxLength={2000}

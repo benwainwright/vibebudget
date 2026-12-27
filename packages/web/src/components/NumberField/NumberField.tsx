@@ -17,9 +17,9 @@ export function NumberField({ value, onChange, min, max, precision, prefix, ...f
   const { typed, setTyped } = useNumberField();
   return (
     <Field {...field}>
-      {(id) => (
+      {(control) => (
         <InputNumber
-          id={id}
+          {...control}
           value={typed ?? value}
           {...definedOnly({ min, max, precision, prefix })}
 

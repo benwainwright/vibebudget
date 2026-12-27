@@ -98,7 +98,7 @@ describe('a transaction’s payee', () => {
     expect(box).not.toBeChecked();
     await user.click(box);
     expect(box).toBeChecked();
-    await user.click(within(landlord).getByLabelText('Category for Landlord'));
+    await user.click(within(landlord).getByRole('button', { name: /^Category for Landlord:/ }));
     await user.keyboard('{Escape}');
     await openMenu(user, 'Landlord');
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));

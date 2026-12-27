@@ -1,5 +1,5 @@
 import { Field } from '#src/components/Field.tsx';
-import { Select } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
 import { tidyTags } from '#src/components/EditTransactionForm/tidy-tags.ts';
 import { MAX_TAGS } from '@budget/core';
 import type { useBulkEditForm } from './useBulkEditForm.ts';
@@ -9,9 +9,9 @@ type TagsToAddProperties = Readonly<Pick<ReturnType<typeof useBulkEditForm>, 'ta
 export function TagsToAdd({ tagsToAdd, setAddTags, knownTags }: TagsToAddProperties) {
   return (
     <Field label="Add tags">
-      {(id) => (
-        <Select
-          id={id}
+      {(control) => (
+        <ChoiceList
+          {...control}
           mode="tags"
           tokenSeparators={[',']}
           options={knownTags.map((tag) => ({ value: tag, label: tag }))}

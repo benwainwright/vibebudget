@@ -38,7 +38,7 @@ test('only puts the cursor in a field once it’s on the screen, so an iPhone ha
   `);
   await home.add();
   await expect(newTransaction.amount).toBeFocused();
-  await page.getByRole('button', { name: 'Category', exact: true }).click();
+  await page.getByLabel('Category', { exact: true }).click();
   await expect(page.getByLabel('Search categories')).toBeFocused();
   const below = await page.evaluate<number[]>('window.below');
   expect(below).toHaveLength(2);
@@ -48,9 +48,9 @@ test('only puts the cursor in a field once it’s on the screen, so an iPhone ha
 
 test('adds a transaction from the round button, with a category found by searching', async () => {
   const { app } = prepared();
-  const { home, newTransaction, shell } = app;
+  const { home, newTransaction } = app;
   await home.add();
-  await expect(shell.heading('Add transaction')).toBeVisible();
+  await expect(app.page.getByRole('dialog', { name: 'Add transaction' })).toBeVisible();
   await newTransaction.amount.fill('12.50');
   await newTransaction.payee.fill('Pret');
   await newTransaction.searchCategories('Category', 'eat');

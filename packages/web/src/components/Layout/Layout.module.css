@@ -41,6 +41,10 @@
   color: rgba(255, 255, 255, 0.88);
 }
 
+.titleSlot :global(.ant-btn):focus-visible {
+  outline-color: #fff;
+}
+
 .titleSlot:empty {
   display: none;
 }
@@ -95,4 +99,56 @@
 
 .tabBarItem[aria-current='page'] {
   color: #0f63e6;
+}
+
+.skipLink {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 8px;
+  z-index: 40;
+  padding: 8px 16px;
+  color: #fff;
+  background: #0f63e6;
+  border-radius: 8px;
+}
+
+.skipLink:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.skipLink:is(:hover, :focus) {
+  color: #fff;
+}
+
+.menuLink {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 40px;
+  margin: 4px;
+  padding: 0 16px 0 24px;
+  overflow: hidden;
+  color: rgb(255 255 255 / 65%);
+  border-radius: 8px;
+  white-space: nowrap;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.menuLink:hover {
+  color: #fff;
+}
+
+.menuLink[aria-current='page'] {
+  color: #fff;
+  background: #0f63e6;
+}
+
+.navHeading {
+  display: inline;
+  margin: 0;
+  color: inherit;
+  font: inherit;
 }

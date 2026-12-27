@@ -1,8 +1,17 @@
-.field,
-.tap {
+.field {
   position: relative;
   display: block;
+  width: calc(100% + 8px);
   margin-left: -8px;
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.field:focus-visible {
+  outline: none;
 }
 
 .text {
@@ -30,20 +39,9 @@
     transition: border-color 0.2s;
   }
 
-  .tap:hover .text {
+  .field:hover .text {
     border-color: #d9d9d9;
   }
-}
-
-.field .text {
-  padding-block: 0 2px;
-  cursor: pointer;
-  outline: none;
-}
-
-.field .text:hover,
-.field .text:focus {
-  border-color: #d9d9d9;
 }
 
 .arrow {
@@ -58,9 +56,7 @@
 }
 
 .field:hover .arrow,
-.field:focus-within .arrow,
-.tap:hover .arrow,
-.tap:focus-visible .arrow {
+.field:focus-visible .arrow {
   opacity: 1;
 }
 
@@ -68,37 +64,23 @@
   color: rgba(0, 0, 0, 0.6);
 }
 
-.missing,
-.missing::placeholder {
+.missing {
   color: #b85300;
-  opacity: 1;
-}
-
-.tap {
-  width: calc(100% + 8px);
-  padding: 0;
-  font: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
 }
 
 @media (max-width: 575px) {
-  .tap::after {
+  .field::after {
     position: absolute;
     inset: -10px 0;
     content: '';
   }
 }
 
-.tap:active .text {
+.field:active .text {
   background: rgba(0, 0, 0, 0.06);
 }
 
-.tap:focus-visible {
-  outline: none;
-}
-
-.tap:focus-visible .text {
-  border-color: #0f63e6;
+.field:focus-visible .text {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 1px var(--focus-ring);
 }

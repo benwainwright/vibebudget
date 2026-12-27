@@ -1,5 +1,6 @@
 import { type ReactNode, cloneElement } from 'react';
-import { Button, type ButtonProps, Popover } from 'antd';
+import { Button, type ButtonProps } from 'antd';
+import { opensPopUp, PopUp } from '#src/components/PopUp/PopUp.tsx';
 import { DeleteOutlined } from '@ant-design/icons';
 import { definedOnly, hasText } from '@budget/core';
 import { ConfirmBubble } from './ConfirmBubble.tsx';
@@ -20,21 +21,29 @@ const appearance = (words: string | null): ButtonProps =>
   hasText(words) ? { danger: true, children: words } : { type: 'text', icon: <DeleteOutlined aria-hidden /> };
 
 export function DeleteButton({ label, verb = 'Delete', disabled, hasLabel = false, isAsking = false, ...bubble }: Properties) {
-  const { isOpen, setIsOpen, isUsed, open, close } = useDeleteButton(isAsking);
-  const button = <Button {...appearance(hasLabel ? verb : null)} aria-label={label} {...definedOnly({ disabled })} />;
+  const { opener, isOpen, setIsOpen, isUsed, open, close } = useDeleteButton(isAsking);
+  const button = (
+    <Button
+      {...appearance(hasLabel ? verb : null)}
+      aria-label={label}
+      {...definedOnly({ disabled })}
+      {...opensPopUp(isOpen)}
+      ref={opener}
+    />
+  );
   if (!isUsed) {
     return cloneElement(button, { onClick: open });
   }
   return (
-    <Popover
-      open={isOpen}
-      onOpenChange={setIsOpen}
-      trigger="click"
-      destroyOnHidden
+    <PopUp
+      label={label}
+      isOpen={isOpen}
+      setIsOpen={setIsOpen}
+      opener={opener}
       placement={hasLabel ? 'topLeft' : 'bottomRight'}
       content={<ConfirmBubble {...bubble} confirmText={verb} onClose={close} />}
     >
       {button}
-    </Popover>
+    </PopUp>
   );
 }

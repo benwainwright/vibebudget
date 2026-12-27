@@ -3,6 +3,7 @@ import { type FieldProperties, Field } from '#src/components/Field.tsx';
 
 import { AutoComplete } from 'antd';
 import { definedOnly, required, TRANSFER_PAYEE } from '@budget/core';
+import { tabMovesOn } from '#src/lib/tab-moves-on.ts';
 import { usePayeeField } from './usePayeeField.ts';
 
 interface PayeeFieldProperties extends FieldProperties {
@@ -15,9 +16,9 @@ export function PayeeField({ value, onChange, placeholder, ...field }: PayeeFiel
   const { payees } = usePayeeField();
   return (
     <Field {...field}>
-      {(id) => (
+      {(control) => (
         <AutoComplete
-          id={id}
+          {...control}
           value={value}
           placeholder={placeholder}
           onChange={onChange}
@@ -26,6 +27,7 @@ export function PayeeField({ value, onChange, placeholder, ...field }: PayeeFiel
           showSearch={{
             filterOption: (typed, option) => required(option?.value).toLowerCase().includes(typed.trim().toLowerCase()),
           }}
+          onInputKeyDown={tabMovesOn}
           style={{ width: '100%' }}
         />
       )}

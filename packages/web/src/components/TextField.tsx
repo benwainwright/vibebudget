@@ -20,9 +20,9 @@ const problemStatus = (error: ReactNode) => (hasContent(error) ? 'error' : undef
 export function TextField({ value, onChange, type, placeholder, disabled, inputMode, maxLength, prefix, ...field }: TextFieldProperties) {
   return (
     <Field {...field}>
-      {(id) => (
+      {(control) => (
         <Input
-          id={id}
+          {...control}
           {...definedOnly({
             type,
             placeholder,

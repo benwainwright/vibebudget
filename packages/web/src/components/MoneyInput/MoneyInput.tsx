@@ -11,7 +11,7 @@ export interface Properties {
 }
 
 export function MoneyInput({ label, value, onCommit, disabled }: Properties) {
-  const { text, setText, commit, onKeyDown } = useMoneyInput({ value, onCommit });
+  const { text, setText, commit, onKeyDown } = useMoneyInput({ label, value, onCommit });
 
   return (
     <Input

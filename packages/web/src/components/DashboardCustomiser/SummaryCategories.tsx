@@ -1,4 +1,5 @@
-import { Flex, Typography, Select } from 'antd';
+import { Flex, Typography } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
 import type { useDashboardCustomiser } from './useDashboardCustomiser.ts';
 import type { DashboardCustomiserProperties } from './DashboardCustomiser.tsx';
 
@@ -10,7 +11,7 @@ export function SummaryCategories({ options, layout, onChange }: SummaryCategori
   return (
     <Flex vertical gap={6}>
       <Typography.Text strong>In the budget summary</Typography.Text>
-      <Select
+      <ChoiceList
         mode="multiple"
         aria-label="Categories in the budget summary"
         placeholder="Choose categories"

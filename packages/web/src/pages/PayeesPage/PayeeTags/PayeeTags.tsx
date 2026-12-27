@@ -1,6 +1,6 @@
 import { type PayeeSummary, MAX_TAGS } from '@budget/core';
 
-import { Select } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
 import { SavedUnder } from '#src/components/SavedNote/SavedUnder.tsx';
 import { tidyTags } from '#src/components/EditTransactionForm/tidy-tags.ts';
 import { usePayeeTags } from './usePayeeTags.ts';
@@ -15,7 +15,7 @@ export function PayeeTags({ payee, known, autoFocus }: PayeeTagsProperties) {
   const { save } = usePayeeTags({ payee });
   return (
     <SavedUnder saving={save}>
-      <Select
+      <ChoiceList
         aria-label={`Tags for ${payee.name}`}
         mode="tags"
         autoFocus={autoFocus}

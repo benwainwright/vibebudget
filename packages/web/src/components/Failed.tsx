@@ -1,4 +1,5 @@
-import { Alert, Button } from 'antd';
+import { Button } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { reloadAfresh } from '#src/lib/reload-afresh.ts';
 
 interface FailedProperties {
@@ -7,7 +8,7 @@ interface FailedProperties {
 
 export function Failed({ title }: FailedProperties) {
   return (
-    <Alert
+    <Notice
       type="error"
       showIcon
       title={title}

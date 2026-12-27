@@ -9,10 +9,9 @@ interface SuggestionItemProperties {
   readonly suggestion: QuerySuggestion;
   readonly isActive: boolean;
   readonly onAccept: () => void;
-  readonly onActivate: () => void;
 }
 
-export function SuggestionItem({ id, suggestion, isActive, onAccept, onActivate }: SuggestionItemProperties) {
+export function SuggestionItem({ id, suggestion, isActive, onAccept }: SuggestionItemProperties) {
   const { token } = theme.useToken();
   const colours = useQueryColours();
   return (
@@ -24,9 +23,8 @@ export function SuggestionItem({ id, suggestion, isActive, onAccept, onActivate 
         event.preventDefault();
         onAccept();
       }}
-      onMouseEnter={onActivate}
       className={styles['querySuggestion']}
-      style={{ borderRadius: token.borderRadiusSM, background: isActive ? token.controlItemBgActive : undefined }}
+      style={{ borderRadius: token.borderRadiusSM, ...(isActive && { background: token.controlItemBgActive }) }}
     >
       <span style={{ fontFamily: token.fontFamilyCode, color: colours[suggestion.kind] }}>{suggestion.label}</span>
       {hasText(suggestion.detail) && (

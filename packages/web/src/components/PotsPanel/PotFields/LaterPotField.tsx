@@ -6,9 +6,9 @@ import type { PotFieldsProperties } from './PotFields.tsx';
 export function LaterPotField({ save, data, settings }: Readonly<PotFieldsProperties>) {
   return (
     <Field label="Pot for later months" saving={savingOf(save, 'laterPotId')}>
-      {(id) => (
+      {(control) => (
         <PotSelect
-          id={id}
+          control={control}
           size="middle"
           label="Pot for later months"
           placeholder="No later pot"

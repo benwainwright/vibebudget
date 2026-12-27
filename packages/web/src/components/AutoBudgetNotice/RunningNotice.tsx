@@ -1,5 +1,5 @@
 import { LoadingOutlined } from '@ant-design/icons';
-import { Alert } from 'antd';
+import { Notice } from '#src/components/Notice.tsx';
 import { triggerText } from '#src/auto-budget/run-text.ts';
 import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
 
@@ -7,7 +7,8 @@ type RunningNoticeProperties = Readonly<Pick<AutoBudgetRunRecord, 'trigger'>>;
 
 export function RunningNotice({ trigger }: RunningNoticeProperties) {
   return (
-    <Alert
+    <Notice
+      kind="news"
       type="info"
       showIcon
       icon={<LoadingOutlined aria-hidden />}

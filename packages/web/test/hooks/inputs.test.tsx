@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useDatePanel } from '#src/components/DatePanel/useDatePanel.ts';
 import { useFocusOnceOpen } from '#src/components/FocusOnceOpen/useFocusOnceOpen.ts';
+import * as notify from '#src/notify/notify.ts';
 import { useMoneyInput } from '#src/components/MoneyInput/useMoneyInput.ts';
 import { useNumberField } from '#src/components/NumberField/useNumberField.ts';
 import { Settled } from '#src/components/SlideIn/useSettled.ts';
@@ -50,7 +51,7 @@ describe('useFocusOnceOpen', () => {
 
 const typing = (text: string) => {
   const onCommit = vi.fn();
-  const hook = renderHook((value: number) => useMoneyInput({ value, onCommit }), { initialProps: 1000 });
+  const hook = renderHook((value: number) => useMoneyInput({ label: 'Fun', value, onCommit }), { initialProps: 1000 });
   act(() => {
     hook.result.current.setText(text);
   });
@@ -71,6 +72,14 @@ describe('useMoneyInput', () => {
     const { result, onCommit } = typing(text);
     expect(result.current.text).toBe(shown);
     expect(onCommit.mock.calls).toEqual(saved);
+  });
+
+  it('says when what was typed isn’t an amount', () => {
+    const say = vi.spyOn(notify, 'notifyInfo');
+    typing('12.5');
+    expect(say).not.toHaveBeenCalled();
+    typing('lots');
+    expect(say).toHaveBeenCalledExactlyOnceWith('“lots” isn’t an amount, so “Fun” is still £10.00');
   });
 
   it('follows the value when it changes elsewhere', () => {

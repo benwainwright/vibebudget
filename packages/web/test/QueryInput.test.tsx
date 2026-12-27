@@ -163,10 +163,10 @@ describe('QueryInput', () => {
     await user.type(box, 'date >= last w');
     expect(screen.getByRole('group', { name: 'Pick a date' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'last week' })).toBeInTheDocument();
-    await user.keyboard('{Tab}');
+    await user.keyboard('{ArrowDown}{Enter}');
     expect(box).toHaveValue('date >= last week');
     await user.type(box, ' and month = this');
-    await user.keyboard('{Tab}');
+    await user.keyboard('{ArrowDown}{Enter}');
     expect(box).toHaveValue('date >= last week and month = this month');
     await user.clear(box);
     await user.type(box, 'date >= 2026-02-14 ');
@@ -190,13 +190,13 @@ describe('QueryInput', () => {
     const box = screen.getByRole('combobox', { name: 'Search transactions' });
     await user.click(box);
     expect(screen.getAllByRole('option')[0]).toHaveTextContent('payee');
-    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}{Tab}');
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}{Enter}');
     expect(box).toHaveValue('memo');
     await user.clear(box);
     await user.type(box, 'pay');
-    await user.keyboard('{Tab}');
+    await user.keyboard('{ArrowDown}{Enter}');
     expect(box).toHaveValue('payee');
-    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{Tab}');
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{Enter}');
     expect(box).toHaveValue('payee ~~');
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Tesco/ }));
     fireEvent.mouseDown(screen.getByRole('option', { name: /Tesco/ }));
@@ -206,7 +206,7 @@ describe('QueryInput', () => {
     });
     await user.clear(box);
     await user.type(box, 'payee=');
-    await user.keyboard('{Tab}');
+    await user.keyboard('{ArrowDown}{Enter}');
     expect(box).toHaveValue('payee= "Bee Barbers"');
     await user.clear(box);
     await user.type(box, 'payee ~~ Tes');
@@ -252,9 +252,27 @@ describe('QueryInput', () => {
     await user.type(box, 'pay = Tesco');
     box.setSelectionRange(3, 3);
     fireEvent.click(box);
-    await user.keyboard('{Tab}');
+    await user.keyboard('{ArrowDown}{Enter}');
     expect(box).toHaveValue('payee = Tesco');
     expect(box.selectionStart).toBe('payee'.length);
+  });
+
+  it('lets Tab move on, with suggestions only once something’s typed or asked for', async () => {
+    const user = userEvent.setup();
+    render(<Harness onSearch={() => undefined} />);
+    const box = screen.getByRole('combobox', { name: 'Search transactions' });
+    await user.tab();
+    expect(box).toHaveFocus();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(box).not.toHaveAttribute('aria-activedescendant');
+    await user.keyboard('{ArrowDown}');
+    expect(box).toHaveAttribute('aria-activedescendant', screen.getAllByRole('option')[0]!.id);
+    await user.tab();
+    expect(box).not.toHaveFocus();
+    expect(box).toHaveValue('');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
   it('edits a query for a form, with a label of its own', async () => {
@@ -276,6 +294,7 @@ describe('QueryInput', () => {
     await user.type(box, 'amount > lots');
     expect(await screen.findByRole('alert')).toHaveTextContent('Expected an amount for amount, like 12.50');
     expect(box).toHaveAttribute('aria-invalid', 'true');
+    expect(box).toHaveAccessibleDescription('Expected an amount for amount, like 12.50');
     await user.keyboard('{Enter}');
     expect(onSearch).not.toHaveBeenCalled();
     await user.clear(box);
@@ -333,7 +352,7 @@ describe('searching the transactions page', () => {
     const box = await screen.findByRole('combobox', { name: 'Search transactions' });
     await user.type(box, 'payee = te');
     expect(await screen.findByRole('option', { name: /Tesco/ })).toBeInTheDocument();
-    await user.keyboard('{Tab}{Enter}');
+    await user.keyboard('{ArrowDown}{Enter}{Enter}');
     await waitFor(() => {
       expect(api.requests.some((request) => request.query.get('q') === 'payee = Tesco')).toBe(true);
     });

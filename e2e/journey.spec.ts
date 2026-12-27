@@ -78,7 +78,7 @@ test('categorises imported transactions', async () => {
   await expect(transactions.search).toHaveValue(/^category = none and month = \d{4}-\d{2}$/);
   await transactions.clearSearch();
   await expect(transactions.transactions).toHaveCount(5);
-  await expect(transactions.category('Landlord Ltd')).toHaveValue('Rent');
+  await expect(transactions.category('Landlord Ltd')).toHaveText('Rent');
 });
 
 test('assigns income to categories until every pound has a job', async () => {
@@ -196,10 +196,10 @@ test('puts them in the right category as they arrive', async () => {
   await expect(scheduled.schedule('Gym')).toContainText('-£35.00');
   await scheduled.matches('Gym', '1 match');
   await expect(transactions.search).toHaveValue('schedule = Gym');
-  await expect(transactions.category('PureGym Ltd')).toHaveValue('Subscriptions');
+  await expect(transactions.category('PureGym Ltd')).toHaveText('Subscriptions');
   await expect(transactions.transaction('PureGym Ltd')).toContainText('Gym');
   await transactions.clearSearch();
-  await expect(transactions.category('Coffee Shop')).toHaveValue('Groceries');
+  await expect(transactions.category('Coffee Shop')).toHaveText('Groceries');
 });
 
 test('splits a transaction and schedules another from the transaction list', async () => {

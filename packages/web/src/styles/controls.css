@@ -1,3 +1,27 @@
+:root {
+  --focus-ring: #0958d9;
+}
+
+.ant-layout-header,
+.ant-layout-sider {
+  --focus-ring: #fff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+.plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .plain-button {
   background: none;
   border: none;
@@ -36,11 +60,6 @@
   font-size: 16px;
   cursor: pointer;
   color: inherit;
-}
-
-.picker-button:focus-visible {
-  outline: 2px solid #0f63e6;
-  outline-offset: 1px;
 }
 
 .picker-button-error {

@@ -1,5 +1,6 @@
 import type { usePots } from '#src/queries/use-queries.ts';
-import { Select } from 'antd';
+import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
+import type { FieldControl } from '#src/components/field-control.ts';
 import { definedOnly, hasText } from '@budget/core';
 import { usePotSelect } from './usePotSelect.ts';
 
@@ -13,7 +14,7 @@ export function potProblem(status: PotStatus): string | null {
 }
 
 interface PotSelectProperties {
-  readonly id?: string;
+  readonly control?: FieldControl;
   readonly label: string;
   readonly value: string | null;
   readonly placeholder: string;
@@ -23,12 +24,12 @@ interface PotSelectProperties {
   readonly onChange: (potId: string | null) => void;
 }
 
-export function PotSelect({ id, label, value, placeholder, pots, problem = null, size = 'small', onChange }: PotSelectProperties) {
+export function PotSelect({ control, label, value, placeholder, pots, problem = null, size = 'small', onChange }: PotSelectProperties) {
   const { spent } = usePotSelect();
   return (
-    <Select
+    <ChoiceList
+      {...control}
       {...definedOnly({
-        id,
         status: problem === 'Couldn’t load pots' ? 'error' : undefined,
         value: pots.some((pot) => pot.id === value) ? value : undefined,
       })}

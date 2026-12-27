@@ -137,7 +137,7 @@ describe('layout', () => {
 
     await user.click(nav.querySelector('a[href="/settings"]') as HTMLElement);
     await user.click(await screen.findByRole('link', { name: /^Accounts/ }));
-    expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Accounts', level: 1 })).toBeInTheDocument();
     const sidebar = () => document.querySelector('a[href="/transactions?accountId=acc-1"]') as HTMLElement;
     expect(sidebar()).not.toHaveAttribute('aria-current');
     await user.click(screen.getAllByRole('link', { name: /^Current/ })[0] as HTMLElement);
@@ -195,7 +195,7 @@ describe('layout', () => {
     await user.click(screen.getByRole('button', { name: 'More' }));
     await user.click(nav.querySelector('a[href="/settings"]') as HTMLElement);
     await user.click(await screen.findByRole('link', { name: /^Accounts/ }));
-    expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Accounts', level: 1 })).toBeInTheDocument();
     expect(sider).toHaveClass('ant-layout-sider-collapsed');
     const row = await screen.findByTestId('account-Current');
     expect(within(row).getByText('Not synced yet')).toBeInTheDocument();

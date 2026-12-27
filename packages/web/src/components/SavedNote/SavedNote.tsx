@@ -7,7 +7,7 @@ interface SavedNoteProperties {
 
 export function SavedNote({ saving }: SavedNoteProperties) {
   return (
-    <span role="status" aria-label="Saving" className={styles['savedNote']}>
+    <span role="status" className={styles['savedNote']}>
       {saving.isSuccess && (
         <span key={saving.submittedAt} className={styles['shown']}>
           Saved

@@ -106,7 +106,7 @@ describe('split transactions', () => {
       },
     });
     const { user } = renderApp('/transactions');
-    await user.click(await screen.findByLabelText('Category for Supermarket'));
+    await user.click(await screen.findByRole('button', { name: /^Category for Supermarket:/ }));
     await user.click(await screen.findByRole('option', { name: 'Split across categories…' }));
     const form = await screen.findByRole('form', { name: 'Split' });
     expect(within(form).getByLabelText('Amount 2')).toHaveValue('100.00');
@@ -148,7 +148,7 @@ describe('split transactions', () => {
       expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[1]?.body).toEqual({ splits: [] });
     });
     await waitFor(() => {
-      expect(screen.getByLabelText('Category for Supermarket')).toHaveValue('');
+      expect(screen.getByRole('button', { name: 'Category for Supermarket: Choose category' })).toBeInTheDocument();
     });
   }, 30_000);
 
@@ -158,7 +158,7 @@ describe('split transactions', () => {
       'PUT /api/transactions/Shop/splits': { ok: true },
     });
     const { user } = renderApp('/transactions?accountId=all');
-    await user.click(await screen.findByLabelText('Category for Shop'));
+    await user.click(await screen.findByRole('button', { name: /^Category for Shop:/ }));
     await user.click(await screen.findByRole('option', { name: 'Split across categories…' }));
     const form = await screen.findByRole('form', { name: 'Split' });
     await user.type(within(form).getByLabelText('Payee 1'), 'Typed first');
@@ -289,10 +289,16 @@ describe('transfers', () => {
     const { user } = renderApp('/transactions?accountId=all');
     await user.click(await screen.findByRole('button', { name: /^3 transfers on/ }));
     const rows = await screen.findAllByTestId('transaction-Transfer');
-    expect(rows.map((row) => within(row).getByLabelText<HTMLInputElement>('Category for Transfer').value)).toEqual([
-      'Transfer: Holiday',
-      'Transfer: Holiday',
-      'Transfer: Earlier moves',
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getByRole('button', { name: /^Category for/ })
+          .getAttribute('aria-label'),
+      ),
+    ).toEqual([
+      'Category for Transfer: Transfer: Holiday',
+      'Category for Transfer: Transfer: Holiday',
+      'Category for Transfer: Transfer: Earlier moves',
     ]);
     expect(payeeCell(rows[0]!)).toHaveTextContent('TransferATM');
     expect(payeeCell(rows[1]!)?.textContent).toBe('Transfer');
