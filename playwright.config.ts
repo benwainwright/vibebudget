@@ -23,7 +23,7 @@ export default defineConfig({
   expect: { timeout: IS_MEASURING ? RECORDED_WAIT_MS : WAIT_MS },
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
-  reporter: isCi ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+  reporter: isCi ? [['github'], ['blob'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: `http://localhost:${String(WEB_PORT)}`,
     trace: 'retain-on-failure',

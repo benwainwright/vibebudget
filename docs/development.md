@@ -64,7 +64,8 @@ Work on `main`: the git hooks refuse commits on other branches and pushes to
 them.
 
 Each commit typechecks, lints and formats what you staged, and runs the unit
-tests it affects. The end-to-end tests are left to GitHub Actions.
+tests it affects. The end-to-end tests are left to GitHub Actions, where each
+run's summary page counts them and names any that failed or needed a retry.
 
 - **To change `eslint.config.js` or `tsconfig.base.json`**, name the file, so
   that nobody loosens the rules by accident:

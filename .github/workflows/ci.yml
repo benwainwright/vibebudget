@@ -124,11 +124,41 @@ jobs:
       - name: Playwright
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-results-${{ matrix.shard }}
+          path: blob-report
+          overwrite: true
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report-${{ matrix.shard }}
           path: playwright-report
           retention-days: 14
+
+  # Counts every machine's end-to-end tests on the run's summary page. The deploy
+  # doesn't wait for it, and it only reports: a failed test fails its own machine.
+  e2e-summary:
+    name: End-to-end test summary
+    needs: e2e
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: e2e-results-*
+          path: blob-report
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter=./scripts/e2e-results/src/cli/summary-reporter.ts blob-report
+        env:
+          E2E_RESULT: ${{ needs.e2e.result }}
 
   deploy:
     name: Deploy to Vercel

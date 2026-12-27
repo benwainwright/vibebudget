@@ -8,6 +8,7 @@ coverage
 .vercel
 test-results
 playwright-report
+blob-report
 *.tsbuildinfo
 .budget-sync.tar.gz
 .DS_Store

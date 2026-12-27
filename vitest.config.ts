@@ -4,7 +4,7 @@ const isWholeRun = (process.env['VITEST_SHARD'] ?? '') === '';
 
 export default defineConfig({
   test: {
-    projects: ['packages/core', 'packages/api', 'packages/web', 'scripts/validate-change', 'scripts/e2e-coverage'],
+    projects: ['packages/core', 'packages/api', 'packages/web', 'scripts/validate-change', 'scripts/e2e-coverage', 'scripts/e2e-results'],
     coverage: {
       provider: 'v8',
       include: ['**/src/**'],
