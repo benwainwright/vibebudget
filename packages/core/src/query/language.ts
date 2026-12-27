@@ -1,5 +1,5 @@
 import { hasText } from '#src/text.ts';
-import { valueFor, valueIfKnown, isKeyOf } from '#src/lookup.ts';
+import { valueFor, valueIfKnown, isAnyOf, isKeyOf } from '#src/lookup.ts';
 import type { SortOrder, TransactionSort } from '#src/types.ts';
 
 export { TRANSACTION_SORTS as ORDER_FIELDS } from '#src/types.ts';
@@ -58,6 +58,25 @@ export function operatorsFor(field: QueryField): QueryOperator[] {
   return ORDER_OPERATORS;
 }
 
+export const EMPTY_TESTS = {
+  'is empty': 'has nothing in it',
+  'is not empty': 'has something in it',
+} as const;
+
+const EMPTIABLE_FIELDS = [
+  'payee',
+  'memo',
+  'text',
+  'note',
+  'tag',
+  'payee.tag',
+  'category',
+  'schedule',
+] as const satisfies readonly QueryField[];
+export type EmptiableField = (typeof EMPTIABLE_FIELDS)[number];
+
+export const canBeEmpty = (field: QueryField): field is EmptiableField => isAnyOf(EMPTIABLE_FIELDS, field);
+
 export interface QueryOrder {
   field: TransactionSort;
   direction: SortOrder;
@@ -71,7 +90,7 @@ export const RULE_SET_FIELDS = {
 } as const;
 export type RuleSetField = keyof typeof RULE_SET_FIELDS;
 
-export const QUERY_KEYWORDS = ['and', 'or', 'not', 'in', 'order', 'by', 'asc', 'desc', 'set', 'where'] as const;
+export const QUERY_KEYWORDS = ['and', 'or', 'not', 'in', 'is', 'empty', 'order', 'by', 'asc', 'desc', 'set', 'where'] as const;
 export type Keyword = (typeof QUERY_KEYWORDS)[number];
 
 export interface QueryToken {

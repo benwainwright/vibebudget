@@ -134,6 +134,8 @@ export type * from './forecast/types.ts';
 export * from './money-age.ts';
 export * from './pairing.ts';
 export {
+  canBeEmpty,
+  EMPTY_TESTS,
   operatorsFor,
   ORDER_FIELDS,
   QUERY_FIELDS,

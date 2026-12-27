@@ -55,6 +55,24 @@ describe('isQueryMatch', () => {
     expect(isMatch('account = current', { accountId: 'gone' })).toBe(false);
   });
 
+  it('finds fields with nothing in them, or something', () => {
+    const blank: Searchable = { accountId: 'acc-1', date: '2026-12-14', amount: -2599, payee: '', memo: ' ' };
+    const full = item({ recurringId: 's1' });
+    const tagged = { ...names, payeeTags: new Map([['LONDIS 1234', ['corner shops']]]) };
+    const found = (text: string) => [blank, full].map((each) => isQueryMatch({ query: query(text), item: each, names: tagged }));
+    for (const field of ['payee', 'memo', 'text', 'note', 'tag', 'payee.tag', 'category', 'schedule']) {
+      expect({ field, empty: found(`${field} is empty`), full: found(`${field} is not empty`) }).toEqual({
+        field,
+        empty: [true, false],
+        full: [false, true],
+      });
+    }
+    expect(isMatch('note is empty', { note: '' })).toBe(true);
+    expect(isMatch('category is empty', { categoryId: null })).toBe(true);
+    expect(isMatch('category is empty', { categoryId: 'deleted' })).toBe(false);
+    expect(isMatch('payee is empty', { payee: '', splits: [{ categoryId: 'fun', payee: 'Butcher' }] })).toBe(false);
+  });
+
   it('matches categories by name, split ones included, and none for no category', () => {
     expect(isMatch('category = groceries')).toBe(true);
     expect(isMatch('category = none')).toBe(false);

@@ -23,6 +23,23 @@ describe('reading a query', () => {
     expect(read('x order by "date"')).toMatch(/^Expected .* to order by$/);
   });
 
+  it('reads is empty and is not empty after a field that can be', () => {
+    const empty = { type: 'empty', field: 'note' };
+    expect(read('note is empty')).toEqual(empty);
+    expect(read('Note IS NOT Empty')).toEqual({ type: 'not', node: empty });
+    expect(read('not note is empty tesco')).toEqual({ type: 'and', left: { type: 'not', node: empty }, right: text('tesco') });
+    expect(read('amount is empty')).toBe('amount is never empty');
+    expect(read('note is')).toBe('Expected empty or not empty after is');
+    expect(read('note is late')).toBe('Expected empty or not empty after is');
+    expect(read('note is not late')).toBe('Expected empty after is not');
+  });
+
+  it('still takes is and empty as words anywhere else', () => {
+    expect(read('is empty')).toEqual({ type: 'and', left: text('is'), right: text('empty') });
+    expect(read('payee = empty')).toMatchObject({ field: 'payee', value: 'empty' });
+    expect(read('note "is" empty')).toMatchObject({ left: { left: text('note'), right: text('is') }, right: text('empty') });
+  });
+
   it('keeps a payee named like a date as it was written', () => {
     expect(read('payee = Today')).toMatchObject({ field: 'payee', value: 'Today' });
     expect(read('payee = Last week')).toMatchObject({ type: 'and', left: { value: 'Last' }, right: { value: 'week' } });

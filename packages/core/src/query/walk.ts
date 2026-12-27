@@ -5,7 +5,19 @@ import { LONGEST_RELATIVE_WORDS, readRelative, canStartRelative } from './relati
 export type QueryRole = 'keyword' | 'field' | 'operator' | 'value' | 'text' | 'bracket' | 'error';
 
 export type QueryState =
-  'term' | 'next' | 'operator' | 'value' | 'list' | 'list-value' | 'list-next' | 'by' | 'order-field' | 'direction' | 'end';
+  | 'term'
+  | 'next'
+  | 'operator'
+  | 'is'
+  | 'is-not'
+  | 'value'
+  | 'list'
+  | 'list-value'
+  | 'list-next'
+  | 'by'
+  | 'order-field'
+  | 'direction'
+  | 'end';
 
 type OrderState = 'by' | 'order-field' | 'direction' | 'end';
 
@@ -56,11 +68,11 @@ function isStartOfOrder(token: QueryToken, next: QueryToken | undefined): boolea
   return isKeyword(token, 'order') && (next === undefined || isKeyword(next, 'by'));
 }
 
-function isField(token: QueryToken, next: QueryToken | undefined): boolean {
-  return fieldOf(token) !== null && (next === undefined || next.kind === 'operator' || isKeyword(next, 'in'));
-}
-
 const isOneOf = (token: QueryToken, keywords: readonly Keyword[]): boolean => keywords.some((keyword) => isKeyword(token, keyword));
+
+function isField(token: QueryToken, next: QueryToken | undefined): boolean {
+  return fieldOf(token) !== null && (next === undefined || next.kind === 'operator' || isOneOf(next, ['in', 'is']));
+}
 
 function readMark({ kind }: QueryToken, open: number): Reading | null {
   if (kind === 'open') {
@@ -104,10 +116,18 @@ function readOrder(token: QueryToken, state: OrderState): Reading {
   return { role: isDirection ? 'keyword' : 'error', moves: { state: 'end' } };
 }
 
-const readOperator = ({ kind }: QueryToken): Reading => ({
-  role: 'operator',
-  moves: { state: kind === 'operator' ? 'value' : 'list' },
-});
+function readOperator(token: QueryToken): Reading {
+  if (isKeyword(token, 'is')) {
+    return { role: 'operator', moves: { state: 'is' } };
+  }
+  return { role: 'operator', moves: { state: token.kind === 'operator' ? 'value' : 'list' } };
+}
+
+const readEmpty = (token: QueryToken): Reading | null =>
+  isKeyword(token, 'empty') ? { role: 'operator', moves: { state: 'next' } } : null;
+
+const readNotEmpty = (token: QueryToken): Reading | null =>
+  isKeyword(token, 'not') ? { role: 'operator', moves: { state: 'is-not' } } : readEmpty(token);
 
 const readValue = (token: QueryToken, state: QueryState): Reading | null =>
   isWordOrString(token) ? { role: token.unterminated === true ? 'error' : 'value', moves: { state } } : null;
@@ -119,29 +139,17 @@ function readListMark({ kind }: QueryToken): Reading | null {
   return kind === 'list-close' ? { role: 'bracket', moves: { state: 'next' } } : null;
 }
 
-function readClause(token: QueryToken, state: Exclude<QueryState, OrderState>): Reading | null {
-  switch (state) {
-    case 'operator': {
-      return readOperator(token);
-    }
-    case 'value': {
-      return readValue(token, 'next');
-    }
-    case 'list': {
-      return token.kind === 'list-open' ? { role: 'bracket', moves: { state: 'list-value' } } : null;
-    }
-    case 'list-value': {
-      return readValue(token, 'list-next') ?? readListMark(token);
-    }
-    case 'list-next': {
-      return readListMark(token);
-    }
-    case 'term':
-    case 'next': {
-      return null;
-    }
-  }
-}
+const CLAUSE_READERS: Record<Exclude<QueryState, OrderState>, (token: QueryToken) => Reading | null> = {
+  operator: readOperator,
+  is: readNotEmpty,
+  'is-not': readEmpty,
+  value: (token) => readValue(token, 'next'),
+  list: ({ kind }) => (kind === 'list-open' ? { role: 'bracket', moves: { state: 'list-value' } } : null),
+  'list-value': (token) => readValue(token, 'list-next') ?? readListMark(token),
+  'list-next': readListMark,
+  term: () => null,
+  next: () => null,
+};
 
 interface ReadRelativeDateInput {
   tokens: readonly QueryToken[];
@@ -170,7 +178,11 @@ function readToken({ tokens, index, position }: { tokens: readonly QueryToken[];
   if (state === 'by' || state === 'order-field' || state === 'direction' || state === 'end') {
     return readOrder(token, state);
   }
-  return readRelativeDate({ tokens, index, position }) ?? readClause(token, state) ?? readTerm({ token, next: tokens[index + 1], open });
+  return (
+    readRelativeDate({ tokens, index, position }) ??
+    valueFor(CLAUSE_READERS, state)(token) ??
+    readTerm({ token, next: tokens[index + 1], open })
+  );
 }
 
 export function walk(tokens: readonly QueryToken[]): Walk {

@@ -54,6 +54,9 @@ const SEARCHES: [query: string, found: string[]][] = [
   ['payee in [Bakery, Cinema]', ['Bakery', 'Cinema']],
   ['memo ~ sourdough', ['Bakery']],
   ['note ~ cake', ['Bakery']],
+  ['note is not empty', ['Bakery']],
+  ['note is empty and category = Fun', ['Cinema', 'Market']],
+  ['tag is empty and category = Groceries', ['Market']],
   ['text ~ loaf', ['Bakery']],
   ['tag = treat', ['Bakery']],
   ['payee.tag = outings', ['Cinema']],
@@ -105,6 +108,7 @@ test('says which kind of value each field needs', async () => {
     'day = 40': 'a day of the month, 1 to 31',
     'direction = up': 'in or out',
     'settled = maybe': 'yes or no for settled',
+    'note is late': 'empty or not empty after is',
   };
   for (const [query, expected] of Object.entries(problems)) {
     await transactions.search.fill(query);
@@ -117,6 +121,8 @@ test('suggests what each field could be', async () => {
   const suggestions = {
     'memo = ': 'Sourdough loaf',
     'note = ': 'Birthday cake',
+    'note ': 'is empty',
+    'note is ': 'not empty',
     'account = ': 'Savings',
     'tag = ': 'treat',
     'direction = ': 'out',

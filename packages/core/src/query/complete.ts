@@ -21,6 +21,8 @@ export interface QueryCompletion {
   expect:
     | 'term'
     | 'operator'
+    | 'is'
+    | 'is-not'
     | 'value'
     | 'list'
     | 'list-next'
@@ -58,16 +60,22 @@ export function atCursor(tokens: readonly QueryToken[], cursor: number) {
 
 const expectedIn = (state: QueryState): QueryCompletion['expect'] => (state === 'list-value' ? 'value' : state);
 
+const WORD_OPERATORS = ['in', 'is'];
+
+const isStartOfWordOperator = ({ kind }: QueryToken, prefix: string): boolean =>
+  kind === 'word' && WORD_OPERATORS.some((operator) => operator.startsWith(lower(prefix)));
+
 export function completeQuery(text: string, cursor: number): QueryCompletion {
   const { current, before, prefix, from, to } = atCursor(tokenize(text), cursor);
   const { state, field, open, phraseStart } = walk(before);
 
-  const expect = current !== undefined && state === 'operator' ? 'next' : expectedIn(state);
+  const isPastOperator = current !== undefined && state === 'operator' && !isStartOfWordOperator(current, prefix);
+  const expect = isPastOperator ? 'next' : expectedIn(state);
 
   const start = phraseStart === undefined ? from : required(before.at(phraseStart)).start;
   return {
     expect,
-    ...(field && (expect === 'operator' || expect === 'value') && { field }),
+    ...(field && ['operator', 'is', 'value'].includes(expect) && { field }),
     ...(state === 'list-value' && { inList: true }),
     prefix: phraseStart === undefined ? prefix : lower(text.slice(start, cursor)),
     from: start,

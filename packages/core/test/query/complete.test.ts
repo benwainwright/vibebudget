@@ -48,4 +48,12 @@ describe('completeQuery', () => {
 
     expect(at('payee te')).toEqual({ expect: 'next', prefix: 'te', from: 6, to: 8, open: 0 });
   });
+
+  it('expects empty after is, and an operator while one spelt as a word is being typed', () => {
+    expect(at('note i')).toEqual({ expect: 'operator', field: 'note', prefix: 'i', from: 5, to: 6, open: 0 });
+    expect(at('note "i')).toMatchObject({ expect: 'next' });
+    expect(at('note is ')).toMatchObject({ expect: 'is', field: 'note' });
+    expect(at('note is not ')).toMatchObject({ expect: 'is-not' });
+    expect(at('note is not empty ')).toMatchObject({ expect: 'next' });
+  });
 });

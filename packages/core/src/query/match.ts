@@ -3,7 +3,7 @@ import { hasSimilarText } from '#src/fuzzy.ts';
 import { valueFor } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { dayOfMonth, monthOf, type IsoDate } from '#src/month.ts';
-import { lower, type QueryField, type QueryOperator } from './language.ts';
+import { lower, type EmptiableField, type QueryField, type QueryOperator } from './language.ts';
 import { parseQuery, type QueryNode, type QueryValue } from './parse.ts';
 import { currentDay, dateRange, isRelative } from './relative.ts';
 
@@ -173,18 +173,40 @@ interface Comparison {
 
 type Compare = (comparison: Comparison) => boolean;
 
+type TextsOf = (item: Searchable, names: QueryNames) => readonly string[];
+
+const memos: TextsOf = (item) => [item.memo];
+const notes: TextsOf = (item) => [item.note ?? ''];
+const payeesAndMemos = (item: Searchable) => [...payees(item), item.memo];
+const tags: TextsOf = (item) => item.tags ?? [];
+const payeeTags: TextsOf = (item, names) => payees(item).flatMap((payee) => names.payeeTags?.get(payee) ?? []);
+
+const CONTENTS: Record<EmptiableField, TextsOf> = {
+  payee: payees,
+  memo: memos,
+  text: payeesAndMemos,
+  note: notes,
+  tag: tags,
+  'payee.tag': payeeTags,
+  category: ({ categoryId }) => [categoryId ?? ''],
+  schedule: ({ recurringId }) => [recurringId ?? ''],
+};
+
+const isEmpty = ({ field, item, names }: { field: EmptiableField; item: Searchable; names: QueryNames }): boolean =>
+  valueFor(CONTENTS, field)(item, names).every((text) => tidy(text) === '');
+
 const comparingText =
-  (textsOf: (item: Searchable, names: QueryNames) => readonly string[]): Compare =>
+  (textsOf: TextsOf): Compare =>
   ({ item, operator, value, names }) =>
     isTextMatch({ texts: textsOf(item, names), operator, value: String(value) });
 
 const COMPARES: Record<QueryField, Compare> = {
   payee: comparingText(payees),
-  memo: comparingText((item) => [item.memo]),
-  note: comparingText((item) => [item.note ?? '']),
-  text: comparingText((item) => [...payees(item), item.memo]),
-  tag: comparingText((item) => item.tags ?? []),
-  'payee.tag': comparingText((item, names) => payees(item).flatMap((payee) => names.payeeTags?.get(payee) ?? [])),
+  memo: comparingText(memos),
+  note: comparingText(notes),
+  text: comparingText(payeesAndMemos),
+  tag: comparingText(tags),
+  'payee.tag': comparingText(payeeTags),
 
   account: comparingText((item, names) => [names.accounts.get(item.accountId) ?? item.accountId]),
   schedule: ({ item, operator, value, names }) => isScheduleMatch({ id: item.recurringId ?? null, operator, value: String(value), names }),
@@ -198,30 +220,39 @@ const COMPARES: Record<QueryField, Compare> = {
   split: ({ item, operator, value }) => isInOrder({ actual: (item.splits ?? []).length > 0, operator, value }),
 };
 
+interface ClauseMatchInput {
+  clause: Exclude<QueryNode, { type: 'and' | 'or' | 'not' }>;
+  item: Searchable;
+  names: QueryNames;
+}
+
+function isClauseMatch({ clause, item, names }: ClauseMatchInput): boolean {
+  switch (clause.type) {
+    case 'text': {
+      return isTextMatch({ texts: payeesAndMemos(item), operator: '~', value: clause.value });
+    }
+    case 'compare': {
+      return COMPARES[clause.field]({ item, operator: clause.operator, value: clause.value, names });
+    }
+    case 'empty': {
+      return isEmpty({ field: clause.field, item, names });
+    }
+    case 'in': {
+      return clause.values.some((value) => COMPARES[clause.field]({ item, operator: '=', value, names }));
+    }
+  }
+}
+
 export function isQueryMatch({ query, item, names }: { query: QueryNode | null; item: Searchable; names: QueryNames }): boolean {
   if (query === null) {
     return true;
   }
-  switch (query.type) {
-    case 'and': {
-      return isQueryMatch({ query: query.left, item, names }) && isQueryMatch({ query: query.right, item, names });
-    }
-    case 'or': {
-      return isQueryMatch({ query: query.left, item, names }) || isQueryMatch({ query: query.right, item, names });
-    }
-    case 'not': {
-      return !isQueryMatch({ query: query.node, item, names });
-    }
-    case 'text': {
-      return isTextMatch({ texts: [...payees(item), item.memo], operator: '~', value: query.value });
-    }
-    case 'compare': {
-      return COMPARES[query.field]({ item, operator: query.operator, value: query.value, names });
-    }
-    case 'in': {
-      return query.values.some((value) => COMPARES[query.field]({ item, operator: '=', value, names }));
-    }
+  if ('left' in query) {
+    const isLeftMatch = isQueryMatch({ query: query.left, item, names });
+    const isDecided = isLeftMatch === (query.type === 'or');
+    return isDecided ? isLeftMatch : isQueryMatch({ query: query.right, item, names });
   }
+  return query.type === 'not' ? !isQueryMatch({ query: query.node, item, names }) : isClauseMatch({ clause: query, item, names });
 }
 
 const parsedQueries = new Map<string, QueryNode | null>();

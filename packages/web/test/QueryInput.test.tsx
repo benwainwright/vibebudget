@@ -29,6 +29,7 @@ describe('suggest', () => {
   it('suggests the field’s operators, then its values, best first and quoted when they need it', () => {
     expect(labels('amount ')).toEqual(['=', '!=', '<', '<=', '>', '>=', 'in']);
     expect(labels('settled ')).toEqual(['=', '!=']);
+    expect(labels('note ')).toEqual(['=', '!=', '~', '!~', '^', '~~', 'in', 'is empty', 'is not empty']);
     expect(labels('payee = ')).toEqual(['Bee Barbers', 'Bee Network', 'Tesco']);
     expect(labels('payee = net')).toEqual(['Bee Network']);
     expect(labels('payee = e')).toEqual(['Bee Barbers', 'Bee Network', 'Tesco']);
@@ -48,8 +49,18 @@ describe('suggest', () => {
     expect(labels('a order by amount desc ')).toEqual([]);
   });
 
+  it('suggests testing for empty only for a field that can be', () => {
+    expect(labels('note i')).toEqual(['in', 'is empty', 'is not empty']);
+    expect(labels('note is ')).toEqual(['empty', 'not empty']);
+    expect(labels('note is n')).toEqual(['not empty']);
+    expect(labels('note is not ')).toEqual(['empty']);
+    expect(labels('note is empty ').slice(0, 2)).toEqual(['and', 'or']);
+    expect(labels('amount i')).toEqual(['in']);
+    expect(labels('amount is ')).toEqual([]);
+  });
+
   it('suggests a list after in, its values, and a comma or the end of it', () => {
-    expect(suggest(completeQuery('category ', 9), values).at(-1)).toMatchObject({ label: 'in', insert: 'in [' });
+    expect(suggest(completeQuery('category ', 9), values)).toContainEqual(expect.objectContaining({ label: 'in', insert: 'in [' }));
     expect(labels('category in ')).toEqual(['[']);
     expect(labels('category in [')).toEqual(['Eating out', 'Fun']);
     expect(suggest(completeQuery('category in [', 13), values)[0]?.insert).toBe('"Eating out"');
@@ -185,7 +196,7 @@ describe('QueryInput', () => {
     await user.type(box, 'pay');
     await user.keyboard('{Tab}');
     expect(box).toHaveValue('payee');
-    await user.keyboard('{ArrowUp}{ArrowUp}{Tab}');
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{Tab}');
     expect(box).toHaveValue('payee ~~');
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Tesco/ }));
     fireEvent.mouseDown(screen.getByRole('option', { name: /Tesco/ }));

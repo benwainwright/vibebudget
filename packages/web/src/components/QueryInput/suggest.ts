@@ -1,4 +1,6 @@
 import {
+  canBeEmpty,
+  EMPTY_TESTS,
   operatorsFor,
   ORDER_FIELDS,
   QUERY_FIELDS,
@@ -36,13 +38,26 @@ const keyword = ({ label, detail }: { label: string; detail: string }): QuerySug
 
 const isQueryField = (field: QueryCompletion['field']): field is QueryField => field !== undefined && isKeyOf(QUERY_FIELDS, field);
 
-const suggestOperators = (field: QueryField): QuerySuggestion[] =>
-  operatorsFor(field).map((operator) => ({
-    kind: 'operator',
-    label: operator,
-    insert: operator === 'in' ? 'in [' : operator,
-    detail: valueFor(QUERY_OPERATORS, operator),
-  }));
+const operatorSuggestion = ({ label, insert = label, detail }: { label: string; insert?: string; detail: string }): QuerySuggestion => ({
+  kind: 'operator',
+  label,
+  insert,
+  detail,
+});
+
+const suggestOperators = (field: QueryField): QuerySuggestion[] => [
+  ...operatorsFor(field).map((operator) =>
+    operatorSuggestion({
+      label: operator,
+      insert: operator === 'in' ? 'in [' : operator,
+      detail: valueFor(QUERY_OPERATORS, operator),
+    }),
+  ),
+  ...(canBeEmpty(field) ? keysOf(EMPTY_TESTS).map((label) => operatorSuggestion({ label, detail: valueFor(EMPTY_TESTS, label) })) : []),
+];
+
+const EMPTY = operatorSuggestion({ label: 'empty', detail: EMPTY_TESTS['is empty'] });
+const NOT_EMPTY = operatorSuggestion({ label: 'not empty', detail: EMPTY_TESTS['is not empty'] });
 
 const suggestNext = (openBrackets: number): QuerySuggestion[] => [
   keyword({ label: 'and', detail: 'Both must match' }),
@@ -59,6 +74,8 @@ const SUGGESTIONS: Record<Exclude<QueryCompletion['expect'], 'value' | 'assigned
     keyword({ label: '(', detail: 'Groups clauses' }),
   ],
   operator: ({ field }) => suggestOperators(narrowed(field, isQueryField)),
+  is: ({ field }) => (canBeEmpty(narrowed(field, isQueryField)) ? [EMPTY, NOT_EMPTY] : []),
+  'is-not': () => [operatorSuggestion({ label: 'empty', detail: EMPTY_TESTS['is not empty'] })],
   list: () => [keyword({ label: '[', detail: 'Starts the list' })],
   'list-next': () => [keyword({ label: ',', detail: 'Another value' }), keyword({ label: ']', detail: 'Ends the list' })],
   next: ({ open }) => suggestNext(open),
@@ -84,10 +101,6 @@ export function suggest(completion: QueryCompletion, valuesFor: ValuesFor): Quer
     return suggestValues(completion, valuesFor);
   }
   const typed = prefix.toLowerCase();
-  return valueFor(
-    SUGGESTIONS,
-    expect,
-  )(completion)
-    .filter((item) => item.label.startsWith(typed) && item.label !== typed)
-    .slice(0, MAX_SUGGESTIONS);
+  const matching = valueFor(SUGGESTIONS, expect)(completion).filter((item) => item.label.startsWith(typed) && item.label !== typed);
+  return expect === 'operator' ? matching : matching.slice(0, MAX_SUGGESTIONS);
 }

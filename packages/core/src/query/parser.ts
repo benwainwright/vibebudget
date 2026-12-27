@@ -1,6 +1,7 @@
 import { valueFor, isAnyOf, isKeyOf } from '#src/lookup.ts';
 import { compareValue } from './compare-value.ts';
 import {
+  canBeEmpty,
   fieldOf,
   isKeyword,
   lower,
@@ -123,12 +124,32 @@ export class QueryParser {
       this.takeOperator({ field, operator: 'in', token: operator });
       return this.readList(field);
     }
+    if (field !== null && isKeyword(operator, 'is')) {
+      return this.readEmptyTest(field);
+    }
     if (field === null || operator?.kind !== 'operator' || !isSymbol(operator.text)) {
       return { type: 'text', value: token.value };
     }
     const symbol = operator.text;
     this.takeOperator({ field, operator: symbol, token: operator });
     return { type: 'compare', field, operator: symbol, value: this.readValue(field, symbol) };
+  }
+
+  private readEmptyTest(field: QueryField): QueryNode {
+    if (!canBeEmpty(field)) {
+      this.reader.fail(`${field} is never empty`);
+    }
+    this.reader.skip();
+    const isNegated = this.reader.isNext('not');
+    if (isNegated) {
+      this.reader.skip();
+    }
+    if (!this.reader.isNext('empty')) {
+      this.reader.fail(isNegated ? 'Expected empty after is not' : 'Expected empty or not empty after is');
+    }
+    this.reader.skip();
+    const node: QueryNode = { type: 'empty', field };
+    return isNegated ? { type: 'not', node } : node;
   }
 
   private takeOperator({ field, operator, token }: { field: QueryField; operator: QueryOperator; token: QueryToken | undefined }): void {
