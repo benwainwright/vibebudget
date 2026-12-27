@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import type { NotificationInstance } from 'antd/es/notification/interface';
+import { holdNotification } from '#src/notify/notify.ts';
+import { browser } from '#src/lib/sent-to-monzo.ts';
+import { chooseReplies } from '#stories/support/chosen-replies.ts';
 import { keepApartFromApp } from '#stories/support/keep-apart-from-app.ts';
+import { DOWN } from '#stories/support/refusal.ts';
+import '#stories/support/stay-in-storybook.ts';
 
 const TOKEN = 'budget.token';
 
@@ -15,6 +21,7 @@ describe('Storybook, which shares the live app’s address', () => {
     realStorage.setItem(TOKEN, 'signed-in');
     realFetch.mockReset().mockResolvedValue(new Response('from outside'));
     keepApartFromApp();
+    chooseReplies({});
   });
 
   test('answers API requests with made-up data', async () => {
@@ -59,5 +66,20 @@ describe('Storybook, which shares the live app’s address', () => {
   test('leaves the app’s notifications alone', async () => {
     expect(await navigator.serviceWorker.getRegistration()).toBeUndefined();
     await expect(navigator.serviceWorker.ready).rejects.toThrow('from Storybook');
+  });
+
+  test('lets a story choose its own replies, failures included', async () => {
+    chooseReplies({ 'GET /api/rules': [], 'GET /api/payees': DOWN });
+    const [chosen, failed] = [await fetch(`${location.origin}/api/rules`), await fetch(`${location.origin}/api/payees`)];
+    expect(await chosen.json()).toEqual([]);
+    expect(failed.status).toBe(400);
+    expect(realFetch).not.toHaveBeenCalled();
+  });
+
+  test('doesn’t leave for another site', () => {
+    const info = vi.fn();
+    holdNotification({ info } as unknown as NotificationInstance);
+    browser.go('https://auth.monzo.com');
+    expect(info.mock.calls.flat()).toMatchObject([{ title: 'In the app, this opens another page. Storybook stays here.' }]);
   });
 });

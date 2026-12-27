@@ -1,5 +1,15 @@
-import { billsAtRisk, billsDue, computeBudget, forecast, payPeriod, upcomingPayments, withScheduled, type Dashboard } from '@budget/core';
-import { BUDGET, CURRENT_ACCOUNT, PENDING, SCHEDULES, THIS_MONTH, TODAY, TRANSACTIONS } from './sample-money.ts';
+import {
+  billsAtRisk,
+  billsDue,
+  computeBudget,
+  forecast,
+  payPeriod,
+  upcomingPayments,
+  withScheduled,
+  type Dashboard,
+  type ToCategorise,
+} from '@budget/core';
+import { BUDGET, CURRENT_ACCOUNT, PENDING, SCHEDULES, THIS_MONTH, TODAY, TRANSACTIONS, YESTERDAY } from './sample-money.ts';
 
 const MATCHES = [{ recurringId: 'rent', date: `${THIS_MONTH}-01` }];
 export const PERIOD = payPeriod(SCHEDULES, TODAY);
@@ -28,4 +38,14 @@ export const DASHBOARD: Dashboard = {
   toCategorise: [],
   recent: [PENDING, ...TRANSACTIONS],
   month: THIS_MONTH,
+};
+
+export const TO_CATEGORISE: ToCategorise = {
+  key: 'coffee',
+  accountId: CURRENT_ACCOUNT.id,
+  importId: null,
+  date: YESTERDAY,
+  amount: -380,
+  payee: 'Coffee House',
+  memo: '',
 };

@@ -1,4 +1,4 @@
-import { addMonths, monthRange, sum, type PayeeReport, type ReportActivity } from '@budget/core';
+import { addMonths, monthRange, sum, type PayeeReport, type ReportActivity, type SpendingReport } from '@budget/core';
 import { CURRENT_ACCOUNT, SHOPPING, THIS_MONTH } from './sample-money.ts';
 
 const MONTHS_BEFORE = 2;
@@ -12,7 +12,7 @@ interface Paid {
   readonly now: number;
 }
 
-const amountsOf = ({ before, last, now }: Paid) => [before, last, now];
+const amountsOf = ({ before, last, now }: Omit<Paid, 'payee'>) => [before, last, now];
 
 const CORNER_SHOP: Paid = { payee: 'Corner Shop', before: 18_200, last: 21_450, now: 2350 };
 
@@ -41,3 +41,20 @@ export const REPORT_ACTIVITY: ReportActivity[] = [
     amount: 2350,
   },
 ];
+
+const spending = ({ categoryId, ...paid }: Omit<Paid, 'payee'> & { categoryId: string }) => ({
+  categoryId,
+  amounts: amountsOf(paid),
+  total: sum(amountsOf(paid)),
+});
+
+export const SPENDING: SpendingReport = {
+  months: REPORT_MONTHS,
+  rows: [
+    spending({ categoryId: 'rent', before: 95_000, last: 95_000, now: 95_000 }),
+    spending({ categoryId: 'power', before: 8200, last: 8500, now: 0 }),
+    spending({ categoryId: 'food', before: 31_400, last: 34_250, now: 4350 }),
+    spending({ categoryId: 'fun', before: 9800, last: 6100, now: 4000 }),
+  ],
+  income: [spending({ categoryId: 'income', before: 210_000, last: 210_000, now: 0 })],
+};

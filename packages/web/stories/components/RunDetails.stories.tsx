@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { RunDetails } from '#src/components/RunDetails/RunDetails.tsx';
-import { AUTO_BUDGET_RUN } from '#stories/support/sample-replies.ts';
+import { AUTO_BUDGET_RUN } from '#stories/support/sample-runs.ts';
 
 const meta = {
   component: RunDetails,

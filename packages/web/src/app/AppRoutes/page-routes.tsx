@@ -11,7 +11,7 @@ import { ForecastPage } from '#src/pages/ForecastPage/ForecastPage.tsx';
 import { ReportsPage } from '#src/pages/ReportsPage/ReportsPage.tsx';
 import { PotPage } from '#src/pages/PotPage/PotPage.tsx';
 import { SettingsPage } from '#src/pages/settings/SettingsPage/SettingsPage.tsx';
-import { NotFoundPage } from '#src/app/NotFoundPage.tsx';
+import { NotFoundPage } from '#src/pages/NotFoundPage.tsx';
 import { MOVED } from '#src/app/Moved/moved-pages.ts';
 import { Moved } from '#src/app/Moved/Moved.tsx';
 import { SETTINGS_ROUTES } from './settings-routes.tsx';

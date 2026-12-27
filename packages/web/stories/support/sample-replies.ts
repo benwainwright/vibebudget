@@ -1,7 +1,6 @@
 import {
   isMonth,
   monthOf,
-  required,
   DASHBOARD_SECTIONS,
   DEFAULT_NOTIFICATION_SETTINGS,
   DEFAULT_POT_SETTINGS,
@@ -29,10 +28,13 @@ import {
   TYPED_IN,
   YESTERDAY,
 } from './sample-money.ts';
-import { budgetIn, DASHBOARD, FORECAST, PERIOD, UPCOMING } from './sample-budget.ts';
-import { PAYEE_REPORT, REPORT_ACTIVITY, REPORT_MONTHS } from './sample-reports.ts';
+import { budgetIn, DASHBOARD, FORECAST, UPCOMING } from './sample-budget.ts';
+import { monthsAsked } from './budget-replies.ts';
+import { HISTORY } from './sample-history.ts';
+import { PAYEE_REPORT, REPORT_ACTIVITY, SPENDING } from './sample-reports.ts';
+import { RUNS } from './sample-runs.ts';
 
-export const HttpStatus = { NotFound: 404 } as const;
+export const HttpStatus = { BadRequest: 400, NotFound: 404 } as const;
 
 const POTS: Pot[] = [
   { id: 'pot-bills', name: 'Bills', balance: 8000 },
@@ -84,47 +86,7 @@ export const RULE: Rule = {
   memo: null,
 };
 
-const ME: Me = { id: 'me', name: 'Sam', isAdmin: false, createdAt: '2026-01-01T09:00:00Z', ownMonzoClient: true };
-
-const RUNS: InferResponseType<typeof client.budget.auto.runs.$get> = {
-  running: false,
-  unseen: 1,
-  runs: [
-    {
-      id: 'run',
-      trigger: { kind: 'income', via: 'webhook', income: [{ date: TODAY, payee: 'Employer', amount: 210_000 }] },
-      status: 'done',
-      startedAt: `${TODAY}T08:00:00Z`,
-      finishedAt: `${TODAY}T08:00:02Z`,
-      error: null,
-      outcome: {
-        available: 210_000,
-        assigned: 103_500,
-        left: 106_500,
-        periods: [{ start: PERIOD.from, end: PERIOD.to, month: THIS_MONTH }],
-        steps: [
-          {
-            month: THIS_MONTH,
-            categoryId: 'rent',
-            categoryName: 'Rent',
-            amount: 95_000,
-            reason: { kind: 'payment', name: 'Landlord', date: `${THIS_MONTH}-01`, cost: 95_000, had: 0 },
-          },
-          {
-            month: THIS_MONTH,
-            categoryId: 'power',
-            categoryName: 'Gas and electricity',
-            amount: 8500,
-            reason: { kind: 'payment', name: 'Power Company', date: NEXT_WEEK, cost: 8500, had: 0 },
-          },
-        ],
-        pots: { moves: [{ name: 'Bills', amount: 8000, error: null }], error: null },
-      },
-    },
-  ],
-};
-
-export const AUTO_BUDGET_RUN = required(RUNS.runs[0]);
+export const ME: Me = { id: 'me', name: 'Sam', isAdmin: false, createdAt: '2026-01-01T09:00:00Z', ownMonzoClient: true };
 
 export const SUGGESTIONS: ScheduleSuggestion[] = [
   {
@@ -182,9 +144,9 @@ const REPLIES = new Map<string, unknown>([
   ['GET /api/rules', [RULE]],
   ['GET /api/scenarios', []],
   ['GET /api/budget/auto/runs', RUNS],
-  ['GET /api/history', { entries: [], next: null }],
+  ['GET /api/history', HISTORY],
   ['GET /api/reports/forecast', FORECAST],
-  ['GET /api/reports/spending', { months: REPORT_MONTHS, rows: [], income: [] }],
+  ['GET /api/reports/spending', SPENDING],
   ['GET /api/reports/spending/activity', REPORT_ACTIVITY],
   ['GET /api/reports/payees', PAYEE_REPORT],
   [
@@ -208,12 +170,10 @@ const REPLIES_BY_SHAPE: readonly { shape: RegExp; reply: unknown }[] = [
   { shape: /^(?:POST|PUT|PATCH|DELETE) /, reply: { ok: true } },
 ];
 
-function budgetsFor({ pathname, searchParams }: URL): unknown {
+function budgetsFor(address: URL): unknown {
+  const { pathname } = address;
   if (pathname === '/api/budgets') {
-    return searchParams
-      .getAll('months')
-      .flatMap((months) => months.split(','))
-      .map((month) => budgetIn(month));
+    return monthsAsked(address).map((month) => budgetIn(month));
   }
   const month = pathname.replace('/api/budget/', '');
   return isMonth(month) ? budgetIn(monthOf(`${month}-01`)) : undefined;

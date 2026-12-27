@@ -49,7 +49,7 @@ The browser forgets what ran when a page is left or reloaded, so
 ## Storybook
 
 ```sh
-npm run storybook -w @budget/web  # every component, on port 6006
+npm run storybook -w @budget/web  # every component and page, on port 6006
 ```
 
 The live site has the same thing at `/storybook`, which the app doesn't link to

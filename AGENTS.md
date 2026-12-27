@@ -286,15 +286,22 @@ The same thing looks, works and is worded the same everywhere.
 ### Storybook
 
 Storybook, at `/storybook` on the live site, shows every component in
-`packages/web/src/components`. The app never links to it.
+`packages/web/src/components` and every page in `packages/web/src/pages`.
+The app never links to it.
 
 - Every component has a story in `packages/web/stories/components`, in
   the same folder as the component has in `src/components`:
   `core/SlideIn/SlideIn.tsx` is shown by `core/SlideIn.stories.tsx`.
   Storybook's menu comes from those folders, so never give a story a
   `title`.
+- Every page has a story in `packages/web/stories/pages`, in the same
+  folder as the page has in `src/pages`. It draws the whole page, so
+  components that live in a page's folder need no story of their own.
+- A page's story says where the page is and what the server answers with
+  `onPage` from `stories/support/on-page.ts`. Show the usual page first,
+  then states such as empty and failed.
 - Add, move, rename or delete a story in the same commit as its
-  component. `packages/web/test/stories.test.tsx` fails until the two
+  component or page. `packages/web/test/stories.test.tsx` fails until the two
   match, and draws every story.
 - Parts that only one component uses, in its folder, are shown by that
   component's story.
