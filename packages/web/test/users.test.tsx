@@ -152,13 +152,16 @@ describe('your account', () => {
   });
 
   it('changes your password, and stays signed in here', async () => {
-    mockApi({
+    const api = mockApi({
       'GET /api/me': ben,
       'POST /api/me/password': ({ body }: ApiRequest<{ current: string }>) =>
         body.current === 'old' ? { token: 'newer' } : { status: 400, body: { error: 'Your current password isn’t right' } },
     });
     const { user } = renderApp('/settings/account');
     const current = await screen.findByLabelText(/^Current password/);
+    await user.click(within(current.closest('form')!).getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('Enter your current password')).toBeInTheDocument();
+    expect(api.sent('POST', '/api/me/password')).toHaveLength(0);
     await user.type(current, 'wrong');
     await user.type(screen.getByLabelText(/^New password/), 'long password');
     await user.click(within(current.closest('form')!).getByRole('button', { name: 'Save' }));
