@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { amountSchema, isoDateSchema } from './fields.ts';
-import { TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from '#src/targets.ts';
+import { isShortTarget, TARGET_KINDS, TARGET_MODES, TARGET_UNITS } from '#src/targets.ts';
 import { MAX_REPEAT } from '#src/matching.ts';
 
 export const targetSchema = z
@@ -18,7 +18,7 @@ export const targetSchema = z
     path: ['dueDate'],
   })
 
-  .refine((target) => target.kind === 'monthly' || target.amount === null || target.dueDate !== null, {
+  .refine((target) => target.amount === null || target.dueDate !== null || (target.kind === 'monthly' && isShortTarget(target)), {
     error: 'Choose when the target is due',
     path: ['dueDate'],
   });

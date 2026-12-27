@@ -1,7 +1,7 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { category, inAccount, seeded, testApp } from '#test/support/review-fixes-fixtures.ts';
+import { category, inAccount, seeded, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const waiting = (importId: string) => ({
   importId,
@@ -78,5 +78,29 @@ describe('what still points at something deleted', () => {
     });
     const choices = await testApp.repository.pending.pendingChoices(seeded.current);
     expect([...choices].map(([importId]) => importId)).toEqual(['kept']);
+  });
+
+  it('takes the bank’s final amount for a payment split after it was settled by hand', async () => {
+    const [food, fun] = [await category('Food'), await category('Fun')];
+    const parts = [
+      { categoryId: food.id, amount: -300 },
+      { categoryId: fun.id, amount: -200 },
+    ];
+    const settle = async (importId: string, amount: number) => {
+      await testApp.repository.pending.replacePending(seeded.current, [waiting(importId)]);
+      const { id } = await testApp.repository.imports.settlePending(seeded.current, importId);
+      await split(id, parts);
+      await testApp.repository.imports.importTransactions(seeded.current, [{ ...waiting(importId), amount }]);
+      return testApp.repository.transactions.getTransaction(id);
+    };
+    expect(await settle('tipped', -550)).toMatchObject({
+      amount: -550,
+      splits: [
+        { categoryId: food.id, amount: -350 },
+        { categoryId: fun.id, amount: -200 },
+      ],
+    });
+    expect(await settle('same', -500)).toMatchObject({ amount: -500, splits: parts });
+    expect(await settle('lowered', -100)).toMatchObject({ amount: -100, categoryId: null, splits: [] });
   });
 });

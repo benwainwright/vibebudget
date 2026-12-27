@@ -121,4 +121,26 @@ describe('split parts that are transfers', () => {
     const [first] = await inAccount(seeded.current);
     expect(first).toMatchObject({ categoryId: SPLIT_CATEGORY_ID, transferAccountId: null });
   });
+
+  it('won’t change the amount of the other side alone, so the parts still add up', async () => {
+    const { shop, parts, food } = await splitShop();
+    await split(shop.id, parts);
+    const [side] = await inAccount(seeded.cash);
+    const change = (changes: Record<string, unknown>) => testApp.call('PATCH', `/transactions/${side!.id}`, changes);
+    expect(errorIn(await change({ amount: 6300 }))).toContain('part of a split transaction');
+    expect(errorIn(await change({ amount: 6300, transferAccountId: seeded.current }))).toContain('part of a split transaction');
+    expect(await inAccount(seeded.cash)).toMatchObject([{ amount: 4000 }]);
+    expect(await change({ amount: 4000, memo: 'Till' })).toHaveProperty('status', 200);
+    expect(await change({ amount: 6300, categoryId: food.id })).toHaveProperty('status', 200);
+    expect(await inAccount(seeded.cash)).toMatchObject([{ amount: 6300, categoryId: food.id }]);
+  });
+
+  it('lets the other side move to another account with a new amount', async () => {
+    const { shop, parts, reload } = await splitShop();
+    await split(shop.id, parts);
+    const [side] = await inAccount(seeded.cash);
+    await testApp.call('PATCH', `/transactions/${side!.id}`, { amount: 6300, transferAccountId: seeded.savings });
+    expect(await inAccount(seeded.savings)).toMatchObject([{ amount: -6300 }]);
+    expect(await reload()).toMatchObject({ categoryId: null, splits: [] });
+  });
 });

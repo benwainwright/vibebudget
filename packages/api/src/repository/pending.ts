@@ -97,7 +97,7 @@ export class PendingStore {
   public async replacePending(accountId: string, incoming: readonly ImportedTransaction[]): Promise<void> {
     const { pendingTransactions } = schema;
     const pending = await this.notYetBooked(accountId, incoming);
-    const earlier = await this.listPending(accountId);
+    const earlier = await this.database.select().from(pendingTransactions).where(eq(pendingTransactions.accountId, accountId));
     const chosen = new Map(earlier.filter((row) => row.chosen).map((row) => [row.importId, row]));
     await this.database.delete(pendingTransactions).where(eq(pendingTransactions.accountId, accountId));
     await this.waitAgainUnlessAmong(accountId, pending);

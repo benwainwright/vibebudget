@@ -4,7 +4,7 @@ import { claimEach } from './claim-each.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, inArray, sql, notInArray } from 'drizzle-orm';
 import { type ImportedTransaction, IMPORT_BATCH, id, ON_BOOKS, daysApart, TRANSFER_MATCH_DAYS } from './shared.ts';
-import { required, isPaid, fitSplits, type Transaction, originalPayee, SPLIT_CATEGORY_ID, hasText } from '@budget/core';
+import { required, isPaid, fitSplits, type Minor, type Transaction, originalPayee, SPLIT_CATEGORY_ID, hasText } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -201,8 +201,11 @@ export class ImportsStore {
 
   private async settleAs(row: TransactionRow, bank: ImportedTransaction): Promise<void> {
     const { transactions } = schema;
-    const amount = row.categoryId === SPLIT_CATEGORY_ID ? row.amount : bank.amount;
+    const { amount } = bank;
     await this.database.update(transactions).set({ date: bank.date, amount, settledByHand: false }).where(eq(transactions.id, row.id));
+    if (row.categoryId === SPLIT_CATEGORY_ID && row.amount !== amount) {
+      await this.refitSplits(row.id, amount);
+    }
     if (row.transferId === null) {
       return;
     }
@@ -210,6 +213,11 @@ export class ImportsStore {
       .update(transactions)
       .set({ date: bank.date, amount: -amount })
       .where(and(eq(transactions.id, row.transferId), eq(transactions.madeForTransfer, true)));
+  }
+
+  private async refitSplits(transactionId: string, amount: Minor): Promise<void> {
+    const { splits } = await this.repository.transactions.getTransaction(transactionId);
+    await this.repository.splits.splitTransaction(transactionId, fitSplits(splits, amount) ?? []);
   }
 
   private async claimTransferSides(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {

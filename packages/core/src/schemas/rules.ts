@@ -1,7 +1,17 @@
 import { hasText } from '#src/text.ts';
 import { z } from 'zod';
 import { parseQuery } from '#src/query/parse.ts';
-import { payeeSchema, memoSchema, nameSchema, nullableIdSchema, hasTransferAccount, TRANSFER_NEEDS_ACCOUNT, idSchema } from './fields.ts';
+import {
+  payeeSchema,
+  memoSchema,
+  nameSchema,
+  nullableIdSchema,
+  hasTransferAccount,
+  TRANSFER_NEEDS_ACCOUNT,
+  idSchema,
+  isChanging,
+  NOTHING_TO_CHANGE,
+} from './fields.ts';
 
 const MAX_QUERY_LENGTH = 2000;
 
@@ -42,15 +52,17 @@ export const ruleSchema = z
     path: ['categoryId'],
   });
 
-export const updateRuleSchema = z.object({
-  name: nameSchema.optional(),
-  enabled: z.boolean().optional(),
-  query: querySchema.optional(),
-  categoryId: nullableIdSchema.optional(),
-  transferAccountId: nullableIdSchema.optional(),
-  payee: rulePayee.optional(),
-  memo: ruleMemo.optional(),
-});
+export const updateRuleSchema = z
+  .object({
+    name: nameSchema.optional(),
+    enabled: z.boolean().optional(),
+    query: querySchema.optional(),
+    categoryId: nullableIdSchema.optional(),
+    transferAccountId: nullableIdSchema.optional(),
+    payee: rulePayee.optional(),
+    memo: ruleMemo.optional(),
+  })
+  .refine(isChanging, NOTHING_TO_CHANGE);
 
 export const reorderSchema = z.object({ ids: z.array(idSchema).min(1) });
 

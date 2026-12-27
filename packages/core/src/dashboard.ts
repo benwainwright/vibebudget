@@ -3,10 +3,10 @@ import { firstDifference } from '#src/collections.ts';
 import { hasText } from '#src/text.ts';
 import { toleranceDays, type RecurringTransaction } from './matching.ts';
 import { linesOf } from './budget/compute-budget.ts';
-import { groupBy, inTextOrder } from './collections.ts';
+import { groupBy } from './collections.ts';
 import type { Minor } from './money.ts';
 import { addDays, lastDayOf, monthOf, type IsoDate } from './month.ts';
-import { expectedPayment, payDays, payments, shares, unpaidPayments } from './payments.ts';
+import { expectedPayment, payDays, shares, unpaidPayments } from './payments.ts';
 import type { ScheduleMatch } from './scheduled.ts';
 import type { BudgetMonth, ExpectedPayment, PendingTransaction, ScheduledPayment, Transaction } from './types.ts';
 
@@ -21,12 +21,7 @@ export interface PayPeriod {
 export function payPeriod(recurring: readonly RecurringTransaction[], today: IsoDate): PayPeriod {
   const [next] = payDays({ schedules: recurring, from: addDays(today, 1), to: addDays(today, PAY_LOOKAROUND_DAYS) });
 
-  const last = recurring
-    .filter((schedule) => schedule.isSalary)
-    .flatMap((schedule) => payments({ schedule, from: addDays(today, -PAY_LOOKAROUND_DAYS), to: today }))
-    .map((payment) => payment.date)
-    .toSorted(inTextOrder)
-    .pop();
+  const last = payDays({ schedules: recurring, from: addDays(today, -PAY_LOOKAROUND_DAYS), to: today }).at(-1);
   const month = monthOf(today);
   return {
     from: last ?? `${month}-01`,

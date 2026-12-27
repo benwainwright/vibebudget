@@ -154,7 +154,7 @@ export function expectedPayment({ schedule, payment, today }: ExpectedPaymentInp
   };
 }
 
-export function fitSplits(splits: readonly PaymentPart[], amount: Minor): PaymentPart[] | null {
+export function fitSplits<TPart extends PaymentPart>(splits: readonly TPart[], amount: Minor): TPart[] | null {
   const [first, ...others] = splits;
   if (!first) {
     return null;

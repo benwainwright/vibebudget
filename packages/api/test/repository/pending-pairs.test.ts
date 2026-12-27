@@ -194,4 +194,25 @@ describe('pairing with a pending payment', () => {
     const updatedPending = await listPending();
     expect(updatedPending.every((payment) => payment.typedId === undefined)).toBe(true);
   });
+
+  it('keeps the category chosen for a payment, not the split it was paired with, once that’s deleted', async () => {
+    const payments = [pending('p1')];
+    await testApp.repository.pending.replacePending(seeded.bankAccount, payments);
+    await testApp.repository.pending.categorisePending({
+      accountId: seeded.bankAccount,
+      importId: 'p1',
+      choice: { categoryId: seeded.food, transferAccountId: null },
+    });
+    const { body: typed } = await typeIn({
+      splits: [
+        { categoryId: seeded.food, amount: -250 },
+        { categoryId: seeded.food, amount: -1000 },
+      ],
+    });
+    expect(typed).toMatchObject({ pendingImportId: 'p1' });
+    await testApp.repository.pending.replacePending(seeded.bankAccount, payments);
+    await testApp.call('DELETE', `/transactions/${typed.id}`);
+    expect(await listPending()).toMatchObject([{ importId: 'p1', categoryId: seeded.food, chosen: true }]);
+    expect(await testApp.repository.pending.pendingSpending()).toMatchObject([{ categoryId: seeded.food, amount: -1250 }]);
+  });
 });

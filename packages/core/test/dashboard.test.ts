@@ -37,6 +37,11 @@ describe('payPeriod', () => {
     const last = { ...first, anchorDate: '2026-12-10' };
     expect(payPeriod([last], '2026-12-16')).toEqual({ from: '2026-12-10', to: '2026-12-31', fromPay: true });
   });
+
+  it('has no last pay day before a new salary’s first', () => {
+    const starting = { ...pay, anchorDate: '2027-01-20' };
+    expect(payPeriod([starting], '2026-12-27')).toEqual({ from: '2026-12-01', to: '2027-01-19', fromPay: true });
+  });
 });
 
 const line = (id: string, available: number) => ({ id, name: id, available }) as BudgetMonth['groups'][number]['categories'][number];

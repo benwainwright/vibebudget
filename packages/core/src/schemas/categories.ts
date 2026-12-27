@@ -1,23 +1,27 @@
 import { z } from 'zod';
-import { nameSchema, nullableIdSchema, idSchema, amountSchema } from './fields.ts';
+import { nameSchema, nullableIdSchema, idSchema, amountSchema, isChanging, NOTHING_TO_CHANGE } from './fields.ts';
 
 export const newGroupSchema = z.object({ name: nameSchema });
 
-export const updateGroupSchema = z.object({
-  name: nameSchema.optional(),
-  sortOrder: z.number().int().optional(),
-  potId: nullableIdSchema.optional(),
-});
+export const updateGroupSchema = z
+  .object({
+    name: nameSchema.optional(),
+    sortOrder: z.number().int().optional(),
+    potId: nullableIdSchema.optional(),
+  })
+  .refine(isChanging, NOTHING_TO_CHANGE);
 
 export const newCategorySchema = z.object({ groupId: z.string().min(1), name: nameSchema });
 
-export const updateCategorySchema = z.object({
-  name: nameSchema.optional(),
-  groupId: idSchema.optional(),
-  sortOrder: z.number().int().optional(),
-  hidden: z.boolean().optional(),
-  potId: nullableIdSchema.optional(),
-});
+export const updateCategorySchema = z
+  .object({
+    name: nameSchema.optional(),
+    groupId: idSchema.optional(),
+    sortOrder: z.number().int().optional(),
+    hidden: z.boolean().optional(),
+    potId: nullableIdSchema.optional(),
+  })
+  .refine(isChanging, NOTHING_TO_CHANGE);
 
 export const assignSchema = z.object({
   amount: amountSchema,

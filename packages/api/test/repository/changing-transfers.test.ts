@@ -42,4 +42,16 @@ describe('making a payment a transfer', () => {
     expect(await amountsIn(seeded.savings)).toEqual([1000]);
     expect(await inAccount(seeded.current)).toMatchObject([{ categoryId: TRANSFER_CATEGORY_ID, splits: [] }]);
   });
+
+  it('to the account it already goes to, with a new amount and date, changes both sides', async () => {
+    const sent = await spend({ accountId: seeded.current, amount: -500, extra: { transferAccountId: seeded.cash } });
+    await change(sent.id, {
+      categoryId: TRANSFER_CATEGORY_ID,
+      transferAccountId: seeded.cash,
+      amount: -800,
+      date: '2026-12-12',
+    });
+    expect(await inAccount(seeded.current)).toMatchObject([{ amount: -800, date: '2026-12-12' }]);
+    expect(await inAccount(seeded.cash)).toMatchObject([{ amount: 800, date: '2026-12-12' }]);
+  });
 });

@@ -18,6 +18,10 @@ import {
   transactionQuerySchema,
   TRANSFER_CATEGORY_ID,
   upcomingQuerySchema,
+  assignSchema,
+  updateAccountSchema,
+  updateGroupSchema,
+  updateCategorySchema,
 } from '#src/index.ts';
 import { newAccountSchema, startBankLinkSchema } from '#src/schemas/accounts.ts';
 import { moveMoneySchema } from '#src/schemas/categories.ts';
@@ -283,6 +287,8 @@ describe('rule and schedule schemas', () => {
   });
 });
 
+const isKept = (amount: number) => assignSchema.safeParse({ amount }).success;
+
 describe('what’s only just enough', () => {
   it('takes a rule that only renames the payee, but no transfer without its account', () => {
     const rule = { name: 'Shop', query: 'tesco' };
@@ -299,5 +305,31 @@ describe('what’s only just enough', () => {
 
   it('keeps a # inside a tag with none in front', () => {
     expect(normaliseTag('c#')).toBe('c#');
+  });
+
+  it('takes the # off a tag with a space after it', () => {
+    expect(normaliseTag(' # Holiday')).toBe('holiday');
+  });
+
+  it('wants a date for a target that only comes round every few months', () => {
+    expect(isAccepted({ kind: 'monthly', every: 3 })).toBe(false);
+    expect(isAccepted({ kind: 'monthly', unit: 'year' })).toBe(false);
+    expect(isAccepted({ kind: 'monthly', every: 3, dueDate: '2027-01-31' })).toBe(true);
+    expect(isAccepted({ kind: 'monthly', every: 3, amount: null })).toBe(true);
+    expect(isAccepted({ kind: 'monthly', every: 2, unit: 'week' })).toBe(true);
+  });
+
+  it('turns away amounts too big to keep', () => {
+    const most = 2_147_483_647;
+    expect([most, -most].map((amount) => isKept(amount))).toEqual([true, true]);
+    expect([most + 1, -most - 1].map((amount) => isKept(amount))).toEqual([false, false]);
+  });
+
+  it('turns away changes that change nothing', () => {
+    const schemas = [updateAccountSchema, updateGroupSchema, updateCategorySchema, updateRuleSchema, updateRecurringSchema];
+    for (const schema of schemas) {
+      expect(schema.safeParse({}).error?.issues).toMatchObject([{ message: 'Say what to change' }]);
+      expect(schema.safeParse({ name: 'Rent' }).success).toBe(true);
+    }
   });
 });

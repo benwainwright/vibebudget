@@ -30,6 +30,9 @@ const isRecategorised = ({ categoryId, transferAccountId }: UpdateTransactionInp
 const shouldStopTransfer = ({ categoryId, transferAccountId }: UpdateTransactionInput): boolean =>
   transferAccountId === null || (categoryId !== undefined && categoryId !== TRANSFER_CATEGORY_ID);
 
+const isMovingTransfer = (current: TransactionRow, changes: UpdateTransactionInput): boolean =>
+  shouldStopTransfer(changes) || (hasText(changes.transferAccountId) && changes.transferAccountId !== current.transferAccountId);
+
 function withoutTransferPayee(current: TransactionRow, changes: UpdateTransactionInput): UpdateTransactionInput {
   const { payee, ...rest } = changes;
   const categoryId = changes.categoryId === undefined ? current.categoryId : changes.categoryId;
@@ -100,7 +103,9 @@ export class TransactionEditsStore {
     await this.save(transactionId, { ...fields, ...chosenByHand(current, changes) });
     if (hasText(transferAccountId)) {
       await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
-    } else if (!isStopsTransfer) {
+    }
+    const isSameTransfer = current.transferAccountId === transferAccountId;
+    if (isSameTransfer || !(isStopsTransfer || hasText(transferAccountId))) {
       await this.updateOtherSide(current, fields);
     }
     return this.repository.transactions.getTransaction(transactionId);
@@ -154,10 +159,26 @@ export class TransactionEditsStore {
       requireOnBooks(current);
       await this.repository.accounts.requireTransferAccount(current.accountId, transferAccountId);
     }
-    const isChangesAmount = amount !== undefined && amount !== current.amount;
-    if (isChangesAmount && current.categoryId === SPLIT_CATEGORY_ID && !isRecategorised(changes)) {
+    if (amount !== undefined && amount !== current.amount) {
+      await this.requireCanChangeAmount(current, changes);
+    }
+  }
+
+  private async requireCanChangeAmount(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
+    if (current.categoryId === SPLIT_CATEGORY_ID && !isRecategorised(changes)) {
       throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
     }
+    if (!isMovingTransfer(current, changes) && (await this.isPartOfSplit(current))) {
+      throw new BadRequestError('This is part of a split transaction. Change the amount there, so the parts still add up.');
+    }
+  }
+
+  private async isPartOfSplit({ transferId }: TransactionRow): Promise<boolean> {
+    if (transferId === null) {
+      return false;
+    }
+    const other = await this.repository.transactions.transactionRow(transferId);
+    return other.categoryId === SPLIT_CATEGORY_ID;
   }
 
   private async save(transactionId: string, fields: PossiblyUndefined<TransactionRow>): Promise<void> {

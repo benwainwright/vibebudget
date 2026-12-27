@@ -75,7 +75,7 @@ describe('settling a pending payment by hand', () => {
     expect(await inAccount()).toHaveProperty('[0].amount', -1400);
   });
 
-  it('keeps a split as it is, and moves a transfer’s other side with it', async () => {
+  it('gives a split’s first part the difference, and moves a transfer’s other side with it', async () => {
     await testApp.repository.pending.replacePending(seeded.bank, [pending('split'), pending('move', { amount: -2000 })]);
     const { body: split } = await settle('split');
     await testApp.call('PUT', `/transactions/${split.id}/splits`, {
@@ -95,9 +95,10 @@ describe('settling a pending payment by hand', () => {
     ]);
     const after = await inAccount();
     expect(after.find((tx) => tx.id === split.id)).toMatchObject({
-      amount: -1250,
+      amount: -1300,
       date: '2026-12-17',
       categoryId: SPLIT_CATEGORY_ID,
+      splits: [{ amount: -1050 }, { amount: -250 }],
     });
     expect(after.find((tx) => tx.id === move.id)).toMatchObject({ amount: -2100 });
     expect(await inAccount(seeded.cash)).toEqual([expect.objectContaining({ amount: 2100, date: '2026-12-17' })]);

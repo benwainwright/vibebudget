@@ -1,5 +1,14 @@
 import { isAnyOf } from '#src/lookup.ts';
-import { idSchema, nameSchema, amountSchema, isoDateSchema, MAX_SPLIT_PARTS, NEEDS_TWO_PARTS } from './fields.ts';
+import {
+  idSchema,
+  nameSchema,
+  amountSchema,
+  isoDateSchema,
+  MAX_SPLIT_PARTS,
+  NEEDS_TWO_PARTS,
+  isChanging,
+  NOTHING_TO_CHANGE,
+} from './fields.ts';
 import { TRANSFER_CATEGORY_ID } from '#src/types.ts';
 import { z } from 'zod';
 import { type CustomFrequency, MAX_REPEAT, FREQUENCIES } from '#src/matching.ts';
@@ -58,7 +67,8 @@ export const updateRecurringSchema = z
   .refine(({ frequency, anchorDate }) => frequency !== 'once' || anchorDate !== undefined, {
     error: NEEDS_DATE,
     path: ['anchorDate'],
-  });
+  })
+  .refine(isChanging, NOTHING_TO_CHANGE);
 
 const schedulePartSchema = z.object({
   categoryId: idSchema.refine((id) => id !== TRANSFER_CATEGORY_ID, 'Part of a scheduled payment can’t be a transfer'),
