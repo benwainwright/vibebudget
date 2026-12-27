@@ -13,7 +13,6 @@ export function SignOutWarning({ toLose, onSignOut, onStay }: SignOutWarningProp
       open={toLose > 0}
       title="Sign out and lose changes?"
       confirmText="Lose them and sign out"
-      cancelText="Stay signed in"
       danger
       onConfirm={onSignOut}
       onClose={onStay}

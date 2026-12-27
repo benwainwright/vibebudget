@@ -55,7 +55,7 @@ test('says that a panel couldn’t be shown, leaving the page behind it', async 
   await expect(page.getByRole('dialog', { name: 'Something went wrong' })).toContainText('This couldn’t be shown');
   await page.unroute('**/api/categories*');
   await page.getByRole('dialog').getByRole('button', { name: 'Reload' }).click();
-  await expect(page.getByRole('dialog', { name: 'Add a transaction' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Add transaction' })).toBeVisible();
 });
 
 test('categorises a payment from an earlier month', async () => {
@@ -89,9 +89,9 @@ test('takes one of three parts off a split typed in by hand', async () => {
   await page.getByRole('button', { name: 'Add transaction' }).click();
   await newTransaction.fill({ amount: '30', payee: 'Department store', category: 'Gifts' });
   await newTransaction.split();
-  await page.getByRole('button', { name: 'Add another part' }).click();
+  await page.getByRole('button', { name: 'Add part' }).click();
   await newTransaction.partPayee(3).fill('Cafe');
-  await page.getByRole('button', { name: 'Remove part 2' }).click();
+  await page.getByRole('button', { name: 'Delete part 2' }).click();
   await expect(newTransaction.partPayee(2)).toHaveValue('Cafe');
   await expect(newTransaction.partPayee(3)).toHaveCount(0);
 });
@@ -119,7 +119,7 @@ test('names the other account when a transfer is edited, and explains a payee’
   await api.transaction({ accountId: cash, payee: 'Moved', amount: -20, fields: { transferAccountId: monzo } });
   await transactions.goto(cash);
   await transactions.menu('Transfer', 'Edit');
-  await expect(transactions.dialog('Edit transaction')).toContainText('Monzo');
+  await expect(transactions.dialog('Edit Transfer')).toContainText('Monzo');
   await page.keyboard.press('Escape');
 
   await api.transaction({
@@ -155,7 +155,7 @@ test('closes a suggested schedule without adding it', async () => {
   }
   await scheduled.goto();
   await scheduled.scheduleFound('Phone company');
-  await scheduled.closePanel('Add scheduled transaction');
+  await scheduled.closePanel('Add scheduled payment');
   await expect(scheduled.schedule('Phone company')).toHaveCount(0);
 });
 

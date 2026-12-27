@@ -37,7 +37,7 @@ export const targetChange = (month: Month): BudgetChange<Line & { rule: TargetRu
   save: ({ categoryId: id, rule }) =>
     unwrap(categoryClient.target.$put({ param: { month, id }, json: rule ?? { amount: null } }, sentOnce())),
   show: (budget, input) => targetInBudget({ budget, ...input }),
-  kept: noteOf(month, ({ rule }) => (rule ? 'Set the target for' : 'Remove the target for')),
+  kept: noteOf(month, ({ rule }) => (rule ? 'Set the target for' : 'Delete the target for')),
 });
 
 export const targetReset = (month: Month): BudgetChange<Line & { before: TargetRule }> => ({

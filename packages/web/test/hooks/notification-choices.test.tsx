@@ -38,7 +38,7 @@ describe('the Notifications page', () => {
       'PUT /api/settings/notifications/overspent': quiet,
     });
     const { user } = renderApp('/settings/notifications');
-    const bills = await screen.findByRole('switch', { name: 'Notify: Bills that might bounce' });
+    const bills = await screen.findByRole('switch', { name: 'Notify: Bills at risk' });
     await waitFor(() => {
       expect(bills).toBeEnabled();
     });

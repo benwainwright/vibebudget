@@ -15,22 +15,22 @@ export class ScheduledPage extends Component {
   }
 
   public async add() {
-    await this.page.getByRole('button', { name: 'Add scheduled transaction' }).click();
-    return this.form('Add scheduled transaction');
+    await this.page.getByRole('button', { name: 'Add scheduled payment' }).click();
+    return this.form('Add scheduled payment');
   }
 
   public async edit(name: string) {
     await this.page.getByRole('button', { name: `Edit ${name}` }).click();
-    return this.form('Edit scheduled transaction');
+    return this.form(`Edit ${name}`);
   }
 
   public async scheduleFound(name: string) {
-    await this.page.getByRole('button', { name: 'Find possible schedules' }).click();
-    await this.dialog('Possible scheduled transactions')
+    await this.page.getByRole('button', { name: 'Find possible scheduled payments' }).click();
+    await this.dialog('Possible scheduled payments')
       .getByTestId(`suggestion-${name}`)
-      .getByRole('button', { name: 'Schedule it' })
+      .getByRole('button', { name: `Add ${name}` })
       .click();
-    return this.form('Add scheduled transaction');
+    return this.form('Add scheduled payment');
   }
 
   public form(name: string) {
@@ -49,7 +49,7 @@ export class ScheduledPage extends Component {
       },
       setCategory: (category: string) => this.pick({ within: dialog, label: 'Category (optional)', name: category }),
       save: async () => {
-        await dialog.getByRole('button', { name: 'Save scheduled transaction' }).click();
+        await dialog.getByRole('button', { name: /^(Save|Add)$/ }).click();
         await expect(dialog).toBeHidden();
       },
     };
@@ -64,8 +64,8 @@ export class ScheduledPage extends Component {
   }
 
   public async cancel(name: string) {
-    await this.page.getByRole('button', { name: `Cancel ${name}` }).click();
-    await this.page.locator('.ant-popover').getByRole('button', { name: 'Cancel it' }).click();
+    await this.page.getByRole('button', { name: `Stop ${name}` }).click();
+    await this.page.locator('.ant-popover').getByRole('button', { name: 'Stop it' }).click();
   }
 
   public async toggleInactive() {

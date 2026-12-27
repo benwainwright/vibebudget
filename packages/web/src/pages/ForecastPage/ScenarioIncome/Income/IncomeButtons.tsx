@@ -7,8 +7,8 @@ type IncomeButtonsProperties = Readonly<Pick<IncomeProperties, 'onPutBack' | 'na
 export function IncomeButtons({ onPutBack, name, onEdit, onRemove }: IncomeButtonsProperties) {
   const buttons = [
     { onClick: onPutBack, icon: <RollbackOutlined aria-hidden />, label: `Put ${name} back`, title: 'Put back as in your budget' },
-    { onClick: onEdit, icon: <EditOutlined aria-hidden />, label: `Change ${name}`, title: 'Change' },
-    { onClick: onRemove, icon: <DeleteOutlined aria-hidden />, label: `Remove ${name}`, title: 'Remove' },
+    { onClick: onEdit, icon: <EditOutlined aria-hidden />, label: `Edit ${name}`, title: 'Edit' },
+    { onClick: onRemove, icon: <DeleteOutlined aria-hidden />, label: `Delete ${name}`, title: 'Delete' },
   ];
   return buttons.map(
     ({ onClick, icon, label, title }) =>

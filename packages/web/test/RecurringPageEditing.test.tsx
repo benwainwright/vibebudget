@@ -38,7 +38,7 @@ describe('RecurringPage', () => {
     await user.type(every, '4');
     await choose({ user, container: dialog, label: 'Unit', option: 'Weeks' });
     expect(within(dialog).getByLabelText('Next payment')).toHaveValue('29 Nov 2026');
-    await user.click(within(dialog).getByRole('button', { name: 'Save scheduled transaction' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1);
     });
@@ -70,12 +70,12 @@ describe('RecurringPage', () => {
       },
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
-    await user.click(await within(await screen.findByTestId('transaction-Landlord')).findByTitle('Edit this schedule'));
-    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    await user.click(await within(await screen.findByTestId('transaction-Landlord')).findByTitle('Edit this scheduled payment'));
+    const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Rent');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
-      expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('form', { name: 'Scheduled payment' })).not.toBeInTheDocument();
     });
   });
 
@@ -86,24 +86,24 @@ describe('RecurringPage', () => {
       'POST /api/rules/preview': { count: 1, examples: [] },
     });
     const { user } = renderApp('/settings/scheduled');
-    expect(await screen.findByText('No scheduled transactions yet.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Add scheduled transaction' }));
-    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    expect(await screen.findByText('No scheduled payments yet.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add scheduled payment' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     await user.type(within(form).getByLabelText('Name'), 'Londis');
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Enter a query to match transactions with')).toBeInTheDocument();
     await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~~ londis');
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 1 saved transaction, latest 0 shown$/);
     await choose({ user, container: form, label: 'How often', option: 'Weekly' });
     await choose({ user, container: form, label: 'Category (optional)', option: 'Rent' });
-    const problem = 'Needed for the budget and forecast to include it';
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    const problem = 'Choose a date, or the budget and forecast will leave it out';
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
     expect(await within(form).findByText(problem)).toBeInTheDocument();
     expect(api.sent('POST', '/api/recurring')).toHaveLength(0);
     await user.type(within(form).getByLabelText('Date of one payment'), '2026-12-10');
     expect(within(form).queryByText(problem)).not.toBeInTheDocument();
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/recurring')).toHaveLength(1);
     });
@@ -118,7 +118,7 @@ describe('RecurringPage', () => {
       isSalary: false,
     });
     await waitFor(() => {
-      expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('form', { name: 'Scheduled payment' })).not.toBeInTheDocument();
     });
   }, 30_000);
 
@@ -128,15 +128,15 @@ describe('RecurringPage', () => {
       'POST /api/recurring': { status: 201, body: rent },
     });
     const { user } = renderApp('/settings/scheduled');
-    await user.click(await screen.findByRole('button', { name: 'Add scheduled transaction' }));
-    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    await user.click(await screen.findByRole('button', { name: 'Add scheduled payment' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     await user.type(within(form).getByLabelText('Name'), 'Rent');
     await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~ landlord');
     await user.type(within(form).getByLabelText('Date of one payment'), '2026-11-20');
     expect(within(form).getByLabelText('Next payment')).toHaveValue('20 Dec 2026');
     await user.clear(within(form).getByLabelText('Next payment'));
     await user.type(within(form).getByLabelText('Next payment'), '2026-12-15');
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/recurring')).toHaveLength(1);
     });
@@ -144,8 +144,8 @@ describe('RecurringPage', () => {
       anchorDate: '2026-11-20',
       nextDate: '2026-12-15',
     });
-    await user.click(screen.getByRole('button', { name: 'Add scheduled transaction' }));
-    const another = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    await user.click(screen.getByRole('button', { name: 'Add scheduled payment' }));
+    const another = await screen.findByRole('form', { name: 'Scheduled payment' });
     await choose({ user, container: another, label: 'How often', option: 'One-off' });
     expect(within(another).queryByLabelText('Next payment')).not.toBeInTheDocument();
   }, 30_000);
@@ -157,11 +157,11 @@ describe('RecurringPage', () => {
     });
     const { user } = renderApp('/settings/scheduled');
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
-    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Rent');
     await user.clear(within(form).getByLabelText('Name'));
     await user.type(within(form).getByLabelText('Name'), 'Flat');
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
     expect(await screen.findByTestId('recurring-Flat')).toBeInTheDocument();
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/recurring/s1')).toHaveLength(1);
@@ -172,7 +172,7 @@ describe('RecurringPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
-      expect(screen.queryByRole('form', { name: 'Scheduled transaction' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('form', { name: 'Scheduled payment' })).not.toBeInTheDocument();
     });
   }, 20_000);
 });

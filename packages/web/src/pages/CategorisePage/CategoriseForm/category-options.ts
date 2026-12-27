@@ -22,7 +22,7 @@ export function categoryOptionsFor({ budget, billsDue, item, isOnBudget, find }:
   const spent = isOnBudget ? item.amount : 0;
   const due = new Map(billsDue.map((bills) => [bills.categoryId, bills]));
   const words = find.trim().toLowerCase();
-  const income = { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Income', available: budget.readyToAssign };
+  const income = { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign };
   const categories = budget.groups.flatMap((group) =>
     group.categories.map(({ id, name, available }) => ({ id, name, group: group.name, available })),
   );

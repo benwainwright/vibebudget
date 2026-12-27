@@ -6,8 +6,8 @@ type EditPayeeProperties = Readonly<Pick<ReturnType<typeof useEditTransactionFor
 
 export function EditPayee({ isTransfer, payee, setPayee }: EditPayeeProperties) {
   return isTransfer ? (
-    <TextField label="Paid to" value={payee} onChange={setPayee} disabled />
+    <TextField label="Payee" value={payee} onChange={setPayee} disabled />
   ) : (
-    <PayeeField label="Paid to" value={payee} onChange={setPayee} />
+    <PayeeField label="Payee" value={payee} onChange={setPayee} />
   );
 }

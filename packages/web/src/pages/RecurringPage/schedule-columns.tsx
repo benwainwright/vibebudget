@@ -43,7 +43,7 @@ export const scheduleColumns = (schedules: Schedules): Columns => [
     render: (_item, series) => <DragHandle name={series.name} disabled={isUnsaved(series.id) || !schedules.canReorder} />,
   },
   {
-    title: 'Scheduled transaction',
+    title: 'Scheduled payment',
     key: 'name',
     ...schedules.sortable('name'),
     render: (_item, series) => (

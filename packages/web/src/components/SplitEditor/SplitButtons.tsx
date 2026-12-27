@@ -10,7 +10,7 @@ type SplitButtonsProperties = Readonly<
 export function SplitButtons({ isValid, transaction, onSave, onCancel }: SplitButtonsProperties) {
   return (
     <FormButtons
-      save="Save split"
+      save="Save"
       onCancel={onCancel}
       isDisabled={!isValid}
       extra={

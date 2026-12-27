@@ -9,7 +9,7 @@ export function ScheduleEditor({ editing, closeEditor }: ScheduleEditorPropertie
     <SlideIn
       open={editing !== null}
       onClose={closeEditor}
-      title={editing === 'new' ? 'Add scheduled transaction' : 'Edit scheduled transaction'}
+      title={editing === 'new' ? 'Add scheduled payment' : editing && `Edit ${editing.name}`}
       width={560}
     >
       {editing !== null && <RecurringForm series={editing === 'new' ? null : editing} onDone={closeEditor} />}

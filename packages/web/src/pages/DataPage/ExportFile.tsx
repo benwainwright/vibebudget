@@ -1,9 +1,9 @@
 import { FileField } from '#src/components/FileField/FileField.tsx';
 import type { useDataPage } from './useDataPage.ts';
 
-type ExportFileProperties = Readonly<Pick<ReturnType<typeof useDataPage>, 'imports' | 'file' | 'setFile'>>;
+type ExportFileProperties = Readonly<Pick<ReturnType<typeof useDataPage>, 'imports' | 'file' | 'setFile' | 'problem'>>;
 
-export function ExportFile({ imports, file, setFile }: ExportFileProperties) {
+export function ExportFile({ imports, file, setFile, problem }: ExportFileProperties) {
   return (
     <FileField
       key={imports}
@@ -12,6 +12,7 @@ export function ExportFile({ imports, file, setFile }: ExportFileProperties) {
       accept="application/json,.json"
       file={file}
       onChoose={setFile}
+      error={problem}
     />
   );
 }

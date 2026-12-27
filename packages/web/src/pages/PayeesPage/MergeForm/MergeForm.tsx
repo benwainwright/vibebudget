@@ -13,13 +13,13 @@ export interface MergeFormProperties {
 }
 
 export function MergeForm({ payees, onDone, onCancel }: MergeFormProperties) {
-  const { name, setName, shouldAddRules, setAddRules, submit } = useMergeForm({ payees, onDone });
+  const { name, setName, shouldAddRules, setAddRules, problems, show, submit } = useMergeForm({ payees, onDone });
 
   return (
     <form onSubmit={submit} aria-label="Merge payees">
       <Flex vertical gap={16}>
         <Typography.Text>Merging {payees.map((payee) => payee.name).join(', ')}.</Typography.Text>
-        <NameToKeep name={name} setName={setName} payees={payees} />
+        <NameToKeep name={name} setName={setName} payees={payees} error={show(problems.name)} />
         <Checkbox
           checked={shouldAddRules}
           onChange={(event) => {
@@ -28,7 +28,7 @@ export function MergeForm({ payees, onDone, onCancel }: MergeFormProperties) {
         >
           Add a rule so future transactions with these payees get this name
         </Checkbox>
-        <FormButtons save="Merge" onCancel={onCancel} isDisabled={name.trim() === ''} />
+        <FormButtons save="Merge" onCancel={onCancel} />
       </Flex>
     </form>
   );

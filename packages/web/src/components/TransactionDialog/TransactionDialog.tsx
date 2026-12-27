@@ -3,12 +3,12 @@ import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { DialogForm } from './DialogForm.tsx';
 
 const TITLES = {
-  split: 'Split across categories',
-  rule: 'Create a rule',
-  schedule: 'Schedule this',
-  edit: 'Edit transaction',
-  why: 'Why this category?',
-  delete: 'Delete transaction',
+  split: (payee: string) => `Split ${payee}`,
+  rule: () => 'Add rule',
+  schedule: () => 'Add scheduled payment',
+  edit: (payee: string) => `Edit ${payee}`,
+  why: () => 'Why this category?',
+  delete: (payee: string) => `Delete ${payee}?`,
 } as const;
 
 export type DialogChoice = { kind: keyof typeof TITLES; transaction: Transaction } | null;
@@ -28,7 +28,7 @@ export function TransactionDialog({ dialog, ...properties }: TransactionDialogPr
     <SlideIn
       open={dialog !== null}
       onClose={properties.onClose}
-      title={dialog ? TITLES[dialog.kind] : ''}
+      title={dialog ? TITLES[dialog.kind](dialog.transaction.payee) : ''}
       width={560}
       short={dialog?.kind === 'delete'}
     >

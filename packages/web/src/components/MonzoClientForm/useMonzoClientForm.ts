@@ -1,3 +1,6 @@
+import { monzoClientSchema } from '@budget/core';
+import { problemsByField } from '#src/lib/problems-by-field.ts';
+import { useProblems } from '#src/lib/useProblems.ts';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -18,9 +21,12 @@ export function useMonzoClientForm() {
     },
     onError: notifyError,
   });
+  const { problems, show, isRight } = useProblems(problemsByField(monzoClientSchema.safeParse({ clientId, clientSecret })));
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    save.mutate();
+    if (isRight()) {
+      save.mutate();
+    }
   };
-  return { clientId, setClientId, clientSecret, setClientSecret, save, submit };
+  return { clientId, setClientId, clientSecret, setClientSecret, save, problems, show, submit };
 }

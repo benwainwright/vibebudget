@@ -9,7 +9,7 @@ import { useLedger } from '#src/components/ForecastReport/Ledger/useLedger.ts';
 import { useForecastReport } from '#src/components/ForecastReport/useForecastReport.ts';
 import { ROWS_AT_ONCE } from '#src/components/MoreRows/useDrawnRows.ts';
 import { usePayeeReport } from '#src/components/PayeeReport/usePayeeReport.ts';
-import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
+import { useReportRange } from '#src/components/RangePicker/useReportRange.ts';
 import { useReportHeading } from '#src/components/ReportTable/ReportHeading/useReportHeading.ts';
 import { day, event, short, trend } from '#test/support/forecast.tsx';
 import { onPhone } from '#test/support/harness.tsx';

@@ -14,7 +14,7 @@ export function movePlaces({ budget, categoryId, find }: MovePlacesInput): Categ
       .filter((candidate) => candidate.id !== categoryId)
       .map(({ id, name, available }) => ({ id, name, group: group.name, available })),
   );
-  return [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Unassigned', available: budget.readyToAssign }, ...categories].filter(
-    (place) => place.name.toLowerCase().includes(words),
+  return [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign }, ...categories].filter((place) =>
+    place.name.toLowerCase().includes(words),
   );
 }

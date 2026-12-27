@@ -62,7 +62,7 @@ describe('DashboardPage', () => {
     });
     const { user } = renderApp('/');
     const netflix = await screen.findByTestId('suggestion-Netflix');
-    expect(netflix).toHaveTextContent(/4 payments since 3 Sept? 2026, last on 3 Dec 2026\. Next expected 3 Jan 2027\./);
+    expect(netflix).toHaveTextContent(/4 payments since 3 Sept?, last on 3 Dec\. Next expected 3 Jan 2027\./);
     expect(within(screen.getByTestId('suggestion-Octopus')).getByText('(varies)')).toBeInTheDocument();
     expect(screen.queryByTestId('suggestion-Old')).not.toBeInTheDocument();
 
@@ -72,12 +72,12 @@ describe('DashboardPage', () => {
     });
     expect(api.sent('POST', '/api/recurring/suggestions/dismiss')[0]?.body).toEqual({ key: 'out:octopus:monthly:varies' });
 
-    await user.click(within(netflix).getByRole('button', { name: 'Schedule it' }));
-    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    await user.click(within(netflix).getByRole('button', { name: 'Add Netflix' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Netflix');
     expect(within(form).getByLabelText('Date of one payment')).toHaveValue('3 Dec 2026');
     expect(within(form).getByLabelText('Next payment')).toHaveValue('3 Jan 2027');
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ name: 'Netflix', amount: -1099 });
     });
@@ -122,11 +122,11 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('link', { name: 'Old' })).not.toBeInTheDocument();
 
     expect(screen.queryByText('Secret')).not.toBeInTheDocument();
-    expect(screen.getByText(/This pay period: 28 Nov 2026 to 27 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/This pay period: 28 Nov to 27 Dec/)).toBeInTheDocument();
     const rent = screen.getByTestId('risk-Rent');
     expect(within(rent).getByText('£500.00 short')).toBeInTheDocument();
     expect(within(rent).getByText('Has £500.00 for £1,000.00 of bills')).toBeInTheDocument();
-    expect(within(rent).getByText('Landlord, £1,000.00 on 20 Dec 2026')).toBeInTheDocument();
+    expect(within(rent).getByText('Landlord, £1,000.00 on 20 Dec')).toBeInTheDocument();
     expect(within(rent).getByText('Overdue')).toBeInTheDocument();
   });
 
@@ -151,22 +151,17 @@ describe('DashboardPage', () => {
     });
     renderApp('/');
     const list = await screen.findByTestId('upcoming');
-    expect(list).toHaveTextContent('10 Dec 2026GymOverdue-£35.00');
+    expect(list).toHaveTextContent('10 DecGymOverdue-£35.00');
     await waitFor(() => {
-      expect(list).toHaveTextContent('18 Dec 2026PayReady to Assign£2,500.00');
+      expect(list).toHaveTextContent('18 DecPayReady to Assign£2,500.00');
     });
-    expect(list).toHaveTextContent('20 Dec 2026PhoneAny amount');
+    expect(list).toHaveTextContent('20 DecPhoneAny amount');
     expect(within(list).getAllByText('Overdue')).toHaveLength(1);
     expect(
       within(list)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label')),
-    ).toEqual([
-      'Match or dismiss Gym, due 10 Dec 2026',
-      'Change Gym, due 10 Dec 2026',
-      'Change Pay, due 18 Dec 2026',
-      'Change Phone, due 20 Dec 2026',
-    ]);
+    ).toEqual(['Match or dismiss Gym, due 10 Dec', 'Change Gym, due 10 Dec', 'Change Pay, due 18 Dec', 'Change Phone, due 20 Dec']);
     expect(within(list).getByRole('link', { name: 'Gym' })).toHaveAttribute('href', '/transactions?q=schedule%20%3D%20Gym');
   });
 
@@ -200,7 +195,7 @@ describe('DashboardPage', () => {
     });
     renderApp('/');
     expect(await screen.findByRole('heading', { name: 'Bills at risk' })).toBeInTheDocument();
-    expect(screen.getByText('This month: 1 Dec 2026 to 31 Dec 2026')).toBeInTheDocument();
+    expect(screen.getByText('This month: 1 Dec to 31 Dec')).toBeInTheDocument();
     expect(screen.getByText('Overspent by £950.00, with £150.00 of bills to pay')).toBeInTheDocument();
     const onBudget = screen.getByRole('table', { name: 'On budget accounts' });
     expect(within(onBudget).getAllByText(/£100.00|€100.00/)).toHaveLength(2);

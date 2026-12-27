@@ -11,16 +11,23 @@ export interface AddUserFormProperties {
 }
 
 export function AddUserForm({ onDone }: AddUserFormProperties) {
-  const { name, setName, password, setPassword, add, submit } = useAddUserForm({ onDone });
+  const { name, setName, password, setPassword, add, problems, show, submit } = useAddUserForm({ onDone });
   return (
     <form onSubmit={submit}>
       <Flex vertical gap={16}>
         <FocusOnceOpen>
-          <TextField label="Name" description="What they sign in with." value={name} onChange={setName} maxLength={100} required />
+          <TextField
+            label="Name"
+            description="What they sign in with."
+            value={name}
+            onChange={setName}
+            maxLength={100}
+            error={show(problems['name'])}
+          />
         </FocusOnceOpen>
-        <PasswordField label="Password" value={password} onChange={setPassword} isNew />
+        <PasswordField label="Password" value={password} onChange={setPassword} error={show(problems['password'])} isNew />
         <Muted small>Tell them both. They can change them in Settings, under Your account.</Muted>
-        <FormButtons save="Add user" onCancel={onDone} isSaving={add.isPending} />
+        <FormButtons save="Add" onCancel={onDone} isSaving={add.isPending} />
       </Flex>
     </form>
   );

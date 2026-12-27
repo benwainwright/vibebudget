@@ -5,10 +5,10 @@ import { MonthDayField } from './MonthDayField.tsx';
 import { WeekdayField } from './WeekdayField.tsx';
 import { TargetAmount } from './TargetAmount.tsx';
 import { KindChoice } from './KindChoice.tsx';
-import { type Month, type TargetRule, hasText } from '@budget/core';
+import { type Month, type TargetRule } from '@budget/core';
 import { type ReactNode } from 'react';
 
-import { Flex, Typography } from 'antd';
+import { Flex } from 'antd';
 import { StartNote } from './StartNote.tsx';
 import { modeLabel } from './mode-options.ts';
 
@@ -29,7 +29,7 @@ export interface TargetFormProperties {
 }
 
 export function TargetForm({ month, rule, setHere, extra, onCancel, onDelete, onSave }: TargetFormProperties) {
-  const { submit, problem, modes, isShort, ...form } = useTargetForm({ month, rule, onSave });
+  const { submit, modes, isShort, ...form } = useTargetForm({ month, rule, onSave });
   return (
     <form onSubmit={submit}>
       <Flex vertical gap={16}>
@@ -38,16 +38,11 @@ export function TargetForm({ month, rule, setHere, extra, onCancel, onDelete, on
         <TargetAmount {...form} />
         <WeekdayField {...form} />
         <MonthDayField {...form} />
-        {form.kind === 'yearly' && <DateField label="By" value={form.date} onChange={form.setDate} />}
+        {form.kind === 'yearly' && <DateField label="By" value={form.date} onChange={form.setDate} error={form.show(form.problems.date)} />}
         <ModeField label={modeLabel(form.kind)} value={form.mode} onChange={form.setMode} options={modes} />
         <CustomDates {...form} />
         {extra?.(isShort)}
-        {hasText(problem) && (
-          <Typography.Text type="danger" style={{ fontSize: 12 }}>
-            {problem}
-          </Typography.Text>
-        )}
-        <TargetButtons onDelete={onDelete} onCancel={onCancel} />
+        <TargetButtons save={rule ? 'Save' : 'Add'} onDelete={onDelete} onCancel={onCancel} />
       </Flex>
     </form>
   );

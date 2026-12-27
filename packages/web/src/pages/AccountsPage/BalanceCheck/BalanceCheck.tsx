@@ -4,8 +4,6 @@ import type { Account } from '@budget/core';
 import { Flex, Typography, Button } from 'antd';
 import { money } from '#src/lib/format.ts';
 
-export const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-
 export interface BalanceCheckProperties {
   readonly account: Account;
 }

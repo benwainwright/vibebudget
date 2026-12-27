@@ -51,13 +51,14 @@ describe('import and export', () => {
     });
     const { user } = renderApp('/settings/data');
     const importButton = await screen.findByRole('button', { name: 'Import' });
-    expect(importButton).toBeDisabled();
+    await user.click(importButton);
+    expect(screen.getByText('Choose a file')).toBeInTheDocument();
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await user.upload(input, new File([JSON.stringify(file)], 'budget-2026-12-16.json', { type: 'application/json' }));
     await user.click(importButton);
     let dialog = await screen.findByRole('dialog', { name: 'Replace everything here?' });
     expect(dialog).toHaveTextContent('replaced by budget-2026-12-16.json');
-    await user.click(within(dialog).getByRole('button', { name: 'Keep what’s here' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -74,9 +75,8 @@ describe('import and export', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Replace everything' }));
     expect(await screen.findByText('Imported 120 transactions in 3 accounts')).toBeInTheDocument();
     expect(api.sent('POST', '/api/import')[0]?.headers.get('content-type')).toBe('application/json');
-    await waitFor(() => {
-      expect(importButton).toBeDisabled();
-    });
+    await user.click(importButton);
+    expect(await screen.findByText('Choose a file')).toBeInTheDocument();
     expect(document.querySelector<HTMLInputElement>('input[type="file"]')?.files).toHaveLength(0);
   });
 

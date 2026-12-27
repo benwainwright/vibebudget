@@ -8,9 +8,8 @@ export function ConfirmRemoval({ asked, close, remove }: ConfirmRemovalPropertie
   return (
     <ConfirmPanel
       open={asked?.to === 'remove'}
-      title={`Remove ${String(asked?.about.name)}?`}
-      confirmText="Remove for good"
-      cancelText="Keep"
+      title={`Delete ${String(asked?.about.name)}?`}
+      confirmText="Delete"
       danger
       onClose={close}
       onConfirm={() => {

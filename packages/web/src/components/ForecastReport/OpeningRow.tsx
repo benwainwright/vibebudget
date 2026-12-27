@@ -1,5 +1,5 @@
 import type { Forecast } from '@budget/core';
-import { dayMonth } from '#src/lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import { Amount } from '#src/components/Amount.tsx';
 
 interface OpeningRowProperties {
@@ -10,7 +10,7 @@ interface OpeningRowProperties {
 export function OpeningRow({ data, isNarrow }: OpeningRowProperties) {
   return (
     <tr data-testid="ledger-opening">
-      <td style={{ whiteSpace: 'nowrap' }}>{dayMonth(data.from)}</td>
+      <td style={{ whiteSpace: 'nowrap' }}>{formatDate(data.from)}</td>
       <td>In your accounts</td>
       <td className="num" />
       {!isNarrow && <td />}

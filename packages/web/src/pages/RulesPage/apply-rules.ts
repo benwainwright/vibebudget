@@ -1,7 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
-import { notifySuccess, notifyError } from '#src/notify/notify.ts';
+import { notifyError } from '#src/notify/notify.ts';
+import { reportApplied } from './report-applied.ts';
 import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { parseRuleStatement } from '@budget/core';
@@ -18,13 +19,7 @@ export async function applyRules({ queryClient, recategorise = false, ruleId = '
     const { recategorised } = recategorise
       ? await unwrap(client.rules[':id'].recategorise.$post({ param: { id: ruleId } }))
       : { recategorised: 0 };
-    notifySuccess(
-      `Categorised ${String(categorised)} transaction${categorised === 1 ? '' : 's'}` +
-        (recategorised > 0 ? `, changed the category of ${String(recategorised)}` : '') +
-        (renamed > 0 ? `, renamed ${String(renamed)}` : '') +
-        (memos > 0 ? `, set the memo of ${String(memos)}` : '') +
-        (linked > 0 ? ` and linked ${String(linked)} to recurring transactions` : ''),
-    );
+    reportApplied({ categorised, recategorised, renamed, memos, linked });
   } catch (error) {
     notifyError(error);
   } finally {

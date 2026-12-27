@@ -53,10 +53,10 @@ describe('a phone', () => {
     onPhone();
     setup();
     const { user } = renderApp('/budget');
-    expect(await screen.findByRole('link', { name: 'Add a transaction' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Add transaction' })).toBeInTheDocument();
     await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Settings', hidden: true }));
     await waitFor(() => {
-      expect(screen.queryByRole('link', { name: 'Add a transaction' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Add transaction' })).not.toBeInTheDocument();
     });
   });
 

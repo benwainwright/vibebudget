@@ -104,17 +104,17 @@ describe('BudgetPage', () => {
       await user.click(within(dialog()).getByLabelText(label, { selector: 'input' }));
       await user.click(await screen.findByRole('option', { name: option }));
     };
-    const save = () => user.click(within(dialog()).getByRole('button', { name: 'Save target' }));
+    const save = () => user.click(within(dialog()).getByRole('button', { name: /^(Add|Save)$/ }));
     const base = { mode: 'add', repeat: true, every: 1 };
 
     await user.click(await screen.findByRole('button', { name: 'Target for Phone' }));
     expect(within(dialog()).getByText('Applies from December 2026 until a later month sets another.')).toBeInTheDocument();
     expect(within(dialog()).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     await save();
-    expect(within(dialog()).getByText('Enter an amount, such as 46 or 12.50')).toBeInTheDocument();
+    expect(within(dialog()).getByText('Enter an amount, like 12.50')).toBeInTheDocument();
     await user.type(within(dialog()).getByLabelText('I need'), 'lots');
     await save();
-    expect(within(dialog()).getByText('Enter an amount, such as 46 or 12.50')).toBeInTheDocument();
+    expect(within(dialog()).getByText('Enter an amount, like 12.50')).toBeInTheDocument();
     await user.clear(within(dialog()).getByLabelText('I need'));
     await user.type(within(dialog()).getByLabelText('I need'), '30');
     expect(within(dialog()).getByText('Set aside another £30.00')).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('BudgetPage', () => {
     expect(within(dialog()).getByText('Monday')).toBeInTheDocument();
     await user.click(within(dialog()).getByText('Yearly'));
     await save();
-    expect(within(dialog()).getByText('Choose when it’s due')).toBeInTheDocument();
+    expect(within(dialog()).getByText('Choose a date')).toBeInTheDocument();
     fireEvent.change(within(dialog()).getByLabelText('By'), { target: { value: '2027-03-01' } });
     expect(within(dialog()).getByText('Next year I want to')).toBeInTheDocument();
     await save();
@@ -186,7 +186,8 @@ describe('BudgetPage', () => {
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
     await user.click(within(dialog()).getByRole('button', { name: 'Close' }));
     await user.click(screen.getByRole('button', { name: 'Target for Phone' }));
-    await user.click(within(dialog()).getByRole('button', { name: 'Delete' }));
+    await user.click(within(dialog()).getByRole('button', { name: 'Delete target' }));
+    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(sent().at(-1)).toEqual({ amount: null });
     });
@@ -196,7 +197,8 @@ describe('BudgetPage', () => {
     expect(within(screen.getByTestId('category-Rent')).getByTitle(/Target £50.00 by the 12th of each month/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Target for Rent' }));
     expect(within(dialog()).getByText(/Carried on from an earlier month/)).toBeInTheDocument();
-    await user.click(within(dialog()).getByRole('button', { name: 'Delete' }));
+    await user.click(within(dialog()).getByRole('button', { name: 'Delete target' }));
+    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Nope')).toBeInTheDocument();
   }, 30_000);
 
@@ -256,7 +258,7 @@ describe('BudgetPage', () => {
     expect(phone.queryByRole('button', reset)).not.toBeInTheDocument();
     await user.clear(phone.getByLabelText('I need'));
     await user.type(phone.getByLabelText('I need'), '40');
-    await user.click(phone.getByRole('button', { name: 'Save target' }));
+    await user.click(phone.getByRole('button', { name: 'Save' }));
     await closed();
     const phoneAgain = await open('Phone');
     expect(phoneAgain.getByText(/^Goes back to £30\.00/)).toBeInTheDocument();

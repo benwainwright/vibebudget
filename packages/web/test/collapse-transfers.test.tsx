@@ -76,10 +76,10 @@ describe('a day’s transfers', () => {
     await choose('Hide these transfers');
     expect(shown()).toHaveLength(3);
     await choose('Choose all 2');
-    expect(await screen.findByText('2 transactions chosen')).toBeInTheDocument();
+    expect(await screen.findByText('2 chosen')).toBeInTheDocument();
     await choose('Choose none of them');
     await waitFor(() => {
-      expect(screen.queryByText('2 transactions chosen')).toBeNull();
+      expect(screen.queryByText('2 chosen')).toBeNull();
     });
   });
 
@@ -87,13 +87,13 @@ describe('a day’s transfers', () => {
     const { user } = setup();
     const group = await screen.findByTestId(GROUP);
     await user.click(within(group).getByRole('checkbox'));
-    expect(await screen.findByText('2 transactions chosen')).toBeInTheDocument();
+    expect(await screen.findByText('2 chosen')).toBeInTheDocument();
     await user.click(within(group).getByText('-£15.00'));
     await waitFor(() => {
-      expect(screen.queryByText('2 transactions chosen')).toBeNull();
+      expect(screen.queryByText('2 chosen')).toBeNull();
     });
     await user.click(screen.getByRole('checkbox', { name: 'Choose all shown' }));
-    expect(await screen.findByText('4 transactions chosen')).toBeInTheDocument();
+    expect(await screen.findByText('4 chosen')).toBeInTheDocument();
   });
 
   it('show apart when turned off, and stay so until turned on again', async () => {

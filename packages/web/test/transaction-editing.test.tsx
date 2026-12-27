@@ -94,8 +94,8 @@ describe('transactions', () => {
     const date = within(form).getByLabelText(/^Date/);
     await user.clear(date);
     await user.type(date, '2026-12-03');
-    await user.clear(within(form).getByLabelText('Paid to'));
-    await user.type(within(form).getByLabelText('Paid to'), ' Refund ');
+    await user.clear(within(form).getByLabelText('Payee'));
+    await user.type(within(form).getByLabelText('Payee'), ' Refund ');
     await user.type(within(form).getByLabelText('Memo'), ' Deposit back ');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
@@ -147,9 +147,9 @@ describe('accounts', () => {
     });
     const { user } = renderApp('/accounts');
     await user.click(await screen.findByRole('button', { name: 'More for Current' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit account' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     let dialog = await screen.findByRole('dialog');
-    let name = within(dialog).getByLabelText(/Account name/);
+    let name = within(dialog).getByLabelText(/^Name/);
     await user.clear(name);
     await user.type(name, ' '.repeat(3));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -159,9 +159,9 @@ describe('accounts', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
     await user.click(await screen.findByRole('button', { name: 'More for Current' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Edit account' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     dialog = await screen.findByRole('dialog');
-    name = within(dialog).getByLabelText(/Account name/);
+    name = within(dialog).getByLabelText(/^Name/);
 
     await user.clear(name);
     await user.type(name, 'Joint');

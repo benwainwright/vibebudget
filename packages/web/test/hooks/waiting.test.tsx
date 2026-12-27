@@ -93,7 +93,7 @@ describe('useWaitingForBank', () => {
       category: 'Split',
       account: '',
     });
-    expect(hook.current().describe(typed).category).toBe('No category');
+    expect(hook.current().describe(typed).category).toBe('Uncategorised');
     await hook.act(({ open }) => {
       open('typed');
     });
@@ -130,7 +130,7 @@ describe('useWhyCategory', () => {
     expect(hook.current().shown?.reason).toBe('From the rule “Eat”.');
     expect(hook.current().shown?.steps.map(({ label, isDecider }) => [label, isDecider])).toEqual([
       ['Renamed', false],
-      ['Schedule', false],
+      ['Scheduled payment', false],
       ['Rule', true],
       ['Last used', false],
     ]);

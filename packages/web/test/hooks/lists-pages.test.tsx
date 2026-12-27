@@ -293,6 +293,6 @@ describe('useRulesPage', () => {
     });
     expect(hook.current()).toMatchObject({ accounts: [], categories: [], editing: null });
     await hook.act(({ apply }) => apply.mutateAsync());
-    expect(document.body).toHaveTextContent('Categorised 1 transaction, renamed 2');
+    expect(document.body).toHaveTextContent('Categorised 1 transaction and renamed 2');
   });
 });

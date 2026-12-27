@@ -1,5 +1,5 @@
 import { Amount } from '#src/components/Amount.tsx';
-import { whole } from '#src/lib/format.ts';
+import { cell, whole } from '#src/lib/format.ts';
 import type { PlannedMonth } from './useScenarioGrid.ts';
 
 interface GridTotalsProperties {
@@ -19,7 +19,7 @@ export function GridTotals({ planned }: GridTotalsProperties) {
           <th className="sticky-left">{label}</th>
           {planned.map((plan) => (
             <td key={plan.month} className="num">
-              {whole(key === 'income' ? plan.income : plan.needed)}
+              {cell(key === 'income' ? plan.income : plan.needed, whole)}
             </td>
           ))}
         </tr>
@@ -28,7 +28,7 @@ export function GridTotals({ planned }: GridTotalsProperties) {
         <th className="sticky-left">Left over</th>
         {planned.map(({ month, income, needed }) => (
           <td key={month} className="num">
-            <Amount value={income - needed} strong />
+            <Amount value={income - needed} show={whole} strong />
           </td>
         ))}
       </tr>

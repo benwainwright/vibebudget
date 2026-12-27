@@ -2,11 +2,11 @@ import { RightOutlined } from '@ant-design/icons';
 import { Typography } from 'antd';
 import { Link } from 'react-router';
 import { Muted } from '#src/components/Muted.tsx';
-import type { useSettingsPage } from './useSettingsPage.ts';
+import type { useSettingsGroups } from '#src/pages/settings/useSettingsGroups.ts';
 import styles from './SettingsPage.module.css';
 
 interface SettingsRowProperties {
-  readonly section: ReturnType<typeof useSettingsPage>['own'][number];
+  readonly section: ReturnType<typeof useSettingsGroups>[number]['sections'][number];
 }
 
 export function SettingsRow({ section }: SettingsRowProperties) {

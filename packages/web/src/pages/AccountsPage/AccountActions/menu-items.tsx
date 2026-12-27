@@ -11,9 +11,9 @@ const hidingItem = (isHidden: boolean) => ({
 });
 
 export const menuItems = ({ bank, hidden }: Account): MenuItems => [
-  { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit account' },
+  { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit' },
   ...(bank ? [{ key: 'statement', icon: <FileSearchOutlined aria-hidden />, label: 'Fill gaps from a Monzo export' }] : []),
   hidingItem(hidden),
   ...(bank ? [{ key: 'unlink', icon: <DisconnectOutlined aria-hidden />, label: 'Unlink from Monzo' }] : []),
-  { key: 'delete', icon: <DeleteOutlined aria-hidden />, danger: true, label: 'Delete account' },
+  { key: 'delete', icon: <DeleteOutlined aria-hidden />, danger: true, label: 'Delete' },
 ];

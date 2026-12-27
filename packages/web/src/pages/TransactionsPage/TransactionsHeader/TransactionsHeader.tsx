@@ -1,6 +1,8 @@
 import { PlusOutlined } from '@ant-design/icons';
+import { hasText } from '@budget/core';
 import { Button } from 'antd';
 import type { ReactNode } from 'react';
+import { HeaderBalance } from '#src/components/HeaderBalance.tsx';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import type { useShownAccount } from '#src/pages/TransactionsPage/useShownAccount.ts';
 import { useTransactionsHeader } from './useTransactionsHeader.ts';
@@ -17,11 +19,14 @@ export function TransactionsHeader({ shown, beside }: TransactionsHeaderProperti
       title={title}
       beside={beside}
       extra={
-        isWide && (
-          <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={!canAdd} onClick={add}>
-            Add transaction
-          </Button>
-        )
+        <>
+          {hasText(shown.accountId) && <HeaderBalance account={shown.account} />}
+          {isWide && (
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} disabled={!canAdd} onClick={add}>
+              Add transaction
+            </Button>
+          )}
+        </>
       }
     />
   );

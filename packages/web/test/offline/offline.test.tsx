@@ -90,7 +90,7 @@ describe('using the app offline', () => {
     const { user } = renderApp('/add');
     await submitButton();
     await user.type(screen.getByLabelText('Amount'), '12.50');
-    await user.type(screen.getByLabelText('Paid to'), 'Pret');
+    await user.type(screen.getByLabelText('Payee'), 'Pret');
     await user.click(screen.getByRole('button', { name: 'Category' }));
     await user.click(await screen.findByRole('option', { name: /Groceries/ }));
     act(goOffline);
@@ -169,7 +169,7 @@ describe('signing out with changes waiting', () => {
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     const panel = await screen.findByRole('dialog', { name: 'Sign out and lose changes?' });
     expect(panel).toHaveTextContent('1 change made offline still to be saved. Signing out now loses it.');
-    await user.click(within(panel).getByRole('button', { name: 'Stay signed in' }));
+    await user.click(within(panel).getByRole('button', { name: 'Cancel' }));
     expect(keptChanges.all()).toHaveLength(1);
     keptChanges.add([kept()]);
     await user.click(screen.getByRole('button', { name: 'Sign out' }));

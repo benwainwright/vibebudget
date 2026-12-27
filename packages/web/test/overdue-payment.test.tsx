@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { account, mockApi, onPhone, renderApp } from './support/harness.tsx';
@@ -50,27 +51,27 @@ function setup({ extra = {}, payment = gym }: { extra?: Record<string, unknown>;
 const open = async () => {
   const { user } = renderApp('/');
   await user.click(await screen.findByRole('button', { name: /^Match or dismiss/ }));
-  return { user, drawer: await screen.findByRole('dialog', { name: 'Overdue: Gym' }) };
+  return { user, drawer: await screen.findByRole('dialog', { name: 'Settle Gym' }) };
 };
 
 describe('an overdue payment on the home page', () => {
   it('is dismissed, leaving the next one', async () => {
     const api = setup();
     const { user, drawer } = await open();
-    expect(drawer).toHaveTextContent('-£35.00 was due on 10 Dec 2026');
+    expect(drawer).toHaveTextContent(`-£35.00 was due on ${formatDate('2026-12-10')}`);
     await user.click(within(drawer).getByRole('button', { name: 'Dismiss, it isn’t coming' }));
     await waitFor(() => {
       expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
     });
-    expect(screen.getByTestId('upcoming')).toHaveTextContent('17 Dec 2026Gym');
-    expect(await screen.findByText(/^Dismissed Gym, due 10 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByTestId('upcoming')).toHaveTextContent(`${formatDate('2026-12-17')}Gym`);
+    expect(await screen.findByText(`Dismissed Gym, due ${formatDate('2026-12-10')}`, { exact: false })).toBeInTheDocument();
     expect(api.sent('POST', PATH)[0]?.body).toEqual({ transactionId: null });
   });
 
   it('is matched to a transaction, found by payee or amount', async () => {
     const api = setup();
     const { user, drawer } = await open();
-    expect(await within(drawer).findByTestId('option-PURE GYM')).toHaveTextContent('12 Dec 2026 · Current');
+    expect(await within(drawer).findByTestId('option-PURE GYM')).toHaveTextContent(`${formatDate('2026-12-12')} · Current`);
     const search = within(drawer).getByRole('textbox', { name: 'Search transactions' });
     await user.type(search, 'nothing');
     expect(within(drawer).getByText('Nothing matches that search.')).toBeInTheDocument();
@@ -78,7 +79,7 @@ describe('an overdue payment on the home page', () => {
     await user.type(search, '37.00');
     expect(within(drawer).queryByTestId('option-Coffee')).not.toBeInTheDocument();
     await user.click(within(drawer).getByTestId('option-PURE GYM'));
-    expect(await screen.findByText(/^Matched Gym, due 10 Dec 2026/)).toBeInTheDocument();
+    expect(await screen.findByText(`Matched Gym, due ${formatDate('2026-12-10')}`, { exact: false })).toBeInTheDocument();
     expect(api.sent('POST', PATH)[0]?.body).toEqual({ transactionId: 't1' });
   });
 
@@ -95,10 +96,10 @@ describe('an overdue payment on the home page', () => {
     });
     const { user, drawer } = await open();
     expect(await within(drawer).findByText('2 more. Search to find them.')).toBeInTheDocument();
-    expect(drawer).toHaveTextContent('Due on 10 Dec 2026');
+    expect(drawer).toHaveTextContent(`Due on ${formatDate('2026-12-10')}`);
     await user.click(within(drawer).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Overdue: Gym' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Settle Gym' })).not.toBeInTheDocument();
     });
     expect(api.sent('POST', PATH)).toHaveLength(0);
   });

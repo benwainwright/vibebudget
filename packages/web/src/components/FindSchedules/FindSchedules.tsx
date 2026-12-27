@@ -19,7 +19,7 @@ export function FindSchedules({ onClosed }: FindSchedulesProperties) {
         setOpen(false);
       }}
       onClosed={onClosed}
-      title="Possible scheduled transactions"
+      title="Possible scheduled payments"
       width={640}
     >
       <Flex vertical gap={12}>
@@ -29,7 +29,7 @@ export function FindSchedules({ onClosed }: FindSchedulesProperties) {
         </Muted>
         {suggestions.error && <LoadFailed what="possible scheduled payments" />}
         {suggestions.isPending && <Loading />}
-        {suggestions.data?.length === 0 && <Muted>Nothing new found. Every repeating payment has a schedule.</Muted>}
+        {suggestions.data?.length === 0 && <Muted>Nothing new found. Every repeating payment is already scheduled.</Muted>}
         {suggestions.data && suggestions.data.length > 0 && <ScheduleSuggestions suggestions={suggestions.data} />}
       </Flex>
     </SlideIn>

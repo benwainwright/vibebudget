@@ -68,6 +68,20 @@ export function stepRange({ from, to }: ReportRange, direction: -1 | 1): ReportR
   return { from: addDays(from, days), to: addDays(to, days) };
 }
 
+interface StepLimits {
+  readonly direction: -1 | 1;
+  readonly first: IsoDate | undefined;
+  readonly last: IsoDate | undefined;
+}
+
+export function stepWithin(range: ReportRange, { direction, first = '', last }: StepLimits): ReportRange | null {
+  const { from, to } = stepRange(range, direction);
+  if (to < first || (hasText(last) && from > last)) {
+    return null;
+  }
+  return { from: from < first ? first : from, to: hasText(last) && to > last ? last : to };
+}
+
 export function chosenRange(from: string | null, to: string | null): ReportRange | null {
   return hasText(from) && hasText(to) && isIsoDate(from) && isIsoDate(to) && from <= to ? { from, to } : null;
 }

@@ -29,7 +29,7 @@ export function ruleFrom(transaction: Transaction): RuleStart {
 export function scheduleFrom(transaction: Transaction): RecurringInput {
   const categoryId = transaction.categoryId === TRANSFER_CATEGORY_ID ? null : usableCategory(transaction.categoryId);
   return {
-    name: originalPayee(transaction) || 'New scheduled transaction',
+    name: originalPayee(transaction) || 'New scheduled payment',
     frequency: 'monthly',
     categoryId,
     query: queryFor(transaction),

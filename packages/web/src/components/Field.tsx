@@ -7,7 +7,7 @@ export interface FieldProperties {
   readonly label: ReactNode;
   readonly description?: ReactNode;
   readonly error?: ReactNode;
-  readonly required?: boolean;
+  readonly optional?: boolean;
   readonly width?: number | string;
   readonly style?: CSSProperties;
 }
@@ -16,14 +16,16 @@ interface FieldWithControl extends FieldProperties {
   readonly children: (id: string) => ReactNode;
 }
 
-export function Field({ label, description, error, required, width, style, children }: FieldWithControl) {
+export function Field({ label, description, error, optional = false, width, style, children }: FieldWithControl) {
   const id = useId();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width, ...style }}>
-      <label htmlFor={id} style={{ fontWeight: 500, fontSize: 14 }}>
-        {label}
-        {required === true && <span aria-hidden> *</span>}
-      </label>
+      <div style={{ fontSize: 14 }}>
+        <label htmlFor={id} style={{ fontWeight: 500 }}>
+          {label}
+        </label>
+        {optional && ' (optional)'}
+      </div>
       {children(id)}
       {hasContent(description) && <Muted small>{description}</Muted>}
       {hasContent(error) && (

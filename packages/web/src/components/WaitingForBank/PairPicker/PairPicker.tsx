@@ -1,14 +1,15 @@
-import { Button, Flex, Popconfirm, Typography } from 'antd';
+import { Button, Flex, Typography } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
 import { Amount } from '#src/components/Amount.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { BankOptions } from './BankOptions.tsx';
+import { DeleteTyped } from './DeleteTyped.tsx';
 import { PendingOptions } from './PendingOptions.tsx';
 import { usePairPicker, type PairPickerProperties } from './usePairPicker.ts';
 
 export function PairPicker({ typed, onDone }: PairPickerProperties) {
-  const { options, pending, keepTyped, removeTyped, ...choices } = usePairPicker({ typed, onDone });
+  const { options, pending, keepTyped, removeTyped, isDeleting, setIsDeleting, ...choices } = usePairPicker({ typed, onDone });
   const { data: transactions } = options;
   return (
     <Flex vertical gap={16}>
@@ -28,9 +29,7 @@ export function PairPicker({ typed, onDone }: PairPickerProperties) {
       {transactions && transactions.length > 0 && <BankOptions transactions={transactions} {...choices} />}
       <Flex gap={8} wrap>
         <Button onClick={keepTyped}>Not from the bank</Button>
-        <Popconfirm title="Delete this transaction?" okText="Delete" okButtonProps={{ danger: true }} onConfirm={removeTyped}>
-          <Button danger>Delete</Button>
-        </Popconfirm>
+        <DeleteTyped typed={typed} removeTyped={removeTyped} isDeleting={isDeleting} setIsDeleting={setIsDeleting} />
       </Flex>
     </Flex>
   );

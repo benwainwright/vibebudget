@@ -96,4 +96,4 @@ export const phone = () =>
   }));
 
 export const submitButton = async () =>
-  within(await screen.findByRole('dialog', { name: 'Add a transaction' })).findByRole('button', { name: 'Add transaction' });
+  within(await screen.findByRole('dialog', { name: 'Add transaction' })).findByRole('button', { name: 'Add' });

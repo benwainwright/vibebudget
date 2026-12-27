@@ -4,7 +4,7 @@ import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import type { Rules } from './useRulesPage.ts';
 
 const WHAT_APPLYING_DOES =
-  'Renames payees, sets memos, and gives transactions the categories rules and schedules say, apart from any you chose or typed yourself';
+  'Renames payees, sets memos, and gives transactions the categories rules and scheduled payments say, apart from any you chose or typed yourself';
 
 type RulesHeaderProperties = Readonly<Pick<Rules, 'apply' | 'setEditing'>>;
 

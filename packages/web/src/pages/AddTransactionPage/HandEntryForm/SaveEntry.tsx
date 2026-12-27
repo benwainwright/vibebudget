@@ -8,7 +8,7 @@ type SaveEntryProperties = Readonly<Pick<HandEntry, 'pairing' | 'isSaving'> & Pi
 export function SaveEntry({ pairing, isSaving, onDone }: SaveEntryProperties) {
   return (
     <>
-      <FormButtons save={pairing ? 'Pair with the bank’s transaction' : 'Add transaction'} onCancel={onDone} isSaving={isSaving} />
+      <FormButtons save={pairing ? 'Pair with the bank’s transaction' : 'Add'} onCancel={onDone} isSaving={isSaving} />
       {!pairing && (
         <Muted small>
           In an account the bank sends transactions for, it waits on the home page until the bank’s one arrives, then the two become one:

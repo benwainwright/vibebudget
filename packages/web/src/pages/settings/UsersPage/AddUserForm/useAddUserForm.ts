@@ -1,3 +1,6 @@
+import { newUserSchema } from '@budget/core';
+import { problemsByField } from '#src/lib/problems-by-field.ts';
+import { useProblems } from '#src/lib/useProblems.ts';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -19,9 +22,12 @@ export function useAddUserForm({ onDone }: AddUserFormProperties) {
     },
     onError: notifyError,
   });
+  const { problems, show, isRight } = useProblems(problemsByField(newUserSchema.safeParse({ name, password })));
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    add.mutate();
+    if (isRight()) {
+      add.mutate();
+    }
   };
-  return { name, setName, password, setPassword, add, submit };
+  return { name, setName, password, setPassword, add, problems, show, submit };
 }

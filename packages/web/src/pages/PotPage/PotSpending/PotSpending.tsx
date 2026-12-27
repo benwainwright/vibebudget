@@ -1,4 +1,4 @@
-import { type Account, type CategoryGroup, type Category, INCOME_CATEGORY_ID } from '@budget/core';
+import { type Account, type CategoryGroup, type Category } from '@budget/core';
 
 import { Flex } from 'antd';
 import { SwitchField } from '#src/components/SwitchField.tsx';
@@ -25,10 +25,10 @@ export function PotSpending({ pot, groups, categories }: PotSpendingProperties) 
       {isOn && (
         <SelectField
           label="Spent on"
-          placeholder="Choose a category"
+          placeholder="Choose category"
           showSearch
           value={spentOn}
-          options={categoryOptions({ groups, categories }).filter((group) => group.options[0]?.value !== INCOME_CATEGORY_ID)}
+          options={categoryOptions({ groups, categories }).filter((option) => 'options' in option)}
           onChange={(categoryId) => {
             save.mutate(categoryId);
           }}

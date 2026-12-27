@@ -14,7 +14,7 @@ export function useCategoryChoices(canPickIncome: boolean): Choice[] {
   const left = new Map(budget.data?.groups.flatMap((group) => group.categories).map((line) => [line.id, line.available]));
   const groups = (categories.data?.groups ?? []).toSorted((first, second) => first.sortOrder - second.sortOrder);
   const all = categories.data?.categories ?? [];
-  const choices: Choice[] = canPickIncome ? [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Income', available: null }] : [];
+  const choices: Choice[] = canPickIncome ? [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: null }] : [];
   for (const group of groups) {
     const inGroup = all.filter((category) => category.groupId === group.id).toSorted((first, second) => first.sortOrder - second.sortOrder);
     choices.push(

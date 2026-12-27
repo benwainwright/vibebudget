@@ -24,7 +24,7 @@ export const idSchema = z.string().min(1);
 
 export const nullableIdSchema = idSchema.nullable();
 
-export const nameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH);
+export const nameSchema = z.string().trim().min(1, 'Give it a name').max(MAX_NAME_LENGTH);
 
 export const TRANSFER_NEEDS_ACCOUNT = 'Choose the account a transfer goes to or comes from';
 

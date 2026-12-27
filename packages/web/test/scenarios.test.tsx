@@ -34,7 +34,7 @@ describe('scenarios', () => {
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
     await create();
     fill('Name', 'New job');
-    await press('Save scenario');
+    await press('Add');
     expect(await screen.findByText('“New job” balances')).toBeInTheDocument();
   });
 
@@ -48,14 +48,14 @@ describe('scenarios', () => {
     expect(amount('Food, January 2027')).toBe('£400');
     expect(amount('Holiday, January 2027')).toBe('£100');
     expect(amount('Old, January 2027')).toBe('£10');
-    expect(amount('No category, January 2027')).toBe('£70');
-    expect(amount('No category, December 2026')).toBe('–');
+    expect(amount('Uncategorised, January 2027')).toBe('£70');
+    expect(amount('Uncategorised, December 2026')).toBe('–');
     expect(
       within(table)
         .getAllByRole('button', { expanded: true })
         .map((group) => group.textContent),
     ).toEqual(['Bills', 'Everyday']);
-    expect(within(table).getByRole('row', { name: /^Left over £1,950.00 £920.00/ })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /^Left over £1,950 £920/ })).toBeInTheDocument();
     fill('Months', '3');
     expect(within(table).getAllByRole('columnheader', { name: /\d\d$/ })).toHaveLength(3);
     const everyday = within(table).getByRole('button', { name: 'Everyday' });
@@ -74,7 +74,7 @@ describe('scenarios', () => {
     await press('Change target');
     fill('I need', '450');
     await user.click(within(dialog()).getByLabelText('Just February 2027'));
-    await press('Save target');
+    await press('Save');
     expect(dialog()).toHaveTextContent('Changed in this scenario from February 2027 to February 2027');
     await closeDialog(user);
     expect([amount('Food, January 2027'), amount('Food, February 2027'), amount('Food, March 2027')]).toEqual(['£400', '£450', '£400']);
@@ -91,7 +91,8 @@ describe('scenarios', () => {
 
     await open('Food, May 2027');
     await press('Change target');
-    await press('Delete');
+    await press('Delete target');
+    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
     expect(dialog()).toHaveTextContent('No target');
     await closeDialog(user);
     expect([amount('Food, April 2027'), amount('Food, May 2027')]).toEqual(['£400', '–']);
@@ -102,7 +103,7 @@ describe('scenarios', () => {
     expect(within(dialog()).queryByLabelText('Just March 2027')).not.toBeInTheDocument();
     fill('I need', '1200');
     fill('By', '2028-02-28');
-    await press('Save target');
+    await press('Add');
     expect(dialog()).toHaveTextContent('£100.00 this month');
     await press('Change target');
     await press('Cancel');
@@ -111,7 +112,7 @@ describe('scenarios', () => {
     await closeDialog(user);
 
     fill('Name', ' Cheaper food ');
-    await press('Save scenario');
+    await press('Add');
     await waitFor(() => {
       expect(saved().targets.map((target) => [target.categoryId, target.month, target.amount])).toEqual([
         ['rent', '2027-03', 120_000],
@@ -130,7 +131,7 @@ describe('scenarios', () => {
     fill('Amount', '10');
     fill('Due on', '2027-02-05');
     await user.click(within(dialog()).getByLabelText('Just February 2027'));
-    await press('Save target');
+    await press('Save');
     await closeDialog(user);
     expect([amount('Food, February 2027'), amount('Food, March 2027')]).toEqual(['£10', '£400']);
   });
@@ -140,41 +141,41 @@ describe('scenarios', () => {
     await create();
     await open('Food, February 2027');
     expect(dialog()).toHaveTextContent('None this month.');
-    await press('Recurring payment');
+    await press('Scheduled payment');
     expect(dialog()).toHaveTextContent('Paid on top of the target, £400.00 by the last day of each month.');
-    await press('Save payment');
+    await press('Add');
     expect(dialog()).toHaveTextContent('Give it a name');
     fill('Name', 'Dog food');
-    await press('Save payment');
+    await press('Add');
     expect(dialog()).toHaveTextContent('Enter an amount');
     fill('Amount', 'lots');
-    await press('Save payment');
+    await press('Add');
     expect(dialog()).toHaveTextContent('Enter an amount');
     fill('Amount', '40');
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Clear First payment' }));
-    await press('Save payment');
+    await press('Add');
     expect(dialog()).toHaveTextContent('Choose a date');
     fill('First payment', '2027-02-10');
-    fill('Ends (optional)', '2027-02-01');
-    await press('Save payment');
+    fill('Ends', '2027-02-01');
+    await press('Add');
     expect(dialog()).toHaveTextContent('It must end after the first payment');
-    fill('Ends (optional)', '2027-03-31');
-    await press('Save payment');
-    expect(screen.getByTestId('payment-Dog food')).toHaveTextContent('Monthly · 10 Feb · only in this scenario');
+    fill('Ends', '2027-03-31');
+    await press('Add');
+    expect(screen.getByTestId('payment-Dog food')).toHaveTextContent('Monthly · 10 Feb 2027 · only in this scenario');
     await press('One-off payment');
     await press('Cancel');
     await press('One-off payment');
     fill('Name', 'Bowl');
     fill('Amount', '15');
     fill('Date', '2026-12-01');
-    await press('Save payment');
+    await press('Add');
     expect(dialog()).toHaveTextContent('Scenarios start from today');
     fill('Date', '2027-02-20');
-    await press('Save payment');
+    await press('Add');
     expect(dialog()).toHaveTextContent('Needs £455.00');
-    await press('Change Bowl');
+    await press('Edit Bowl');
     fill('Amount', '25');
-    await press('Save payment');
+    await press('Save');
     await closeDialog(user);
     expect(['January', 'February', 'March', 'April'].map((month) => amount(`Food, ${month} 2027`))).toEqual([
       '£400',
@@ -183,9 +184,9 @@ describe('scenarios', () => {
       '£400',
     ]);
     await open('Food, February 2027');
-    await press('Change Dog food');
+    await press('Edit Dog food');
     await closeDialog(user);
-    await press('Remove Bowl');
+    await press('Delete Bowl');
     await closeDialog(user);
 
     await open('Holiday, May 2027');
@@ -193,23 +194,23 @@ describe('scenarios', () => {
     fill('Name', 'Flights');
     fill('Amount', '300');
     await user.click(within(dialog()).getByLabelText('Pay it with what the target saves up'));
-    await press('Save payment');
+    await press('Add');
     await closeDialog(user);
     expect(amount('Holiday, May 2027')).toBe('£100');
 
-    await open('No category, May 2027');
+    await open('Uncategorised, May 2027');
     expect(dialog()).not.toHaveTextContent('Target');
     await press('One-off payment');
     fill('Name', 'Fine');
     fill('Amount', '60');
-    await press('Save payment');
+    await press('Add');
     expect(dialog()).toHaveTextContent('Needs £130.00');
     await closeDialog(user);
 
-    await press('Save scenario');
-    expect(await screen.findByText('Give the scenario a name')).toBeInTheDocument();
+    await press('Add');
+    expect(await screen.findByText('Give it a name')).toBeInTheDocument();
     fill('Name', 'Dog');
-    await press('Save scenario');
+    await press('Add');
     expect(await screen.findByText('“Dog” balances')).toBeInTheDocument();
     expect(saved().payments).toMatchObject([
       { name: 'Dog food', amount: -4000, until: '2027-03-31', categoryId: 'food' },

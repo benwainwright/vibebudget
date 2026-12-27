@@ -1,6 +1,4 @@
-import { NameForm } from '#src/components/CategoryEditor/NameForm.tsx';
-import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
-import { TextField } from '#src/components/TextField.tsx';
+import { NameForm } from '#src/components/CategoryEditor/NameForm/NameForm.tsx';
 import { useNewForm } from './useNewForm.ts';
 
 interface NewFormProperties {
@@ -10,11 +8,5 @@ interface NewFormProperties {
 
 export function NewForm({ onAdd, onClose }: NewFormProperties) {
   const { name, setName } = useNewForm();
-  return (
-    <NameForm name={name} submit="Add" onSubmit={onAdd} onClose={onClose}>
-      <FocusOnceOpen>
-        <TextField label="Name" value={name} onChange={setName} />
-      </FocusOnceOpen>
-    </NameForm>
-  );
+  return <NameForm name={name} setName={setName} save="Add" onSubmit={onAdd} onClose={onClose} />;
 }

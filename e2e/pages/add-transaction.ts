@@ -10,7 +10,7 @@ export class AddTransactionPage extends Component {
   }
 
   public get payee(): Locator {
-    return this.page.getByLabel('Paid to', { exact: true });
+    return this.page.getByLabel('Payee', { exact: true });
   }
 
   public get categoryButton(): Locator {
@@ -50,7 +50,7 @@ export class AddTransactionPage extends Component {
   }
 
   public async submit() {
-    await this.dialog('Add a transaction').getByRole('button', { name: 'Add transaction' }).click();
+    await this.dialog('Add transaction').getByRole('button', { name: 'Add', exact: true }).click();
   }
 
   public async split() {
@@ -62,7 +62,7 @@ export class AddTransactionPage extends Component {
   }
 
   public partPayee(part: number): Locator {
-    return this.page.getByLabel(`Paid to, for part ${String(part)}`);
+    return this.page.getByLabel(`Payee ${String(part)}`);
   }
 
   public async pairWithBank() {

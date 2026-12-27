@@ -1,34 +1,27 @@
-import styles from './SettingsPage.module.css';
-import { Flex, Card, Typography } from 'antd';
+import { Flex, Card } from 'antd';
+import { CardTitle } from '#src/components/CardTitle.tsx';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
-import { Muted } from '#src/components/Muted.tsx';
-import { ReadOutlined, RightOutlined } from '@ant-design/icons';
+import { useSettingsGroups } from '#src/pages/settings/useSettingsGroups.ts';
+import { GuideRow } from './GuideRow.tsx';
 import { SettingsRow } from './SettingsRow.tsx';
-import { useSettingsPage } from './useSettingsPage.ts';
 
 export function SettingsPage() {
-  const { own, forAdmins } = useSettingsPage();
+  const groups = useSettingsGroups();
   return (
     <Flex vertical gap={16} style={{ maxWidth: 720 }}>
       <PageHeader title="Settings" />
-      <Card styles={{ body: { padding: 0 } }}>
-        <nav aria-label="Settings">
-          {own.map((section) => (
-            <SettingsRow key={section.to} section={section} />
-          ))}
-          <a href="/guide.html" className={styles['settingsRow']}>
-            <ReadOutlined aria-hidden />
-            <span className={styles['settingsRowText']}>
-              <Typography.Text strong>Getting started guide</Typography.Text>
-              <Muted small>How to set up your budget and use it well</Muted>
-            </span>
-            <RightOutlined aria-hidden />
-          </a>
-          {forAdmins.map((section) => (
-            <SettingsRow key={section.to} section={section} />
-          ))}
-        </nav>
-      </Card>
+      <nav aria-label="Settings" style={{ display: 'contents' }}>
+        {groups.map(({ name, sections }) => (
+          <Card key={name} title={<CardTitle>{name}</CardTitle>} styles={{ body: { padding: 0 } }}>
+            {sections.map((section) => (
+              <SettingsRow key={section.to} section={section} />
+            ))}
+          </Card>
+        ))}
+        <Card title={<CardTitle>Help</CardTitle>} styles={{ body: { padding: 0 } }}>
+          <GuideRow />
+        </Card>
+      </nav>
     </Flex>
   );
 }

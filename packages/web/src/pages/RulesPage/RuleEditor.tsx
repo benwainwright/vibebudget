@@ -9,7 +9,7 @@ export function RuleEditor({ editing, setEditing }: RuleEditorProperties) {
     setEditing(null);
   };
   return (
-    <SlideIn open={editing !== null} onClose={close} title={editing === 'new' ? 'Add rule' : 'Edit rule'} width={560}>
+    <SlideIn open={editing !== null} onClose={close} title={editing === 'new' ? 'Add rule' : editing && `Edit ${editing.name}`} width={560}>
       {editing !== null && <RuleForm rule={editing === 'new' ? null : editing} onDone={close} />}
     </SlideIn>
   );

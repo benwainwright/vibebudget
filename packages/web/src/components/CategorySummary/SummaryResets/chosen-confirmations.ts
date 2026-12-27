@@ -13,11 +13,11 @@ export function chosenConfirmations({ categories, overfunded }: ChosenConfirmati
   const name = chosenName(categories);
   return {
     overfunded: {
-      title: `Take back what’s overfunded in ${name}?`,
+      title: `Reset overfunded in ${name}?`,
       description: `${money(overfunded ?? 0)} goes back to Ready to Assign. What the targets and scheduled payments need stays.`,
     },
     available: {
-      title: `Put everything available in ${name} back in Ready to Assign?`,
+      title: `Reset available in ${name}?`,
       description: 'Nothing is left available. Money not yet spent goes back to Ready to Assign, and any overspending is taken out of it.',
     },
   };

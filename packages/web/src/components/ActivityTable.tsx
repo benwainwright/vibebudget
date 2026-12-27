@@ -1,5 +1,5 @@
 import type { CategoryActivityItem } from '@budget/core';
-import { dayOf } from '#src/lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import { Tag } from 'antd';
 import { Muted } from './Muted.tsx';
 import { Amount } from './Amount.tsx';
@@ -15,7 +15,7 @@ export function ActivityTable({ items }: ActivityTableProperties) {
         <tbody>
           {items.map((item) => (
             <tr key={item.id} data-testid="activity-item">
-              <td style={{ whiteSpace: 'nowrap', padding: '2px 8px 2px 0' }}>{dayOf(item.date)}</td>
+              <td style={{ whiteSpace: 'nowrap', padding: '2px 8px 2px 0' }}>{formatDate(item.date)}</td>
               <td style={{ padding: '2px 8px' }}>
                 {item.payee} {item.split && <Tag title="Part of a split transaction">Split</Tag>}
               </td>

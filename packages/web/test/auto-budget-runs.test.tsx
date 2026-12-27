@@ -79,7 +79,7 @@ describe('telling you what auto budget did', () => {
     const api = setUp({ runs: [run('run-1')], running: false, unseen: 1 });
     const { user } = renderApp('/budget/2026-12');
     expect(await screen.findByText('Auto budget assigned £500.00')).toBeInTheDocument();
-    expect(screen.getByText(/^ACME Payroll paid in £2,500\.00 as it arrived, Mon 14 Dec/)).toBeInTheDocument();
+    expect(screen.getByText(/^ACME Payroll paid in £2,500\.00 as it arrived, 14 Dec/)).toBeInTheDocument();
     expect(localStorage.getItem('budget.lastAutoBudgetRun')).toBe('run-1');
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     await waitFor(() => {
@@ -129,7 +129,7 @@ describe('telling you what auto budget did', () => {
       unseen: 1,
     });
     const { user } = renderApp('/budget/2026-12');
-    expect(await screen.findByText(/^Gym became overfunded by £5\.00 as a payment arrived, Mon 14 Dec/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Gym became overfunded by £5\.00 as a payment arrived, 14 Dec/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'See what it did' }));
     expect(await screen.findByText(/2 categories became overfunded, by £9\.00 in all, at the daily sync\.$/)).toBeInTheDocument();
   });
@@ -238,7 +238,7 @@ describe('what auto budget did', () => {
     expect(
       await screen.findByText('There was £1,065.00 to share out. It assigned £1,065.00, leaving £0.00 in Ready to Assign.'),
     ).toBeInTheDocument();
-    expect(screen.getByText(/It planned one pay period at a time: 14 Dec to 27 Dec, then 28 Dec to 27 Jan\./)).toBeInTheDocument();
+    expect(screen.getByText(/It planned one pay period at a time: 14 Dec to 27 Dec, then 28 Dec to 27 Jan 2027\./)).toBeInTheDocument();
 
     const rows = (name: string) =>
       within(screen.getByRole('table', { name }))
@@ -264,8 +264,8 @@ describe('what auto budget did', () => {
     ]);
     expect(rows('Targets for December 2026')).toEqual([['Phone', '£30.00 by the last day of each month, due 31 Dec', '£20.00']]);
     expect(rows('Scheduled payments in January 2027')).toEqual([
-      ['Rent', 'Landlord, £1,000.00 due 1 Jan', '£1,000.00'],
-      ['Gym', 'PureGym, £35.00 due 5 Jan', '£10.00£20.00 still short'],
+      ['Rent', 'Landlord, £1,000.00 due 1 Jan 2027', '£1,000.00'],
+      ['Gym', 'PureGym, £35.00 due 5 Jan 2027', '£10.00£20.00 still short'],
     ]);
     expect(rows('Savings targets in January 2027')).toEqual([
       ['Car', '£120.00 by 1 Jun each year', '£5.00£5.00 still short'],

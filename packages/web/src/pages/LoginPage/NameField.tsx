@@ -6,7 +6,7 @@ type NameFieldProperties = Readonly<Pick<ReturnType<typeof useLoginPage>, 'name'
 
 export function NameField({ name, setName }: NameFieldProperties) {
   return (
-    <Field label="Name" required>
+    <Field label="Name">
       {(id) => (
         <Input
           id={id}

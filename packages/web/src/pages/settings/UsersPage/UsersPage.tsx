@@ -33,7 +33,7 @@ export function UsersPage() {
         </Card>
       )}
       <AddUserPanel adding={adding} setAdding={setAdding} />
-      <SlideIn open={asked?.to === 'reset'} onClose={close} title={`New password for ${String(asked?.about.name)}`}>
+      <SlideIn open={asked?.to === 'reset'} onClose={close} title={`Reset password for ${String(asked?.about.name)}`}>
         {asked && <ResetPasswordForm user={asked.about} onDone={close} />}
       </SlideIn>
       <ConfirmRemoval asked={asked} close={close} remove={remove} />

@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import { addMonths, currentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import dayjs from 'dayjs';
@@ -91,7 +92,7 @@ describe('forecast report', () => {
     const { user } = renderApp('/forecast');
     expect(await screen.findByText('Money runs out on 1 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £95.00 short.')).toBeInTheDocument();
-    expect(screen.getByText('Payments that couldn’t be covered: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
+    expect(screen.getByText('Payments that couldn’t be covered: Rent on 1 Jan 2027 (£100.00).')).toBeInTheDocument();
     expect(await screen.findByText('Overdue')).toBeInTheDocument();
     expect(screen.getAllByText('Target')).toHaveLength(2);
     expect(screen.getByText('£5.00 of £20.00 funded')).toBeInTheDocument();
@@ -101,7 +102,7 @@ describe('forecast report', () => {
       within(within(months).getByTestId('month-2027-01'))
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Jan 27', '£10.00', '£3,000.00', '£105.00', '£15.00', '£2,900.00', '–', '-£95.00 1 Jan', '-£105.00']);
+    ).toEqual(['Jan 2027', '£10.00', '£3,000.00', '£105.00', '£15.00', '£2,900.00', '–', '-£95.00 1 Jan 2027', '-£105.00']);
     expect(within(within(months).getByTestId('month-2026-12')).getAllByRole('cell')[4]).toHaveTextContent('–');
 
     await pick(user, 'To the end of next month');
@@ -111,7 +112,9 @@ describe('forecast report', () => {
         'Every target and payment in the next 12 months is funded, up to 31 Dec 2027, and the lowest you’d have on hand each month is growing by about £5 a month.',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('At its lowest in the days shown, on 31 Dec 2026, you’d have £10.00 on hand.')).toBeInTheDocument();
+    expect(
+      screen.getByText(`At its lowest in the days shown, on ${formatDate('2026-12-31')}, you’d have £10.00 on hand.`),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Nothing is expected in or out in this time/)).toBeInTheDocument();
     expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[8]).toHaveTextContent('–');
     expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual(['months=12', 'months=1']);
@@ -154,19 +157,19 @@ describe('forecast report', () => {
     const { user } = renderApp('/forecast');
     expect(await screen.findByText('You’d need money set aside for longer targets on 1 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £90.00 short, with £400.00 set aside.')).toBeInTheDocument();
-    expect(screen.getByText('Payments that would use it: Rent on 1 Jan (£100.00).')).toBeInTheDocument();
+    expect(screen.getByText('Payments that would use it: Rent on 1 Jan 2027 (£100.00).')).toBeInTheDocument();
     expect(await screen.findByText('£400.00 more from set aside')).toBeInTheDocument();
     expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[6]).toHaveTextContent('£400.00');
 
     await pick(user, 'Next 6 months');
     expect(await screen.findByText('Money runs out on 2 Jan 2027')).toBeInTheDocument();
     expect(screen.getByText('You’d be using money set aside for longer targets from 1 Jan 2027.')).toBeInTheDocument();
-    expect(screen.getByText('Payments that couldn’t be covered: House on 2 Jan (£400.00).')).toBeInTheDocument();
+    expect(screen.getByText('Payments that couldn’t be covered: House on 2 Jan 2027 (£400.00).')).toBeInTheDocument();
 
     await pick(user, 'Next 3 months');
     expect(
       await screen.findByText(
-        'At its lowest in the days shown, on 30 Dec 2026, you’d have £10.00 on hand, and £400.00 more set aside for longer targets.',
+        `At its lowest in the days shown, on ${formatDate('2026-12-30')}, you’d have £10.00 on hand, and £400.00 more set aside for longer targets.`,
       ),
     ).toBeInTheDocument();
   });
@@ -273,7 +276,7 @@ describe('forecast report', () => {
       '30 DecIn your accounts£1,000.00–',
       '30 DecAlready set aside for longer targets-£400.00£600.00£400.00',
       '30 DecHoliday Saving-£23.3012 days£576.70£423.30',
-      '2 Jan 27Car Taken back from saving£10.00£586.70–',
+      '2 Jan 2027Car Taken back from saving£10.00£586.70–',
     ]);
     unmount();
 
@@ -288,7 +291,7 @@ describe('forecast report', () => {
       '30 DecIn your accounts£1,000.00',
       '30 DecAlready set aside for longer targets-£400.00£600.00£400.00 aside',
       '30 DecHoliday Saving12 days old-£23.30£576.70£423.30 aside',
-      '2 Jan 27Car Taken back from saving£10.00£586.70',
+      '2 Jan 2027Car Taken back from saving£10.00£586.70',
     ]);
   });
 

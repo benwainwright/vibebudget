@@ -73,7 +73,7 @@ describe('editors that slide in over the page they were opened from', () => {
       expect(button).toBeEnabled();
     });
     await user.click(button);
-    const panel = await screen.findByRole('dialog', { name: 'Add a transaction' });
+    const panel = await screen.findByRole('dialog', { name: 'Add transaction' });
     expect(screen.getByRole('heading', { name: 'All transactions' })).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Close' }));
     await closed();
@@ -106,11 +106,11 @@ describe('editors that slide in over the page they were opened from', () => {
     const { user } = renderApp('/budget/2026-12');
     await user.click(await screen.findByRole('button', { name: 'Reset' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Reset assigned' }));
-    const panel = await screen.findByRole('dialog', { name: /^Put everything assigned/ });
+    const panel = await screen.findByRole('dialog', { name: /^Reset assigned/ });
     const drawer = panel.closest('.ant-drawer') as HTMLElement;
     expect(drawer).toHaveClass('ant-drawer-bottom');
     expect(drawer.querySelector('.ant-drawer-content-wrapper')).toHaveStyle({ height: 'auto' });
-    await user.click(within(panel).getByRole('button', { name: 'Keep' }));
+    await user.click(within(panel).getByRole('button', { name: 'Cancel' }));
     await closed();
   });
 

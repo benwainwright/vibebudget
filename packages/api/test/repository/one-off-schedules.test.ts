@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { queryOf } from '#test/support/query-of.ts';
 import { testApp } from '#test/support/splits-fixtures.ts';
 
-describe('scheduled transactions', () => {
+describe('scheduled payments', () => {
   it('stores one-offs with a date, amounts and salary, and works out when each is due', async () => {
     const tax = await testApp.call('POST', '/recurring', {
       name: 'Car tax',

@@ -1,4 +1,5 @@
 import { SPLIT_CATEGORY_ID, type Transaction } from '@budget/core';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAccounts, usePairOptions, usePendingPairOptions } from '#src/queries/use-queries.ts';
 import { usePanelState } from '#src/components/SlideIn/usePanelRoute.ts';
@@ -11,6 +12,7 @@ export interface PairPickerProperties {
 
 export function usePairPicker({ typed, onDone }: PairPickerProperties) {
   const navigate = useNavigate();
+  const [isDeleting, setIsDeleting] = useState(false);
   const panel = usePanelState();
   const options = usePairOptions(typed.id);
   const { data: pending = [] } = usePendingPairOptions(typed.id);
@@ -26,5 +28,5 @@ export function usePairPicker({ typed, onDone }: PairPickerProperties) {
       pair(bank.id);
     }
   };
-  return { options, pending, accountName, isOtherSplit, choose, ...endings };
+  return { options, pending, accountName, isOtherSplit, choose, isDeleting, setIsDeleting, ...endings };
 }

@@ -24,7 +24,7 @@ export function PartAmount({ change, sizes, setLines, lines, index, line }: Read
       />
       <Button
         icon={<CloseOutlined aria-hidden />}
-        aria-label={`Remove part ${String(index + 1)}`}
+        aria-label={`Delete part ${String(index + 1)}`}
         onClick={() => {
           setLines(lines.filter((_item, position) => position !== index));
         }}

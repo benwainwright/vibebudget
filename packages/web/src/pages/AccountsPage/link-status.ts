@@ -1,5 +1,5 @@
-import { daysBetween, hasText, toIsoDate, type Account } from '@budget/core';
-import { formatDate } from './BalanceCheck/BalanceCheck.tsx';
+import { datePartOf, daysBetween, hasText, toIsoDate, type Account } from '@budget/core';
+import { formatDate } from '#src/lib/format.ts';
 
 const DAYS_OF_NOTICE = 14;
 
@@ -18,7 +18,7 @@ export function linkStatus(bank: NonNullable<Account['bank']>, now: Date): LinkS
     return { text: 'Reconnect needed', isUrgent: true };
   }
   if (hasText(bank.accessExpiresAt) && isSoon(bank.accessExpiresAt, now)) {
-    return { text: `Reconnect by ${formatDate(bank.accessExpiresAt)}`, isUrgent: true };
+    return { text: `Reconnect by ${formatDate(datePartOf(bank.accessExpiresAt))}`, isUrgent: true };
   }
   return { text: hasText(bank.lastSyncedAt) ? `Synced ${formatTime(bank.lastSyncedAt)}` : 'Not synced yet', isUrgent: false };
 }

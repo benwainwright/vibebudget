@@ -16,8 +16,8 @@ export function ResetButtons({ canResetOverfunded, canResetAvailable, setConfirm
   return (
     <Flex gap={8} align="center">
       <Muted small>Reset</Muted>
-      <Button size="small" aria-label="Reset overfunding" disabled={!canResetOverfunded} onClick={askToResetOverfunded}>
-        Overfunding
+      <Button size="small" aria-label="Reset overfunded" disabled={!canResetOverfunded} onClick={askToResetOverfunded}>
+        Overfunded
       </Button>
       <Button size="small" aria-label="Reset available" disabled={!canResetAvailable} onClick={askToResetAvailable}>
         Available

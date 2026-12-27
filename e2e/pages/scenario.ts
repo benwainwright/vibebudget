@@ -31,7 +31,7 @@ export class ScenarioEditor extends Component {
   }
 
   public async create() {
-    await this.page.getByRole('button', { name: 'Create scenario' }).click();
+    await this.page.getByRole('button', { name: 'Add scenario' }).click();
     await expect(this.grid).toBeVisible();
     await this.settled();
   }
@@ -55,9 +55,13 @@ export class ScenarioEditor extends Component {
     await this.settled();
   }
 
+  public async saveForm() {
+    await this.press(/^(Save|Add)$/);
+  }
+
   public async save(name: string) {
     await this.page.getByRole('dialog').getByLabel('Name', { exact: true }).fill(name);
-    await this.press('Save scenario');
+    await this.saveForm();
     await expect(this.grid).toBeHidden();
   }
 

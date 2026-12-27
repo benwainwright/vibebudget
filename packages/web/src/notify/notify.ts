@@ -16,6 +16,10 @@ export function notifySuccess(message: string) {
   holder.notification?.success({ title: message, placement: 'topRight' });
 }
 
+export function notifyInfo(message: string) {
+  holder.notification?.info({ title: message, placement: 'topRight' });
+}
+
 export const notices = {
   show({ key, title, description }: { key: string; title: string; description: ReactNode }) {
     holder.notification?.info({ key, title, description, duration: 0, placement: 'topRight' });

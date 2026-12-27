@@ -163,7 +163,7 @@ export function setUp({
     amount,
     open: async (name: string) => user.click(cell(name)),
     create: async () => {
-      await user.click(await screen.findByRole('button', { name: 'Create scenario' }));
+      await user.click(await screen.findByRole('button', { name: 'Add scenario' }));
       await screen.findByRole('table', { name: 'What each category needs' });
     },
     saved: (method = 'POST', to = '/api/scenarios') => (api.sent(method, to).at(-1)?.body as ScenarioInput).overlay,

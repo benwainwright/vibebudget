@@ -41,7 +41,7 @@ export function BalanceChart({ forecast }: BalanceChartProperties) {
         </defs>
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="date" ticks={ticks} tickFormatter={monthLabel} {...X_AXIS} />
-        <YAxis {...upright} tickFormatter={whole} {...Y_AXIS} />
+        <YAxis {...upright} tickFormatter={(amount: number) => whole(amount)} {...Y_AXIS} />
         {isEverBelow && <ReferenceLine {...ZERO_LINE} />}
         <Tooltip
           cursor={CROSSHAIR}

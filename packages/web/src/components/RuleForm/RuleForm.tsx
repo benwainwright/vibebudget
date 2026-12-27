@@ -18,7 +18,7 @@ export interface RuleFormProperties {
 }
 
 export function RuleForm({ rule, initial, onDone }: RuleFormProperties) {
-  const { name, setName, statement, setStatement, enabled, setEnabled, overwrite, setOverwrite, submit } = useRuleForm({
+  const { name, setName, statement, setStatement, enabled, setEnabled, overwrite, setOverwrite, problems, show, submit } = useRuleForm({
     rule,
     initial,
     onDone,
@@ -27,18 +27,18 @@ export function RuleForm({ rule, initial, onDone }: RuleFormProperties) {
   return (
     <form onSubmit={submit} aria-label="Rule">
       <Flex vertical gap={16}>
-        <TextField label="Name" value={name} onChange={setName} />
-        <QueryEditor value={statement} onChange={setStatement} rule />
+        <TextField label="Name" value={name} onChange={setName} error={show(problems.name)} />
+        <QueryEditor value={statement} onChange={setStatement} error={show(problems.statement)} rule />
         <SwitchField label="Rule is on" checked={enabled} onChange={setEnabled} />
         {isSettingCategory(statement) && (
           <SwitchField
             label="Apply to transactions that already have a category"
-            description="With “Save and apply”, everything this rule matches gets its category, even where a schedule or an earlier rule gave another, apart from splits, transfers and categories you chose yourself."
+            description="With “Save and apply”, everything this rule matches gets its category, even where a scheduled payment or an earlier rule gave another, apart from splits, transfers and categories you chose yourself."
             checked={overwrite}
             onChange={setOverwrite}
           />
         )}
-        <SaveButtons onCancel={onDone} />
+        <SaveButtons save={rule ? 'Save' : 'Add'} onCancel={onDone} />
       </Flex>
     </form>
   );

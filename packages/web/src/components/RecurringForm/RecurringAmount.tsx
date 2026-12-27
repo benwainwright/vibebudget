@@ -1,35 +1,39 @@
+import { MoneyField } from '#src/components/MoneyField.tsx';
 import { Flex, Segmented } from 'antd';
-import { TextField } from '#src/components/TextField.tsx';
-import { SwitchField } from '#src/components/SwitchField.tsx';
+import { SalarySwitch } from './SalarySwitch.tsx';
 import type { useRecurringForm } from './useRecurringForm.ts';
 
 type RecurringAmountProperties = Readonly<
-  Pick<ReturnType<typeof useRecurringForm>, 'direction' | 'setDirection' | 'amountText' | 'setAmountText' | 'isSalary' | 'setIsSalary'>
+  Pick<
+    ReturnType<typeof useRecurringForm>,
+    'direction' | 'setDirection' | 'amountText' | 'setAmountText' | 'isSalary' | 'setIsSalary' | 'problems' | 'show'
+  >
 >;
 
-export function RecurringAmount({ direction, setDirection, amountText, setAmountText, isSalary, setIsSalary }: RecurringAmountProperties) {
+export function RecurringAmount({ problems, show, ...fields }: RecurringAmountProperties) {
   return (
-    <Flex gap={12} align="flex-end" wrap>
+    <Flex gap={12} align="flex-start" wrap>
       <Segmented<'outflow' | 'inflow'>
-        aria-label="Direction"
-        value={direction}
+        aria-label="Paid out or in"
+        value={fields.direction}
         onChange={(value) => {
-          setDirection(value);
+          fields.setDirection(value);
         }}
         options={[
-          { value: 'outflow', label: 'Payment' },
-          { value: 'inflow', label: 'Income' },
+          { value: 'outflow', label: 'Paid out' },
+          { value: 'inflow', label: 'Paid in' },
         ]}
       />
-      <TextField label="Amount" placeholder="Not set" value={amountText} onChange={setAmountText} width={130} />
-      {direction === 'inflow' && (
-        <SwitchField
-          label="This is my salary"
-          description="Pay days divide your budget into periods for auto budget"
-          checked={isSalary}
-          onChange={setIsSalary}
-        />
-      )}
+      <MoneyField
+        label="Amount"
+        optional
+        placeholder="Any amount"
+        value={fields.amountText}
+        onChange={fields.setAmountText}
+        error={show(problems.amount)}
+        width={160}
+      />
+      {fields.direction === 'inflow' && <SalarySwitch isSalary={fields.isSalary} setIsSalary={fields.setIsSalary} />}
     </Flex>
   );
 }

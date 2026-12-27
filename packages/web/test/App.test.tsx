@@ -129,6 +129,8 @@ describe('layout', () => {
     });
     const { user } = renderApp('/nowhere');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Go to Home' }));
     expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
     expect(within(nav.parentElement as HTMLElement).getByText('£100.00')).toBeInTheDocument();
     expect(screen.queryByText('Old')).not.toBeInTheDocument();

@@ -137,10 +137,10 @@ test('saves up for a target due once a year, asking when it’s due first', asyn
   const dialog = await budget.openTarget('Fun');
   await dialog.getByText('Yearly', { exact: true }).click();
   await dialog.getByLabel('I need').fill('300');
-  await dialog.getByRole('button', { name: 'Save target' }).click();
-  await expect(dialog).toContainText('Choose when it’s due');
+  await dialog.getByRole('button', { name: 'Add' }).click();
+  await expect(dialog).toContainText('Choose a date');
   await dialog.getByLabel('By').fill(due);
-  await dialog.getByRole('button', { name: 'Save target' }).click();
+  await dialog.getByRole('button', { name: 'Add' }).click();
   await expect(dialog).toBeHidden();
   await expect(budget.category('Fun').getByTitle('each year')).toBeVisible();
   await expect(budget.category('Fun').getByTitle('£10.00 to add this month')).toBeVisible();
@@ -169,7 +169,7 @@ test('resets only the ticked categories', async () => {
   await budget.tick('Rent');
   await budget.tick('Fun');
   await expect(budget.summary).toContainText(/Overfunded\s*£40\.00/);
-  await budget.resetTicked('overfunding');
+  await budget.resetTicked('overfunded');
   await expect(budget.summary).toContainText(/Overfunded\s*£0\.00/);
 });
 
@@ -214,10 +214,10 @@ test('totals up the categories ticked, and keeps them from month to month', asyn
   const { budget } = app;
   await budget.tick('Rent');
   await budget.tick('Everyday', { group: true });
-  await expect(budget.summary).toContainText('3 categories');
+  await expect(budget.summary).toContainText('3 chosen');
   await expect(budget.summary).toContainText(/Activity\s*-£250\.00/);
   await budget.nextMonth();
-  await expect(budget.summary).toContainText('3 categories');
+  await expect(budget.summary).toContainText('3 chosen');
   await expect(budget.summary).toContainText(/Activity\s*£0\.00/);
   await budget.previousMonth();
   await budget.summary.getByRole('button', { name: 'Clear selection' }).click();
@@ -228,7 +228,7 @@ test('ticks a category or group by pressing its row, but not by pressing its con
   const { app } = prepared();
   const { budget, page } = app;
   await budget.pressRow(budget.category('Rent'));
-  await expect(budget.summary).toContainText('Rent');
+  await expect(budget.summary).toContainText('1 chosen');
   await budget.pressRow(budget.firstGroup);
   await expect(budget.summary).toHaveCount(0);
 
@@ -241,7 +241,7 @@ test('ticks a category or group by pressing its row, but not by pressing its con
   await expect(budget.summary).toHaveCount(0);
   await budget.assigned('Rent').click();
   await budget.pressRow(budget.category('Rent'));
-  await expect(budget.summary).toContainText('Rent');
+  await expect(budget.summary).toContainText('1 chosen');
   await page.screenshot({ path: 'test-results/budget-row-ticked.png' });
   await budget.summary.getByRole('button', { name: 'Clear selection' }).click();
 });

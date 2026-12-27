@@ -10,7 +10,7 @@ export function WhereAndWhen(entry: Readonly<HandEntry>) {
       <AddPartButton {...entry} />
       <DateField label="Date" value={entry.date} onChange={entry.setDate} />
       <AccountField {...entry} />
-      <TextField label="Note" value={entry.note} onChange={entry.setNote} placeholder="Optional" />
+      <TextField label="Note" optional value={entry.note} onChange={entry.setNote} />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
+import { useReportRange } from '#src/components/RangePicker/useReportRange.ts';
 
 export function useReportHeading() {
   const { range, change } = useReportRange();

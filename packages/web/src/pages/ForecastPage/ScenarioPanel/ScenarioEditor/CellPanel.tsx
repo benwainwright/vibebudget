@@ -13,7 +13,7 @@ export function CellPanel({ cell, categoryName, setCell, overlay, applied, chang
   return (
     <SlideIn
       open={cell !== null}
-      title={cell && `${categoryName(cell.categoryId)}, ${formatMonth(cell.month)}`}
+      title={cell && `Edit ${categoryName(cell.categoryId)} in ${formatMonth(cell.month)}`}
       width={460}
       onClose={() => {
         setCell(null);

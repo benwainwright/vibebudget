@@ -12,7 +12,7 @@ export function SuggestionPanel({ creating, setCreating }: SuggestionPanelProper
       onClose={() => {
         setCreating(null);
       }}
-      title="Add scheduled transaction"
+      title="Add scheduled payment"
       width={560}
     >
       {creating && (

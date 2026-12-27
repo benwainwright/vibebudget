@@ -20,7 +20,7 @@ export function ScenarioPanel({ editing, onClose, onSaved, onDeleted }: Scenario
     <>
       <SlideIn
         open={editing !== null}
-        title={scenario ? 'Edit scenario' : 'Create scenario'}
+        title={scenario ? `Edit ${scenario.name}` : 'Add scenario'}
         width="92%"
         bodyStyle={{ padding: 0 }}
         onClose={outcomes.onClose}

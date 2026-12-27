@@ -6,7 +6,7 @@ import { FromTarget } from './FromTarget.tsx';
 import { PaymentAmount } from './PaymentAmount.tsx';
 import { PaymentDates } from './PaymentDates.tsx';
 import { PaymentName } from './PaymentName.tsx';
-import { SavePayment } from './SavePayment.tsx';
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 
 export interface EditedPayment {
@@ -45,7 +45,7 @@ export function ScenarioPaymentForm({ edited, today, onCancel, onSave }: Scenari
           />
         )}
         <FromTarget {...form} />
-        <SavePayment {...form} onCancel={onCancel} />
+        <FormButtons save={edited.payment.name === '' ? 'Add' : 'Save'} onCancel={onCancel} />
       </Flex>
     </form>
   );

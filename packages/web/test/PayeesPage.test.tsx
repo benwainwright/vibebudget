@@ -224,7 +224,8 @@ describe('PayeesPage', () => {
     const name = within(form).getByLabelText(/Name to keep/, { selector: 'input' });
     expect(name).toHaveValue('Tesco Express');
     await user.clear(name);
-    expect(within(form).getByRole('button', { name: 'Merge' })).toBeDisabled();
+    await user.click(within(form).getByRole('button', { name: 'Merge' }));
+    expect(within(form).getByText('Give it a name')).toBeInTheDocument();
     await user.type(name, 'Costa');
     await user.click(within(form).getByLabelText(/Add a rule/));
     await user.click(within(form).getByRole('button', { name: 'Merge' }));

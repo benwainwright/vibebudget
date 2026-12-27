@@ -17,7 +17,7 @@ export function ScheduleHeader({ setIsFinding, setEditing }: ScheduleHeaderPrope
               setIsFinding(true);
             }}
           >
-            Find possible schedules
+            Find possible scheduled payments
           </Button>
           <Button
             type="primary"
@@ -26,7 +26,7 @@ export function ScheduleHeader({ setIsFinding, setEditing }: ScheduleHeaderPrope
               setEditing('new');
             }}
           >
-            Add scheduled transaction
+            Add scheduled payment
           </Button>
         </>
       }

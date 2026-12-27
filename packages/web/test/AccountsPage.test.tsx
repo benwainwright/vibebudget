@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import { MS_PER_DAY } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -115,7 +116,7 @@ describe('AccountsPage', () => {
       'GET /api/bank/status': { enabled: true },
     });
     renderApp('/accounts');
-    expect(await screen.findByText('Not linked · synced to 1 Dec 2026')).toBeInTheDocument();
+    expect(await screen.findByText(`Not linked · synced to ${formatDate('2026-12-01')}`)).toBeInTheDocument();
   });
 
   it('syncs a linked account', async () => {
@@ -207,20 +208,20 @@ describe('AccountsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add account' }));
     const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText(/Account name/), 'Wallet');
+    await user.type(within(dialog).getByLabelText(/^Name/), 'Wallet');
     await user.click(within(dialog).getByLabelText('Type', { selector: 'input' }));
     await user.click(await screen.findByRole('option', { name: 'Cash' }));
     const balance = within(dialog).getByLabelText(/Current balance/);
     await user.clear(balance);
     await user.type(balance, 'abc');
     await user.click(within(dialog).getByLabelText(/Include in budget/));
-    await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
-    expect(await screen.findByText(/Enter the balance as a number/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Enter an amount, like 12.50')).toBeInTheDocument();
     expect(api.sent('POST', '/api/accounts')).toHaveLength(0);
 
     await user.clear(balance);
     await user.type(balance, '42.10');
-    await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -265,8 +266,8 @@ describe('AccountsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add cash' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add cash on hand' });
-    expect(within(dialog).getByLabelText(/Account name/)).toHaveValue('Cash');
-    await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
+    expect(within(dialog).getByLabelText(/^Name/)).toHaveValue('Cash');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({ name: 'Cash', type: 'cash', startingBalance: 0, onBudget: true });
     });
@@ -282,8 +283,8 @@ describe('AccountsPage', () => {
     const { user } = renderApp('/accounts');
     await user.click(await screen.findByRole('button', { name: 'Add account' }));
     const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText(/Account name/), 'X');
-    await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
+    await user.type(within(dialog).getByLabelText(/^Name/), 'X');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     expect(await screen.findByTestId('account-X')).toBeInTheDocument();
     saving.resolve({ status: 400, body: { error: 'Bad name' } });
     expect(await screen.findByText('Bad name')).toBeInTheDocument();
@@ -351,7 +352,7 @@ describe('unlinking and deleting accounts', () => {
     const pension = screen.getByTestId('account-Pension');
     await user.click(within(pension).getByRole('button', { name: 'More for Pension' }));
     expect(screen.queryByRole('menuitem', { name: /Unlink/ })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete account' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     dialog = await screen.findByRole('dialog', { name: 'Delete Pension?' });
     expect(dialog).toHaveTextContent('can’t be undone');
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));

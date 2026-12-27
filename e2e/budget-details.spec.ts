@@ -66,12 +66,12 @@ test('chooses which day a weekly or monthly target is due by', async () => {
   await weekly.getByText('Weekly', { exact: true }).click();
   await weekly.getByLabel('I need').fill('5');
   await budget.pick({ within: weekly, label: 'Every', name: 'Friday' });
-  await weekly.getByRole('button', { name: 'Save target' }).click();
+  await weekly.getByRole('button', { name: /^(Save|Add)$/ }).click();
   await expect(weekly).toBeHidden();
   const monthly = await budget.openTarget('Food');
   await monthly.getByLabel('I need').fill('80');
   await budget.pick({ within: monthly, label: 'By', name: 'The 27th' });
-  await monthly.getByRole('button', { name: 'Save target' }).click();
+  await monthly.getByRole('button', { name: /^(Save|Add)$/ }).click();
   await expect(monthly).toBeHidden();
   await expect(budget.category('Food').getByTitle(/27th/)).toBeVisible();
   await budget.autoBudget();
@@ -103,7 +103,7 @@ test('finds the transaction that settles an overdue payment by searching', async
   await api.transaction({ accountId: current, payee: 'Press Ltd', amount: -6.5, fields: { date: daysFromToday(-2) } });
   await home.goto();
   await home.openOverdue('Magazine');
-  await home.closePanel('Overdue: Magazine');
+  await home.closePanel('Settle Magazine');
   await home.openOverdue('Magazine');
   await page.getByLabel('Search transactions').last().fill('nothing like it');
   await expect(page.getByText('Nothing matches that search.')).toBeVisible();
@@ -120,7 +120,7 @@ test('takes a part off a payment’s split again', async () => {
   await sheet.getByRole('button', { name: 'Split it' }).click();
   const parts = sheet.getByLabel(/^Part \d amount$/);
   const count = await parts.count();
-  await sheet.getByRole('button', { name: 'Remove part 1' }).click();
+  await sheet.getByRole('button', { name: 'Delete part 1' }).click();
   await expect(parts).toHaveCount(count - 1);
   await page.keyboard.press('Escape');
 });

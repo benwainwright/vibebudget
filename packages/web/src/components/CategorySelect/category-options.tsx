@@ -20,9 +20,20 @@ interface CategoryOptionsInput {
   transferAccounts?: Account[] | undefined;
 }
 
-export function categoryOptions({ groups, categories, transferAccounts = [] }: CategoryOptionsInput) {
+interface Named {
+  readonly value: string;
+  readonly label: string;
+}
+
+interface Grouped {
+  readonly label: string;
+  readonly title: string;
+  readonly options: Named[];
+}
+
+export function categoryOptions({ groups, categories, transferAccounts = [] }: CategoryOptionsInput): (Named | Grouped)[] {
   return [
-    { label: 'Income', title: 'Income', options: [{ value: INCOME_CATEGORY_ID, label: 'Ready to Assign' }] },
+    { value: INCOME_CATEGORY_ID, label: 'Ready to Assign' },
     ...(transferAccounts.length > 0
       ? [
           {

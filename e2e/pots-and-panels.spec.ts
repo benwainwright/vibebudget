@@ -74,7 +74,7 @@ test('moves nothing between pots until no category is overspent', async () => {
   await expect(potSettings.potPlan).toContainText('Waiting to move money: Fun is overspent.');
   const syncNow = page.getByRole('button', { name: 'Sync pots now' });
   await syncNow.click();
-  await expect(potSettings.notice('No money moved between pots: Fun is overspent. Cover that first.')).toBeVisible();
+  await expect(potSettings.notice('Pot moves are waiting: Fun is overspent. They carry on once that’s covered.')).toBeVisible();
 
   await budget.goto();
   await budget.assign('Fun', '5');
@@ -142,7 +142,7 @@ test('fills gaps from an export without the earlier pot moves', async () => {
     'tx_gap,24/10/2026,12:00:00,Card payment,Uber,,,-12.20,GBP,-12.20,GBP,,,,',
   ].join('\n');
   await dialog.getByLabel('Monzo export').setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-  await dialog.getByRole('button', { name: 'Add what’s missing' }).click();
+  await dialog.getByRole('button', { name: 'Add' }).click();
   await expect(dialog.getByTestId('statement-result')).toContainText('Added 1 transaction');
 });
 

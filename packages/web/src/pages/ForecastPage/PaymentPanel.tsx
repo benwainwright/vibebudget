@@ -3,10 +3,10 @@ import { type EditedPayment, ScenarioPaymentForm } from './ScenarioPaymentForm/S
 import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { savePayment, valueFor } from '@budget/core';
 
-const WHAT: Record<EditedPayment['kind'], string> = { income: 'income', 'one-off': 'one-off payment', recurring: 'recurring payment' };
+const WHAT: Record<EditedPayment['kind'], string> = { income: 'income', 'one-off': 'one-off payment', recurring: 'scheduled payment' };
 
 const titleOf = ({ kind, payment, replaces }: EditedPayment) =>
-  replaces === null && payment.name === '' ? `Add ${valueFor(WHAT, kind)}` : `Change ${payment.name}`;
+  replaces === null && payment.name === '' ? `Add ${valueFor(WHAT, kind)}` : `Edit ${payment.name}`;
 
 interface PaymentPanelProperties extends Change {
   readonly edited: EditedPayment | null;

@@ -1,12 +1,12 @@
+import { BackLink } from '#src/components/BackLink.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
-import { DatesShown } from './DatesShown.tsx';
+import { UpcomingDates } from './UpcomingDates.tsx';
 
 import { Link } from 'react-router';
-import { rangeProblem } from '#src/lib/upcoming-range.ts';
 
-import { toIsoDate, formatMonth } from '@budget/core';
-import { Flex, Typography, Card } from 'antd';
+import { formatMonth } from '@budget/core';
+import { Flex, Card } from 'antd';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { Muted } from '#src/components/Muted.tsx';
@@ -16,16 +16,13 @@ import { UpcomingPayments } from '#src/components/UpcomingPayments/UpcomingPayme
 import { useComingUpPage } from './useComingUpPage.ts';
 
 export function ComingUpPage() {
-  const { range, draft, shown, upcoming, pickPreset, pickDates, months } = useComingUpPage();
+  const { range, upcoming, show, months } = useComingUpPage();
 
   return (
     <Flex vertical gap={16}>
-      <PageHeader title="Coming up" extra={<Link to="/settings/scheduled">Scheduled transactions</Link>} />
-      <Muted>Changing a payment here changes just that one. Later ones stay as scheduled.</Muted>
-      <Flex vertical gap={4}>
-        <DatesShown range={range} pickPreset={pickPreset} shown={shown} pickDates={pickDates} />
-        {draft && <Typography.Text type="danger">{rangeProblem(draft, toIsoDate(new Date()))}</Typography.Text>}
-      </Flex>
+      <BackLink to="/">Home</BackLink>
+      <PageHeader title="Coming up" extra={<Link to="/settings/scheduled">Scheduled payments</Link>} />
+      <UpcomingDates range={range} show={show} />
       {upcoming.error && <LoadFailed what="what’s coming up" error={upcoming.error} />}
       {upcoming.isPending && <Loading />}
       {upcoming.data?.length === 0 && <Muted>Nothing is scheduled between these dates.</Muted>}

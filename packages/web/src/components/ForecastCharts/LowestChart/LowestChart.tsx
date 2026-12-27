@@ -42,7 +42,7 @@ export function LowestChart({ forecast }: LowestChartProperties) {
       <ComposedChart data={months} margin={MARGIN}>
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="month" ticks={ticks} tickFormatter={labelOf} {...X_AXIS} />
-        <YAxis {...upright} tickFormatter={whole} {...Y_AXIS} />
+        <YAxis {...upright} tickFormatter={(amount: number) => whole(amount)} {...Y_AXIS} />
         {isEverBelow && <ReferenceLine {...ZERO_LINE} />}
         <Tooltip
           cursor={{ fill: 'rgba(0,0,0,0.04)' }}

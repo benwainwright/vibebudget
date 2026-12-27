@@ -9,7 +9,6 @@ export function ConfirmLeaving({ leaving, close, setLeaving }: ConfirmLeavingPro
       open={leaving}
       title="Leave without saving?"
       confirmText="Leave"
-      cancelText="Keep editing"
       danger
       onConfirm={close}
       onClose={() => {

@@ -16,7 +16,7 @@ export function GroupTools({ name, savedGroup, onEdit }: GroupToolsProperties) {
   return (
     <>
       <RowTool
-        label={`Add a category to ${name}`}
+        label={`Add category to ${name}`}
         icon={<PlusOutlined aria-hidden />}
         disabled={!savedGroup}
         onClick={edit('new-category')}

@@ -371,20 +371,14 @@ describe('useCategorisePage', () => {
 });
 
 describe('useComingUpPage', () => {
-  it('keeps dates that make no sense to itself, until they do', async () => {
+  it('keeps the dates shown in its address', async () => {
     const hook = runHook(useComingUpPage, { path: '/coming-up?from=2030-01-01&to=2030-02-01' });
-    await hook.act(({ pickDates }) => {
-      pickDates({ to: '2029-12-01' });
-    });
-    expect(hook.address()).toBe('/coming-up?from=2030-01-01&to=2030-02-01');
-    expect(hook.current().shown).toEqual({ from: '2030-01-01', to: '2029-12-01' });
-    await hook.act(({ pickDates }) => {
-      pickDates({ to: '2030-03-01' });
+    await hook.act(({ show }) => {
+      show({ from: '2030-01-01', to: '2030-03-01' });
     });
     expect(hook.address()).toBe('/coming-up?from=2030-01-01&to=2030-03-01');
-    expect(hook.current().draft).toBeNull();
-    await hook.act(({ pickPreset }) => {
-      pickPreset('year');
+    await hook.act(({ show }) => {
+      show({ preset: 'year' });
     });
     expect(hook.address()).toBe('/coming-up?range=year');
   });
@@ -455,11 +449,11 @@ describe('useMoveForm', () => {
     const hook = runHook(() => useMoveForm({ month, budget: thisMonth, line: lineOf('rent'), given: false, onGiven }), {
       routes: { [`POST ${MOVE}`]: ok },
     });
-    expect(hook.current()).toMatchObject({ text: '100.00', isTooMuch: false, isWrong: false });
+    expect(hook.current()).toMatchObject({ text: '100.00', problem: undefined });
     await hook.act(({ setText }) => {
       setText('100.01');
     });
-    expect(hook.current()).toMatchObject({ isTooMuch: true, isWrong: true });
+    expect(hook.current()).toMatchObject({ problem: 'Rent only has £100.00 to move' });
     await hook.act(({ setText }) => {
       setText('25');
     });

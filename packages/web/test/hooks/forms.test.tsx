@@ -204,11 +204,11 @@ describe('useRecurringForm', () => {
   it('says what’s missing, then saves', async () => {
     const onDone = vi.fn();
     const hook = runHook(() => useRecurringForm({ series: null, onDone }), { routes: { 'POST /api/recurring': ok } });
-    expect(hook.current().tried).toBe(false);
+    expect(hook.current().show('Wrong')).toBeUndefined();
     await hook.act(({ submit }) => {
       submit(submitted());
     });
-    expect(hook.current().tried).toBe(true);
+    expect(hook.current().show('Wrong')).toBe('Wrong');
     expect(onDone).not.toHaveBeenCalled();
     await hook.act(({ setName, setQuery, setAnchorDate, setAmountText }) => {
       setName('Rent');
@@ -337,7 +337,7 @@ describe('useTargetForm', () => {
       });
     };
     submit();
-    expect(result.current.problem).toBeTypeOf('string');
+    expect(result.current.show(result.current.problems.amount)).toBeTypeOf('string');
     expect(onSave).not.toHaveBeenCalled();
     act(() => {
       result.current.setKind('monthly');

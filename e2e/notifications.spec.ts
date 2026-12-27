@@ -75,7 +75,7 @@ test('chooses which kinds notify and which count on the app’s icon', async () 
   await notifications.deviceSwitch.click();
   await badge('2');
 
-  await notifications.choice('Badge', 'Money running out').click();
+  await notifications.choice('Badge', 'Money runs out').click();
   await badge('1');
   await notifications.choice('Badge', 'Overspent categories').click();
   await badge('0');

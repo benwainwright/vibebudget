@@ -29,9 +29,9 @@ export function SaveChange({ setLines, lines, isSplit, isValid, finish, payment,
           setLines([...lines, { categoryId: null, amount: '' }]);
         }}
       >
-        {isSplit ? 'Add another part' : 'Split it'}
+        {isSplit ? 'Add part' : 'Split it'}
       </Button>
-      <FormButtons save="Save for this payment" onCancel={onDone} isDisabled={!isValid} extra={putBack} />
+      <FormButtons save="Save" onCancel={onDone} isDisabled={!isValid} extra={putBack} />
     </>
   );
 }

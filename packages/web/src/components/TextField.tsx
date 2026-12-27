@@ -4,7 +4,7 @@ import { type FieldProperties, Field } from './Field.tsx';
 import { Input } from 'antd';
 import { definedOnly } from '@budget/core';
 
-interface TextFieldProperties extends FieldProperties {
+export interface TextFieldProperties extends FieldProperties {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly type?: string;
@@ -12,11 +12,12 @@ interface TextFieldProperties extends FieldProperties {
   readonly disabled?: boolean;
   readonly inputMode?: 'decimal' | 'text';
   readonly maxLength?: number;
+  readonly prefix?: string;
 }
 
 const problemStatus = (error: ReactNode) => (hasContent(error) ? 'error' : undefined);
 
-export function TextField({ value, onChange, type, placeholder, disabled, inputMode, maxLength, ...field }: TextFieldProperties) {
+export function TextField({ value, onChange, type, placeholder, disabled, inputMode, maxLength, prefix, ...field }: TextFieldProperties) {
   return (
     <Field {...field}>
       {(id) => (
@@ -28,7 +29,7 @@ export function TextField({ value, onChange, type, placeholder, disabled, inputM
             disabled,
             inputMode,
             maxLength,
-            required: field.required,
+            prefix,
             status: problemStatus(field.error),
           })}
           value={value}

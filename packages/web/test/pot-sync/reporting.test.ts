@@ -34,7 +34,11 @@ afterEach(() => {
 function said(answer: Result) {
   vi.clearAllMocks();
   reportPotSync(answer);
-  return { errors: notification.error.mock.calls.flat(), successes: notification.success.mock.calls.flat() };
+  return {
+    errors: notification.error.mock.calls.flat(),
+    successes: notification.success.mock.calls.flat(),
+    notes: notification.info.mock.calls.flat(),
+  };
 }
 
 describe('what a pot sync says', () => {
@@ -42,17 +46,19 @@ describe('what a pot sync says', () => {
     expect(said(result(['bills', 'done']))).toEqual({
       errors: [],
       successes: [expect.objectContaining({ title: 'Moved money between 1 pot' })],
+      notes: [],
     });
     expect(said(result(['bills', 'done'], ['fun', 'done'])).successes).toEqual([
       expect.objectContaining({ title: 'Moved money between 2 pots' }),
     ]);
-    expect(said(result())).toEqual({ errors: [], successes: [] });
+    expect(said(result())).toEqual({ errors: [], successes: [], notes: [] });
   });
 
   it('names the pot it couldn’t move money for', () => {
     expect(said(result(['bills', 'done'], ['fun', 'failed']))).toEqual({
       errors: [expect.objectContaining({ description: 'Couldn’t move money for Fun: refused' })],
       successes: [],
+      notes: [],
     });
     expect(said(result(['gone', 'failed'])).errors).toEqual([
       expect.objectContaining({ description: 'Couldn’t move money for a pot: refused' }),
@@ -61,15 +67,15 @@ describe('what a pot sync says', () => {
 
   it('says what is overspent when that holds the moves up, unless moving money is off', () => {
     const held = { live: true, plan: { ...plan, overspent: ['Food', 'Fun'] }, made: [] } as unknown as Result;
-    expect(said(held).errors).toEqual([
-      expect.objectContaining({ description: 'No money moved between pots: 2 categories are overspent. Cover that first.' }),
+    expect(said(held).notes).toEqual([
+      expect.objectContaining({ title: 'Pot moves are waiting: 2 categories are overspent. They carry on once that’s covered.' }),
     ]);
-    expect(said({ ...held, live: false })).toEqual({ errors: [], successes: [] });
+    expect(said({ ...held, live: false })).toEqual({ errors: [], successes: [], notes: [] });
   });
 
   it('says why it couldn’t be done at all', () => {
     expect(said({ error: 'offline' }).errors).toEqual([expect.objectContaining({ description: 'Couldn’t sync pots: offline' })]);
-    expect(said({ live: true, busy: true, plan: null, made: [] }).errors).toHaveLength(1);
+    expect(said({ live: true, busy: true, plan: null, made: [] }).notes).toHaveLength(1);
   });
 
   it('lists what goes in and out', () => {

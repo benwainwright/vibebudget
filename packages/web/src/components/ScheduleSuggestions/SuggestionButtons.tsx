@@ -12,11 +12,12 @@ export function SuggestionButtons({ setCreating, dismiss, suggestion }: Readonly
       <Button
         size="small"
         type="primary"
+        aria-label={`Add ${suggestion.name}`}
         onClick={() => {
           setCreating(suggestion);
         }}
       >
-        Schedule it
+        Add
       </Button>
       <Button
         size="small"
@@ -25,7 +26,7 @@ export function SuggestionButtons({ setCreating, dismiss, suggestion }: Readonly
           dismiss.mutate(suggestion.key);
         }}
       >
-        Not a schedule
+        Dismiss
       </Button>
     </Flex>
   );

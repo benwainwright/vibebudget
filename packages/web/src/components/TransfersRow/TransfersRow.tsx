@@ -6,7 +6,7 @@ import { TransactionRow } from '#src/components/TransactionRow/TransactionRow.ts
 import { runningBalance } from '#src/components/TransactionRow/shared-cells.tsx';
 import { ColumnCells } from '#src/components/TransactionTable/ColumnCells.tsx';
 import styles from '#src/components/TransactionTable/TransactionTable.module.css';
-import { formatDate, shortDate } from '#src/lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { PickTransfers } from './PickTransfers.tsx';
 import { ToggleTransfers } from './ToggleTransfers.tsx';
@@ -27,7 +27,7 @@ export interface TransfersRowProperties {
 export function TransfersRow({ date, transfers, balance, open, onToggle, context }: TransfersRowProperties) {
   const { toggleAll, total, ...picking } = useTransfersRow({ transfers, context });
   const cells = {
-    date: context.layout === 'phone' ? shortDate(date) : formatDate(date),
+    date: formatDate(date),
     payee: <ToggleTransfers date={date} open={open} onToggle={onToggle} label={picking.label} />,
     category: <TransferPlaces places={transferPlaces(transfers, context.accountName)} />,
     amount: <Amount value={total} />,

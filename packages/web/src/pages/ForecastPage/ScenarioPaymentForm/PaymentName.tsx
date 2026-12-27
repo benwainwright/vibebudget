@@ -2,9 +2,9 @@ import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
 import { TextField } from '#src/components/TextField.tsx';
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 
-type PaymentNameProperties = Readonly<Pick<ReturnType<typeof useScenarioPaymentForm>, 'kind' | 'name' | 'setName'>>;
+type PaymentNameProperties = Readonly<Pick<ReturnType<typeof useScenarioPaymentForm>, 'kind' | 'name' | 'setName' | 'problems' | 'show'>>;
 
-export function PaymentName({ kind, name, setName }: PaymentNameProperties) {
+export function PaymentName({ kind, name, setName, problems, show }: PaymentNameProperties) {
   return (
     <FocusOnceOpen>
       <TextField
@@ -13,6 +13,7 @@ export function PaymentName({ kind, name, setName }: PaymentNameProperties) {
         value={name}
         onChange={setName}
         maxLength={100}
+        error={show(problems.name)}
       />
     </FocusOnceOpen>
   );

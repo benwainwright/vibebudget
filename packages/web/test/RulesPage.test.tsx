@@ -39,7 +39,7 @@ describe('RulesPage', () => {
     expect(within(form).queryByLabelText('Apply to transactions that already have a category')).not.toBeInTheDocument();
     await user.clear(statement);
     await user.type(statement, 'set payee = "Tesco Express" where payee ~ tesco');
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/rules/r3')[0]?.body).toMatchObject({
         payee: 'Tesco Express',
@@ -59,7 +59,7 @@ describe('RulesPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit Coffee' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     await user.type(within(form).getByRole('combobox', { name: 'Rule' }), ' or payee ~ cafe');
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/rules/r2')[0]?.body).toMatchObject({ categoryId: 'snacks', query: 'payee ~ coffee or payee ~ cafe' });
     });
@@ -79,7 +79,7 @@ describe('RulesPage', () => {
       const statement = within(form).getByRole('combobox', { name: 'Rule' });
       await user.clear(statement);
       await user.type(statement, `set memo = ${String(written)} where payee ~ odeon`);
-      await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+      await user.click(within(form).getByRole('button', { name: 'Save' }));
       await waitFor(() => {
         expect(api.sent('PATCH', '/api/rules/r6').at(-1)?.body).toMatchObject({ memo, payee: null, categoryId: null });
       });
@@ -120,10 +120,10 @@ describe('RulesPage', () => {
     const api = setup({ 'POST /api/rules/apply': () => result });
     const { user } = renderApp('/settings/rules');
     await user.click(await screen.findByRole('button', { name: 'Apply rules' }));
-    expect(await screen.findByText('Categorised 3 transactions and linked 1 to recurring transactions')).toBeInTheDocument();
+    expect(await screen.findByText('Categorised 3 transactions and linked 1 to scheduled payments')).toBeInTheDocument();
     result = { categorised: 1, linked: 0, renamed: 2, memos: 4 };
     await user.click(screen.getByRole('button', { name: 'Apply rules' }));
-    expect(await screen.findByText('Categorised 1 transaction, renamed 2, set the memo of 4')).toBeInTheDocument();
+    expect(await screen.findByText('Categorised 1 transaction, renamed 2 and set the memo of 4')).toBeInTheDocument();
     expect(api.sent('POST', '/api/rules/apply')).toHaveLength(2);
   });
 

@@ -12,6 +12,7 @@ const idsOf = (transactions: readonly Transaction[]) => transactions.map(({ id }
 
 export function useBulkActions() {
   const [editing, setEditing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const remove = useBulk({
     mutationFn: (removed: Transaction[]) => unwrap(client.transactions['bulk-delete'].$post({ json: { ids: idsOf(removed) } }, sentOnce())),
     kept: (removed) => ({ label: `Delete ${plural(removed.length)}` }),
@@ -30,5 +31,5 @@ export function useBulkActions() {
   const closeEditor = () => {
     setEditing(false);
   };
-  return { editing, openEditor, closeEditor, remove };
+  return { editing, openEditor, closeEditor, isDeleting, setIsDeleting, remove };
 }

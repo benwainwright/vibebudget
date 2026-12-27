@@ -11,15 +11,15 @@ interface CancelScheduleProperties extends Pick<Schedules, 'cancel'> {
 export function CancelSchedule({ series, cancel }: Readonly<CancelScheduleProperties>) {
   return (
     <Popconfirm
-      title={`Cancel ${series.name}?`}
+      title={`Stop ${series.name}?`}
       description="Its last payment becomes today, so nothing more is due."
-      okText="Cancel it"
+      okText="Stop it"
       cancelText="Keep it"
       onConfirm={() => {
         cancel.mutate(series);
       }}
     >
-      <Button type="text" icon={<StopOutlined aria-hidden />} aria-label={`Cancel ${series.name}`} disabled={isUnsaved(series.id)} />
+      <Button type="text" icon={<StopOutlined aria-hidden />} aria-label={`Stop ${series.name}`} disabled={isUnsaved(series.id)} />
     </Popconfirm>
   );
 }

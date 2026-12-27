@@ -201,7 +201,7 @@ test('changes a transaction’s category from the list that slides up', async ()
 test('leaves nothing under the add button at the end of a page, and hides it while rows are ticked', async () => {
   const { app } = prepared();
   const { transactions, budget, page } = app;
-  const add = page.getByRole('link', { name: 'Add a transaction' });
+  const add = page.getByRole('link', { name: 'Add transaction' });
   await transactions.goto();
   await expect(transactions.transaction('Bakery')).toBeVisible();
   await page.evaluate(() => {

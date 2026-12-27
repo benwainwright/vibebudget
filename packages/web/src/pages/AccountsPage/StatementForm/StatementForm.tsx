@@ -1,4 +1,3 @@
-import { required } from '@budget/core';
 import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import { PotMovesChoice } from './PotMovesChoice.tsx';
 import { ExportField } from './ExportField.tsx';
@@ -16,7 +15,7 @@ export interface StatementFormProperties {
 }
 
 export function StatementForm({ account, onDone }: StatementFormProperties) {
-  const { file, setFile, potMoves, setPotMoves, fill } = useStatementForm({ account });
+  const { file, setFile, potMoves, setPotMoves, fill, problems, show, submit } = useStatementForm({ account });
 
   if (fill.data) {
     return <FilledIn account={account} onDone={onDone} filled={fill.data} />;
@@ -28,17 +27,9 @@ export function StatementForm({ account, onDone }: StatementFormProperties) {
         payee memory choose their categories, as when syncing. The starting balance then changes so the balance still matches the bank’s.
       </Typography.Text>
       <Muted small>Ones you deleted stay deleted. In the Monzo app, export the account’s transactions as a CSV file.</Muted>
-      <ExportField file={file} setFile={setFile} />
+      <ExportField file={file} setFile={setFile} error={show(problems.file)} />
       <PotMovesChoice potMoves={potMoves} setPotMoves={setPotMoves} />
-      <FormButtons
-        save="Add what’s missing"
-        onCancel={onDone}
-        isDisabled={file === null}
-        isSaving={fill.isPending}
-        onSave={() => {
-          fill.mutate(required(file));
-        }}
-      />
+      <FormButtons save="Add" onCancel={onDone} isSaving={fill.isPending} onSave={submit} />
     </Flex>
   );
 }

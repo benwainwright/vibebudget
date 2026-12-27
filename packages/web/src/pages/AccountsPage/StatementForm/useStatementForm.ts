@@ -1,3 +1,5 @@
+import { required } from '@budget/core';
+import { useProblems } from '#src/lib/useProblems.ts';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { packFile } from '#src/pages/DataPage/export-file.ts';
@@ -25,5 +27,11 @@ export function useStatementForm({ account }: UseStatementFormInput) {
     onSuccess: () => queryClient.invalidateQueries(),
     onError: notifyError,
   });
-  return { file, setFile, potMoves, setPotMoves, fill };
+  const { problems, show, isRight } = useProblems({ file: file === null ? 'Choose a file' : undefined });
+  const submit = () => {
+    if (isRight()) {
+      fill.mutate(required(file));
+    }
+  };
+  return { file, setFile, potMoves, setPotMoves, fill, problems, show, submit };
 }

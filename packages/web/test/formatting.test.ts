@@ -1,7 +1,5 @@
-import { ruleSchema } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { CUSTOM, presetPicker } from '#src/lib/custom-choice.ts';
-import { firstProblem } from '#src/lib/first-problem.ts';
 import { forecastRange, lastForecastDay } from '#src/lib/forecast-range.ts';
 import { amountType, formatDate, money } from '#src/lib/format.ts';
 import { categoryName } from '#src/lib/labels.ts';
@@ -11,7 +9,7 @@ describe('format', () => {
   it('formats money and dates', () => {
     expect(money(-123_456)).toBe('-£1,234.56');
     expect(money(100, 'EUR')).toBe('€1.00');
-    expect(formatDate('2026-12-01')).toBe('1 Dec 2026');
+    expect(formatDate('2019-12-01')).toBe('1 Dec 2019');
   });
 
   it('parses money typed by a person', () => {
@@ -30,7 +28,7 @@ describe('format', () => {
 describe('labels and forms', () => {
   it('names categories, including the reserved ones', () => {
     const categories = [{ id: 'rent', groupId: 'g', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
-    expect(categoryName({ categoryId: null, categories })).toBe('No category');
+    expect(categoryName({ categoryId: null, categories })).toBe('Uncategorised');
     expect(categoryName({ categoryId: 'income', categories })).toBe('Ready to Assign');
     expect(categoryName({ categoryId: 'transfer:cash', categories, accounts: [{ id: 'cash', name: 'Cash' } as never] })).toBe(
       'Transfer: Cash',
@@ -39,11 +37,6 @@ describe('labels and forms', () => {
     expect(categoryName({ categoryId: 'transfer', categories })).toBe('Transfer between accounts');
     expect(categoryName({ categoryId: 'rent', categories })).toBe('Rent');
     expect(categoryName({ categoryId: 'gone', categories })).toBe('Unknown category');
-  });
-
-  it('reports the first schema problem', () => {
-    expect(firstProblem(ruleSchema.safeParse({ name: 'x', query: '', categoryId: 'c' }))).toBe('Enter a query to match transactions with');
-    expect(firstProblem(ruleSchema.safeParse({ name: 'x', query: 'account = a', categoryId: 'c' }))).toBeNull();
   });
 });
 

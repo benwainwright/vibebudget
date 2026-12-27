@@ -78,7 +78,7 @@ describe('pots', () => {
     expect(await monzoApp.call.body('GET', '/pending')).toEqual([expect.objectContaining({ categoryId: null, chosen: true })]);
   });
 
-  it('categorises pending payments by rules and scheduled transactions, until you choose', async () => {
+  it('categorises pending payments by rules and scheduled payments, until you choose', async () => {
     const accountId = await linkMonzo(monzoApp);
     const group = await monzoApp.call.body('POST', '/groups', { name: 'Everyday' });
     const coffee = await monzoApp.call.body('POST', '/categories', { groupId: group.id, name: 'Coffee' });

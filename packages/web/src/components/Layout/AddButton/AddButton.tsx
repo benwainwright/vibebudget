@@ -11,7 +11,7 @@ export function AddButton({ shownAccount, close }: AddButtonProperties) {
     <PanelLink
       to={hasText(shownAccount) ? `/add?account=${shownAccount}` : '/add'}
       className={styles['fab']}
-      aria-label="Add a transaction"
+      aria-label="Add transaction"
       onClick={close}
     >
       <PlusOutlined aria-hidden />

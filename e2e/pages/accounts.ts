@@ -31,7 +31,7 @@ export class AccountsPage extends Component {
   public async add({ name, balance, type, onBudget = true }: NewAccount) {
     await this.page.getByRole('button', { name: 'Add account' }).click();
     const dialog = this.dialog('Add account');
-    await dialog.getByLabel('Account name').fill(name);
+    await dialog.getByLabel('Name').fill(name);
     if (hasText(type)) {
       await this.pick({ within: dialog, label: 'Type', name: type });
     }
@@ -41,22 +41,22 @@ export class AccountsPage extends Component {
     if (!onBudget) {
       await dialog.getByLabel('Include in budget').click();
     }
-    await dialog.getByRole('button', { name: 'Add account' }).click();
+    await dialog.getByRole('button', { name: 'Add' }).click();
     await expect(dialog).toBeHidden();
   }
 
   public async addCash(): Promise<Locator> {
     await this.page.getByRole('button', { name: 'Add cash' }).click();
     const dialog = this.dialog('Add cash on hand');
-    await dialog.getByRole('button', { name: 'Add account' }).click();
+    await dialog.getByRole('button', { name: 'Add' }).click();
     return dialog;
   }
 
   public async edit(name: string, change: { name?: string; closed?: boolean }) {
-    await this.menu(name, 'Edit account');
+    await this.menu(name, 'Edit');
     const dialog = this.dialog(`Edit ${name}`);
     if (hasText(change.name)) {
-      await dialog.getByLabel('Account name').fill(change.name);
+      await dialog.getByLabel('Name').fill(change.name);
     }
     if (change.closed === true) {
       await dialog.getByLabel('Closed').click();
@@ -71,7 +71,7 @@ export class AccountsPage extends Component {
   }
 
   public async delete(name: string) {
-    await this.menu(name, 'Delete account');
+    await this.menu(name, 'Delete');
     await this.dialog(`Delete ${name}?`).getByRole('button', { name: 'Delete' }).click();
   }
 

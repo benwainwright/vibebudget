@@ -13,7 +13,7 @@ interface RealIncomeProperties
 
 const describeIncome = ({ schedule, next, stop, isLeft }: ComingIncome): string => {
   if (stop && !isLeft) {
-    return 'Removed';
+    return 'Deleted';
   }
   const often = frequencyLabel(schedule.frequency);
   return stop ? `${often}, until ${formatDate(stop.from)}` : `${often}, next on ${formatDate(next.date)}`;

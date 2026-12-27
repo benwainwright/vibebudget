@@ -7,16 +7,23 @@ import type { useRecurringForm } from './useRecurringForm.ts';
 type NameAndDatesProperties = Readonly<
   Pick<
     ReturnType<typeof useRecurringForm>,
-    'name' | 'setName' | 'frequency' | 'setFrequency' | 'tried' | 'anchorDate' | 'setAnchorDate' | 'nextShown' | 'setNextText'
+    'name' | 'setName' | 'frequency' | 'setFrequency' | 'problems' | 'show' | 'anchorDate' | 'setAnchorDate' | 'nextShown' | 'setNextText'
   >
 >;
 
-export function NameAndDates({ name, setName, frequency, setFrequency, ...dates }: NameAndDatesProperties) {
+export function NameAndDates({ name, setName, frequency, setFrequency, problems, show, ...dates }: NameAndDatesProperties) {
   return (
     <Flex gap={12} align="flex-start" wrap>
-      <TextField label="Name" placeholder="e.g. Rent" value={name} onChange={setName} style={{ flex: 1, minWidth: 160 }} />
+      <TextField
+        label="Name"
+        placeholder="e.g. Rent"
+        value={name}
+        onChange={setName}
+        error={show(problems.name)}
+        style={{ flex: 1, minWidth: 160 }}
+      />
       <FrequencyField value={frequency} onChange={setFrequency} once />
-      <PaymentDates frequency={frequency} {...dates} />
+      <PaymentDates frequency={frequency} problems={problems} show={show} {...dates} />
     </Flex>
   );
 }

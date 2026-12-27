@@ -1,5 +1,5 @@
 import { Field } from './Field.tsx';
-import { MIN_PASSWORD_LENGTH } from '@budget/core';
+import { definedOnly, hasText, MIN_PASSWORD_LENGTH } from '@budget/core';
 import { Input } from 'antd';
 
 interface PasswordFieldProperties {
@@ -7,11 +7,12 @@ interface PasswordFieldProperties {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly isNew?: boolean;
+  readonly error?: string | undefined;
 }
 
-export function PasswordField({ label, value, onChange, isNew = false }: PasswordFieldProperties) {
+export function PasswordField({ label, value, onChange, isNew = false, error }: PasswordFieldProperties) {
   return (
-    <Field label={label} required description={isNew && `At least ${String(MIN_PASSWORD_LENGTH)} characters`}>
+    <Field label={label} error={error} description={isNew && `At least ${String(MIN_PASSWORD_LENGTH)} characters`}>
       {(id) => (
         <Input.Password
           id={id}
@@ -20,8 +21,7 @@ export function PasswordField({ label, value, onChange, isNew = false }: Passwor
             onChange(event.currentTarget.value);
           }}
           autoComplete={isNew ? 'new-password' : 'current-password'}
-          minLength={isNew ? MIN_PASSWORD_LENGTH : undefined}
-          required
+          {...definedOnly({ status: hasText(error) ? ('error' as const) : undefined })}
         />
       )}
     </Field>

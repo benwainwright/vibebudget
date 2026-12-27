@@ -101,9 +101,9 @@ test('forecasts a scenario that wakes a snoozed target and replaces a payment al
   await scenario.press(/^Stop snoozing in/);
   await scenario.press('Close');
   await scenario.amount('Rent', 1).click();
-  await scenario.press('Change Landlord');
+  await scenario.press('Edit Landlord');
   await scenario.fill({ Amount: '80' });
-  await scenario.press('Save payment');
+  await scenario.saveForm();
   await scenario.press('Close');
   await expect(scenario.amount('Rent', 1)).toHaveText('£80');
   await scenario.save('Dearer rent');

@@ -23,7 +23,7 @@ export function EditorButtons({ setDeleting, save, submit, scenario, onClose }: 
       )}
       <Button onClick={onClose}>Cancel</Button>
       <Button type="primary" loading={save.isPending} onClick={submit}>
-        Save scenario
+        {scenario ? 'Save' : 'Add'}
       </Button>
     </Flex>
   );

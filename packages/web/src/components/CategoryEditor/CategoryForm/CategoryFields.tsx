@@ -1,4 +1,3 @@
-import { TextField } from '#src/components/TextField.tsx';
 import { SelectField } from '#src/components/SelectField.tsx';
 import { PotField } from '#src/components/CategoryEditor/PotField.tsx';
 import { SwitchField } from '#src/components/SwitchField.tsx';
@@ -10,10 +9,9 @@ interface CategoryFieldsProperties extends Pick<CategoryFormProperties, 'categor
 }
 
 export function CategoryFields({ fields, category }: CategoryFieldsProperties) {
-  const { name, setName, groupId, groups, setGroupId, potId, setPotId, hidden, setHidden } = fields;
+  const { groupId, groups, setGroupId, potId, setPotId, hidden, setHidden } = fields;
   return (
     <>
-      <TextField label="Name" value={name} onChange={setName} />
       <SelectField
         label="Group"
         value={groupId}

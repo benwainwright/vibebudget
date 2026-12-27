@@ -1,3 +1,5 @@
+import { GIVE_A_NAME } from '#src/lib/problem-texts.ts';
+import { useProblems } from '#src/lib/useProblems.ts';
 import { useState, type SubmitEvent } from 'react';
 import { type AccountType, type Account } from '@budget/core';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
@@ -22,13 +24,14 @@ export function useEditAccountForm({ account, onDone }: EditAccountFormPropertie
       });
     },
   });
+  const { problems, show, isRight } = useProblems({ name: name.trim() === '' ? GIVE_A_NAME : undefined });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    if (name.trim() === '') {
+    if (!isRight()) {
       return;
     }
     save.mutate({ name: name.trim(), type, onBudget, closed });
     onDone();
   };
-  return { name, setName, type, setType, onBudget, setOnBudget, closed, setClosed, submit };
+  return { name, setName, type, setType, onBudget, setOnBudget, closed, setClosed, problems, show, submit };
 }

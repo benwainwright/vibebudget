@@ -22,11 +22,14 @@ export interface EditAccountFormProperties {
 }
 
 export function EditAccountForm({ account, onDone }: EditAccountFormProperties) {
-  const { name, setName, type, setType, onBudget, setOnBudget, closed, setClosed, submit } = useEditAccountForm({ account, onDone });
+  const { name, setName, type, setType, onBudget, setOnBudget, closed, setClosed, problems, show, submit } = useEditAccountForm({
+    account,
+    onDone,
+  });
   return (
     <form onSubmit={submit} aria-label="Edit account">
       <Flex vertical gap={16}>
-        <TextField label="Account name" value={name} onChange={setName} required />
+        <TextField label="Name" value={name} onChange={setName} error={show(problems.name)} />
         <SelectField
           label="Type"
           options={ACCOUNT_TYPES.map((value) => ({ value, label: valueFor(TYPE_LABELS, value) }))}

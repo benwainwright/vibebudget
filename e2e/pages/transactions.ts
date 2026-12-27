@@ -146,7 +146,7 @@ export class TransactionsPage extends Component {
 
   public async delete(payee: string) {
     await this.menu(payee, 'Delete');
-    await this.dialog('Delete transaction').getByRole('button', { name: 'Delete', exact: true }).click();
+    await this.dialog(`Delete ${payee}?`).getByRole('button', { name: 'Delete', exact: true }).click();
   }
 
   public async choose(payee: string) {
@@ -167,20 +167,23 @@ export class TransactionsPage extends Component {
     if (tags.length > 0) {
       await form.getByText('Only what you fill in changes').click();
     }
-    await form.getByRole('button', { name: /^Change \d+ transactions?$/ }).click();
+    await form.getByRole('button', { name: 'Save' }).click();
     await expect(form).toBeHidden();
   }
 
   public async deleteChosen() {
     await this.chosen.getByRole('button', { name: 'Delete' }).click();
-    await this.page.getByRole('tooltip').getByRole('button', { name: 'Delete', exact: true }).click();
+    await this.page
+      .getByRole('dialog', { name: /^Delete / })
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
   }
 
   public async edit(payee: string, { tags = [], ...change }: { payee?: string; amount?: string; note?: string; tags?: string[] }) {
     await this.menu(payee, 'Edit');
     const form = this.page.getByRole('form', { name: 'Edit transaction' });
     if (hasText(change.payee)) {
-      await form.getByLabel('Paid to').fill(change.payee);
+      await form.getByLabel('Payee').fill(change.payee);
     }
     if (hasText(change.amount)) {
       await form.getByLabel('Amount').fill(change.amount);
@@ -210,7 +213,7 @@ export class TransactionsPage extends Component {
       await form.getByLabel(`Amount ${String(index + 1)}`).fill(part.amount);
     }
     await expect(form.getByTestId('split-left')).toContainText('All allocated');
-    await form.getByRole('button', { name: 'Save split' }).click();
+    await form.getByRole('button', { name: 'Save' }).click();
     await expect(form).toBeHidden();
   }
 
@@ -228,15 +231,15 @@ export class TransactionsPage extends Component {
   }
 
   public async schedule(payee: string, name: string): Promise<Locator> {
-    await this.menu(payee, 'Schedule this');
-    const form = this.page.getByRole('form', { name: 'Scheduled transaction' });
+    await this.menu(payee, 'Add scheduled payment');
+    const form = this.page.getByRole('form', { name: 'Scheduled payment' });
     await form.getByLabel('Name').fill(name);
     return form;
   }
 
   public async ruleFrom(payee: string) {
-    await this.menu(payee, 'Create a rule from this');
-    const dialog = this.dialog('Create a rule');
+    await this.menu(payee, 'Add rule');
+    const dialog = this.dialog('Add rule');
     return { dialog, statement: dialog.getByRole('combobox', { name: 'Rule' }) };
   }
 

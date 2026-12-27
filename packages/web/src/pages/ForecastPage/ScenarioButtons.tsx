@@ -23,7 +23,7 @@ export function ScenarioButtons({ scenario, setEditing }: ScenarioButtonsPropert
           setEditing({ scenario: null });
         }}
       >
-        Create scenario
+        Add scenario
       </Button>
     </>
   );

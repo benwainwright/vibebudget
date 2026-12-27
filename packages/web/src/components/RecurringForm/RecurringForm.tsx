@@ -19,11 +19,11 @@ export interface RecurringFormProperties {
 export function RecurringForm({ series, initial, onDone }: RecurringFormProperties) {
   const { submit, categories, ...form } = useRecurringForm({ series, initial, onDone });
   return (
-    <form onSubmit={submit} aria-label="Scheduled transaction">
+    <form onSubmit={submit} aria-label="Scheduled payment">
       <Flex vertical gap={16}>
         <NameAndDates {...form} />
         <RecurringAmount {...form} />
-        <QueryEditor value={form.query} onChange={form.setQuery} />
+        <QueryEditor value={form.query} onChange={form.setQuery} error={form.show(form.problems.query)} />
         <CategorySelect
           label="Category (optional)"
           hideLabel={false}
@@ -32,7 +32,7 @@ export function RecurringForm({ series, initial, onDone }: RecurringFormProperti
           categories={categories.data?.categories ?? []}
           onChange={form.setCategoryId}
         />
-        <FormButtons save="Save scheduled transaction" onCancel={onDone} />
+        <FormButtons save={series ? 'Save' : 'Add'} onCancel={onDone} />
       </Flex>
     </form>
   );

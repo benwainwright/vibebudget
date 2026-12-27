@@ -1,6 +1,6 @@
+import { hasText } from '@budget/core';
 import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import { Flex, Typography } from 'antd';
-import { plural } from '#src/pages/TransactionsPage/BulkActions/plural.ts';
 import type { BulkProperties } from '#src/pages/TransactionsPage/BulkActions/types.ts';
 import { BulkCategory } from './BulkCategory.tsx';
 import { BulkPayee } from './BulkPayee.tsx';
@@ -14,7 +14,7 @@ export interface BulkEditFormProperties extends Omit<BulkProperties, 'onClear'> 
 }
 
 export function BulkEditForm({ selected, context, onDone, onCancel }: BulkEditFormProperties) {
-  const { submit, isUnchanged, ...form } = useBulkEditForm({ selected, onDone });
+  const { submit, problem, ...form } = useBulkEditForm({ selected, onDone });
   return (
     <form onSubmit={submit} aria-label="Edit transactions">
       <Flex vertical gap={16}>
@@ -23,7 +23,8 @@ export function BulkEditForm({ selected, context, onDone, onCancel }: BulkEditFo
         <BulkPayee {...form} />
         <TagsToAdd {...form} />
         <TagsToRemove {...form} />
-        <FormButtons save={`Change ${plural(selected.length)}`} onCancel={onCancel} isDisabled={isUnchanged} />
+        {hasText(problem) && <Typography.Text type="danger">{problem}</Typography.Text>}
+        <FormButtons save="Save" onCancel={onCancel} />
       </Flex>
     </form>
   );

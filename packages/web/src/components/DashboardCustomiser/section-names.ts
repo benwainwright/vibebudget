@@ -7,7 +7,7 @@ export const SECTION_NAMES: Record<DashboardSection, string> = {
   overspent: 'Overspent categories',
   uncategorised: 'Recent',
   upcoming: 'Coming up',
-  schedules: 'Possible scheduled transactions',
+  schedules: 'Possible scheduled payments',
   bills: 'Bills at risk',
   summary: 'Budget summary',
 };

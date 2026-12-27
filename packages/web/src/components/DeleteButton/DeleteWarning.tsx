@@ -18,7 +18,7 @@ export function DeleteWarning({ warning, children, onConfirm, setOpened }: Delet
             setOpened(false);
           }}
         >
-          Keep
+          Cancel
         </Button>
         <Button
           size="small"

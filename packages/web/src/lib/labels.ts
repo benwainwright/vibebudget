@@ -37,7 +37,7 @@ interface CategoryNameInput {
 
 export function categoryName({ categoryId, categories, accounts = [] }: CategoryNameInput): string {
   if (categoryId === null) {
-    return 'No category';
+    return 'Uncategorised';
   }
   if (categoryId.startsWith(`${TRANSFER_CATEGORY_ID}:`)) {
     const accountId = categoryId.slice(TRANSFER_CATEGORY_ID.length + 1);

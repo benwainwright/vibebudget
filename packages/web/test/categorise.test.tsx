@@ -171,7 +171,7 @@ describe('categorising from the home page', () => {
     });
     renderApp('/categorise/t1');
     const energy = await screen.findByTestId('option-Energy');
-    expect(within(energy).getByText(/Puts Council tax at risk, due 20 Dec 2026: its bills would be £10.00 short/)).toBeInTheDocument();
+    expect(within(energy).getByText(/Puts Council tax at risk, due 20 Dec: its bills would be £10.00 short/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Put it in Energy' })).toHaveClass('picker-option-risk');
   });
 

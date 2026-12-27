@@ -1,9 +1,8 @@
 import type { FormProperties } from '#src/components/CategoryEditor/types.ts';
 import type { CategoryGroup } from '@budget/core';
 
-import { NameForm } from '#src/components/CategoryEditor/NameForm.tsx';
+import { NameForm } from '#src/components/CategoryEditor/NameForm/NameForm.tsx';
 import { DeleteWithMove } from '#src/components/CategoryEditor/DeleteWithMove/DeleteWithMove.tsx';
-import { TextField } from '#src/components/TextField.tsx';
 import { PotField } from '#src/components/CategoryEditor/PotField.tsx';
 import { useGroupForm } from './useGroupForm.ts';
 
@@ -17,7 +16,8 @@ export function GroupForm({ group, data, edits, onClose }: GroupFormProperties) 
   return (
     <NameForm
       name={name}
-      submit="Save"
+      setName={setName}
+      save="Save"
       onSubmit={save}
       onClose={onClose}
       remove={
@@ -33,7 +33,6 @@ export function GroupForm({ group, data, edits, onClose }: GroupFormProperties) 
         />
       }
     >
-      <TextField label="Name" value={name} onChange={setName} />
       <PotField name={group.name} value={potId} onChange={setPotId} />
     </NameForm>
   );

@@ -1,3 +1,5 @@
+import { GIVE_A_NAME } from '#src/lib/problem-texts.ts';
+import { useProblems } from '#src/lib/useProblems.ts';
 import { required } from '@budget/core';
 import type { PayeeSummary } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
@@ -33,10 +35,14 @@ export function useMergeForm({ payees, onDone }: Omit<MergeFormProperties, 'onCa
       updateTransactions(queryClient, (transaction) => withMergedPayee(transaction, request));
     },
   });
+  const { problems, show, isRight } = useProblems({ name: name.trim() === '' ? GIVE_A_NAME : undefined });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
+    if (!isRight()) {
+      return;
+    }
     merge.mutate({ names: payees.map((payee) => payee.name), name: name.trim(), shouldAddRules });
     onDone();
   };
-  return { name, setName, shouldAddRules, setAddRules, submit };
+  return { name, setName, shouldAddRules, setAddRules, problems, show, submit };
 }

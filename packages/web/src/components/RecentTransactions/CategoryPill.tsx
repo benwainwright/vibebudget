@@ -12,7 +12,7 @@ interface CategoryPillProperties {
 
 export function CategoryPill({ item, categories, accounts }: CategoryPillProperties) {
   if (item.categoryId === null) {
-    const pill = <SlimPill color="orange">Choose</SlimPill>;
+    const pill = <SlimPill color="orange">Choose category</SlimPill>;
     return isSettling(item) ? (
       pill
     ) : (

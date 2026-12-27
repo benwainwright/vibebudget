@@ -150,15 +150,16 @@ describe('categories on the budget', () => {
       'POST /api/categories': () => new Promise(() => undefined),
     });
     const { user } = renderApp(`/budget/${month}`);
-    let panel = await open({ user, button: 'Add group', dialog: 'New category group' });
-    expect(within(panel).getByRole('button', { name: 'Add' })).toBeDisabled();
+    let panel = await open({ user, button: 'Add group', dialog: 'Add group' });
+    await user.click(within(panel).getByRole('button', { name: 'Add' }));
+    expect(within(panel).getByText('Give it a name')).toBeInTheDocument();
     await user.type(within(panel).getByLabelText('Name'), ' Savings {Enter}');
     expect(await screen.findByTestId('group-Savings')).toBeInTheDocument();
     expect(api.sent('POST', '/api/groups')[0]?.body).toEqual({ name: 'Savings' });
     expect(screen.getByRole('button', { name: 'Edit Savings' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Savings' })).toBeDisabled();
 
-    panel = await open({ user, button: 'Add a category to Bills', dialog: 'New category in Bills' });
+    panel = await open({ user, button: 'Add category to Bills', dialog: 'Add category to Bills' });
     await user.type(within(panel).getByLabelText('Name'), 'Phone');
     await user.click(within(panel).getByRole('button', { name: 'Add' }));
     expect(await screen.findByTestId('category-Phone')).toBeInTheDocument();
@@ -173,7 +174,8 @@ describe('categories on the budget', () => {
     const pot = await within(panel).findByLabelText('Pot for Rent', { selector: 'input' });
     expect(placeholderOf(pot)).toBe('Bills pot (group’s pot)');
     await rename({ user, panel, name: '' });
-    expect(within(panel).getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.click(within(panel).getByRole('button', { name: 'Save' }));
+    expect(within(panel).getByText('Give it a name')).toBeInTheDocument();
     await rename({ user, panel, name: 'Mortgage' });
     await choose({ user, container: panel, label: 'Pot for Rent', option: 'Holiday pot' });
     await choose({ user, container: panel, label: 'Group', option: 'Fun' });
@@ -256,7 +258,7 @@ describe('categories on the budget', () => {
   it('drags a category into another group', async () => {
     const { api } = setup({ 'POST /api/categories': () => new Promise(() => undefined) });
     const { user } = renderApp(`/budget/${month}`);
-    const panel = await open({ user, button: 'Add a category to Fun', dialog: 'New category in Fun' });
+    const panel = await open({ user, button: 'Add category to Fun', dialog: 'Add category to Fun' });
     await user.type(within(panel).getByLabelText('Name'), 'Films{Enter}');
     await screen.findByTestId('category-Films');
     send('onDragStart', { active: { id: 'rent' } });
@@ -336,7 +338,7 @@ describe('categories on the budget', () => {
 
     panel = await open({ user, button: 'Edit Rent', dialog: 'Edit Rent' });
     await user.click(within(panel).getByRole('button', { name: 'Delete Rent' }));
-    await user.click(await screen.findByRole('button', { name: 'Keep' }));
+    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Cancel' }));
     expect(api.sent('DELETE', '/api/categories/rent')).toHaveLength(0);
     await user.click(within(panel).getByRole('button', { name: 'Delete Rent' }));
     await user.click(await screen.findByRole('button', { name: 'Delete' }));

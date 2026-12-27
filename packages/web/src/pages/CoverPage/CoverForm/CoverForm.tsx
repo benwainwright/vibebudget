@@ -1,6 +1,8 @@
 import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, Dashboard, Month } from '@budget/core';
 import { Alert, Flex, Typography } from 'antd';
-import { AmountToMove } from '#src/components/AmountToMove.tsx';
+import { MoneyField } from '#src/components/MoneyField.tsx';
+import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
+
 import { CategoryChoices } from '#src/components/CategoryChoices.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { Covered } from '#src/pages/CoverPage/Covered.tsx';
@@ -27,12 +29,11 @@ export function CoverForm(properties: CoverFormProperties) {
   return (
     <Flex vertical gap={16}>
       <Typography.Text data-testid="cover-need">{shortfallText(line, need)}</Typography.Text>
-      <AmountToMove id="cover-amount" value={text} wrong={isWrong} onChange={setText}>
-        <Muted small>
-          Choose where it comes from. If that has less, it gives what it has.
-          {isNow && ' Each says whether its own bills due before your next pay would still be covered.'}
-        </Muted>
-      </AmountToMove>
+      <MoneyField label="Amount to move" value={text} onChange={setText} error={isWrong ? ENTER_AMOUNT : undefined} />
+      <Muted small>
+        Choose where it comes from. If that has less, it gives what it has.
+        {isNow && ' Each says whether its own bills due before your next pay would still be covered.'}
+      </Muted>
       {sources.length === 0 ? (
         <Alert type="warning" title="No category has money left to move this month." />
       ) : (

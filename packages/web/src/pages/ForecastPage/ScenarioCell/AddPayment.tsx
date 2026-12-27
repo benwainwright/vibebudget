@@ -13,7 +13,7 @@ export function AddPayment({ add }: AddPaymentProperties) {
           add('recurring');
         }}
       >
-        Recurring payment
+        Scheduled payment
       </Button>
       <Button
         icon={<PlusOutlined aria-hidden />}

@@ -1,3 +1,4 @@
+import { useProblems } from '#src/lib/useProblems.ts';
 import { datePartOf } from '@budget/core';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -44,5 +45,11 @@ export function useDataPage() {
     setImports((count) => count + 1);
   };
   const importData = useMutation(importMutation(queryClient, forgetFile));
-  return { file, setFile, confirming, setConfirming, imports, exportData, importData };
+  const { problems, show, isRight } = useProblems({ file: file === null ? 'Choose a file' : undefined });
+  const askToImport = () => {
+    if (isRight()) {
+      setConfirming(true);
+    }
+  };
+  return { problem: show(problems.file), askToImport, file, setFile, confirming, setConfirming, imports, exportData, importData };
 }

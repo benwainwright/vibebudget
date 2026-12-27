@@ -46,13 +46,14 @@ describe('bulk editing transactions', () => {
     await user.click(screen.getByLabelText('Choose Landlord'));
     await user.click(screen.getByLabelText('Choose Shop'));
     const toolbar = screen.getByRole('toolbar', { name: 'Chosen transactions' });
-    expect(toolbar).toHaveTextContent('2 transactions chosen');
+    expect(toolbar).toHaveTextContent('2 chosen');
     expect(screen.getByLabelText('Choose all shown')).not.toBeChecked();
 
     await user.click(within(toolbar).getByRole('button', { name: /Edit/ }));
     const form = await screen.findByRole('form', { name: 'Edit transactions' });
-    const save = within(form).getByRole('button', { name: 'Change 2 transactions' });
-    expect(save).toBeDisabled();
+    const save = within(form).getByRole('button', { name: 'Save' });
+    await user.click(save);
+    expect(within(form).getByText('Fill in what to change')).toBeInTheDocument();
     await choose({ user, container: form, label: 'Category', option: 'Rent' });
     await user.type(within(form).getByLabelText('Payee'), ' Landlords ');
     await user.type(within(form).getByLabelText('Add tags', { selector: 'input' }), 'Bills,');
@@ -80,13 +81,13 @@ describe('bulk editing transactions', () => {
     await screen.findByTestId('transaction-Cafe');
     await user.click(screen.getByLabelText('Choose Cafe'));
     const toolbar = screen.getByRole('toolbar', { name: 'Chosen transactions' });
-    expect(toolbar).toHaveTextContent('1 transaction chosen');
+    expect(toolbar).toHaveTextContent('1 chosen');
 
     await user.click(within(toolbar).getByRole('button', { name: /Edit/ }));
     let form = await screen.findByRole('form', { name: 'Edit transactions' });
     expect(within(form).queryByLabelText('Take off tags')).not.toBeInTheDocument();
     await choose({ user, container: form, label: 'Category', option: 'Uncategorised' });
-    await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/bulk')[0]?.body).toEqual({ ids: ['t3'], categoryId: null, transferAccountId: null });
     });
@@ -98,7 +99,7 @@ describe('bulk editing transactions', () => {
     await choose({ user, container: form, label: 'Category', option: 'Transfer: Savings' });
     expect(within(form).getByLabelText('Payee')).toHaveValue('Transfer');
     expect(within(form).getByLabelText('Payee')).toBeDisabled();
-    await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/bulk')[1]?.body).toEqual({
         ids: ['t3'],
@@ -126,7 +127,7 @@ describe('bulk editing transactions', () => {
     const form = await screen.findByRole('form', { name: 'Edit transactions' });
     await choose({ user, container: form, label: 'Category', option: 'Rent' });
     const timers = vi.spyOn(globalThis, 'setTimeout');
-    await user.click(within(form).getByRole('button', { name: 'Change 1 transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(timers).toHaveBeenCalledWith(expect.any(Function), POT_SYNC_DELAY_MS);
     });
@@ -155,17 +156,17 @@ describe('bulk editing transactions', () => {
     const { user } = renderApp('/transactions?accountId=all');
     await screen.findByTestId('transaction-Landlord');
     await user.click(screen.getByLabelText('Choose all shown'));
-    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toHaveTextContent('3 transactions chosen');
+    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toHaveTextContent('3 chosen');
     expect(screen.getByLabelText('Choose Cafe')).toBeChecked();
     await user.click(screen.getByLabelText('Choose Cafe'));
-    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toHaveTextContent('2 transactions chosen');
+    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toHaveTextContent('2 chosen');
     await user.click(screen.getByLabelText('Choose all shown'));
-    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toHaveTextContent('3 transactions chosen');
+    expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toHaveTextContent('3 chosen');
     await user.click(screen.getByLabelText('Choose all shown'));
     expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText('Choose Shop'));
-    await user.click(screen.getByRole('button', { name: 'Choose none' }));
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.queryByRole('toolbar', { name: 'Chosen transactions' })).not.toBeInTheDocument();
   });
 
@@ -178,7 +179,7 @@ describe('bulk editing transactions', () => {
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Delete/ }));
     expect(await screen.findByText('Delete 2 transactions?')).toBeInTheDocument();
     expect(screen.getByText(/1 came from the bank and won’t be imported again/)).toBeInTheDocument();
-    await user.click(within(screen.getByRole('tooltip')).getByRole('button', { name: 'Delete' }));
+    await user.click(within(screen.getByRole('dialog', { name: /^Delete/ })).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/bulk-delete')[0]?.body).toEqual({ ids: ['t1', 't2'] });
     });
@@ -193,7 +194,7 @@ describe('bulk editing transactions', () => {
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Delete/ }));
     expect(await screen.findByText('Delete 1 transaction?')).toBeInTheDocument();
     expect(screen.queryByText(/came from the bank/)).not.toBeInTheDocument();
-    await user.click(within(screen.getByRole('tooltip')).getByRole('button', { name: 'Delete' }));
+    await user.click(within(screen.getByRole('dialog', { name: /^Delete/ })).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Database gone')).toBeInTheDocument();
     expect(screen.getByRole('toolbar', { name: 'Chosen transactions' })).toBeInTheDocument();
   });

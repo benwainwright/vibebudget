@@ -1,3 +1,4 @@
+import { GroupHeading } from '#src/components/GroupHeading.tsx';
 import type { Choice } from './useCategoryChoices.ts';
 import { Amount } from '#src/components/Amount.tsx';
 import type { useCategoryPicker } from './useCategoryPicker.ts';
@@ -12,7 +13,7 @@ interface CategoryChoiceProperties
 export function CategoryChoice({ shown, pick, value, choice, index }: Readonly<CategoryChoiceProperties>) {
   return (
     <div>
-      {(index === 0 || shown[index - 1]?.group !== choice.group) && <div className="picker-group">{choice.group}</div>}
+      <GroupHeading before={shown[index - 1]?.group} group={choice.group} />
       <button
         type="button"
         role="option"

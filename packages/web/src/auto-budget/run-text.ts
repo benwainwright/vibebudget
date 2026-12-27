@@ -4,11 +4,7 @@ import type { AutoBudgetRunRecord } from './useAutoBudgetRuns.ts';
 import type { Outcome } from './types.ts';
 
 export const formatRunTime = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-    new Date(iso),
-  );
-
-export const day = (date: string) => formatDate(date).replace(/ \d{4}$/, '');
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
 const VIA = {
   webhook: 'as it arrived',
@@ -73,4 +69,4 @@ export function summary(outcome: Outcome): string {
 }
 
 export const periodsText = (periods: Outcome['periods']) =>
-  periods.map((period) => `${day(period.start)} to ${day(period.end)}`).join(', then ');
+  periods.map((period) => `${formatDate(period.start)} to ${formatDate(period.end)}`).join(', then ');

@@ -15,7 +15,7 @@ export const QUERY_FIELDS = {
   'payee.tag': { kind: 'text', description: 'Any of the tags its payee has, from the Payees page' },
   category: { kind: 'text', description: 'Its category, or a split’s; none for no category' },
   account: { kind: 'text', description: 'The account it’s in' },
-  schedule: { kind: 'text', description: 'The scheduled transaction it’s linked to; none for none' },
+  schedule: { kind: 'text', description: 'The scheduled payment it’s linked to; none for none' },
   amount: { kind: 'money', description: 'How much, in or out, in pounds' },
   direction: { kind: 'direction', description: 'in or out' },
   date: { kind: 'date', description: 'The day, as YYYY-MM-DD, or e.g. today, last week, last 3 months' },

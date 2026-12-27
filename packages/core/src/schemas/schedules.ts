@@ -9,7 +9,7 @@ import { isIsoDate } from '#src/month.ts';
 import { querySchema } from './rules.ts';
 
 export const scheduleCategorySchema = idSchema
-  .refine((id) => id !== TRANSFER_CATEGORY_ID, 'A scheduled transaction can’t be a transfer; use a rule for that')
+  .refine((id) => id !== TRANSFER_CATEGORY_ID, 'A scheduled payment can’t be a transfer; use a rule for that')
   .nullable();
 
 const customFrequency = z.custom<CustomFrequency>(

@@ -1,5 +1,6 @@
-import { required, recurringSchema } from '@budget/core';
-import { firstProblem } from '#src/lib/first-problem.ts';
+import { recurringSchema } from '@budget/core';
+import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
+import { problemsByField } from '#src/lib/problems-by-field.ts';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import type { useRecurringFields } from './useRecurringFields.ts';
 
@@ -19,18 +20,23 @@ function readAmount({ amountText, direction }: Pick<RecurringFields, 'amountText
 export function readSchedule(fields: RecurringFields) {
   const { name, frequency, categoryId, query, anchorDate, nextShown, followsOn, direction, isSalary } = fields;
   const amount = readAmount(fields);
-  if (amount === undefined) {
-    return { problem: 'Enter the amount as a number, like 12.50' };
-  }
   const checked = recurringSchema.safeParse({
     name,
     frequency,
     categoryId,
     query: query.trim(),
-    amount,
+    amount: amount ?? null,
     anchorDate: anchorDate || null,
     nextDate: nextShown && nextShown !== followsOn ? nextShown : null,
     isSalary: direction === 'inflow' && isSalary,
   });
-  return checked.success ? { schedule: checked.data } : { problem: required(firstProblem(checked)) };
+  const { name: unnamed, query: unmatched, anchorDate: undated, nextDate: early } = problemsByField(checked);
+  const problems = {
+    name: unnamed,
+    query: unmatched,
+    anchorDate: undated,
+    nextDate: early,
+    amount: amount === undefined ? ENTER_AMOUNT : undefined,
+  };
+  return { schedule: checked.data, problems };
 }

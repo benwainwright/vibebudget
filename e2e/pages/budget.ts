@@ -82,12 +82,12 @@ export class BudgetPage extends Component {
 
   public async addGroup(name: string) {
     await this.page.getByRole('button', { name: 'Add group' }).click();
-    await this.addNamed('New category group', name);
+    await this.addNamed('Add group', name);
   }
 
   public async addCategory(group: string, name: string) {
-    await this.page.getByRole('button', { name: `Add a category to ${group}`, exact: true }).click();
-    await this.addNamed(`New category in ${group}`, name);
+    await this.page.getByRole('button', { name: `Add category to ${group}`, exact: true }).click();
+    await this.addNamed(`Add category to ${group}`, name);
   }
 
   public async edit(name: string): Promise<Locator> {
@@ -199,7 +199,7 @@ export class BudgetPage extends Component {
     if (once === true) {
       await dialog.getByRole('switch', { name: 'Repeat' }).click();
     }
-    await dialog.getByRole('button', { name: 'Save target' }).click();
+    await dialog.getByRole('button', { name: /^(Save|Add)$/ }).click();
     await expect(dialog).toBeHidden();
   }
 
@@ -223,7 +223,8 @@ export class BudgetPage extends Component {
 
   public async deleteTarget(name: string) {
     const dialog = await this.openTarget(name);
-    await dialog.getByRole('button', { name: 'Delete' }).click();
+    await dialog.getByRole('button', { name: 'Delete target' }).click();
+    await this.page.locator('.ant-popover').getByRole('button', { name: 'Delete' }).click();
     await expect(dialog).toBeHidden();
   }
 
@@ -235,7 +236,7 @@ export class BudgetPage extends Component {
     await expect(dialog).toBeHidden();
   }
 
-  public async resetTicked(what: 'available' | 'overfunding') {
+  public async resetTicked(what: 'available' | 'overfunded') {
     await this.summary.getByRole('button', { name: `Reset ${what}` }).click();
     const dialog = this.page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Reset', exact: true }).click();

@@ -1,4 +1,4 @@
-import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
+import { useReportRange } from '#src/components/RangePicker/useReportRange.ts';
 import { usePayeeSpending, usePayees } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
 import { type Line, byTag } from './by-tag.ts';

@@ -1,3 +1,4 @@
+import { GroupHeading } from '#src/components/GroupHeading.tsx';
 import type { CategoryOptionDetails } from './category-options.ts';
 import { CategoryOption } from './CategoryOption.tsx';
 
@@ -11,7 +12,7 @@ export function CategoryOptions({ options, onChoose }: CategoryOptionsProperties
     <div role="list" aria-label="Put it in" className="cover-sources">
       {options.map((option, index) => (
         <div key={option.id} role="listitem" data-testid={`option-${option.name}`}>
-          {options[index - 1]?.group !== option.group && <div className="picker-group">{option.group}</div>}
+          <GroupHeading before={options[index - 1]?.group} group={option.group} />
           <CategoryOption
             option={option}
             onChoose={() => {

@@ -124,7 +124,7 @@ describe('useCategoryChoices', () => {
       expect(hook.current().find(({ id }) => id === 'rent')?.available).toBe(10_000);
     });
     expect(hook.current()).toEqual([
-      { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Income', available: null },
+      { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: null },
       { id: 'food', name: 'Food', group: 'Living', available: 0 },
       { id: 'power', name: 'Power', group: 'Bills', available: -500 },
       { id: 'rent', name: 'Rent', group: 'Bills', available: 10_000 },
@@ -169,8 +169,8 @@ describe('useCategorySelect', () => {
       renderHook(() => useCategorySelect({ ...selectInput, ...properties, offerNone: true, onChange: vi.fn() })).result.current.options.map(
         ({ label }) => label,
       );
-    expect(labels({ value: 'rent', onSplit: vi.fn() })).toEqual(['None', 'Income', 'Bills', 'Living', 'More']);
-    expect(labels({ value: null })).toEqual(['Income', 'Bills', 'Living']);
+    expect(labels({ value: 'rent', onSplit: vi.fn() })).toEqual(['None', 'Ready to Assign', 'Bills', 'Living', 'More']);
+    expect(labels({ value: null })).toEqual(['Ready to Assign', 'Bills', 'Living']);
   });
 
   it('tells choosing, clearing, splitting and closing apart', () => {

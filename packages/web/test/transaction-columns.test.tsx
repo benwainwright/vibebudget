@@ -81,7 +81,7 @@ describe('a transaction’s menu', () => {
     expect(fireEvent.mouseDown(category, { button: 0 })).toBe(true);
     for (const part of [
       within(row).getByRole('link', { name: 'Open Cafe in Payees' }),
-      within(row).getByTitle('Edit this schedule'),
+      within(row).getByTitle('Edit this scheduled payment'),
       category,
     ]) {
       expect(fireEvent.contextMenu(part)).toBe(false);
@@ -167,7 +167,7 @@ describe('transactions on a phone', () => {
     expect(screen.queryByRole('checkbox', { name: 'Choose all shown' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'Choose Cafe' }));
     await user.click(screen.getByRole('checkbox', { name: 'Choose all shown' }));
-    expect(screen.getByText('2 transactions chosen')).toBeInTheDocument();
+    expect(screen.getByText('2 chosen')).toBeInTheDocument();
   });
 
   it('collapse a day’s transfers, and show pending payments with only what matters', async () => {

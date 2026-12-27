@@ -6,7 +6,7 @@ type SignInPasswordProperties = Readonly<Pick<ReturnType<typeof useLoginPage>, '
 
 export function SignInPassword({ password, setPassword }: SignInPasswordProperties) {
   return (
-    <Field label="Password" required>
+    <Field label="Password">
       {(id) => (
         <Input.Password
           id={id}

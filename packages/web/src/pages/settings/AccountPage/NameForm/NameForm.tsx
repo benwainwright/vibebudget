@@ -9,7 +9,7 @@ export interface NameFormProperties {
 }
 
 export function NameForm({ me }: NameFormProperties) {
-  const { name, setName, save, submit } = useNameForm({ me });
+  const { name, setName, save, problems, show, submit } = useNameForm({ me });
   return (
     <form onSubmit={submit}>
       <Flex vertical gap={16} align="start">
@@ -19,10 +19,10 @@ export function NameForm({ me }: NameFormProperties) {
           value={name}
           onChange={setName}
           maxLength={100}
-          required
+          error={show(problems['name'])}
         />
         <Button type="primary" htmlType="submit" loading={save.isPending} disabled={name.trim() === me.name}>
-          Save name
+          Save
         </Button>
       </Flex>
     </form>

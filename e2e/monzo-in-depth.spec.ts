@@ -185,7 +185,7 @@ test('starts an account afresh from an export when its starting balance was dele
   await app.accounts.menu(MONZO, 'Fill gaps from a Monzo export');
   const dialog = app.page.getByRole('dialog', { name: `Fill gaps in ${MONZO}` });
   await dialog.getByLabel('Monzo export').setInputFiles({ name: 'monzo.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-  await dialog.getByRole('button', { name: 'Add what’s missing' }).click();
+  await dialog.getByRole('button', { name: 'Add' }).click();
   await expect(dialog.getByTestId('statement-result')).toContainText('Added 1 transaction');
   await searchFor(monzo, 'payee = "Starting balance"');
   await expect(app.transactions.transaction('Starting balance')).toBeVisible();

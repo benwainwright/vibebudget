@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import type { ExpectedPayment, PendingTransaction, RecurringSummary, ToCategorise } from '@budget/core';
 import { act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -75,6 +76,14 @@ const labelOf =
 
 const useLines = () => useLineEdits(month);
 
+function useBulkRename() {
+  const form = useBulkEditForm({ selected: [cafe, typed], onDone: () => undefined });
+  if (form.payee === '') {
+    form.setPayee('Tea room');
+  }
+  return form;
+}
+
 const NAMED: [string, () => Promise<string[]>][] = [
   [
     'Assign £12.00 to Groceries in December 2026',
@@ -89,7 +98,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     }),
   ],
   [
-    'Remove the target for Groceries in December 2026',
+    'Delete the target for Groceries in December 2026',
     labelOf(useLines, ({ setTarget }) => {
       setTarget.mutate({ categoryId: 'food', rule: null });
     }),
@@ -170,7 +179,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     }),
   ],
   [
-    'Put Cafe, 3 Dec in No category',
+    'Put Cafe, 3 Dec in Uncategorised',
     labelOf(useCategorise, ({ mutate }) => {
       mutate({ id: 't1', ...none });
     }),
@@ -308,7 +317,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    'Cancel the schedule Rent',
+    'Cancel the scheduled payment Rent',
     labelOf(useScheduleChanges, ({ cancel }) => {
       cancel.mutate(series);
     }),
@@ -326,7 +335,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     }),
   ],
   [
-    'Undo settling the payment due 3 Dec 2026',
+    `Undo settling the payment due ${formatDate('2026-12-03')}`,
     labelOf(
       () => useUndoSettled('s1'),
       ({ mutate }) => {
@@ -335,7 +344,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    'Save the schedule Rent',
+    'Save the scheduled payment Rent',
     labelOf(
       () => useSaveRecurring(null),
       ({ mutate }) => {
@@ -344,7 +353,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    'Settle Rent, due 28 Dec 2026',
+    `Settle Rent, due ${formatDate('2026-12-28')}`,
     labelOf(
       () => useSettlePayment(payment),
       ({ mutate }) => {
@@ -353,13 +362,13 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    'Dismiss a possible schedule',
+    'Dismiss a possible scheduled payment',
     labelOf(useScheduleSuggestions, ({ dismiss }) => {
       dismiss.mutate('k');
     }),
   ],
   [
-    'Change Rent, due 28 Dec 2026',
+    `Change Rent, due ${formatDate('2026-12-28')}`,
     labelOf(
       () => useSaveChange(payment),
       ({ mutate }) => {
@@ -411,12 +420,9 @@ const NAMED: [string, () => Promise<string[]>][] = [
   ],
   [
     'Change 2 transactions',
-    labelOf(
-      () => useBulkEditForm({ selected: [cafe, typed], onDone: () => undefined }),
-      ({ submit }) => {
-        submit(submitted());
-      },
-    ),
+    labelOf(useBulkRename, ({ submit }) => {
+      submit(submitted());
+    }),
   ],
   [
     'Add Kiosk, 3 Dec',

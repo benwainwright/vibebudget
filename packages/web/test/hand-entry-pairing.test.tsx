@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -49,13 +50,13 @@ describe('transactions waiting for the bank', () => {
     });
     const { user } = renderApp('/');
     const card = await screen.findByTestId('waiting-for-bank');
-    expect(within(card).getByTestId('waiting-Tesco')).toHaveTextContent('Split · 14 Dec 2026 · Monzo');
+    expect(within(card).getByTestId('waiting-Tesco')).toHaveTextContent(`Split · ${formatDate('2026-12-14')} · Monzo`);
     expect(within(card).getByTestId('waiting-Pay')).toHaveTextContent('Ready to Assign');
-    expect(within(card).getByTestId('waiting-Odd')).toHaveTextContent('No category');
+    expect(within(card).getByTestId('waiting-Odd')).toHaveTextContent('Uncategorised');
     expect(within(card).getByTestId('waiting-Pret')).toHaveTextContent('Eating out');
 
     await user.click(within(card).getByTestId('waiting-Pret'));
-    expect(await screen.findByText('Pair “Pret”, £12.50')).toBeInTheDocument();
+    expect(await screen.findByText('Pair Pret')).toBeInTheDocument();
     await user.click(await screen.findByTestId('option-PRET'));
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/pret/pair')[0]?.body).toEqual({ bankTransactionId: 'b3' });
@@ -63,7 +64,7 @@ describe('transactions waiting for the bank', () => {
     expect(await screen.findByText('Paired with the bank’s transaction')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('waiting-Tesco'));
-    expect(await screen.findByTestId('option-TESCO STORES')).toHaveTextContent('14 Dec 2026 ·');
+    expect(await screen.findByTestId('option-TESCO STORES')).toHaveTextContent(`${formatDate('2026-12-14')} ·`);
     await user.click(screen.getByTestId('option-TESCO'));
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/split/pair')[0]?.body).toEqual({ bankTransactionId: 'b2' });
@@ -82,8 +83,8 @@ describe('transactions waiting for the bank', () => {
     expect(await screen.findByText('The bank says £32.00, not £30.00')).toBeInTheDocument();
     expect(screen.getByLabelText('Amount')).toHaveValue('32.00');
     expect(screen.getByLabelText('Amount')).toBeDisabled();
-    expect(screen.getByLabelText('Paid to')).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Remove part 1' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Payee')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Delete part 1' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Pair with the bank’s transaction' }));
     expect(screen.getByTestId('split-left')).toHaveTextContent('£2.00 still to split');
     await user.clear(screen.getByLabelText('Amount for part 1'));
@@ -118,7 +119,7 @@ describe('transactions waiting for the bank', () => {
     await user.click(await screen.findByTestId('waiting-Pret'));
     const option = await screen.findByTestId('pending-option-PRET A MANGER');
     expect(option).toHaveTextContent('Pending');
-    expect(option).toHaveTextContent('15 Dec 2026 · Monzo');
+    expect(option).toHaveTextContent(`${formatDate('2026-12-15')} · Monzo`);
     expect(screen.queryByText(/It pairs by itself when the bank’s arrives/)).not.toBeInTheDocument();
     await user.click(option);
     await waitFor(() => {
@@ -138,7 +139,7 @@ describe('transactions waiting for the bank', () => {
     const account = await screen.findByLabelText('Account', { selector: 'input' });
     expect(account.closest('.ant-select')).toHaveTextContent('Cash');
     await user.type(screen.getByLabelText('Amount'), '12.50');
-    await user.type(screen.getByLabelText('Paid to'), 'Pret');
+    await user.type(screen.getByLabelText('Payee'), 'Pret');
     await user.click(screen.getByRole('button', { name: 'Category' }));
     await user.click(await screen.findByRole('option', { name: /Fun money/ }));
     await user.click(await submitButton());
@@ -228,7 +229,7 @@ describe('transactions waiting for the bank', () => {
       },
     });
     renderApp('/');
-    expect(await screen.findByTestId('waiting-Pret')).toHaveTextContent('No category · 14 Dec 2026 ·');
+    expect(await screen.findByTestId('waiting-Pret')).toHaveTextContent(`Uncategorised · ${formatDate('2026-12-14')} ·`);
   });
 
   it('shows the pairing list along the bottom on a phone', async () => {

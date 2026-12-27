@@ -10,9 +10,9 @@ const title = (editing: Editing) => {
     return `Edit ${editing.group.name}`;
   }
   if (editing.kind === 'new-category') {
-    return `New category in ${editing.group.name}`;
+    return `Add category to ${editing.group.name}`;
   }
-  return editing.kind === 'new-group' ? 'New category group' : 'Hidden categories';
+  return editing.kind === 'new-group' ? 'Add group' : 'Hidden categories';
 };
 
 interface CategoryEditorProperties extends FormProperties {

@@ -1,0 +1,17 @@
+import type { Account } from '@budget/core';
+import { Typography } from 'antd';
+import { Amount } from '#src/components/Amount.tsx';
+
+const NOT_KNOWN_YET = '\u{A0}';
+
+interface HeaderBalanceProperties {
+  readonly account: Account | undefined;
+}
+
+export function HeaderBalance({ account }: HeaderBalanceProperties) {
+  return (
+    <Typography.Text style={{ fontSize: 20 }} data-testid="shown-balance">
+      {account ? <Amount value={account.balance} currency={account.currency} strong /> : NOT_KNOWN_YET}
+    </Typography.Text>
+  );
+}

@@ -1,5 +1,6 @@
-import { useState, type SubmitEvent } from 'react';
-import { notifyError } from '#src/notify/notify.ts';
+import { required } from '@budget/core';
+import type { SubmitEvent } from 'react';
+import { useProblems } from '#src/lib/useProblems.ts';
 import { useCategories } from '#src/queries/use-queries.ts';
 import { readSchedule } from './read-schedule.ts';
 import { blankSchedule } from './recurring-input.ts';
@@ -10,18 +11,16 @@ import { useSaveRecurring } from './useSaveRecurring.ts';
 export function useRecurringForm({ series, initial, onDone }: RecurringFormProperties) {
   const categories = useCategories();
   const fields = useRecurringFields(series ?? initial ?? blankSchedule());
-  const [tried, setTried] = useState(series !== null);
+  const { schedule, problems: found } = readSchedule(fields);
+  const { problems, show, isRight } = useProblems(found);
   const save = useSaveRecurring(series);
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    const { schedule, problem } = readSchedule(fields);
-    setTried(true);
-    if (!schedule) {
-      notifyError(new Error(problem));
+    if (!isRight()) {
       return;
     }
-    save.mutate(schedule);
+    save.mutate(required(schedule));
     onDone();
   };
-  return { ...fields, categories, tried, submit };
+  return { ...fields, categories, problems, show, submit };
 }

@@ -125,9 +125,9 @@ test('splits a transaction, then undoes the split', async () => {
   await transactions.split('Cinema', [{ amount: '7.00' }, { amount: '5.00', category: 'Groceries' }]);
   await expect(transactions.category('Cinema')).toHaveText('Split: Fun, Groceries');
   await transactions.category('Cinema').click();
-  await transactions.closePanel('Split across categories');
+  await transactions.closePanel('Split Cinema');
   await transactions.settled();
-  await expect(transactions.dialog('Split across categories')).toHaveCount(0);
+  await expect(transactions.dialog('Split Cinema')).toHaveCount(0);
   await budget.goto();
   await expect(budget.available('Fun')).toHaveText('-£7.00');
   await expect(budget.available('Groceries')).toHaveText('-£9.20');
@@ -145,7 +145,7 @@ test('makes a rule from a transaction', async () => {
   const { app } = prepared();
   const { dialog, statement } = await app.transactions.ruleFrom('Cinema');
   await expect(statement).toHaveValue(/^set category = \w+ where payee = Cinema$/);
-  await dialog.getByRole('button', { name: 'Save rule' }).click();
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(dialog).toBeHidden();
   await app.shell.goToSetting('Rules');
   await expect(app.rules.rules).toContainText(['Cinema']);
@@ -157,7 +157,7 @@ test('changes several transactions at once, then deletes them together', async (
   await transactions.goto(current);
   await transactions.choose('Gift');
   await transactions.choose('Cinema');
-  await expect(transactions.chosen).toContainText('2 transactions chosen');
+  await expect(transactions.chosen).toContainText('2 chosen');
   await transactions.editChosen({ category: 'Groceries', tags: ['weekend'] });
   await expect(transactions.chosen).toBeHidden();
   for (const payee of ['Gift', 'Cinema']) {

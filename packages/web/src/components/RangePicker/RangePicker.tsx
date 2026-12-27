@@ -1,0 +1,35 @@
+import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { Button, Flex } from 'antd';
+import { stepWithin } from '#src/lib/report-range.ts';
+import { DatesFields, type DatesFieldsProperties } from './DatesFields.tsx';
+import styles from './RangePicker.module.css';
+
+const STEPS = [
+  { label: 'Earlier', direction: -1, icon: <LeftOutlined aria-hidden /> },
+  { label: 'Later', direction: 1, icon: <RightOutlined aria-hidden /> },
+] as const;
+
+export function RangePicker<Preset extends string>(properties: DatesFieldsProperties<Preset>) {
+  const { range, onChange, first, last } = properties;
+  const [earlier, later] = STEPS.map(({ label, direction, icon }) => {
+    const next = stepWithin(range, { direction, first, last });
+    return (
+      <Button
+        key={label}
+        icon={icon}
+        aria-label={label}
+        disabled={next === null}
+        onClick={() => {
+          onChange(next ?? range);
+        }}
+      />
+    );
+  });
+  return (
+    <Flex gap={8} align="center" wrap className={String(styles['rangePicker'])}>
+      {earlier}
+      <DatesFields {...properties} />
+      {later}
+    </Flex>
+  );
+}

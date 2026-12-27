@@ -27,7 +27,7 @@ export function PartAmount({ changePart, left, show, problems, removePart, pairi
       </div>
       {!pairing && (
         <Button
-          aria-label={`Remove part ${String(index + 1)}`}
+          aria-label={`Delete part ${String(index + 1)}`}
           icon={<DeleteOutlined aria-hidden />}
           onClick={() => {
             removePart(index);

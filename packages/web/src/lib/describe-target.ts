@@ -1,5 +1,5 @@
 import { required, dayOfMonth, LONGEST_MONTH_DAYS as LAST_DAY, type TargetRule, valueFor } from '@budget/core';
-import { money, formatDate } from './format.ts';
+import { money, dayMonth, formatDate } from './format.ts';
 import { WEEKDAYS, weekday } from '#src/components/TargetEditor/target-dates.ts';
 
 const ORDINALS = new Intl.PluralRules('en-GB', { type: 'ordinal' });
@@ -20,7 +20,7 @@ export function describeTarget(rule: TargetRule): string {
       return `${amount} by the ${day === LAST_DAY ? 'last day' : ordinal(day)} of each month`;
     }
     case 'yearly': {
-      return `${amount} by ${formatDate(required(due)).replace(/ \d{4}$/, '')} each year`;
+      return `${amount} by ${dayMonth(required(due))} each year`;
     }
     case 'custom': {
       if (!rule.repeat) {

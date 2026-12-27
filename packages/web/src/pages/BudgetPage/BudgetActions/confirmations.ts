@@ -4,7 +4,7 @@ export type Confirming = 'rebudget' | 'assigned' | 'available';
 
 interface Confirmation {
   readonly title: string;
-  readonly description: string | null;
+  readonly description: string;
   readonly confirmText: string;
 }
 
@@ -16,12 +16,12 @@ export const confirmations = (month: Month): Record<Confirming, Confirmation> =>
     confirmText: 'Re-budget',
   },
   assigned: {
-    title: `Put everything assigned in ${formatMonth(month)} back in Ready to Assign?`,
-    description: null,
+    title: `Reset assigned in ${formatMonth(month)}?`,
+    description: 'Everything assigned this month goes back to Ready to Assign.',
     confirmText: 'Reset',
   },
   available: {
-    title: `Put everything available in ${formatMonth(month)} back in Ready to Assign?`,
+    title: `Reset available in ${formatMonth(month)}?`,
     description:
       'Every category is left with nothing available. Money not yet spent goes back to Ready to Assign, and any overspending is taken out of it.',
     confirmText: 'Reset',

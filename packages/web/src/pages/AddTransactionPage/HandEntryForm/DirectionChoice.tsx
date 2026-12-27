@@ -7,7 +7,7 @@ export function DirectionChoice({ direction, setDirection }: DirectionChoiceProp
   return (
     <Segmented<'out' | 'in'>
       block
-      aria-label="Money in or out"
+      aria-label="Paid out or in"
       value={direction}
       onChange={(value) => {
         setDirection(value);

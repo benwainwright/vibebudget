@@ -17,7 +17,7 @@ export function useUsersPage() {
   const remove = useMutation({
     mutationFn: (user: User) => unwrap(client.users[':id'].$delete({ param: { id: user.id } })),
     onSuccess: async (_result, user) => {
-      notifySuccess(`Removed ${user.name}`);
+      notifySuccess(`Deleted ${user.name}`);
       await queryClient.invalidateQueries({ queryKey: queries.users().queryKey });
     },
     onError: notifyError,

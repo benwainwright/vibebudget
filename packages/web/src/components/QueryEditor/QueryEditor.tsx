@@ -7,10 +7,11 @@ import { useQueryEditor } from './useQueryEditor.ts';
 export interface QueryEditorProperties {
   readonly value: string;
   readonly onChange: (query: string) => void;
+  readonly error?: string | undefined;
   readonly rule?: boolean;
 }
 
-export function QueryEditor({ value, onChange, rule = false }: QueryEditorProperties) {
+export function QueryEditor({ value, onChange, error, rule = false }: QueryEditorProperties) {
   const { valuesFor, matched } = useQueryEditor({ value, rule });
   return (
     <Flex vertical gap={8}>
@@ -28,6 +29,7 @@ export function QueryEditor({ value, onChange, rule = false }: QueryEditorProper
         onChange={onChange}
         valuesFor={valuesFor}
         rule={rule}
+        error={error}
       />
       <MatchPreview query={matched} />
     </Flex>

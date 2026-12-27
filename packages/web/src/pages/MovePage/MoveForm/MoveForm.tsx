@@ -1,6 +1,8 @@
+import { hasText } from '@budget/core';
 import type { BudgetCategoryLine, BudgetMonth, Month } from '@budget/core';
 import { Alert, Flex, Typography } from 'antd';
-import { AmountToMove } from '#src/components/AmountToMove.tsx';
+import { MoneyField } from '#src/components/MoneyField.tsx';
+
 import { CategoryChoices } from '#src/components/CategoryChoices.tsx';
 import { FindCategory } from '#src/components/FindCategory.tsx';
 import { money } from '#src/lib/format.ts';
@@ -15,7 +17,7 @@ export interface MoveFormProperties {
 }
 
 export function MoveForm(properties: MoveFormProperties) {
-  const { text, setText, find, setFind, isTooMuch, isWrong, places, give } = useMoveForm(properties);
+  const { text, setText, find, setFind, problem, places, give } = useMoveForm(properties);
   const { line, given } = properties;
   if (line.available <= 0) {
     return <Alert type="info" title={`${line.name} has no money to move this month.`} />;
@@ -25,20 +27,14 @@ export function MoveForm(properties: MoveFormProperties) {
       <Typography.Text>
         {line.name} has {money(line.available)}.
       </Typography.Text>
-      <AmountToMove id="move-amount" value={text} wrong={isWrong} onChange={setText}>
-        {isTooMuch && (
-          <Typography.Text type="danger" style={{ fontSize: 12 }}>
-            {line.name} only has {money(line.available)} to move.
-          </Typography.Text>
-        )}
-      </AmountToMove>
+      <MoneyField label="Amount to move" value={text} onChange={setText} error={problem} />
       <FindCategory id="move-find" value={find} onChange={setFind}>
         Choose where it goes.
       </FindCategory>
       {places.length === 0 ? (
         <Alert type="info" title={`No category is called “${find.trim()}”.`} />
       ) : (
-        <CategoryChoices label="Move it to" choices={places} disabled={isWrong || given} onChoose={give} />
+        <CategoryChoices label="Move it to" choices={places} disabled={hasText(problem) || given} onChoose={give} />
       )}
     </Flex>
   );

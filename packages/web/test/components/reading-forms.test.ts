@@ -23,7 +23,7 @@ import { readTarget } from '#src/components/TargetEditor/TargetForm/read-target.
 import { findProblems, isWithoutProblems, leftToSplit } from '#src/pages/AddTransactionPage/HandEntryForm/find-problems.ts';
 import { positiveAmount } from '#src/pages/AddTransactionPage/HandEntryForm/positive-amount.ts';
 import { savedText } from '#src/pages/AddTransactionPage/HandEntryForm/saved-text.ts';
-import { findProblem } from '#src/pages/ForecastPage/ScenarioPaymentForm/find-problem.ts';
+import { findProblems as findPaymentProblems } from '#src/pages/ForecastPage/ScenarioPaymentForm/find-problems.ts';
 
 type ScheduleFields = Parameters<typeof readSchedule>[0];
 
@@ -45,13 +45,13 @@ const schedule = (fields: Partial<ScheduleFields>) =>
 const isSuggestedSalary = (amount: number, categoryId: string) =>
   scheduleFromSuggestion({ amount, categoryId } as Parameters<typeof scheduleFromSuggestion>[0]).isSalary;
 
-describe('reading the scheduled transaction form', () => {
+describe('reading the scheduled payment form', () => {
   it('takes the amount as money out or in, whatever sign it’s typed with', () => {
     expect(schedule({})).toMatchObject({ schedule: { amount: -50_000, query: 'payee = Landlord', nextDate: null } });
     expect(schedule({ amountText: '-500' })).toMatchObject({ schedule: { amount: -50_000 } });
     expect(schedule({ amountText: '-500', direction: 'inflow' })).toMatchObject({ schedule: { amount: 50_000 } });
     expect(schedule({ amountText: '  ' })).toMatchObject({ schedule: { amount: null } });
-    expect(schedule({ amountText: 'lots' })).toEqual({ problem: 'Enter the amount as a number, like 12.50' });
+    expect(schedule({ amountText: 'lots' })).toHaveProperty('problems.amount', 'Enter an amount, like 12.50');
   });
 
   it('keeps the next date only when it’s been changed', () => {
@@ -216,10 +216,11 @@ const labels = (...input: Parameters<typeof modeOptions>) => modeOptions(...inpu
 
 describe('reading the target form', () => {
   it('needs an amount, and a date only where it has one', () => {
-    expect(target({ kind: 'monthly', text: '0' })).toHaveProperty('problem', 'Enter an amount, such as 46 or 12.50');
-    expect(target({ kind: 'monthly', text: '' })).toHaveProperty('problem');
-    expect(target({ kind: 'yearly' })).toEqual({ problem: 'Choose when it’s due' });
-    expect(target({ kind: 'custom' })).toEqual({ problem: 'Choose when it’s due' });
+    const amount = 'Enter an amount, like 12.50';
+    expect(target({ kind: 'monthly', text: '0' }).problems).toEqual({ amount, date: undefined });
+    expect(target({ kind: 'monthly', text: '' }).problems).toHaveProperty('amount', amount);
+    expect(target({ kind: 'yearly' }).problems).toEqual({ amount: undefined, date: 'Choose a date' });
+    expect(target({ kind: 'custom' }).problems).toHaveProperty('date', 'Choose a date');
     expect(target({ kind: 'monthly' })).toMatchObject({ target: { amount: 4600, dueDate: '2000-01-05', unit: 'month', every: 1 } });
     expect(target({ kind: 'weekly' })).toMatchObject({ target: { unit: 'week', every: 1, repeat: true } });
     expect(target({ kind: 'custom', date: '2027-01-01' })).toMatchObject({ target: { unit: 'week', every: 2, repeat: false } });
@@ -256,12 +257,10 @@ describe('the rule form', () => {
     });
   });
 
-  it('says what’s wrong with the name first, then the statement', () => {
-    expect(read({})).toMatchObject({ problem: null, fields: { categoryId: 'food' } });
-    const nameless = read({ name: ' ' }).problem;
-    expect(nameless).toBeTruthy();
-    expect(read({ name: ' ', statement: 'set category = Gone where payee = Shop' }).problem).toBe(nameless);
-    expect(read({ statement: 'set category = Gone where payee = Shop' }).problem).toBe('There’s no category called Gone');
+  it('says what’s wrong with the name and with the statement', () => {
+    expect(read({})).toMatchObject({ problems: { name: undefined, statement: undefined }, fields: { categoryId: 'food' } });
+    const statement = 'set category = Gone where payee = Shop';
+    expect(read({ name: ' ', statement }).problems).toEqual({ name: 'Give it a name', statement: 'There’s no category called Gone' });
   });
 });
 
@@ -273,7 +272,7 @@ const part = (fields: object = {}) => ({ categoryId: 'food', amount: '6', ...fie
 describe('adding a transaction by hand', () => {
   it('names what’s missing', () => {
     expect(isWithoutProblems(problems())).toBe(true);
-    expect(problems({ total: null })).toHaveProperty('amount', 'Enter how much it was');
+    expect(problems({ total: null })).toHaveProperty('amount', 'Enter an amount, like 12.50');
     expect(problems({ payee: ' ' })).toHaveProperty('payee', 'Who was it paid to?');
     expect(problems({ categoryId: null })).toHaveProperty('category', 'Choose a category');
     expect(problems({ accountId: null })).toHaveProperty('account', 'Choose an account');
@@ -287,7 +286,10 @@ describe('adding a transaction by hand', () => {
     expect(splitProblems(part(), part({ amount: '3' }))).toMatchObject({ category: undefined, left: '£1.00 still to split' });
     expect(splitProblems(part(), part({ amount: '5' }))).toHaveProperty('left', '£1.00 too much');
     const unfinished = splitProblems(part({ amount: '10' }), part({ categoryId: null, amount: '' }));
-    expect(unfinished).toMatchObject({ left: undefined, parts: [{}, { category: 'Choose a category', amount: 'Enter how much' }] });
+    expect(unfinished).toMatchObject({
+      left: undefined,
+      parts: [{}, { category: 'Choose a category', amount: 'Enter an amount, like 12.50' }],
+    });
     expect(isWithoutProblems(unfinished)).toBe(false);
     expect(problems({ total: null, parts: [part()] })).toHaveProperty('left', undefined);
     expect(leftToSplit({ total: null, parts: [part()] })).toBe(-600);
@@ -305,22 +307,29 @@ describe('adding a transaction by hand', () => {
   });
 });
 
-const problem = (fields: object = {}) =>
-  findProblem({ name: 'Car', date: '2026-12-14', until: '', isOnce: false, amount: 100, today: '2026-12-14', ...fields });
+const paymentProblems = (fields: object = {}) =>
+  findPaymentProblems({ name: 'Car', date: '2026-12-14', until: '', isOnce: false, amount: 100, today: '2026-12-14', ...fields });
 
 describe('a payment in a scenario', () => {
-  it('names the first thing that’s wrong', () => {
-    expect(problem()).toBeNull();
-    expect(problem({ name: ' ', amount: 0 })).toBe('Give it a name');
-    expect(problem({ amount: 0, date: '' })).toBe('Enter an amount, such as 46 or 12.50');
-    expect(problem({ date: '' })).toBe('Choose a date');
-    expect(problem({ until: '2026-12-13' })).toBe('It must end after the first payment');
-    expect(problem({ until: '2026-12-14' })).toBeNull();
+  it('names each thing that’s wrong', () => {
+    const none = { name: undefined, amount: undefined, date: undefined, until: undefined };
+    expect(paymentProblems()).toEqual(none);
+    expect(paymentProblems({ name: ' ', amount: 0, date: '' })).toEqual({
+      name: 'Give it a name',
+      amount: 'Enter an amount, like 12.50',
+      date: 'Choose a date',
+      until: undefined,
+    });
+    expect(paymentProblems({ until: '2026-12-13' })).toHaveProperty('until', 'It must end after the first payment');
+    expect(paymentProblems({ until: '2026-12-14' })).toEqual(none);
   });
 
   it('starts from today when it’s a one-off', () => {
-    expect(problem({ isOnce: true })).toBeNull();
-    expect(problem({ isOnce: true, date: '2026-12-13' })).toBe('Scenarios start from today, so choose a later date');
-    expect(problem({ date: '2026-12-13' })).toBeNull();
+    expect(paymentProblems({ isOnce: true })).toHaveProperty('date', undefined);
+    expect(paymentProblems({ isOnce: true, date: '2026-12-13' })).toHaveProperty(
+      'date',
+      'Scenarios start from today, so choose a later date',
+    );
+    expect(paymentProblems({ date: '2026-12-13' })).toHaveProperty('date', undefined);
   });
 });

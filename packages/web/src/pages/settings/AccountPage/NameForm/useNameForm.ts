@@ -1,3 +1,6 @@
+import { updateMeSchema } from '@budget/core';
+import { problemsByField } from '#src/lib/problems-by-field.ts';
+import { useProblems } from '#src/lib/useProblems.ts';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -17,9 +20,12 @@ export function useNameForm({ me }: NameFormProperties) {
     },
     onError: notifyError,
   });
+  const { problems, show, isRight } = useProblems(problemsByField(updateMeSchema.safeParse({ name })));
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    save.mutate();
+    if (isRight()) {
+      save.mutate();
+    }
   };
-  return { name, setName, save, submit };
+  return { name, setName, save, problems, show, submit };
 }

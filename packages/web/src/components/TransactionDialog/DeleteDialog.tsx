@@ -18,7 +18,6 @@ export function DeleteDialog({ transaction, accounts, onClose }: DeleteDialogPro
       <ConfirmButtons
         danger
         confirmText="Delete"
-        cancelText="Keep"
         onClose={onClose}
         onConfirm={() => {
           remove.mutate(transaction);

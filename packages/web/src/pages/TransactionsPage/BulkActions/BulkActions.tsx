@@ -3,7 +3,6 @@ import { EditOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { BulkDelete } from './BulkDelete.tsx';
 import { BulkEditPanel } from './BulkEditPanel.tsx';
-import { plural } from './plural.ts';
 import type { BulkProperties } from './types.ts';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { PickAll } from '#src/pages/TransactionsPage/PickAll.tsx';
@@ -15,7 +14,7 @@ interface BulkActionsProperties extends BulkProperties, Pick<ReturnType<typeof u
 }
 
 export function BulkActions({ selected, shownRows, pick, context, onClear }: Readonly<BulkActionsProperties>) {
-  const { editing, openEditor, closeEditor, remove } = useBulkActions();
+  const { editing, openEditor, closeEditor, ...deleting } = useBulkActions();
   if (selected.length === 0) {
     return null;
   }
@@ -26,13 +25,13 @@ export function BulkActions({ selected, shownRows, pick, context, onClear }: Rea
   return (
     <Flex gap={8} align="center" wrap className={styles['bulkActions']} data-hides-add role="toolbar" aria-label="Chosen transactions">
       {context.layout === 'phone' && <PickAll selected={selected} shownRows={shownRows} pick={pick} />}
-      <Typography.Text strong>{plural(selected.length)} chosen</Typography.Text>
+      <Typography.Text strong>{selected.length} chosen</Typography.Text>
       <Button icon={<EditOutlined aria-hidden />} onClick={openEditor}>
         Edit
       </Button>
-      <BulkDelete remove={remove} selected={selected} />
+      <BulkDelete {...deleting} selected={selected} />
       <Button type="text" onClick={onClear}>
-        Choose none
+        Clear
       </Button>
       <BulkEditPanel open={editing} selected={selected} context={context} onClose={closeEditor} onDone={finishEditing} />
     </Flex>

@@ -10,7 +10,7 @@ import {
 } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { findTransaction } from '#src/cache/transaction-lists.ts';
-import { dayMonth } from '#src/lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import { categoryName } from '#src/lib/labels.ts';
 import { queries } from '#src/queries/queries.ts';
 import type { KeptNote } from './keep-for-later.ts';
@@ -31,7 +31,7 @@ function knownCategories(queryClient: QueryClient) {
 export const categoryNamed = (queryClient: QueryClient, categoryId: string | null) =>
   categoryName({ categoryId, categories: knownCategories(queryClient) });
 
-export const itemNamed = ({ payee, date }: Item) => `${payee}, ${dayMonth(date)}`;
+export const itemNamed = ({ payee, date }: Item) => `${payee}, ${formatDate(date)}`;
 
 function knownTransaction(queryClient: QueryClient, id: string): Transaction | undefined {
   const recent = queryClient.getQueryData<Dashboard>(['dashboard'])?.recent ?? [];

@@ -82,13 +82,13 @@ describe('history', () => {
       next: null,
     });
     const { user } = renderApp('/history');
-    expect(titles(await screen.findByRole('list', { name: /^Monday,? 14 December 2026$/ }))).toEqual([
+    expect(titles(await screen.findByRole('list', { name: /^Monday,? 14 December$/ }))).toEqual([
       'Moved £20.00 from Fun to Food15:05. December 2026 budget.',
       'Moved £15.00 from Ready to Assign to Food14:00. December 2026 budget.',
       'Moved £5.00 from Food to Ready to Assign13:00. December 2026 budget.',
       'Auto budget assigned £50.0012:00. You pressed Auto budget.',
     ]);
-    expect(titles(screen.getByRole('list', { name: /^Sunday,? 13 December 2026$/ }))).toEqual([
+    expect(titles(screen.getByRole('list', { name: /^Sunday,? 13 December$/ }))).toEqual([
       'Moved £20.00 into the Bills pot12:00.',
       'Moved £3.00 out of a pot11:00.',
       'Couldn’t move £7.00 into the Bills pot10:00. Monzo is down.',

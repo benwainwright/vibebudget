@@ -11,14 +11,15 @@ interface FileFieldProperties {
   readonly label: string;
   readonly description: ReactNode;
   readonly accept: string;
+  readonly error?: string | undefined;
   readonly file: File | null;
   readonly onChoose: (file: File | null) => void;
 }
 
-export function FileField({ label, description, accept, file, onChoose }: FileFieldProperties) {
+export function FileField({ label, description, accept, error, file, onChoose }: FileFieldProperties) {
   const { input, open } = useFileField();
   return (
-    <Field label={label} description={description}>
+    <Field label={label} description={description} error={error}>
       {(id) => (
         <div className={styles['chosen']}>
           <input

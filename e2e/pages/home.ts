@@ -47,7 +47,7 @@ export class HomePage extends Component {
   }
 
   public async add() {
-    await this.page.getByRole('link', { name: 'Add a transaction' }).click();
+    await this.page.getByRole('link', { name: 'Add transaction' }).click();
   }
 
   public sections() {
@@ -76,7 +76,10 @@ export class HomePage extends Component {
 
   public async deleteWaiting() {
     await this.page.getByRole('button', { name: 'Delete', exact: true }).click();
-    await this.page.locator('.ant-popconfirm').getByRole('button', { name: 'Delete', exact: true }).click();
+    await this.page
+      .getByRole('dialog', { name: /^Delete / })
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
   }
 
   public suggestion(name: string): Locator {
@@ -106,8 +109,9 @@ export class HomePage extends Component {
     await this.recentOne(payee)
       .getByRole('button', { name: `Edit ${payee}` })
       .click();
-    const panel = this.dialog('Edit transaction');
-    await panel.getByLabel('Paid to').fill(name);
+    const panel = this.dialog(`Edit ${payee}`);
+    await panel.getByLabel('Payee').fill(name);
+    await panel.getByLabel('Payee').press('Tab');
     await this.pick({ within: panel, label: 'Category', name: category });
     await panel.getByRole('button', { name: 'Save' }).click();
   }
@@ -131,11 +135,11 @@ export class HomePage extends Component {
   }
 
   public async matchOverdue(name: string, payee: string) {
-    await this.dialog(`Overdue: ${name}`).getByTestId(`option-${payee}`).click();
+    await this.dialog(`Settle ${name}`).getByTestId(`option-${payee}`).click();
   }
 
   public async dismissOverdue(name: string) {
-    await this.dialog(`Overdue: ${name}`)
+    await this.dialog(`Settle ${name}`)
       .getByRole('button', { name: /^Dismiss/ })
       .click();
   }
@@ -148,7 +152,7 @@ export class HomePage extends Component {
     await sheet.getByLabel('Part 1 amount').fill(onTop);
     await sheet.getByRole('button', { name: /On top of the usual/ }).click();
     await this.pick({ within: sheet, label: 'Part 1 goes to', name: category });
-    await sheet.getByRole('button', { name: 'Save for this payment' }).click();
+    await sheet.getByRole('button', { name: 'Save' }).click();
   }
 
   public async cover(category: string) {

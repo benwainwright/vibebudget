@@ -7,7 +7,7 @@ type AddPartButtonProperties = Readonly<Pick<HandEntry, 'addPart' | 'isSplitting
 export function AddPartButton({ addPart, isSplitting }: AddPartButtonProperties) {
   return (
     <Button icon={<PlusOutlined aria-hidden />} onClick={addPart}>
-      {isSplitting ? 'Add another part' : 'Split between categories or payees'}
+      {isSplitting ? 'Add part' : 'Split between categories or payees'}
     </Button>
   );
 }

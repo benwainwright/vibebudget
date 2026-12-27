@@ -8,10 +8,11 @@ import { Suggestions } from './Suggestions.tsx';
 import type { QueryInputProperties } from './types.ts';
 import { useQueryInput } from './useQueryInput.ts';
 
-export function QueryInput({ label = 'Search transactions', placeholder = label, ...properties }: QueryInputProperties) {
+export function QueryInput({ label = 'Search transactions', placeholder = label, error, ...properties }: QueryInputProperties) {
   const { token } = theme.useToken();
   const query = useQueryInput(properties);
-  const { text, problem, mirror, listId, choices, accept, completion } = query;
+  const { text, mirror, listId, choices, accept, completion } = query;
+  const problem = query.problem ?? error;
   const border = hasText(problem) ? token.colorError : token.colorBorder;
   return (
     <div className={styles['queryInput']}>
@@ -25,7 +26,7 @@ export function QueryInput({ label = 'Search transactions', placeholder = label,
         }}
       >
         <SearchOutlined aria-hidden className={styles['queryIcon']} style={{ color: token.colorTextTertiary }} />
-        <Highlight text={text} rule={properties.rule ?? false} mirror={mirror} isWrong={problem !== null} />
+        <Highlight text={text} rule={properties.rule ?? false} mirror={mirror} isWrong={query.problem !== null} />
         <QueryBox query={query} label={label} placeholder={placeholder} />
         <Suggestions listId={listId} choices={choices} accept={accept} completion={completion} />
       </div>

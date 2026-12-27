@@ -10,7 +10,6 @@ export function ConfirmImport({ confirming, importData, file, setConfirming }: C
       open={confirming}
       title="Replace everything here?"
       confirmText="Replace everything"
-      cancelText="Keep what’s here"
       danger
       onConfirm={() => {
         importData.mutate(required(file));

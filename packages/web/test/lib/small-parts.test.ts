@@ -87,7 +87,7 @@ describe('a category’s name', () => {
     const named = (categoryId: string | null) => categoryName({ categoryId, categories, accounts });
     expect(named('fun')).toBe('Fun');
     expect(named('gone')).toBe('Unknown category');
-    expect(named(null)).toBe('No category');
+    expect(named(null)).toBe('Uncategorised');
     expect(named(INCOME_CATEGORY_ID)).toBe('Ready to Assign');
     expect(named(TRANSFER_CATEGORY_ID)).toBe('Transfer between accounts');
     expect(named(`${TRANSFER_CATEGORY_ID}:isa`)).toBe('Transfer: ISA');

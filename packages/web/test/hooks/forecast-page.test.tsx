@@ -174,7 +174,7 @@ describe('useOverlay', () => {
     });
     expect(onChanged).toHaveBeenCalledOnce();
     expect(result.current.applied).toHaveLength(base.recurring.length + 1);
-    expect([result.current.categoryName('food'), result.current.categoryName(null)]).toEqual(['Food', 'No category']);
+    expect([result.current.categoryName('food'), result.current.categoryName(null)]).toEqual(['Food', 'Uncategorised']);
   });
 });
 
@@ -296,13 +296,13 @@ describe('useScenarioPaymentForm', () => {
       });
     };
     submit();
-    expect(result.current.problem).toBeTypeOf('string');
+    expect(result.current.show(result.current.problems.amount)).toBeTypeOf('string');
     expect(onSave).not.toHaveBeenCalled();
     act(() => {
       result.current.setText('10');
     });
     submit();
-    expect(result.current.problem).toBeNull();
+    expect(result.current.problems.amount).toBeUndefined();
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'New job', amount, until: null }));
   });
 });

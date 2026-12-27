@@ -1,4 +1,5 @@
-import { required, toDecimalString } from '@budget/core';
+import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
+import { required, toDecimalString, type Minor } from '@budget/core';
 import { useState } from 'react';
 import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
 import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
@@ -8,12 +9,18 @@ import { notifySuccess } from '#src/notify/notify.ts';
 import { movePlaces } from './move-places.ts';
 import type { MoveFormProperties } from './MoveForm.tsx';
 
+function amountProblem(amount: Minor | null, { name, available }: MoveFormProperties['line']) {
+  if (amount === null || amount <= 0) {
+    return ENTER_AMOUNT;
+  }
+  return amount > available ? `${name} only has ${money(available)} to move` : undefined;
+}
+
 export function useMoveForm({ month, budget, line, onGiven }: MoveFormProperties) {
   const move = useMoveMoney(month);
   const [text, setText] = useState<string | null>(null);
   const [find, setFind] = useState('');
   const amount = text === null ? line.available : parseMoneyInput(text);
-  const isTooMuch = amount !== null && amount > line.available;
   const give = (place: CategoryChoice) => {
     const moved = required(amount);
     move.mutate({ fromCategoryId: line.id, toCategoryId: place.id, amount: moved });
@@ -25,8 +32,7 @@ export function useMoveForm({ month, budget, line, onGiven }: MoveFormProperties
     setText,
     find,
     setFind,
-    isTooMuch,
-    isWrong: amount === null || amount <= 0 || isTooMuch,
+    problem: amountProblem(amount, line),
     places: movePlaces({ budget, categoryId: line.id, find }),
     give,
   };

@@ -1,6 +1,5 @@
-import { Flex } from 'antd';
 import { ExplainedDates } from '#src/components/ExplainedDates/ExplainedDates.tsx';
-import { DatesFields } from '#src/components/DatesFields.tsx';
+import { RangePicker } from '#src/components/RangePicker/RangePicker.tsx';
 import { FORECAST_PRESETS, lastForecastDay } from '#src/lib/forecast-range.ts';
 import { toIsoDate } from '@budget/core';
 import type { useForecastReport } from './useForecastReport.ts';
@@ -11,9 +10,7 @@ export function ForecastDates({ range, show }: ForecastDatesProperties) {
   return (
     <ExplainedDates
       dates={
-        <Flex gap={8} align="center" wrap>
-          <DatesFields range={range} presets={FORECAST_PRESETS} onChange={show} first={toIsoDate(new Date())} last={lastForecastDay()} />
-        </Flex>
+        <RangePicker range={range} presets={FORECAST_PRESETS} onChange={show} first={toIsoDate(new Date())} last={lastForecastDay()} />
       }
     >
       What you’d have on hand each day if every scheduled payment in and out happens on time, auto budget runs when each income comes in and

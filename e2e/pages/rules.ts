@@ -25,7 +25,7 @@ export class RulesPage extends Component {
 
   public async edit(name: string) {
     await this.page.getByRole('button', { name: `Edit ${name}` }).click();
-    return this.form('Edit rule');
+    return this.form(`Edit ${name}`);
   }
 
   public form(name: string) {
@@ -38,10 +38,10 @@ export class RulesPage extends Component {
       matchCount: dialog.getByTestId('match-count'),
       preview: () => dialog.getByRole('button', { name: 'Preview matches' }).click(),
       save: async () => {
-        await dialog.getByRole('button', { name: 'Save rule' }).click();
+        await dialog.getByRole('button', { name: /^(Save|Add)$/ }).click();
         await expect(dialog).toBeHidden();
       },
-      saveAndApply: () => dialog.getByRole('button', { name: 'Save and apply' }).click(),
+      saveAndApply: () => dialog.getByRole('button', { name: /^(Save|Add) and apply$/ }).click(),
     };
   }
 

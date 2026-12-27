@@ -148,7 +148,7 @@ test('opens a transaction’s menu where it’s right-clicked, or from the keybo
   await expect(edit).toBeFocused();
   await expect(edit).toHaveCSS('outline-style', 'none');
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitem', { name: 'Create a rule from this' })).toHaveCSS('outline-style', 'solid');
+  await expect(page.getByRole('menuitem', { name: 'Add rule' })).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Escape');
   await expect(edit).toBeHidden();
   await transactions.ticked('Bakery').focus();
@@ -187,7 +187,7 @@ test('keeps the bar for ticked transactions clear of the bottom', async () => {
   await transactions.choose('Bakery');
   await expect(transactions.chosen).toBeVisible();
   expect(COMPUTER.height - (await bottomOf(transactions.chosen))).toBeGreaterThanOrEqual(16);
-  await expect(page.getByRole('button', { name: 'Choose none' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Clear' })).toBeInViewport({ ratio: 1 });
 });
 
 test('keeps the headings of a long list of transactions in view', async () => {

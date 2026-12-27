@@ -20,11 +20,10 @@ import { useAccountPage } from '#src/pages/settings/AccountPage/useAccountPage.t
 import { useNameForm } from '#src/pages/settings/AccountPage/NameForm/useNameForm.ts';
 import { usePasswordForm } from '#src/pages/settings/AccountPage/PasswordForm/usePasswordForm.ts';
 import { useSettingsLayout } from '#src/pages/settings/SettingsLayout/useSettingsLayout.ts';
-import { useSettingsPage } from '#src/pages/settings/SettingsPage/useSettingsPage.ts';
 import { useAddUserForm } from '#src/pages/settings/UsersPage/AddUserForm/useAddUserForm.ts';
 import { useResetPasswordForm } from '#src/pages/settings/UsersPage/ResetPasswordForm/useResetPasswordForm.ts';
 import { useUsersPage } from '#src/pages/settings/UsersPage/useUsersPage.ts';
-import { useSettingsSections } from '#src/pages/settings/useSettingsSections.ts';
+import { useSettingsGroups } from '#src/pages/settings/useSettingsGroups.ts';
 import { budget } from '#test/support/budget-page.tsx';
 import { account, onPhone } from '#test/support/harness.tsx';
 import { runHook, submitted } from '#test/support/run-hook.tsx';
@@ -287,7 +286,7 @@ describe('usePasswordForm', () => {
     const hook = runHook(usePasswordForm, { routes: { 'POST /api/me/password': { token: 'new token' } } });
     await hook.act(({ setCurrent, setPassword }) => {
       setCurrent('old one');
-      setPassword('new one');
+      setPassword('a new password');
     });
     await hook.act(({ submit }) => {
       submit(submitted());
@@ -296,20 +295,17 @@ describe('usePasswordForm', () => {
       expect(tokenStore.get()).toBe('new token');
     });
     expect(hook.current()).toMatchObject({ current: '', password: '' });
-    expect(hook.api.bodies('POST', '/api/me/password')).toEqual([{ current: 'old one', password: 'new one' }]);
+    expect(hook.api.bodies('POST', '/api/me/password')).toEqual([{ current: 'old one', password: 'a new password' }]);
   });
 });
 
-describe.each([
-  { name: 'useSettingsSections', useIt: useSettingsSections },
-  { name: 'useSettingsPage', useIt: () => Object.values(useSettingsPage()).flat() },
-  { name: 'useSettingsLayout', useIt: () => useSettingsLayout().groups.flatMap(({ sections }) => sections) },
-])('$name', ({ useIt }) => {
+describe('useSettingsGroups', () => {
   it('has users only for an admin', async () => {
-    const hook = runHook(useIt, { routes: { 'GET /api/me': me } });
-    const others = hook.current().length;
+    const hook = runHook(useSettingsGroups, { routes: { 'GET /api/me': me } });
+    const names = () => hook.current().flatMap(({ sections }) => sections.map(({ label }) => label));
+    expect(names()).not.toContain('Users');
     await waitFor(() => {
-      expect(hook.current()).toHaveLength(others + 1);
+      expect(names()).toContain('Users');
     });
   });
 });
@@ -377,6 +373,6 @@ describe('useUsersPage', () => {
       return remove.mutateAsync(friend);
     });
     expect(hook.current().asked).toBeNull();
-    expect(document.body).toHaveTextContent('Removed friend');
+    expect(document.body).toHaveTextContent('Deleted friend');
   });
 });

@@ -2,7 +2,7 @@ import { CategoryFields } from './CategoryFields.tsx';
 import type { FormProperties } from '#src/components/CategoryEditor/types.ts';
 import type { Category } from '@budget/core';
 
-import { NameForm } from '#src/components/CategoryEditor/NameForm.tsx';
+import { NameForm } from '#src/components/CategoryEditor/NameForm/NameForm.tsx';
 import { DeleteWithMove } from '#src/components/CategoryEditor/DeleteWithMove/DeleteWithMove.tsx';
 
 import { useCategoryForm } from './useCategoryForm.ts';
@@ -20,7 +20,8 @@ export function CategoryForm({ category, data, edits, onClose }: CategoryFormPro
   return (
     <NameForm
       name={fields.name}
-      submit="Save"
+      setName={fields.setName}
+      save="Save"
       onSubmit={save}
       onClose={onClose}
       remove={

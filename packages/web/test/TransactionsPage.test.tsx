@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { account, findOption, mockApi, onPhone, openMenu, page, renderApp, type ApiRequest } from './support/harness.tsx';
@@ -14,7 +15,7 @@ describe('TransactionsPage', () => {
     const landlord = await screen.findByTestId('transaction-Landlord');
     expect(within(landlord).getByText('RENT')).toBeInTheDocument();
     expect(within(landlord).getByText('-£1,200.00')).toBeInTheDocument();
-    expect(within(landlord).getByText('2 Dec 2026')).toBeInTheDocument();
+    expect(within(landlord).getByText(formatDate('2026-12-02'))).toBeInTheDocument();
     await waitFor(() => {
       expect(within(landlord).getByText('Current')).toBeInTheDocument();
     });
@@ -131,7 +132,7 @@ describe('TransactionsPage', () => {
       ],
     });
     const { user } = renderApp('/add');
-    await user.type(await screen.findByLabelText('Paid to'), 'lord');
+    await user.type(await screen.findByLabelText('Payee'), 'lord');
     expect(await findOption('Landlord')).toBeInTheDocument();
     expect(screen.queryByTitle('Tesco')).not.toBeInTheDocument();
   });
@@ -217,7 +218,7 @@ describe('TransactionsPage', () => {
       expect(button).toBeEnabled();
     });
     await user.click(button);
-    const panel = within(await screen.findByRole('dialog', { name: 'Add a transaction' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Add transaction' }));
     const chosen = await panel.findByLabelText('Account', { selector: 'input' });
     expect(chosen.closest('.ant-select')).toHaveTextContent('Savings');
   });
@@ -228,8 +229,8 @@ describe('TransactionsPage', () => {
     const { user } = renderApp('/transactions?accountId=acc-2');
     expect(await screen.findByRole('heading', { name: 'Savings' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add transaction' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Add a transaction' }));
-    const panel = within(await screen.findByRole('dialog', { name: 'Add a transaction' }));
+    await user.click(screen.getByRole('link', { name: 'Add transaction' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Add transaction' }));
     const chosen = await panel.findByLabelText('Account', { selector: 'input' });
     expect(chosen.closest('.ant-select')).toHaveTextContent('Savings');
   });
@@ -242,7 +243,7 @@ describe('TransactionsPage', () => {
       expect(button).toBeEnabled();
     });
     await user.click(button);
-    expect(await screen.findByRole('heading', { name: 'Add a transaction' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Add transaction' })).toBeInTheDocument();
   });
 
   it('works before categories and accounts load', async () => {

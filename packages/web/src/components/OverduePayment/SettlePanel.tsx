@@ -14,7 +14,7 @@ export function SettlePanel({ open, setOpen, payment }: SettlePanelProperties) {
       onClose={() => {
         setOpen(false);
       }}
-      title={`Overdue: ${payment.name}`}
+      title={`Settle ${payment.name}`}
     >
       <Settle
         payment={payment}

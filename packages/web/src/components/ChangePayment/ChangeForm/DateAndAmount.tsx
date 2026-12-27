@@ -19,7 +19,7 @@ export function DateAndAmount({ date, setDate, due, isComesIn, amountText, setAm
         description={date === due ? undefined : `Usually ${formatDate(due)}`}
       />
       <TextField
-        label={isComesIn ? 'Amount in' : 'Amount out'}
+        label={isComesIn ? 'Paid in' : 'Paid out'}
         inputMode="decimal"
         placeholder="Any amount"
         value={amountText}

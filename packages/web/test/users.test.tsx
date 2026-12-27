@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tokenStore } from '#src/api/token-store.ts';
@@ -52,13 +53,13 @@ describe('users', () => {
     const panel = await screen.findByRole('dialog', { name: 'Add user' });
     await user.type(within(panel).getByLabelText(/^Name/), 'Sam');
     await user.type(within(panel).getByLabelText(/^Password/), 'long password');
-    await user.click(within(panel).getByRole('button', { name: 'Add user' }));
+    await user.click(within(panel).getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Someone is already called Sam')).toBeInTheDocument();
     await user.clear(within(panel).getByLabelText(/^Name/));
     await user.type(within(panel).getByLabelText(/^Name/), 'Kim');
-    await user.click(within(panel).getByRole('button', { name: 'Add user' }));
+    await user.click(within(panel).getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Kim can sign in now')).toBeInTheDocument();
-    expect(await within(list).findByRole('listitem', { name: 'Kim' })).toHaveTextContent('Added 25 Dec 2026');
+    expect(await within(list).findByRole('listitem', { name: 'Kim' })).toHaveTextContent(`Added ${formatDate('2026-12-25')}`);
     expect(api.sent('POST', '/api/users')[1]?.body).toEqual({ name: 'Kim', password: 'long password' });
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -75,13 +76,13 @@ describe('users', () => {
     const { api } = setup();
     const { user } = renderApp('/settings/users');
     await user.click(await screen.findByRole('button', { name: 'Reset password' }));
-    const panel = await screen.findByRole('dialog', { name: 'New password for Sam' });
+    const panel = await screen.findByRole('dialog', { name: 'Reset password for Sam' });
     await user.type(within(panel).getByLabelText(/^New password/), 'not allowed');
-    await user.click(within(panel).getByRole('button', { name: 'Set password' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Not that one')).toBeInTheDocument();
     await user.clear(within(panel).getByLabelText(/^New password/));
     await user.type(within(panel).getByLabelText(/^New password/), 'long password');
-    await user.click(within(panel).getByRole('button', { name: 'Set password' }));
+    await user.click(within(panel).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Sam has a new password')).toBeInTheDocument();
     expect(api.sent('POST', '/api/users/u1/password')[1]?.body).toEqual({ password: 'long password' });
     await waitFor(() => {
@@ -92,15 +93,15 @@ describe('users', () => {
   it('are removed only once you’re sure', async () => {
     const { api } = setup();
     const { user } = renderApp('/settings/users');
-    await user.click(await screen.findByRole('button', { name: 'Remove' }));
-    await user.click(within(await screen.findByRole('dialog', { name: 'Remove Sam?' })).getByRole('button', { name: 'Keep' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Delete Sam?' })).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
     expect(api.sent('DELETE', '/api/users/u1')).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove for good' }));
-    expect(await screen.findByText('Removed Sam')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('Deleted Sam')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('listitem', { name: 'Sam' })).not.toBeInTheDocument();
     });
@@ -130,9 +131,10 @@ describe('your account', () => {
     });
     const { user } = renderApp('/settings/account');
     const name = await screen.findByLabelText(/^Name/);
-    const save = screen.getByRole('button', { name: 'Save name' });
-    expect(save).toBeDisabled();
+    const save = within(name.closest('form')!).getByRole('button', { name: 'Save' });
     await user.clear(name);
+    await user.click(save);
+    expect(screen.getByText('Give it a name')).toBeInTheDocument();
     await user.type(name, 'Sam');
     await user.click(save);
     expect(await screen.findByText('Someone is already called Sam')).toBeInTheDocument();
@@ -140,9 +142,7 @@ describe('your account', () => {
     await user.type(name, 'Benjamin ');
     await user.click(save);
     expect(await screen.findByText('You sign in as Benjamin now')).toBeInTheDocument();
-    await waitFor(() => {
-      expect(save).toBeDisabled();
-    });
+    expect(name).toHaveValue('Benjamin');
     expect(screen.queryByLabelText(/^Client ID/)).not.toBeInTheDocument();
   });
 
@@ -156,11 +156,11 @@ describe('your account', () => {
     const current = await screen.findByLabelText(/^Current password/);
     await user.type(current, 'wrong');
     await user.type(screen.getByLabelText(/^New password/), 'long password');
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
+    await user.click(within(current.closest('form')!).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Your current password isn’t right')).toBeInTheDocument();
     await user.clear(current);
     await user.type(current, 'old');
-    await user.click(screen.getByRole('button', { name: 'Change password' }));
+    await user.click(within(current.closest('form')!).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText(/^Password changed/)).toBeInTheDocument();
     expect(tokenStore.get()).toBe('newer');
     expect(current).toHaveValue('');

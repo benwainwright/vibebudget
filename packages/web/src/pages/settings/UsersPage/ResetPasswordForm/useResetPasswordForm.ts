@@ -1,3 +1,6 @@
+import { resetPasswordSchema } from '@budget/core';
+import { problemsByField } from '#src/lib/problems-by-field.ts';
+import { useProblems } from '#src/lib/useProblems.ts';
 import { useState, type SubmitEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -15,9 +18,12 @@ export function useResetPasswordForm({ user, onDone }: ResetPasswordFormProperti
     },
     onError: notifyError,
   });
+  const { problems, show, isRight } = useProblems(problemsByField(resetPasswordSchema.safeParse({ password })));
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    reset.mutate();
+    if (isRight()) {
+      reset.mutate();
+    }
   };
-  return { password, setPassword, reset, submit };
+  return { password, setPassword, reset, problems, show, submit };
 }

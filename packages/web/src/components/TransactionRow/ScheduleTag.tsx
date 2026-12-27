@@ -9,7 +9,7 @@ interface ScheduleTagProperties {
 
 export function ScheduleTag({ id, name = 'Recurring' }: ScheduleTagProperties) {
   return (
-    <Link to={`/settings/scheduled?edit=${id}`} title="Edit this schedule">
+    <Link to={`/settings/scheduled?edit=${id}`} title="Edit this scheduled payment">
       <Tag color="purple" icon={<RetweetOutlined aria-hidden />} style={{ cursor: 'pointer' }}>
         {name}
       </Tag>

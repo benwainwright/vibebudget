@@ -13,7 +13,6 @@ export function ConfirmEnding({ confirming, unlink, remove, setConfirming, accou
       open={confirming === 'unlink' || confirming === 'delete'}
       title={confirming === 'unlink' ? `Unlink ${account.name}?` : `Delete ${account.name}?`}
       confirmText={confirming === 'unlink' ? 'Unlink' : 'Delete'}
-      cancelText="Cancel"
       danger={confirming === 'delete'}
       onConfirm={() => {
         (confirming === 'unlink' ? unlink : remove).mutate(undefined);

@@ -18,7 +18,7 @@ const useCancelSchedule = () =>
   useOptimistic({
     mutationFn: ({ id, query }: RecurringSummary) =>
       unwrap(client.recurring[':id'].$patch({ param: { id }, json: { query: endedToday(query) } }, sentOnce())),
-    kept: ({ name }) => ({ label: `Cancel the schedule ${name}` }),
+    kept: ({ name }) => ({ label: `Cancel the scheduled payment ${name}` }),
     affects: [RECURRING, ['budget'], ['dashboard'], ['transactions']],
     update: (queryClient, { id }) => {
       updateSchedules(queryClient, (list) =>

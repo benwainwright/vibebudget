@@ -1,4 +1,5 @@
 import styles from './AmountCell.module.css';
+import { Typography } from 'antd';
 import { money } from '#src/lib/format.ts';
 import { PlainButton } from '#src/components/PlainButton.tsx';
 
@@ -18,11 +19,11 @@ export function AmountCell({ amount, strong = false, press }: AmountCellProperti
       </td>
     );
   }
-  const text = money(amount);
+  const text = amount < 0 ? <Typography.Text type="danger">{money(amount)}</Typography.Text> : money(amount);
   return (
     <td className="num" style={{ fontWeight: strong ? STRONG_WEIGHT : undefined }}>
       {press ? (
-        <PlainButton className={styles['reportAmount']} aria-label={`${press.label}: ${text}`} onClick={press.open}>
+        <PlainButton className={styles['reportAmount']} aria-label={`${press.label}: ${money(amount)}`} onClick={press.open}>
           {text}
         </PlainButton>
       ) : (

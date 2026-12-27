@@ -26,7 +26,7 @@ export function ScheduleTable({ schedules }: ScheduleTableProperties) {
         onChange={onChange}
         showSorterTooltip={false}
         onRow={rowTestId((series) => `recurring-${series.name}`)}
-        locale={{ emptyText: recurring.data ? 'No scheduled transactions yet.' : ' ' }}
+        locale={{ emptyText: recurring.data ? 'No scheduled payments yet.' : ' ' }}
         columns={scheduleColumns(schedules)}
       />
     </SortableList>

@@ -5,11 +5,11 @@ import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 import type { ScenarioPaymentFormProperties } from './ScenarioPaymentForm.tsx';
 
 type PaymentDatesProperties = Readonly<
-  Pick<ReturnType<typeof useScenarioPaymentForm>, 'isOnce' | 'date' | 'setDate' | 'payment' | 'until' | 'setUntil'> &
+  Pick<ReturnType<typeof useScenarioPaymentForm>, 'isOnce' | 'date' | 'setDate' | 'payment' | 'until' | 'setUntil' | 'problems' | 'show'> &
     Pick<ScenarioPaymentFormProperties, 'today'>
 >;
 
-export function PaymentDates({ isOnce, date, setDate, payment, until, setUntil, today }: PaymentDatesProperties) {
+export function PaymentDates({ isOnce, date, setDate, payment, until, setUntil, problems, show, today }: PaymentDatesProperties) {
   return (
     <Flex gap={12}>
       <DateField
@@ -18,9 +18,20 @@ export function PaymentDates({ isOnce, date, setDate, payment, until, setUntil, 
         value={date}
         onChange={setDate}
         style={{ flex: 1, minWidth: 0 }}
+        error={show(problems.date)}
         description={!isOnce && payment.date < today ? `Only counts from today, ${formatDate(today)}` : undefined}
       />
-      {!isOnce && <DateField label="Ends (optional)" canClear value={until} onChange={setUntil} style={{ flex: 1, minWidth: 0 }} />}
+      {!isOnce && (
+        <DateField
+          label="Ends"
+          optional
+          canClear
+          value={until}
+          onChange={setUntil}
+          error={show(problems.until)}
+          style={{ flex: 1, minWidth: 0 }}
+        />
+      )}
     </Flex>
   );
 }

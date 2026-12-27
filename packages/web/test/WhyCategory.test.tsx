@@ -101,13 +101,15 @@ describe('Why this category?', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Why this category?' }));
     const dialog = await screen.findByRole('dialog', { name: 'Why this category?' });
     expect(await within(dialog).findByRole('heading', { name: 'Rent' })).toBeInTheDocument();
-    expect(dialog).toHaveTextContent('From the schedule “Rent”.');
+    expect(dialog).toHaveTextContent('From the scheduled payment “Rent”.');
     const [renamed, schedule, ruled, lastUsed] = within(dialog).getAllByRole('listitem');
     expect(renamed).toHaveTextContent('RenamedFrom “LANDLORD LTD 123” by “Tidy name”');
     expect(schedule).toHaveTextContent(
-      'Schedule“Rent” gives Rent“Spare” matches too, but comes later in the listStill linked to “Old rent”, from before',
+      'Scheduled payment“Rent” gives Rent“Spare” matches too, but comes later in the listStill linked to “Old rent”, from before',
     );
-    expect(ruled).toHaveTextContent('Rule“Fun stuff” would give Fun, but the schedule comes first“To savings” matches, but is turned off');
+    expect(ruled).toHaveTextContent(
+      'Rule“Fun stuff” would give Fun, but the scheduled payment comes first“To savings” matches, but is turned off',
+    );
     expect(ruled).not.toHaveTextContent('Tidy name');
     expect(lastUsed).toHaveTextContent('Last usedFun, for “Landlord”');
     expect(within(dialog).getAllByLabelText('This decided it')).toHaveLength(1);
@@ -126,7 +128,7 @@ describe('Why this category?', () => {
     const { user } = renderApp('/transactions');
     await openMenu(user, 'Landlord');
     await user.click(await screen.findByText('Why this category?'));
-    await screen.findByText(/No schedule or rule gives it this now/);
+    await screen.findByText(/No scheduled payment or rule gives it this now/);
     await closeDialog(user);
 
     await user.click(screen.getByLabelText('Category for Landlord'));
@@ -168,32 +170,36 @@ describe('Why this category?', () => {
 
   it.each([
     [{ source: 'rule', rules: [rule({ id: 'Fun stuff', outcome: 'sets-category' })] }, {}, 'RentFrom the rule “Fun stuff”.'],
-    [{ source: 'payee' }, {}, 'RentNo schedule or rule gives it one, so it took the category last used for “Landlord”.'],
+    [{ source: 'payee' }, {}, 'RentNo scheduled payment or rule gives it one, so it took the category last used for “Landlord”.'],
     [
       { source: 'split' },
       { splits: [{ categoryId: 'rent', amount: -1, payee: '', transferAccountId: null }] },
-      'Split: RentYou split it yourself, so schedules and rules leave it alone.',
+      'Split: RentYou split it yourself, so scheduled payments and rules leave it alone.',
     ],
-    [{ source: 'none', categoryId: null }, {}, 'No categoryNo schedule or rule matches, and its payee had no category when it came in.'],
+    [
+      { source: 'none', categoryId: null },
+      {},
+      'UncategorisedNo scheduled payment or rule matches, and its payee had no category when it came in.',
+    ],
     [
       { source: 'none', categoryId: null, automaticCategoryId: 'fun' },
       {},
-      'No categoryThe schedules and rules would now give it Fun. Apply rules on the Rules page fills it in.',
+      'UncategorisedYour scheduled payments and rules would now give it Fun. Apply rules on the Rules page fills it in.',
     ],
     [
       { source: 'other', categoryId: 'transfer' },
       { categoryId: 'transfer', transferAccountId: 'acc-2' },
-      'Transfer: SavingsNo schedule or rule gives it this now.',
+      'Transfer: SavingsNo scheduled payment or rule gives it this now.',
     ],
     [
       { source: 'other', automaticCategoryId: 'fun' },
       {},
-      'RentThe schedules and rules have changed since, and would now give it Fun. Apply rules on the Rules page changes it.',
+      'RentYour scheduled payments and rules have changed since, and would now give it Fun. Apply rules on the Rules page changes it.',
     ],
     [
       { source: 'hand' },
       {},
-      'RentYou chose this yourself, so schedules and rules leave it alone. Choose no category to hand it back to them.',
+      'RentYou chose this yourself, so scheduled payments and rules leave it alone. Choose no category to hand it back to them.',
     ],
   ] as const)('explains a category from %o', async (...[why, shown, text]) => {
     expect(await explain({ categoryId: 'rent', ...why } as never, shown as never)).toContain(text);

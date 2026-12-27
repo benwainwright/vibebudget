@@ -1,5 +1,5 @@
 import type { Forecast } from '@budget/core';
-import { dayMonth, money } from '#src/lib/format.ts';
+import { formatDate, money } from '#src/lib/format.ts';
 import { Amount } from '#src/components/Amount.tsx';
 import { SetAside } from './SetAside.tsx';
 
@@ -12,7 +12,7 @@ export function SetAsideRow({ data, isNarrow }: SetAsideRowProperties) {
   return (
     data.setAside > 0 && (
       <tr data-testid="ledger-set-aside">
-        <td style={{ whiteSpace: 'nowrap' }}>{dayMonth(data.from)}</td>
+        <td style={{ whiteSpace: 'nowrap' }}>{formatDate(data.from)}</td>
         <td>Already set aside for longer targets</td>
         <td className="num">
           <Amount value={-data.setAside} />

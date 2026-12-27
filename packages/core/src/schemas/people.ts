@@ -25,11 +25,14 @@ export const resetPasswordSchema = z.object({ password: newPassword });
 
 export const updateMeSchema = z.object({ name: nameSchema });
 
-export const changePasswordSchema = z.object({ current: z.string().min(1).max(MAX_PASSWORD_LENGTH), password: newPassword });
+export const changePasswordSchema = z.object({
+  current: z.string().min(1, 'Enter your current password').max(MAX_PASSWORD_LENGTH),
+  password: newPassword,
+});
 
 export const monzoClientSchema = z.object({
-  clientId: z.string().trim().min(1).max(MAX_CLIENT_ID_LENGTH),
-  clientSecret: z.string().trim().min(1).max(MAX_CLIENT_SECRET_LENGTH),
+  clientId: z.string().trim().min(1, 'Enter the client ID').max(MAX_CLIENT_ID_LENGTH),
+  clientSecret: z.string().trim().min(1, 'Enter the client secret').max(MAX_CLIENT_SECRET_LENGTH),
 });
 
 export const newAccessTokenSchema = z.object({

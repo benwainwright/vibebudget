@@ -1,11 +1,13 @@
-import { TextField } from '#src/components/TextField.tsx';
+import { MoneyField } from '#src/components/MoneyField.tsx';
 import type { useAddAccountForm } from './useAddAccountForm.ts';
 
-type StartingBalanceProperties = Readonly<Pick<ReturnType<typeof useAddAccountForm>, 'type' | 'balance' | 'setBalance'>>;
+interface StartingBalanceProperties extends Readonly<Pick<ReturnType<typeof useAddAccountForm>, 'type' | 'balance' | 'setBalance'>> {
+  readonly error: string | undefined;
+}
 
-export function StartingBalance({ type, balance, setBalance }: StartingBalanceProperties) {
+export function StartingBalance({ type, balance, setBalance, error }: StartingBalanceProperties) {
   return (
-    <TextField
+    <MoneyField
       label="Current balance"
       description={
         type === 'credit'
@@ -14,6 +16,7 @@ export function StartingBalance({ type, balance, setBalance }: StartingBalancePr
       }
       value={balance}
       onChange={setBalance}
+      error={error}
     />
   );
 }

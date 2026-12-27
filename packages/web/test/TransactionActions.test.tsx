@@ -59,17 +59,17 @@ describe('making things from a transaction', () => {
     expect(
       scheduleFrom(tx('Savings', { amount: -500, categoryId: 'transfer', transferAccountId: 'acc-2' }) as never).categoryId,
     ).toBeNull();
-    expect(scheduleFrom(tx('', { amount: -5 }) as never)).toMatchObject({ name: 'New scheduled transaction', isSalary: false });
+    expect(scheduleFrom(tx('', { amount: -5 }) as never)).toMatchObject({ name: 'New scheduled payment', isSalary: false });
   });
 
   it('creates a rule from a transaction', async () => {
     const api = setup([tx('LONDIS', { amount: -2599, categoryId: 'groceries' })], { 'POST /api/rules': { status: 201, body: {} } });
     const { user } = renderApp('/transactions');
     await openMenu(user, 'LONDIS');
-    await user.click(await screen.findByRole('menuitem', { name: 'Create a rule from this' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     expect(within(form).getByLabelText('Name')).toHaveValue('LONDIS');
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/rules')[0]?.body).toMatchObject({ name: 'LONDIS', categoryId: 'groceries' });
     });
@@ -79,11 +79,11 @@ describe('making things from a transaction', () => {
     const api = setup([tx('ACME', { amount: 300_000, categoryId: 'income' })], { 'POST /api/recurring': { status: 201, body: {} } });
     const { user } = renderApp('/transactions');
     await openMenu(user, 'ACME');
-    await user.click(await screen.findByRole('menuitem', { name: 'Schedule this' }));
-    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    await user.click(await screen.findByRole('menuitem', { name: 'Add scheduled payment' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     expect(within(form).getByLabelText('Amount')).toHaveValue('3000.00');
     expect(within(form).getByLabelText(/This is my salary/)).toBeChecked();
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
         amount: 300_000,
@@ -110,8 +110,8 @@ describe('split transactions', () => {
     await user.click(await screen.findByRole('option', { name: 'Split across categories…' }));
     const form = await screen.findByRole('form', { name: 'Split' });
     expect(within(form).getByTestId('split-left')).toHaveTextContent('All allocated');
-    expect(within(form).getByRole('button', { name: 'Save split' })).toBeDisabled();
-    expect(within(form).getByRole('button', { name: 'Remove part 1' })).toBeDisabled();
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(within(form).getByRole('button', { name: 'Delete part 1' })).toBeDisabled();
 
     await user.clear(within(form).getByLabelText('Amount 1'));
     await user.type(within(form).getByLabelText('Amount 1'), '60');
@@ -121,7 +121,7 @@ describe('split transactions', () => {
     expect(within(form).getByTestId('split-left')).toHaveTextContent('£10.00 too much');
     await user.clear(within(form).getByLabelText('Amount 2'));
     await user.type(within(form).getByLabelText('Amount 2'), 'x');
-    expect(within(form).getByRole('button', { name: 'Save split' })).toBeDisabled();
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled();
     await user.clear(within(form).getByLabelText('Amount 2'));
     await user.type(within(form).getByLabelText('Amount 2'), '30');
     await user.click(within(form).getByRole('button', { name: 'Add part' }));
@@ -129,7 +129,7 @@ describe('split transactions', () => {
     await choose({ user, container: within(form).getByTestId('split-2'), label: 'Category 3', option: 'Fun' });
     expect(placeholderOf(within(form).getByLabelText('Payee 1'))).toBe('Supermarket');
     await user.type(within(form).getByLabelText('Payee 3'), ' Cinema ');
-    await user.click(within(form).getByRole('button', { name: 'Save split' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[0]?.body).toEqual({
         splits: [
@@ -145,7 +145,7 @@ describe('split transactions', () => {
     const again = await screen.findByRole('form', { name: 'Split' });
     expect(within(again).getByLabelText('Amount 3')).toHaveValue('10.00');
     expect(within(again).getByLabelText('Payee 3')).toHaveValue('Cinema');
-    await user.click(within(again).getByRole('button', { name: 'Remove part 3' }));
+    await user.click(within(again).getByRole('button', { name: 'Delete part 3' }));
     expect(within(again).getByTestId('split-left')).toHaveTextContent('£10.00 left to allocate');
     await user.click(within(again).getByRole('button', { name: 'Undo split' }));
     await waitFor(() => {
@@ -171,7 +171,7 @@ describe('split transactions', () => {
     await choose({ user, container: within(form).getByTestId('split-1'), label: 'Category 2', option: 'Transfer: Cash' });
     expect(within(form).queryByLabelText('Payee 2')).not.toBeInTheDocument();
     await user.type(within(form).getByLabelText('Amount 2'), '20');
-    await user.click(within(form).getByRole('button', { name: 'Save split' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('PUT', '/api/transactions/Shop/splits')[0]?.body).toEqual({
         splits: [
@@ -207,28 +207,28 @@ describe('split transactions', () => {
   });
 });
 
-describe('scheduled transaction form', () => {
+describe('scheduled payment form', () => {
   it('saves a one-off payment, and checks its date and amount', async () => {
     const api = mockApi({ 'GET /api/accounts': [], 'GET /api/recurring': [], 'POST /api/recurring': { status: 201, body: {} } });
     const { user } = renderApp('/settings/scheduled');
-    await user.click(await screen.findByRole('button', { name: 'Add scheduled transaction' }));
-    const form = await screen.findByRole('form', { name: 'Scheduled transaction' });
+    await user.click(await screen.findByRole('button', { name: 'Add scheduled payment' }));
+    const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     await user.type(within(form).getByLabelText('Name'), 'Car tax');
     await user.type(within(form).getByRole('combobox', { name: 'Query' }), 'payee ~ dvla');
     await choose({ user, container: form, label: 'How often', option: 'One-off' });
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Choose a date, or the budget and forecast will leave it out')).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Date'), '2027-03-01');
     await user.type(within(form).getByLabelText('Amount'), 'lots');
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
-    expect(await screen.findByText('Enter the amount as a number, like 12.50')).toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Enter an amount, like 12.50')).toBeInTheDocument();
     await user.clear(within(form).getByLabelText('Amount'));
     await user.type(within(form).getByLabelText('Amount'), '190');
-    await user.click(within(form).getByRole('radio', { name: 'Income' }).closest('label')!);
+    await user.click(within(form).getByRole('radio', { name: 'Paid in' }).closest('label')!);
     await user.click(within(form).getByLabelText(/This is my salary/));
-    await user.click(within(form).getByRole('radio', { name: 'Payment' }).closest('label')!);
+    await user.click(within(form).getByRole('radio', { name: 'Paid out' }).closest('label')!);
     expect(within(form).queryByLabelText(/This is my salary/)).not.toBeInTheDocument();
-    await user.click(within(form).getByRole('button', { name: 'Save scheduled transaction' }));
+    await user.click(within(form).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({
         frequency: 'once',
@@ -314,8 +314,8 @@ describe('transfers', () => {
     await openMenu(user, 'Transfer');
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     const form = await screen.findByRole('form', { name: 'Edit transaction' });
-    expect(within(form).getByLabelText('Paid to')).toHaveValue('Transfer');
-    expect(within(form).getByLabelText('Paid to')).toBeDisabled();
+    expect(within(form).getByLabelText('Payee')).toHaveValue('Transfer');
+    expect(within(form).getByLabelText('Payee')).toBeDisabled();
     await user.type(within(form).getByLabelText('Memo'), 'Market');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {

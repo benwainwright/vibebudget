@@ -22,26 +22,29 @@ export interface AddAccountFormProperties {
 }
 
 export function AddAccountForm({ onDone, preset }: AddAccountFormProperties) {
-  const { name, setName, type, setType, balance, setBalance, onBudget, setOnBudget, submit } = useAddAccountForm({ onDone, preset });
+  const { name, setName, type, setType, balance, setBalance, onBudget, setOnBudget, problems, show, submit } = useAddAccountForm({
+    onDone,
+    preset,
+  });
 
   return (
     <form onSubmit={submit}>
       <Flex vertical gap={16}>
-        <TextField label="Account name" value={name} onChange={setName} required />
+        <TextField label="Name" value={name} onChange={setName} error={show(problems.name)} />
         <SelectField
           label="Type"
           options={ACCOUNT_TYPES.map((value) => ({ value, label: valueFor(TYPE_LABELS, value) }))}
           value={type}
           onChange={setType}
         />
-        <StartingBalance type={type} balance={balance} setBalance={setBalance} />
+        <StartingBalance type={type} balance={balance} setBalance={setBalance} error={show(problems.balance)} />
         <SwitchField
           label="Include in budget"
           description="Turn off for tracking accounts such as pensions or investments."
           checked={onBudget}
           onChange={setOnBudget}
         />
-        <FormButtons save="Add account" onCancel={onDone} />
+        <FormButtons save="Add" onCancel={onDone} />
       </Flex>
     </form>
   );

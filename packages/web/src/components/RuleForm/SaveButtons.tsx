@@ -3,17 +3,18 @@ import { Button } from 'antd';
 import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 
 interface SaveButtonsProperties {
+  readonly save: string;
   readonly onCancel: () => void;
 }
 
-export function SaveButtons({ onCancel }: SaveButtonsProperties) {
+export function SaveButtons({ save, onCancel }: SaveButtonsProperties) {
   return (
     <FormButtons
-      save="Save rule"
+      save={save}
       onCancel={onCancel}
       extra={
         <Button htmlType="submit" value="apply" icon={<PlayCircleOutlined aria-hidden />}>
-          Save and apply
+          {save} and apply
         </Button>
       }
     />

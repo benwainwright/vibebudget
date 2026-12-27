@@ -6,7 +6,7 @@ type NoteFieldProperties = Readonly<Pick<ReturnType<typeof useEditTransactionFor
 
 export function NoteField({ note, setNote }: NoteFieldProperties) {
   return (
-    <Field label="Note">
+    <Field label="Note" optional>
       {(id) => (
         <Input.TextArea
           id={id}

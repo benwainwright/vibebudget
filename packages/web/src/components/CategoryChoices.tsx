@@ -1,3 +1,4 @@
+import { GroupHeading } from '#src/components/GroupHeading.tsx';
 import { hasContent } from '#src/lib/has-content.ts';
 import type { Minor } from '@budget/core';
 import type { ReactNode } from 'react';
@@ -25,7 +26,7 @@ export function CategoryChoices<T extends CategoryChoice>({ label, choices, disa
     <div role="list" aria-label={label} className="cover-sources">
       {choices.map((choice, index) => (
         <div key={choice.id} role="listitem">
-          {choices[index - 1]?.group !== choice.group && <div className="picker-group">{choice.group}</div>}
+          <GroupHeading before={choices[index - 1]?.group} group={choice.group} />
           <button
             type="button"
             className={choice.warn === true ? 'picker-option picker-option-risk' : 'picker-option'}

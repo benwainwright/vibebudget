@@ -8,7 +8,7 @@ type OrderedTable = typeof schema.rules | typeof schema.recurringTransactions | 
 
 const TABLE_NAMES = new Map<OrderedTable, string>([
   [schema.rules, 'Rule'],
-  [schema.recurringTransactions, 'Scheduled transaction'],
+  [schema.recurringTransactions, 'Scheduled payment'],
   [schema.categoryGroups, 'Category group'],
   [schema.categories, 'Category'],
 ]);

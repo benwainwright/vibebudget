@@ -24,7 +24,7 @@ export function UserButtons({ setAsked, user }: Readonly<UserButtonsProperties>)
           setAsked({ about: user, to: 'remove' });
         }}
       >
-        Remove
+        Delete
       </Button>
     </Flex>
   );

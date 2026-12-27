@@ -52,14 +52,14 @@ describe('useActivity', () => {
     const categories = [
       { id: 'rent', name: 'Rent' },
       { id: 'fun', name: 'Fun' },
-      { id: null, name: 'No category' },
+      { id: null, name: 'Uncategorised' },
     ];
     const hook = runHook(() => useActivity({ kind: 'spending', from: '2026-12-01', to: '2026-12-31', title: 'All', categories } as never), {
       routes: { 'GET /api/reports/spending/activity': items },
     });
     expect(hook.current().sections).toEqual([]);
     await waitFor(() => {
-      expect(hook.current().sections.map(({ name }) => name)).toEqual(['Rent', 'No category']);
+      expect(hook.current().sections.map(({ name }) => name)).toEqual(['Rent', 'Uncategorised']);
     });
     expect(hook.current().shown.size).toBe(2);
   });

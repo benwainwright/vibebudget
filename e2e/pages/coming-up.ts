@@ -1,4 +1,5 @@
 import { type Locator } from '@playwright/test';
+import { asPicked } from '#e2e/days.ts';
 import { HomePage } from './home.ts';
 
 export class ComingUpPage extends HomePage {
@@ -11,11 +12,14 @@ export class ComingUpPage extends HomePage {
   }
 
   public async show(period: string) {
-    await this.pick({ within: this.page, label: 'Show', name: period });
+    await this.pick({ within: this.page, label: 'Dates shown', name: period });
   }
 
   public async between(from: string, to: string) {
-    await this.page.getByLabel('To', { exact: true }).fill(to);
-    await this.page.getByLabel('From', { exact: true }).fill(from);
+    const [first, last] = [this.page.getByLabel('From and to').first(), this.page.locator('.ant-picker-range input').nth(1)];
+    await first.fill(asPicked(from));
+    await first.press('Enter');
+    await last.fill(asPicked(to));
+    await last.press('Enter');
   }
 }

@@ -33,7 +33,7 @@ export function EditTransactionForm({ transaction, accounts, groups, categories,
         <EditPayee {...form} />
         <EditCategory {...form} onSplit={onSplit} transaction={transaction} categories={categories} accounts={accounts} groups={groups} />
         <EditDate {...form} />
-        <TextField label="Memo" value={form.memo} onChange={form.setMemo} />
+        <TextField label="Memo" optional value={form.memo} onChange={form.setMemo} />
         <NoteField {...form} />
         <TagsField {...form} />
         <FormButtons save="Save" onCancel={onDone} />

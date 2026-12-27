@@ -326,12 +326,16 @@ describe('useBulkEditForm', () => {
     const hook = runHook(() => useBulkEditForm({ selected, onDone }), {
       routes: { 'POST /api/transactions/bulk': { changed: 2, skipped: [] } },
     });
-    expect(hook.current()).toMatchObject({ isUnchanged: true, theirTags: ['fun', 'pub'] });
+    await hook.act(({ submit }) => {
+      submit(submitted());
+    });
+    expect(hook.current()).toMatchObject({ problem: 'Fill in what to change', theirTags: ['fun', 'pub'] });
+    expect(onDone).not.toHaveBeenCalled();
     hook.queryClient.setQueryData(['dashboard'], { recent: [pendingPayment(), selected[0]] });
     await hook.act(({ setPayee }) => {
       setPayee(' Cafe ');
     });
-    expect(hook.current().isUnchanged).toBe(false);
+    expect(hook.current().problem).toBeUndefined();
     await hook.act(({ submit }) => {
       submit(submitted());
       expect(onDone).toHaveBeenCalledOnce();

@@ -1,6 +1,9 @@
+import type { Account } from '@budget/core';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { DASHBOARD_SECTIONS, inTextOrder } from '@budget/core';
+import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
+import { Providers } from '#src/app/Providers/Providers.tsx';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DateField } from '#src/components/DateField/DateField.tsx';
@@ -16,11 +19,19 @@ import { usePageTable } from '#src/components/PageTable/usePageTable.ts';
 import { useRangePick } from '#src/lib/useRangePick.ts';
 import { computerOrder } from '#src/pages/DashboardPage/DashboardSections/computer-order.ts';
 import { FakeObserver, watchers } from '#test/support/fake-observer.ts';
-import { onPhone } from '#test/support/harness.tsx';
+import { mockApi, onPhone } from '#test/support/harness.tsx';
+
+function withAccounts({ children }: { readonly children: ReactNode }) {
+  return <Providers env="test">{children}</Providers>;
+}
+
+const noAccounts = () => mockApi({ 'GET /api/accounts': [] });
 
 describe('usePageTitle', () => {
+  beforeEach(noAccounts);
+
   it('names the tab after the page, until you leave the app', () => {
-    const { rerender, unmount } = renderHook(usePageTitle, { initialProps: '/transactions' });
+    const { rerender, unmount } = renderHook(usePageTitle, { initialProps: '/transactions', wrapper: withAccounts });
     expect(document.title).toBe('Transactions · Budget');
     rerender('/settings/payees');
     expect(document.title).toBe('Payees · Budget');
@@ -32,9 +43,13 @@ describe('usePageTitle', () => {
     { path: '/', title: 'Home · Budget' },
     { path: '/budget/2026-12', title: 'Budget' },
     { path: '/settings/users', title: 'Users · Budget' },
+    { path: '/scheduled/coming-up', title: 'Coming up · Budget' },
+    { path: '/settings/accounts/link', title: 'Link Monzo · Budget' },
+    { path: '/pots/acc/pot', title: 'Holiday · Budget' },
+    { path: '/pots/acc/other', title: 'Budget' },
     { path: '/nowhere', title: 'Budget' },
   ])('calls $path “$title”', ({ path, title }) => {
-    expect(pageTitle(path)).toBe(title);
+    expect(pageTitle(path, [{ name: 'Holiday', pot: { accountId: 'acc', potId: 'pot' } } as Account])).toBe(title);
   });
 });
 
@@ -42,9 +57,11 @@ const around = () => screen.getByRole('table').parentElement;
 const names = () => screen.getAllByRole('button').map(({ textContent }) => textContent);
 
 describe('usePageArrival', () => {
+  beforeEach(noAccounts);
+
   it('names the tab and starts at the top', () => {
     document.documentElement.scrollTop = 40;
-    renderHook(usePageArrival, { initialProps: '/forecast' });
+    renderHook(usePageArrival, { initialProps: '/forecast', wrapper: withAccounts });
     expect(document.title).toBe('Forecast · Budget');
     expect(document.documentElement.scrollTop).toBe(0);
   });
@@ -176,11 +193,11 @@ describe('useFileField', () => {
 describe('a panel’s buttons', () => {
   it('come in the same order in every panel', () => {
     const [onCancel, onSave] = [vi.fn(), vi.fn()];
-    render(<FormButtons save="Save rule" onCancel={onCancel} onSave={onSave} extra={<button type="button">Delete</button>} />, {
+    render(<FormButtons save="Save" onCancel={onCancel} onSave={onSave} extra={<button type="button">Delete</button>} />, {
       wrapper: MemoryRouter,
     });
-    expect(names()).toEqual(['Delete', 'Cancel', 'Save rule']);
-    fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
+    expect(names()).toEqual(['Delete', 'Cancel', 'Save']);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onSave).toHaveBeenCalledOnce();
     expect(onCancel).toHaveBeenCalledOnce();

@@ -1,5 +1,5 @@
 import { sum, valueFor, hasText } from '@budget/core';
-import { dayMonth } from '#src/lib/format.ts';
+import { formatDate } from '#src/lib/format.ts';
 import { frequencyLabel } from '#src/lib/labels.ts';
 import type { CellPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
 
@@ -23,7 +23,7 @@ export function describePayment(item: CellPayment, today: string) {
   const { payments } = item;
   const { name, frequency } = item.kind === 'own' ? item.payment : item.schedule;
   const replaced = replacedBy(item);
-  const dates = payments.map((payment) => dayMonth(payment.date)).join(', ');
+  const dates = payments.map((payment) => formatDate(payment.date)).join(', ');
   const amounts = payments.map((payment) => payment.amount).filter((amount) => amount !== null);
   return {
     name,

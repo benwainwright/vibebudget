@@ -1,7 +1,6 @@
 import { formatMonth, type Month, hasText } from '@budget/core';
 import { describeTarget } from '#src/lib/describe-target.ts';
-import { money } from '#src/lib/format.ts';
-import { day } from './run-text.ts';
+import { formatDate, money } from '#src/lib/format.ts';
 import type { Section } from './sections.ts';
 import { describeMonth, isDueAgainInMonth } from './target-dates.ts';
 import type { Kind, Step } from './types.ts';
@@ -37,7 +36,7 @@ function fullTargetDetail({ rule, snoozed, goal, date }: ReasonOf<'target'>, mon
   if (isDueAgainInMonth(rule)) {
     return describeMonth(rule, month);
   }
-  return hasText(date) ? `${target}, due ${day(date)}` : target;
+  return hasText(date) ? `${target}, due ${formatDate(date)}` : target;
 }
 
 export function row(step: Step): Section['rows'][number] {
@@ -50,7 +49,7 @@ export function row(step: Step): Section['rows'][number] {
       return { step, short: reason.overspent, detail: overspentDetail(reason, month) };
     }
     case 'payment': {
-      return { step, short: reason.cost - reason.had, detail: `${reason.name}, ${money(reason.cost)} due ${day(reason.date)}` };
+      return { step, short: reason.cost - reason.had, detail: `${reason.name}, ${money(reason.cost)} due ${formatDate(reason.date)}` };
     }
     case 'target': {
       return { step, short: reason.goal - reason.had, detail: targetDetail(reason, month) };

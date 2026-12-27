@@ -39,7 +39,7 @@ const SCHEDULE_FINDINGS: Record<ScheduleOutcome, (schedule: string, category: st
 const RULE_FINDINGS: Record<Exclude<RuleOutcome, 'no-category'>, (rule: string, category: string) => string> = {
   disabled: (rule) => `“${rule}” matches, but is turned off`,
   'sets-category': (rule, category) => `“${rule}” gives ${category}`,
-  'schedule-first': (rule, category) => `“${rule}” would give ${category}, but the schedule comes first`,
+  'schedule-first': (rule, category) => `“${rule}” would give ${category}, but the scheduled payment comes first`,
   'earlier-rule': (rule, category) => `“${rule}” would give ${category}, but comes later in the list`,
   'same-account': (rule) => `“${rule}” is skipped, as it would be a transfer to this same account`,
 };
@@ -76,7 +76,7 @@ const otherLink = ({ otherLinkedSchedule }: CategoryExplanation): Finding[] =>
   hasText(otherLinkedSchedule) ? [unused(`Still linked to “${otherLinkedSchedule}”, from before`)] : [];
 
 const scheduleStep = ({ why, name }: StepsInput): Step => ({
-  label: 'Schedule',
+  label: 'Scheduled payment',
   isDecider: why.source === 'schedule',
   findings: [...orNone(why.schedules.map((schedule) => scheduleFinding(schedule, name))), ...otherLink(why)],
 });

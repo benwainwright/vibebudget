@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
 import { ExplainedDates } from '#src/components/ExplainedDates/ExplainedDates.tsx';
-import { ReportRangePicker } from '#src/components/ReportRangePicker/ReportRangePicker.tsx';
+import { RANGE_PRESETS } from '#src/lib/report-range.ts';
+import { RangePicker } from '#src/components/RangePicker/RangePicker.tsx';
 import { useReportHeading } from './useReportHeading.ts';
 
 interface ReportHeadingProperties {
@@ -10,5 +11,5 @@ interface ReportHeadingProperties {
 
 export function ReportHeading({ children }: ReportHeadingProperties) {
   const { range, change } = useReportHeading();
-  return <ExplainedDates dates={<ReportRangePicker range={range} onChange={change} />}>{children}</ExplainedDates>;
+  return <ExplainedDates dates={<RangePicker presets={RANGE_PRESETS} range={range} onChange={change} />}>{children}</ExplainedDates>;
 }

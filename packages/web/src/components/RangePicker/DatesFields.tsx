@@ -5,12 +5,12 @@ import { CUSTOM, presetPicker } from '#src/lib/custom-choice.ts';
 import { pickedRange } from '#src/lib/picked-range.ts';
 import dayjs from 'dayjs';
 
-interface DatesFieldsProperties<Preset extends string> {
+export interface DatesFieldsProperties<Preset extends string> {
   readonly range: ReportRange & { preset: Preset | null };
   readonly presets: readonly { readonly value: Preset; readonly label: string }[];
   readonly onChange: (next: ReportRange | { preset: Preset }) => void;
-  readonly first?: IsoDate;
-  readonly last?: IsoDate;
+  readonly first?: IsoDate | undefined;
+  readonly last?: IsoDate | undefined;
 }
 
 export function DatesFields<Preset extends string>({ range, presets, onChange, first, last }: DatesFieldsProperties<Preset>) {

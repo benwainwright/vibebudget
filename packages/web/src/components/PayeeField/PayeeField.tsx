@@ -1,7 +1,8 @@
+import { hasContent } from '#src/lib/has-content.ts';
 import { type FieldProperties, Field } from '#src/components/Field.tsx';
 
 import { AutoComplete } from 'antd';
-import { required, TRANSFER_PAYEE } from '@budget/core';
+import { definedOnly, required, TRANSFER_PAYEE } from '@budget/core';
 import { usePayeeField } from './usePayeeField.ts';
 
 interface PayeeFieldProperties extends FieldProperties {
@@ -20,6 +21,7 @@ export function PayeeField({ value, onChange, placeholder, ...field }: PayeeFiel
           value={value}
           placeholder={placeholder}
           onChange={onChange}
+          {...definedOnly({ status: hasContent(field.error) ? ('error' as const) : undefined })}
           options={(payees.data ?? []).filter((payee) => payee.name !== TRANSFER_PAYEE).map((payee) => ({ value: payee.name }))}
           showSearch={{
             filterOption: (typed, option) => required(option?.value).toLowerCase().includes(typed.trim().toLowerCase()),

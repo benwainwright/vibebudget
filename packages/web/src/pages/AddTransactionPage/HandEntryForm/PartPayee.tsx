@@ -10,7 +10,7 @@ interface PartPayeeProperties extends Pick<HandEntry, 'changePart' | 'payee'> {
 export function PartPayee({ changePart, payee, index, part }: Readonly<PartPayeeProperties>) {
   return (
     <TextField
-      label={`Paid to, for part ${String(index + 1)}`}
+      label={`Payee ${String(index + 1)}`}
       value={part.payee}
       onChange={(value) => {
         changePart(index, { payee: value });

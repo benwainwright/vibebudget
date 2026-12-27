@@ -1,7 +1,7 @@
 import { describeOverspent, hasText } from '@budget/core';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
-import { notifyError, notifySuccess } from '#src/notify/notify.ts';
+import { notifyError, notifyInfo, notifySuccess } from '#src/notify/notify.ts';
 import type { QueryClient } from '@tanstack/react-query';
 import { queries } from '#src/queries/queries.ts';
 
@@ -11,7 +11,7 @@ const syncPotsRequest = () => unwrap(client.pots.sync.$post());
 
 function whyHeld({ live, plan }: PotSyncResult): string | null {
   const overspent = plan?.overspent ?? [];
-  return live && overspent.length > 0 ? `No money moved between pots: ${describeOverspent(overspent)}. Cover that first.` : null;
+  return live && overspent.length > 0 ? `Pot moves are waiting: ${describeOverspent(overspent)}. They carry on once that’s covered.` : null;
 }
 
 function reportMoves({ made: moves, plan }: PotSyncResult) {
@@ -31,12 +31,12 @@ export function reportPotSync(result: PotSyncResult | { error: string }) {
     return;
   }
   if (result.busy === true) {
-    notifyError(new Error('Another pot sync is still moving money. Try again in a minute.'));
+    notifyInfo('Another pot sync is still moving money. Try again in a minute.');
     return;
   }
   const held = whyHeld(result);
   if (hasText(held)) {
-    notifyError(new Error(held));
+    notifyInfo(held);
     return;
   }
   reportMoves(result);

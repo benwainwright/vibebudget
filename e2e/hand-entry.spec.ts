@@ -50,7 +50,7 @@ test('adds a transaction from the round button, with a category found by searchi
   const { app } = prepared();
   const { home, newTransaction, shell } = app;
   await home.add();
-  await expect(shell.heading('Add a transaction')).toBeVisible();
+  await expect(shell.heading('Add transaction')).toBeVisible();
   await newTransaction.amount.fill('12.50');
   await newTransaction.payee.fill('Pret');
   await newTransaction.searchCategories('Category', 'eat');

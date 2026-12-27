@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import { type TargetRule } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { describeTarget } from '#src/lib/describe-target.ts';
@@ -26,9 +27,9 @@ describe('describing a target', () => {
   it('says when the others are due', () => {
     expect(describeTarget(rule({ kind: 'weekly' }))).toBe('£10.50 every Tuesday');
     expect(describeTarget(rule({ kind: 'yearly' }))).toBe('£10.50 by 22 Dec each year');
-    expect(describeTarget(rule({ kind: 'custom', repeat: false }))).toBe('£10.50 by 22 Dec 2026');
-    expect(describeTarget(rule({ kind: 'custom' }))).toBe('£10.50 every month from 22 Dec 2026');
-    expect(describeTarget(rule({ kind: 'custom', every: 3 }))).toBe('£10.50 every 3 months from 22 Dec 2026');
+    expect(describeTarget(rule({ kind: 'custom', repeat: false }))).toBe(`£10.50 by ${formatDate('2026-12-22')}`);
+    expect(describeTarget(rule({ kind: 'custom' }))).toBe(`£10.50 every month from ${formatDate('2026-12-22')}`);
+    expect(describeTarget(rule({ kind: 'custom', every: 3 }))).toBe(`£10.50 every 3 months from ${formatDate('2026-12-22')}`);
   });
 });
 

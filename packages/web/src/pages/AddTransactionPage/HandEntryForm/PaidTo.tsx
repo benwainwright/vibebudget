@@ -6,8 +6,8 @@ type PaidToProperties = Readonly<Pick<HandEntry, 'payee' | 'setPayee' | 'show' |
 
 export function PaidTo({ payee, setPayee, show, problems, pairing }: PaidToProperties) {
   return pairing ? (
-    <TextField label="Paid to" value={payee} onChange={setPayee} disabled />
+    <TextField label="Payee" value={payee} onChange={setPayee} disabled />
   ) : (
-    <PayeeField label="Paid to" value={payee} onChange={setPayee} error={show(problems.payee)} />
+    <PayeeField label="Payee" value={payee} onChange={setPayee} error={show(problems.payee)} />
   );
 }

@@ -15,7 +15,7 @@ export function ShortWarning({ shortDay, emptyDay }: ShortWarningProperties) {
         <WarningTwoTone aria-hidden twoToneColor={hasText(emptyDay) ? '#ff4d4f' : '#faad14'} />
         <Typography.Text strong type={hasText(emptyDay) ? 'danger' : 'warning'}>
           {hasText(emptyDay)
-            ? `Money drops below zero on ${formatDate(emptyDay)}`
+            ? `Money runs out on ${formatDate(emptyDay)}`
             : `You’d need money set aside for longer targets on ${formatDate(shortDay)}`}
         </Typography.Text>
       </Flex>

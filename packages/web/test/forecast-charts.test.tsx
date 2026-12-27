@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import { monthRange } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -63,7 +64,7 @@ describe('forecast report', () => {
     expect(await within(balance).findByText('1 Jan 2027')).toBeInTheDocument();
     expect(balance).toHaveTextContent('On hand-£90.00Set aside£7.00');
     pointAt(balance, 90);
-    expect(await within(balance).findByText('30 Dec 2026')).toBeInTheDocument();
+    expect(await within(balance).findByText(formatDate('2026-12-30'))).toBeInTheDocument();
     expect(balance).toHaveTextContent('On hand£20.00Set aside£5.00');
   });
 
@@ -94,7 +95,7 @@ describe('forecast report', () => {
     expect(screen.getByText('Trend, up £15 a month')).toBeInTheDocument();
     pointAt(lowest, 330);
     expect(await within(lowest).findByText('Lowest, on 20 Feb 2027')).toBeInTheDocument();
-    expect(lowest).toHaveTextContent('Feb 27Lowest, on 20 Feb 2027-£95.00Set aside then£0.00Trend-£15');
+    expect(lowest).toHaveTextContent('Feb 2027Lowest, on 20 Feb 2027-£95.00Set aside then£0.00Trend-£15');
     pointAt(lowest, 780);
     expect(await within(lowest).findByText('Lowest, on 20 Apr 2027')).toBeInTheDocument();
     expect(lowest).toHaveTextContent('Set aside then£0.00');
@@ -146,7 +147,7 @@ describe('forecast report', () => {
     expect(ticks(age, 'yAxis')).toEqual(['0 days', '5 days', '10 days', '15 days', '20 days', '25 days']);
     expect(ticks(age, 'xAxis')).toEqual(['Jan 2027', 'Feb', 'Mar']);
     pointAt(age, 35);
-    expect(await within(age).findByText('30 Dec 2026: 10 days old')).toBeInTheDocument();
+    expect(await within(age).findByText(`${formatDate('2026-12-30')}: 10 days old`)).toBeInTheDocument();
     expect(within(age).getByText('F')).toBeInTheDocument();
     expect(within(age).queryByText('G')).not.toBeInTheDocument();
     expect(within(age).getByText('and 2 more')).toBeInTheDocument();

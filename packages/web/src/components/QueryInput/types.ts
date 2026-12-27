@@ -21,4 +21,5 @@ export interface QueryInputProperties {
   readonly label?: string;
   readonly placeholder?: string;
   readonly rule?: boolean;
+  readonly error?: string | undefined;
 }

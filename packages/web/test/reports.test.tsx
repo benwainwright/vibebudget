@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -285,7 +286,7 @@ describe('pots in the sidebar', () => {
     expect(screen.getAllByText('Holiday')).toHaveLength(1);
     await user.click(await within(sidebar).findByText('Holiday'));
     expect(await screen.findByRole('heading', { name: 'Holiday' })).toBeInTheDocument();
-    expect(screen.getByTestId('pot-balance')).toHaveTextContent('£475.00');
+    expect(screen.getByTestId('shown-balance')).toHaveTextContent('£475.00');
     expect(await screen.findByTestId('transaction-Holiday')).toBeInTheDocument();
     expect(api.sent('GET', '/api/transactions').at(-1)?.query.get('accountId')).toBe('pot-acc');
     expect(screen.queryByText('Money moved in and out')).not.toBeInTheDocument();
@@ -411,7 +412,7 @@ describe('spending report', () => {
       ['Other', ['Uncategorised', 'A deleted category']],
     ]);
     expect(arrange({ rows: [], groups, categories })).toEqual([]);
-    expect(shortMonth('2026-12')).toBe('Dec 26');
+    expect(shortMonth('2026-12')).toBe('Dec 2026');
   });
 
   it('shows spending by category and month, with totals and averages, over the months chosen', async () => {
@@ -491,15 +492,15 @@ describe('spending report', () => {
     const asked = () => api.sent('GET', '/api/reports/spending/activity').at(-1)?.query.toString();
     const table = await screen.findByRole('table', { name: 'Spending by category and month' });
 
-    await user.click(within(table).getByRole('button', { name: 'Bills, Nov 26: £1,025.00' }));
+    await user.click(within(table).getByRole('button', { name: 'Bills, Nov 2026: £1,025.00' }));
     const bills = within(await screen.findByRole('table', { name: 'Bills, November 2026' }));
     expect(asked()).toBe('from=2026-11-01&to=2026-11-30&kind=spending&categories=rent%2Cwater');
     expect(bills.getByTestId('activity-category-Rent')).toHaveTextContent('£1,000.00');
     expect(bills.getByTestId('activity-category-Water')).toHaveTextContent('£25.00');
     expect(bills.getAllByTestId('activity').map((row) => row.textContent)).toEqual([
-      '20 Nov 2026Landlord£1,000.00',
-      '20 Nov 2026ThamesBill£30.00',
-      '20 Nov 2026No payee-£5.00',
+      `${formatDate('2026-11-20')}Landlord£1,000.00`,
+      `${formatDate('2026-11-20')}ThamesBill£30.00`,
+      `${formatDate('2026-11-20')}No payee-£5.00`,
     ]);
     expect(bills.getByTestId('activity-total')).toHaveTextContent('£1,025.00');
     expect(bills.getByRole('link', { name: 'Landlord' })).toHaveAttribute(
@@ -511,19 +512,19 @@ describe('spending report', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    await user.click(within(table).getByRole('button', { name: 'Water, Oct 26: £20.00' }));
+    await user.click(within(table).getByRole('button', { name: 'Water, Oct 2026: £20.00' }));
     await waitFor(() => {
       expect(asked()).toBe('from=2026-10-10&to=2026-10-31&kind=spending&categories=water');
     });
     await closeDialog(user);
-    await user.click(within(table).getByRole('button', { name: 'Uncategorised, Dec 26: £7.00' }));
+    await user.click(within(table).getByRole('button', { name: 'Uncategorised, Dec 2026: £7.00' }));
     await waitFor(() => {
       expect(asked()).toBe('from=2026-12-01&to=2026-12-05&kind=spending&categories=none');
     });
     await closeDialog(user);
 
     await user.click(within(table).getByRole('button', { name: 'Games, total: £30.00' }));
-    const games = within(await screen.findByRole('table', { name: 'Games, 10 Oct 2026 to 5 Dec 2026' }));
+    const games = within(await screen.findByRole('table', { name: `Games, ${formatDate('2026-10-10')} to ${formatDate('2026-12-05')}` }));
     expect(asked()).toBe('from=2026-10-10&to=2026-12-05&kind=spending&categories=games');
     expect(games.queryByTestId('activity-category-Games')).not.toBeInTheDocument();
     expect(games.getAllByTestId('activity')).toHaveLength(25);
@@ -534,7 +535,7 @@ describe('spending report', () => {
     await closeDialog(user);
 
     isFail = true;
-    await user.click(within(table).getByRole('button', { name: 'Ready to Assign, Nov 26: £2,500.00' }));
+    await user.click(within(table).getByRole('button', { name: 'Ready to Assign, Nov 2026: £2,500.00' }));
     expect(await screen.findByText('Couldn’t load the transactions')).toBeInTheDocument();
     expect(asked()).toBe('from=2026-11-01&to=2026-11-30&kind=income&categories=income');
   }, 30_000);

@@ -19,7 +19,6 @@ export function BudgetActions({ month }: BudgetActionsProperties) {
         open={isConfirming}
         title={confirmation.title}
         confirmText={confirmation.confirmText}
-        cancelText="Keep"
         onConfirm={confirm}
         onClose={() => {
           setConfirming(null);

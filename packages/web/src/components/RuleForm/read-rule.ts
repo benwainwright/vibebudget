@@ -1,5 +1,5 @@
 import { ruleSchema, type Account, type Category, type Rule } from '@budget/core';
-import { firstProblem } from '#src/lib/first-problem.ts';
+import { problemsByField } from '#src/lib/problems-by-field.ts';
 import { readStatement } from '#src/lib/rule-statements.ts';
 import type { RuleFields } from './types.ts';
 
@@ -17,6 +17,7 @@ const NO_RULE = { query: '', categoryId: null, transferAccountId: null, payee: n
 export function readRule({ name, statement, enabled, categories, accounts, was }: ReadRuleInput) {
   const read = readStatement({ text: statement, categories, accounts, was });
   const fields: RuleFields = { name, ...(read.ok ? read.rule : NO_RULE), enabled };
-  const problem = read.ok || name.trim() === '' ? firstProblem(ruleSchema.safeParse(fields)) : read.message;
-  return { fields, problem };
+  const { name: unnamed, ...others } = problemsByField(ruleSchema.safeParse(fields));
+  const statementProblem = read.ok ? Object.values(others).find((problem) => problem !== undefined) : read.message;
+  return { fields, problems: { name: unnamed, statement: statementProblem } };
 }

@@ -1,3 +1,4 @@
+import { potPath } from '#src/lib/pot-path.ts';
 import type { Account } from '@budget/core';
 import { Table, type TableColumnsType } from 'antd';
 import { Link } from 'react-router';
@@ -6,7 +7,7 @@ import { tableLabel } from '#src/lib/table-label.tsx';
 import type { AccountSection } from '#src/pages/DashboardPage/Balances/useBalances.ts';
 import { totalBalance } from './total-balance.ts';
 
-const accountLink = ({ id, pot }: Account) => (pot ? `/pots/${pot.accountId}/${pot.potId}` : `/transactions?accountId=${id}`);
+const accountLink = ({ id, pot }: Account) => (pot ? potPath(pot) : `/transactions?accountId=${id}`);
 
 const columns = ({ title, accounts }: AccountSection): TableColumnsType<Account> => [
   { title, key: 'name', render: (_item, account) => <Link to={accountLink(account)}>{account.name}</Link> },

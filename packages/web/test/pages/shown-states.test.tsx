@@ -113,7 +113,7 @@ describe('what the home page warns of', () => {
     expect(textOf(<ShortWarning shortDay="2026-12-20" emptyDay={null} />)).toMatch(
       /^You’d need money set aside for longer targets on [^.]+$/u,
     );
-    expect(textOf(<ShortWarning shortDay="2026-12-20" emptyDay="2026-12-24" />)).toMatch(/^Money drops below zero on .*You’d be using/u);
+    expect(textOf(<ShortWarning shortDay="2026-12-20" emptyDay="2026-12-24" />)).toMatch(/^Money runs out on .*You’d be using/u);
     expect(textOf(<ShortWarning shortDay="2026-12-24" emptyDay="2026-12-24" />)).not.toContain(first);
   });
 });

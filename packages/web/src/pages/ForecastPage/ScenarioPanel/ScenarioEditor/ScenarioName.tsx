@@ -1,3 +1,4 @@
+import { GIVE_A_NAME } from '#src/lib/problem-texts.ts';
 import { Flex } from 'antd';
 import { TextField } from '#src/components/TextField.tsx';
 import { NumberField } from '#src/components/NumberField/NumberField.tsx';
@@ -24,7 +25,7 @@ export function ScenarioName({ name, setName, isMissingName, isNarrow, count, se
           setName(next);
           onChanged();
         }}
-        error={isMissingName ? 'Give the scenario a name' : undefined}
+        error={isMissingName ? GIVE_A_NAME : undefined}
         style={{ flex: '1 1 240px', maxWidth: isNarrow ? undefined : WIDEST_NAME }}
       />
       {!isNarrow && (

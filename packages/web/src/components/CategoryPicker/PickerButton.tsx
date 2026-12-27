@@ -21,7 +21,7 @@ export function PickerButton({ id, setOpen, chosen, error }: PickerButtonPropert
       }}
     >
       <span style={{ flex: 1, textAlign: 'left' }}>
-        {chosen ? chosen.name : <Muted>Choose a category</Muted>}
+        {chosen ? chosen.name : <Muted>Choose category</Muted>}
         {chosen && chosen.available !== null && (
           <Muted small>
             {' '}

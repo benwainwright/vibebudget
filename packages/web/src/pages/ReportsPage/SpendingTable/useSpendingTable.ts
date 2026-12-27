@@ -1,6 +1,6 @@
 import { isAwaited } from '#src/lib/is-awaited.ts';
 import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
-import { useReportRange } from '#src/components/ReportRangePicker/useReportRange.ts';
+import { useReportRange } from '#src/components/RangePicker/useReportRange.ts';
 import { useSpending, useCategories } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
 import { type ActivityOf } from '#src/components/ActivityPanel/ActivityPanel.tsx';

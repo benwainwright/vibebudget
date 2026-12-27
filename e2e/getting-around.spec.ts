@@ -77,7 +77,7 @@ test('closes the panels for accounts, users, payees and payments without changin
   const { app, api } = prepared();
   const { accounts, payees, home, page } = app;
   await accounts.goto();
-  await accounts.menu('Current', 'Edit account');
+  await accounts.menu('Current', 'Edit');
   await accounts.closePanel('Edit Current');
   await page.goto('/settings/users');
   await page.getByRole('button', { name: 'Add user' }).click();
@@ -130,7 +130,7 @@ test('keeps something when its deletion is called off', async () => {
   const { scheduled, page } = app;
   await scheduled.goto();
   await page.getByRole('button', { name: 'Delete Rent' }).click();
-  await page.locator('.ant-popover').getByRole('button', { name: 'Keep' }).click();
+  await page.locator('.ant-popover').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('.ant-popover:not(.ant-popover-hidden)')).toHaveCount(0);
   await expect(scheduled.schedule('Rent')).toBeVisible();
 });
@@ -139,7 +139,7 @@ test('changes a schedule from a payment to income', async () => {
   const { scheduled } = prepared().app;
   await scheduled.goto();
   const { dialog, save } = await scheduled.edit('Rent');
-  await dialog.getByRole('radiogroup', { name: 'Direction' }).getByText('Income').click();
+  await dialog.getByRole('radiogroup', { name: 'Paid out or in' }).getByText('Paid in').click();
   await save();
   await expect(scheduled.schedule('Rent')).toContainText('£30.00');
   await expect(scheduled.schedule('Rent')).not.toContainText('-£30.00');

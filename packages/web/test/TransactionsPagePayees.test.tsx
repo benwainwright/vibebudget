@@ -12,7 +12,7 @@ describe('categoryOptions', () => {
   it('offers transfers to the accounts given', () => {
     expect(categoryOptions({ groups, categories, transferAccounts: [account({ id: 'cash', name: 'Cash' }) as never] }).slice(0, 2)).toEqual(
       [
-        { label: 'Income', title: 'Income', options: [{ value: 'income', label: 'Ready to Assign' }] },
+        { value: 'income', label: 'Ready to Assign' },
         { label: 'Transfer to or from', title: 'Transfer to or from', options: [{ value: 'transfer:cash', label: 'Transfer: Cash' }] },
       ],
     );
@@ -28,7 +28,7 @@ describe('categoryOptions', () => {
 
   it('offers Ready to Assign and every category by group, hidden ones too, and no transfer without an account', () => {
     expect(categoryOptions({ groups, categories })).toEqual([
-      { label: 'Income', title: 'Income', options: [{ value: 'income', label: 'Ready to Assign' }] },
+      { value: 'income', label: 'Ready to Assign' },
       {
         label: 'Bills',
         title: 'Bills',

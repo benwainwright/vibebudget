@@ -26,13 +26,13 @@ test('splits a transaction into three from its category, then changes its parts'
   const form = page.getByRole('form', { name: 'Split' });
   await form.getByRole('button', { name: 'Add part' }).click();
   await expect(form.getByTestId(/^split-\d/)).toHaveCount(3);
-  await form.getByRole('button', { name: 'Remove part 3' }).click();
+  await form.getByRole('button', { name: 'Delete part 3' }).click();
   await form.getByLabel('Payee 2').fill('Butcher');
   await transactions.pick({ within: form, label: 'Category 1', name: 'Groceries' });
   await transactions.pick({ within: form, label: 'Category 2', name: 'Fun' });
   await form.getByLabel('Amount 1').fill('6');
   await form.getByLabel('Amount 2').fill('4');
-  await form.getByRole('button', { name: 'Save split' }).click();
+  await form.getByRole('button', { name: 'Save' }).click();
   await expect(form).toBeHidden();
   await expect(transactions.category('Bakery')).toHaveText('Split: Groceries, Fun (Butcher)');
 });
@@ -40,7 +40,7 @@ test('splits a transaction into three from its category, then changes its parts'
 test('explains a split, and opens it from the edit form', async () => {
   const { transactions, page } = prepared().app;
   const why = await transactions.whyCategory('Bakery');
-  await expect(why).toContainText('You split it yourself, so schedules and rules leave it alone.');
+  await expect(why).toContainText('You split it yourself, so scheduled payments and rules leave it alone.');
   await page.keyboard.press('Escape');
   await expect(why).toBeHidden();
   await transactions.menu('Bakery', 'Edit');
@@ -54,7 +54,7 @@ test('changes a transaction from money out to money in', async () => {
   const { transactions, page } = prepared().app;
   await transactions.menu('Cinema', 'Edit');
   const form = page.getByRole('form', { name: 'Edit transaction' });
-  await form.getByRole('radiogroup', { name: 'Money in or out' }).getByText('Paid in').click();
+  await form.getByRole('radiogroup', { name: 'Paid out or in' }).getByText('Paid in').click();
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form).toBeHidden();
   await expect(transactions.transaction('Cinema')).toContainText('£12.00');
@@ -71,12 +71,12 @@ test('explains categories from schedules, and says when there’s none', async (
   await api.call({ method: 'POST', path: '/rules/apply' });
   await app.reload();
   const gym = await transactions.whyCategory('Gym');
-  await expect(gym).toContainText('From the schedule “Gym club”.');
+  await expect(gym).toContainText('From the scheduled payment “Gym club”.');
   await expect(gym).toContainText('“Gym again” matches too, but comes later in the list');
   await page.keyboard.press('Escape');
   await expect(gym).toBeHidden();
   const mystery = await transactions.whyCategory('Mystery');
-  await expect(mystery).toContainText('No schedule or rule matches');
+  await expect(mystery).toContainText('No scheduled payment or rule matches');
   await page.keyboard.press('Escape');
   await expect(mystery).toBeHidden();
 });
@@ -90,7 +90,7 @@ test('explains a category whose schedule has since gone', async () => {
   }
   await app.reload();
   const why = await transactions.whyCategory('Gym');
-  await expect(why).toContainText('No schedule or rule gives it this now.');
+  await expect(why).toContainText('No scheduled payment or rule gives it this now.');
   await page.keyboard.press('Escape');
 });
 
@@ -110,7 +110,7 @@ test('renames several at once and takes a tag off, leaving a transfer’s name a
   await form.getByLabel('Payee').fill('Everyone');
   await transactions.pick({ within: form, label: 'Take off tags', name: 'treat' });
   await form.getByText('Only what you fill in changes').click();
-  await form.getByRole('button', { name: /^Change \d+ transactions$/ }).click();
+  await form.getByRole('button', { name: 'Save' }).click();
   await expect(transactions.notice(/; left \d+ as they were: /)).toBeVisible();
   await expect(transactions.transaction('Everyone').first()).toBeVisible();
   await expect(transactions.tag('Everyone', 'treat')).toHaveCount(0);
@@ -174,7 +174,7 @@ test('adds a transaction for another day, taking a part of a split off again', a
   await page.getByRole('button', { name: 'Category', exact: true }).click();
   await page.keyboard.press('Escape');
   await newTransaction.split();
-  await page.getByRole('button', { name: 'Remove part 2' }).click();
+  await page.getByRole('button', { name: 'Delete part 2' }).click();
   await newTransaction.submit();
   await newTransaction.closed();
   await transactions.goto('all');

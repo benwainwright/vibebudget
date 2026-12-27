@@ -81,7 +81,7 @@ test('keeps each schedule’s buttons in view, however long its query', async ()
   const { page, scheduled } = app;
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 1024, height: size.height });
-  for (const label of ['Edit', 'Cancel', 'Delete']) {
+  for (const label of ['Edit', 'Stop', 'Delete']) {
     await expect(scheduled.schedule('Car loan').getByRole('button', { name: `${label} Car loan` })).toBeInViewport({ ratio: 1 });
   }
   await page.setViewportSize(size);
@@ -121,12 +121,12 @@ test('shows what’s coming up this week, and what’s overdue, on the home page
 test('sorts the schedules by any column', async () => {
   const { app } = prepared();
   const { scheduled } = app;
-  await scheduled.sortBy('Scheduled transaction');
+  await scheduled.sortBy('Scheduled payment');
   await expect.poll(() => scheduled.scheduleNames()).toEqual(['Car loan', 'Netflix', 'Window cleaner']);
-  await scheduled.sortBy('Scheduled transaction');
+  await scheduled.sortBy('Scheduled payment');
   await expect.poll(() => scheduled.scheduleNames()).toEqual(['Window cleaner', 'Netflix', 'Car loan']);
   await expect(scheduled.handle('Netflix')).toBeDisabled();
-  await scheduled.sortBy('Scheduled transaction');
+  await scheduled.sortBy('Scheduled payment');
   await expect(scheduled.handle('Netflix')).toBeEnabled();
 });
 
@@ -134,9 +134,9 @@ test('opens a schedule from a transaction it matched', async () => {
   const { app } = prepared();
   const { transactions, scheduled } = app;
   await transactions.goto();
-  await transactions.transaction('Netflix').first().getByTitle('Edit this schedule').click();
-  await expect(scheduled.form('Edit scheduled transaction').name).toHaveValue('Netflix');
-  await scheduled.form('Edit scheduled transaction').dialog.getByRole('button', { name: 'Close' }).click();
+  await transactions.transaction('Netflix').first().getByTitle('Edit this scheduled payment').click();
+  await expect(scheduled.form('Edit Netflix').name).toHaveValue('Netflix');
+  await scheduled.form('Edit Netflix').dialog.getByRole('button', { name: 'Close' }).click();
 });
 
 test('cancels a schedule, which then only shows with the inactive ones', async () => {

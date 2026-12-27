@@ -8,7 +8,7 @@ import { dismissSchema, scopeQuery } from '#src/routes/schedules/suggestions.ts'
 const SERIES_TOOLS: Tool[] = [
   {
     name: 'list_scheduled_transactions',
-    title: 'List scheduled transactions',
+    title: 'List scheduled payments',
     description: 'Every bill, regular payment and income expected, with when it is next due.',
     method: 'GET',
     path: '/recurring',
@@ -32,7 +32,7 @@ const SERIES_TOOLS: Tool[] = [
   },
   {
     name: 'update_scheduled_transaction',
-    title: 'Change a scheduled transaction',
+    title: 'Change a scheduled payment',
     description: 'Change every payment of a schedule; only what you pass changes. id is the schedule.',
     method: 'PATCH',
     path: '/recurring/:id',
@@ -41,7 +41,7 @@ const SERIES_TOOLS: Tool[] = [
   },
   {
     name: 'delete_scheduled_transaction',
-    title: 'Delete a scheduled transaction',
+    title: 'Delete a scheduled payment',
     description: 'Delete a schedule. Its past transactions stay. id is the schedule.',
     method: 'DELETE',
     path: '/recurring/:id',
@@ -49,7 +49,7 @@ const SERIES_TOOLS: Tool[] = [
   },
   {
     name: 'reorder_scheduled_transactions',
-    title: 'Reorder scheduled transactions',
+    title: 'Reorder scheduled payments',
     description: 'Put schedules in the order of ids. Any left out go last.',
     method: 'PUT',
     path: '/recurring/order',

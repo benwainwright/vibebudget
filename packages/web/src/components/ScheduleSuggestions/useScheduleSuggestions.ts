@@ -10,7 +10,7 @@ export function useScheduleSuggestions() {
   const [creating, setCreating] = useState<ScheduleSuggestion | null>(null);
   const dismiss = useOptimistic({
     mutationFn: (key: string) => unwrap(client.recurring.suggestions.dismiss.$post({ json: { key } }, sentOnce())),
-    kept: () => ({ label: 'Dismiss a possible schedule' }),
+    kept: () => ({ label: 'Dismiss a possible scheduled payment' }),
     affects: [['recurring', 'suggestions']],
     update: (queryClient, key) => {
       for (const scope of ['recent', 'all'] as const) {

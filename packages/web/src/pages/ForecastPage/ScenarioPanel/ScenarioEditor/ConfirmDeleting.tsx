@@ -10,9 +10,8 @@ export function ConfirmDeleting({ deleting, remove, setDeleting, scenario }: Rea
   return (
     <ConfirmPanel
       open={deleting}
-      title={`Delete “${scenario.name}”?`}
+      title={`Delete ${scenario.name}?`}
       confirmText="Delete"
-      cancelText="Keep"
       danger
       onConfirm={() => {
         remove(scenario.id);

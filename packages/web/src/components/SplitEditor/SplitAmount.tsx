@@ -25,7 +25,7 @@ export function SplitAmount({ parsed, change, lines, setLines, index, line }: Re
       <Button
         type="text"
         icon={<CloseOutlined aria-hidden />}
-        aria-label={`Remove part ${String(index + 1)}`}
+        aria-label={`Delete part ${String(index + 1)}`}
         disabled={lines.length <= 2}
         onClick={() => {
           setLines(lines.filter((_item, position) => position !== index));

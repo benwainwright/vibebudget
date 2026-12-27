@@ -199,7 +199,7 @@ describe('covering a category from the home page', () => {
       ],
     });
     const { user, unmount } = renderApp('/');
-    await user.click(await screen.findByRole('link', { name: 'Fund Rent' }));
+    await user.click(await screen.findByRole('link', { name: 'Cover Rent' }));
     expect(await screen.findByTestId('cover-need')).toHaveTextContent('Rent has £20.00 for £500.00 of bills still to pay, £480.00 short.');
     unmount();
     renderApp('/cover/car');
@@ -237,7 +237,7 @@ describe('covering a category from the home page', () => {
     });
     const { user } = renderApp('/cover/food');
     const house = await screen.findByRole('button', { name: 'Take it from House' });
-    expect(house).toHaveAccessibleDescription('Puts Rent at risk, due 28 Dec 2026: its bills would be £5.00 short');
+    expect(house).toHaveAccessibleDescription('Puts Rent at risk, due 28 Dec: its bills would be £5.00 short');
     expect(house).toHaveClass('picker-option-risk');
     const car = screen.getByRole('button', { name: 'Take it from Car' });
     expect(car).toHaveAccessibleDescription('Its £20.00 of bills stay covered. £70.00 is spare.');
@@ -278,7 +278,7 @@ describe('covering a category from the home page', () => {
     expect(order()).toEqual(['Games', 'Pub', 'Ready to Assign', 'Trip', 'Gift', 'Rent', 'Tax']);
     expect([...list.querySelectorAll('.picker-group')].map((heading) => heading.textContent)).toEqual([
       'Everyday',
-      'Unassigned',
+      '',
       'Saving',
       'Others',
       'Bills',

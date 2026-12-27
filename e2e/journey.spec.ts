@@ -210,7 +210,7 @@ test('splits a transaction and schedules another from the transaction list', asy
 
   const form = await transactions.schedule('PureGym Ltd', 'PureGym');
   await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('35.00');
-  await form.getByRole('button', { name: 'Save scheduled transaction' }).click();
+  await form.getByRole('button', { name: 'Add' }).click();
   await expect(form).toBeHidden();
   await shell.goToSetting('Scheduled');
   await expect(scheduled.schedule('PureGym')).toContainText('£35.00');

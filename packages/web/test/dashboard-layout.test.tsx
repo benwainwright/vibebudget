@@ -141,7 +141,7 @@ describe('the home page’s sections', () => {
       'GET /api/settings/dashboard': layout({ categories: ['food'] }),
     });
     renderApp('/');
-    expect(await screen.findByText('Money drops below zero on 1 Feb 2027')).toBeInTheDocument();
+    expect(await screen.findByText('Money runs out on 1 Feb 2027')).toBeInTheDocument();
     expect(screen.getByText('You’d be using money set aside for longer targets from 20 Jan 2027.')).toBeInTheDocument();
     expect(await screen.findByTestId('summary-Groceries')).toBeInTheDocument();
     expect(document.querySelector('[data-section="overspent"]')).toBeEmptyDOMElement();
@@ -170,7 +170,7 @@ describe('the home page’s sections', () => {
     expect(screen.getByTestId('forecast-summary')).toHaveTextContent(
       '1 target or payment isn’t fully funded in the next 12 months, and the lowest you’d have on hand each month is falling by about £12.50 a month. The first is Rent, £50.00 short on 1 Feb 2027.',
     );
-    expect(screen.getByTestId('forecast-summary')).toHaveTextContent('you’d have -£5.00, and £900.00 set aside for longer targets.');
+    expect(screen.getByTestId('forecast-summary')).toHaveTextContent('you’d be £5.00 short, and £900.00 set aside for longer targets.');
   });
 
   it('says when only the trend stops the budget balancing', async () => {

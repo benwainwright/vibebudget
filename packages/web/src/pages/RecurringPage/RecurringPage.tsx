@@ -22,7 +22,7 @@ export function RecurringPage() {
       {recurring.error && <LoadFailed what="your scheduled payments" />}
       <SwitchField
         label="Show inactive"
-        description="Schedules with nothing more due, such as ones that have ended."
+        description="Payments with nothing more due, such as ones that have ended."
         checked={isShowingInactive}
         onChange={setIsShowingInactive}
       />

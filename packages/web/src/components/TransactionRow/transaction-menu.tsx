@@ -12,8 +12,8 @@ import type { RowContext } from './row-context.ts';
 
 const ITEMS = [
   { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit' },
-  { key: 'rule', icon: <FilterOutlined aria-hidden />, label: 'Create a rule from this' },
-  { key: 'schedule', icon: <ScheduleOutlined aria-hidden />, label: 'Schedule this' },
+  { key: 'rule', icon: <FilterOutlined aria-hidden />, label: 'Add rule' },
+  { key: 'schedule', icon: <ScheduleOutlined aria-hidden />, label: 'Add scheduled payment' },
   { key: 'split', icon: <SplitCellsOutlined aria-hidden />, label: 'Split across categories' },
   { key: 'why', icon: <QuestionCircleOutlined aria-hidden />, label: 'Why this category?' },
   { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Delete', danger: true },

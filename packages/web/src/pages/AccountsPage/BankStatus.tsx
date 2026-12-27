@@ -1,6 +1,6 @@
-import { hasText, type Account } from '@budget/core';
+import { datePartOf, hasText, type Account } from '@budget/core';
 import { Muted } from '#src/components/Muted.tsx';
-import { formatDate } from './BalanceCheck/BalanceCheck.tsx';
+import { formatDate } from '#src/lib/format.ts';
 import { LinkedStatus } from './LinkedStatus.tsx';
 
 interface BankStatusProperties {
@@ -16,7 +16,7 @@ export function BankStatus({ account }: BankStatusProperties) {
   }
   return (
     <span title="Link Monzo again to carry on syncing from here">
-      <Muted small>Not linked · synced to {formatDate(account.lastSyncedAt)}</Muted>
+      <Muted small>Not linked · synced to {formatDate(datePartOf(account.lastSyncedAt))}</Muted>
     </span>
   );
 }

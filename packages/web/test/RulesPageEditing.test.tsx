@@ -33,12 +33,12 @@ describe('RulesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     const statement = within(form).getByRole('combobox', { name: 'Rule' });
-    const save = () => user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    const save = () => user.click(within(form).getByRole('button', { name: 'Add' }));
 
     await user.click(statement);
     expect(within(form).queryByRole('alert')).not.toBeInTheDocument();
     await save();
-    expect(await screen.findByText(/Too small|expected string to have >=1/i)).toBeInTheDocument();
+    expect(await screen.findByText('Give it a name')).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Name'), 'Londis');
     await save();
     expect(await screen.findByText('Start with what the rule does, like set category = Groceries where payee ~ tesco')).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('RulesPage', () => {
     const statement = within(form).getByRole('combobox', { name: 'Rule' });
     await user.type(statement, 'set transfer = savings and payee = Me where not amount = 11.99 or payee = Tesco');
     await user.click(within(form).getByLabelText('Apply to transactions that already have a category'));
-    await user.click(within(form).getByRole('button', { name: 'Save and apply' }));
+    await user.click(within(form).getByRole('button', { name: 'Add and apply' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/rules/r9/recategorise')).toHaveLength(1);
     });
@@ -116,13 +116,13 @@ describe('RulesPage', () => {
       payee: 'Me',
       query: 'not amount = 11.99 or payee = Tesco',
     });
-    expect(await screen.findByText('Categorised 2 transactions, changed the category of 3')).toBeInTheDocument();
+    expect(await screen.findByText('Categorised 2 transactions and changed the category of 3')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     const next = await screen.findByRole('form', { name: 'Rule' });
     await user.type(within(next).getByLabelText('Name'), 'Pay');
     await user.type(within(next).getByRole('combobox', { name: 'Rule' }), 'set category = "ready to assign" where payee ~ acme');
-    await user.click(within(next).getByRole('button', { name: 'Save rule' }));
+    await user.click(within(next).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/rules')).toHaveLength(2);
     });
@@ -148,7 +148,7 @@ describe('RulesPage', () => {
     await user.keyboard('{Escape}');
     expect(screen.getByRole('form', { name: 'Rule' })).toBeInTheDocument();
     await user.type(statement, 'Snacks');
-    await user.click(within(form).getByRole('button', { name: 'Save rule' }));
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/rules/r1')).toHaveLength(1);
     });

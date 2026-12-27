@@ -15,6 +15,6 @@ export function useOverlay({ scenario, base, onChanged }: Pick<ScenarioEditorPro
     setOverlay(next);
     onChanged();
   };
-  const categoryName = (id: string | null) => base.budget.categories.find((category) => category.id === id)?.name ?? 'No category';
+  const categoryName = (id: string | null) => base.budget.categories.find((category) => category.id === id)?.name ?? 'Uncategorised';
   return { overlay, applied, change, cell, setCell, categoryName };
 }

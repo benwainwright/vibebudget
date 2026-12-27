@@ -137,9 +137,7 @@ describe('choosing a category', () => {
   it('for moved money leaves out the one it’s moved to', () => {
     const places = (find: string) => movePlaces({ budget, categoryId: 'rent', find });
     expect(ids(places(''))).toEqual([INCOME_CATEGORY_ID, 'power', 'games']);
-    expect(places(' READY ')).toEqual([
-      { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: 'Unassigned', available: budget.readyToAssign },
-    ]);
+    expect(places(' READY ')).toEqual([{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign }]);
   });
 });
 
@@ -190,7 +188,7 @@ describe('the history', () => {
 
 const series = (fields: object) => ({ name: 'Rent', query: '', nextDue: null, lastDate: null, ...fields }) as unknown as RecurringSummary;
 
-describe('scheduled transactions', () => {
+describe('scheduled payments', () => {
   it('are over once they’ve ended, or been paid with nothing to come', () => {
     const isOver = (fields: object) => isInactive(series(fields), TODAY);
     expect(isOver({ nextDue: '2027-01-01' })).toBe(false);

@@ -1,7 +1,7 @@
 import styles from './ScenarioGrid.module.css';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 import { required, sum } from '@budget/core';
-import { whole } from '#src/lib/format.ts';
+import { cell, whole } from '#src/lib/format.ts';
 import { GridRow } from './GridRow.tsx';
 import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
 import type { Grid, GridGroup } from './useScenarioGrid.ts';
@@ -30,7 +30,7 @@ export function GridGroupRows({ group, closed, toggle, real, planned, onOpen }: 
         </td>
         {planned.map(({ month, cells }) => (
           <td key={month} className="num">
-            {whole(sum(group.categories.map(({ id }) => required(cells.get(id)).need)))}
+            {cell(sum(group.categories.map(({ id }) => required(cells.get(id)).need)), whole)}
           </td>
         ))}
       </tr>

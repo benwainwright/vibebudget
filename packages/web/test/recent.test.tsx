@@ -1,3 +1,4 @@
+import { formatDate } from '#src/lib/format.ts';
 import type { RecentTransaction } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -70,9 +71,9 @@ describe('the Recent card', () => {
     renderApp('/');
     const list = await screen.findByTestId('recent');
     expect(screen.getByRole('heading', { name: 'Recent' })).toBeInTheDocument();
-    expect(list).toHaveTextContent('13 Dec 2026Card shopChoosePending-£4.50');
-    expect(list).toHaveTextContent('3 Dec 2026AcmeReady to Assign£2,500.00');
-    expect(list).toHaveTextContent('3 Dec 2026CafeFood-£4.50');
+    expect(list).toHaveTextContent(`${formatDate('2026-12-13')}Card shopChoose categoryPending-£4.50`);
+    expect(list).toHaveTextContent(`${formatDate('2026-12-03')}AcmeReady to Assign£2,500.00`);
+    expect(list).toHaveTextContent(`${formatDate('2026-12-03')}CafeFood-£4.50`);
     expect(within(await row('Big shop')).getByText('Split')).toHaveAttribute('title', 'Food, Fun (Toys), Transfer: Savings');
     expect(within(list).getByRole('link', { name: 'Cafe' })).toHaveAttribute('href', '/transactions?q=payee%20%3D%20Cafe');
     expect(within(list).getByRole('link', { name: 'Categorise Mystery' })).toHaveAttribute('href', '/categorise/odd');
@@ -101,10 +102,10 @@ describe('the Recent card', () => {
       },
     );
     const { user } = renderApp('/');
-    await user.click(await screen.findByRole('button', { name: 'Edit Cafe, 3 Dec 2026' }));
+    await user.click(await screen.findByRole('button', { name: `Edit Cafe, ${formatDate('2026-12-03')}` }));
     const form = await screen.findByRole('form', { name: 'Edit transaction' });
-    await user.clear(within(form).getByLabelText('Paid to'));
-    await user.type(within(form).getByLabelText('Paid to'), 'Corner cafe');
+    await user.clear(within(form).getByLabelText('Payee'));
+    await user.type(within(form).getByLabelText('Payee'), 'Corner cafe');
     await choose({ user, container: form, label: 'Category', option: 'Fun' });
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await closed();
@@ -125,7 +126,7 @@ describe('the Recent card', () => {
     const api = setup([transaction({ categoryId: 'food' })], { 'PATCH /api/transactions/t1': {} });
     const { user } = renderApp('/');
     const edit = async () => {
-      await user.click(await screen.findByRole('button', { name: 'Edit Cafe, 3 Dec 2026' }));
+      await user.click(await screen.findByRole('button', { name: `Edit Cafe, ${formatDate('2026-12-03')}` }));
       return screen.findByRole('form', { name: 'Edit transaction' });
     };
     await edit();
@@ -149,12 +150,12 @@ describe('the Recent card', () => {
       'PUT /api/transactions/big/splits': waiting,
     });
     const { user } = renderApp('/');
-    await user.click(await screen.findByRole('button', { name: 'Edit Big shop, 3 Dec 2026' }));
+    await user.click(await screen.findByRole('button', { name: `Edit Big shop, ${formatDate('2026-12-03')}` }));
     await user.click(await screen.findByRole('button', { name: 'Category' }));
-    const panel = await screen.findByRole('dialog', { name: 'Split across categories' });
+    const panel = await screen.findByRole('dialog', { name: 'Split Big shop' });
     await user.click(within(panel).getByRole('button', { name: 'Undo split' }));
     await closed();
-    await pill('Big shop', 'Choose');
+    await pill('Big shop', 'Choose category');
     expect(api.sent('PUT', '/api/transactions/big/splits')[0]?.body).toEqual({ splits: [] });
   });
 
@@ -164,7 +165,7 @@ describe('the Recent card', () => {
     });
     const { user } = renderApp('/');
     const edit = async () => {
-      await user.click(await screen.findByRole('button', { name: 'Edit Card shop, 13 Dec 2026' }));
+      await user.click(await screen.findByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` }));
       return screen.findByRole('form', { name: 'Edit pending payment' });
     };
     await edit();
@@ -178,7 +179,7 @@ describe('the Recent card', () => {
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await closed();
     await pill('Card shop', 'Fun');
-    await pill('Other', 'Choose');
+    await pill('Other', 'Choose category');
     expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'fun', transferAccountId: null });
   });
 
@@ -205,7 +206,7 @@ describe('the Recent card', () => {
     const settling = within(await row('Card shop'));
     expect(settling.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
     expect(settling.getByRole('button', { name: /^Edit/ })).toBeDisabled();
-    expect(settling.getByText('Choose')).toBeInTheDocument();
+    expect(settling.getByText('Choose category')).toBeInTheDocument();
     expect(settling.queryByRole('link', { name: 'Categorise Card shop' })).not.toBeInTheDocument();
     expect(within(await row('Other')).getByText('Pending')).toBeInTheDocument();
     expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
@@ -242,7 +243,7 @@ describe('the Recent card', () => {
     isBroken = false;
     await settle();
     expect(await screen.findByRole('link', { name: 'Categorise Card shop' })).toHaveAttribute('href', '/categorise/new');
-    expect(screen.getByRole('button', { name: 'Edit Card shop, 13 Dec 2026' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
   });
 });
