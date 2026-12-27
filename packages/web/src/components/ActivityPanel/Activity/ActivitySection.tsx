@@ -1,6 +1,6 @@
 import type { ReportActivity } from '@budget/core';
 import { money } from '#src/lib/format.ts';
-import { ActivityRow } from './ActivityRow.tsx';
+import { ActivityRow } from '#src/components/ActivityRow.tsx';
 import { sum } from './sum.ts';
 
 interface ActivitySectionProperties {
@@ -21,7 +21,9 @@ export function ActivitySection({ section, categories, shown }: ActivitySectionP
       {section.items
         .filter((item) => shown.has(item))
         .map((item) => (
-          <ActivityRow key={item.id} item={item} />
+          <ActivityRow key={item.id} {...item}>
+            {money(item.amount)}
+          </ActivityRow>
         ))}
     </>
   );

@@ -1,10 +1,18 @@
-import type { Account, Category, CategoryGroup } from '@budget/core';
+import type { Account } from '@budget/core';
+import type { Choice } from './category-choice.ts';
 
-export interface CategorySelectProperties {
-  readonly label: string;
+export interface ChoosingProperties {
   readonly value: string | null;
-  readonly groups: CategoryGroup[];
-  readonly categories: Category[];
   readonly onChange: (categoryId: string | null) => void;
-  readonly transferAccounts?: Account[] | undefined;
+  readonly onSplit?: (() => void) | undefined;
+  readonly transferAccounts?: readonly Account[] | undefined;
+  readonly isRequired?: boolean | undefined;
+  readonly isOwnOnly?: boolean | undefined;
+  readonly first?: readonly Choice[] | undefined;
+}
+
+export interface CategorySelectProperties extends ChoosingProperties {
+  readonly label: string;
+  readonly optional?: boolean | undefined;
+  readonly error?: string | undefined;
 }

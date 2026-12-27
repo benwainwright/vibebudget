@@ -296,9 +296,9 @@ const NAMED: [string, () => Promise<string[]>][] = [
     }),
   ],
   [
-    'Delete a rule',
+    'Delete the rule Coffee',
     labelOf(useRuleChanges, ({ remove }) => {
-      remove.mutate('r1');
+      remove({ id: 'r1', name: 'Coffee' } as never);
     }),
   ],
   [
@@ -323,9 +323,9 @@ const NAMED: [string, () => Promise<string[]>][] = [
     }),
   ],
   [
-    'Delete a schedule',
+    'Delete the scheduled payment Rent',
     labelOf(useScheduleChanges, ({ remove }) => {
-      remove.mutate('s1');
+      remove(series);
     }),
   ],
   [
@@ -429,7 +429,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     labelOf(
       () => useSaveEntry(undefined),
       ({ mutate }) => {
-        mutate({ ...entry, categoryId: 'food', total: 300, parts: [] });
+        mutate({ ...entry, choice: 'food', total: 300, parts: [] });
       },
     ),
   ],
@@ -438,7 +438,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
     labelOf(
       () => useSaveEntry({ typed, bank: cafe }),
       ({ mutate }) => {
-        mutate({ ...entry, categoryId: null, total: 300, parts: [] });
+        mutate({ ...entry, choice: null, total: 300, parts: [] });
       },
     ),
   ],

@@ -1,6 +1,7 @@
 import { currentMonth } from '@budget/core';
 import { screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
+import { line as budgetLine } from './budget-lines.ts';
 import { account, mockApi } from './harness.tsx';
 
 const groups = [
@@ -37,7 +38,7 @@ const categories = [
   category({ id: 'rent', groupId: 'g2', name: 'Rent' }),
 ];
 
-const line = (id: string, available: number) => ({ id, available });
+const line = (id: string, available: number) => budgetLine(id, { available });
 
 const budget = { month: currentMonth(), groups: [{ categories: [line('food', 30_000), line('eat', -500), line('fun', 5000)] }] };
 

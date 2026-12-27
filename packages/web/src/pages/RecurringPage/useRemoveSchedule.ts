@@ -1,0 +1,68 @@
+import { required, type RecurringInput, type RecurringSummary } from '@budget/core';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { client } from '#src/api/client.ts';
+import { unwrap } from '#src/api/unwrap.ts';
+import { updateList } from '#src/cache/lists.ts';
+import { temporaryId } from '#src/cache/temporary-id.ts';
+import { updateTransactions } from '#src/cache/transaction-lists.ts';
+import { notifyUndoable } from '#src/notify/notify.ts';
+import { sentOnce } from '#src/offline/sent-once.ts';
+import { queries } from '#src/queries/queries.ts';
+import { useOptimistic } from '#src/queries/useOptimistic.ts';
+
+const AFFECTS = [['recurring'], ['transactions'], ['budget']];
+
+const updateSchedules = (queryClient: QueryClient, change: (list: RecurringSummary[]) => RecurringSummary[]) => {
+  updateList<RecurringSummary>({ queryClient, queryKey: ['recurring'], change });
+};
+
+interface PutBack {
+  readonly series: RecurringSummary;
+  readonly order: readonly string[];
+}
+
+const inputOf = ({ name, frequency, categoryId, query, amount, anchorDate, nextDate, isSalary }: RecurringSummary): RecurringInput => ({
+  name,
+  frequency,
+  categoryId,
+  query,
+  amount,
+  anchorDate: required(anchorDate),
+  nextDate,
+  isSalary,
+});
+
+const useRestoreSchedule = () =>
+  useOptimistic({
+    mutationFn: async ({ series, order }: PutBack) => {
+      const saved = await unwrap(client.recurring.$post({ json: inputOf(series) }, sentOnce()));
+      const ids = order.map((id) => (id === series.id ? saved.id : id));
+      return unwrap(client.recurring.order.$put({ json: { ids } }, sentOnce()));
+    },
+    kept: ({ series }) => ({ label: `Put back the scheduled payment ${series.name}` }),
+    affects: AFFECTS,
+    update: (queryClient, { series, order }) => {
+      updateSchedules(queryClient, (list) => list.toSpliced(order.indexOf(series.id), 0, { ...series, id: temporaryId() }));
+    },
+  });
+
+export function useRemoveSchedule() {
+  const queryClient = useQueryClient();
+  const restore = useRestoreSchedule();
+  const remove = useOptimistic({
+    mutationFn: ({ id }: RecurringSummary) => unwrap(client.recurring[':id'].$delete({ param: { id } }, sentOnce())),
+    kept: ({ name }) => ({ label: `Delete the scheduled payment ${name}` }),
+    affects: AFFECTS,
+    update: (cache, { id }) => {
+      updateSchedules(cache, (list) => list.filter((series) => series.id !== id));
+      updateTransactions(cache, (transaction) => (transaction.recurringId === id ? { ...transaction, recurringId: null } : transaction));
+    },
+  });
+  return (series: RecurringSummary) => {
+    const order = (queryClient.getQueryData(queries.recurring().queryKey) ?? []).map(({ id }) => id);
+    remove.mutate(series);
+    notifyUndoable(`Deleted ${series.name}`, () => {
+      restore.mutate({ series, order });
+    });
+  };
+}

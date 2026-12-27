@@ -40,7 +40,7 @@ const CHANGE = '/api/recurring/s1/changes/2026-12-01';
 const SETTLE = '/api/recurring/s1/payments/2026-12-01';
 
 describe('useChangeFields', () => {
-  it('starts from the payment, with the first part taking what’s left', async () => {
+  it('starts from the payment, with the part that takes what’s left last', () => {
     const splits = [
       { categoryId: 'rent', amount: -4000 },
       { categoryId: 'power', amount: -1000 },
@@ -48,14 +48,12 @@ describe('useChangeFields', () => {
     const hook = runHook(() => useChangeFields(payment({ splits })));
     expect(hook.current()).toMatchObject({
       amountText: '50.00',
-      restTo: 'rent',
-      lines: [{ categoryId: 'power', amount: '10.00' }],
+      parts: [
+        { choice: 'power', amount: '10.00' },
+        { choice: 'rent', amount: '40.00' },
+      ],
       sign: -1,
     });
-    await hook.act(({ change }) => {
-      change(0, { amount: '20.00' });
-    });
-    expect(hook.current().lines).toEqual([{ categoryId: 'power', amount: '20.00' }]);
   });
 
   it.each([
@@ -88,6 +86,22 @@ describe('useChangeForm', () => {
     });
     expect(onDone).toHaveBeenCalledOnce();
     expect(hook.api.bodies('PUT', CHANGE)).toEqual([{ date: '2026-12-05', amount: -6000, splits: [] }]);
+  });
+
+  it('says what’s wrong once it’s tried, in the parts too', async () => {
+    const { hook, onDone } = changing();
+    await hook.act(({ setParts }) => {
+      setParts([
+        { choice: null, amount: '', payee: '' },
+        { choice: 'rent', amount: '', payee: '' },
+      ]);
+    });
+    expect(hook.current().shownParts).toEqual([]);
+    await hook.act(({ submit }) => {
+      submit(submitted());
+    });
+    expect(hook.current().shownParts[0]).toEqual({ category: 'Choose a category', amount: 'Enter an amount, like 12.50' });
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('goes back to the usual payment only if it was changed', async () => {

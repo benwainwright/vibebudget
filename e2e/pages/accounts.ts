@@ -22,10 +22,7 @@ export class AccountsPage extends Component {
   }
 
   public async menu(name: string, item: string | RegExp) {
-    await this.account(name)
-      .getByRole('button', { name: `More for ${name}` })
-      .click();
-    await this.page.getByRole('menuitem', { name: item }).click();
+    await this.chooseMore(name, item);
   }
 
   public async add({ name, balance, type, onBudget = true }: NewAccount) {

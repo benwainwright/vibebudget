@@ -55,6 +55,11 @@ export class ScenarioEditor extends Component {
     await this.settled();
   }
 
+  public async delete(name: string) {
+    await this.press(`Delete ${name}`);
+    await this.confirmBubble('Delete');
+  }
+
   public async saveForm() {
     await this.press(/^(Save|Add)$/);
   }

@@ -8,14 +8,14 @@ import { useGroupForm } from '#src/components/CategoryEditor/GroupForm/useGroupF
 import { useNewForm } from '#src/components/CategoryEditor/NewForm/useNewForm.ts';
 import { useCategoryField } from '#src/components/CategoryField/useCategoryField.ts';
 import { useCategorySheet } from '#src/components/CategorySheet/useCategorySheet.ts';
-import { useCategoryChoices } from '#src/components/CategoryPicker/useCategoryChoices.ts';
+import { useCategoryChoices } from '#src/components/CategorySelect/useCategoryChoices.ts';
 import { useCategoryPicker } from '#src/components/CategoryPicker/useCategoryPicker.ts';
-import { useCategorySelect } from '#src/components/CategorySelect/useCategorySelect.ts';
+import { useCategoryList } from '#src/components/CategorySelect/useCategoryList.ts';
 import { useCategorySummary } from '#src/components/CategorySummary/useCategorySummary.ts';
 import { useSummaryResets } from '#src/components/CategorySummary/SummaryResets/useSummaryResets.ts';
 import { useDashboardCustomiser } from '#src/components/DashboardCustomiser/useDashboardCustomiser.ts';
 import { useLazyCategorySelect } from '#src/components/LazyCategorySelect/useLazyCategorySelect.ts';
-import { NONE_OPTION, SPLIT_OPTION } from '#src/components/CategorySelect/category-options.tsx';
+import { NONE_OPTION, SPLIT_OPTION } from '#src/components/CategorySelect/category-choice.ts';
 import { budget } from '#test/support/budget-page.tsx';
 import { account, onPhone } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
@@ -119,63 +119,74 @@ describe('useNewForm', () => {
 
 describe('useCategoryChoices', () => {
   it('lists categories in order, with what each has left', async () => {
-    const hook = runHook(() => useCategoryChoices(true), { routes });
+    const hook = runHook(() => useCategoryChoices({ value: null }), { routes });
     await waitFor(() => {
       expect(hook.current().find(({ id }) => id === 'rent')?.available).toBe(10_000);
     });
-    expect(hook.current()).toEqual([
+    expect(hook.current()).toMatchObject([
       { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: null },
-      { id: 'food', name: 'Food', group: 'Living', available: 0 },
+      { id: 'food', name: 'Food', group: 'Living', available: null },
       { id: 'power', name: 'Power', group: 'Bills', available: -500 },
       { id: 'rent', name: 'Rent', group: 'Bills', available: 10_000 },
     ]);
   });
 
-  it('leaves out income unless it’s wanted', async () => {
-    const hook = runHook(() => useCategoryChoices(false), { routes });
+  it('offers only own categories, or other choices first, where asked', async () => {
+    const first = [{ id: 'keep', name: 'Leave as it is', group: '', available: null, needs: 0 }];
+    const hook = runHook(() => useCategoryChoices({ value: 'rent', isOwnOnly: true, first }), { routes });
     await waitFor(() => {
-      expect(hook.current().map(({ id }) => id)).toEqual(['food', 'power', 'rent']);
+      expect(hook.current().map(({ id }) => id)).toEqual(['keep', 'food', 'power', 'rent']);
     });
   });
 });
 
 describe('useCategoryPicker', () => {
-  it('searches names and groups, and closes once one is picked', async () => {
-    const onChange = vi.fn();
-    const hook = runHook(() => useCategoryPicker({ value: 'rent', onChange }), { routes });
+  it('knows what’s chosen, and closes once something is', async () => {
+    const [onChange, onSplit] = [vi.fn(), vi.fn()];
+    const hook = runHook(() => useCategoryPicker({ value: 'rent', onChange, onSplit }), { routes });
     await waitFor(() => {
       expect(hook.current().chosen?.name).toBe('Rent');
     });
-    await hook.act(({ setOpen, setSearch }) => {
-      setOpen(true);
-      setSearch(' LIVING ');
+    await hook.act(({ open }) => {
+      open();
     });
-    expect(hook.current().shown.map(({ id }) => id)).toEqual(['food']);
-    await hook.act(({ pick, shown }) => {
-      for (const choice of shown) {
-        pick(choice);
-      }
+    expect(hook.current().isOpen).toBe(true);
+    await hook.act(({ change }) => {
+      change('food');
     });
     expect(onChange).toHaveBeenCalledExactlyOnceWith('food');
-    expect(hook.current()).toMatchObject({ open: false, search: '' });
+    expect(hook.current().isOpen).toBe(false);
+    await hook.act(({ open, split }) => {
+      open();
+      split?.();
+    });
+    expect(onSplit).toHaveBeenCalledOnce();
+    expect(hook.current().isOpen).toBe(false);
   });
 });
 
-const selectInput = { label: 'Category', groups: data.groups, categories: data.categories, value: 'rent' };
+const categoryList = async (properties: { value: string | null; onSplit?: () => void; isRequired?: boolean }) => {
+  const [onChange, onClose] = [vi.fn(), vi.fn()];
+  const hook = runHook(() => useCategoryList({ onChange, onClose, ...properties }), { routes });
+  await waitFor(() => {
+    expect(hook.current().options.map(({ label }) => label)).toContain('Bills');
+  });
+  return { hook, onChange, onClose, labels: hook.current().options.map(({ label }) => label) };
+};
 
-describe('useCategorySelect', () => {
-  it('offers no category and splitting only where they make sense', () => {
-    const labels = (properties: { value: string | null; onSplit?: () => void }) =>
-      renderHook(() => useCategorySelect({ ...selectInput, ...properties, offerNone: true, onChange: vi.fn() })).result.current.options.map(
-        ({ label }) => label,
-      );
-    expect(labels({ value: 'rent', onSplit: vi.fn() })).toEqual(['None', 'Ready to Assign', 'Bills', 'Living', 'More']);
-    expect(labels({ value: null })).toEqual(['Ready to Assign', 'Bills', 'Living']);
+describe('useCategoryList', () => {
+  it('offers no category and splitting only where they make sense', async () => {
+    const { labels } = await categoryList({ value: 'rent', onSplit: vi.fn() });
+    expect(labels).toEqual(['Uncategorised', 'Ready to Assign', 'Living', 'Bills', 'More']);
+    for (const properties of [{ value: null }, { value: 'rent', isRequired: true }]) {
+      expect(await categoryList(properties)).toHaveProperty('labels', ['Ready to Assign', 'Living', 'Bills']);
+    }
   });
 
-  it('tells choosing, clearing, splitting and closing apart', () => {
-    const [onChange, onSplit, onClose] = [vi.fn(), vi.fn(), vi.fn()];
-    const { choose, onOpenChange } = renderHook(() => useCategorySelect({ ...selectInput, onChange, onSplit, onClose })).result.current;
+  it('tells choosing, clearing, splitting and closing apart', async () => {
+    const onSplit = vi.fn();
+    const { hook, onChange, onClose } = await categoryList({ value: 'rent', onSplit });
+    const { choose, onOpenChange } = hook.current();
     for (const option of ['food', NONE_OPTION, undefined, SPLIT_OPTION]) {
       choose(option);
     }
@@ -190,7 +201,9 @@ describe('useCategorySelect', () => {
 
 const lazily = (properties: { value: string | null; onSplit?: () => void }) => {
   const onChange = vi.fn();
-  const { result } = renderHook(() => useLazyCategorySelect({ ...selectInput, accounts: [], onChange, ...properties }));
+  const { result } = renderHook(() =>
+    useLazyCategorySelect({ label: 'Category', categories: data.categories, accounts: [], onChange, ...properties }),
+  );
   act(() => {
     result.current.open();
   });
@@ -239,7 +252,7 @@ describe('useCategorySheet', () => {
 
   const sheet = async (properties: { value: string | null; transferAccounts?: Account[]; onSplit?: () => void }) => {
     const onChange = vi.fn();
-    const hook = runHook(() => useCategorySheet({ transferAccounts: undefined, onSplit: undefined, onChange, ...properties }), { routes });
+    const hook = runHook(() => useCategorySheet({ onChange, ...properties }), { routes });
     await waitFor(() => {
       expect(hook.current().shown.map(({ id }) => id)).toContain('rent');
     });

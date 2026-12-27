@@ -4,6 +4,7 @@ import { Alert, Flex, Typography } from 'antd';
 import { MoneyField } from '#src/components/MoneyField.tsx';
 
 import { CategoryChoices } from '#src/components/CategoryChoices.tsx';
+import { NoMatches } from '#src/components/NoMatches.tsx';
 import { FindCategory } from '#src/components/FindCategory.tsx';
 import { money } from '#src/lib/format.ts';
 import { useMoveForm } from './useMoveForm.ts';
@@ -28,11 +29,11 @@ export function MoveForm(properties: MoveFormProperties) {
         {line.name} has {money(line.available)}.
       </Typography.Text>
       <MoneyField label="Amount to move" value={text} onChange={setText} error={problem} />
-      <FindCategory id="move-find" value={find} onChange={setFind}>
+      <FindCategory value={find} onChange={setFind}>
         Choose where it goes.
       </FindCategory>
       {places.length === 0 ? (
-        <Alert type="info" title={`No category is called “${find.trim()}”.`} />
+        <NoMatches what="categories" search={find} />
       ) : (
         <CategoryChoices label="Move it to" choices={places} disabled={hasText(problem) || given} onChoose={give} />
       )}

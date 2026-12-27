@@ -3,7 +3,7 @@ import styles from '#src/pages/BudgetPage/BudgetTable/BudgetTable.module.css';
 import type { BudgetGroupLine, CategoryGroup } from '@budget/core';
 import { Flex } from 'antd';
 import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
-import { money } from '#src/lib/format.ts';
+import { cell, money } from '#src/lib/format.ts';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { GroupTick } from './GroupTick.tsx';
 import { GroupToggle } from './GroupToggle.tsx';
@@ -38,8 +38,8 @@ export function GroupHeading({ group, savedGroup, tools, expanded, onToggle }: G
           <GroupTools name={group.name} savedGroup={savedGroup} onEdit={onEdit} />
         </Flex>
       </td>
-      <td className="num">{money(group.assigned)}</td>
-      <td className="num hide-narrow">{money(group.activity)}</td>
+      <td className="num">{cell(group.assigned)}</td>
+      <td className="num hide-narrow">{cell(group.activity)}</td>
       <td className="num">{money(group.available)}</td>
     </tr>
   );

@@ -1,16 +1,17 @@
 import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { Card } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
+import { SavedNote } from '#src/components/SavedNote/SavedNote.tsx';
 import { ChoiceRow } from './ChoiceRow.tsx';
 import { KINDS } from './kinds.ts';
 import styles from './NotificationChoices.module.css';
 import { useNotificationChoices } from './useNotificationChoices.ts';
 
 export function NotificationChoices() {
-  const { settings, isReady, error, change } = useNotificationChoices();
+  const { settings, isReady, error, saving, change } = useNotificationChoices();
   return (
     <>
-      <Card title="What to tell you about">
+      <Card title="What to tell you about" extra={<SavedNote saving={saving} />}>
         <table className={styles['choices']}>
           <thead>
             <tr>
@@ -25,10 +26,10 @@ export function NotificationChoices() {
             ))}
           </tbody>
         </table>
-        <Muted small>
+        <HowThisWorks>
           The badge is one number on the app’s icon, adding up the kinds you switch on. It updates while the app is open and whenever a
           notification arrives. These choices apply to every device with notifications on.
-        </Muted>
+        </HowThisWorks>
       </Card>
       {error && <LoadFailed what="your notification choices" />}
     </>

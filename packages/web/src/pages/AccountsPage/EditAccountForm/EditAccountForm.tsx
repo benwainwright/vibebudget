@@ -2,7 +2,7 @@ import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import { AccountSwitches } from './AccountSwitches.tsx';
 import { type AccountType, type Account, ACCOUNT_TYPES, valueFor } from '@budget/core';
 
-import { Flex } from 'antd';
+import { Button, Flex } from 'antd';
 import { TextField } from '#src/components/TextField.tsx';
 import { SelectField } from '#src/components/SelectField.tsx';
 import { TYPE_LABELS } from '#src/pages/AccountsPage/account-types.ts';
@@ -21,7 +21,11 @@ export interface EditAccountFormProperties {
   readonly onDone: () => void;
 }
 
-export function EditAccountForm({ account, onDone }: EditAccountFormProperties) {
+interface DeletableAccountProperties extends EditAccountFormProperties {
+  readonly onDelete: () => void;
+}
+
+export function EditAccountForm({ account, onDone, onDelete }: DeletableAccountProperties) {
   const { name, setName, type, setType, onBudget, setOnBudget, closed, setClosed, problems, show, submit } = useEditAccountForm({
     account,
     onDone,
@@ -37,7 +41,15 @@ export function EditAccountForm({ account, onDone }: EditAccountFormProperties) 
           onChange={setType}
         />
         <AccountSwitches onBudget={onBudget} setOnBudget={setOnBudget} closed={closed} setClosed={setClosed} />
-        <FormButtons save="Save" onCancel={onDone} />
+        <FormButtons
+          save="Save"
+          onCancel={onDone}
+          extra={
+            <Button danger onClick={onDelete}>
+              Delete
+            </Button>
+          }
+        />
       </Flex>
     </form>
   );

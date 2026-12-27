@@ -126,14 +126,14 @@ test('reports spending by category and month', async () => {
   await expect(reports.activity.filter({ hasText: 'Supermarket' }).first()).toBeVisible();
   await app.page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await reports.earlier();
-  await expect(app.page.getByText('No spending or income between these dates.')).toBeVisible();
+  await expect(app.page.getByText(/^Nothing was spent or paid in between these dates/)).toBeVisible();
 });
 
 test('reports spending by payee, over the same dates', async () => {
   const { app, api } = prepared();
   const { reports } = app;
   await reports.tab('Spending by payee');
-  await expect(app.page.getByText('No spending between these dates.')).toBeVisible();
+  await expect(app.page.getByText(/^Nothing was spent or paid in between these dates/)).toBeVisible();
   await reports.showDates('This month');
   await expect(reports.spendingWith('Supermarket')).toContainText('£130.00');
   await api.payeeTags('Supermarket', ['food']);

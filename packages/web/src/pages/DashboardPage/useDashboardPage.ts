@@ -23,6 +23,7 @@ export function useDashboardPage() {
   return {
     layout,
     customising,
+    saving: save,
     startCustomising: () => {
       setCustomising(true);
     },

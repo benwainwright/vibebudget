@@ -7,6 +7,8 @@ import { Flex } from 'antd';
 import { ReportHeading } from '#src/components/ReportTable/ReportHeading/ReportHeading.tsx';
 
 import { Outdated } from '#src/components/Outdated/Outdated.tsx';
+import { NoMatches } from '#src/components/NoMatches.tsx';
+import { NoSpending } from '#src/components/NoSpending.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 
 import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
@@ -27,9 +29,7 @@ export function PayeeReport() {
       )}
       {report.error && <LoadFailed what="your spending" error={report.error} />}
       {report.isPending && <Loading />}
-      {report.data && shown.length === 0 && (
-        <Muted>{data.rows.length === 0 ? 'No spending between these dates.' : `No ${what}s match.`}</Muted>
-      )}
+      {report.data && shown.length === 0 && (data.rows.length === 0 ? <NoSpending /> : <NoMatches what={`${what}s`} search={search} />)}
       <Outdated isOutdated={report.isPlaceholderData}>
         <PayeeTable shown={shown} what={what} grouping={grouping} months={months} drawn={drawn} transactionsOf={transactionsOf} />
       </Outdated>

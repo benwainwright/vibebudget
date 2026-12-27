@@ -93,7 +93,7 @@ describe('history', () => {
       'Moved £3.00 out of a pot11:00.',
       'Couldn’t move £7.00 into the Bills pot10:00. Monzo is down.',
     ]);
-    expect(screen.queryByRole('button', { name: 'Show earlier' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
 
     const entry = screen.getByRole('button', { name: /Auto budget assigned £50\.00/ });
     expect(entry).toHaveAttribute('aria-expanded', 'false');
@@ -144,7 +144,7 @@ describe('history', () => {
     await waitFor(() => {
       expect(api.sent('GET', '/api/history').at(-1)?.query.get('show')).toBe('pots');
     });
-    await user.click(await screen.findByRole('button', { name: 'Show earlier' }));
+    await user.click(await screen.findByRole('button', { name: 'Load more' }));
     expect(await screen.findByText('Moved £1.00 into the Bills pot')).toBeInTheDocument();
     expect(screen.getByText('Moved £2.00 into the Bills pot')).toBeInTheDocument();
     expect(Object.fromEntries(api.sent('GET', '/api/history').at(-1)?.query ?? [])).toEqual({ show: 'pots', ...next });

@@ -1,5 +1,4 @@
-import { Input } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchBox } from '#src/components/SearchBox.tsx';
 
 interface CategorySearchProperties {
   readonly search: string;
@@ -7,16 +6,5 @@ interface CategorySearchProperties {
 }
 
 export function CategorySearch({ search, setSearch }: CategorySearchProperties) {
-  return (
-    <Input
-      placeholder="Search categories"
-      aria-label="Search categories"
-      prefix={<SearchOutlined aria-hidden />}
-      value={search}
-      onChange={(event) => {
-        setSearch(event.currentTarget.value);
-      }}
-      allowClear
-    />
-  );
+  return <SearchBox label="Search categories" value={search} onChange={setSearch} />;
 }

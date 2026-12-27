@@ -1,6 +1,7 @@
 import type { PotStatus } from '#src/components/PotSelect/PotSelect.tsx';
 import type { PotSettings } from '@budget/core';
 import { Flex } from 'antd';
+import { savingOf } from '#src/components/SavedNote/saving.ts';
 import { AccountField } from './AccountField.tsx';
 import { LaterPotField } from './LaterPotField.tsx';
 import { NumberField } from '#src/components/NumberField/NumberField.tsx';
@@ -18,6 +19,7 @@ export function PotFields({ save, data, settings }: Readonly<PotFieldsProperties
       <LaterPotField save={save} data={data} settings={settings} />
       <NumberField
         label="Move next month’s money this many days early"
+        saving={savingOf(save, 'rolloverDays')}
         min={0}
         max={27}
         precision={0}

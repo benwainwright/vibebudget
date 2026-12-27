@@ -4,6 +4,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { inOrder, updateList } from '#src/cache/lists.ts';
+import { useRemoveRule } from './useRemoveRule.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 const RULES = ['rules'];
@@ -22,14 +23,6 @@ export function useRuleChanges() {
       updateRules(queryClient, (rules) => rules.map((rule) => (rule.id === id ? { ...rule, enabled } : rule)));
     },
   });
-  const remove = useOptimistic({
-    mutationFn: (id: string) => unwrap(client.rules[':id'].$delete({ param: { id } }, sentOnce())),
-    kept: () => ({ label: 'Delete a rule' }),
-    affects: [RULES],
-    update: (queryClient, id) => {
-      updateRules(queryClient, (rules) => rules.filter((rule) => rule.id !== id));
-    },
-  });
   const reorder = useOptimistic({
     mutationFn: (ids: string[]) => unwrap(client.rules.order.$put({ json: { ids } }, sentOnce())),
     kept: () => ({ label: 'Reorder the rules' }),
@@ -38,5 +31,5 @@ export function useRuleChanges() {
       updateRules(queryClient, (rules) => inOrder(rules, ids));
     },
   });
-  return { toggle, remove, reorder };
+  return { toggle, remove: useRemoveRule(), reorder };
 }

@@ -13,7 +13,7 @@ import { REAL } from './real-budget.ts';
 import { useForecastPage } from './useForecastPage.ts';
 
 export function ForecastPage() {
-  const { scenarios, editing, setEditing, wanted, scenario, show } = useForecastPage();
+  const { scenarios, editing, setEditing, wanted, scenario, show, remove } = useForecastPage();
   return (
     <Flex vertical gap={16}>
       <PageHeader
@@ -21,7 +21,7 @@ export function ForecastPage() {
         extra={
           <>
             <ScenarioChoice scenarios={scenarios} scenario={scenario} show={show} />
-            <ScenarioButtons scenario={scenario} setEditing={setEditing} />
+            <ScenarioButtons scenario={scenario} setEditing={setEditing} remove={remove} />
           </>
         }
       />

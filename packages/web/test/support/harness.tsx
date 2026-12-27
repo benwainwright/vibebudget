@@ -203,3 +203,14 @@ export function onPhone() {
     removeEventListener: () => undefined,
   }));
 }
+
+interface MoreChoice {
+  user: UserEvent;
+  name: string;
+  item: string;
+}
+
+export async function chooseMore({ user, name, item }: MoreChoice) {
+  await user.click(await screen.findByRole('button', { name: `More for ${name}` }));
+  await user.click(await screen.findByRole('menuitem', { name: item }));
+}

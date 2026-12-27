@@ -122,8 +122,8 @@ test('moves money to another account by choosing it as the category', async () =
 test('splits a transaction, then undoes the split', async () => {
   const { app, current } = prepared();
   const { transactions, budget } = app;
-  await transactions.split('Cinema', [{ amount: '7.00' }, { amount: '5.00', category: 'Groceries' }]);
-  await expect(transactions.category('Cinema')).toHaveText('Split: Fun, Groceries');
+  await transactions.split('Cinema', [{ amount: '5.00', category: 'Groceries' }, { amount: '7.00' }]);
+  await expect(transactions.category('Cinema')).toHaveText('Split: Groceries, Fun');
   await transactions.category('Cinema').click();
   await transactions.closePanel('Split Cinema');
   await transactions.settled();

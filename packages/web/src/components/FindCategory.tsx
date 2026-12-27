@@ -1,29 +1,18 @@
-import { Flex, Input } from 'antd';
+import { Flex } from 'antd';
 import type { ReactNode } from 'react';
 import { Muted } from './Muted.tsx';
+import { SearchBox } from './SearchBox.tsx';
 
 interface FindCategoryProperties {
-  readonly id: string;
   readonly value: string;
   readonly onChange: (text: string) => void;
   readonly children: ReactNode;
 }
 
-export function FindCategory({ id, value, onChange, children }: FindCategoryProperties) {
+export function FindCategory({ value, onChange, children }: FindCategoryProperties) {
   return (
     <Flex vertical gap={4}>
-      <label htmlFor={id} style={{ fontWeight: 500 }}>
-        Find a category
-      </label>
-      <Input
-        id={id}
-        size="large"
-        allowClear
-        value={value}
-        onChange={(event) => {
-          onChange(event.currentTarget.value);
-        }}
-      />
+      <SearchBox label="Search categories" value={value} onChange={onChange} />
       <Muted small>{children}</Muted>
     </Flex>
   );

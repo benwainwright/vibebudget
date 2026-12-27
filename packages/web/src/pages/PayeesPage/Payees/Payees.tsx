@@ -2,6 +2,7 @@ import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
 import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { ChosenPayees } from './ChosenPayees.tsx';
 import { Duplicates } from './Duplicates.tsx';
 import { MergePanel } from './MergePanel.tsx';
 import { PayeeButtons } from './PayeeButtons.tsx';
@@ -25,6 +26,7 @@ export function Payees({ linked }: PayeesProperties) {
       <Duplicates {...list} />
       <PayeeSearch {...list} />
       <PayeeTable list={list} />
+      <ChosenPayees {...list} />
       <MoreRows more={hasMore} onMore={showMore} />
       <MergePanel {...list} />
     </Flex>

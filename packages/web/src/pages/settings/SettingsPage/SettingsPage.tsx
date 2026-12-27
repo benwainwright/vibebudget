@@ -1,4 +1,5 @@
-import { Flex, Card } from 'antd';
+import { FormPage } from '#src/components/FormPage.tsx';
+import { Card } from 'antd';
 import { CardTitle } from '#src/components/CardTitle.tsx';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { useSettingsGroups } from '#src/pages/settings/useSettingsGroups.ts';
@@ -8,7 +9,7 @@ import { SettingsRow } from './SettingsRow.tsx';
 export function SettingsPage() {
   const groups = useSettingsGroups();
   return (
-    <Flex vertical gap={16} style={{ maxWidth: 720 }}>
+    <FormPage>
       <PageHeader title="Settings" />
       <nav aria-label="Settings" style={{ display: 'contents' }}>
         {groups.map(({ name, sections }) => (
@@ -22,6 +23,6 @@ export function SettingsPage() {
           <GuideRow />
         </Card>
       </nav>
-    </Flex>
+    </FormPage>
   );
 }

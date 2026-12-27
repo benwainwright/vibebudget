@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
 import { useCategories, useRecurring } from '#src/queries/use-queries.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
-import { inSortedOrder, isInactive } from './sorting.ts';
+import { useSorting } from '#src/lib/useSorting.ts';
+import { inSortedOrder, isInactive, SORT_KEYS, UNSORTED } from './sorting.ts';
 import { useEditedSchedule } from './useEditedSchedule.ts';
 import { useScheduleChanges } from './useScheduleChanges.ts';
-import { useScheduleSorting } from './useScheduleSorting.ts';
 
 const ROWS_ON_SCREEN = 10;
 
@@ -19,7 +19,7 @@ export function useRecurringPage() {
   const today = toIsoDate(new Date());
   const [isFinding, setIsFinding] = useState(false);
   const [isShowingInactive, setIsShowingInactive] = useState(false);
-  const { sorted, ...sorting } = useScheduleSorting();
+  const { sorted, ...sorting } = useSorting(SORT_KEYS, UNSORTED);
   const shown = isShowingInactive ? all : all.filter((series) => !isInactive(series, today));
   const list = inSortedOrder(shown, sorted);
   const drawn = useFirstRows({ items: list, count: ROWS_ON_SCREEN });

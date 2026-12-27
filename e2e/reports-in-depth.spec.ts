@@ -91,10 +91,10 @@ test('finds a payee in the report, and adds up by tag', async () => {
   const { reports, page } = prepared().app;
   await page.goto('/reports?tab=payees');
   await expect(reports.spendingWith('Bakery')).toBeVisible();
-  await page.getByLabel('Find a payee').fill('zoo');
+  await page.getByLabel('Search payees').fill('zoo');
   await expect(reports.spendingWith('Bakery')).toHaveCount(0);
   await expect(reports.spendingWith('Zoo')).toBeVisible();
-  await page.getByLabel('Find a payee').fill('');
+  await page.getByLabel('Search payees').fill('');
   await reports.addUpBy('Payee tag');
   await expect(reports.spendingTagged('shops')).toContainText('£1');
   await expect(reports.spendingTagged('No tag')).toBeVisible();
@@ -117,7 +117,7 @@ test('shows the budget’s history by kind, with what a reset put back, and earl
   await expect(page.getByRole('table', { name: 'Put back in Ready to Assign' })).toHaveCount(0);
   const entries = page.getByRole('main').getByRole('listitem');
   const shown = await entries.count();
-  await page.getByRole('button', { name: 'Show earlier' }).click();
+  await entries.last().scrollIntoViewIfNeeded();
   await expect.poll(() => entries.count()).toBeGreaterThan(shown);
   await page.getByRole('radiogroup', { name: 'Show' }).getByText('Budget', { exact: true }).click();
   await expect(page).toHaveURL(/show=budget/);

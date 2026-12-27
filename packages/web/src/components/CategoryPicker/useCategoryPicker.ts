@@ -1,19 +1,30 @@
-import { useState, useId } from 'react';
-import { useCategoryChoices, type Choice } from './useCategoryChoices.ts';
-import { matching } from './matching.ts';
-import { type CategoryPickerProperties } from './CategoryPicker.tsx';
+import { useState } from 'react';
+import type { ChoosingProperties } from '#src/components/CategorySelect/types.ts';
+import { useCategoryChoices } from '#src/components/CategorySelect/useCategoryChoices.ts';
 
-export function useCategoryPicker({ value, onChange, income = false }: Pick<CategoryPickerProperties, 'value' | 'onChange' | 'income'>) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const choices = useCategoryChoices(income);
-  const chosen = choices.find((choice) => choice.id === value);
-  const id = useId();
-  const shown = matching(choices, search);
-  const pick = (choice: Choice) => {
-    onChange(choice.id);
-    setOpen(false);
-    setSearch('');
+export function useCategoryPicker({ onChange, ...choosing }: ChoosingProperties) {
+  const { value, onSplit } = choosing;
+  const [isOpen, setIsOpen] = useState(false);
+  const choices = useCategoryChoices(choosing);
+  const close = () => {
+    setIsOpen(false);
   };
-  return { open, setOpen, search, setSearch, chosen, id, shown, pick };
+  return {
+    isOpen,
+    close,
+    open: () => {
+      setIsOpen(true);
+    },
+    chosen: choices.find((choice) => choice.id === value),
+    change: (categoryId: string | null) => {
+      close();
+      onChange(categoryId);
+    },
+    split:
+      onSplit &&
+      (() => {
+        close();
+        onSplit();
+      }),
+  };
 }

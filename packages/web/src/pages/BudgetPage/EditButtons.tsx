@@ -1,5 +1,6 @@
-import { EyeInvisibleOutlined, PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
+import { HiddenButton } from '#src/components/HiddenButton.tsx';
 import type { CategoriesData } from '#src/budget/arrange-budget.ts';
 import type { Editing } from '#src/components/CategoryEditor/types.ts';
 
@@ -22,15 +23,13 @@ export function EditButtons({ list, onEdit }: EditButtonsProperties) {
         Add group
       </Button>
       {hiddenCount > 0 && (
-        <Button
-          type="text"
-          icon={<EyeInvisibleOutlined aria-hidden />}
+        <HiddenButton
+          what="categories"
+          count={hiddenCount}
           onClick={() => {
             onEdit({ kind: 'hidden' });
           }}
-        >
-          Hidden categories ({hiddenCount})
-        </Button>
+        />
       )}
     </Flex>
   );

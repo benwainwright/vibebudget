@@ -54,6 +54,39 @@ describe('transactions typed in by hand', () => {
     expect(near.awaitingBank).toBe(true);
   });
 
+  it('takes a transfer in an account the bank doesn’t send, whole or as a part of a split', async () => {
+    const transfer = { accountId: seeded.cashAccount, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.bankAccount };
+    const { body: whole } = await typeIn({ ...transfer, payee: 'Transfer' });
+    expect(whole).toMatchObject({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.bankAccount, amount: -1250 });
+    const { body: split } = await typeIn({
+      accountId: seeded.cashAccount,
+      categoryId: null,
+      splits: [
+        { categoryId: seeded.food, amount: -1000 },
+        { categoryId: TRANSFER_CATEGORY_ID, amount: -250, transferAccountId: seeded.bankAccount },
+      ],
+    });
+    expect(split.splits).toMatchObject([{ categoryId: seeded.food }, { transferAccountId: seeded.bankAccount, amount: -250 }]);
+    const arrived = await inAccount();
+    expect(arrived.map(({ amount }) => amount).toSorted((first, second) => first - second)).toEqual([250, 1250]);
+  });
+
+  it('refuses a transfer in an account whose bank sends its own', async () => {
+    const refused = { status: 400, body: { error: textContaining('The bank sends transfers from this account itself') } };
+    const transfer = { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.cashAccount };
+    expect(await typeIn(transfer)).toMatchObject(refused);
+    expect(
+      await typeIn({
+        categoryId: null,
+        splits: [
+          { categoryId: seeded.food, amount: -1000 },
+          { ...transfer, amount: -250 },
+        ],
+      }),
+    ).toMatchObject(refused);
+    expect(await inAccount()).toEqual([]);
+  });
+
   it('doesn’t pair with a different payment, and doesn’t wait in an account the bank doesn’t send', async () => {
     await typeIn({});
     expect(await bankSends('b1', { payee: 'COSTA', amount: -1600 })).toEqual(['b1']);

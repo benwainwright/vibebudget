@@ -17,10 +17,6 @@ export class AddTransactionPage extends Component {
     return this.page.getByRole('button', { name: 'Category', exact: true });
   }
 
-  public get splitLeft(): Locator {
-    return this.page.getByTestId('split-left');
-  }
-
   public categoryOption(name: string): Locator {
     return this.page.getByRole('option', { name });
   }
@@ -31,6 +27,10 @@ export class AddTransactionPage extends Component {
   }
 
   public async chooseCategory(name: string, { button = 'Category', search = name.slice(0, 3).toLowerCase() } = {}) {
+    if (!(await this.isOnPhone())) {
+      await this.pick({ within: this.page, label: button, name });
+      return;
+    }
     await this.searchCategories(button, search);
     await this.categoryOption(name).click();
   }
@@ -54,11 +54,11 @@ export class AddTransactionPage extends Component {
   }
 
   public async split() {
-    await this.page.getByRole('button', { name: 'Split between categories or payees' }).click();
+    await this.page.getByRole('button', { name: 'Split it' }).click();
   }
 
   public partAmount(part: number): Locator {
-    return this.page.getByLabel(`Amount for part ${String(part)}`);
+    return this.page.getByLabel(`Amount ${String(part)}`);
   }
 
   public partPayee(part: number): Locator {

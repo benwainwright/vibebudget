@@ -18,10 +18,13 @@ export function RangePicker<Preset extends string>(properties: DatesFieldsProper
         key={label}
         icon={icon}
         aria-label={label}
-        disabled={next === null}
-        onClick={() => {
-          onChange(next ?? range);
-        }}
+        {...(next === null
+          ? { disabled: true }
+          : {
+              onClick: () => {
+                onChange(next);
+              },
+            })}
       />
     );
   });

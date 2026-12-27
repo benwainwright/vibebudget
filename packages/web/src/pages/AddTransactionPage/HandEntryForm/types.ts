@@ -1,11 +1,5 @@
 import type { Account, Transaction } from '@budget/core';
 
-export interface Part {
-  categoryId: string | null;
-  amount: string;
-  payee: string;
-}
-
 export interface Pairing {
   readonly typed: Transaction;
   readonly bank: Transaction;

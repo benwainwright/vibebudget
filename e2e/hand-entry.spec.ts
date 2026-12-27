@@ -84,18 +84,16 @@ test('splits a transaction between categories and payees', async () => {
   await home.add();
   await newTransaction.fill({ amount: '30', payee: 'Tesco', category: 'Groceries' });
   await newTransaction.split();
-  await newTransaction.partAmount(1).fill('20');
-  await expect(newTransaction.splitLeft).toContainText('£10.00 still to split');
-  await newTransaction.chooseCategory('Fun money', { button: 'Category for part 2' });
-  await newTransaction.partAmount(2).fill('10');
-  await newTransaction.partPayee(2).fill('Toy shop');
-  await expect(newTransaction.splitLeft).toContainText('The parts add up');
+  await newTransaction.chooseCategory('Fun money', { button: 'Category 1' });
+  await newTransaction.partAmount(1).fill('10');
+  await newTransaction.partPayee(1).fill('Toy shop');
+  await expect(newTransaction.partAmount(2)).toHaveValue('20.00');
   await newTransaction.submit();
   await newTransaction.closed();
   await expect(home.waitingFor('Tesco')).toContainText('Split');
 });
 
-test('pairs a split by hand, changing its parts to the bank’s amount first', async () => {
+test('pairs a split by hand, its last part taking the difference', async () => {
   const { app, api, monzo } = prepared();
   const { home, newTransaction, transactions } = app;
   await api.bankSends({ amount: '-32.00', name: 'Tesco Stores' });
@@ -106,16 +104,14 @@ test('pairs a split by hand, changing its parts to the bank’s amount first', a
 
   await expect(app.page.getByText('The bank says £32.00, not £30.00')).toBeVisible();
   await expect(newTransaction.amount).toBeDisabled();
-  await newTransaction.pairWithBank();
-  await expect(newTransaction.splitLeft).toContainText('£2.00 still to split');
-  await newTransaction.partAmount(1).fill('22');
+  await expect(newTransaction.partAmount(2)).toHaveValue('22.00');
   await newTransaction.pairWithBank();
   await expect(app.page.getByText('Paired with the bank’s transaction')).toBeVisible();
   await expect(home.waitingFor('Tesco')).toHaveCount(0);
 
   await transactions.goto(monzo);
   await expect(transactions.transaction('Tesco')).toContainText('-£32.00');
-  await expect(transactions.category('Tesco')).toHaveText('Split: Groceries, Fun money (Toy shop)');
+  await expect(transactions.category('Tesco')).toHaveText('Split: Fun money (Toy shop), Groceries');
   await home.goto();
 });
 

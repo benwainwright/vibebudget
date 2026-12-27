@@ -9,7 +9,7 @@ const OWN_CATEGORIES = [
 
 export function useTransactionNames() {
   const { data: accounts } = useAccounts();
-  const { data: { groups, categories } = { groups: [], categories: [] } } = useCategories();
+  const { data: { categories } = { categories: [] } } = useCategories();
   const { data: recurring } = useRecurring();
   const { data: payees } = usePayees();
   const names = {
@@ -18,5 +18,5 @@ export function useTransactionNames() {
     schedules: new Map(recurring?.map((series) => [series.id, series.name])),
     payeeTags: new Map(payees?.map((payee) => [payee.name, payee.tags])),
   } satisfies QueryNames;
-  return { accounts, groups, categories, names };
+  return { accounts, categories, names };
 }

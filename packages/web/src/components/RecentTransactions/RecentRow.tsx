@@ -1,4 +1,4 @@
-import { type CategoryGroup, type Category, type Account, isPending, type PendingTransaction, type Transaction } from '@budget/core';
+import { type Category, type Account, isPending, type PendingTransaction, type Transaction } from '@budget/core';
 import { SettleButton } from '#src/components/SettleButton.tsx';
 import { SlimRow } from '#src/components/SlimRow/SlimRow.tsx';
 import { searchLink, clause } from '#src/lib/search-link.ts';
@@ -9,7 +9,7 @@ import type { useRecentTransactions } from './useRecentTransactions.ts';
 
 interface RecentRowProperties extends Pick<ReturnType<typeof useRecentTransactions>, 'accounts' | 'actions' | 'setPending' | 'setDialog'> {
   readonly item: Transaction | PendingTransaction;
-  readonly lists: { readonly groups: CategoryGroup[]; readonly categories: Category[]; readonly accounts: Account[] | undefined };
+  readonly lists: { readonly categories: Category[]; readonly accounts: Account[] | undefined };
 }
 
 export function RecentRow({ accounts, actions, setPending, setDialog, item, lists }: Readonly<RecentRowProperties>) {

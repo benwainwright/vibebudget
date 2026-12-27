@@ -20,7 +20,7 @@ export class ScheduledPage extends Component {
   }
 
   public async edit(name: string) {
-    await this.page.getByRole('button', { name: `Edit ${name}` }).click();
+    await this.chooseMore(name, 'Edit');
     return this.form(`Edit ${name}`);
   }
 
@@ -47,7 +47,7 @@ export class ScheduledPage extends Component {
         await dialog.getByLabel('Every', { exact: true }).fill(count);
         await this.pick({ within: dialog, label: 'Unit', name: unit });
       },
-      setCategory: (category: string) => this.pick({ within: dialog, label: 'Category (optional)', name: category }),
+      setCategory: (category: string) => this.pick({ within: dialog, label: 'Category', name: category }),
       save: async () => {
         await dialog.getByRole('button', { name: /^(Save|Add)$/ }).click();
         await expect(dialog).toBeHidden();
@@ -64,8 +64,8 @@ export class ScheduledPage extends Component {
   }
 
   public async cancel(name: string) {
-    await this.page.getByRole('button', { name: `Stop ${name}` }).click();
-    await this.page.locator('.ant-popover').getByRole('button', { name: 'Stop it' }).click();
+    await this.chooseMore(name, 'Stop');
+    await this.confirmBubble('Stop it');
   }
 
   public async toggleInactive() {
@@ -77,7 +77,7 @@ export class ScheduledPage extends Component {
   }
 
   public async delete(name: string) {
-    await this.page.getByRole('button', { name: `Delete ${name}` }).click();
-    await this.page.locator('.ant-popover').getByRole('button', { name: 'Delete' }).click();
+    await this.chooseMore(name, 'Delete');
+    await this.confirmBubble('Delete');
   }
 }

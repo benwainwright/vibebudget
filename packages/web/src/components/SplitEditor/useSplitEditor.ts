@@ -1,22 +1,23 @@
-import { required, sum } from '@budget/core';
+import type { Transaction } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
-import { parseMoneyInput } from '#src/lib/money-input.ts';
-import { splitOf, startingLines } from './split-lines.ts';
-import type { Line, Properties } from './types.ts';
+import { toChoice } from '#src/components/CategorySelect/category-choice.ts';
+import { areWithoutProblems, partOf, partProblems, splitsFrom, startSplit, type Part } from '#src/components/SplitParts/parts.ts';
+import type { Properties } from './types.ts';
+
+const startingParts = ({ splits, categoryId, transferAccountId }: Transaction): Part[] =>
+  splits.length > 0 ? splits.map((split) => partOf(split)) : startSplit(toChoice(categoryId, transferAccountId));
 
 export function useSplitEditor({ transaction, onSave }: Pick<Properties, 'transaction' | 'onSave'>) {
-  const [lines, setLines] = useState<Line[]>(() => startingLines(transaction));
-  const parsed = lines.map((line) => (line.amount.trim() === '' ? 0 : parseMoneyInput(line.amount)));
-  const left = Math.abs(transaction.amount) - sum(parsed.map((amount) => Math.abs(amount ?? 0)));
-  const isValid = lines.length >= 2 && left === 0 && lines.every((line, index) => line.choice !== null && Boolean(parsed.at(index)));
-  const change = (index: number, patch: Partial<Line>) => {
-    setLines(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
-  };
+  const [parts, setParts] = useState(() => startingParts(transaction));
+  const [isTried, setIsTried] = useState(false);
+  const total = Math.abs(transaction.amount);
+  const problems = partProblems({ parts, total });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    const sign = transaction.amount < 0 ? -1 : 1;
-    const amounts = parsed.map((amount) => sign * Math.abs(required(amount)));
-    onSave(lines.map((line, index) => splitOf({ line, amount: required(amounts.at(index)) })));
+    setIsTried(true);
+    if (areWithoutProblems(problems)) {
+      onSave(splitsFrom({ parts, total, sign: transaction.amount < 0 ? -1 : 1 }));
+    }
   };
-  return { lines, setLines, parsed, left, isValid, change, submit };
+  return { parts, setParts, total, problems: isTried ? problems : [], submit };
 }

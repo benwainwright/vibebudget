@@ -106,7 +106,7 @@ test('finds the transaction that settles an overdue payment by searching', async
   await home.closePanel('Settle Magazine');
   await home.openOverdue('Magazine');
   await page.getByLabel('Search transactions').last().fill('nothing like it');
-  await expect(page.getByText('Nothing matches that search.')).toBeVisible();
+  await expect(page.getByText('No transactions match “nothing like it”.')).toBeVisible();
   await page.getByLabel('Search transactions').last().fill('press');
   await home.matchOverdue('Magazine', 'Press Ltd');
   await expect(home.upcoming.getByText('Magazine')).toHaveCount(0);
@@ -118,7 +118,8 @@ test('takes a part off a payment’s split again', async () => {
   await home.upcoming.getByRole('button', { name: 'Change Boiler cover' }).click();
   const sheet = home.dialog('Change Boiler cover');
   await sheet.getByRole('button', { name: 'Split it' }).click();
-  const parts = sheet.getByLabel(/^Part \d amount$/);
+  await sheet.getByRole('button', { name: 'Add part' }).click();
+  const parts = sheet.getByLabel(/^Amount \d$/);
   const count = await parts.count();
   await sheet.getByRole('button', { name: 'Delete part 1' }).click();
   await expect(parts).toHaveCount(count - 1);

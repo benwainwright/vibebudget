@@ -1,5 +1,5 @@
 import { Flex } from 'antd';
-import { Amount } from '#src/components/Amount.tsx';
+import { LeftAmount } from '#src/components/LeftAmount.tsx';
 import { LeftNote } from '#src/pages/CategorisePage/LeftNote.tsx';
 import type { CategoryOptionDetails } from './category-options.ts';
 
@@ -8,7 +8,7 @@ interface CategoryOptionProperties {
   readonly onChoose: () => void;
 }
 
-export function CategoryOption({ option: { id, name, available, left, risk }, onChoose }: CategoryOptionProperties) {
+export function CategoryOption({ option: { id, name, available, needs, left, risk }, onChoose }: CategoryOptionProperties) {
   const isWarn = left < 0 || Boolean(risk?.atRisk);
   return (
     <button
@@ -24,7 +24,7 @@ export function CategoryOption({ option: { id, name, available, left, risk }, on
           <LeftNote left={left} risk={risk} />
         </span>
       </Flex>
-      <Amount value={available} />
+      <LeftAmount available={available} needs={needs} />
     </button>
   );
 }

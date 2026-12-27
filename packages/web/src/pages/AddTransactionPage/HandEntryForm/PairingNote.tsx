@@ -14,7 +14,7 @@ export function PairingNote({ pairing }: PairingNoteProperties) {
       type="info"
       showIcon
       title={`The bank says ${said}, not ${typed}`}
-      description="Change the parts so they add up to the bank’s amount, then pair them."
+      description="The last part takes the difference. Change the parts if that’s not right, then pair them."
     />
   );
 }

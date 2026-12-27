@@ -31,7 +31,8 @@ interface TypedEntry {
 
 type BankTransaction = Omit<ImportedTransaction, 'importId'> & { importId: string | null };
 
-const withoutTransfer = <Part extends object>(part: Part) => ({ ...part, transferAccountId: null });
+const isTransfer = ({ transferAccountId, splits }: Pick<HandEntryInput, 'transferAccountId' | 'splits'>): boolean =>
+  hasText(transferAccountId) || splits.some((part) => hasText(part.transferAccountId));
 
 const isSettledAs = (typed: TransactionRow, transaction: ImportedTransaction): boolean =>
   typed.pendingImportId === transaction.importId && (typed.categoryId !== SPLIT_CATEGORY_ID || typed.amount === transaction.amount);
@@ -71,21 +72,22 @@ export class TypedInStore {
     private readonly repository: Repository,
   ) {}
 
-  public async addByHand({ splits, ...fields }: HandEntryInput): Promise<Transaction> {
+  public async addByHand(entry: HandEntryInput): Promise<Transaction> {
+    const { splits, ...fields } = entry;
     const account = await this.repository.accounts.getAccount(fields.accountId);
+    if (account.bank !== null && isTransfer(entry)) {
+      throw new BadRequestError('The bank sends transfers from this account itself. Choose the transfer once it arrives.');
+    }
     const isSplit = splits.length > 0;
     const created = await this.repository.transactionEdits.createTransaction({
       ...fields,
       categoryId: isSplit ? null : fields.categoryId,
       memo: '',
       tags: [],
-      transferAccountId: null,
+      transferAccountId: isSplit ? null : fields.transferAccountId,
     });
     if (isSplit) {
-      await this.repository.splits.splitTransaction(
-        created.id,
-        splits.map((part) => withoutTransfer(part)),
-      );
+      await this.repository.splits.splitTransaction(created.id, splits);
     }
     if (account.bank === null) {
       return this.repository.transactions.getTransaction(created.id);
@@ -142,10 +144,7 @@ export class TypedInStore {
     }
     await this.replaceWithTyped(bank, typed);
     if (isSplit) {
-      await this.repository.splits.splitTransaction(
-        typedId,
-        parts.map((part) => withoutTransfer(part)),
-      );
+      await this.repository.splits.splitTransaction(typedId, parts);
     }
     return this.repository.transactions.getTransaction(typedId);
   }

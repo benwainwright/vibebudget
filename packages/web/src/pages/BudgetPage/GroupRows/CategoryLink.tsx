@@ -4,9 +4,11 @@ import { Flex } from 'antd';
 import { Link } from 'react-router';
 import { categoryMonthLink } from '#src/lib/search-link.ts';
 import { RowTool } from '#src/pages/BudgetPage/RowTool.tsx';
+import { CategoryMenu } from './CategoryMenu.tsx';
 import type { RowProperties } from './row-tools.ts';
 
-export function CategoryLink({ category, tools: { month, onEdit, savedCategory } }: RowProperties) {
+export function CategoryLink({ category, tools }: RowProperties) {
+  const { month, onEdit, savedCategory } = tools;
   const saved = savedCategory(category.id);
   return (
     <Flex gap={4} align="center">
@@ -21,6 +23,7 @@ export function CategoryLink({ category, tools: { month, onEdit, savedCategory }
           onEdit({ kind: 'category', category: required(saved) });
         }}
       />
+      {saved && <CategoryMenu category={category} saved={saved} tools={tools} />}
     </Flex>
   );
 }

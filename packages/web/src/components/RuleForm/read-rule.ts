@@ -18,6 +18,6 @@ export function readRule({ name, statement, enabled, categories, accounts, was }
   const read = readStatement({ text: statement, categories, accounts, was });
   const fields: RuleFields = { name, ...(read.ok ? read.rule : NO_RULE), enabled };
   const { name: unnamed, ...others } = problemsByField(ruleSchema.safeParse(fields));
-  const statementProblem = read.ok ? Object.values(others).find((problem) => problem !== undefined) : read.message;
+  const statementProblem = read.ok ? Object.values(others).at(0) : read.message;
   return { fields, problems: { name: unnamed, statement: statementProblem } };
 }

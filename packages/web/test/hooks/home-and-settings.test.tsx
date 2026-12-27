@@ -323,7 +323,7 @@ describe('useSettingsLayout', () => {
 });
 
 describe('useAddUserForm', () => {
-  it('says who can sign in', async () => {
+  it('adds someone who can then sign in', async () => {
     const onDone = vi.fn();
     const hook = runHook(() => useAddUserForm({ onDone }), { routes: { 'POST /api/users': { id: 'u2', name: 'friend' } } });
     await hook.act(({ setName, setPassword }) => {
@@ -337,7 +337,6 @@ describe('useAddUserForm', () => {
       expect(onDone).toHaveBeenCalledOnce();
     });
     expect(hook.api.bodies('POST', '/api/users')).toEqual([{ name: 'friend', password: 'a password' }]);
-    expect(document.body).toHaveTextContent('friend can sign in now');
   });
 });
 
@@ -361,7 +360,7 @@ describe('useResetPasswordForm', () => {
 });
 
 describe('useUsersPage', () => {
-  it('asks before removing someone, then says they’re gone', async () => {
+  it('asks before removing someone', async () => {
     const friend = { id: 'u2', name: 'friend' } as never;
     const hook = runHook(useUsersPage, { routes: { 'GET /api/users': [friend], 'DELETE /api/users/u2': ok } });
     await hook.act(({ setAsked }) => {
@@ -373,6 +372,6 @@ describe('useUsersPage', () => {
       return remove.mutateAsync(friend);
     });
     expect(hook.current().asked).toBeNull();
-    expect(document.body).toHaveTextContent('Deleted friend');
+    expect(hook.api.sent('DELETE', '/api/users/u2')).toHaveLength(1);
   });
 });

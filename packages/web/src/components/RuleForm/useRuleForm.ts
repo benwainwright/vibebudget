@@ -7,7 +7,7 @@ import type { RuleFormProperties } from './RuleForm.tsx';
 import { startOf } from './start-of.ts';
 import { useSaveRule } from './useSaveRule.ts';
 
-export function useRuleForm({ rule, initial, onDone }: RuleFormProperties) {
+export function useRuleForm({ rule, initial, onDone, onAdded }: RuleFormProperties) {
   const { data: accounts = [] } = useAccounts();
   const categories = useCategories().data?.categories ?? [];
   const start = startOf(rule, initial);
@@ -25,6 +25,7 @@ export function useRuleForm({ rule, initial, onDone }: RuleFormProperties) {
     }
     const isApplied = event.nativeEvent.submitter?.getAttribute('value') === 'apply';
     save.mutate({ fields, isApplied, isOverwriting: overwrite });
+    onAdded?.(name.trim());
     onDone();
   };
   return { name, setName, statement, setStatement, enabled, setEnabled, overwrite, setOverwrite, problems, show, submit };

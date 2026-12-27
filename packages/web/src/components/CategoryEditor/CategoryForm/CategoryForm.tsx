@@ -9,9 +9,10 @@ import { useCategoryForm } from './useCategoryForm.ts';
 
 export interface CategoryFormProperties extends FormProperties {
   readonly category: Category;
+  readonly isDeleting: boolean;
 }
 
-export function CategoryForm({ category, data, edits, onClose }: CategoryFormProperties) {
+export function CategoryForm({ category, isDeleting, data, edits, onClose }: CategoryFormProperties) {
   const { save, ...fields } = useCategoryForm({ category, data, edits });
   const remove = (moveTo: string | null) => {
     onClose();
@@ -26,6 +27,7 @@ export function CategoryForm({ category, data, edits, onClose }: CategoryFormPro
       onClose={onClose}
       remove={
         <DeleteWithMove
+          isAsking={isDeleting}
           label={`Delete ${category.name}`}
           warning={`Delete ${category.name}? To keep its history but take it off the budget, hide it instead.`}
           exclude={(candidate) => candidate.id === category.id}

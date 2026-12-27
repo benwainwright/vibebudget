@@ -1,15 +1,12 @@
-import { PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import type { ChangeFormProperties } from './change-form-types.ts';
 import { isChanged } from './is-changed.ts';
 import type { useChangeForm } from './useChangeForm.ts';
 
-type SaveChangeProperties = Readonly<
-  Pick<ReturnType<typeof useChangeForm>, 'setLines' | 'lines' | 'isSplit' | 'isValid' | 'finish'> & ChangeFormProperties
->;
+type SaveChangeProperties = Readonly<Pick<ReturnType<typeof useChangeForm>, 'finish'> & ChangeFormProperties>;
 
-export function SaveChange({ setLines, lines, isSplit, isValid, finish, payment, onDone }: SaveChangeProperties) {
+export function SaveChange({ finish, payment, onDone }: SaveChangeProperties) {
   const putBack = isChanged(payment) && (
     <Button
       type="text"
@@ -20,18 +17,5 @@ export function SaveChange({ setLines, lines, isSplit, isValid, finish, payment,
       Put back as scheduled
     </Button>
   );
-  return (
-    <>
-      <Button
-        block
-        icon={<PlusOutlined aria-hidden />}
-        onClick={() => {
-          setLines([...lines, { categoryId: null, amount: '' }]);
-        }}
-      >
-        {isSplit ? 'Add part' : 'Split it'}
-      </Button>
-      <FormButtons save="Save" onCancel={onDone} isDisabled={!isValid} extra={putBack} />
-    </>
-  );
+  return <FormButtons save="Save" onCancel={onDone} extra={putBack} />;
 }

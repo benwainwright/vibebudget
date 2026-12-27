@@ -2,15 +2,25 @@ import { RuleForm } from '#src/components/RuleForm/RuleForm.tsx';
 import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import type { Rules } from './useRulesPage.ts';
 
-type RuleEditorProperties = Readonly<Pick<Rules, 'editing' | 'setEditing'>>;
+type RuleEditorProperties = Readonly<Pick<Rules, 'editing' | 'setEditing' | 'remove'>>;
 
-export function RuleEditor({ editing, setEditing }: RuleEditorProperties) {
+export function RuleEditor({ editing, setEditing, remove }: RuleEditorProperties) {
   const close = () => {
     setEditing(null);
   };
   return (
-    <SlideIn open={editing !== null} onClose={close} title={editing === 'new' ? 'Add rule' : editing && `Edit ${editing.name}`} width={560}>
-      {editing !== null && <RuleForm rule={editing === 'new' ? null : editing} onDone={close} />}
+    <SlideIn open={editing !== null} onClose={close} title={editing === 'new' ? 'Add rule' : editing && `Edit ${editing.name}`} isWide>
+      {editing === 'new' && <RuleForm rule={null} onDone={close} />}
+      {editing !== null && editing !== 'new' && (
+        <RuleForm
+          rule={editing}
+          onDone={close}
+          onDelete={() => {
+            close();
+            remove(editing);
+          }}
+        />
+      )}
     </SlideIn>
   );
 }

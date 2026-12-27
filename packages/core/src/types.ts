@@ -196,6 +196,7 @@ export interface ReportActivity {
   date: IsoDate;
   payee: string;
   memo: string;
+  account: string;
   categoryId: string | null;
   amount: Minor;
 }

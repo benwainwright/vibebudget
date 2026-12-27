@@ -201,7 +201,14 @@ describe('TransactionsPage', () => {
   it('shows an empty list and load errors', async () => {
     setup({ 'GET /api/transactions': page([]) });
     renderApp('/transactions');
-    expect(await screen.findByText('No transactions.')).toBeInTheDocument();
+    expect(await screen.findByText('Transactions show here once your bank sends them or you add them yourself.')).toBeInTheDocument();
+  });
+
+  it('clears a search that found nothing', async () => {
+    setup({ 'GET /api/transactions': page([]) });
+    const { user } = renderApp('/transactions?q=nowhere');
+    await user.click(await screen.findByRole('button', { name: 'Clear the search' }));
+    expect(await screen.findByText('Transactions show here once your bank sends them or you add them yourself.')).toBeInTheDocument();
   });
 
   it('shows errors loading transactions', async () => {

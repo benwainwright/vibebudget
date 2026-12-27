@@ -149,6 +149,10 @@ export function setUp({
   });
   const { user } = renderApp(path);
   const press = async (name: string | RegExp) => user.click(within(dialog()).getByRole('button', { name }));
+  const remove = async (name: string) => {
+    await press(`Delete ${name}`);
+    await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
+  };
   const typeInto = (label: string, value: string) => {
     fireEvent.change(within(dialog()).getByLabelText(label), { target: { value } });
   };
@@ -158,6 +162,7 @@ export function setUp({
     user,
     dialog,
     press,
+    remove,
     fill: typeInto,
     cell,
     amount,

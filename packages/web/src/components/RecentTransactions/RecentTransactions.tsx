@@ -23,7 +23,7 @@ export function RecentTransactions() {
   if (data.recent.length === 0) {
     return <Muted>No transactions yet.</Muted>;
   }
-  const lists = { groups: categories.data.groups, categories: categories.data.categories, accounts };
+  const lists = { categories: categories.data.categories, accounts };
   const row = { accounts, actions, setPending, setDialog, lists };
   return (
     <>

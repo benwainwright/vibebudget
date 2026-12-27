@@ -7,17 +7,19 @@ import { useDeleteWithMove } from './useDeleteWithMove.ts';
 interface DeleteWithMoveProperties {
   readonly label: string;
   readonly warning: string;
+  readonly isAsking: boolean;
   readonly exclude: (category: Category) => boolean;
   readonly groups: CategoryGroup[];
   readonly categories: Category[];
   readonly onConfirm: (moveTo: string | null) => void;
 }
 
-export function DeleteWithMove({ label, warning, exclude, groups, categories, onConfirm }: DeleteWithMoveProperties) {
+export function DeleteWithMove({ label, warning, isAsking, exclude, groups, categories, onConfirm }: DeleteWithMoveProperties) {
   const { moveTo, setMoveTo } = useDeleteWithMove();
   return (
     <DeleteButton
       hasLabel
+      isAsking={isAsking}
       label={label}
       warning={warning}
       onConfirm={() => {

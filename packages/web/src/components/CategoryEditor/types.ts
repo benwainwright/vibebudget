@@ -3,8 +3,8 @@ import type { CategoriesData } from '#src/budget/arrange-budget.ts';
 import type { CategoryEdits } from '#src/budget/useCategoryEdits.ts';
 
 export type Editing =
-  | { kind: 'category'; category: Category }
-  | { kind: 'group'; group: CategoryGroup }
+  | { kind: 'category'; category: Category; isDeleting?: boolean }
+  | { kind: 'group'; group: CategoryGroup; isDeleting?: boolean }
   | { kind: 'new-category'; group: CategoryGroup }
   | { kind: 'new-group' }
   | { kind: 'hidden' };

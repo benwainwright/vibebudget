@@ -3,6 +3,7 @@ import { Table } from 'antd';
 import { SortableList } from '#src/components/Sortable/SortableList.tsx';
 import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
 import { rowTestId } from '#src/lib/row-test-id.ts';
+import { NoRules } from './NoRules.tsx';
 import { ruleColumns } from './rule-columns.tsx';
 import type { Rules } from './useRulesPage.ts';
 
@@ -26,7 +27,7 @@ export function RuleTable({ page }: RuleTableProperties) {
         showHeader={!isNarrow}
         size={isNarrow ? 'small' : undefined}
         onRow={rowTestId((rule) => `rule-${rule.name}`)}
-        locale={{ emptyText: !isLoading && rules.data ? 'No rules yet.' : ' ' }}
+        locale={{ emptyText: !isLoading && rules.data ? <NoRules setEditing={page.setEditing} /> : ' ' }}
         columns={ruleColumns(page)}
       />
     </SortableList>

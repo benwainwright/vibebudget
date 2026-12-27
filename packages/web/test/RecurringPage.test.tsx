@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockApi, renderApp, moveItem, onPhone } from './support/harness.tsx';
+import { chooseMore, mockApi, renderApp, moveItem, onPhone } from './support/harness.tsx';
 import { rent, gym, netflix, waiting, setup } from './support/recurring-page.tsx';
 
 beforeEach(() => {
@@ -39,7 +39,7 @@ describe('RecurringPage', () => {
   it('says on saving when a schedule saved earlier has no date', async () => {
     const api = setup({ 'PATCH /api/recurring/s2': {} });
     const { user } = renderApp('/settings/scheduled');
-    await user.click(await screen.findByRole('button', { name: 'Edit Gym' }));
+    await chooseMore({ user, name: 'Gym', item: 'Edit' });
     const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     expect(within(form).getByText('Choose a date, or the budget and forecast will leave it out')).toBeInTheDocument();
@@ -109,8 +109,8 @@ describe('RecurringPage', () => {
       },
     });
     const { user } = renderApp('/settings/scheduled');
-    await user.click(await screen.findByRole('button', { name: 'Stop Gym' }));
-    expect(await screen.findByText('Its last payment becomes today, so nothing more is due.')).toBeInTheDocument();
+    await chooseMore({ user, name: 'Gym', item: 'Stop' });
+    expect(await screen.findByText('Stop Gym? Its last payment becomes today, so nothing more is due.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Stop it' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/recurring/s2')[0]?.body).toEqual({ query: 'day >= 1 and day <= 3 and date <= 2026-12-14' });
@@ -139,7 +139,7 @@ describe('RecurringPage', () => {
     await waitFor(() => {
       expect(api.sent('PUT', '/api/recurring/order')).toHaveLength(2);
     });
-    await user.click(screen.getByRole('button', { name: 'Delete Netflix' }));
+    await chooseMore({ user, name: 'Netflix', item: 'Delete' });
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Delete failed')).toBeInTheDocument();
   });
@@ -206,7 +206,7 @@ describe('RecurringPage', () => {
     expect(row).toHaveTextContent('3 matches');
     expect(screen.getByTestId('recurring-Netflix')).toHaveTextContent('Not seen yet');
     expect(screen.getByTestId('recurring-Netflix')).not.toHaveTextContent('Next');
-    expect(within(row).getByRole('button', { name: 'Edit Rent' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'More for Rent' })).toBeInTheDocument();
     expect(row).toHaveTextContent('Last 1 Nov');
     expect(row).not.toHaveTextContent('2026 for');
     expect(screen.getByTestId('recurring-Dearer')).toHaveTextContent('Last 1 Nov for -£950.00');

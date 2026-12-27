@@ -8,7 +8,7 @@ import {
   INCOME_CATEGORY_ID,
 } from '@budget/core';
 import type { RuleStart } from '#src/components/RuleForm/types.ts';
-import { toChoice } from '#src/components/CategorySelect/category-options.tsx';
+import { toChoice } from '#src/components/CategorySelect/category-choice.ts';
 import type { RecurringInput } from '#src/components/RecurringForm/recurring-input.ts';
 
 export function queryFor(transaction: Transaction): string {

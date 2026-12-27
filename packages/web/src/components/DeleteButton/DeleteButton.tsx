@@ -1,8 +1,9 @@
-import { DeleteWarning } from './DeleteWarning.tsx';
-import { type ReactNode, useState, cloneElement } from 'react';
+import { type ReactNode, cloneElement } from 'react';
 import { Button, type ButtonProps, Popover } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 import { definedOnly } from '@budget/core';
+import { ConfirmBubble } from './ConfirmBubble.tsx';
+import { useDeleteButton } from './useDeleteButton.ts';
 
 export interface Properties {
   readonly label: string;
@@ -10,32 +11,27 @@ export interface Properties {
   readonly onConfirm: () => void;
   readonly disabled?: boolean;
   readonly hasLabel?: boolean;
+  readonly isAsking?: boolean;
   readonly children?: ReactNode;
 }
 
 const appearance = (hasLabel: boolean): ButtonProps =>
   hasLabel ? { danger: true, children: 'Delete' } : { type: 'text', icon: <DeleteOutlined aria-hidden /> };
 
-export function DeleteButton({ label, warning, onConfirm, disabled, hasLabel = false, children }: Properties) {
-  const [opened, setOpened] = useState(false);
-  const [used, setUsed] = useState(false);
+export function DeleteButton({ label, disabled, hasLabel = false, isAsking = false, ...bubble }: Properties) {
+  const { isOpen, setIsOpen, isUsed, open, close } = useDeleteButton(isAsking);
   const button = <Button {...appearance(hasLabel)} aria-label={label} {...definedOnly({ disabled })} />;
-  if (!used) {
-    return cloneElement(button, {
-      onClick: () => {
-        setUsed(true);
-        setOpened(true);
-      },
-    });
+  if (!isUsed) {
+    return cloneElement(button, { onClick: open });
   }
   return (
     <Popover
-      open={opened}
-      onOpenChange={setOpened}
+      open={isOpen}
+      onOpenChange={setIsOpen}
       trigger="click"
       destroyOnHidden
       placement={hasLabel ? 'topLeft' : 'bottomRight'}
-      content={<DeleteWarning warning={warning} children={children} onConfirm={onConfirm} setOpened={setOpened} />}
+      content={<ConfirmBubble {...bubble} onClose={close} />}
     >
       {button}
     </Popover>

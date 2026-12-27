@@ -1,4 +1,5 @@
 import { type RecurringSummary, dateBounds, boundedQuery, toIsoDate } from '@budget/core';
+import type { Sorted } from '#src/lib/useSorting.ts';
 
 export const isInactive = (series: RecurringSummary, today: string) => {
   const end = dateBounds(series.query).to;
@@ -12,23 +13,22 @@ export const endedToday = (query: string) => boundedQuery({ query, from: null, t
 
 export const SORT_KEYS = ['order', 'name', 'last', 'next'] as const;
 
-export type SortKey = (typeof SORT_KEYS)[number];
+type SortKey = (typeof SORT_KEYS)[number];
 
-export interface Sorted {
-  key: SortKey;
-  order: 'ascend' | 'descend';
-}
+type ScheduleOrder = Sorted<SortKey>;
+
+export const UNSORTED: ScheduleOrder = { key: 'order', order: 'ascend' };
 
 const LATEST = '9999-12-31';
 
-const sortedText = ({ name, lastDate, nextDue }: RecurringSummary, { key, order }: Sorted): string => {
+const sortedText = ({ name, lastDate, nextDue }: RecurringSummary, { key, order }: ScheduleOrder): string => {
   if (key === 'name') {
     return name;
   }
   return (key === 'last' ? lastDate : nextDue) ?? (order === 'ascend' ? LATEST : '');
 };
 
-export function inSortedOrder(list: RecurringSummary[], sorted: Sorted): RecurringSummary[] {
+export function inSortedOrder(list: RecurringSummary[], sorted: ScheduleOrder): RecurringSummary[] {
   if (sorted.key === 'order') {
     return list;
   }

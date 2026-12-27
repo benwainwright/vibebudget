@@ -1,4 +1,5 @@
 import type { PotSettings } from '@budget/core';
+import { savingOf } from '#src/components/SavedNote/saving.ts';
 import { SwitchField } from '#src/components/SwitchField.tsx';
 import type { usePotsPanel } from './usePotsPanel.ts';
 
@@ -10,7 +11,8 @@ export function MoveMoneySwitch({ save, settings }: Readonly<MoveMoneySwitchProp
   return (
     <SwitchField
       label="Move money between pots"
-      description="Off, the app only shows the transfers it would make. On, it makes them after the budget changes, showing them first so you can stop them. When you pay from the wrong place, it pays the money back from the category’s pot straight away. Nothing moves while any category is overspent."
+      saving={savingOf(save, 'enabled')}
+      description="On, the app moves real money after the budget changes. Off, it only shows what it would move."
       checked={settings.enabled}
       onChange={(enabled) => {
         save.mutate({ enabled });

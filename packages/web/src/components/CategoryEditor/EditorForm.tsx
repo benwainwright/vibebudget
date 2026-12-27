@@ -18,10 +18,10 @@ export function EditorForm({ editing, ...properties }: EditorFormProperties) {
   };
   switch (editing.kind) {
     case 'category': {
-      return <CategoryForm {...properties} category={editing.category} />;
+      return <CategoryForm {...properties} category={editing.category} isDeleting={editing.isDeleting === true} />;
     }
     case 'group': {
-      return <GroupForm {...properties} group={editing.group} />;
+      return <GroupForm {...properties} group={editing.group} isDeleting={editing.isDeleting === true} />;
     }
     case 'new-category': {
       return <NewForm onClose={onClose} onAdd={addCategory(editing.group.id)} />;

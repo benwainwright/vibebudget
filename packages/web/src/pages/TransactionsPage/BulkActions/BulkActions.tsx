@@ -1,11 +1,12 @@
-import styles from './BulkActions.module.css';
 import { EditOutlined } from '@ant-design/icons';
-import { Button, Flex, Typography } from 'antd';
+import { Button } from 'antd';
+import { SelectionBar } from '#src/components/SelectionBar/SelectionBar.tsx';
+import { PickAll } from '#src/components/PickAll.tsx';
+import { idsOf } from '#src/lib/ids-of.ts';
 import { BulkDelete } from './BulkDelete.tsx';
 import { BulkEditPanel } from './BulkEditPanel.tsx';
 import type { BulkProperties } from './types.ts';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
-import { PickAll } from '#src/pages/TransactionsPage/PickAll.tsx';
 import type { useTransactionsPage } from '#src/pages/TransactionsPage/useTransactionsPage.ts';
 import { useBulkActions } from './useBulkActions.ts';
 
@@ -15,25 +16,22 @@ interface BulkActionsProperties extends BulkProperties, Pick<ReturnType<typeof u
 
 export function BulkActions({ selected, shownRows, pick, context, onClear }: Readonly<BulkActionsProperties>) {
   const { editing, openEditor, closeEditor, ...deleting } = useBulkActions();
-  if (selected.length === 0) {
-    return null;
-  }
   const finishEditing = () => {
     closeEditor();
     onClear();
   };
   return (
-    <Flex gap={8} align="center" wrap className={styles['bulkActions']} data-hides-add role="toolbar" aria-label="Chosen transactions">
-      {context.layout === 'phone' && <PickAll selected={selected} shownRows={shownRows} pick={pick} />}
-      <Typography.Text strong>{selected.length} chosen</Typography.Text>
+    <SelectionBar
+      label="Chosen transactions"
+      count={selected.length}
+      onClear={onClear}
+      pickAll={context.layout === 'phone' && <PickAll shown={idsOf(shownRows)} picked={idsOf(selected)} pick={pick} />}
+    >
       <Button icon={<EditOutlined aria-hidden />} onClick={openEditor}>
         Edit
       </Button>
       <BulkDelete {...deleting} selected={selected} />
-      <Button type="text" onClick={onClear}>
-        Clear
-      </Button>
       <BulkEditPanel open={editing} selected={selected} context={context} onClose={closeEditor} onDone={finishEditing} />
-    </Flex>
+    </SelectionBar>
   );
 }

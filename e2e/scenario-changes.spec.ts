@@ -32,7 +32,7 @@ test('changes an income, puts it back, and removes it', async () => {
   await scenario.press('Cancel');
   await scenario.press('Put Pay back');
   await expect(scenario.income('Pay')).toContainText('£1,000.00');
-  await scenario.press('Delete Pay');
+  await scenario.delete('Pay');
   await expect(scenario.income('Pay')).toContainText('Deleted');
   await scenario.press('Put Pay back');
   await expect(scenario.income('Pay')).toContainText('next on');
@@ -44,7 +44,7 @@ test('adds an income of its own, and removes it again', async () => {
   await scenario.fill({ Name: 'Side job', Amount: '200' });
   await scenario.saveForm();
   await expect(scenario.income('Side job')).toContainText('£200.00');
-  await scenario.press('Delete Side job');
+  await scenario.delete('Side job');
   await expect(scenario.income('Side job')).toHaveCount(0);
 });
 
@@ -52,7 +52,7 @@ test('stops a payment from one month on, and puts it back', async () => {
   const { scenario } = prepared().app;
   await expect(scenario.amount('Rent', 0)).toHaveText('£650');
   await scenario.amount('Rent', 2).click();
-  await scenario.press('Delete Landlord');
+  await scenario.delete('Landlord');
   await expect(scenario.amount('Rent', 1)).toHaveText('£600');
   await expect(scenario.amount('Rent', 2)).toHaveText('–');
   await scenario.press('Put Landlord back');
@@ -71,7 +71,7 @@ test('adds a payment every month and one paid once', async () => {
   await scenario.saveForm();
   await expect(scenario.amount('Rent', 1)).toHaveText('£635');
   await expect(scenario.amount('Rent', 2)).toHaveText('£630');
-  await scenario.press('Delete Parking');
+  await scenario.delete('Parking');
   await expect(scenario.amount('Rent', 2)).toHaveText('£600');
   await scenario.press('Close');
 });
@@ -84,7 +84,7 @@ test('pays something on top of a category’s target', async () => {
   await scenario.saveForm();
   await expect(scenario.amount('Groceries', 1)).toHaveText('£140');
   await expect(scenario.amount('Groceries', 2)).toHaveText('£100');
-  await scenario.press('Delete Party food');
+  await scenario.delete('Party food');
   await expect(scenario.amount('Groceries', 1)).toHaveText('£100');
 });
 
@@ -107,7 +107,7 @@ test('snoozes a target, changes it for one month, and puts it back', async () =>
 });
 
 test('keeps a target when its form is closed, and deletes it when told to', async () => {
-  const { scenario, page } = prepared().app;
+  const { scenario } = prepared().app;
   await scenario.press('Change target');
   await scenario.press('Cancel');
   await scenario.press('Change target');
@@ -115,8 +115,7 @@ test('keeps a target when its form is closed, and deletes it when told to', asyn
   await scenario.press('Change target');
   await scenario.saveForm();
   await scenario.press('Change target');
-  await scenario.press('Delete target');
-  await page.locator('.ant-popover').getByRole('button', { name: 'Delete' }).click();
+  await scenario.delete('target');
   await expect(scenario.amount('Groceries', 1)).toHaveText('–');
   await scenario.press('Close');
 });

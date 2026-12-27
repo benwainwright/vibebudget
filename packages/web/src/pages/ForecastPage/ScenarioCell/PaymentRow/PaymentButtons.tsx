@@ -1,6 +1,7 @@
 import { type Frequency, formatMonth } from '@budget/core';
 import { Button } from 'antd';
-import { EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { EditOutlined } from '@ant-design/icons';
+import { DeleteButton } from '#src/components/DeleteButton/DeleteButton.tsx';
 import type { PaymentRowProperties } from './PaymentRow.tsx';
 
 interface PaymentButtonsProperties extends Pick<PaymentRowProperties, 'onEdit' | 'month' | 'onRemove'> {
@@ -16,12 +17,14 @@ export function PaymentButtons({ onEdit, month, onRemove, kind, isPast, name, fr
     !isPast && (
       <>
         <Button type="text" icon={<EditOutlined aria-hidden />} aria-label={`Edit ${name}`} title="Edit" onClick={onEdit} />
-        <Button
-          type="text"
-          icon={<DeleteOutlined aria-hidden />}
-          aria-label={`Delete ${name}`}
-          title={kind === 'own' || frequency === 'once' ? 'Delete' : `Delete from ${formatMonth(month)} on`}
-          onClick={onRemove}
+        <DeleteButton
+          label={`Delete ${name}`}
+          warning={
+            kind === 'own' || frequency === 'once'
+              ? `Delete ${name} from this scenario?`
+              : `Delete ${name} from this scenario, from ${formatMonth(month)} on?`
+          }
+          onConfirm={onRemove}
         />
       </>
     )

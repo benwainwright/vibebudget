@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { type User } from '@budget/core';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
-import { notifySuccess, notifyError } from '#src/notify/notify.ts';
+import { notifyError } from '#src/notify/notify.ts';
 
 export function useUsersPage() {
   const queryClient = useQueryClient();
@@ -16,8 +16,7 @@ export function useUsersPage() {
   };
   const remove = useMutation({
     mutationFn: (user: User) => unwrap(client.users[':id'].$delete({ param: { id: user.id } })),
-    onSuccess: async (_result, user) => {
-      notifySuccess(`Deleted ${user.name}`);
+    onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queries.users().queryKey });
     },
     onError: notifyError,

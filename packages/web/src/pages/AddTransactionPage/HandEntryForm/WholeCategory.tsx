@@ -1,16 +1,33 @@
-import { CategoryPicker } from '#src/components/CategoryPicker/CategoryPicker.tsx';
+import { PlusOutlined } from '@ant-design/icons';
+import { Button } from 'antd';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
+import { startSplit } from '#src/components/SplitParts/parts.ts';
 import type { HandEntry } from './useHandEntryForm.ts';
 
-type WholeCategoryProperties = Readonly<Pick<HandEntry, 'categoryId' | 'setCategoryId' | 'direction' | 'show' | 'problems'>>;
+interface WholeCategoryProperties {
+  readonly entry: HandEntry;
+}
 
-export function WholeCategory({ categoryId, setCategoryId, direction, show, problems }: WholeCategoryProperties) {
+export function WholeCategory({ entry }: WholeCategoryProperties) {
+  const { choice, setChoice, setParts, problems, show, transferAccounts } = entry;
   return (
-    <CategoryPicker
-      label="Category"
-      value={categoryId}
-      onChange={setCategoryId}
-      income={direction === 'in'}
-      error={show(problems.category)}
-    />
+    <>
+      <CategorySelect
+        label="Category"
+        isRequired
+        value={choice}
+        onChange={setChoice}
+        transferAccounts={transferAccounts}
+        error={show(problems.category)}
+      />
+      <Button
+        icon={<PlusOutlined aria-hidden />}
+        onClick={() => {
+          setParts(startSplit(choice));
+        }}
+      >
+        Split it
+      </Button>
+    </>
   );
 }

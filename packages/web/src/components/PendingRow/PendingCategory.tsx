@@ -1,7 +1,7 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { Muted } from '#src/components/Muted.tsx';
 import { LazyCategorySelect } from '#src/components/LazyCategorySelect/LazyCategorySelect.tsx';
-import { toChoice, fromChoice } from '#src/components/CategorySelect/category-options.tsx';
+import { toChoice, fromChoice } from '#src/components/CategorySelect/category-choice.ts';
 import { transferTargets } from '#src/components/TransactionRow/transfer-targets.ts';
 import type { PendingRowProperties } from './PendingRow.tsx';
 
@@ -14,7 +14,6 @@ export function PendingCategory({ payment, context }: PendingCategoryProperties)
     <LazyCategorySelect
       label={`Category for pending ${payment.payee}`}
       value={toChoice(payment.categoryId, payment.transferAccountId)}
-      groups={context.groups}
       categories={context.categories}
       accounts={context.accounts}
       transferAccounts={transferTargets(context.accounts, payment.accountId)}

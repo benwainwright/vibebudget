@@ -109,44 +109,40 @@ describe('split transactions', () => {
     await user.click(await screen.findByLabelText('Category for Supermarket'));
     await user.click(await screen.findByRole('option', { name: 'Split across categories…' }));
     const form = await screen.findByRole('form', { name: 'Split' });
-    expect(within(form).getByTestId('split-left')).toHaveTextContent('All allocated');
-    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled();
-    expect(within(form).getByRole('button', { name: 'Delete part 1' })).toBeDisabled();
+    expect(within(form).getByLabelText('Amount 2')).toHaveValue('100.00');
+    expect(within(form).queryByRole('button', { name: 'Delete part 1' })).not.toBeInTheDocument();
 
+    await user.type(within(form).getByLabelText('Amount 1'), 'x');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    expect(within(form).getByText('Choose a category')).toBeInTheDocument();
+    expect(within(form).getByText('Enter an amount, like 12.50')).toBeInTheDocument();
     await user.clear(within(form).getByLabelText('Amount 1'));
-    await user.type(within(form).getByLabelText('Amount 1'), '60');
-    expect(within(form).getByTestId('split-left')).toHaveTextContent('£40.00 left to allocate');
-    await choose({ user, container: within(form).getByTestId('split-1'), label: 'Category 2', option: 'Household' });
-    await user.type(within(form).getByLabelText('Amount 2'), '50');
-    expect(within(form).getByTestId('split-left')).toHaveTextContent('£10.00 too much');
-    await user.clear(within(form).getByLabelText('Amount 2'));
-    await user.type(within(form).getByLabelText('Amount 2'), 'x');
-    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled();
-    await user.clear(within(form).getByLabelText('Amount 2'));
-    await user.type(within(form).getByLabelText('Amount 2'), '30');
+    await user.type(within(form).getByLabelText('Amount 1'), '30');
+    await choose({ user, container: within(form).getByTestId('part-1'), label: 'Category 1', option: 'Household' });
     await user.click(within(form).getByRole('button', { name: 'Add part' }));
-    expect(within(form).getByLabelText('Amount 3')).toHaveValue('10.00');
-    await choose({ user, container: within(form).getByTestId('split-2'), label: 'Category 3', option: 'Fun' });
+    await user.type(within(form).getByLabelText('Amount 2'), '10');
+    expect(within(form).getByLabelText('Amount 3')).toHaveValue('60.00');
+    await choose({ user, container: within(form).getByTestId('part-2'), label: 'Category 2', option: 'Fun' });
     expect(placeholderOf(within(form).getByLabelText('Payee 1'))).toBe('Supermarket');
-    await user.type(within(form).getByLabelText('Payee 3'), ' Cinema ');
+    await user.type(within(form).getByLabelText('Payee 2'), ' Cinema ');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[0]?.body).toEqual({
         splits: [
-          { categoryId: 'groceries', amount: -6000, payee: '', transferAccountId: null },
           { categoryId: 'household', amount: -3000, payee: '', transferAccountId: null },
           { categoryId: 'fun', amount: -1000, payee: 'Cinema', transferAccountId: null },
+          { categoryId: 'groceries', amount: -6000, payee: '', transferAccountId: null },
         ],
       });
     });
-    const field = await screen.findByText('Split: Groceries, Household, Fun (Cinema)');
+    const field = await screen.findByText('Split: Household, Fun (Cinema), Groceries');
 
     await user.click(field);
     const again = await screen.findByRole('form', { name: 'Split' });
-    expect(within(again).getByLabelText('Amount 3')).toHaveValue('10.00');
-    expect(within(again).getByLabelText('Payee 3')).toHaveValue('Cinema');
-    await user.click(within(again).getByRole('button', { name: 'Delete part 3' }));
-    expect(within(again).getByTestId('split-left')).toHaveTextContent('£10.00 left to allocate');
+    expect(within(again).getByLabelText('Amount 2')).toHaveValue('10.00');
+    expect(within(again).getByLabelText('Payee 2')).toHaveValue('Cinema');
+    await user.click(within(again).getByRole('button', { name: 'Delete part 2' }));
+    expect(within(again).getByLabelText('Amount 2')).toHaveValue('70.00');
     await user.click(within(again).getByRole('button', { name: 'Undo split' }));
     await waitFor(() => {
       expect(api.sent('PUT', '/api/transactions/Supermarket/splits')[1]?.body).toEqual({ splits: [] });
@@ -165,18 +161,16 @@ describe('split transactions', () => {
     await user.click(await screen.findByLabelText('Category for Shop'));
     await user.click(await screen.findByRole('option', { name: 'Split across categories…' }));
     const form = await screen.findByRole('form', { name: 'Split' });
-    await user.clear(within(form).getByLabelText('Amount 1'));
-    await user.type(within(form).getByLabelText('Amount 1'), '80');
-    await user.type(within(form).getByLabelText('Payee 2'), 'Typed first');
-    await choose({ user, container: within(form).getByTestId('split-1'), label: 'Category 2', option: 'Transfer: Cash' });
-    expect(within(form).queryByLabelText('Payee 2')).not.toBeInTheDocument();
-    await user.type(within(form).getByLabelText('Amount 2'), '20');
+    await user.type(within(form).getByLabelText('Payee 1'), 'Typed first');
+    await choose({ user, container: within(form).getByTestId('part-1'), label: 'Category 1', option: 'Transfer: Cash' });
+    expect(within(form).queryByLabelText('Payee 1')).not.toBeInTheDocument();
+    await user.type(within(form).getByLabelText('Amount 1'), '20');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('PUT', '/api/transactions/Shop/splits')[0]?.body).toEqual({
         splits: [
-          { categoryId: 'groceries', amount: -8000, payee: '', transferAccountId: null },
           { categoryId: 'transfer', amount: -2000, payee: '', transferAccountId: 'cash' },
+          { categoryId: 'groceries', amount: -8000, payee: '', transferAccountId: null },
         ],
       });
     });
@@ -197,9 +191,9 @@ describe('split transactions', () => {
     await openMenu(user, 'Refund');
     await user.click(await screen.findByRole('menuitem', { name: 'Split across categories' }));
     const form = await screen.findByRole('form', { name: 'Split' });
-    expect(within(form).getByLabelText('Amount 1')).toHaveValue('20.00');
     await user.click(within(form).getByRole('button', { name: 'Add part' }));
-    expect(within(form).getByLabelText('Amount 3')).toHaveValue('');
+    expect(within(form).getByLabelText('Amount 2')).toHaveValue('');
+    expect(within(form).getByLabelText('Amount 3')).toHaveValue('20.00');
     await user.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => {
       expect(screen.queryByRole('form', { name: 'Split' })).not.toBeInTheDocument();

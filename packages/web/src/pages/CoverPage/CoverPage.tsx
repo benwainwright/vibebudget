@@ -6,7 +6,7 @@ import { useCoverPage } from './useCoverPage.ts';
 export function CoverPage() {
   const { panel, error, fromBudget, isLoading, found, known } = useCoverPage();
   return (
-    <SlideIn {...panel} title={found ? `Cover ${found.line.name}` : 'Cover'}>
+    <SlideIn isWide {...panel} title={found ? `Cover ${found.line.name}` : 'Cover'}>
       {found ? (
         <CoverForm {...found} known={known} fromBudget={fromBudget} onClose={panel.onClose} />
       ) : (

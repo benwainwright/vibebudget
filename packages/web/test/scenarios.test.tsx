@@ -137,7 +137,7 @@ describe('scenarios', () => {
   });
 
   it('adds payments, changes them and takes them away, saying what is still to fill in', async () => {
-    const { create, open, press, fill, amount, dialog, user, saved } = setUp();
+    const { create, open, press, remove, fill, amount, dialog, user, saved } = setUp();
     await create();
     await open('Food, February 2027');
     expect(dialog()).toHaveTextContent('None this month.');
@@ -186,7 +186,7 @@ describe('scenarios', () => {
     await open('Food, February 2027');
     await press('Edit Dog food');
     await closeDialog(user);
-    await press('Delete Bowl');
+    await remove('Bowl');
     await closeDialog(user);
 
     await open('Holiday, May 2027');

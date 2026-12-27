@@ -10,6 +10,7 @@ type SettlePanelProperties = Readonly<
 export function SettlePanel({ open, setOpen, payment }: SettlePanelProperties) {
   return (
     <SlideIn
+      isWide
       open={open}
       onClose={() => {
         setOpen(false);

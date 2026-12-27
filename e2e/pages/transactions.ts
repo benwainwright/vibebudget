@@ -32,7 +32,7 @@ export class TransactionsPage extends Component {
   }
 
   public get empty(): Locator {
-    return this.page.getByText('No transactions.');
+    return this.page.getByText(/^No transactions match /);
   }
 
   public get chosen(): Locator {
@@ -203,16 +203,16 @@ export class TransactionsPage extends Component {
     await this.menu(payee, 'Split across categories');
     const form = this.page.getByRole('form', { name: 'Split' });
     for (const [index, part] of parts.entries()) {
+      const number = String(index + 1);
       if (hasText(part.category)) {
-        await this.pick({
-          within: form.getByTestId(`split-${String(index)}`),
-          label: `Category ${String(index + 1)}`,
-          name: part.category,
-        });
+        await this.pick({ within: form.getByTestId(`part-${number}`), label: `Category ${number}`, name: part.category });
       }
-      await form.getByLabel(`Amount ${String(index + 1)}`).fill(part.amount);
+      if (index < parts.length - 1) {
+        await form.getByLabel(`Amount ${number}`).fill(part.amount);
+      } else {
+        await expect(form.getByLabel(`Amount ${number}`)).toHaveValue(part.amount);
+      }
     }
-    await expect(form.getByTestId('split-left')).toContainText('All allocated');
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form).toBeHidden();
   }

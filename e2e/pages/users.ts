@@ -16,7 +16,7 @@ export class UsersPage extends Component {
   }
 
   public async resetPassword(name: string, password: string) {
-    await this.user(name).getByRole('button', { name: 'Reset password' }).click();
+    await this.chooseMore(name, 'Reset password');
     const panel = this.dialog(`Reset password for ${name}`);
     await panel.getByLabel('New password').fill(password);
     await panel.getByRole('button', { name: 'Save' }).click();
@@ -25,7 +25,7 @@ export class UsersPage extends Component {
   }
 
   public async remove(name: string) {
-    await this.user(name).getByRole('button', { name: 'Delete' }).click();
+    await this.chooseMore(name, 'Delete');
     await this.dialog(`Delete ${name}?`).getByRole('button', { name: 'Delete' }).click();
     await expect(this.user(name)).toBeHidden();
   }

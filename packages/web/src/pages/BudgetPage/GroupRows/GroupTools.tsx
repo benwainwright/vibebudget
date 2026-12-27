@@ -1,6 +1,7 @@
 import { EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { type CategoryGroup, required } from '@budget/core';
 import type { Editing } from '#src/components/CategoryEditor/types.ts';
+import { GroupMenu } from './GroupMenu.tsx';
 import { RowTool } from '#src/pages/BudgetPage/RowTool.tsx';
 
 interface GroupToolsProperties {
@@ -22,6 +23,7 @@ export function GroupTools({ name, savedGroup, onEdit }: GroupToolsProperties) {
         onClick={edit('new-category')}
       />
       <RowTool label={`Edit ${name}`} icon={<EditOutlined aria-hidden />} disabled={!savedGroup} onClick={edit('group')} />
+      {savedGroup && <GroupMenu group={savedGroup} onEdit={onEdit} />}
     </>
   );
 }

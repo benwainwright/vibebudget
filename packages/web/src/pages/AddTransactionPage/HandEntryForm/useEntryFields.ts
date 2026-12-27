@@ -2,6 +2,8 @@ import { toDecimalString, toIsoDate, type Account } from '@budget/core';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { defaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
+import { isTransferChoice } from '#src/components/CategorySelect/category-choice.ts';
+import { partOf, type Part } from '#src/components/SplitParts/parts.ts';
 import type { HandEntryFormProperties, Pairing } from './types.ts';
 
 const blankEntry = { direction: 'out', amount: '', payee: '' } as const;
@@ -20,14 +22,23 @@ function useAccountChoice(accounts: readonly Account[]) {
   return { accountId, setAccountId };
 }
 
+const withoutTransfer = (choice: string | null) => (isTransferChoice(choice) ? null : choice);
+
 export function useEntryFields({ accounts, pairing }: Pick<HandEntryFormProperties, 'accounts' | 'pairing'>) {
   const start = pairing ? pairedEntry(pairing) : blankEntry;
   const [direction, setDirection] = useState<'out' | 'in'>(start.direction);
   const [amount, setAmount] = useState(start.amount);
   const [payee, setPayee] = useState(start.payee);
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [choice, setChoice] = useState<string | null>(null);
+  const [parts, setParts] = useState<Part[]>(() => pairing?.typed.splits.map((split) => partOf(split)) ?? []);
   const [date, setDate] = useState(toIsoDate(new Date()));
   const [note, setNote] = useState('');
   const what = { direction, setDirection, amount, setAmount, payee, setPayee };
-  return { ...what, ...useAccountChoice(accounts), categoryId, setCategoryId, date, setDate, note, setNote };
+  const { accountId, setAccountId } = useAccountChoice(accounts);
+  const changeAccount = (next: string) => {
+    setAccountId(next);
+    setChoice(withoutTransfer(choice));
+    setParts(parts.map((part) => ({ ...part, choice: withoutTransfer(part.choice) })));
+  };
+  return { ...what, accountId, setAccountId: changeAccount, choice, setChoice, parts, setParts, date, setDate, note, setNote };
 }

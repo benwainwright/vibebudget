@@ -1,4 +1,4 @@
-import type { Account, Category, CategoryGroup, TransactionColumn } from '@budget/core';
+import type { Account, Category, TransactionColumn } from '@budget/core';
 import type { ListLayout } from '#src/components/TransactionTable/columns.ts';
 import type { Picking } from '#src/lib/useRangePick.ts';
 import type { MenuPlace, RowMenuItem } from '#src/components/RowMenu/useRowMenu.ts';
@@ -12,7 +12,6 @@ export interface RowContext {
   accounts: Account[] | undefined;
   accountName: ReadonlyMap<string, string>;
   scheduleName: ReadonlyMap<string, string>;
-  groups: CategoryGroup[];
   categories: Category[];
   actions: TransactionActions;
   onTag: (tag: string) => void;

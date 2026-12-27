@@ -2,7 +2,7 @@ import { type Transaction, SPLIT_CATEGORY_ID } from '@budget/core';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { SplitCell } from './SplitCell.tsx';
 import { LazyCategorySelect } from '#src/components/LazyCategorySelect/LazyCategorySelect.tsx';
-import { toChoice, fromChoice } from '#src/components/CategorySelect/category-options.tsx';
+import { toChoice, fromChoice } from '#src/components/CategorySelect/category-choice.ts';
 import { transferTargets } from '#src/components/TransactionRow/transfer-targets.ts';
 
 export interface CategoryCellProperties {
@@ -20,7 +20,6 @@ export function CategoryCell({ transaction, context }: CategoryCellProperties) {
     <LazyCategorySelect
       label={`Category for ${transaction.payee}`}
       value={toChoice(transaction.categoryId, transaction.transferAccountId)}
-      groups={context.groups}
       categories={context.categories}
       accounts={context.accounts}
       transferAccounts={transferTargets(context.accounts, transaction.accountId)}

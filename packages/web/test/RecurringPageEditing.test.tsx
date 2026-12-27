@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { choose, renderApp } from './support/harness.tsx';
+import { chooseMore, choose, renderApp } from './support/harness.tsx';
 import { rent, gym, waiting, setup } from './support/recurring-page.tsx';
 
 beforeEach(() => {
@@ -25,10 +25,10 @@ describe('RecurringPage', () => {
       },
     });
     const { user } = renderApp('/settings/scheduled');
-    const row = await screen.findByTestId('recurring-Rent');
+    await screen.findByTestId('recurring-Rent');
     expect(within(screen.getByTestId('recurring-Gym')).getByText('Every 10 days')).toBeInTheDocument();
     expect(within(screen.getByTestId('recurring-Window cleaner')).getByText('Every month')).toBeInTheDocument();
-    await user.click(within(row).getByRole('button', { name: 'Edit Rent' }));
+    await chooseMore({ user, name: 'Rent', item: 'Edit' });
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByLabelText('Every')).not.toBeInTheDocument();
     await choose({ user, container: dialog, label: 'How often', option: 'Custom' });
@@ -86,7 +86,7 @@ describe('RecurringPage', () => {
       'POST /api/rules/preview': { count: 1, examples: [] },
     });
     const { user } = renderApp('/settings/scheduled');
-    expect(await screen.findByText('No scheduled payments yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Bills, wages and other payments you expect show here once you add them.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add scheduled payment' }));
     const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     await user.type(within(form).getByLabelText('Name'), 'Londis');
@@ -96,7 +96,7 @@ describe('RecurringPage', () => {
     await user.click(within(form).getByRole('button', { name: 'Preview matches' }));
     expect(await within(form).findByTestId('match-count')).toHaveTextContent(/^Matches 1 saved transaction, latest 0 shown$/);
     await choose({ user, container: form, label: 'How often', option: 'Weekly' });
-    await choose({ user, container: form, label: 'Category (optional)', option: 'Rent' });
+    await choose({ user, container: form, label: 'Category', option: 'Rent' });
     const problem = 'Choose a date, or the budget and forecast will leave it out';
     await user.click(within(form).getByRole('button', { name: 'Add' }));
     expect(await within(form).findByText(problem)).toBeInTheDocument();
@@ -156,7 +156,7 @@ describe('RecurringPage', () => {
       'PATCH /api/recurring/s1': () => saving.promise,
     });
     const { user } = renderApp('/settings/scheduled');
-    await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
+    await chooseMore({ user, name: 'Rent', item: 'Edit' });
     const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Rent');
     await user.clear(within(form).getByLabelText('Name'));
@@ -169,7 +169,7 @@ describe('RecurringPage', () => {
     saving.resolve({ status: 404, body: { error: 'Category not found' } });
     expect(await screen.findByText('Category not found')).toBeInTheDocument();
     expect(await screen.findByTestId('recurring-Rent')).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'Edit Rent' }));
+    await chooseMore({ user, name: 'Rent', item: 'Edit' });
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
       expect(screen.queryByRole('form', { name: 'Scheduled payment' })).not.toBeInTheDocument();

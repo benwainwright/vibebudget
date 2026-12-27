@@ -21,6 +21,9 @@ export function EditPanel({ confirming, setConfirming, account }: EditPanelPrope
         onDone={() => {
           setConfirming(null);
         }}
+        onDelete={() => {
+          setConfirming('delete');
+        }}
       />
     </SlideIn>
   );

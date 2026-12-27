@@ -32,12 +32,12 @@ describe('spending by payee', () => {
     expect(cells('Tesco')).toEqual(['Tesco', '£30.00', '£5.00', '£35.00', '£17.50', '3']);
     expect(cells('Corner shop')).toEqual(['Corner shop', '–', '£7.00', '£7.00', '£3.50', '1']);
 
-    await user.type(screen.getByLabelText('Find a payee'), 'corner');
+    await user.type(screen.getByLabelText('Search payees'), 'corner');
     expect(within(table).queryByTestId('payee-Tesco')).not.toBeInTheDocument();
-    await user.clear(screen.getByLabelText('Find a payee'));
-    await user.type(screen.getByLabelText('Find a payee'), 'nobody');
-    expect(screen.getByText('No payees match.')).toBeInTheDocument();
-    await user.clear(screen.getByLabelText('Find a payee'));
+    await user.clear(screen.getByLabelText('Search payees'));
+    await user.type(screen.getByLabelText('Search payees'), 'nobody');
+    expect(screen.getByText(/^No payees match/)).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search payees'));
 
     await user.click(within(await screen.findByTestId('payee-Tesco')).getByRole('link', { name: 'Tesco' }));
     await waitFor(() => {
@@ -100,9 +100,9 @@ describe('spending by payee', () => {
     expect(screen.getByText(/counts under each/)).toBeInTheDocument();
     expect(within(table).getByTestId(`tag-${UNTAGGED}`)).toHaveTextContent('£7.00');
     expect(within(within(table).getByTestId(`tag-${UNTAGGED}`)).queryByRole('link')).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText('Find a tag'), 'nothing');
-    expect(screen.getByText('No tags match.')).toBeInTheDocument();
-    await user.clear(screen.getByLabelText('Find a tag'));
+    await user.type(screen.getByLabelText('Search tags'), 'nothing');
+    expect(screen.getByText('No tags match “nothing”.')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search tags'));
     await user.click(within(await screen.findByRole('table', { name: 'Spending by tag and month' })).getByRole('link', { name: 'food' }));
     const { from, to } = presetRange('this-month');
     await waitFor(() => {
@@ -120,7 +120,7 @@ describe('spending by payee', () => {
         isFail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [] },
     });
     const { user } = renderApp('/reports?tab=payees');
-    expect(await screen.findByText('No spending between these dates.')).toBeInTheDocument();
+    expect(await screen.findByText(/^Nothing was spent or paid in between these dates/)).toBeInTheDocument();
     isFail = true;
     await user.click(screen.getByRole('button', { name: 'Earlier' }));
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();

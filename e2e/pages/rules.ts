@@ -24,7 +24,7 @@ export class RulesPage extends Component {
   }
 
   public async edit(name: string) {
-    await this.page.getByRole('button', { name: `Edit ${name}` }).click();
+    await this.chooseMore(name, 'Edit');
     return this.form(`Edit ${name}`);
   }
 
@@ -58,7 +58,7 @@ export class RulesPage extends Component {
   }
 
   public async delete(name: string) {
-    await this.page.getByRole('button', { name: `Delete ${name}` }).click();
-    await this.page.locator('.ant-popover').getByRole('button', { name: 'Delete' }).click();
+    await this.chooseMore(name, 'Delete');
+    await this.confirmBubble('Delete');
   }
 }

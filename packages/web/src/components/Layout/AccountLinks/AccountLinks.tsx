@@ -1,5 +1,6 @@
-import { Amount } from '#src/components/Amount.tsx';
-import { SideLink } from '#src/components/SideLink/SideLink.tsx';
+import type { Account } from '@budget/core';
+import { HiddenLinks } from '#src/components/HiddenLinks/HiddenLinks.tsx';
+import { AccountLink } from './AccountLink.tsx';
 import { useAccountLinks } from './useAccountLinks.ts';
 
 interface AccountLinksProperties {
@@ -8,22 +9,16 @@ interface AccountLinksProperties {
 }
 
 export function AccountLinks({ shownAccount, close }: AccountLinksProperties) {
-  const { accounts, warm } = useAccountLinks();
+  const { shown, hidden, warm } = useAccountLinks();
+  const linkTo = (account: Account) => (
+    <AccountLink key={account.id} account={account} isActive={account.id === shownAccount} close={close} warm={warm} />
+  );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      {accounts.map((account) => (
-        <SideLink
-          key={account.id}
-          to={`/transactions?accountId=${account.id}`}
-          active={account.id === shownAccount}
-          label={account.name}
-          onClick={close}
-          onMouseEnter={() => {
-            warm(account.id);
-          }}
-          right={<Amount value={account.balance} currency={account.currency} />}
-        />
-      ))}
+      {shown.map((account) => linkTo(account))}
+      <HiddenLinks what="accounts" count={hidden.length}>
+        {hidden.map((account) => linkTo(account))}
+      </HiddenLinks>
     </div>
   );
 }

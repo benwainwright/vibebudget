@@ -164,16 +164,20 @@ describe('PayeesPage', () => {
     const { user } = renderApp('/settings/payees');
     expect(within(await screen.findByTestId('payee-Tesco')).getByText('2 rules rename to this')).toBeInTheDocument();
     expect(within(screen.getByTestId('payee-Tesco Express')).getByText('A rule renames to this')).toBeInTheDocument();
-    const merge = screen.getByRole('button', { name: 'Merge payees' });
-    expect(merge).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Merge' })).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Search payees'), 'tesco');
     expect(screen.queryByTestId('payee-Coffee')).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
+    expect(screen.getByRole('toolbar', { name: 'Chosen payees' })).toHaveTextContent('1 chosen');
+    expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen payees' })).getByRole('button', { name: 'Clear' }));
+    expect(screen.queryByRole('toolbar', { name: 'Chosen payees' })).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
     await user.click(within(screen.getByTestId('payee-Tesco')).getByText('Tesco'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
-    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    await user.click(screen.getByRole('button', { name: 'Merge' }));
     const form = await screen.findByRole('form', { name: 'Merge payees' });
     expect(within(form).getByLabelText(/Name to keep/, { selector: 'input' })).toHaveValue('Tesco');
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
@@ -192,25 +196,26 @@ describe('PayeesPage', () => {
 
     await user.clear(screen.getByLabelText('Search payees'));
     await user.type(screen.getByLabelText('Search payees'), 'nothing');
-    expect(screen.getByText('No payees match.')).toBeInTheDocument();
+    expect(screen.getByText('No payees match “nothing”.')).toBeInTheDocument();
   });
 
   it('chooses every payee between two with Shift', async () => {
     mockApi({ 'GET /api/payees': payees });
     const { user } = renderApp('/settings/payees');
-    const boxes = await screen.findAllByRole('checkbox');
-    await user.click(required(boxes[0]));
+    await screen.findByTestId('payee-Tesco');
+    const boxes = screen.getAllByRole('checkbox');
+    await user.click(required(boxes[1]));
     await user.keyboard('{Shift>}');
-    await user.click(required(boxes[2]));
+    await user.click(required(boxes[3]));
     await user.keyboard('{/Shift}');
-    expect(boxes[1]).toBeChecked();
-    await user.click(screen.getByRole('button', { name: 'Merge 3 payees' }));
+    expect(boxes[2]).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Merge' }));
     const form = await screen.findByRole('form');
     await user.click(within(form).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(screen.queryByRole('form')).not.toBeInTheDocument();
     });
-    expect(boxes[1]).toBeChecked();
+    expect(boxes[2]).toBeChecked();
   });
 
   it('merges without rules, to a new name, and reports errors', async () => {
@@ -219,7 +224,7 @@ describe('PayeesPage', () => {
     const { user } = renderApp('/settings/payees');
     await user.click(await screen.findByLabelText('Choose Coffee'));
     await user.click(screen.getByLabelText('Choose Tesco Express'));
-    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    await user.click(screen.getByRole('button', { name: 'Merge' }));
     let form = await screen.findByRole('form', { name: 'Merge payees' });
     const name = within(form).getByLabelText(/Name to keep/, { selector: 'input' });
     expect(name).toHaveValue('Tesco Express');
@@ -241,7 +246,7 @@ describe('PayeesPage', () => {
     reply = { status: 400, body: { error: 'Nope' } };
     await user.click(screen.getByLabelText('Choose Coffee'));
     await user.click(screen.getByLabelText('Choose Tesco'));
-    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    await user.click(screen.getByRole('button', { name: 'Merge' }));
     form = await screen.findByRole('form', { name: 'Merge payees' });
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
     expect(await screen.findByText('Nope')).toBeInTheDocument();
@@ -249,13 +254,13 @@ describe('PayeesPage', () => {
     reply = { renamed: 2, rules: [] };
     await user.click(screen.getByLabelText('Choose Coffee'));
     await user.click(screen.getByLabelText('Choose Tesco'));
-    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    await user.click(screen.getByRole('button', { name: 'Merge' }));
     form = await screen.findByRole('form', { name: 'Merge payees' });
     await user.click(within(form).getByRole('button', { name: 'Merge' }));
     expect(await screen.findByText('Renamed 2 transactions to Tesco')).toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose Coffee'));
     await user.click(screen.getByLabelText('Choose Tesco'));
-    await user.click(screen.getByRole('button', { name: 'Merge 2 payees' }));
+    await user.click(screen.getByRole('button', { name: 'Merge' }));
     await screen.findByRole('form', { name: 'Merge payees' });
     await closeDialog(user);
     await waitFor(() => {
@@ -267,7 +272,7 @@ describe('PayeesPage', () => {
   it('says when there are no payees, and shows errors', async () => {
     mockApi({ 'GET /api/payees': [] });
     const { unmount } = renderApp('/settings/payees');
-    expect(await screen.findByText('No payees yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Everyone you pay or are paid by shows here once you have transactions.')).toBeInTheDocument();
     unmount();
     mockApi({ 'GET /api/payees': { status: 500, body: { error: 'Payees broke' } } });
     renderApp('/settings/payees');

@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 import { useScenarios } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
 import { type Scenario } from '@budget/core';
+import { useRemoveScenario } from './ScenarioPanel/ScenarioEditor/useRemoveScenario.ts';
 import { REAL } from './real-budget.ts';
 
 export function useForecastPage() {
@@ -19,5 +20,8 @@ export function useForecastPage() {
     }
     setParameters(next, { replace: true });
   };
-  return { scenarios, editing, setEditing, wanted, scenario, show };
+  const remove = useRemoveScenario(() => {
+    show(REAL);
+  });
+  return { scenarios, editing, setEditing, wanted, scenario, show, remove };
 }

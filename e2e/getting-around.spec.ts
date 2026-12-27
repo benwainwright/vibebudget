@@ -85,7 +85,7 @@ test('closes the panels for accounts, users, payees and payments without changin
   await payees.goto();
   await payees.payee('Bakery').click({ position: spot(3, 3) });
   await page.getByLabel('Choose Bakers').click();
-  await page.getByRole('button', { name: 'Merge 2 payees' }).click();
+  await payees.mergeChosen();
   await payees.closePanel('Merge payees');
   await payees.payee('Bakery').click({ position: spot(3, 3) });
   await expect(page.getByLabel('Choose Bakery')).not.toBeChecked();
@@ -102,10 +102,10 @@ test('merges payees without adding a rule', async () => {
   await payees.goto();
   await page.getByLabel('Choose Bakery').click();
   await page.getByLabel('Choose Bakers').click();
-  await page.getByRole('button', { name: 'Merge 2 payees' }).click();
+  await payees.mergeChosen();
   await page.getByLabel(/^Add a rule so future transactions/).uncheck();
   await page.getByRole('combobox', { name: 'Name to keep' }).fill('Bakery');
-  await page.getByRole('button', { name: 'Merge', exact: true }).click();
+  await payees.confirmMerge();
   await expect(payees.payee('Bakers')).toHaveCount(0);
   expect(await api.call({ method: 'GET', path: '/rules' })).toEqual([]);
 });
@@ -129,7 +129,7 @@ test('keeps something when its deletion is called off', async () => {
   const { app } = prepared();
   const { scheduled, page } = app;
   await scheduled.goto();
-  await page.getByRole('button', { name: 'Delete Rent' }).click();
+  await scheduled.chooseMore('Rent', 'Delete');
   await page.locator('.ant-popover').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('.ant-popover:not(.ant-popover-hidden)')).toHaveCount(0);
   await expect(scheduled.schedule('Rent')).toBeVisible();
@@ -156,4 +156,12 @@ test('reorders schedules with the arrow keys, stopping at the ends', async () =>
   await scheduled.handle(first).press('ArrowUp');
   await scheduled.handle(first).press('ArrowDown');
   await expect.poll(() => scheduled.scheduleNames()).not.toEqual(names);
+});
+
+test('says when an address doesn’t exist, with a way home', async () => {
+  const { page, home } = prepared().app;
+  await page.goto('/nowhere');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to Home' }).click();
+  await expect(home.heading).toBeVisible();
 });

@@ -130,6 +130,7 @@ describe('spending report', () => {
       date: '2026-12-05',
       payee: 'Tesco',
       memo: 'Weekly shop',
+      account: 'Current',
       categoryId: food.id,
       amount: 3000,
     });

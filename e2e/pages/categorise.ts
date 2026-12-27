@@ -7,7 +7,7 @@ export class CategorisePage extends Component {
   }
 
   public get search(): Locator {
-    return this.page.getByLabel('Find a category');
+    return this.page.getByLabel('Search categories');
   }
 
   public panel(payee: string | RegExp): Locator {

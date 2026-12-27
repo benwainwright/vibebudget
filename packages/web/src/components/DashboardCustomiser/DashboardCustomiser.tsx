@@ -3,6 +3,8 @@ import { SectionOrder } from './SectionOrder.tsx';
 import type { DashboardLayout } from '@budget/core';
 
 import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { SavedNote } from '#src/components/SavedNote/SavedNote.tsx';
+import type { Saving } from '#src/components/SavedNote/saving.ts';
 import { Flex } from 'antd';
 
 import { useDashboardCustomiser } from './useDashboardCustomiser.ts';
@@ -10,15 +12,16 @@ import { useDashboardCustomiser } from './useDashboardCustomiser.ts';
 export interface DashboardCustomiserProperties {
   readonly open: boolean;
   readonly layout: DashboardLayout;
+  readonly saving: Saving;
   readonly onChange: (layout: DashboardLayout) => void;
   readonly onClose: () => void;
 }
 
-export function DashboardCustomiser({ open, layout, onChange, onClose }: DashboardCustomiserProperties) {
+export function DashboardCustomiser({ open, layout, saving, onChange, onClose }: DashboardCustomiserProperties) {
   const { options } = useDashboardCustomiser();
 
   return (
-    <SlideIn open={open} onClose={onClose} title="Customise the home page">
+    <SlideIn open={open} onClose={onClose} title="Customise the home page" extra={<SavedNote saving={saving} />}>
       <Flex vertical gap={20}>
         <SectionOrder layout={layout} onChange={onChange} />
         <SummaryCategories options={options} layout={layout} onChange={onChange} />

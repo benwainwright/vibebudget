@@ -6,7 +6,7 @@ import { describeStatus } from '#src/offline/OfflineStatus/describe-status.ts';
 import { keptChanges } from '#src/offline/kept-changes.ts';
 import { base, submitButton } from '#test/support/hand-entry.tsx';
 import { budget as budgetOf } from '#test/support/budget-page.tsx';
-import { mockApi, renderApp } from '#test/support/harness.tsx';
+import { choose, mockApi, renderApp } from '#test/support/harness.tsx';
 import { goOffline, kept } from '#test/support/offline.ts';
 
 const month = currentMonth();
@@ -91,8 +91,7 @@ describe('using the app offline', () => {
     await submitButton();
     await user.type(screen.getByLabelText('Amount'), '12.50');
     await user.type(screen.getByLabelText('Payee'), 'Pret');
-    await user.click(screen.getByRole('button', { name: 'Category' }));
-    await user.click(await screen.findByRole('option', { name: /Groceries/ }));
+    await choose({ user, container: document.body, label: 'Category', option: 'Groceries' });
     act(goOffline);
     await user.click(await submitButton());
     expect(await screen.findByText('Pret')).toBeInTheDocument();

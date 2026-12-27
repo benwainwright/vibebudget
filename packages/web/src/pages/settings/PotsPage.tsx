@@ -1,12 +1,12 @@
-import { Flex } from 'antd';
+import { FormPage } from '#src/components/FormPage.tsx';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { PotsPanel } from '#src/components/PotsPanel/PotsPanel.tsx';
 
 export function PotsPage() {
   return (
-    <Flex vertical gap={16} style={{ maxWidth: 960 }}>
+    <FormPage>
       <PageHeader title="Monzo pots" />
       <PotsPanel />
-    </Flex>
+    </FormPage>
   );
 }

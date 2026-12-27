@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { mockApi, renderApp, moveItem, onPhone } from './support/harness.tsx';
+import { chooseMore, mockApi, renderApp, moveItem, onPhone } from './support/harness.tsx';
 import { groups, categories, londis, coffee, tesco, atm, setup } from './support/rules-page.tsx';
 
 describe('RulesPage', () => {
@@ -11,7 +11,7 @@ describe('RulesPage', () => {
     const row = await screen.findByTestId('rule-Londis');
     expect(screen.queryByRole('columnheader', { name: 'On' })).not.toBeInTheDocument();
     expect(within(row).getByLabelText('Londis is on')).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Edit Londis' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'More for Londis' })).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 
@@ -32,7 +32,7 @@ describe('RulesPage', () => {
   it('edits the name a rule renames payees to', async () => {
     const api = setup({ 'PATCH /api/rules/r3': { ...tesco, payee: 'Tesco Express' } });
     const { user } = renderApp('/settings/rules');
-    await user.click(await screen.findByRole('button', { name: 'Edit Tesco' }));
+    await chooseMore({ user, name: 'Tesco', item: 'Edit' });
     const form = await screen.findByRole('form', { name: 'Rule' });
     const statement = within(form).getByRole('combobox', { name: 'Rule' });
     expect(statement).toHaveValue('set payee = Tesco where payee = "TESCO STORES 123"');
@@ -56,7 +56,7 @@ describe('RulesPage', () => {
       'PATCH /api/rules/r2': coffee,
     });
     const { user } = renderApp('/settings/rules');
-    await user.click(await screen.findByRole('button', { name: 'Edit Coffee' }));
+    await chooseMore({ user, name: 'Coffee', item: 'Edit' });
     const form = await screen.findByRole('form', { name: 'Rule' });
     await user.type(within(form).getByRole('combobox', { name: 'Rule' }), ' or payee ~ cafe');
     await user.click(within(form).getByRole('button', { name: 'Save' }));
@@ -74,7 +74,7 @@ describe('RulesPage', () => {
       ['" Date night "', 'Date night'],
       ['""', ''],
     ]) {
-      await user.click(screen.getByRole('button', { name: 'Edit Film' }));
+      await chooseMore({ user, name: 'Film', item: 'Edit' });
       const form = await screen.findByRole('form', { name: 'Rule' });
       const statement = within(form).getByRole('combobox', { name: 'Rule' });
       await user.clear(statement);
@@ -108,7 +108,7 @@ describe('RulesPage', () => {
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/rules/r1')[0]?.body).toEqual({ enabled: false });
     });
-    await user.click(screen.getByRole('button', { name: 'Delete Coffee' }));
+    await chooseMore({ user, name: 'Coffee', item: 'Delete' });
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(api.sent('DELETE', '/api/rules/r2')).toHaveLength(1);

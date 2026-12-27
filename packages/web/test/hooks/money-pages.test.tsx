@@ -1,10 +1,9 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import { currentMonth, type BudgetMonth, type Transaction } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
 import { useAddTransactionPage } from '#src/pages/AddTransactionPage/useAddTransactionPage.ts';
 import { useEntryFields } from '#src/pages/AddTransactionPage/HandEntryForm/useEntryFields.ts';
 import { useHandEntryForm } from '#src/pages/AddTransactionPage/HandEntryForm/useHandEntryForm.ts';
-import { useParts } from '#src/pages/AddTransactionPage/HandEntryForm/useParts.ts';
 import { useSaveEntry } from '#src/pages/AddTransactionPage/HandEntryForm/useSaveEntry.ts';
 import { useBudgetActions } from '#src/pages/BudgetPage/BudgetActions/useBudgetActions.ts';
 import { useBudgetPage } from '#src/pages/BudgetPage/useBudgetPage.ts';
@@ -54,39 +53,21 @@ describe('useEntryFields', () => {
     const paidIn = { typed: transaction({ amount: 5 }), bank };
     expect(runHook(() => useEntryFields({ accounts, pairing: paidIn })).current().direction).toBe('in');
   });
-});
 
-const splitting = (from?: typeof pairing) => renderHook(() => useParts({ pairing: from, categoryId: 'food', total: 1000 })).result;
-
-describe('useParts', () => {
-  it('starts splitting with everything in the first part, and stops at one', () => {
-    const result = splitting();
-    expect(result.current.isSplitting).toBe(false);
-    act(() => {
-      result.current.addPart();
+  it('forgets a transfer when the account changes, as it may not be possible there', async () => {
+    const hook = runHook(() => useEntryFields({ accounts, pairing: undefined }));
+    const blank = { amount: '', payee: '' };
+    await hook.act(({ setChoice, setParts }) => {
+      setChoice('transfer:cash');
+      setParts([
+        { ...blank, choice: 'transfer:cash' },
+        { ...blank, choice: 'food' },
+      ]);
     });
-    expect(result.current.parts).toEqual([
-      { categoryId: 'food', amount: '10.00', payee: '' },
-      { categoryId: null, amount: '', payee: '' },
-    ]);
-    act(() => {
-      result.current.removePart(1);
+    await hook.act(({ setAccountId }) => {
+      setAccountId('cash');
     });
-    expect(result.current.isSplitting).toBe(false);
-  });
-
-  it('adds, changes and removes parts of what was typed', () => {
-    const result = splitting(pairing);
-    act(() => {
-      result.current.addPart();
-    });
-    act(() => {
-      result.current.changePart(2, { amount: '1.00' });
-    });
-    act(() => {
-      result.current.removePart(0);
-    });
-    expect(result.current.parts.map(({ amount }) => amount)).toEqual(['4.00', '1.00']);
+    expect(hook.current()).toMatchObject({ accountId: 'cash', choice: null, parts: [{ choice: null }, { choice: 'food' }] });
   });
 });
 
@@ -101,10 +82,10 @@ describe('useHandEntryForm', () => {
       submit(submitted());
     });
     expect(hook.current().show('Missing')).toBe('Missing');
-    await hook.act(({ setAmount, setPayee, setCategoryId, setNote }) => {
+    await hook.act(({ setAmount, setPayee, setChoice, setNote }) => {
       setAmount('4.50');
       setPayee(' Cafe ');
-      setCategoryId('food');
+      setChoice('food');
       setNote(' cake ');
     });
     await hook.act(({ submit }) => {
@@ -122,19 +103,28 @@ describe('useHandEntryForm', () => {
 describe('useSaveEntry', () => {
   it('pairs what was typed with the bank’s transaction', async () => {
     const hook = runHook(() => useSaveEntry(pairing), { routes: { 'POST /api/transactions/typed/pair': ok } });
-    const parts = [{ categoryId: 'food', amount: '11.00', payee: ' Ann ' }];
+    const parts = [
+      { choice: 'food', amount: '6.00', payee: ' Ann ' },
+      { choice: 'fun', amount: '', payee: '' },
+    ];
     const entry = {
       id: 'new',
       accountId: 'acc-1',
       date: '2026-12-01',
       payee: 'Pub',
       note: '',
-      categoryId: null,
+      choice: null,
       direction: 'out' as const,
     };
     await hook.act(({ mutateAsync }) => mutateAsync({ ...entry, total: 1100, parts }));
     expect(hook.api.bodies('POST', '/api/transactions/typed/pair')).toEqual([
-      { bankTransactionId: 'bank', splits: [{ categoryId: 'food', amount: -1100, payee: 'Ann' }] },
+      {
+        bankTransactionId: 'bank',
+        splits: [
+          { categoryId: 'food', transferAccountId: null, amount: -600, payee: 'Ann' },
+          { categoryId: 'fun', transferAccountId: null, amount: -500, payee: '' },
+        ],
+      },
     ]);
     expect(document.body).toHaveTextContent('Paired with the bank’s transaction');
   });

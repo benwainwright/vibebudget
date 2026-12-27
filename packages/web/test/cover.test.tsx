@@ -154,6 +154,10 @@ describe('covering a category from the home page', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/budget/2026-12/move')[1]?.body).toEqual({ fromCategoryId: 'food', toCategoryId: 'rent', amount: 1500 });
+    });
   });
 
   it('takes what a category has when it has less, and stays until it’s covered', async () => {
@@ -278,7 +282,6 @@ describe('covering a category from the home page', () => {
     expect(order()).toEqual(['Games', 'Pub', 'Ready to Assign', 'Trip', 'Gift', 'Rent', 'Tax']);
     expect([...list.querySelectorAll('.picker-group')].map((heading) => heading.textContent)).toEqual([
       'Everyday',
-      '',
       'Saving',
       'Others',
       'Bills',

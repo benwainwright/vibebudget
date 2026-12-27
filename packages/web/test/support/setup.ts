@@ -1,3 +1,4 @@
+import './steady-clock.ts';
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
 import { onlineManager } from '@tanstack/react-query';

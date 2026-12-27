@@ -10,6 +10,7 @@ type ChangePanelProperties = Readonly<
 export function ChangePanel({ open, setOpen, payment }: ChangePanelProperties) {
   return (
     <SlideIn
+      isWide
       open={open}
       onClose={() => {
         setOpen(false);

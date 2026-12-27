@@ -11,7 +11,7 @@ import { updateTransactions } from '#src/cache/transaction-lists.ts';
 import { assignInBudget } from '#src/budget/assign-in-budget.ts';
 import { queries } from '#src/queries/queries.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
-import { account, emptyBudget, mockApi, page, renderApp } from './support/harness.tsx';
+import { chooseMore, account, emptyBudget, mockApi, page, renderApp } from './support/harness.tsx';
 
 const tx = ({ id, date, extra = {} }: { id: string; date: string; extra?: Partial<Transaction> }): Transaction => ({
   id,
@@ -384,7 +384,7 @@ describe('more optimistic writes', () => {
       },
     });
     const { user } = renderApp('/recurring');
-    await user.click(await screen.findByRole('button', { name: 'Delete Gym' }));
+    await chooseMore({ user, name: 'Gym', item: 'Delete' });
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(screen.queryByTestId('recurring-Gym')).not.toBeInTheDocument();

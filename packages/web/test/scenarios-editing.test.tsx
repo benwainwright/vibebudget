@@ -12,7 +12,7 @@ describe('scenarios editingx', () => {
 
   describe('scenarios', () => {
     it('changes the budget’s own payments from a month on, and puts them back', async () => {
-      const { create, open, press, fill, amount, dialog, user } = setUp();
+      const { create, open, press, remove, fill, amount, dialog, user } = setUp();
       await create();
       await open('Rent, March 2027');
       expect(screen.getByTestId('payment-Water')).toHaveTextContent('Any amount');
@@ -32,7 +32,7 @@ describe('scenarios editingx', () => {
       await press('Edit Water');
       expect(within(dialog()).getByLabelText('Amount')).toHaveValue('');
       await press('Cancel');
-      await press('Delete Rent bill');
+      await remove('Rent bill');
       expect(screen.getByTestId('payment-Rent bill')).toHaveTextContent('removed');
       expect(dialog()).toHaveTextContent('Needs £0.00');
       await closeDialog(user);
@@ -64,7 +64,7 @@ describe('scenarios editingx', () => {
     });
 
     it('adds income, changes it and takes it away', async () => {
-      const { create, press, fill, dialog, user, saved } = setUp();
+      const { create, press, remove, fill, dialog, user, saved } = setUp();
       await create();
       expect(screen.getByTestId('income-Salary')).toHaveTextContent(`Salary £2,500.00Monthly, next on ${formatDate('2026-12-28')}`);
       expect(screen.queryByTestId('income-Refund')).not.toBeInTheDocument();
@@ -82,10 +82,10 @@ describe('scenarios editingx', () => {
       await press('Edit Salary');
       expect(dialog()).toHaveTextContent(`Only counts from today, ${formatDate('2026-12-17')}`);
       await press('Cancel');
-      await press('Delete Salary');
+      await remove('Salary');
       expect(salaries()).toEqual(['Salary £2,500.00Deleted']);
       await press('Put Salary back');
-      await press('Delete Salary');
+      await remove('Salary');
       await press('Add income');
       fill('Name', 'Lodger');
       fill('Amount', '500');
@@ -100,7 +100,7 @@ describe('scenarios editingx', () => {
       fill('Ends', '2026-11-01');
       await press('Add');
       expect(screen.getByTestId('income-Old thing')).toHaveTextContent('Nothing more to come');
-      await press('Delete Old thing');
+      await remove('Old thing');
       fill('Name', 'Lodger');
       await press('Add');
       await waitFor(() => {
@@ -113,7 +113,7 @@ describe('scenarios editingx', () => {
 
     it('puts changed income back, and says when there is none', async () => {
       const raise = { id: 'p', name: 'Pay', amount: 1, frequency: 'monthly' as const, date: '2027-04-28', until: null, categoryId: null };
-      const { user, press } = setUp({
+      const { user, remove } = setUp({
         saved: [
           existing({
             payments: [{ ...raise, isSalary: true, fromTarget: false, recurringId: 'Salary' }],
@@ -132,7 +132,7 @@ describe('scenarios editingx', () => {
       await user.click(within(await screen.findByTestId('income-Pay')).getByRole('button', { name: 'Put Pay back' }));
       expect(screen.queryByTestId('income-Pay')).not.toBeInTheDocument();
       expect(screen.getByTestId('income-Salary')).toHaveTextContent('any amount');
-      await press('Delete Salary');
+      await remove('Salary');
     });
 
     it('works without any income, and with a payment whose schedule has since gone', async () => {
@@ -145,7 +145,7 @@ describe('scenarios editingx', () => {
         fromTarget: false,
         recurringId: 'gone',
       };
-      const { user, press, open, fill } = setUp({
+      const { user, press, remove, open, fill } = setUp({
         saved: [
           existing({
             payments: [
@@ -161,7 +161,7 @@ describe('scenarios editingx', () => {
       await screen.findByTestId('income-Perk');
       await press('Edit Perk');
       await press('Cancel');
-      await press('Delete Perk');
+      await remove('Perk');
       expect(screen.getByText('No income is scheduled.')).toBeInTheDocument();
       await open('Rent, February 2027');
       await press('Edit Orphan');

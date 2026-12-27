@@ -1,31 +1,31 @@
 import { Flex } from 'antd';
 import { DateField } from '#src/components/DateField/DateField.tsx';
-import { TextField } from '#src/components/TextField.tsx';
+import { MoneyField } from '#src/components/MoneyField.tsx';
 import { formatDate } from '#src/lib/format.ts';
 import type { useChangeForm } from './useChangeForm.ts';
 
 type DateAndAmountProperties = Readonly<
-  Pick<ReturnType<typeof useChangeForm>, 'date' | 'setDate' | 'due' | 'isComesIn' | 'amountText' | 'setAmountText' | 'isBlank' | 'size'>
+  Pick<ReturnType<typeof useChangeForm>, 'date' | 'setDate' | 'due' | 'isComesIn' | 'amountText' | 'setAmountText' | 'show' | 'problems'>
 >;
 
-export function DateAndAmount({ date, setDate, due, isComesIn, amountText, setAmountText, isBlank, size }: DateAndAmountProperties) {
+export function DateAndAmount({ date, setDate, due, isComesIn, amountText, setAmountText, show, problems }: DateAndAmountProperties) {
   return (
-    <Flex gap={12}>
+    <Flex gap={12} align="flex-start">
       <DateField
         label="Date"
         value={date}
         onChange={setDate}
         style={{ flex: 1, minWidth: 0 }}
+        error={show(problems.date)}
         description={date === due ? undefined : `Usually ${formatDate(due)}`}
       />
-      <TextField
+      <MoneyField
         label={isComesIn ? 'Paid in' : 'Paid out'}
-        inputMode="decimal"
         placeholder="Any amount"
         value={amountText}
         onChange={setAmountText}
         style={{ flex: 1, minWidth: 0 }}
-        error={!isBlank && size === null ? 'Not a number' : undefined}
+        error={show(problems.amount)}
       />
     </Flex>
   );

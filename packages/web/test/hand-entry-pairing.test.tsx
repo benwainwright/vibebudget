@@ -2,7 +2,7 @@ import { formatDate } from '#src/lib/format.ts';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closeDialog, mockApi, renderApp } from './support/harness.tsx';
+import { choose, closeDialog, mockApi, renderApp } from './support/harness.tsx';
 import { tx, base, phone, submitButton } from './support/hand-entry.tsx';
 
 const pending = ({ payee, amount, accountId = 'bank' }: { payee: string; amount: number; accountId?: string }) => ({
@@ -85,10 +85,9 @@ describe('transactions waiting for the bank', () => {
     expect(screen.getByLabelText('Amount')).toBeDisabled();
     expect(screen.getByLabelText('Payee')).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Delete part 1' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Pair with the bank’s transaction' }));
-    expect(screen.getByTestId('split-left')).toHaveTextContent('£2.00 still to split');
-    await user.clear(screen.getByLabelText('Amount for part 1'));
-    await user.type(screen.getByLabelText('Amount for part 1'), '22');
+    expect(screen.getByLabelText('Amount 2')).toHaveValue('12.00');
+    await user.clear(screen.getByLabelText('Amount 1'));
+    await user.type(screen.getByLabelText('Amount 1'), '22');
     await user.click(screen.getByRole('button', { name: 'Pair with the bank’s transaction' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/split/pair')).toHaveLength(1);
@@ -96,8 +95,8 @@ describe('transactions waiting for the bank', () => {
     expect(api.sent('POST', '/api/transactions/split/pair')[0]?.body).toEqual({
       bankTransactionId: 'b1',
       splits: [
-        { categoryId: 'food', amount: -2200, payee: '' },
-        { categoryId: 'fun', amount: -1000, payee: 'Toy shop' },
+        { categoryId: 'food', amount: -2200, payee: '', transferAccountId: null },
+        { categoryId: 'fun', amount: -1000, payee: 'Toy shop', transferAccountId: null },
       ],
     });
     expect(await screen.findByText('Paired with the bank’s transaction')).toBeInTheDocument();
@@ -140,8 +139,7 @@ describe('transactions waiting for the bank', () => {
     expect(account.closest('.ant-select')).toHaveTextContent('Cash');
     await user.type(screen.getByLabelText('Amount'), '12.50');
     await user.type(screen.getByLabelText('Payee'), 'Pret');
-    await user.click(screen.getByRole('button', { name: 'Category' }));
-    await user.click(await screen.findByRole('option', { name: /Fun money/ }));
+    await choose({ user, container: document.body, label: 'Category', option: 'Fun money' });
     await user.click(await submitButton());
     expect(
       await screen.findByText('Added, and paired with a payment the bank hasn’t settled yet. It counts once the payment settles.'),
@@ -182,6 +180,7 @@ describe('transactions waiting for the bank', () => {
   });
 
   it('changes the parts of money coming in, and closes the lists without picking', async () => {
+    phone();
     const income = tx('Refund', {
       id: 'in',
       amount: 3000,
@@ -197,9 +196,8 @@ describe('transactions waiting for the bank', () => {
       'POST /api/transactions/in/pair': income,
     });
     const { user, unmount } = renderApp('/add?pair=in&with=b9');
-    await user.clear(await screen.findByLabelText('Amount for part 2'));
-    await user.type(screen.getByLabelText('Amount for part 2'), '11');
-    await user.click(screen.getByRole('button', { name: 'Category for part 2' }));
+    expect(await screen.findByLabelText('Amount 2')).toHaveValue('11.00');
+    await user.click(screen.getByRole('button', { name: 'Category 2' }));
     await screen.findByRole('listbox', { name: 'Categories' });
     await closeDialog(user);
     await user.click(screen.getByRole('button', { name: 'Pair with the bank’s transaction' }));

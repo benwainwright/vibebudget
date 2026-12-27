@@ -186,7 +186,7 @@ describe('BudgetPage', () => {
     expect(api.sent('GET', path.slice(4))).toHaveLength(0);
 
     await open('Power');
-    const rows = await screen.findAllByTestId('activity-item');
+    const rows = await screen.findAllByTestId('activity');
     expect(rows.map((row) => row.textContent)).toEqual(['4 DecPower Co Current-£7.00', '2 DecBig shop SplitCurrent£2.00']);
     expect(screen.getByText('Activity in Power, December 2026')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open in Transactions' })).toHaveAttribute(
@@ -405,7 +405,7 @@ describe('BudgetPage', () => {
     expect(screen.getByTestId('category-Phone')).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: 'water' } });
-    expect(screen.getByText('No categories match.')).toBeInTheDocument();
+    expect(screen.getByText('No categories match “water”.')).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: '' } });
     expect(screen.queryByTestId('category-Rent')).not.toBeInTheDocument();

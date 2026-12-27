@@ -1,6 +1,7 @@
 import { messageOf } from '@budget/core';
 import type { NotificationInstance } from 'antd/es/notification/interface';
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
+import { UndoButton } from './UndoButton.tsx';
 
 const holder: { notification: NotificationInstance | null } = { notification: null };
 
@@ -14,6 +15,15 @@ export function notifyError(error: unknown) {
 
 export function notifySuccess(message: string) {
   holder.notification?.success({ title: message, placement: 'topRight' });
+}
+
+export function notifyUndoable(message: string, undo: () => void) {
+  const key = `undo-${message}`;
+  const onUndo = () => {
+    holder.notification?.destroy(key);
+    undo();
+  };
+  holder.notification?.success({ key, title: message, placement: 'topRight', actions: createElement(UndoButton, { onUndo }) });
 }
 
 export function notifyInfo(message: string) {

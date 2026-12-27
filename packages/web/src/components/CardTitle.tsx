@@ -8,14 +8,16 @@ interface CardTitleProperties {
   readonly note?: string;
 }
 
+const NOTE_GAP = 12;
+
 export function CardTitle({ children, note }: CardTitleProperties) {
   return (
     <>
-      <Typography.Title level={3} style={{ margin: 0, fontSize: 16 }}>
+      <Typography.Title level={3} style={{ margin: 0, paddingBlockStart: hasText(note) ? NOTE_GAP : 0, fontSize: 16 }}>
         {children}
       </Typography.Title>
       {hasText(note) && (
-        <div style={{ whiteSpace: 'normal' }}>
+        <div style={{ whiteSpace: 'normal', fontWeight: 'normal', paddingBlockEnd: NOTE_GAP }}>
           <Muted small>{note}</Muted>
         </div>
       )}

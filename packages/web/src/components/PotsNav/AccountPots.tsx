@@ -1,8 +1,8 @@
-import { potPath } from '#src/lib/pot-path.ts';
+import type { Pot } from '@budget/core';
 import { hasText } from '@budget/core';
-import { Amount } from '#src/components/Amount.tsx';
-import { SideLink } from '#src/components/SideLink/SideLink.tsx';
+import { HiddenLinks } from '#src/components/HiddenLinks/HiddenLinks.tsx';
 import { NavNote } from './NavNote.tsx';
+import { PotLink } from './PotLink.tsx';
 import type { usePotsNav } from './usePotsNav.ts';
 
 interface AccountPotsProperties extends Pick<ReturnType<typeof usePotsNav>, 'hidden' | 'pathname'> {
@@ -13,15 +13,18 @@ interface AccountPotsProperties extends Pick<ReturnType<typeof usePotsNav>, 'hid
 
 export function AccountPots({ account, isOnlyAccount, hidden, pathname, onNavigate }: Readonly<AccountPotsProperties>) {
   const { accountId, accountName, error, pots } = account;
-  const shown = pots.map((pot) => ({ ...pot, to: potPath({ accountId, potId: pot.id }) })).filter((pot) => !hidden.has(pot.id));
+  const shown = pots.filter((pot) => !hidden.has(pot.id));
+  const rest = pots.filter((pot) => hidden.has(pot.id));
+  const linkTo = (pot: Pot) => <PotLink key={pot.id} accountId={accountId} pot={pot} pathname={pathname} onNavigate={onNavigate} />;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {!isOnlyAccount && <NavNote>{accountName}</NavNote>}
       {hasText(error) && <NavNote>Couldn’t read the pots: {error}</NavNote>}
-      {shown.map(({ id, to, name, balance }) => (
-        <SideLink key={id} to={to} active={pathname === to} onClick={onNavigate} label={name} right={<Amount value={balance} />} />
-      ))}
-      {!hasText(error) && shown.length === 0 && <NavNote>{pots.length === 0 ? 'No pots.' : 'All pots hidden.'}</NavNote>}
+      {shown.map((pot) => linkTo(pot))}
+      {!hasText(error) && pots.length === 0 && <NavNote>No pots.</NavNote>}
+      <HiddenLinks what="pots" count={rest.length}>
+        {rest.map((pot) => linkTo(pot))}
+      </HiddenLinks>
     </div>
   );
 }

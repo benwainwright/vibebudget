@@ -7,7 +7,7 @@ import { useCategorisePage } from './useCategorisePage.ts';
 export function CategorisePage() {
   const { panel, error, ready, list, item } = useCategorisePage();
   return (
-    <SlideIn {...panel} title={item ? `Categorise ${item.payee}` : 'Categorise'}>
+    <SlideIn isWide {...panel} title={item ? `Categorise ${item.payee}` : 'Categorise'}>
       {!ready && <PanelStatus error={error} />}
       {ready && !item && <AllCategorised onClose={panel.onClose} />}
       {ready && item && <CategoriseForm {...ready} list={list} item={item} onClose={panel.onClose} />}

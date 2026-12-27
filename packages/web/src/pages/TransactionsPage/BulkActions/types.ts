@@ -3,6 +3,6 @@ import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 
 export interface BulkProperties {
   readonly selected: Transaction[];
-  readonly context: Pick<RowContext, 'groups' | 'categories' | 'accounts'>;
+  readonly context: Pick<RowContext, 'accounts'>;
   readonly onClear: () => void;
 }

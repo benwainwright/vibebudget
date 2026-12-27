@@ -6,7 +6,7 @@ import { UserRow } from './UserRow.tsx';
 
 import { Flex, Card } from 'antd';
 import { UsersHeader } from './UsersHeader.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 
 import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 
@@ -18,9 +18,9 @@ export function UsersPage() {
   const { users, adding, setAdding, asked, setAsked, close, remove } = useUsersPage();
 
   return (
-    <Flex vertical gap={16} style={{ maxWidth: 720 }}>
+    <Flex vertical gap={16}>
       <UsersHeader setAdding={setAdding} />
-      <Muted>Everyone here has their own budget, accounts and settings, which nobody else sees in the app.</Muted>
+      <HowThisWorks>Everyone here has their own budget, accounts and settings, which nobody else sees in the app.</HowThisWorks>
       {users.isPending && <Loading />}
       {users.error && <LoadFailed what="the users" error={users.error} />}
       {users.data && (

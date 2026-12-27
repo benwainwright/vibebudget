@@ -14,7 +14,7 @@ interface ActivityPanelProperties {
 
 export function ActivityPanel({ of, onClose }: ActivityPanelProperties) {
   return (
-    <SlideIn open={of !== null} title={of?.title} onClose={onClose} width={560}>
+    <SlideIn open={of !== null} title={of?.title} onClose={onClose} isWide>
       {of && <Activity of={of} />}
     </SlideIn>
   );

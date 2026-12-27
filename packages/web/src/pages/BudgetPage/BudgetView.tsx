@@ -7,6 +7,7 @@ import { CategoryEditor } from '#src/components/CategoryEditor/CategoryEditor.ts
 import { CategorySummary } from '#src/components/CategorySummary/CategorySummary.tsx';
 import { DrawnAfter } from '#src/components/FirstRows/DrawnAfter.tsx';
 import { GuideLink } from '#src/components/GuideLink.tsx';
+import { NoMatches } from '#src/components/NoMatches.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { BudgetTable } from './BudgetTable/BudgetTable.tsx';
 import { BudgetToolbar } from './BudgetToolbar.tsx';
@@ -36,7 +37,7 @@ export function BudgetView({ month, budget, view }: BudgetViewWithWarnings) {
         </div>
         <CategorySummary budget={budget} categories={chosen} onClear={clear} />
       </Flex>
-      {isSearching && found.length === 0 && <Muted>No categories match.</Muted>}
+      {isSearching && found.length === 0 && <NoMatches what="categories" search={view.search} />}
       {!hasGroups && (
         <Muted>
           Start by adding a category group, such as “Bills” or “Everyday spending”. <GuideLink />

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderApp, moveItem } from './support/harness.tsx';
+import { chooseMore, renderApp, moveItem } from './support/harness.tsx';
 import { londis, coffee, setup } from './support/rules-page.tsx';
 
 describe('RulesPage', () => {
@@ -29,7 +29,7 @@ describe('RulesPage', () => {
       'POST /api/rules': { status: 201, body: londis },
     });
     const { user } = renderApp('/settings/rules');
-    expect(await screen.findByText('No rules yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Rules name and categorise payments as your bank sends them.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     const form = await screen.findByRole('form', { name: 'Rule' });
     const statement = within(form).getByRole('combobox', { name: 'Rule' });
@@ -136,7 +136,7 @@ describe('RulesPage', () => {
       'PUT /api/rules/order': { status: 500, body: { error: 'Reorder failed' } },
     });
     const { user } = renderApp('/settings/rules');
-    await user.click(await screen.findByRole('button', { name: 'Edit Londis' }));
+    await chooseMore({ user, name: 'Londis', item: 'Edit' });
     const form = await screen.findByRole('form', { name: 'Rule' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Londis');
     const statement = within(form).getByRole('combobox', { name: 'Rule' });

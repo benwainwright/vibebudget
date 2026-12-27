@@ -1,10 +1,11 @@
+import { savingOf } from '#src/components/SavedNote/saving.ts';
 import { Field } from '#src/components/Field.tsx';
 import { PotSelect } from '#src/components/PotSelect/PotSelect.tsx';
 import type { PotFieldsProperties } from './PotFields.tsx';
 
 export function LaterPotField({ save, data, settings }: Readonly<PotFieldsProperties>) {
   return (
-    <Field label="Pot for later months">
+    <Field label="Pot for later months" saving={savingOf(save, 'laterPotId')}>
       {(id) => (
         <PotSelect
           id={id}

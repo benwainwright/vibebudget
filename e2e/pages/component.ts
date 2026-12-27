@@ -1,6 +1,8 @@
 import { middleOf, boxOf, type Box } from './box.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
 
+const PHONE_BELOW = 576;
+
 export class Component {
   public constructor(public readonly page: Page) {}
 
@@ -52,10 +54,32 @@ export class Component {
     await this.settled();
   }
 
+  public async pickCategory(choice: { within: Locator | Page; label: string; name: string }) {
+    if (await this.isOnPhone()) {
+      await choice.within.getByRole('button', { name: choice.label, exact: true }).click();
+      await this.page.getByRole('option', { name: choice.name }).click();
+      return;
+    }
+    await this.pick(choice);
+  }
+
+  public isOnPhone(): Promise<boolean> {
+    return this.page.evaluate((limit) => innerWidth < limit, PHONE_BELOW);
+  }
+
   public async pressOn(box: Box) {
     const { left, top } = middleOf(box);
     await this.page.mouse.move(left, top);
     await this.page.mouse.down();
+  }
+
+  public async chooseMore(name: string, item: string | RegExp) {
+    await this.page.getByRole('button', { name: `More for ${name}`, exact: true }).click();
+    await this.page.getByRole('menuitem', { name: item }).click();
+  }
+
+  public async confirmBubble(name: string) {
+    await this.openPopover().getByRole('button', { name, exact: true }).click();
   }
 
   public notice(text: string | RegExp): Locator {

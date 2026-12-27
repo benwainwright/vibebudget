@@ -2,7 +2,7 @@ import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
 import { ActivityPanel } from '#src/components/ActivityPanel/ActivityPanel.tsx';
 import { Loading } from '#src/components/Loading.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { NoSpending } from '#src/components/NoSpending.tsx';
 import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { ReportHeading } from '#src/components/ReportTable/ReportHeading/ReportHeading.tsx';
 import { SpendingRows } from './SpendingRows.tsx';
@@ -18,7 +18,7 @@ export function SpendingTable() {
       </ReportHeading>
       {report.error && <LoadFailed what="your spending" error={report.error} />}
       {isLoading && <Loading />}
-      {report.data && !isLoading && !isAny && <Muted>No spending or income between these dates.</Muted>}
+      {report.data && !isLoading && !isAny && <NoSpending />}
       {isAny && (
         <Outdated isOutdated={report.isPlaceholderData}>
           <SpendingRows {...rows} />

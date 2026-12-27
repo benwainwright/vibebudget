@@ -14,18 +14,9 @@ interface SelectFieldProperties<T extends string> extends FieldProperties {
   readonly options: (Option<T> | { label: ReactNode; options: Option<T>[] })[];
   readonly placeholder?: string;
   readonly disabled?: boolean;
-  readonly showSearch?: boolean;
 }
 
-export function SelectField<T extends string>({
-  value,
-  onChange,
-  options,
-  placeholder,
-  disabled,
-  showSearch,
-  ...field
-}: SelectFieldProperties<T>) {
+export function SelectField<T extends string>({ value, onChange, options, placeholder, disabled, ...field }: SelectFieldProperties<T>) {
   return (
     <Field {...field}>
       {(id) => (
@@ -35,7 +26,6 @@ export function SelectField<T extends string>({
             value: value ?? undefined,
             placeholder,
             disabled,
-            showSearch: showSearch === true ? { optionFilterProp: 'label' } : undefined,
           })}
           options={options}
 

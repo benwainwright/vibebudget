@@ -77,7 +77,6 @@ describe('access tokens', () => {
     const old = screen.getByRole('listitem', { name: 'Old script' });
     await user.click(within(old).getByRole('button', { name: 'Revoke' }));
     await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Revoke' }));
-    expect(await screen.findByText('Revoked Old script')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('listitem', { name: 'Old script' })).not.toBeInTheDocument();
     });

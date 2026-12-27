@@ -1,6 +1,7 @@
 import { type PayeeSummary, MAX_TAGS } from '@budget/core';
 
 import { Select } from 'antd';
+import { SavedUnder } from '#src/components/SavedNote/SavedUnder.tsx';
 import { tidyTags } from '#src/components/EditTransactionForm/tidy-tags.ts';
 import { usePayeeTags } from './usePayeeTags.ts';
 
@@ -13,21 +14,23 @@ export interface PayeeTagsProperties {
 export function PayeeTags({ payee, known, autoFocus }: PayeeTagsProperties) {
   const { save } = usePayeeTags({ payee });
   return (
-    <Select
-      aria-label={`Tags for ${payee.name}`}
-      mode="tags"
-      autoFocus={autoFocus}
-      size="small"
-      variant="borderless"
-      tokenSeparators={[',']}
-      placeholder="Add tags"
-      options={known.map((tag) => ({ value: tag, label: tag }))}
-      value={payee.tags}
-      onChange={(value: string[]) => {
-        save.mutate(tidyTags(value));
-      }}
-      maxCount={MAX_TAGS}
-      style={{ minWidth: 160 }}
-    />
+    <SavedUnder saving={save}>
+      <Select
+        aria-label={`Tags for ${payee.name}`}
+        mode="tags"
+        autoFocus={autoFocus}
+        size="small"
+        variant="borderless"
+        tokenSeparators={[',']}
+        placeholder="Add tags"
+        options={known.map((tag) => ({ value: tag, label: tag }))}
+        value={payee.tags}
+        onChange={(value: string[]) => {
+          save.mutate(tidyTags(value));
+        }}
+        maxCount={MAX_TAGS}
+        style={{ minWidth: 160 }}
+      />
+    </SavedUnder>
   );
 }

@@ -1,3 +1,4 @@
+import { FormPage } from '#src/components/FormPage.tsx';
 import { LinkedNote } from './LinkedNote.tsx';
 import { ApproveInApp } from './ApproveInApp.tsx';
 import { Link } from 'react-router';
@@ -16,7 +17,7 @@ export function BankCallbackPage() {
   const { reference, state, complete } = useBankCallbackPage();
 
   return (
-    <Flex vertical gap={16} style={{ maxWidth: 520 }}>
+    <FormPage>
       <PageHeader title="Linking Monzo" />
       {state.status === 'working' && (
         <Flex gap={12} align="center">
@@ -32,6 +33,6 @@ export function BankCallbackPage() {
           <Link to="/settings/accounts">Go to accounts</Link>
         </div>
       )}
-    </Flex>
+    </FormPage>
   );
 }

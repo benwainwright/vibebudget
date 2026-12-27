@@ -81,7 +81,7 @@ test('searches payees', async () => {
   await expect(payees.payee('Bakery')).toBeVisible();
   await expect(payees.payee('Starting balance')).toHaveCount(0);
   await payees.search('nothing like it');
-  await expect(app.page.getByText('No payees match.')).toBeVisible();
+  await expect(app.page.getByText('No payees match “nothing like it”.')).toBeVisible();
 });
 
 test('tags a payee, and finds its transactions by the tag', async () => {

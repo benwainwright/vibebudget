@@ -121,7 +121,7 @@ describe('DashboardPage', () => {
     expect(within(screen.getByRole('table', { name: 'Tracking accounts' })).getAllByText('£200,000.00')).toHaveLength(2);
     expect(screen.queryByRole('link', { name: 'Old' })).not.toBeInTheDocument();
 
-    expect(screen.queryByText('Secret')).not.toBeInTheDocument();
+    expect(screen.getByText('Secret')).not.toBeVisible();
     expect(screen.getByText(/This pay period: 28 Nov to 27 Dec/)).toBeInTheDocument();
     const rent = screen.getByTestId('risk-Rent');
     expect(within(rent).getByText('£500.00 short')).toBeInTheDocument();

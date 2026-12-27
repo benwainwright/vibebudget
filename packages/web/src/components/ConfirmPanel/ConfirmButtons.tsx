@@ -1,4 +1,4 @@
-import { Flex, Button } from 'antd';
+import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import type { ConfirmPanelProperties } from './ConfirmPanel.tsx';
 
 interface ConfirmButtonsProperties extends Pick<ConfirmPanelProperties, 'onClose' | 'onConfirm' | 'confirmText'> {
@@ -7,18 +7,14 @@ interface ConfirmButtonsProperties extends Pick<ConfirmPanelProperties, 'onClose
 
 export function ConfirmButtons({ onClose, onConfirm, confirmText, danger }: ConfirmButtonsProperties) {
   return (
-    <Flex gap={8} justify="end">
-      <Button onClick={onClose}>Cancel</Button>
-      <Button
-        type="primary"
-        danger={danger}
-        onClick={() => {
-          onClose();
-          onConfirm();
-        }}
-      >
-        {confirmText}
-      </Button>
-    </Flex>
+    <FormButtons
+      save={confirmText}
+      isDanger={danger}
+      onCancel={onClose}
+      onSave={() => {
+        onClose();
+        onConfirm();
+      }}
+    />
   );
 }

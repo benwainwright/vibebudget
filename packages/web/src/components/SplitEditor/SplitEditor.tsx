@@ -1,25 +1,30 @@
 import { Flex, Typography } from 'antd';
+import { SplitParts } from '#src/components/SplitParts/SplitParts.tsx';
 import { money } from '#src/lib/format.ts';
-import { LeftToSplit } from './LeftToSplit.tsx';
 import { SplitButtons } from './SplitButtons.tsx';
-import { SplitPart } from './SplitPart.tsx';
 import type { Properties } from './types.ts';
 import { useSplitEditor } from './useSplitEditor.ts';
 
-export function SplitEditor({ onSave, onCancel, ...properties }: Properties) {
-  const { transaction } = properties;
-  const { submit, ...editor } = useSplitEditor({ transaction, onSave });
+const FEWEST_PARTS = 2;
+
+export function SplitEditor({ transaction, transferAccounts, onSave, onCancel }: Properties) {
+  const { parts, setParts, total, problems, submit } = useSplitEditor({ transaction, onSave });
   return (
     <form onSubmit={submit} aria-label="Split">
       <Flex vertical gap={16}>
         <Typography.Text>
           {transaction.payee}: {money(transaction.amount)}
         </Typography.Text>
-        {editor.lines.map((line, index) => (
-          <SplitPart key={index} {...properties} {...editor} index={index} line={line} />
-        ))}
-        <LeftToSplit {...editor} />
-        <SplitButtons {...editor} transaction={transaction} onSave={onSave} onCancel={onCancel} />
+        <SplitParts
+          parts={parts}
+          onChange={setParts}
+          total={total}
+          problems={problems}
+          fewest={FEWEST_PARTS}
+          payee={transaction.payee}
+          transferAccounts={transferAccounts}
+        />
+        <SplitButtons transaction={transaction} onSave={onSave} onCancel={onCancel} />
       </Flex>
     </form>
   );

@@ -1,44 +1,43 @@
 import { sentOnce } from '#src/offline/sent-once.ts';
 import { itemNamed } from '#src/offline/describe-change.ts';
 import { showEntry } from './show-entry.ts';
-import { required, SPLIT_CATEGORY_ID, type Minor, type Transaction } from '@budget/core';
+import { required, SPLIT_CATEGORY_ID, TRANSFER_PAYEE, type Minor, type Transaction } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { notifySuccess } from '#src/notify/notify.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { HAND_ENTRY_AFFECTS } from '#src/pages/AddTransactionPage/hand-entry-affects.ts';
-import { positiveAmount } from './positive-amount.ts';
+import { fromChoice, isTransferChoice } from '#src/components/CategorySelect/category-choice.ts';
+import { splitsFrom } from '#src/components/SplitParts/parts.ts';
 import { savedText } from './saved-text.ts';
-import type { Pairing, Part } from './types.ts';
+import type { Pairing } from './types.ts';
 import type { useEntryFields } from './useEntryFields.ts';
 
 export interface Entry extends Pick<
   ReturnType<typeof useEntryFields>,
-  'accountId' | 'date' | 'payee' | 'note' | 'categoryId' | 'direction'
+  'accountId' | 'date' | 'payee' | 'note' | 'choice' | 'parts' | 'direction'
 > {
   total: Minor | null;
-  parts: readonly Part[];
   id: string;
 }
 
 const signOf = ({ direction }: Entry) => (direction === 'out' ? -1 : 1);
 
-const splitsOf = (entry: Entry) =>
-  entry.parts.map(({ categoryId, amount, payee }) => ({
-    categoryId: required(categoryId),
-    amount: signOf(entry) * required(positiveAmount(amount)),
-    payee: payee.trim(),
-  }));
+const splitsOf = (entry: Entry) => splitsFrom({ ...entry, sign: signOf(entry) });
+
+const payeeOf = ({ parts, choice, payee }: Entry) => (parts.length === 0 && isTransferChoice(choice) ? TRANSFER_PAYEE : payee.trim());
+
+const wholeOf = ({ parts, choice }: Entry) => fromChoice(parts.length > 0 ? null : choice);
 
 const addEntry = (entry: Entry) => {
-  const { accountId, date, total, payee, note, categoryId, parts } = entry;
+  const { accountId, date, total, note } = entry;
   const json = {
     accountId: required(accountId),
     date,
     amount: signOf(entry) * required(total),
-    payee: payee.trim(),
+    payee: payeeOf(entry),
     note: note.trim(),
-    categoryId: parts.length > 0 ? null : categoryId,
+    ...wholeOf(entry),
     splits: splitsOf(entry),
   };
   return unwrap(client.transactions['by-hand'].$post({ json }, sentOnce()));
@@ -57,17 +56,17 @@ const typedIn = (entry: Entry): Transaction => ({
   accountId: required(entry.accountId),
   date: entry.date,
   amount: signOf(entry) * required(entry.total),
-  payee: entry.payee.trim(),
+  payee: payeeOf(entry),
   memo: '',
   memoByHand: false,
   note: entry.note.trim(),
   tags: [],
-  categoryId: entry.parts.length > 0 ? SPLIT_CATEGORY_ID : entry.categoryId,
+  ...wholeOf(entry),
+  ...(entry.parts.length > 0 && { categoryId: SPLIT_CATEGORY_ID }),
   categoryByHand: true,
   source: 'manual',
   recurringId: null,
-  splits: splitsOf(entry).map((part) => ({ ...part, transferAccountId: null })),
-  transferAccountId: null,
+  splits: splitsOf(entry),
 });
 
 export function useSaveEntry(pairing: Pairing | undefined) {
@@ -81,10 +80,10 @@ export function useSaveEntry(pairing: Pairing | undefined) {
       }
     },
     affects: HAND_ENTRY_AFFECTS,
-    kept: ({ id, payee, date }) =>
+    kept: (entry) =>
       pairing
         ? { label: `Pair ${itemNamed(pairing.typed)} with the bank’s payment` }
-        : { label: `Add ${itemNamed({ payee: payee.trim(), date })}`, makes: id },
+        : { label: `Add ${itemNamed({ payee: payeeOf(entry), date: entry.date })}`, makes: entry.id },
     update: (queryClient, entry) => {
       if (!pairing) {
         showEntry(queryClient, typedIn(entry));

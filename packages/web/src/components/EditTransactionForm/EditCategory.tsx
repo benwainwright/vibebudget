@@ -7,10 +7,10 @@ import type { EditTransactionFormProperties } from './EditTransactionForm.tsx';
 
 type EditCategoryProperties = Readonly<
   Pick<ReturnType<typeof useEditTransactionForm>, 'isSplit' | 'choice' | 'setChoice'> &
-    Pick<EditTransactionFormProperties, 'onSplit' | 'transaction' | 'categories' | 'accounts' | 'groups'>
+    Pick<EditTransactionFormProperties, 'onSplit' | 'transaction' | 'categories' | 'accounts'>
 >;
 
-export function EditCategory({ isSplit, choice, setChoice, onSplit, transaction, categories, accounts, groups }: EditCategoryProperties) {
+export function EditCategory({ isSplit, choice, setChoice, onSplit, transaction, categories, accounts }: EditCategoryProperties) {
   return isSplit ? (
     <Field label="Category">
       {(id) => (
@@ -22,14 +22,10 @@ export function EditCategory({ isSplit, choice, setChoice, onSplit, transaction,
   ) : (
     <CategorySelect
       label="Category"
-      hideLabel={false}
       value={choice}
-      groups={groups}
-      categories={categories}
       transferAccounts={accounts.filter((account) => account.id !== transaction.accountId && !account.closed)}
       onChange={setChoice}
       onSplit={onSplit}
-      offerNone
     />
   );
 }

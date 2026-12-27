@@ -9,7 +9,7 @@ interface PairPanelProperties {
 
 export function PairPanel({ opened, onClose }: PairPanelProperties) {
   return (
-    <SlideIn open={opened !== undefined} onClose={onClose} title={opened && `Pair ${opened.payee}`}>
+    <SlideIn isWide open={opened !== undefined} onClose={onClose} title={opened && `Pair ${opened.payee}`}>
       {opened && <PairPicker typed={opened} onDone={onClose} />}
     </SlideIn>
   );

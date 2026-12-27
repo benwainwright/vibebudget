@@ -1,0 +1,13 @@
+.search {
+  padding: 12px 16px;
+}
+
+.none {
+  padding: 0 16px 12px;
+}
+
+.choices {
+  overflow-y: auto;
+  flex: 1;
+  overscroll-behavior: contain;
+}

@@ -9,10 +9,19 @@ interface FormButtonsProperties {
   readonly onSave?: () => void;
   readonly isDisabled?: boolean;
   readonly isSaving?: boolean;
+  readonly isDanger?: boolean;
   readonly extra?: ReactNode;
 }
 
-export function FormButtons({ save, onCancel, onSave, isDisabled = false, isSaving = false, extra }: FormButtonsProperties) {
+export function FormButtons({
+  save,
+  onCancel,
+  onSave,
+  isDisabled = false,
+  isSaving = false,
+  isDanger = false,
+  extra,
+}: FormButtonsProperties) {
   return (
     <div className={styles['buttons']}>
       {hasContent(extra) && <div className={styles['extra']}>{extra}</div>}
@@ -20,6 +29,7 @@ export function FormButtons({ save, onCancel, onSave, isDisabled = false, isSavi
       <Button
         type="primary"
         htmlType={onSave ? 'button' : 'submit'}
+        danger={isDanger}
         disabled={isDisabled}
         loading={isSaving}
         className={String(styles['save'])}

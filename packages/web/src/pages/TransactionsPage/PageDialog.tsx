@@ -7,7 +7,7 @@ type PageDialogProperties = Readonly<
 >;
 
 export function PageDialog({ dialog, setDialog, menu, closeMenu, showRing, context }: PageDialogProperties) {
-  const { accounts, groups, categories, actions } = context;
+  const { accounts, categories, actions } = context;
   return (
     <>
       {menu && (
@@ -17,7 +17,6 @@ export function PageDialog({ dialog, setDialog, menu, closeMenu, showRing, conte
         onDialog={setDialog}
         dialog={dialog}
         accounts={accounts}
-        groups={groups}
         categories={categories}
         onSplit={actions.split}
         onClose={() => {

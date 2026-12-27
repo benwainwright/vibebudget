@@ -1,5 +1,5 @@
 import { SaveButtons } from './SaveButtons.tsx';
-import { type Rule } from '@budget/core';
+import { definedOnly, type Rule } from '@budget/core';
 import type { RuleStart } from './types.ts';
 
 import { isSettingCategory } from '#src/pages/RulesPage/apply-rules.ts';
@@ -15,13 +15,16 @@ export interface RuleFormProperties {
   readonly rule: Rule | null;
   readonly initial?: RuleStart | undefined;
   readonly onDone: () => void;
+  readonly onAdded?: (name: string) => void;
+  readonly onDelete?: () => void;
 }
 
-export function RuleForm({ rule, initial, onDone }: RuleFormProperties) {
+export function RuleForm({ rule, initial, onDone, onAdded, onDelete }: RuleFormProperties) {
   const { name, setName, statement, setStatement, enabled, setEnabled, overwrite, setOverwrite, problems, show, submit } = useRuleForm({
     rule,
     initial,
     onDone,
+    ...definedOnly({ onAdded }),
   });
 
   return (
@@ -38,7 +41,7 @@ export function RuleForm({ rule, initial, onDone }: RuleFormProperties) {
             onChange={setOverwrite}
           />
         )}
-        <SaveButtons save={rule ? 'Save' : 'Add'} onCancel={onDone} />
+        <SaveButtons rule={rule} onCancel={onDone} onDelete={onDelete} />
       </Flex>
     </form>
   );

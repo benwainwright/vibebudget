@@ -258,7 +258,7 @@ export class BudgetPage extends Component {
 
   public async openActivity(name: string): Promise<Locator> {
     await this.page.getByRole('button', { name: `What makes up activity in ${name}` }).click();
-    return this.openPopover();
+    return this.page.getByRole('dialog', { name: `Activity in ${name}` });
   }
 
   public async nextMonth() {

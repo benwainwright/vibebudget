@@ -3,6 +3,7 @@ import { Table } from 'antd';
 import { SortableList } from '#src/components/Sortable/SortableList.tsx';
 import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
 import { rowTestId } from '#src/lib/row-test-id.ts';
+import { NoSchedules } from './NoSchedules.tsx';
 import { scheduleColumns } from './schedule-columns.tsx';
 import type { Schedules } from './useRecurringPage.ts';
 
@@ -26,7 +27,7 @@ export function ScheduleTable({ schedules }: ScheduleTableProperties) {
         onChange={onChange}
         showSorterTooltip={false}
         onRow={rowTestId((series) => `recurring-${series.name}`)}
-        locale={{ emptyText: recurring.data ? 'No scheduled payments yet.' : ' ' }}
+        locale={{ emptyText: recurring.data ? <NoSchedules setEditing={schedules.setEditing} /> : ' ' }}
         columns={scheduleColumns(schedules)}
       />
     </SortableList>

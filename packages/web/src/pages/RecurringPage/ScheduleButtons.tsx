@@ -1,9 +1,10 @@
-import { EditOutlined } from '@ant-design/icons';
+import { StopOutlined } from '@ant-design/icons';
 import type { RecurringSummary } from '@budget/core';
-import { Button, Flex } from 'antd';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { DeleteButton } from '#src/components/DeleteButton/DeleteButton.tsx';
-import { CancelSchedule } from './CancelSchedule.tsx';
+import type { MoreItem } from '#src/components/MoreMenu/more-item.ts';
+import { MoreMenu } from '#src/components/MoreMenu/MoreMenu.tsx';
+import { deleteItem, editItem } from '#src/components/MoreMenu/usual-items.tsx';
+import { scheduleWarning } from './schedule-warning.ts';
 import { isInactive } from './sorting.ts';
 import type { Schedules } from './useRecurringPage.ts';
 
@@ -11,27 +12,35 @@ interface ScheduleButtonsProperties extends Pick<Schedules, 'today' | 'setEditin
   readonly series: RecurringSummary;
 }
 
+const stopItem = (series: RecurringSummary, onConfirm: () => void): MoreItem => ({
+  key: 'stop',
+  icon: <StopOutlined aria-hidden />,
+  label: 'Stop',
+  ask: {
+    warning: `Stop ${series.name}? Its last payment becomes today, so nothing more is due.`,
+    confirmText: 'Stop it',
+    cancelText: 'Keep it',
+    onConfirm,
+  },
+});
+
 export function ScheduleButtons({ series, today, setEditing, cancel, remove }: Readonly<ScheduleButtonsProperties>) {
+  const stop = stopItem(series, () => {
+    cancel.mutate(series);
+  });
   return (
-    <Flex gap={4} justify="flex-end">
-      <Button
-        type="text"
-        icon={<EditOutlined aria-hidden />}
-        aria-label={`Edit ${series.name}`}
-        disabled={isUnsaved(series.id)}
-        onClick={() => {
+    <MoreMenu
+      name={series.name}
+      disabled={isUnsaved(series.id)}
+      items={[
+        editItem(() => {
           setEditing(series);
-        }}
-      />
-      {!isInactive(series, today) && <CancelSchedule series={series} cancel={cancel} />}
-      <DeleteButton
-        label={`Delete ${series.name}`}
-        warning={`Delete ${series.name}? Its transactions stay, no longer linked to it.`}
-        disabled={isUnsaved(series.id)}
-        onConfirm={() => {
-          remove.mutate(series.id);
-        }}
-      />
-    </Flex>
+        }),
+        ...(isInactive(series, today) ? [] : [stop]),
+        deleteItem(scheduleWarning(series), () => {
+          remove(series);
+        }),
+      ]}
+    />
   );
 }

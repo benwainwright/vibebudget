@@ -38,10 +38,9 @@ describe('useAccessTokens', () => {
     expect(hook.current()).toMatchObject({ made: 'shown once', name: '', canChange: false });
   });
 
-  it('revokes one and says so', async () => {
+  it('revokes one', async () => {
     const hook = runHook(useAccessTokens, { routes });
     await hook.act(({ revoke }) => revoke.mutateAsync({ id: 'k1', name: 'Laptop' } as never));
-    expect(document.body).toHaveTextContent('Revoked Laptop');
     expect(hook.api.sent('GET', '/api/access-tokens').length).toBeGreaterThan(1);
   });
 });
@@ -100,7 +99,8 @@ describe('useAccountLinks', () => {
     ];
     const hook = runHook(useAccountLinks, { routes: { 'GET /api/accounts': accounts, 'GET /api/transactions': page([]) } });
     await waitFor(() => {
-      expect(hook.current().accounts.map(({ id }) => id)).toEqual(['acc-1']);
+      expect(hook.current().shown.map(({ id }) => id)).toEqual(['acc-1']);
+      expect(hook.current().hidden.map(({ id }) => id)).toEqual(['a3']);
     });
     await hook.act(({ warm }) => {
       warm('acc-1');
@@ -215,7 +215,7 @@ describe('useSlideIn', () => {
     const { result } = renderHook(useSlideIn);
     expect(result.current.settled).toBe(false);
     act(() => {
-      result.current.setSettled(true);
+      result.current.onOpenChanged(true);
     });
     expect(result.current.settled).toBe(true);
     onPhone();

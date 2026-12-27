@@ -1,0 +1,12 @@
+.buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 575px) {
+  .buttons :global(.ant-btn) {
+    flex: 1;
+    height: 40px;
+  }
+}

@@ -1,0 +1,6 @@
+.hiddenLinks > summary {
+  padding: 6px 12px;
+  color: rgb(255 255 255 / 65%);
+  font-size: 12px;
+  cursor: pointer;
+}

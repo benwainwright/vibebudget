@@ -1,10 +1,9 @@
-import { addMonths, type BudgetMonth, currentMonth, type Dashboard, type Transaction, type RecurringSummary, required } from '@budget/core';
+import { addMonths, type BudgetMonth, currentMonth, type Dashboard, type RecurringSummary, required } from '@budget/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { PartAmount } from '#src/pages/AddTransactionPage/HandEntryForm/PartAmount.tsx';
 import { AvailableTag } from '#src/pages/BudgetPage/AvailableTag.tsx';
 import { BudgetWarnings } from '#src/pages/BudgetPage/BudgetWarnings/BudgetWarnings.tsx';
 import { GroupTick } from '#src/pages/BudgetPage/GroupRows/GroupTick.tsx';
@@ -17,7 +16,7 @@ import { MonthPicker } from '#src/pages/ForecastPage/ScenarioPanel/MonthPicker.t
 import { type BudgetEntry, describeBudget } from '#src/pages/HistoryPage/describe-budget.tsx';
 import { LastSeen } from '#src/pages/RecurringPage/LastSeen.tsx';
 import { NextDue } from '#src/pages/RecurringPage/NextDue.tsx';
-import { PickAll } from '#src/pages/TransactionsPage/PickAll.tsx';
+import { PickAll } from '#src/components/PickAll.tsx';
 import { budgetOf, line } from '#test/support/budget-lines.ts';
 
 const textOf = (element: ReactNode) => {
@@ -167,17 +166,14 @@ describe('the scenario month picker', () => {
   });
 });
 
-const payment = (id: string) => ({ id }) as Transaction;
-
 describe('choosing every transaction shown', () => {
   it('is ticked only when all shown are chosen, and off when none are shown', () => {
-    const [first, second] = [payment('a'), payment('b')];
-    const { rerender } = render(<PickAll selected={[first]} shownRows={[first, second]} pick={vi.fn()} />);
+    const { rerender } = render(<PickAll picked={['a']} shown={['a', 'b']} pick={vi.fn()} />);
     expect(tick()).toBePartiallyChecked();
-    rerender(<PickAll selected={[first, second]} shownRows={[first, second]} pick={vi.fn()} />);
+    rerender(<PickAll picked={['a', 'b']} shown={['a', 'b']} pick={vi.fn()} />);
     expect(tick()).toBeChecked();
     expect(tick()).not.toBePartiallyChecked();
-    rerender(<PickAll selected={[]} shownRows={[]} pick={vi.fn()} />);
+    rerender(<PickAll picked={[]} shown={[]} pick={vi.fn()} />);
     expect(tick()).toBeDisabled();
     expect(tick()).not.toBeChecked();
   });
@@ -187,22 +183,6 @@ describe('the note on a category being chosen', () => {
   it('says what would be left, or how far it would be overspent', () => {
     expect(textOf(<LeftNote left={0} risk={null} />)).toBe('£0.00 left after this');
     expect(textOf(<LeftNote left={-100} risk={null} />)).toContain('Would be £1.00 overspent');
-  });
-});
-
-const suggested = (left: number) => {
-  const actions = { changePart: vi.fn(), removePart: vi.fn(), show: vi.fn(), problems: { parts: [] } };
-  const properties = { ...actions, left, pairing: false, index: 0, part: { amount: '' } } as unknown as Parameters<typeof PartAmount>[0];
-  const { unmount } = render(<PartAmount {...properties} />);
-  const { placeholder } = screen.getByRole<HTMLInputElement>('textbox');
-  unmount();
-  return placeholder;
-};
-
-describe('a part of a split typed in by hand', () => {
-  it('suggests what’s left, if anything', () => {
-    expect(suggested(250)).toBe('2.50');
-    expect(suggested(-250)).toBe('0.00');
   });
 });
 
@@ -218,7 +198,9 @@ describe('where money to cover overspending can come from', () => {
     const home = required(budget.groups.at(-1));
     const lamp = required(home.categories.at(-1));
     const known = { billsDue } as unknown as Dashboard;
-    return coverSources({ budget: { ...budget, readyToAssign }, group: home, line: lamp, known, taking: 50 }).map(({ name }) => name);
+    return coverSources({ budget: { ...budget, readyToAssign }, group: home, line: lamp, known, taking: 50, find: '' }).map(
+      ({ name }) => name,
+    );
   };
 
   it('lists its own group first and leaves out itself and anything empty', () => {

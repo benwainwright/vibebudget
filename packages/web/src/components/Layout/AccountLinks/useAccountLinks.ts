@@ -5,10 +5,10 @@ import { quietly } from '#src/lib/quietly.ts';
 
 export function useAccountLinks() {
   const queryClient = useQueryClient();
-  const accounts = (useAccounts().data ?? []).filter((account) => !account.closed && !account.hidden && !account.pot);
+  const accounts = (useAccounts().data ?? []).filter((account) => !account.closed && !account.pot);
   const warm = (accountId: string) => {
     void quietly(queryClient.infiniteQuery(queries.transactions({ accountId })));
     void quietly(queryClient.query(queries.pending(accountId)));
   };
-  return { accounts, warm };
+  return { shown: accounts.filter((account) => !account.hidden), hidden: accounts.filter((account) => account.hidden), warm };
 }

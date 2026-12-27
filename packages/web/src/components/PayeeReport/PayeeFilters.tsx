@@ -1,5 +1,5 @@
-import { Flex, Segmented, Input } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Flex, Segmented } from 'antd';
+import { SearchBox } from '#src/components/SearchBox.tsx';
 import type { usePayeeReport } from './usePayeeReport.ts';
 
 type PayeeFiltersProperties = Readonly<
@@ -18,17 +18,9 @@ export function PayeeFilters({ grouping, setGrouping, what, search, setSearch }:
           { value: 'tag', label: 'Payee tag' },
         ]}
       />
-      <Input
-        placeholder={`Find a ${what}`}
-        aria-label={`Find a ${what}`}
-        prefix={<SearchOutlined aria-hidden />}
-        value={search}
-        onChange={(event) => {
-          setSearch(event.currentTarget.value);
-        }}
-        allowClear
-        style={{ maxWidth: 320 }}
-      />
+      <div style={{ width: 320, maxWidth: '100%' }}>
+        <SearchBox label={`Search ${what}s`} value={search} onChange={setSearch} />
+      </div>
     </Flex>
   );
 }

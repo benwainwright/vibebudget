@@ -190,7 +190,8 @@ describe('pots in the sidebar', () => {
     const nav = await screen.findByTestId('pots-nav');
     expect(await within(nav).findByText('Bills')).toBeInTheDocument();
     expect(within(nav).getByText('£120.00')).toBeInTheDocument();
-    expect(within(nav).queryByText('Holiday')).not.toBeInTheDocument();
+    expect(within(nav).getByText('Holiday')).not.toBeVisible();
+    expect(within(nav).getByText('Hidden pots (1)')).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Choose which pots show' }));
     const holiday = await screen.findByRole('checkbox', { name: 'Holiday' });
@@ -202,7 +203,7 @@ describe('pots in the sidebar', () => {
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ hiddenPotIds: ['bills', 'holiday'] });
     });
-    expect(await within(nav).findByText('All pots hidden.')).toBeInTheDocument();
+    expect(await within(nav).findByText('Hidden pots (2)')).toBeVisible();
   }, 20_000);
 
   it('names each account when there are several, and says when pots can’t be read', async () => {
@@ -240,7 +241,7 @@ describe('pots in the sidebar', () => {
     expect(await within(nav).findByText('Shown pot')).toBeInTheDocument();
     expect(within(nav).queryByText('Hidden pot')).not.toBeInTheDocument();
     expect(within(nav).queryByText('Closed pot')).not.toBeInTheDocument();
-    expect(screen.queryByText('Hidden')).not.toBeInTheDocument();
+    expect(screen.getByText('Hidden')).not.toBeVisible();
   });
 
   it('opens a pot, its own account, with what it holds and the money moved in and out as transfers', async () => {
@@ -300,7 +301,7 @@ describe('pots in the sidebar', () => {
       'GET /api/transactions': { items: [], nextCursor: null },
     });
     const { unmount } = renderApp('/pots/acc-1/quiet');
-    expect(await screen.findByText('No money has moved in or out of this pot yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Money you move in or out of this pot shows here.')).toBeInTheDocument();
     unmount();
     renderApp('/pots/acc-1/new');
     expect(await screen.findByText('This pot’s transactions show here after its account next syncs with the bank.')).toBeInTheDocument();
@@ -314,7 +315,7 @@ describe('pots in the sidebar', () => {
       'GET /api/transactions': { items: [], nextCursor: null },
     });
     renderApp('/pots/acc-1/quiet');
-    expect(await screen.findByText('No money has moved in or out of this pot yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Money you move in or out of this pot shows here.')).toBeInTheDocument();
     expect(api.sent('GET', '/api/categories').length).toBeLessThan(5);
   });
 
@@ -393,6 +394,7 @@ const line = ({
   transactionId: id,
   date: '2026-11-20',
   payee: id,
+  account: 'Current',
   memo: '',
   categoryId,
   amount,
@@ -498,9 +500,9 @@ describe('spending report', () => {
     expect(bills.getByTestId('activity-category-Rent')).toHaveTextContent('£1,000.00');
     expect(bills.getByTestId('activity-category-Water')).toHaveTextContent('£25.00');
     expect(bills.getAllByTestId('activity').map((row) => row.textContent)).toEqual([
-      `${formatDate('2026-11-20')}Landlord£1,000.00`,
-      `${formatDate('2026-11-20')}ThamesBill£30.00`,
-      `${formatDate('2026-11-20')}No payee-£5.00`,
+      `${formatDate('2026-11-20')}Landlord Current£1,000.00`,
+      `${formatDate('2026-11-20')}Thames Bill · Current£30.00`,
+      `${formatDate('2026-11-20')}No payee Current-£5.00`,
     ]);
     expect(bills.getByTestId('activity-total')).toHaveTextContent('£1,025.00');
     expect(bills.getByRole('link', { name: 'Landlord' })).toHaveAttribute(
@@ -567,7 +569,7 @@ describe('spending report', () => {
         isFail ? { status: 400, body: { error: 'A report covers at most 60 months' } } : { months: ['2026-12'], rows: [], income: [] },
     });
     const { user } = renderApp('/reports?tab=spending');
-    expect(await screen.findByText('No spending or income between these dates.')).toBeInTheDocument();
+    expect(await screen.findByText(/^Nothing was spent or paid in between these dates/)).toBeInTheDocument();
     isFail = true;
     await choose({ user, container: document.body, label: 'Dates shown', option: 'Last 24 months' });
     expect(await screen.findByText('A report covers at most 60 months')).toBeInTheDocument();

@@ -51,6 +51,8 @@ describe('users', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add user' }));
     const panel = await screen.findByRole('dialog', { name: 'Add user' });
+    await user.click(within(panel).getByRole('button', { name: 'Add' }));
+    expect(api.sent('POST', '/api/users')).toHaveLength(0);
     await user.type(within(panel).getByLabelText(/^Name/), 'Sam');
     await user.type(within(panel).getByLabelText(/^Password/), 'long password');
     await user.click(within(panel).getByRole('button', { name: 'Add' }));
@@ -58,7 +60,6 @@ describe('users', () => {
     await user.clear(within(panel).getByLabelText(/^Name/));
     await user.type(within(panel).getByLabelText(/^Name/), 'Kim');
     await user.click(within(panel).getByRole('button', { name: 'Add' }));
-    expect(await screen.findByText('Kim can sign in now')).toBeInTheDocument();
     expect(await within(list).findByRole('listitem', { name: 'Kim' })).toHaveTextContent(`Added ${formatDate('2026-12-25')}`);
     expect(api.sent('POST', '/api/users')[1]?.body).toEqual({ name: 'Kim', password: 'long password' });
     await waitFor(() => {
@@ -75,8 +76,11 @@ describe('users', () => {
   it('can be given a new password', async () => {
     const { api } = setup();
     const { user } = renderApp('/settings/users');
-    await user.click(await screen.findByRole('button', { name: 'Reset password' }));
+    await user.click(await screen.findByRole('button', { name: 'More for Sam' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Reset password' }));
     const panel = await screen.findByRole('dialog', { name: 'Reset password for Sam' });
+    await user.click(within(panel).getByRole('button', { name: 'Save' }));
+    expect(api.sent('POST', '/api/users/u1/password')).toHaveLength(0);
     await user.type(within(panel).getByLabelText(/^New password/), 'not allowed');
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Not that one')).toBeInTheDocument();
@@ -93,15 +97,16 @@ describe('users', () => {
   it('are removed only once you’re sure', async () => {
     const { api } = setup();
     const { user } = renderApp('/settings/users');
-    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await user.click(await screen.findByRole('button', { name: 'More for Sam' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await user.click(within(await screen.findByRole('dialog', { name: 'Delete Sam?' })).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
     expect(api.sent('DELETE', '/api/users/u1')).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(await screen.findByRole('button', { name: 'More for Sam' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
-    expect(await screen.findByText('Deleted Sam')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('listitem', { name: 'Sam' })).not.toBeInTheDocument();
     });
@@ -207,6 +212,8 @@ describe('linking Monzo with a client of your own', () => {
     expect(await screen.findByText('Set up Monzo')).toBeInTheDocument();
     expect(screen.getByText(`${location.origin}/bank/callback`)).toBeInTheDocument();
     expect(screen.queryByText(/not set up on the server/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.sent('PUT', '/api/me/monzo-client')).toHaveLength(0);
     await user.type(screen.getByLabelText(/^Client ID/), 'oauth2client_1');
     await user.type(screen.getByLabelText(/^Client secret/), 'wrong');
     await user.click(screen.getByRole('button', { name: 'Save' }));

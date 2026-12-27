@@ -1,18 +1,15 @@
-import { type Account, type CategoryGroup, type Category } from '@budget/core';
+import { type Account } from '@budget/core';
 
 import { Flex } from 'antd';
 import { SwitchField } from '#src/components/SwitchField.tsx';
-import { SelectField } from '#src/components/SelectField.tsx';
-import { categoryOptions } from '#src/components/CategorySelect/category-options.tsx';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
 import { usePotSpending } from './usePotSpending.ts';
 
 export interface PotSpendingProperties {
   readonly pot: Account;
-  readonly groups: CategoryGroup[];
-  readonly categories: Category[];
 }
 
-export function PotSpending({ pot, groups, categories }: PotSpendingProperties) {
+export function PotSpending({ pot }: PotSpendingProperties) {
   const { spentOn, switchTo, save, isOn } = usePotSpending({ pot });
   return (
     <Flex vertical gap={12}>
@@ -21,19 +18,12 @@ export function PotSpending({ pot, groups, categories }: PotSpendingProperties) 
         description="For a pot you can’t take money out of yourself, such as Monzo’s investment round-ups."
         checked={isOn}
         onChange={switchTo}
+        saving={save}
       />
       {isOn && (
-        <SelectField
-          label="Spent on"
-          placeholder="Choose category"
-          showSearch
-          value={spentOn}
-          options={categoryOptions({ groups, categories }).filter((option) => 'options' in option)}
-          onChange={(categoryId) => {
-            save.mutate(categoryId);
-          }}
-          style={{ maxWidth: 320 }}
-        />
+        <div style={{ maxWidth: 320 }}>
+          <CategorySelect label="Spent on" isOwnOnly isRequired value={spentOn} onChange={save.mutate} />
+        </div>
       )}
     </Flex>
   );

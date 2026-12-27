@@ -1,47 +1,17 @@
-import { hasText } from '@budget/core';
-import { CategoryChoices } from './CategoryChoices.tsx';
-
-import { CategorySearch } from './CategorySearch.tsx';
+import { CategoryPanel } from '#src/components/CategorySheet/CategoryPanel.tsx';
+import type { CategorySelectProperties } from '#src/components/CategorySelect/types.ts';
+import { Field } from '#src/components/Field.tsx';
 import { PickerButton } from './PickerButton.tsx';
-
-import { Typography } from 'antd';
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
-
 import { useCategoryPicker } from './useCategoryPicker.ts';
 
-export interface CategoryPickerProperties {
-  readonly label: string;
-  readonly value: string | null;
-  readonly onChange: (categoryId: string) => void;
-  readonly income?: boolean | undefined;
-  readonly error?: string | undefined;
-}
-
-export function CategoryPicker({ label, value, onChange, income, error }: CategoryPickerProperties) {
-  const { open, setOpen, search, setSearch, chosen, id, shown, pick } = useCategoryPicker({ value, onChange, income });
-
+export function CategoryPicker({ label, optional = false, error, ...choosing }: CategorySelectProperties) {
+  const { isOpen, open, close, chosen, change, split } = useCategoryPicker(choosing);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span id={id} style={{ fontWeight: 500, fontSize: 14 }}>
-        {label}
-      </span>
-      <PickerButton id={id} setOpen={setOpen} chosen={chosen} error={error} />
-      {hasText(error) && (
-        <Typography.Text type="danger" style={{ fontSize: 12 }}>
-          {error}
-        </Typography.Text>
-      )}
-      <SlideIn
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        title={label}
-        bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column' }}
-      >
-        <CategorySearch search={search} setSearch={setSearch} />
-        <CategoryChoices shown={shown} pick={pick} value={value} />
-      </SlideIn>
-    </div>
+    <>
+      <Field label={label} optional={optional} error={error}>
+        {(id) => <PickerButton id={id} onOpen={open} chosen={chosen} error={error} />}
+      </Field>
+      <CategoryPanel {...choosing} label={label} open={isOpen} onClose={close} onChange={change} onSplit={split} />
+    </>
   );
 }

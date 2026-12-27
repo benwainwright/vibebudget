@@ -22,7 +22,7 @@ import { type Base, blankPayment, cellPayments, isIncome, standIn } from '#src/p
 import { byDay } from '#src/pages/HistoryPage/by-day.ts';
 import { movePlaces } from '#src/pages/MovePage/MoveForm/move-places.ts';
 import { matchingPayees, tagsOf } from '#src/pages/PayeesPage/Payees/arrange-payees.ts';
-import { inSortedOrder, isInactive, type Sorted } from '#src/pages/RecurringPage/sorting.ts';
+import { inSortedOrder, isInactive } from '#src/pages/RecurringPage/sorting.ts';
 import { add, arrange, incomeRows } from '#src/pages/ReportsPage/SpendingTable/arrange.ts';
 import { isSettingCategory } from '#src/pages/RulesPage/apply-rules.ts';
 import { pendingRows } from '#src/pages/TransactionsPage/pending-rows.ts';
@@ -208,7 +208,8 @@ describe('scheduled payments', () => {
       series({ name: 'C' }),
       series({ name: 'A', nextDue: '2027-01-01', lastDate: '2026-12-01' }),
     ];
-    const sorted = (key: Sorted['key'], order: Sorted['order']) => names(inSortedOrder(list, { key, order })).join('');
+    type Order = Parameters<typeof inSortedOrder>[1];
+    const sorted = (key: Order['key'], order: Order['order']) => names(inSortedOrder(list, { key, order })).join('');
     expect(sorted('order', 'descend')).toBe('BCA');
     expect(sorted('name', 'ascend')).toBe('ABC');
     expect(sorted('name', 'descend')).toBe('CBA');

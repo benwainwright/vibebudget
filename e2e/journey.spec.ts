@@ -205,8 +205,8 @@ test('puts them in the right category as they arrive', async () => {
 test('splits a transaction and schedules another from the transaction list', async () => {
   const { app } = prepared();
   const { transactions, scheduled, shell } = app;
-  await transactions.split('Coffee Shop', [{ amount: '3.00' }, { amount: '1.20', category: 'Subscriptions' }]);
-  await expect(transactions.category('Coffee Shop')).toHaveText('Split: Groceries, Subscriptions');
+  await transactions.split('Coffee Shop', [{ amount: '1.20', category: 'Subscriptions' }, { amount: '3.00' }]);
+  await expect(transactions.category('Coffee Shop')).toHaveText('Split: Subscriptions, Groceries');
 
   const form = await transactions.schedule('PureGym Ltd', 'PureGym');
   await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('35.00');

@@ -1,14 +1,6 @@
-import {
-  type Account,
-  type Category,
-  INCOME_CATEGORY_ID,
-  type Rule,
-  SPLIT_CATEGORY_ID,
-  type Transaction,
-  TRANSFER_CATEGORY_ID,
-} from '@budget/core';
+import { type Account, type Category, INCOME_CATEGORY_ID, type Rule, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { changeOf, changeSums, isChangeValid } from '#src/components/ChangePayment/ChangeForm/change-sums.ts';
+import { changeOf, changeSums } from '#src/components/ChangePayment/ChangeForm/change-sums.ts';
 import { isChanged } from '#src/components/ChangePayment/ChangeForm/is-changed.ts';
 import { tidyTags } from '#src/components/EditTransactionForm/tidy-tags.ts';
 import { transactionChanges } from '#src/components/EditTransactionForm/transaction-changes.ts';
@@ -17,11 +9,20 @@ import { blankSchedule } from '#src/components/RecurringForm/recurring-input.ts'
 import { readRule } from '#src/components/RuleForm/read-rule.ts';
 import { startOf } from '#src/components/RuleForm/start-of.ts';
 import { scheduleFromSuggestion } from '#src/components/ScheduleSuggestions/schedule-from-suggestion.ts';
-import { splitOf, startingLines } from '#src/components/SplitEditor/split-lines.ts';
+import {
+  areWithoutProblems,
+  partOf,
+  partProblems,
+  restOf,
+  splitsFrom,
+  startSplit,
+  withAnotherPart,
+  type Part,
+} from '#src/components/SplitParts/parts.ts';
 import { modeOptions } from '#src/components/TargetEditor/TargetForm/mode-options.ts';
 import { readTarget } from '#src/components/TargetEditor/TargetForm/read-target.ts';
-import { findProblems, isWithoutProblems, leftToSplit } from '#src/pages/AddTransactionPage/HandEntryForm/find-problems.ts';
-import { positiveAmount } from '#src/pages/AddTransactionPage/HandEntryForm/positive-amount.ts';
+import { findProblems } from '#src/pages/AddTransactionPage/HandEntryForm/find-problems.ts';
+import { positiveAmount } from '#src/lib/positive-amount.ts';
 import { savedText } from '#src/pages/AddTransactionPage/HandEntryForm/saved-text.ts';
 import { findProblems as findPaymentProblems } from '#src/pages/ForecastPage/ScenarioPaymentForm/find-problems.ts';
 
@@ -69,35 +70,36 @@ describe('reading the scheduled payment form', () => {
   });
 });
 
-const LINE = { categoryId: 'food', amount: '10' };
+const part = (fields: Partial<Part> = {}): Part => ({ choice: 'food', amount: '10', payee: '', ...fields });
+const REST = part({ choice: 'rent', amount: '' });
 
 const payment = (fields: object = {}) => {
   const all = {
     date: '2026-12-10',
     due: '2026-12-10',
     amountText: '50',
-    restTo: 'rent',
     sign: -1,
     usual: { amount: -5000 },
-    lines: [],
+    parts: [],
     ...fields,
-  } as unknown as Parameters<typeof isChangeValid>[0];
+  } as unknown as Parameters<typeof changeOf>[0];
   const sums = changeSums(all);
-  return { sums, isValid: isChangeValid(all, sums), change: () => changeOf(all, sums) };
+  const isRight = Object.values(sums.found).every((problem) => problem === undefined) && areWithoutProblems(sums.foundInParts);
+  return { sums, isRight, change: () => changeOf(all, sums.size) };
 };
 
 describe('changing one payment', () => {
   it('changes nothing when it’s as usual', () => {
-    expect(payment()).toMatchObject({ isValid: true, sums: { size: 5000, rest: 5000, isSplit: false, onTop: null } });
+    expect(payment()).toMatchObject({ isRight: true, sums: { size: 5000, onTop: null } });
     expect(payment().change()).toBeNull();
     expect(payment({ date: '2026-12-11' }).change()).toEqual({ date: '2026-12-11', amount: -5000, splits: [] });
     expect(payment({ amountText: '60' }).change()).toEqual({ date: '2026-12-10', amount: -6000, splits: [] });
-    expect(payment({ amountText: ' ' })).toMatchObject({ isValid: true, sums: { isBlank: true, size: null } });
+    expect(payment({ amountText: ' ' })).toMatchObject({ isRight: true, sums: { size: null } });
   });
 
-  it('shares it out when the parts fit', () => {
-    const split = payment({ lines: [LINE] });
-    expect(split).toMatchObject({ isValid: true, sums: { sizes: [1000], rest: 4000, onTop: 6000 } });
+  it('shares it out when the parts fit, naming the part that takes the rest first', () => {
+    const split = payment({ parts: [part(), REST] });
+    expect(split).toMatchObject({ isRight: true, sums: { onTop: 6000 } });
     expect(split.change()).toEqual({
       date: '2026-12-10',
       amount: -5000,
@@ -106,22 +108,16 @@ describe('changing one payment', () => {
         { categoryId: 'food', amount: -1000 },
       ],
     });
-    expect(payment({ lines: [LINE], amountText: '60' }).sums.onTop).toBeNull();
-    expect(payment({ lines: [LINE], usual: { amount: null } }).sums.onTop).toBeNull();
-    expect(payment({ lines: [{ ...LINE, amount: '' }] }).sums.onTop).toBeNull();
+    expect(payment({ parts: [part(), REST], amountText: '60' }).sums.onTop).toBeNull();
+    expect(payment({ parts: [part(), REST], usual: { amount: null } }).sums.onTop).toBeNull();
+    expect(payment({ parts: [part({ amount: '' }), REST] }).sums.onTop).toBeNull();
   });
 
-  it('can’t be saved with something missing', () => {
-    for (const fields of [
-      { date: '' },
-      { amountText: 'lots' },
-      { lines: [LINE], restTo: null },
-      { lines: [{ ...LINE, amount: '50' }] },
-      { lines: [LINE, { ...LINE, categoryId: null }] },
-      { lines: [LINE, { ...LINE, amount: '' }] },
-    ]) {
-      expect(payment(fields)).toHaveProperty('isValid', false);
-    }
+  it('says what’s missing', () => {
+    expect(payment({ date: '' }).sums.found).toEqual({ date: 'Choose a date', amount: undefined });
+    expect(payment({ amountText: 'lots' }).sums.found.amount).toBe('Enter an amount, like 12.50');
+    expect(payment({ amountText: '', parts: [part(), REST] }).sums.found.amount).toBe('Enter the whole amount to split it');
+    expect(payment({ parts: [part({ amount: '50' }), REST] }).isRight).toBe(false);
   });
 
   it('counts as changed by its date, amount or parts', () => {
@@ -170,27 +166,44 @@ describe('editing a transaction', () => {
   });
 });
 
-const readPart = (choice: string) => splitOf({ line: { choice, amount: '4', payee: ' A ' }, amount: -400 });
+describe('splitting an amount', () => {
+  it('starts with a blank part, leaving the rest where it was', () => {
+    expect(startSplit('food')).toEqual([part({ choice: null, amount: '' }), part({ amount: '' })]);
+    expect(withAnotherPart([part(), REST])).toEqual([part(), part({ choice: null, amount: '' }), REST]);
+  });
 
-describe('splitting a transaction', () => {
-  it('starts from its parts, or from the whole and an empty one', () => {
-    const splits = [
-      { categoryId: 'food', transferAccountId: null, amount: -600, payee: 'A' },
-      { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: 'cash', amount: -400, payee: '' },
-    ];
-    expect(startingLines(transaction({ categoryId: SPLIT_CATEGORY_ID, splits }))).toEqual([
-      { choice: 'food', amount: '6.00', payee: 'A' },
-      { choice: `${TRANSFER_CATEGORY_ID}:cash`, amount: '4.00', payee: '' },
-    ]);
-    expect(startingLines(transaction())).toEqual([
-      { choice: 'food', amount: '10.00', payee: '' },
-      { choice: null, amount: '', payee: '' },
+  it('gives the last part what’s left', () => {
+    expect(restOf({ parts: [part(), REST], total: 5000 })).toBe(4000);
+    expect(restOf({ parts: [part({ amount: 'lots' }), REST], total: 5000 })).toBe(5000);
+    expect(restOf({ parts: [part(), REST], total: null })).toBeNull();
+    const parts = [part({ payee: ' Ann ' }), part({ choice: 'transfer:savings', amount: '5', payee: 'Ann' }), REST];
+    expect(splitsFrom({ parts, total: 5000, sign: -1 })).toEqual([
+      { categoryId: 'food', transferAccountId: null, amount: -1000, payee: 'Ann' },
+      { categoryId: 'transfer', transferAccountId: 'savings', amount: -500, payee: '' },
+      { categoryId: 'rent', transferAccountId: null, amount: -3500, payee: '' },
     ]);
   });
 
-  it('names who a part was paid to, unless it’s a transfer', () => {
-    expect(readPart('food')).toEqual({ categoryId: 'food', transferAccountId: null, amount: -400, payee: 'A' });
-    expect(readPart(`${TRANSFER_CATEGORY_ID}:cash`)).toMatchObject({ transferAccountId: 'cash', payee: '' });
+  it('reads a part back as it was saved', () => {
+    expect(partOf({ categoryId: 'food', amount: -1050 })).toEqual(part({ amount: '10.50' }));
+    expect(partOf({ categoryId: 'transfer', transferAccountId: 'savings', amount: 5, payee: 'Ann' })).toEqual({
+      choice: 'transfer:savings',
+      amount: '0.05',
+      payee: 'Ann',
+    });
+  });
+
+  it('says what each part is missing', () => {
+    const none = { category: undefined, amount: undefined };
+    expect(partProblems({ parts: [part(), REST], total: 5000 })).toEqual([none, none]);
+    expect(partProblems({ parts: [part(), REST], total: null })).toEqual([none, none]);
+    expect(partProblems({ parts: [part({ choice: null, amount: '' }), REST], total: 5000 })).toEqual([
+      { category: 'Choose a category', amount: 'Enter an amount, like 12.50' },
+      none,
+    ]);
+    const tooMuch = partProblems({ parts: [part(), REST], total: 1000 });
+    expect(tooMuch[1]?.amount).toBe('The other parts leave nothing for this one');
+    expect(areWithoutProblems(tooMuch)).toBe(false);
   });
 });
 
@@ -265,34 +278,23 @@ describe('the rule form', () => {
 });
 
 const problems = (fields: object = {}) =>
-  findProblems({ total: 1000, payee: 'Shop', categoryId: 'food', accountId: 'main', parts: [], ...fields });
+  findProblems({ total: 1000, payee: 'Shop', choice: 'food', accountId: 'main', parts: [], ...fields });
 
-const part = (fields: object = {}) => ({ categoryId: 'food', amount: '6', ...fields }) as never;
+const FINE = { amount: undefined, payee: undefined, category: undefined, account: undefined };
 
 describe('adding a transaction by hand', () => {
   it('names what’s missing', () => {
-    expect(isWithoutProblems(problems())).toBe(true);
-    expect(problems({ total: null })).toHaveProperty('amount', 'Enter an amount, like 12.50');
-    expect(problems({ payee: ' ' })).toHaveProperty('payee', 'Who was it paid to?');
-    expect(problems({ categoryId: null })).toHaveProperty('category', 'Choose a category');
-    expect(problems({ accountId: null })).toHaveProperty('account', 'Choose an account');
-    expect(isWithoutProblems(problems({ accountId: null }))).toBe(false);
+    expect(problems()).toEqual({ whole: FINE, parts: [] });
+    expect(problems({ total: null }).whole.amount).toBe('Enter an amount, like 12.50');
+    expect(problems({ payee: ' ' }).whole.payee).toBe('Who was it paid to?');
+    expect(problems({ choice: null }).whole.category).toBe('Choose a category');
+    expect(problems({ accountId: null }).whole.account).toBe('Choose an account');
   });
 
-  it('wants parts that add up, each with a category and an amount', () => {
-    const splitProblems = (...parts: never[]) => problems({ categoryId: null, parts });
-    const whole = splitProblems(part(), part({ amount: '4' }));
-    expect(isWithoutProblems(whole)).toBe(true);
-    expect(splitProblems(part(), part({ amount: '3' }))).toMatchObject({ category: undefined, left: '£1.00 still to split' });
-    expect(splitProblems(part(), part({ amount: '5' }))).toHaveProperty('left', '£1.00 too much');
-    const unfinished = splitProblems(part({ amount: '10' }), part({ categoryId: null, amount: '' }));
-    expect(unfinished).toMatchObject({
-      left: undefined,
-      parts: [{}, { category: 'Choose a category', amount: 'Enter an amount, like 12.50' }],
-    });
-    expect(isWithoutProblems(unfinished)).toBe(false);
-    expect(problems({ total: null, parts: [part()] })).toHaveProperty('left', undefined);
-    expect(leftToSplit({ total: null, parts: [part()] })).toBe(-600);
+  it('needs no payee for a transfer, and no category once it’s split', () => {
+    expect(problems({ payee: '', choice: 'transfer:savings' }).whole).toEqual(FINE);
+    expect(problems({ payee: '', choice: 'transfer:savings', parts: [part(), REST] }).whole.payee).toBe('Who was it paid to?');
+    expect(problems({ choice: null, parts: [part(), REST] }).whole).toEqual(FINE);
   });
 
   it('takes only amounts above nothing', () => {

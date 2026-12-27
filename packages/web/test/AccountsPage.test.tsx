@@ -249,13 +249,14 @@ describe('AccountsPage', () => {
     await waitFor(() => {
       expect(inSidebar('Current')).toBeInTheDocument();
     });
-    expect(inSidebar('Old savings')).not.toBeInTheDocument();
+    expect(inSidebar('Old savings')).not.toBeVisible();
+    expect(screen.getByText('Hidden accounts (1)')).toBeVisible();
     expect(within(screen.getByTestId('account-Old savings')).getByText('Hidden')).toBeInTheDocument();
 
     await user.click(within(screen.getByTestId('account-Current')).getByRole('button', { name: 'More for Current' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Hide from sidebar' }));
     await waitFor(() => {
-      expect(inSidebar('Current')).not.toBeInTheDocument();
+      expect(inSidebar('Current')).not.toBeVisible();
     });
     expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({ hidden: true });
     await user.click(within(screen.getByTestId('account-Current')).getByRole('button', { name: 'More for Current' }));

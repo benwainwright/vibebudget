@@ -1,8 +1,9 @@
-import { type Month, type BudgetCategoryLine, formatMonth } from '@budget/core';
-import { money } from '#src/lib/format.ts';
-import { Flex, Typography } from 'antd';
+import { type BudgetCategoryLine, formatMonth, type Month } from '@budget/core';
+import { PlainButton } from '#src/components/PlainButton.tsx';
+import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { cell, money } from '#src/lib/format.ts';
 import { ActivityList } from './ActivityList.tsx';
-import { ButtonWithPopover } from '#src/components/ButtonWithPopover/ButtonWithPopover.tsx';
+import { useCategoryActivityPanel } from './useCategoryActivityPanel.ts';
 
 interface CategoryActivityProperties {
   readonly month: Month;
@@ -11,26 +12,20 @@ interface CategoryActivityProperties {
 }
 
 export function CategoryActivity({ month, category, disabled }: CategoryActivityProperties) {
-  const amount = money(category.activity);
+  const { isOpen, open, close } = useCategoryActivityPanel();
   return (
-    <ButtonWithPopover
-      disabled={disabled}
-      aria-label={`What makes up activity in ${category.name}: ${amount}`}
-      style={{ textDecoration: 'underline dotted' }}
-      opens={{
-        placement: 'bottomRight',
-        destroyOnHidden: true,
-        content: (
-          <Flex vertical gap={8} style={{ maxWidth: 520 }}>
-            <Typography.Text strong>
-              Activity in {category.name}, {formatMonth(month)}
-            </Typography.Text>
-            <ActivityList month={month} category={category} />
-          </Flex>
-        ),
-      }}
-    >
-      {amount}
-    </ButtonWithPopover>
+    <>
+      <PlainButton
+        disabled={disabled}
+        aria-label={`What makes up activity in ${category.name}: ${money(category.activity)}`}
+        style={{ textDecoration: 'underline dotted' }}
+        onClick={open}
+      >
+        {cell(category.activity)}
+      </PlainButton>
+      <SlideIn open={isOpen} onClose={close} title={`Activity in ${category.name}, ${formatMonth(month)}`} isWide>
+        <ActivityList month={month} category={category} />
+      </SlideIn>
+    </>
   );
 }

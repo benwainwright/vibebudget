@@ -1,6 +1,6 @@
 import type { PotStatus } from '#src/components/PotSelect/PotSelect.tsx';
 import { PlanSummary } from './PlanSummary.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 import { Link } from 'react-router';
 import { PotProblems } from './PotProblems.tsx';
 import { PotFields } from './PotFields/PotFields.tsx';
@@ -19,11 +19,12 @@ export function PotControls({ save, syncing, sync, data }: Readonly<PotControlsP
   const { settings, plan } = data;
   return (
     <>
-      <Muted>
+      <HowThisWorks>
         Choose a pot for a group or category on <Link to="/budget">the budget</Link>, and the money available in it is kept in that pot.
         Money you assign to later months is kept in the later pot until the month begins, at midnight on the 1st, or as many days earlier as
-        you choose.
-      </Muted>
+        you choose. Before money moves you’re shown what will, so you can stop it. When you pay from the wrong place, the money is paid back
+        from the category’s pot straight away. Nothing moves while any category is overspent.
+      </HowThisWorks>
       <PotProblems data={data} settings={settings} />
       <PotFields save={save} data={data} settings={settings} />
       <KeepOutside save={save} settings={settings} />

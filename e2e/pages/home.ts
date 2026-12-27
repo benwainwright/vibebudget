@@ -112,7 +112,7 @@ export class HomePage extends Component {
     const panel = this.dialog(`Edit ${payee}`);
     await panel.getByLabel('Payee').fill(name);
     await panel.getByLabel('Payee').press('Tab');
-    await this.pick({ within: panel, label: 'Category', name: category });
+    await this.pickCategory({ within: panel, label: 'Category', name: category });
     await panel.getByRole('button', { name: 'Save' }).click();
   }
 
@@ -147,11 +147,11 @@ export class HomePage extends Component {
   public async changeUpcoming(name: string, { date, onTop, category }: { date: string; onTop: string; category: string }) {
     await this.upcoming.getByRole('button', { name: `Change ${name}` }).click();
     const sheet = this.dialog(`Change ${name}`);
-    await sheet.getByLabel('Date').fill(date);
+    await this.pickDate(sheet.getByLabel('Date'), date);
     await sheet.getByRole('button', { name: 'Split it' }).click();
-    await sheet.getByLabel('Part 1 amount').fill(onTop);
+    await sheet.getByLabel('Amount 1').fill(onTop);
     await sheet.getByRole('button', { name: /On top of the usual/ }).click();
-    await this.pick({ within: sheet, label: 'Part 1 goes to', name: category });
+    await this.pickCategory({ within: sheet, label: 'Category 1', name: category });
     await sheet.getByRole('button', { name: 'Save' }).click();
   }
 

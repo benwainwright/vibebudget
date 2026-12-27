@@ -28,6 +28,7 @@ export function useNotificationChoices() {
     settings,
     isReady: data !== undefined,
     error,
+    saving: save,
     change: (kind: NotificationKind, changes: Partial<NotificationChoice>) => {
       save.mutate({ kind, choice: { ...valueFor(settings, kind), ...changes } });
     },

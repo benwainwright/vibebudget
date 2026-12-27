@@ -45,7 +45,9 @@ test('hides an account from the sidebar, and shows it again', async () => {
   const { app } = prepared();
   const { accounts, shell } = app;
   await accounts.menu('Pension', 'Hide from sidebar');
-  await expect(shell.account('Pension')).toHaveCount(0);
+  await expect(shell.account('Pension')).toBeHidden();
+  await shell.showHidden('accounts');
+  await expect(shell.account('Pension')).toBeVisible();
   await accounts.menu('Pension', 'Show in sidebar');
   await expect(shell.account('Pension')).toBeVisible();
 });

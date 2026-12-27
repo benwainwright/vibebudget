@@ -1,7 +1,8 @@
 import { Loading } from '#src/components/Loading.tsx';
 import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { valueFor, type HistoryShow } from '@budget/core';
-import { Button, Flex } from 'antd';
+import { Flex } from 'antd';
+import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
 import { Outdated } from '#src/components/Outdated/Outdated.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { AutoBudgetNote } from './AutoBudgetNote.tsx';
@@ -32,11 +33,7 @@ export function HistoryPage() {
           ))}
         </Flex>
       </Outdated>
-      {history.hasNextPage && (
-        <Button style={{ alignSelf: 'center' }} loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
-          Show earlier
-        </Button>
-      )}
+      <MoreRows more={history.hasNextPage} loading={history.isFetchingNextPage} onMore={() => void history.fetchNextPage()} />
     </Flex>
   );
 }

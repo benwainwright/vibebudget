@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID, toDecimalString, type ExpectedPayment } from '@budget/core';
 import { useState } from 'react';
-import type { Line } from './change-form-types.ts';
+import { partOf, type Part } from '#src/components/SplitParts/parts.ts';
 
 function isMoneyIn({ amount, usual }: ExpectedPayment) {
   const expected = amount ?? usual.amount;
@@ -9,17 +9,12 @@ function isMoneyIn({ amount, usual }: ExpectedPayment) {
 
 export function useChangeFields(payment: ExpectedPayment) {
   const { due, usual } = payment;
-  const [first, ...others] = payment.splits;
   const [date, setDate] = useState(payment.date);
   const [amountText, setAmountText] = useState(payment.amount === null ? '' : toDecimalString(Math.abs(payment.amount)));
-  const [restTo, setRestTo] = useState(first ? first.categoryId : usual.categoryId);
-  const [lines, setLines] = useState<Line[]>(
-    others.map((part) => ({ categoryId: part.categoryId, amount: toDecimalString(Math.abs(part.amount)) })),
+  const [parts, setParts] = useState<Part[]>(() =>
+    [...payment.splits.slice(1), ...payment.splits.slice(0, 1)].map((split) => partOf(split)),
   );
-  const change = (index: number, patch: Partial<Line>) => {
-    setLines(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
-  };
   const isComesIn = isMoneyIn(payment);
   const sign = isComesIn ? 1 : -1;
-  return { due, usual, isComesIn, sign, date, setDate, amountText, setAmountText, restTo, setRestTo, lines, setLines, change };
+  return { due, usual, isComesIn, sign, date, setDate, amountText, setAmountText, parts, setParts };
 }

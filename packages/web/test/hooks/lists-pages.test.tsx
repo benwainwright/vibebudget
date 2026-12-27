@@ -13,7 +13,7 @@ import { useSimilarPayees } from '#src/pages/PayeesPage/SimilarPayees/useSimilar
 import { useEditedSchedule } from '#src/pages/RecurringPage/useEditedSchedule.ts';
 import { useRecurringPage } from '#src/pages/RecurringPage/useRecurringPage.ts';
 import { useScheduleChanges } from '#src/pages/RecurringPage/useScheduleChanges.ts';
-import { useScheduleSorting } from '#src/pages/RecurringPage/useScheduleSorting.ts';
+import { useSorting } from '#src/lib/useSorting.ts';
 import { useUndoSettled } from '#src/pages/RecurringPage/useUndoSettled.ts';
 import { useRuleChanges } from '#src/pages/RulesPage/useRuleChanges.ts';
 import { useRulesPage } from '#src/pages/RulesPage/useRulesPage.ts';
@@ -23,7 +23,7 @@ import { coffee, londis } from '#test/support/rules-page.tsx';
 import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
-const payee = (name: string, tags: string[] = []) => ({ name, tags, count: 1 }) as unknown as PayeeSummary;
+const payee = (name: string, tags: string[] = []) => ({ name, tags, count: 1, lastDate: '2026-12-01' }) as unknown as PayeeSummary;
 const [tesco, express, cafe] = [payee('Tesco'), payee('Tesco Express'), payee('Cafe', ['treats'])] as [
   PayeeSummary,
   PayeeSummary,
@@ -221,7 +221,9 @@ describe('useScheduleChanges', () => {
     const list = ['transactions', 'list', {}];
     const items = [transaction({ id: 't1', recurringId: 's1' }), transaction({ id: 't2', recurringId: 's2' })];
     hook.queryClient.setQueryData(list, { pages: [{ items, nextCursor: null }], pageParams: [null] });
-    await hook.act(({ remove }) => remove.mutateAsync('s1'));
+    await hook.act(({ remove }) => {
+      remove(rent as never);
+    });
     expect(hook.listed()).toEqual([gym]);
     expect(hook.queryClient.getQueryData(list)).toMatchObject({ pages: [{ items: [{ recurringId: null }, { recurringId: 's2' }] }] });
   });
@@ -233,12 +235,12 @@ describe('useScheduleChanges', () => {
   });
 });
 
-describe('useScheduleSorting', () => {
+describe('useSorting', () => {
   it('sorts by a column, and goes back to its own order', () => {
-    const { result } = renderHook(useScheduleSorting);
+    const { result } = renderHook(() => useSorting(['order', 'name', 'last'], { key: 'order', order: 'ascend' }));
     const sort = (order: 'descend' | null) => {
       act(() => {
-        result.current.onChange({}, {}, { columnKey: 'name', order }, {} as never);
+        result.current.onChange({}, {}, { columnKey: 'name', order });
       });
     };
     sort('descend');
@@ -279,7 +281,9 @@ describe('useRuleChanges', () => {
     ]);
     await hook.act(({ reorder }) => reorder.mutateAsync(['r2', 'r1']));
     expect(rules()?.map(({ id }) => id)).toEqual(['r2', 'r1']);
-    await hook.act(({ remove }) => remove.mutateAsync('r1'));
+    await hook.act(({ remove }) => {
+      remove(londis as never);
+    });
     expect(rules()?.map(({ id }) => id)).toEqual(['r2']);
   });
 });

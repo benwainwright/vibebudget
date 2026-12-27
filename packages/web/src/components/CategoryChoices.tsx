@@ -3,13 +3,14 @@ import { hasContent } from '#src/lib/has-content.ts';
 import type { Minor } from '@budget/core';
 import type { ReactNode } from 'react';
 import { Flex } from 'antd';
-import { Amount } from './Amount.tsx';
+import { LeftAmount } from './LeftAmount.tsx';
 
 export interface CategoryChoice {
   id: string;
   name: string;
   group: string;
   available: Minor;
+  needs?: Minor;
   note?: ReactNode;
   warn?: boolean;
 }
@@ -41,7 +42,7 @@ export function CategoryChoices<T extends CategoryChoice>({ label, choices, disa
               <span>{choice.name}</span>
               {hasContent(choice.note) && <span id={`note-${choice.id}`}>{choice.note}</span>}
             </Flex>
-            <Amount value={choice.available} />
+            <LeftAmount available={choice.available} needs={choice.needs ?? 0} />
           </button>
         </div>
       ))}

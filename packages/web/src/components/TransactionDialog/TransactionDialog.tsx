@@ -1,4 +1,4 @@
-import type { Account, Category, CategoryGroup, Split, Transaction } from '@budget/core';
+import type { Account, Category, Split, Transaction } from '@budget/core';
 import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
 import { DialogForm } from './DialogForm.tsx';
 
@@ -16,7 +16,6 @@ export type DialogChoice = { kind: keyof typeof TITLES; transaction: Transaction
 export interface TransactionDialogProperties {
   readonly dialog: DialogChoice;
   readonly accounts: Account[] | undefined;
-  readonly groups: CategoryGroup[];
   readonly categories: Category[];
   readonly onSplit: (id: string, splits: Split[]) => void;
   readonly onDialog: (dialog: DialogChoice) => void;
@@ -29,7 +28,7 @@ export function TransactionDialog({ dialog, ...properties }: TransactionDialogPr
       open={dialog !== null}
       onClose={properties.onClose}
       title={dialog ? TITLES[dialog.kind](dialog.transaction.payee) : ''}
-      width={560}
+      isWide
       short={dialog?.kind === 'delete'}
     >
       {dialog && <DialogForm {...properties} dialog={dialog} />}

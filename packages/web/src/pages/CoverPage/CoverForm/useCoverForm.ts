@@ -4,13 +4,14 @@ import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
 import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
 import { money } from '#src/lib/format.ts';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
-import { notifySuccess } from '#src/notify/notify.ts';
+import { notifyUndoable } from '#src/notify/notify.ts';
 import { coverSources } from '#src/pages/CoverPage/cover-sources.tsx';
 import { shortfall } from '#src/pages/CoverPage/shortfall.ts';
 import type { CoverFormProperties } from './CoverForm.tsx';
 
 export function useCoverForm({ month, budget, group, line, known, onClose }: CoverFormProperties) {
   const [text, setText] = useState<string | null>(null);
+  const [find, setFind] = useState('');
   const move = useMoveMoney(month);
   const need = shortfall(line, known);
   const amount = text === null ? need.short : parseMoneyInput(text);
@@ -18,7 +19,9 @@ export function useCoverForm({ month, budget, group, line, known, onClose }: Cov
   const take = (source: CategoryChoice) => {
     const moved = Math.min(required(amount), source.available);
     move.mutate({ fromCategoryId: source.id, toCategoryId: line.id, amount: moved });
-    notifySuccess(`Moved ${money(moved)} from ${source.name} to ${line.name}`);
+    notifyUndoable(`Moved ${money(moved)} from ${source.name} to ${line.name}`, () => {
+      move.mutate({ fromCategoryId: line.id, toCategoryId: source.id, amount: moved });
+    });
     setText(null);
     if (moved >= need.short) {
       onClose();
@@ -28,8 +31,10 @@ export function useCoverForm({ month, budget, group, line, known, onClose }: Cov
     need,
     text: text ?? toDecimalString(need.short),
     setText,
+    find,
+    setFind,
     isWrong,
-    sources: coverSources({ budget, group, line, known, taking: isWrong ? 0 : amount }),
+    sources: coverSources({ budget, group, line, known, taking: isWrong ? 0 : amount, find }),
     take,
   };
 }

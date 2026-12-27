@@ -8,9 +8,10 @@ import { useGroupForm } from './useGroupForm.ts';
 
 export interface GroupFormProperties extends FormProperties {
   readonly group: CategoryGroup;
+  readonly isDeleting: boolean;
 }
 
-export function GroupForm({ group, data, edits, onClose }: GroupFormProperties) {
+export function GroupForm({ group, isDeleting, data, edits, onClose }: GroupFormProperties) {
   const { name, setName, potId, setPotId, save, own, hidden } = useGroupForm({ group, data, edits });
   const hiddenNote = hidden > 0 ? ` That includes ${String(hidden)} hidden.` : '';
   return (
@@ -22,6 +23,7 @@ export function GroupForm({ group, data, edits, onClose }: GroupFormProperties) 
       onClose={onClose}
       remove={
         <DeleteWithMove
+          isAsking={isDeleting}
           label={`Delete ${group.name}`}
           warning={`Delete ${group.name} and its ${String(own.length)} categor${own.length === 1 ? 'y' : 'ies'}?${hiddenNote}`}
           exclude={(category) => category.groupId === group.id}

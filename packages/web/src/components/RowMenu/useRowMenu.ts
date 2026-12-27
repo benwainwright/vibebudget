@@ -10,6 +10,7 @@ export interface RowMenuItem {
   readonly icon: ReactNode;
   readonly label: string;
   readonly danger?: boolean;
+  readonly disabled?: boolean;
   readonly onClick: () => void;
 }
 

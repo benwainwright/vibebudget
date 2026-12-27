@@ -3,6 +3,8 @@ import { type ReactNode, useId } from 'react';
 import { Switch } from 'antd';
 import { definedOnly } from '@budget/core';
 import { Muted } from './Muted.tsx';
+import { SavedNote } from './SavedNote/SavedNote.tsx';
+import type { Saving } from './SavedNote/saving.ts';
 import { UnknownSwitch } from './UnknownSwitch.tsx';
 
 interface SwitchFieldProperties {
@@ -11,9 +13,10 @@ interface SwitchFieldProperties {
   readonly checked: boolean | undefined;
   readonly onChange: (isChecked: boolean) => void;
   readonly disabled?: boolean;
+  readonly saving?: Saving;
 }
 
-export function SwitchField({ label, description, checked, onChange, disabled }: SwitchFieldProperties) {
+export function SwitchField({ label, description, checked, onChange, disabled, saving }: SwitchFieldProperties) {
   const id = useId();
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -25,7 +28,10 @@ export function SwitchField({ label, description, checked, onChange, disabled }:
         )}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <label htmlFor={id}>{label}</label>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <label htmlFor={id}>{label}</label>
+          {saving && <SavedNote saving={saving} />}
+        </div>
         {hasContent(description) && <Muted small>{description}</Muted>}
       </div>
     </div>

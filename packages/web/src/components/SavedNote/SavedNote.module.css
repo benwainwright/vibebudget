@@ -1,0 +1,37 @@
+.savedNote {
+  display: inline-block;
+  min-width: 40px;
+  color: rgb(0 0 0 / 65%);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.shown {
+  visibility: hidden;
+  animation: fade 3s;
+}
+
+@keyframes fade {
+  0%,
+  80% {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  100% {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+.beside {
+  position: relative;
+  display: inline-block;
+}
+
+.under {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  line-height: 1;
+}

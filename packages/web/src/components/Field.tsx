@@ -1,6 +1,8 @@
 import { hasContent } from '#src/lib/has-content.ts';
 import { type ReactNode, type CSSProperties, useId } from 'react';
 import { Muted } from './Muted.tsx';
+import { SavedNote } from './SavedNote/SavedNote.tsx';
+import type { Saving } from './SavedNote/saving.ts';
 import { Typography } from 'antd';
 
 export interface FieldProperties {
@@ -10,13 +12,14 @@ export interface FieldProperties {
   readonly optional?: boolean;
   readonly width?: number | string;
   readonly style?: CSSProperties;
+  readonly saving?: Saving;
 }
 
 interface FieldWithControl extends FieldProperties {
   readonly children: (id: string) => ReactNode;
 }
 
-export function Field({ label, description, error, optional = false, width, style, children }: FieldWithControl) {
+export function Field({ label, description, error, optional = false, width, style, saving, children }: FieldWithControl) {
   const id = useId();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width, ...style }}>
@@ -24,7 +27,7 @@ export function Field({ label, description, error, optional = false, width, styl
         <label htmlFor={id} style={{ fontWeight: 500 }}>
           {label}
         </label>
-        {optional && ' (optional)'}
+        {optional && ' (optional)'} {saving && <SavedNote saving={saving} />}
       </div>
       {children(id)}
       {hasContent(description) && <Muted small>{description}</Muted>}

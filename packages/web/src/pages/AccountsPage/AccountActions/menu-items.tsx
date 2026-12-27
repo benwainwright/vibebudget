@@ -1,16 +1,16 @@
 import { DeleteOutlined, DisconnectOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, FileSearchOutlined } from '@ant-design/icons';
 import type { Account } from '@budget/core';
-import type { MenuProps } from 'antd';
+import type { RowMenuItem } from '#src/components/RowMenu/useRowMenu.ts';
 
-type MenuItems = NonNullable<MenuProps['items']>;
+type MenuItem = Omit<RowMenuItem, 'onClick'>;
 
-const hidingItem = (isHidden: boolean) => ({
+const hidingItem = (isHidden: boolean): MenuItem => ({
   key: 'hide',
   icon: isHidden ? <EyeOutlined aria-hidden /> : <EyeInvisibleOutlined aria-hidden />,
   label: isHidden ? 'Show in sidebar' : 'Hide from sidebar',
 });
 
-export const menuItems = ({ bank, hidden }: Account): MenuItems => [
+export const menuItems = ({ bank, hidden }: Account): MenuItem[] => [
   { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit' },
   ...(bank ? [{ key: 'statement', icon: <FileSearchOutlined aria-hidden />, label: 'Fill gaps from a Monzo export' }] : []),
   hidingItem(hidden),

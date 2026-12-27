@@ -2,7 +2,7 @@ import type { Scenario, ScenarioInput } from '@budget/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
-import { notifyError, notifySuccess } from '#src/notify/notify.ts';
+import { notifyError } from '#src/notify/notify.ts';
 import { queries } from '#src/queries/queries.ts';
 import type { EditorProperties } from './types.ts';
 
@@ -18,7 +18,6 @@ export function useSaveScenario({ scenario, onSaved }: Pick<EditorProperties, 's
       ]);
       void queryClient.invalidateQueries({ queryKey: ['scenarios'] });
       void queryClient.invalidateQueries({ queryKey: ['reports', 'forecast'] });
-      notifySuccess(`Saved “${saved.name}”`);
       onSaved(saved.id);
     },
     onError: notifyError,

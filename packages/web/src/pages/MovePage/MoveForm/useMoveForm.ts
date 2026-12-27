@@ -5,7 +5,7 @@ import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
 import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
 import { money } from '#src/lib/format.ts';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
-import { notifySuccess } from '#src/notify/notify.ts';
+import { notifyUndoable } from '#src/notify/notify.ts';
 import { movePlaces } from './move-places.ts';
 import type { MoveFormProperties } from './MoveForm.tsx';
 
@@ -24,7 +24,9 @@ export function useMoveForm({ month, budget, line, onGiven }: MoveFormProperties
   const give = (place: CategoryChoice) => {
     const moved = required(amount);
     move.mutate({ fromCategoryId: line.id, toCategoryId: place.id, amount: moved });
-    notifySuccess(`Moved ${money(moved)} from ${line.name} to ${place.name}`);
+    notifyUndoable(`Moved ${money(moved)} from ${line.name} to ${place.name}`, () => {
+      move.mutate({ fromCategoryId: place.id, toCategoryId: line.id, amount: moved });
+    });
     onGiven();
   };
   return {

@@ -69,6 +69,7 @@ const ACTIVITY_COLUMNS = {
   transactionId: schema.transactions.id,
   date: schema.transactions.date,
   memo: schema.transactions.memo,
+  account: schema.accounts.name,
 };
 
 const MONTH = sql<string>`substr(${schema.transactions.date}, 1, 7)`;

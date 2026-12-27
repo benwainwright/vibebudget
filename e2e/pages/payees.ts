@@ -41,12 +41,20 @@ export class PayeesPage extends Component {
       .click();
   }
 
+  public async mergeChosen() {
+    await this.page.getByRole('toolbar', { name: 'Chosen payees' }).getByRole('button', { name: 'Merge' }).click();
+  }
+
   public async merge(names: string[], keep: string) {
     for (const name of names) {
       await this.page.getByLabel(`Choose ${name}`, { exact: true }).click();
     }
-    await this.page.getByRole('button', { name: `Merge ${String(names.length)} payees` }).click();
+    await this.mergeChosen();
     await this.page.getByRole('combobox', { name: 'Name to keep' }).fill(keep);
-    await this.page.getByRole('button', { name: 'Merge', exact: true }).click();
+    await this.confirmMerge();
+  }
+
+  public async confirmMerge() {
+    await this.page.getByRole('form', { name: 'Merge payees' }).getByRole('button', { name: 'Merge', exact: true }).click();
   }
 }

@@ -5,9 +5,9 @@ import { EditCategory } from './EditCategory.tsx';
 import { DirectionAndAmount } from './DirectionAndAmount.tsx';
 import { EditDate } from './EditDate.tsx';
 import { EditPayee } from './EditPayee.tsx';
-import { type Transaction, type Account, type CategoryGroup, type Category } from '@budget/core';
+import { type Transaction, type Account, type Category } from '@budget/core';
 
-import { Flex } from 'antd';
+import { Button, Flex } from 'antd';
 import { TextField } from '#src/components/TextField.tsx';
 
 import { AmountNote } from './AmountNote.tsx';
@@ -17,13 +17,13 @@ import { useEditTransactionForm } from './useEditTransactionForm.ts';
 export interface EditTransactionFormProperties {
   readonly transaction: Transaction;
   readonly accounts: Account[];
-  readonly groups: CategoryGroup[];
   readonly categories: Category[];
   readonly onSplit: () => void;
+  readonly onDelete: () => void;
   readonly onDone: () => void;
 }
 
-export function EditTransactionForm({ transaction, accounts, groups, categories, onSplit, onDone }: EditTransactionFormProperties) {
+export function EditTransactionForm({ transaction, accounts, categories, onSplit, onDelete, onDone }: EditTransactionFormProperties) {
   const { submit, ...form } = useEditTransactionForm({ transaction, accounts, onDone });
   return (
     <form onSubmit={submit} aria-label="Edit transaction">
@@ -31,12 +31,20 @@ export function EditTransactionForm({ transaction, accounts, groups, categories,
         <DirectionAndAmount {...form} />
         <AmountNote {...form} />
         <EditPayee {...form} />
-        <EditCategory {...form} onSplit={onSplit} transaction={transaction} categories={categories} accounts={accounts} groups={groups} />
+        <EditCategory {...form} onSplit={onSplit} transaction={transaction} categories={categories} accounts={accounts} />
         <EditDate {...form} />
         <TextField label="Memo" optional value={form.memo} onChange={form.setMemo} />
         <NoteField {...form} />
         <TagsField {...form} />
-        <FormButtons save="Save" onCancel={onDone} />
+        <FormButtons
+          save="Save"
+          onCancel={onDone}
+          extra={
+            <Button danger onClick={onDelete}>
+              Delete
+            </Button>
+          }
+        />
       </Flex>
     </form>
   );

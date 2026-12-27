@@ -135,6 +135,7 @@ describe('editors that slide in over the page they were opened from', () => {
   });
 
   it('puts the cursor in the first field once it has slid in, not on the way', async () => {
+    onPhone();
     setup();
     const { user } = renderApp('/add');
     const amount = await screen.findByLabelText('Amount');

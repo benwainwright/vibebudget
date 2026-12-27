@@ -1,37 +1,25 @@
-import { Select } from 'antd';
-import { categoryOptions } from '#src/components/CategorySelect/category-options.tsx';
-import { Field } from '#src/components/Field.tsx';
+import { NONE, plainChoice } from '#src/components/CategorySelect/category-choice.ts';
+import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
 import type { BulkProperties } from '#src/pages/TransactionsPage/BulkActions/types.ts';
-import { KEEP, NONE } from './bulk-choices.ts';
+import { KEEP } from './bulk-choices.ts';
 import type { useBulkEditForm } from './useBulkEditForm.ts';
 
 type BulkCategoryProperties = Readonly<
   Pick<ReturnType<typeof useBulkEditForm>, 'category' | 'setCategory'> & Pick<BulkProperties, 'context'>
 >;
 
-const KEEP_OPTIONS = {
-  label: 'Keep',
-  title: 'Keep',
-  options: [
-    { value: KEEP, label: 'Leave as it is' },
-    { value: NONE, label: 'Uncategorised' },
-  ],
-};
+const FIRST = [plainChoice({ id: KEEP, name: 'Leave as it is' }), NONE];
 
 export function BulkCategory({ category, setCategory, context }: BulkCategoryProperties) {
-  const { groups, categories, accounts = [] } = context;
-  const transferAccounts = accounts.filter((account) => !account.closed);
+  const { accounts = [] } = context;
   return (
-    <Field label="Category">
-      {(id) => (
-        <Select
-          id={id}
-          showSearch={{ optionFilterProp: 'label' }}
-          value={category}
-          onChange={setCategory}
-          options={[KEEP_OPTIONS, ...categoryOptions({ groups, categories, transferAccounts })]}
-        />
-      )}
-    </Field>
+    <CategorySelect
+      label="Category"
+      value={category ?? NONE.id}
+      onChange={setCategory}
+      first={FIRST}
+      isRequired
+      transferAccounts={accounts.filter((account) => !account.closed)}
+    />
   );
 }

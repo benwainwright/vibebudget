@@ -47,14 +47,12 @@ describe('useSplitEditor', () => {
   it('keeps the parts of money coming in positive', () => {
     const onSave = vi.fn();
     const { result } = renderHook(() => useSplitEditor({ transaction: transaction({ amount: 1000 }), onSave }));
-    expect(result.current.isValid).toBe(false);
     act(() => {
-      result.current.setLines([
+      result.current.setParts([
         { choice: 'food', amount: '6.00', payee: ' Ann ' },
-        { choice: 'fun', amount: '4.00', payee: '' },
+        { choice: 'fun', amount: '', payee: '' },
       ]);
     });
-    expect(result.current).toMatchObject({ left: 0, isValid: true });
     act(() => {
       result.current.submit(submitted());
     });
@@ -64,13 +62,15 @@ describe('useSplitEditor', () => {
     ]);
   });
 
-  it('changes one line and leaves the others', () => {
-    const { result } = renderHook(() => useSplitEditor({ transaction: transaction({ amount: -1000 }), onSave: vi.fn() }));
+  it('says what’s missing once it’s tried', () => {
+    const onSave = vi.fn();
+    const { result } = renderHook(() => useSplitEditor({ transaction: transaction({ amount: -1000 }), onSave }));
+    expect(result.current.problems).toEqual([]);
     act(() => {
-      result.current.change(1, { amount: 'nonsense' });
+      result.current.submit(submitted());
     });
-    expect(result.current.lines.map((line) => line.amount)).toEqual(['10.00', 'nonsense']);
-    expect(result.current).toMatchObject({ left: 0, isValid: false });
+    expect(result.current.problems[0]).toEqual({ category: 'Choose a category', amount: 'Enter an amount, like 12.50' });
+    expect(onSave).not.toHaveBeenCalled();
   });
 });
 

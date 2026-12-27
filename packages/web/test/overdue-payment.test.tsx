@@ -40,6 +40,7 @@ function setup({ extra = {}, payment = gym }: { extra?: Record<string, unknown>;
       month: '2026-12',
     }),
     [`GET ${PATH}/options`]: [option({ id: 't1', payee: 'PURE GYM', amount: -3700 }), option({ id: 't2', payee: 'Coffee', amount: -300 })],
+    [`DELETE ${PATH}`]: { ok: true },
     [`POST ${PATH}`]: () => {
       isSettled = true;
       return { ok: true };
@@ -66,6 +67,10 @@ describe('an overdue payment on the home page', () => {
     expect(screen.getByTestId('upcoming')).toHaveTextContent(`${formatDate('2026-12-17')}Gym`);
     expect(await screen.findByText(`Dismissed Gym, due ${formatDate('2026-12-10')}`, { exact: false })).toBeInTheDocument();
     expect(api.sent('POST', PATH)[0]?.body).toEqual({ transactionId: null });
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(api.sent('DELETE', PATH)).toHaveLength(1);
+    });
   });
 
   it('is matched to a transaction, found by payee or amount', async () => {
@@ -74,7 +79,7 @@ describe('an overdue payment on the home page', () => {
     expect(await within(drawer).findByTestId('option-PURE GYM')).toHaveTextContent(`${formatDate('2026-12-12')} · Current`);
     const search = within(drawer).getByRole('textbox', { name: 'Search transactions' });
     await user.type(search, 'nothing');
-    expect(within(drawer).getByText('Nothing matches that search.')).toBeInTheDocument();
+    expect(within(drawer).getByText('No transactions match “nothing”.')).toBeInTheDocument();
     await user.clear(search);
     await user.type(search, '37.00');
     expect(within(drawer).queryByTestId('option-Coffee')).not.toBeInTheDocument();

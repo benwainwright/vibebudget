@@ -206,7 +206,6 @@ describe('useSaveScenario', () => {
     await hook.act(({ mutateAsync }) => mutateAsync({ name: 'Renamed', overlay: EMPTY_OVERLAY }));
     expect(hook.queryClient.getQueryData(['scenarios'])).toEqual([saved]);
     expect(onSaved).toHaveBeenCalledWith('s1');
-    expect(document.body).toHaveTextContent('Saved “Renamed”');
   });
 });
 

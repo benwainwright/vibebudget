@@ -1,18 +1,14 @@
 import { Button } from 'antd';
 import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
 import type { Properties } from './types.ts';
-import type { useSplitEditor } from './useSplitEditor.ts';
 
-type SplitButtonsProperties = Readonly<
-  Pick<ReturnType<typeof useSplitEditor>, 'isValid'> & Pick<Properties, 'transaction' | 'onSave' | 'onCancel'>
->;
+type SplitButtonsProperties = Pick<Properties, 'transaction' | 'onSave' | 'onCancel'>;
 
-export function SplitButtons({ isValid, transaction, onSave, onCancel }: SplitButtonsProperties) {
+export function SplitButtons({ transaction, onSave, onCancel }: SplitButtonsProperties) {
   return (
     <FormButtons
       save="Save"
       onCancel={onCancel}
-      isDisabled={!isValid}
       extra={
         transaction.splits.length > 0 && (
           <Button

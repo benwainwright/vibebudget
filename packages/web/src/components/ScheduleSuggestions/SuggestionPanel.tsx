@@ -13,7 +13,7 @@ export function SuggestionPanel({ creating, setCreating }: SuggestionPanelProper
         setCreating(null);
       }}
       title="Add scheduled payment"
-      width={560}
+      isWide
     >
       {creating && (
         <RecurringForm

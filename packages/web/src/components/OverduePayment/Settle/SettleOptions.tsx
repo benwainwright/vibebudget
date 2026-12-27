@@ -1,4 +1,6 @@
-import { Flex, Input } from 'antd';
+import { Flex } from 'antd';
+import { NoMatches } from '#src/components/NoMatches.tsx';
+import { SearchBox } from '#src/components/SearchBox.tsx';
 import { SettleOption } from './SettleOption.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import type { useSettle } from './useSettle.ts';
@@ -14,21 +16,13 @@ export function SettleOptions({ options, search, setSearch, found, choose, accou
     options.data &&
     options.data.length > 0 && (
       <Flex vertical gap={8}>
-        <Input
-          allowClear
-          placeholder="Search payee or amount"
-          aria-label="Search transactions"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-        />
+        <SearchBox label="Search transactions" placeholder="Search transactions by payee or amount" value={search} onChange={setSearch} />
         <div role="list" aria-label="Transactions it could be">
           {found.slice(0, SHOWN).map((option) => (
             <SettleOption key={option.id} choose={choose} accountName={accountName} option={option} />
           ))}
         </div>
-        {found.length === 0 && <Muted small>Nothing matches that search.</Muted>}
+        {found.length === 0 && <NoMatches what="transactions" search={search} />}
         {found.length > SHOWN && <Muted small>{found.length - SHOWN} more. Search to find them.</Muted>}
       </Flex>
     )

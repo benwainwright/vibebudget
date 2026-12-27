@@ -1,31 +1,32 @@
+import { clsx } from 'clsx';
 import { hasText } from '@budget/core';
-import { Muted } from '#src/components/Muted.tsx';
-import { Amount } from '#src/components/Amount.tsx';
 import { RightOutlined } from '@ant-design/icons';
-import type { useCategoryPicker } from './useCategoryPicker.ts';
-import type { CategoryPickerProperties } from './CategoryPicker.tsx';
+import type { Choice } from '#src/components/CategorySelect/category-choice.ts';
+import { LeftAmount } from '#src/components/LeftAmount.tsx';
+import { Muted } from '#src/components/Muted.tsx';
 
-type PickerButtonProperties = Readonly<
-  Pick<ReturnType<typeof useCategoryPicker>, 'id' | 'setOpen' | 'chosen'> & Pick<CategoryPickerProperties, 'error'>
->;
+interface PickerButtonProperties {
+  readonly id: string;
+  readonly chosen: Choice | undefined;
+  readonly error: string | undefined;
+  readonly onOpen: () => void;
+}
 
-export function PickerButton({ id, setOpen, chosen, error }: PickerButtonProperties) {
+export function PickerButton({ id, chosen, error, onOpen }: PickerButtonProperties) {
   return (
     <button
       type="button"
-      className={`picker-button${hasText(error) ? ' picker-button-error' : ''}`}
-      aria-labelledby={id}
+      id={id}
+      className={clsx('picker-button', hasText(error) && 'picker-button-error')}
       aria-haspopup="dialog"
-      onClick={() => {
-        setOpen(true);
-      }}
+      onClick={onOpen}
     >
       <span style={{ flex: 1, textAlign: 'left' }}>
         {chosen ? chosen.name : <Muted>Choose category</Muted>}
         {chosen && chosen.available !== null && (
           <Muted small>
             {' '}
-            · <Amount value={chosen.available} /> left
+            · <LeftAmount available={chosen.available} needs={chosen.needs} /> left
           </Muted>
         )}
       </span>

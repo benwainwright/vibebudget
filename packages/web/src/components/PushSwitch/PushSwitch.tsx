@@ -3,7 +3,7 @@ import { SwitchField } from '#src/components/SwitchField.tsx';
 import { usePushSwitch } from './usePushSwitch.ts';
 
 export function PushSwitch() {
-  const { subscribed, busy, isSupported, change } = usePushSwitch();
+  const { subscribed, busy, isSupported, saving, change } = usePushSwitch();
   if (!isSupported) {
     return (
       <Muted small>
@@ -17,6 +17,7 @@ export function PushSwitch() {
       description="Shows notifications here, and a number on the app’s icon, even with the app closed. Choose what for below."
       checked={subscribed}
       disabled={busy}
+      saving={saving}
       onChange={(isOn) => void change(isOn)}
     />
   );

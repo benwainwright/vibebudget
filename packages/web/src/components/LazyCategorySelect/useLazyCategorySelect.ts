@@ -1,11 +1,12 @@
-import type { Account } from '@budget/core';
+import type { Account, Category } from '@budget/core';
 import { useState } from 'react';
-import { isTransferChoice } from '#src/components/CategorySelect/category-options.tsx';
+import { isTransferChoice } from '#src/components/CategorySelect/category-choice.ts';
 import { categoryName } from '#src/lib/labels.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import type { CategorySelectProperties } from '#src/components/CategorySelect/types.ts';
 
-export interface LazyCategorySelectProperties extends CategorySelectProperties {
+export interface LazyCategorySelectProperties extends Pick<CategorySelectProperties, 'label' | 'value' | 'onChange' | 'transferAccounts'> {
+  readonly categories: readonly Category[];
   readonly accounts: Account[] | undefined;
   readonly onSplit?: () => void;
 }

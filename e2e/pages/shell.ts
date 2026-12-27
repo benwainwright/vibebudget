@@ -42,6 +42,10 @@ export class Shell extends Component {
     await this.page.keyboard.press('Escape');
   }
 
+  public async showHidden(what: 'accounts' | 'pots') {
+    await this.sidebar.getByText(`Hidden ${what} (`).click();
+  }
+
   public async signOut() {
     await this.page.getByRole('button', { name: 'Sign out' }).click();
   }

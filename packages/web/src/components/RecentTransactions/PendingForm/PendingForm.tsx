@@ -1,5 +1,5 @@
 import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
-import type { PendingTransaction, CategoryGroup, Category, Account } from '@budget/core';
+import type { PendingTransaction, Account } from '@budget/core';
 import type { TransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
 
 import { Flex, Typography } from 'antd';
@@ -12,14 +12,12 @@ import { usePendingForm } from './usePendingForm.ts';
 
 export interface PendingFormProperties {
   readonly payment: PendingTransaction;
-  readonly groups: CategoryGroup[];
-  readonly categories: Category[];
   readonly accounts: Account[] | undefined;
   readonly actions: TransactionActions;
   readonly onDone: () => void;
 }
 
-export function PendingForm({ payment, groups, categories, accounts, actions, onDone }: PendingFormProperties) {
+export function PendingForm({ payment, accounts, actions, onDone }: PendingFormProperties) {
   const { choice, setChoice, submit } = usePendingForm({ payment, actions, onDone });
   return (
     <form onSubmit={submit} aria-label="Edit pending payment">
@@ -30,13 +28,9 @@ export function PendingForm({ payment, groups, categories, accounts, actions, on
         </Flex>
         <CategorySelect
           label="Category"
-          hideLabel={false}
           value={choice}
-          groups={groups}
-          categories={categories}
           transferAccounts={transferTargets(accounts, payment.accountId)}
           onChange={setChoice}
-          offerNone
         />
         <Muted small>The bank hasn’t settled this yet. Once it has, you can change everything else about it here too.</Muted>
         <FormButtons save="Save" onCancel={onDone} />

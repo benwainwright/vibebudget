@@ -1,10 +1,11 @@
 import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, Dashboard, Month } from '@budget/core';
-import { Alert, Flex, Typography } from 'antd';
+import { Flex, Typography } from 'antd';
 import { MoneyField } from '#src/components/MoneyField.tsx';
 import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
 
 import { CategoryChoices } from '#src/components/CategoryChoices.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { FindCategory } from '#src/components/FindCategory.tsx';
+import { NoSources } from './NoSources.tsx';
 import { Covered } from '#src/pages/CoverPage/Covered.tsx';
 import { shortfallText } from '#src/pages/CoverPage/shortfall.ts';
 import { useCoverForm } from './useCoverForm.ts';
@@ -21,7 +22,7 @@ export interface CoverFormProperties {
 }
 
 export function CoverForm(properties: CoverFormProperties) {
-  const { need, text, setText, isWrong, sources, take } = useCoverForm(properties);
+  const { need, text, setText, find, setFind, isWrong, sources, take } = useCoverForm(properties);
   const { line, isNow, fromBudget, onClose } = properties;
   if (need.short === 0) {
     return <Covered name={line.name} fromBudget={fromBudget} onClose={onClose} />;
@@ -30,12 +31,12 @@ export function CoverForm(properties: CoverFormProperties) {
     <Flex vertical gap={16}>
       <Typography.Text data-testid="cover-need">{shortfallText(line, need)}</Typography.Text>
       <MoneyField label="Amount to move" value={text} onChange={setText} error={isWrong ? ENTER_AMOUNT : undefined} />
-      <Muted small>
+      <FindCategory value={find} onChange={setFind}>
         Choose where it comes from. If that has less, it gives what it has.
         {isNow && ' Each says whether its own bills due before your next pay would still be covered.'}
-      </Muted>
+      </FindCategory>
       {sources.length === 0 ? (
-        <Alert type="warning" title="No category has money left to move this month." />
+        <NoSources find={find} />
       ) : (
         <CategoryChoices label="Take it from" choices={sources} disabled={isWrong} onChoose={take} />
       )}

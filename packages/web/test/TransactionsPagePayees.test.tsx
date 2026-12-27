@@ -1,42 +1,20 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { categoryOptions } from '#src/components/CategorySelect/category-options.tsx';
+import { selectOptions } from '#src/components/CategorySelect/select-options.ts';
 import { account, openMenu, page, renderApp } from './support/harness.tsx';
-import { groups, categories, transactions, setup } from './support/transactions-page.tsx';
+import { transactions, setup } from './support/transactions-page.tsx';
 
 const search = () => screen.getByRole('combobox', { name: 'Search transactions' });
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('categoryOptions', () => {
-  it('offers transfers to the accounts given', () => {
-    expect(categoryOptions({ groups, categories, transferAccounts: [account({ id: 'cash', name: 'Cash' }) as never] }).slice(0, 2)).toEqual(
-      [
-        { value: 'income', label: 'Ready to Assign' },
-        { label: 'Transfer to or from', title: 'Transfer to or from', options: [{ value: 'transfer:cash', label: 'Transfer: Cash' }] },
-      ],
-    );
-    expect(categoryOptions({ groups, categories, transferAccounts: [] })[1]).toEqual({
-      label: 'Bills',
-      title: 'Bills',
-      options: [
-        { value: 'rent', label: 'Rent' },
-        { value: 'old', label: 'Old' },
-      ],
-    });
-  });
-
-  it('offers Ready to Assign and every category by group, hidden ones too, and no transfer without an account', () => {
-    expect(categoryOptions({ groups, categories })).toEqual([
-      { value: 'income', label: 'Ready to Assign' },
-      {
-        label: 'Bills',
-        title: 'Bills',
-        options: [
-          { value: 'rent', label: 'Rent' },
-          { value: 'old', label: 'Old' },
-        ],
-      },
+describe('selectOptions', () => {
+  it('puts choices in their groups, and those without one on their own', () => {
+    const plain = { available: null, needs: 0 };
+    const rent = { id: 'rent', name: 'Rent', group: 'Bills', available: 500, needs: 100 };
+    expect(selectOptions([{ id: 'income', name: 'Ready to Assign', group: '', ...plain }, rent])).toEqual([
+      { value: 'income', label: 'Ready to Assign', ...plain },
+      { label: 'Bills', title: 'Bills', options: [{ value: 'rent', label: 'Rent', available: 500, needs: 100 }] },
     ]);
   });
 });

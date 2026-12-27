@@ -212,10 +212,10 @@ describe('the budget', () => {
         .map((button) => button.getAttribute('aria-label')),
     ).toEqual(['Move it to Ready to Assign', 'Move it to Power', 'Move it to Old']);
     expect(screen.queryByTestId('category-Old')).not.toBeInTheDocument();
-    await user.type(within(move).getByLabelText('Find a category'), 'nope');
-    expect(within(move).getByText('No category is called “nope”.')).toBeInTheDocument();
-    await user.clear(within(move).getByLabelText('Find a category'));
-    await user.type(within(move).getByLabelText('Find a category'), 'pow');
+    await user.type(within(move).getByLabelText('Search categories'), 'nope');
+    expect(within(move).getByText('No categories match “nope”.')).toBeInTheDocument();
+    await user.clear(within(move).getByLabelText('Search categories'));
+    await user.type(within(move).getByLabelText('Search categories'), 'pow');
     expect(within(move).queryByRole('button', { name: 'Move it to Old' })).not.toBeInTheDocument();
     await user.clear(amount);
     await user.type(amount, '20');
@@ -232,6 +232,14 @@ describe('the budget', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
     expect(screen.getByTestId('category-Rent')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Undo' }).at(-1) as HTMLElement);
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/budget/2026-12/move')[2]?.body).toEqual({
+        fromCategoryId: 'power',
+        toCategoryId: 'rent',
+        amount: 2000,
+      });
+    });
   }, 20_000);
 
   it('puts everything assigned in a month back in Ready to Assign', async () => {

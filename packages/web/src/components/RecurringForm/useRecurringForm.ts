@@ -8,7 +8,7 @@ import type { RecurringFormProperties } from './RecurringForm.tsx';
 import { useRecurringFields } from './useRecurringFields.ts';
 import { useSaveRecurring } from './useSaveRecurring.ts';
 
-export function useRecurringForm({ series, initial, onDone }: RecurringFormProperties) {
+export function useRecurringForm({ series, initial, onDone, onAdded }: RecurringFormProperties) {
   const categories = useCategories();
   const fields = useRecurringFields(series ?? initial ?? blankSchedule());
   const { schedule, problems: found } = readSchedule(fields);
@@ -19,7 +19,9 @@ export function useRecurringForm({ series, initial, onDone }: RecurringFormPrope
     if (!isRight()) {
       return;
     }
-    save.mutate(required(schedule));
+    const added = required(schedule);
+    save.mutate(added);
+    onAdded?.(added.name);
     onDone();
   };
   return { ...fields, categories, problems, show, submit };

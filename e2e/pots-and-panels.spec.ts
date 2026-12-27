@@ -100,7 +100,9 @@ test('shows a hidden pot again', async () => {
   const { shell, home } = prepared().app;
   await home.goto();
   await shell.togglePot('Later');
-  await expect(shell.pot('Later')).toHaveCount(0);
+  await expect(shell.pot('Later')).toBeHidden();
+  await shell.showHidden('pots');
+  await expect(shell.pot('Later')).toBeVisible();
   await shell.togglePot('Later');
   await expect(shell.pot('Later')).toBeVisible();
 });

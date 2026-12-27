@@ -128,12 +128,12 @@ describe('what an overdue payment could be', () => {
     first.unmount();
     settleOptions(10);
     expect(screen.queryByText(/more\. Search/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Nothing matches that search.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/No transactions match/)).not.toBeInTheDocument();
   });
 
   it('says when nothing matches, and shows nothing when there’s nothing to choose from', () => {
     const none = settleOptions(0);
-    expect(screen.getByText('Nothing matches that search.')).toBeInTheDocument();
+    expect(screen.getByText(/No transactions match/)).toBeInTheDocument();
     none.unmount();
     expect(settleOptions(0, 0).container).toBeEmptyDOMElement();
   });

@@ -188,9 +188,9 @@ describe('categorising from the home page', () => {
     expect(screen.queryByRole('button', { name: 'Skip this one' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Split it/ })).toHaveAttribute('href', '/transactions');
 
-    const find = screen.getByLabelText('Find a category');
+    const find = screen.getByLabelText('Search categories');
     await user.type(find, 'nothing');
-    expect(screen.getByText('No category is called “nothing”.')).toBeInTheDocument();
+    expect(screen.getByText('No categories match “nothing”.')).toBeInTheDocument();
     await user.clear(find);
     await user.type(find, 'fo');
     expect(options()).toEqual(['Put it in Food']);
