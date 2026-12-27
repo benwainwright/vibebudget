@@ -14,7 +14,7 @@ import {
 import { tagsSchema } from './tags.ts';
 import { TRANSFER_CATEGORY_ID } from '#src/types.ts';
 
-const MAX_BULK_TRANSACTIONS = 2000;
+export const MAX_BULK_TRANSACTIONS = 2000;
 
 export const newTransactionSchema = z
   .object({
@@ -54,6 +54,7 @@ export const bulkEditSchema = z.object({
   categoryId: nullableIdSchema.optional(),
   transferAccountId: nullableIdSchema.optional(),
   payee: payeeSchema.min(1, 'Give the payee a name').optional(),
+  memo: memoSchema.optional(),
   addTags: tagsSchema.optional(),
   removeTags: tagsSchema.optional(),
 });

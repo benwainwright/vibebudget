@@ -61,6 +61,16 @@ describe('bulk editing transactions', () => {
     expect(await testApp.call.status('POST', '/transactions/bulk', { ids: [], categoryId: food })).toBe(400);
   });
 
+  it('sets or clears the memo of many', async () => {
+    const first = await spend('Shop', { memo: 'CARD 123' });
+    const second = await spend('Cafe');
+    await testApp.call('POST', '/transactions/bulk', { ids: [first, second], memo: ' Film night ' });
+    expect(await get(first)).toMatchObject({ memo: 'Film night', payee: 'Shop' });
+    expect(await get(second)).toMatchObject({ memo: 'Film night', payee: 'Cafe' });
+    await testApp.call('POST', '/transactions/bulk', { ids: [first], memo: '' });
+    expect(await get(first)).toMatchObject({ memo: '' });
+  });
+
   it('skips the ones a change can’t be made to', async () => {
     const first = await spend('ATM');
     const { id: inCash } = await testApp.call.body('POST', '/transactions', {

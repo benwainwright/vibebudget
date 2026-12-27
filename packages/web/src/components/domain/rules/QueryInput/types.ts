@@ -16,6 +16,8 @@ export const MAX_SUGGESTIONS = 8;
 export interface QueryInputProperties {
   readonly value: string;
   readonly onSearch?: (query: string) => void;
+  readonly onSet?: (statement: string) => void;
+  readonly isFinding?: boolean;
   readonly onChange?: (text: string) => void;
   readonly valuesFor: ValuesFor;
   readonly label?: string;

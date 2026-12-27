@@ -15,4 +15,6 @@ export const Empty: Story = {};
 
 export const Filled: Story = { args: { value: 'category = Food and amount > 20' } };
 
+export const ChangingWhatMatches: Story = { args: { value: 'set category = Food where payee ~~ tesco', onSet: fn() } };
+
 export const WithProblem: Story = { args: { value: 'categry = Food' } };

@@ -31,7 +31,7 @@ import { useTransactionNames } from '#src/pages/TransactionsPage/useTransactionN
 import { useTransactionSearch } from '#src/pages/TransactionsPage/useTransactionSearch.ts';
 import { useTransactionsHeader } from '#src/pages/TransactionsPage/TransactionsHeader/useTransactionsHeader.ts';
 import { useTransactionsPage } from '#src/pages/TransactionsPage/useTransactionsPage.ts';
-import { withBulkChanges } from '#src/pages/TransactionsPage/BulkActions/BulkEditForm/with-bulk-changes.ts';
+import { withBulkChanges } from '#src/pages/TransactionsPage/BulkActions/with-bulk-changes.ts';
 import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { KEEP } from '#src/pages/TransactionsPage/BulkActions/BulkEditForm/bulk-choices.ts';
 import { account, page, pendingPayment, transaction } from '#test/support/harness.tsx';

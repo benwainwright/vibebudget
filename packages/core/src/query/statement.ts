@@ -82,11 +82,13 @@ class StatementParser {
     }
     if (parsed.order) {
       const order = this.reader.tokens.find((token) => isKeyword(token, 'order') && token.start > offset);
-      this.reader.fail('A rule can’t order what it matches', order);
+      this.reader.fail('Only a search can use order by', order);
     }
     return where.trim();
   }
 }
+
+export const isSetStatement = (text: string): boolean => isKeyword(tokenize(text)[0], 'set');
 
 export const parseRuleStatement = (text: string): ParsedStatement => parsedOrError(() => new StatementParser(text).readStatement());
 

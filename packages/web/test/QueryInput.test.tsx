@@ -282,6 +282,48 @@ describe('QueryInput', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('takes a set statement where one is allowed, sending it only when asked to', async () => {
+    const [onSearch, onSet] = [vi.fn(), vi.fn()];
+    const user = userEvent.setup();
+    render(<QueryInput value="" valuesFor={values} onSearch={onSearch} onSet={onSet} />);
+    const box = screen.getByRole('combobox', { name: 'Search transactions' });
+    const take = async (label: string) => {
+      fireEvent.mouseDown(screen.getByText(label, { selector: '[role="option"] > span:first-child' }));
+      await user.type(box, ' ');
+    };
+    await user.type(box, 's');
+    await take('set');
+    await take('category');
+    await take('=');
+    await take('Fun');
+    await take('where');
+    expect(box).toHaveValue('set category = Fun where ');
+    expect(screen.queryByText('set', { selector: '[role="option"] > span' })).not.toBeInTheDocument();
+    await user.type(box, 'tesco');
+    expect(screen.getByTestId('query-highlight').querySelector('[data-role="keyword"]')).toHaveTextContent('set');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    expect(onSearch).not.toHaveBeenCalled();
+    expect(onSet).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}{Enter}');
+    expect(onSet).toHaveBeenCalledExactlyOnceWith('set category = Fun where tesco');
+    await user.click(screen.getByRole('button', { name: 'Review changes' }));
+    expect(onSet).toHaveBeenCalledTimes(2);
+    expect(onSearch).not.toHaveBeenCalled();
+
+    await user.clear(box);
+    await user.type(box, 'set');
+    expect(screen.getByRole('option', { name: /settled/ })).toBeInTheDocument();
+  });
+
+  it('has no use for set where only a search will do', async () => {
+    const onSearch = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onSearch={onSearch} />);
+    await user.type(screen.getByRole('combobox', { name: 'Search transactions' }), 's');
+    expect(screen.queryByText('set', { selector: '[role="option"] > span' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Review changes' })).not.toBeInTheDocument();
+  });
+
   it('edits a query for a form, with a label of its own', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();

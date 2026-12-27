@@ -68,6 +68,12 @@ const suggestNext = (openBrackets: number): QuerySuggestion[] => [
 ];
 
 const SUGGESTIONS: Record<Exclude<QueryCompletion['expect'], 'value' | 'assigned'>, (completion: QueryCompletion) => QuerySuggestion[]> = {
+  start: () => [
+    ...FIELD_SUGGESTIONS,
+    keyword({ label: 'set', detail: 'Changes everything that matches' }),
+    keyword({ label: 'not', detail: 'Turns what follows around' }),
+    keyword({ label: '(', detail: 'Groups clauses' }),
+  ],
   term: () => [
     ...FIELD_SUGGESTIONS,
     keyword({ label: 'not', detail: 'Turns what follows around' }),

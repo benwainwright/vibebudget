@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completeStatement, formatRuleStatement, highlightStatement, parseRuleStatement } from '#src/query/statement.ts';
+import { completeStatement, formatRuleStatement, highlightStatement, isSetStatement, parseRuleStatement } from '#src/query/statement.ts';
 
 const read = (text: string) => {
   const parsed = parseRuleStatement(text);
@@ -29,9 +29,14 @@ describe('rule statements', () => {
     expect(read('set payee = a b')).toBe('Expected and, or where and the transactions it applies to');
     expect(read('set category = a and transfer = b where x')).toBe('Set a category or a transfer, not both');
     expect(read('set payee = a where')).toBe('Expected the transactions it applies to after where');
-    expect(read('set payee = a where x order by date')).toBe('A rule can’t order what it matches');
+    expect(read('set payee = a where x order by date')).toBe('Only a search can use order by');
     const broken = parseRuleStatement('set payee = a where amount > lots');
     expect(broken).toMatchObject({ ok: false, error: { message: 'Expected an amount for amount, like 12.50', start: 29, end: 33 } });
+  });
+
+  it('is told from a search by starting with set, unquoted', () => {
+    expect(['set', ' SET payee = a where b'].map((text) => isSetStatement(text))).toEqual([true, true]);
+    expect(['', 'settled = no', '"set" menu', 'payee = set'].map((text) => isSetStatement(text))).toEqual([false, false, false, false]);
   });
 
   it('writes one out, quoting what needs it', () => {

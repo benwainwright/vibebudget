@@ -19,6 +19,7 @@ export function highlightQuery(text: string, offset = 0): { start: number; end: 
 
 export interface QueryCompletion {
   expect:
+    | 'start'
     | 'term'
     | 'operator'
     | 'is'

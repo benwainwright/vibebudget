@@ -74,7 +74,7 @@ function findAccount(name: string, { accounts, was = {} }: ReadStatementInput): 
     : { ok: false, message: `There’s no open account called ${name}` };
 }
 
-function findTarget({ category, transfer }: RuleStatement['set'], input: ReadStatementInput): Found {
+export function findTarget({ category, transfer }: RuleStatement['set'], input: ReadStatementInput): Found {
   const inCategory: Found =
     category === undefined ? { ok: true, target: { categoryId: null, transferAccountId: null } } : findCategory(category, input);
   return transfer === undefined || !inCategory.ok ? inCategory : findAccount(transfer, input);

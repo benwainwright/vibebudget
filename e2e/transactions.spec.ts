@@ -163,6 +163,27 @@ test('makes a rule from a transaction', async () => {
   await expect(app.rules.rules).toContainText(['Cinema']);
 });
 
+test('changes everything a search matches with set, once confirmed', async () => {
+  const { app, current } = prepared();
+  const { transactions } = app;
+  await transactions.goto(current);
+  const before = await transactions.category('Gift').textContent();
+  await transactions.typeSearch('set category = Groceries and memo = "From the search" where payee in [Gift, Cinema]');
+  await transactions.search.press('Enter');
+  const question = transactions.dialog('Change 2 transactions?');
+  await expect(question).toContainText('set the category to “Groceries” and set the memo to “From the search”');
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(question).toBeHidden();
+  await expect(transactions.category('Gift')).toHaveText(before ?? '');
+
+  await app.page.getByRole('button', { name: 'Review changes' }).click();
+  await question.getByRole('button', { name: 'Change', exact: true }).click();
+  await expect(app.page.getByText('Changed 2 transactions')).toBeVisible();
+  for (const payee of ['Gift', 'Cinema']) {
+    await expect(transactions.category(payee)).toHaveText('Groceries');
+  }
+});
+
 test('changes several transactions at once, then deletes them together', async () => {
   const { app, current } = prepared();
   const { transactions } = app;

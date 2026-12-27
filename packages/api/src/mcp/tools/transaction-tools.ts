@@ -98,7 +98,7 @@ const EDITING_TOOLS: Tool[] = [
   {
     name: 'update_many_transactions',
     title: 'Change many transactions at once',
-    description: 'Give every transaction in ids the same category, payee or tags.',
+    description: 'Give every transaction in ids the same category, payee, memo or tags. An empty memo clears it.',
     method: 'POST',
     path: '/transactions/bulk',
     body: bulkEditSchema,

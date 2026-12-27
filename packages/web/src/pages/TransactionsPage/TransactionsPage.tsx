@@ -2,12 +2,12 @@ import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import type { Account } from '@budget/core';
 import { Flex } from 'antd';
 import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
-import { QueryInput } from '#src/components/domain/rules/QueryInput/QueryInput.tsx';
 import { BulkActions } from './BulkActions/BulkActions.tsx';
 import { EndOfList } from './EndOfList.tsx';
 import { ListOptions } from './ListOptions.tsx';
 import { PageDialog } from './PageDialog.tsx';
 import { PotSpending } from './PotSpending/PotSpending.tsx';
+import { SearchAndSet } from './SearchAndSet/SearchAndSet.tsx';
 import { TransactionList } from './TransactionList.tsx';
 import { TransactionsHeader } from './TransactionsHeader/TransactionsHeader.tsx';
 import { useTransactionsPage } from './useTransactionsPage.ts';
@@ -26,7 +26,7 @@ export function TransactionsPage({ pot }: TransactionsPageProperties = {}) {
   return (
     <Flex vertical gap={16}>
       <TransactionsHeader shown={page.shown} beside={beside} />
-      <QueryInput value={page.queryText} onSearch={searchFor} valuesFor={page.valuesFor} />
+      <SearchAndSet shown={page.shown} value={page.queryText} onSearch={searchFor} valuesFor={page.valuesFor} />
       {page.transactions.error && <LoadFailed what="your transactions" />}
       <Outdated isOutdated={page.isOutdated}>
         <TransactionList {...page} />

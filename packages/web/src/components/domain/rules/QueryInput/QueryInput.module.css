@@ -4,8 +4,13 @@
 
 .queryIcon {
   position: absolute;
-  left: 11px;
+  z-index: 1;
+  left: 0;
   top: 50%;
+  padding: 4px 5px 4px 11px;
+  border-radius: inherit;
+  background: inherit;
+  pointer-events: none;
   transform: translateY(-50%);
 }
 
@@ -83,4 +88,8 @@
 
 .querySuggestion:hover {
   background: rgb(0 0 0 / 4%);
+}
+
+.reviewChanges {
+  margin-top: 8px;
 }

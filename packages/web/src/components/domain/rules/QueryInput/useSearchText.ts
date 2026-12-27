@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { GRAMMARS } from '#src/components/domain/rules/QueryText/grammars.ts';
+import { grammarFor } from './grammar-for.ts';
 import type { QueryInputProperties } from './types.ts';
 
 const PAUSE_MS = 400;
 
-type SearchTextInput = Pick<QueryInputProperties, 'value' | 'onSearch' | 'onChange' | 'rule'>;
+type SearchTextInput = Pick<QueryInputProperties, 'value' | 'onSearch' | 'onSet' | 'onChange' | 'rule'>;
 
 interface SearchRequest {
   readonly onSearch: QueryInputProperties['onSearch'] | undefined;
@@ -25,10 +25,8 @@ function afterPause(work: () => void) {
   };
 }
 
-export function useSearchText({ value, onSearch, onChange, rule = false }: SearchTextInput) {
-  const grammar = GRAMMARS[rule ? 'rule' : 'search'];
+function useTypedText(value: string) {
   const [text, setTyped] = useState(value);
-  const [paused, setPaused] = useState(true);
   const [searched, setSearched] = useState(value);
   if (value !== searched) {
     setSearched(value);
@@ -36,15 +34,22 @@ export function useSearchText({ value, onSearch, onChange, rule = false }: Searc
       setTyped(value);
     }
   }
+  return [text, setTyped] as const;
+}
+
+export function useSearchText({ value, onSearch, onSet, onChange, rule = false }: SearchTextInput) {
+  const [text, setTyped] = useTypedText(value);
+  const [paused, setPaused] = useState(true);
+  const { isSetting, ...grammar } = grammarFor({ text, rule, canSet: onSet !== undefined });
   const parsed = grammar.parse(text);
 
   useEffect(
     () =>
       afterPause(() => {
         setPaused(true);
-        searchFor({ isWanted: parsed.ok && text.trim() !== value, text, onSearch });
+        searchFor({ isWanted: parsed.ok && !isSetting && text.trim() !== value, text, onSearch });
       }),
-    [text, parsed.ok, value, onSearch],
+    [text, parsed.ok, isSetting, value, onSearch],
   );
 
   const setText = (next: string) => {
@@ -53,7 +58,8 @@ export function useSearchText({ value, onSearch, onChange, rule = false }: Searc
   };
   const search = () => {
     setPaused(true);
-    searchFor({ isWanted: parsed.ok, text, onSearch });
+    searchFor({ isWanted: parsed.ok, text, onSearch: isSetting ? onSet : onSearch });
   };
-  return { grammar, text, setText, setPaused, problem: text !== '' && paused && !parsed.ok ? parsed.error.message : null, search };
+  const problem = text !== '' && paused && !parsed.ok ? parsed.error.message : null;
+  return { grammar, isSetting, text, setText, setPaused, problem, search };
 }
