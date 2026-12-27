@@ -11,7 +11,7 @@ const isIn = (panel: HTMLElement | null) => panel?.contains(document.activeEleme
 
 const isAtEdge = (panel: HTMLElement, isBackwards: boolean) => {
   const stops = [panel, ...focusableIn(panel)];
-  return stops.at(isBackwards ? 0 : -1)?.matches(':focus') ?? false;
+  return stops.findIndex((stop) => stop.matches(':focus')) === (isBackwards ? 0 : stops.length - 1);
 };
 
 export function usePopUp({ isOpen, close, opener }: PopUpInput) {

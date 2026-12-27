@@ -97,6 +97,17 @@ describe('a notice with a button', () => {
     expect(onPage).toHaveFocus();
   });
 
+  it('remembers where you were when you go between things in it', async () => {
+    const { onPage } = await undoable();
+    fireEvent.keyDown(document, { key: 'F8' });
+    act(() => {
+      screen.getByRole('button', { name: /close/i }).focus();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await wait(SETTLED_MS);
+    expect(onPage).toHaveFocus();
+  });
+
   it('stays while the pointer is on it', async () => {
     await undoable();
     const notice = screen.getByRole('button', { name: 'Undo' }).closest('.ant-notification-notice') as Element;

@@ -12,6 +12,7 @@ import { useTitleFocus } from '#src/components/Layout/useTitleFocus.ts';
 import { opensPopUp, PopUp } from '#src/components/PopUp/PopUp.tsx';
 import { usePopUp } from '#src/components/PopUp/usePopUp.ts';
 import { usePopUpOpener } from '#src/components/PopUp/usePopUpOpener.ts';
+import { tabMovesOn } from '#src/lib/tab-moves-on.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { announce } from '#src/notify/announce.ts';
 import { useAnnounced } from '#src/notify/useAnnounced.ts';
@@ -175,6 +176,29 @@ describe('usePopUp', () => {
   });
 });
 
+describe('a pop-up that isn’t drawn yet', () => {
+  it('has nowhere to put the focus', () => {
+    const { result } = renderHook(() => usePopUp({ isOpen: true, close: vi.fn(), opener: { current: null } }));
+    result.current.enter(true);
+    expect(document.body).toHaveFocus();
+  });
+});
+
+describe('tabMovesOn', () => {
+  it('keeps only Tab from what the control is in', () => {
+    const onKeyDown = vi.fn();
+    render(
+      <div role="group" onKeyDown={onKeyDown}>
+        <input aria-label="Payee" onKeyDown={tabMovesOn} />
+      </div>,
+    );
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Tab' });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+    expect(onKeyDown).toHaveBeenCalledOnce();
+  });
+});
+
 describe('usePopUpOpener', () => {
   it('starts closed unless told otherwise', () => {
     expect(renderHook(() => usePopUpOpener()).result.current.isOpen).toBe(false);
@@ -215,6 +239,15 @@ describe('useSidebar', () => {
     await user.keyboard('{Escape}');
     expect(screen.getByRole('menu')).toHaveTextContent('Shut');
     expect(button('More')).toHaveFocus();
+  });
+
+  it('closes even when nothing had the focus before it', () => {
+    render(<Menu isOverPage />);
+    const nothing = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(null);
+    fireEvent.click(button('More'));
+    nothing.mockRestore();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.getByRole('menu')).toHaveTextContent('Shut');
   });
 
   it('stays out of the way beside the page', async () => {

@@ -1,3 +1,4 @@
+import { foundText } from '#src/pages/TransactionsPage/found-text.ts';
 import { inTextOrder, type Category, INCOME_CATEGORY_ID, type Account, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { MouseEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -149,5 +150,16 @@ describe('what the browser keeps', () => {
     expect(isChange('budget.token')).toBe(true);
     expect(isChange(null)).toBe(true);
     expect(isChange('budget.cache')).toBe(false);
+  });
+});
+
+describe('foundText', () => {
+  it('says how many a search found, once there are some', () => {
+    const found = { isLoading: false, count: 2, hasMore: false, queryText: 'tesco' };
+    expect(foundText(found)).toBe('Showing 2 transactions');
+    expect(foundText({ ...found, hasMore: true })).toBe('Showing the first 2 transactions');
+    expect(foundText({ ...found, isLoading: true })).toBe('');
+    expect(foundText({ ...found, count: 0 })).toBe('');
+    expect(foundText({ ...found, queryText: '' })).toBe('');
   });
 });
