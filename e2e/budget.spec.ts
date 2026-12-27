@@ -184,11 +184,16 @@ test('puts everything assigned back in Ready to Assign', async () => {
   await expect(budget.readyToAssign).toContainText('£1,000.00');
 });
 
-test('re-budgets, sharing the money out again with auto budget', async () => {
+test('re-budgets, taking back later months’ money and sharing it out again with auto budget', async () => {
   const { app } = prepared();
   const { budget } = app;
+  await budget.nextMonth();
+  await budget.assign('Fun', '30');
+  await expect(budget.assigned('Fun')).toHaveValue('30.00');
   await budget.rebudget();
   await expect(app.page.getByText(/^Auto budget assigned £/)).toBeVisible();
+  await expect(budget.assigned('Fun')).toHaveValue('0.00');
+  await budget.previousMonth();
   await expect(budget.assigned('Rent')).not.toHaveValue('0.00');
 });
 

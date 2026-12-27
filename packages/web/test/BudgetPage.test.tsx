@@ -489,11 +489,11 @@ describe('auto budget', () => {
     });
   }, 20_000);
 
-  it('re-budgets: resets what this month has available, then runs auto budget', async () => {
+  it('re-budgets: resets this month and the later ones, then runs auto budget', async () => {
     const order: string[] = [];
     const pots = { live: true, plan: null, made: [] };
     const api = setup(budget(), {
-      [`POST /api/budget/${currentMonth()}/reset-available`]: () => {
+      [`POST /api/budget/${currentMonth()}/reset-onwards`]: () => {
         order.push('reset');
         return { ok: true };
       },
@@ -509,7 +509,9 @@ describe('auto budget', () => {
 
     await pressOnceReady(user, 'Re-budget');
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/then runs auto budget to share it out again/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/with everything assigned in later months.*Then runs auto budget to share it out again/),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Re-budget' }));
     expect(await screen.findByText('Auto budget assigned £12.00')).toBeInTheDocument();
     expect(order).toEqual(['reset', 'auto']);
@@ -520,7 +522,7 @@ describe('auto budget', () => {
 
   it('doesn’t run auto budget when re-budget couldn’t reset', async () => {
     const api = setup(budget(), {
-      [`POST /api/budget/${currentMonth()}/reset-available`]: { status: 500, body: { error: 'Database is down' } },
+      [`POST /api/budget/${currentMonth()}/reset-onwards`]: { status: 500, body: { error: 'Database is down' } },
     });
     const { user } = renderApp(`/budget/${month}`);
     await pressOnceReady(user, 'Re-budget');

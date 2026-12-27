@@ -80,6 +80,15 @@ const MONTH_TOOLS: Tool[] = [
     body: resetSchema,
   },
   {
+    name: 'reset_month_onwards',
+    title: 'Empty a month and clear the later ones',
+    description:
+      'Leave every category with nothing available in a month, and set what is assigned in every later month to nothing, so that all of it goes back to Ready to Assign. Follow it with run_auto_budget to share the money out again after changing targets or categories. month is normally the current one.',
+    method: 'POST',
+    path: '/budget/:month/reset-onwards',
+    params: monthParameter,
+  },
+  {
     name: 'reset_overfunded',
     title: 'Take back overfunding this month',
     description:

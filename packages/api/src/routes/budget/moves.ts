@@ -30,13 +30,25 @@ async function readBudget({ repository, today }: BudgetWriter, month: Month): Pr
   return computeBudget({ input: await repository.budget.budgetInput(today()), month, current: monthOf(today()) });
 }
 
-async function resetAssigned({ repository, now }: BudgetWriter, month: Month): Promise<void> {
+async function clearAssigned({ repository, now }: BudgetWriter, month: Month): Promise<void> {
   const assignments = await repository.assignments.listAssignments();
   const assigned = assignments.filter((assignment) => assignment.month === month);
   await repository.assignments.clearAssignments(month);
-  await repository.targets.clearGivenUp(month);
   const changes = assigned.map(({ categoryId, amount }) => [categoryId, -amount] as const);
   await repository.history.recordBudgetMove({ month, how: 'reset assigned', sides: changes, now: now() });
+}
+
+async function resetAssigned(writer: BudgetWriter, month: Month): Promise<void> {
+  await clearAssigned(writer, month);
+  await writer.repository.targets.clearGivenUp(month);
+}
+
+async function clearAssignedAfter(writer: BudgetWriter, month: Month): Promise<void> {
+  const assignments = await writer.repository.assignments.listAssignments();
+  const laterMonths = new Set(assignments.map((assignment) => assignment.month).filter((each) => each > month));
+  for (const later of laterMonths) {
+    await clearAssigned(writer, later);
+  }
 }
 
 interface TakeBackInput {
@@ -67,6 +79,11 @@ const linesToReset = (budget: BudgetMonth, categoryIds: ResetInput['categoryIds'
 async function resetAvailable({ writer, month, categoryIds }: ResetInput): Promise<void> {
   const lines = linesToReset(await readBudget(writer, month), categoryIds);
   await takeBack({ writer, month, how: 'reset available', taken: lines.map((line) => ({ line, amount: line.available })) });
+}
+
+async function resetOnwards(writer: BudgetWriter, month: Month): Promise<void> {
+  await clearAssignedAfter(writer, month);
+  await resetAvailable({ writer, month });
 }
 
 async function resetOverfunded({ writer, month, categoryIds }: ResetInput): Promise<void> {
@@ -136,6 +153,11 @@ export function moveRoutes(context: AppContext) {
 
     .post('/budget/:month/reset-available', zValidator('param', monthParameter), zValidator('json', resetSchema), async (request) => {
       await resetAvailable({ writer: context, ...request.req.valid('param'), ...request.req.valid('json') });
+      return request.json({ ok: true }, HttpStatus.Ok);
+    })
+
+    .post('/budget/:month/reset-onwards', zValidator('param', monthParameter), async (request) => {
+      await resetOnwards(context, request.req.valid('param').month);
       return request.json({ ok: true }, HttpStatus.Ok);
     })
 

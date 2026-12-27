@@ -10,9 +10,9 @@ interface Confirmation {
 
 export const confirmations = (month: Month): Record<Confirming, Confirmation> => ({
   rebudget: {
-    title: `Re-budget ${formatMonth(currentMonth())}?`,
+    title: `Re-budget from ${formatMonth(currentMonth())}?`,
     description:
-      'Puts the money not yet spent back in Ready to Assign and covers any overspending from it, then runs auto budget to share it out again.',
+      'Puts the money not yet spent back in Ready to Assign, with everything assigned in later months, and covers any overspending from it. Then runs auto budget to share it out again by your targets and scheduled payments, so amounts you typed in yourself aren’t kept.',
     confirmText: 'Re-budget',
   },
   assigned: {

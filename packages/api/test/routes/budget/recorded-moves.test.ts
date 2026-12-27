@@ -36,6 +36,24 @@ describe('what the history says of a reset', () => {
     expect(await changesBy('reset available')).toEqual([{ month: DECEMBER, changes: [{ name: 'Rent', amount: -500 }] }]);
     expect(await testApp.repository.assignments.listAssignments()).toEqual([]);
   });
+
+  it('is each month’s own money when it resets a month and all those after it', async () => {
+    const { rent, power } = await seedBudget();
+    await assign({ id: rent.id, amount: 300, month: '2026-11' });
+    await assign({ id: rent.id, amount: 500 });
+    await assign({ id: power.id, amount: 700, month: '2027-01' });
+    await assign({ id: rent.id, amount: 900, month: '2027-02' });
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-onwards')).toBe(200);
+    expect(await changesBy('reset available')).toEqual([{ month: DECEMBER, changes: [{ name: 'Rent', amount: -800 }] }]);
+    const later = await changesBy('reset assigned');
+    expect(later).toHaveLength(2);
+    expect(later).toEqual(
+      expect.arrayContaining([
+        { month: '2027-01', changes: [{ name: 'Power', amount: -700 }] },
+        { month: '2027-02', changes: [{ name: 'Rent', amount: -900 }] },
+      ]),
+    );
+  });
 });
 
 describe('moving money', () => {

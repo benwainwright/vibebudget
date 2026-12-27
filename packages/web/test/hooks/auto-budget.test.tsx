@@ -37,12 +37,12 @@ describe('useAutoBudget', () => {
 });
 
 describe('useRebudget', () => {
-  it('empties the month before it budgets again', async () => {
+  it('empties the month and the later ones before it budgets again', async () => {
     const hook = runHook(useRebudget, {
-      routes: { 'POST /api/budget/2026-12/reset-available': { ok: true }, 'POST /api/budget/auto': DONE },
+      routes: { 'POST /api/budget/2026-12/reset-onwards': { ok: true }, 'POST /api/budget/auto': DONE },
     });
     await hook.act(({ mutateAsync }) => mutateAsync('2026-12'));
-    expect(hook.api.requests.map(({ path }) => path)).toEqual(['/api/budget/2026-12/reset-available', '/api/budget/auto']);
+    expect(hook.api.requests.map(({ path }) => path)).toEqual(['/api/budget/2026-12/reset-onwards', '/api/budget/auto']);
   });
 });
 

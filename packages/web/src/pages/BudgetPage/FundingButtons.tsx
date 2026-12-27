@@ -17,7 +17,7 @@ export function FundingButtons({ rebudget, auto, setConfirming, isDisabled }: Re
         onClick={() => {
           setConfirming('rebudget');
         }}
-        explains="Resets what’s available this month, then runs auto budget"
+        explains="Takes back what’s available this month and assigned in later ones, then runs auto budget"
       >
         Re-budget
       </ConnectedButton>

@@ -59,6 +59,37 @@ describe('budget', () => {
     expect(next).toMatchObject({ overspentLastMonth: 0, readyToAssign: after.readyToAssign });
   });
 
+  it('takes back money budgeted ahead, so auto budget can follow changed targets in every month', async () => {
+    const { rent, power } = await seedBudget();
+    const months = ['2026-12', '2027-01', '2027-02'];
+    const setTarget = (id: string, amount: number) => testApp.call('PUT', `/budget/2026-12/categories/${id}/target`, { amount });
+    await setTarget(rent.id, 5000);
+    for (const month of months) {
+      await testApp.call('PUT', `/budget/${month}/categories/${rent.id}`, { amount: 5000 });
+    }
+    const before = await testApp.call.body('GET', '/budget/2026-12');
+    await setTarget(rent.id, 2000);
+    await setTarget(power.id, 3000);
+    expect(await testApp.call.status('POST', '/budget/2026-12/reset-onwards')).toBe(200);
+    const emptied = await testApp.call.body('GET', '/budget/2026-12');
+    expect(emptied.readyToAssign).toBe(before.readyToAssign + 15_000);
+    for (const month of months) {
+      expect(await testApp.call.body('GET', `/budget/${month}`)).toMatchObject({ assigned: 0, available: 0 });
+    }
+    await testApp.call('POST', '/budget/auto');
+    const after = await testApp.call.body('GET', '/budget/2026-12');
+    expect(after.groups[0]!.categories.map(({ assigned }) => assigned)).toEqual([2000, 3000]);
+  });
+
+  it('keeps what was given up in later months when it takes their money back', async () => {
+    const { rent, games } = await seedBudget();
+    await testApp.call('PUT', `/budget/2027-01/categories/${rent.id}/target`, { amount: 1000 });
+    await testApp.call('PUT', `/budget/2027-01/categories/${rent.id}`, { amount: 1000 });
+    await testApp.call('POST', '/budget/2027-01/move', { fromCategoryId: rent.id, toCategoryId: games.id, amount: 400 });
+    await testApp.call('POST', '/budget/2026-12/reset-onwards');
+    expect(await testApp.repository.targets.listGivenUp()).toMatchObject([{ month: '2027-01', categoryId: rent.id, amount: 400 }]);
+  });
+
   it('empties only the categories asked for', async () => {
     const { rent, power } = await seedBudget();
     await testApp.call('PUT', `/budget/2026-12/categories/${rent.id}`, { amount: 100_000 });
