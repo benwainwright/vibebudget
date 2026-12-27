@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { updateList } from '#src/cache/lists.ts';
+import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 const ACCOUNTS = ['accounts'];
@@ -29,7 +30,7 @@ export function useAccountChanges(account: Account) {
   });
   const remove = useOptimistic({
     mutationFn: () => unwrap(client.accounts[':id'].$delete({ param: { id } })),
-    affects: [ACCOUNTS, ['budget'], ['transactions'], ['pots']],
+    affects: [...IMPORTED_DATA, ['pots'], ['rules']],
     update: (queryClient) => {
       changeAccounts(queryClient, (accounts) => accounts.filter((item) => item.id !== id));
     },

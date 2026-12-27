@@ -27,7 +27,7 @@ export function useBulk<TInput>({ mutationFn, done, kept, update }: BulkInput<TI
       report(done, result);
       return result;
     },
-    affects: [...IMPORTED_DATA, ['tags']],
+    affects: IMPORTED_DATA,
     kept,
     update,
   });

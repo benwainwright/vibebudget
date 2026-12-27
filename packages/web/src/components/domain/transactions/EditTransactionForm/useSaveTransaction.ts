@@ -6,6 +6,7 @@ import { unwrap } from '#src/api/unwrap.ts';
 import { updateRecent } from '#src/cache/home-lists.ts';
 import { adjustBalance } from '#src/cache/lists.ts';
 import { updateTransactions } from '#src/cache/transaction-lists.ts';
+import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 export interface TransactionChanges {
@@ -24,7 +25,7 @@ export function useSaveTransaction(transaction: Transaction) {
     mutationFn: (changes: TransactionChanges) =>
       unwrap(client.transactions[':id'].$patch({ param: { id: transaction.id }, json: changes }, sentOnce())),
     kept: (changes, queryClient) => editNote({ queryClient, id: transaction.id, changes }),
-    affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags'], ['dashboard']],
+    affects: IMPORTED_DATA,
     update: (queryClient, changes) => {
       const change = (row: Transaction) => (row.id === transaction.id ? withShownPayee({ ...row, ...changes }) : row);
       updateTransactions(queryClient, change);

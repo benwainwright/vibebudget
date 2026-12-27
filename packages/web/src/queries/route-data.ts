@@ -1,4 +1,4 @@
-import { currentMonth, valueIfKnown } from '@budget/core';
+import { currentMonth, required, valueIfKnown } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { quietly } from '#src/lib/quietly.ts';
 import { DEFAULT_FORECAST } from '#src/lib/forecast-range.ts';
@@ -15,8 +15,17 @@ async function fetchAccountTransactions(queryClient: QueryClient) {
 
 async function fetchPending(queryClient: QueryClient) {
   const [accounts, pending] = await Promise.all([queryClient.query(queries.accounts()), queryClient.query(queries.pending())]);
+  const updatedAt = required(queryClient.getQueryState(queries.pending().queryKey)).dataUpdatedAt;
   for (const { id } of accounts) {
-    queryClient.setQueryData(queries.pending(id).queryKey, (known) => known ?? pending.filter(({ accountId }) => accountId === id));
+    const { queryKey } = queries.pending(id);
+    const known = queryClient.getQueryState(queryKey);
+    if (known?.data === undefined || known.isInvalidated) {
+      queryClient.setQueryData(
+        queryKey,
+        pending.filter(({ accountId }) => accountId === id),
+        { updatedAt },
+      );
+    }
   }
 }
 

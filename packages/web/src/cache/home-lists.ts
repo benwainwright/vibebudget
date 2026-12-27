@@ -10,10 +10,10 @@ export function updateUpcoming(queryClient: QueryClient, change: (payment: Expec
   queryClient.setQueriesData<ExpectedPayment[]>({ queryKey: UPCOMING_LISTS }, (list) => list && changed(list));
 }
 
-export function updateRecent(queryClient: QueryClient, change: (item: RecentTransaction) => RecentTransaction) {
+export function updateRecent(queryClient: QueryClient, change: (item: RecentTransaction) => RecentTransaction | null) {
   queryClient.setQueryData<Dashboard>(
     ['dashboard'],
-    (dashboard) => dashboard && { ...dashboard, recent: dashboard.recent.map((item) => change(item)) },
+    (dashboard) => dashboard && { ...dashboard, recent: dashboard.recent.flatMap((item) => change(item) ?? []) },
   );
 }
 

@@ -8,4 +8,6 @@ export const IMPORTED_DATA: QueryKey[] = [
   ['pending'],
   ['payees'],
   ['dashboard'],
+  ['awaiting'],
+  ['tags'],
 ];

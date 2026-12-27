@@ -81,6 +81,9 @@ describe('DashboardPage', () => {
     await waitFor(() => {
       expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ name: 'Netflix', amount: -1099 });
     });
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/dashboard')).toHaveLength(2);
+    });
     vi.useRealTimers();
   }, 30_000);
 

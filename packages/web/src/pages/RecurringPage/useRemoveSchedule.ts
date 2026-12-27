@@ -1,4 +1,4 @@
-import { required, type RecurringInput, type RecurringSummary } from '@budget/core';
+import { addDays, LATE_DAYS, toIsoDate, required, type RecurringInput, type RecurringSummary } from '@budget/core';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -32,10 +32,27 @@ const inputOf = ({ name, frequency, categoryId, query, amount, anchorDate, nextD
   isSalary,
 });
 
+async function putBackPayments(id: string, { changes = [], settledByHand }: RecurringSummary) {
+  const today = toIsoDate(new Date());
+  const ahead = changes.filter(({ date }) => date >= today);
+  for (const { due, ...change } of ahead) {
+    await unwrap(client.recurring[':id'].changes[':due'].$put({ param: { id, due }, json: change }, sentOnce()));
+  }
+  if (settledByHand?.dismissed === true && settledByHand.date >= addDays(today, -LATE_DAYS)) {
+    await unwrap(
+      client.recurring[':id'].payments[':date'].$post(
+        { param: { id, date: settledByHand.date }, json: { transactionId: null } },
+        sentOnce(),
+      ),
+    );
+  }
+}
+
 const useRestoreSchedule = () =>
   useOptimistic({
     mutationFn: async ({ series, order }: PutBack) => {
       const saved = await unwrap(client.recurring.$post({ json: inputOf(series) }, sentOnce()));
+      await putBackPayments(saved.id, series);
       const ids = order.map((id) => (id === series.id ? saved.id : id));
       return unwrap(client.recurring.order.$put({ json: { ids } }, sentOnce()));
     },

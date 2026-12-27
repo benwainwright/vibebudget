@@ -14,13 +14,21 @@ import { SettingsPage } from '#src/pages/settings/SettingsPage/SettingsPage.tsx'
 import { NotFoundPage } from '#src/pages/NotFoundPage.tsx';
 import { MOVED } from '#src/app/Moved/moved-pages.ts';
 import { Moved } from '#src/app/Moved/Moved.tsx';
+import { OnlyAMonth } from './OnlyAMonth.tsx';
 import { SETTINGS_ROUTES } from './settings-routes.tsx';
 
 export const PAGE_ROUTES = (
   <>
     <Route index element={<DashboardPage />} />
     <Route path="budget" element={<BudgetPage />} />
-    <Route path="budget/:month" element={<BudgetPage />} />
+    <Route
+      path="budget/:month"
+      element={
+        <OnlyAMonth>
+          <BudgetPage />
+        </OnlyAMonth>
+      }
+    />
     <Route path="history" element={<HistoryPage />} />
     <Route path="auto-budget" element={<OldAutoBudgetPage />} />
     <Route path="bank/callback" element={<BankCallbackPage />} />

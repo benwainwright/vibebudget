@@ -5,6 +5,8 @@ import { useSettlePayment } from './useSettlePayment.ts';
 import { type Transaction, originalPayee } from '@budget/core';
 import { type SettleProperties } from './Settle.tsx';
 
+const withoutCommas = (text: string) => text.replaceAll(',', '');
+
 export function useSettle({ payment, onDone }: SettleProperties) {
   const [search, setSearch] = useState('');
   const options = useOverdueOptions(payment.recurringId, payment.date);
@@ -18,7 +20,8 @@ export function useSettle({ payment, onDone }: SettleProperties) {
   const wanted = search.trim().toLowerCase();
   const found = (options.data ?? []).filter(
     (option: Transaction) =>
-      `${originalPayee(option)} ${option.memo}`.toLowerCase().includes(wanted) || money(Math.abs(option.amount)).includes(wanted),
+      `${originalPayee(option)} ${option.memo}`.toLowerCase().includes(wanted) ||
+      withoutCommas(money(Math.abs(option.amount))).includes(withoutCommas(wanted)),
   );
   return { search, setSearch, options, accountName, choose, found };
 }

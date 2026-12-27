@@ -20,6 +20,30 @@ async function rightClick({ user, row, item }: { user: ReturnType<typeof renderA
   await user.click(await screen.findByRole('menuitem', { name: item }));
 }
 
+const AGAIN = '/api/recurring/again';
+
+async function putBackRent(fields: Record<string, unknown>) {
+  const api = setupSchedules({
+    'GET /api/recurring': [{ ...rent, ...fields }],
+    'DELETE /api/recurring/s1': { ok: true },
+    'POST /api/recurring': { ...rent, id: 'again' },
+    [`PUT ${AGAIN}/changes/2027-01-01`]: { ok: true },
+    [`POST ${AGAIN}/payments/2026-12-01`]: { ok: true },
+    'PUT /api/recurring/order': [],
+  });
+  const { user } = renderApp('/settings/scheduled');
+  await rightClick({ user, row: 'recurring-Rent', item: 'Delete' });
+  await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
+  await user.click(await undo());
+  await waitFor(() => {
+    expect(api.sent('PUT', '/api/recurring/order')).toHaveLength(1);
+  });
+  return api;
+}
+
+const sentAgain = (api: ReturnType<typeof setupSchedules>) =>
+  api.requests.filter(({ path }) => path.startsWith(AGAIN)).map(({ method, path, body }) => ({ method, path, body: body as unknown }));
+
 describe('what can be undone', () => {
   it('puts a deleted rule back in its place', async () => {
     const api = setupRules({
@@ -55,6 +79,21 @@ describe('what can be undone', () => {
       expect(api.sent('PUT', '/api/recurring/order')[0]?.body).toEqual({ ids: ['again', 's2', 's3', 's4'] });
     });
     expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ name: 'Rent', amount: -95_000, anchorDate: '2026-11-01' });
+  });
+
+  it('puts back a deleted schedule’s changed and dismissed payments', async () => {
+    const changed = { due: '2027-01-01', date: '2027-01-04', amount: -90_000, splits: [] };
+    const over = { ...changed, due: '2026-10-01', date: '2026-10-02' };
+    const api = await putBackRent({ changes: [over, changed], settledByHand: { date: '2026-12-01', dismissed: true } });
+    expect(sentAgain(api)).toEqual([
+      { method: 'PUT', path: `${AGAIN}/changes/2027-01-01`, body: { date: '2027-01-04', amount: -90_000, splits: [] } },
+      { method: 'POST', path: `${AGAIN}/payments/2026-12-01`, body: { transactionId: null } },
+    ]);
+  });
+
+  it('leaves out a payment dismissed too long ago to be overdue again', async () => {
+    const api = await putBackRent({ settledByHand: { date: '2026-10-01', dismissed: true } });
+    expect(sentAgain(api)).toEqual([]);
   });
 
   it('puts a deleted target back', async () => {

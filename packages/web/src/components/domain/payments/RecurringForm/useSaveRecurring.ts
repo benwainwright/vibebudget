@@ -25,7 +25,7 @@ export function useSaveRecurring(series: RecurringSummary | null) {
         ? unwrap(client.recurring[':id'].$patch({ param: { id: series.id }, json: input }, sentOnce()))
         : unwrap(client.recurring.$post({ json: input }, sentOnce())),
     kept: ({ name }) => ({ label: `Save the scheduled payment ${name}` }),
-    affects: [['recurring'], ['transactions'], ['budget']],
+    affects: [['recurring'], ['transactions'], ['budget'], ['dashboard']],
     update: (queryClient, input) => {
       updateList<RecurringSummary>({
         queryClient,

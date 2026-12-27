@@ -154,6 +154,11 @@ describe('layout', () => {
       expect(sidebar()).toHaveAttribute('aria-current', 'page');
     });
   });
+  it('says a budget month that isn’t one isn’t found', async () => {
+    mockApi({});
+    renderApp('/budget/2026-13');
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  });
 
   it('folds the navigation away on a phone, and closes it after you pick a page', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({

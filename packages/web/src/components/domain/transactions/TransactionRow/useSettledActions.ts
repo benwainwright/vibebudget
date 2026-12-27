@@ -6,6 +6,7 @@ import { unwrap } from '#src/api/unwrap.ts';
 import { updateRecent } from '#src/cache/home-lists.ts';
 import { adjustBalance } from '#src/cache/lists.ts';
 import { updateTransactions } from '#src/cache/transaction-lists.ts';
+import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { CategoryChange } from './category-change.ts';
 
@@ -43,9 +44,10 @@ export function useRemoveTransaction() {
   return useOptimistic({
     mutationFn: ({ id }: Transaction) => unwrap(client.transactions[':id'].$delete({ param: { id } }, sentOnce())),
     kept: ({ id }, queryClient) => ({ label: `Delete ${transactionNamed(queryClient, id)}` }),
-    affects: [['transactions'], ['accounts'], ['budget'], ['recurring'], ['tags']],
+    affects: IMPORTED_DATA,
     update: (queryClient, removed) => {
       updateTransactions(queryClient, (transaction) => (transaction.id === removed.id ? null : transaction));
+      updateRecent(queryClient, (item) => (!isPending(item) && item.id === removed.id ? null : item));
       adjustBalance({ queryClient, accountId: removed.accountId, delta: -removed.amount });
     },
   });

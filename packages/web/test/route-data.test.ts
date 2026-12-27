@@ -59,4 +59,24 @@ describe('fetching a page’s data before it opens', () => {
     await prefetchPage(new QueryClient(), '/settings/data');
     expect(api.requests).toHaveLength(0);
   });
+
+  it('replaces an account’s pending payments that are out of date, as of when they were all fetched', async () => {
+    const payment = pendingPayment();
+    mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/pending': [payment],
+      'GET /api/transactions': { items: [], nextCursor: null },
+      'GET /api/tags': [],
+      'GET /api/categories': { groups: [], categories: [] },
+      'GET /api/recurring': [],
+    });
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['pending', 'acc-1'], ['settled since']);
+    await queryClient.invalidateQueries({ queryKey: ['pending'] });
+    await prefetchPage(queryClient, '/transactions');
+    expect(queryClient.getQueryData(['pending', 'acc-1'])).toEqual([payment]);
+    expect(queryClient.getQueryState(['pending', 'acc-1'])?.dataUpdatedAt).toBe(
+      queryClient.getQueryState(['pending', 'all'])?.dataUpdatedAt,
+    );
+  });
 });

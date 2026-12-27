@@ -88,6 +88,18 @@ describe('an overdue payment on the home page', () => {
     expect(api.sent('POST', PATH)[0]?.body).toEqual({ transactionId: 't1' });
   });
 
+  it('finds an amount in the thousands typed with or without its comma', async () => {
+    setup({ extra: { [`GET ${PATH}/options`]: [option({ id: 't1', payee: 'Rent', amount: -120_000 })] } });
+    const { user, drawer } = await open();
+    const search = within(drawer).getByRole('textbox', { name: 'Search transactions' });
+    await within(drawer).findByTestId('option-Rent');
+    for (const typed of ['1200', '1,200.00', '£1200']) {
+      await user.clear(search);
+      await user.type(search, typed);
+      expect(within(drawer).getByTestId('option-Rent')).toBeInTheDocument();
+    }
+  });
+
   it('says how many more there are, and closes without changing anything', async () => {
     onPhone();
     const api = setup({

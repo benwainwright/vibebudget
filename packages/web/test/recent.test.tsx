@@ -246,4 +246,17 @@ describe('the Recent card', () => {
     expect(screen.getByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
   });
+
+  it('takes a deleted transaction off the list straight away', async () => {
+    setup([pendingPayment({ payee: 'Pending shop' }), transaction(), transaction({ id: 'other', payee: 'Kept' })], {
+      'DELETE /api/transactions/t1': waiting,
+    });
+    const { user } = renderApp('/');
+    await user.click(await screen.findByRole('button', { name: `Edit Cafe, ${formatDate('2026-12-03')}` }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(order()).toEqual(['recent-Pending shop', 'recent-Kept']);
+    });
+  });
 });
