@@ -1,4 +1,3 @@
-import { TRANSFER_PAYEE } from '@budget/core';
 import { useDrawnRows } from '#src/components/core/MoreRows/useDrawnRows.ts';
 import { usePayees } from '#src/queries/use-queries.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
@@ -20,7 +19,7 @@ export function usePayeeList({ linked }: PayeesProperties) {
   const matching = matchingPayees({ payees: inPayeeOrder(all, sorted), search, linked });
   const rows = { shown: matching.slice(0, drawn), hasMore: drawn < matching.length, showMore, knownTags: tagsOf(all) };
   const merging = useMerging(all);
-  const names = rows.shown.map(({ name }) => name).filter((name) => name !== TRANSFER_PAYEE);
+  const names = rows.shown.map(({ name }) => name);
   const onPick = useRangePick({ ids: names, pick: merging.pick });
   const toggle = (name: string, isRange: boolean) => {
     onPick(name, { isOn: !merging.selected.includes(name), isRange });

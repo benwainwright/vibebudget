@@ -195,7 +195,7 @@ describe('the payee of transfers', () => {
     expect(await patch(atm.id, { categoryId: null })).toHaveProperty('body.payee', 'Cash machine');
   });
 
-  it('is one payee to list, search and sort by, which can’t be merged', async () => {
+  it('is one payee to search and sort by, which isn’t listed and can’t be merged', async () => {
     await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash } });
     await spend({ accountId: seeded.current, amount: -3000, extra: { payee: 'To savings', transferAccountId: seeded.savings } });
     await spend({ accountId: seeded.current, amount: -500, extra: { payee: 'Zoo' } });
@@ -203,7 +203,6 @@ describe('the payee of transfers', () => {
     const updatedPayees = await testApp.call.body('GET', '/payees');
     const payees = updatedPayees.map((payee) => [payee.name, payee.count]);
     expect(payees).toEqual([
-      ['Transfer', 4],
       ['Transfers', 1],
       ['Zoo', 1],
     ]);
@@ -218,6 +217,8 @@ describe('the payee of transfers', () => {
     const foundResult = await found('q=payee%20%3D%20Transfer');
     expect(foundResult.toSorted(inTextOrder)).toEqual(['Transfer -2000', 'Transfer -3000']);
     expect(await found('q=atm')).toEqual(['Transfer -2000']);
+    const withoutTransfers = await found('q=transfer%20%3D%20no');
+    expect(withoutTransfers.toSorted(inTextOrder)).toEqual(['Transfers -500', 'Zoo -500']);
     const updatedFoundResult = await found('sort=payee&order=asc');
     expect(updatedFoundResult.map((row) => row.split(' ', 1)[0])).toEqual(['Transfer', 'Transfer', 'Transfers', 'Zoo']);
   });

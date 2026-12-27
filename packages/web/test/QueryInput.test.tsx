@@ -12,6 +12,7 @@ import { account, mockApi, page, renderApp, type ApiRequest } from './support/ha
 const SHOWN = new Map<ValueField, string[]>([
   ['payee', ['Bee Barbers', 'Bee Network', 'Tesco', 'Bee Barbers']],
   ['category', ['Eating out', 'Fun']],
+  ['transfer', ['Savings']],
 ]);
 const values = (field: ValueField) => SHOWN.get(field) ?? (field === 'date' || field === 'month' ? searchValues(field, { rows: [] }) : []);
 const labels = (text: string) => suggest(completeQuery(text, text.length), values).map((item) => item.label);
@@ -29,6 +30,7 @@ describe('suggest', () => {
   it('suggests the field’s operators, then its values, best first and quoted when they need it', () => {
     expect(labels('amount ')).toEqual(['=', '!=', '<', '<=', '>', '>=', 'in']);
     expect(labels('settled ')).toEqual(['=', '!=']);
+    expect(labels('settled = ')).toEqual(['yes', 'no']);
     expect(labels('note ')).toEqual(['=', '!=', '~', '!~', '^', '~~', 'in', 'is empty', 'is not empty']);
     expect(labels('payee = ')).toEqual(['Bee Barbers', 'Bee Network', 'Tesco']);
     expect(labels('payee = net')).toEqual(['Bee Network']);
@@ -75,6 +77,13 @@ describe('suggest', () => {
     expect(ruleLabels('set category = Fun ')).toEqual(['and', 'where']);
     expect(ruleLabels('set category = Fun where pay')).toEqual(['payee', 'payee.tag']);
   });
+
+  it('suggests accounts for the transfer a rule sets, but yes or no for one to search for', () => {
+    expect(labels('tr')).toEqual(['transfer']);
+    expect(labels('transfer = ')).toEqual(['yes', 'no']);
+    expect(ruleLabels('set transfer = ')).toEqual(['Savings']);
+    expect(ruleLabels('set transfer = Savings where transfer = ')).toEqual(['yes', 'no']);
+  });
 });
 
 describe('searchValues', () => {
@@ -102,8 +111,6 @@ describe('searchValues', () => {
     expect(searchValues('direction', data)).toEqual(['in', 'out']);
     expect(searchValues('date', data)).toContain('last month');
     expect(searchValues('month', data)).toEqual(['this month', 'last month', 'next month', expect.stringMatching(/^\d{4}-\d{2}$/)]);
-    expect(searchValues('settled', data)).toEqual(['yes', 'no']);
-    expect(searchValues('split', data)).toEqual(['yes', 'no']);
     expect(
       searchValues('transfer', { ...data, accounts: [account(), account({ id: 'old', name: 'Old', closed: true })] as never[] }),
     ).toEqual(['Current']);

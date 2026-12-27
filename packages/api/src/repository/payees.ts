@@ -113,7 +113,7 @@ export class PayeesStore {
           lastDate: sql<string>`max(${schema.transactions.date})`,
         })
         .from(schema.transactions)
-        .where(sql`${SHOWN_PAYEE} <> ''`)
+        .where(sql`${SHOWN_PAYEE} not in ('', ${TRANSFER_PAYEE})`)
         .groupBy(SHOWN_PAYEE)
         .orderBy(desc(sql`count(*)`), asc(SHOWN_PAYEE)),
       this.repository.rules.listRules(),
@@ -146,10 +146,7 @@ export class PayeesStore {
 
   public async similarPayees(): Promise<PayeeSummary[][]> {
     const [payees, notSame] = await Promise.all([this.listPayees(), this.repository.settings.getSetting<string[]>(NOT_SAME)]);
-    return similarPayees(
-      payees.filter((payee) => payee.name !== TRANSFER_PAYEE),
-      new Set(notSame),
-    );
+    return similarPayees(payees, new Set(notSame));
   }
 
   public async markNotSame(input: NotSamePayeesInput): Promise<void> {

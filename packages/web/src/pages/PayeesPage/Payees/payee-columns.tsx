@@ -1,4 +1,4 @@
-import { TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
+import type { PayeeSummary } from '@budget/core';
 import { Checkbox, type TableProps } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
 import { PayeeTags } from '#src/components/domain/payees/PayeeTags/PayeeTags.tsx';
@@ -63,16 +63,15 @@ export const payeeColumns = (input: ColumnsInput): Columns => [
     key: 'choose',
     title: <PickAll shown={input.names} picked={input.selected} pick={input.pick} />,
     width: WIDTHS.choice,
-    render: (_item, { name }) =>
-      name !== TRANSFER_PAYEE && (
-        <Checkbox
-          aria-label={`Choose ${name}`}
-          checked={input.selected.includes(name)}
-          onChange={(event) => {
-            input.toggle(name, event.nativeEvent.shiftKey);
-          }}
-        />
-      ),
+    render: (_item, { name }) => (
+      <Checkbox
+        aria-label={`Choose ${name}`}
+        checked={input.selected.includes(name)}
+        onChange={(event) => {
+          input.toggle(name, event.nativeEvent.shiftKey);
+        }}
+      />
+    ),
   },
   ...nameColumns(input),
   countColumn(input),

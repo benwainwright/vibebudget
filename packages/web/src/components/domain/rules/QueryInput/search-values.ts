@@ -20,8 +20,6 @@ const payeeNames = ({ payees }: SearchData) => namesOf(payees);
 
 const payeeTags = ({ payees = [] }: SearchData) => [...new Set(payees.flatMap((payee) => payee.tags ?? []))].toSorted(inTextOrder);
 
-const yesOrNo = () => ['yes', 'no'];
-
 const VALUES: Partial<Record<ValueField, (data: SearchData) => string[]>> = {
   payee: payeeNames,
   text: payeeNames,
@@ -34,8 +32,6 @@ const VALUES: Partial<Record<ValueField, (data: SearchData) => string[]>> = {
   tag: ({ tags = [] }) => tags.map((tag) => tag.tag),
   'payee.tag': payeeTags,
   direction: () => ['in', 'out'],
-  settled: yesOrNo,
-  split: yesOrNo,
   date: () => [...RELATIVE_DATES],
   month: () => ['this month', 'last month', 'next month', currentMonth()],
 };

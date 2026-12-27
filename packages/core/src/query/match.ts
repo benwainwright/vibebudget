@@ -3,6 +3,7 @@ import { hasSimilarText } from '#src/fuzzy.ts';
 import { valueFor } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { dayOfMonth, monthOf, type IsoDate } from '#src/month.ts';
+import { TRANSFER_CATEGORY_ID } from '#src/types.ts';
 import { lower, type EmptiableField, type QueryField, type QueryOperator } from './language.ts';
 import { parseQuery, type QueryNode, type QueryValue } from './parse.ts';
 import { currentDay, dateRange, isRelative } from './relative.ts';
@@ -232,6 +233,7 @@ const COMPARES: Record<QueryField, Compare> = {
   day: ({ item, operator, value }) => isInOrder({ actual: dayOfMonth(item.date), operator, value }),
   settled: ({ item, operator, value }) => isInOrder({ actual: item.pending !== true, operator, value }),
   split: ({ item, operator, value }) => isInOrder({ actual: (item.splits ?? []).length > 0, operator, value }),
+  transfer: ({ item, operator, value }) => isInOrder({ actual: item.categoryId === TRANSFER_CATEGORY_ID, operator, value }),
 };
 
 interface ClauseMatchInput {

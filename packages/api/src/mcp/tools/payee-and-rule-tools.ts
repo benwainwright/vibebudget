@@ -23,7 +23,7 @@ const PAYEE_TOOLS: Tool[] = [
   {
     name: 'list_payees',
     title: 'List payees',
-    description: 'Every payee, with how many transactions it has, the latest date and its tags.',
+    description: 'Every payee except the one that all transfers share, with how many transactions it has, the latest date and its tags.',
     method: 'GET',
     path: '/payees',
   },

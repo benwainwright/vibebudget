@@ -1,5 +1,5 @@
 import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
-import { TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
+import type { PayeeSummary } from '@budget/core';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { rowTestId } from '#src/lib/row-test-id.ts';
 import { NoPayees } from './NoPayees.tsx';
@@ -26,10 +26,9 @@ export function PayeeTable({ list }: PayeeTableProperties) {
       onChange={list.onChange}
       onRow={(payee) => ({
         ...payeeTestId(payee),
-        ...(payee.name !== TRANSFER_PAYEE &&
-          pressableRow((isRange) => {
-            toggle(payee.name, isRange);
-          })),
+        ...pressableRow((isRange) => {
+          toggle(payee.name, isRange);
+        }),
       })}
       empty={<NoPayees isAny={payees.data?.length !== 0} search={list.search} onSearch={list.searchFor} />}
       columns={payeeColumns(list)}

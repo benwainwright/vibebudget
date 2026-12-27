@@ -126,6 +126,16 @@ describe('lists, order and the newer fields', () => {
     expect(hasMatch('text ~ cinema', split)).toBe(true);
   });
 
+  it('matches transfers, or leaves them out', () => {
+    const moved = { categoryId: 'transfer', payee: 'Transfer' };
+    expect(hasMatch('transfer = yes', moved)).toBe(true);
+    expect(hasMatch('transfer = no', moved)).toBe(false);
+    expect(hasMatch('transfer = no')).toBe(true);
+    expect(hasMatch('transfer = no', { categoryId: null })).toBe(true);
+    expect(query('transfer')).toEqual({ type: 'text', value: 'transfer' });
+    expect(error('transfer = Savings')?.message).toBe('Expected yes or no for transfer');
+  });
+
   it('orders by a column, either way, after the query or on its own', () => {
     expect(parseQuery('payee ~ x order by amount desc')).toMatchObject({ ok: true, order: { field: 'amount', direction: 'desc' } });
     expect(parseQuery('order by Payee')).toEqual({ ok: true, query: null, order: { field: 'payee', direction: 'asc' } });

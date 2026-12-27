@@ -325,11 +325,14 @@ describe('transfers', () => {
     expect(api.sent('PATCH', '/api/transactions/t1')[0]?.body).not.toHaveProperty('payee');
   });
 
-  it('can’t be chosen to merge on the Payees page', async () => {
-    setup([], { 'GET /api/payees': [payee('Transfer'), payee('Tesco')], 'GET /api/payees/similar': [] });
-    renderApp('/settings/payees');
-    expect(await screen.findByTestId('payee-Transfer')).toBeInTheDocument();
-    expect(screen.getByLabelText('Choose Tesco')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Choose Transfer')).not.toBeInTheDocument();
+  it('have no payee to tag or open in their menu', async () => {
+    setup([transfer({ id: 't1', originalPayee: 'ATM', transferAccountId: 'acc-2' })], {
+      'GET /api/accounts': accounts,
+      'GET /api/payees': [payee('Tesco')],
+    });
+    const { user } = renderApp('/transactions');
+    await openMenu(user, 'Transfer');
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /^Tag |in Payees$/ })).not.toBeInTheDocument();
   });
 });

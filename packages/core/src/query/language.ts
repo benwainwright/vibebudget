@@ -23,6 +23,7 @@ export const QUERY_FIELDS = {
   day: { kind: 'day', description: 'The day of the month, 1 to 31' },
   settled: { kind: 'flag', description: 'yes once the bank has settled it, no while it’s pending' },
   split: { kind: 'flag', description: 'yes if it’s split across categories' },
+  transfer: { kind: 'flag', description: 'yes if it only moves money between your accounts, no to leave those out' },
 } as const satisfies Record<string, { kind: QueryFieldKind; description: string }>;
 export type QueryField = keyof typeof QUERY_FIELDS;
 

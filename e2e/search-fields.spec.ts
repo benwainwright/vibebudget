@@ -22,6 +22,7 @@ const prepared = prepare(async ({ browser, playwright }) => {
   await api.transaction({ accountId, payee: 'Cinema', amount: -12, fields: { date: daysFromToday(-1), categoryId: ids['Fun'] } });
   await api.transaction({ accountId, payee: 'Old shop', amount: -30, fields: { date: LONG_AGO } });
   await api.transaction({ accountId: savings, payee: 'Interest', amount: 2 });
+  await api.transaction({ accountId, payee: '', amount: -7, fields: { categoryId: 'transfer', transferAccountId: savings } });
   const { id: market } = await api.transaction({ accountId, payee: 'Market', amount: -10 });
   await api.call({
     method: 'PUT',
@@ -43,7 +44,7 @@ const prepared = prepare(async ({ browser, playwright }) => {
   return { app, api };
 });
 
-const OURS = new Set(['Bakery', 'Cinema', 'Old shop', 'Interest', 'Market']);
+const OURS = new Set(['Bakery', 'Cinema', 'Old shop', 'Interest', 'Market', 'Transfer']);
 
 const SEARCHES: [query: string, found: string[]][] = [
   ['bak', ['Bakery']],
@@ -60,7 +61,7 @@ const SEARCHES: [query: string, found: string[]][] = [
   ['text ~ loaf', ['Bakery']],
   ['tag = treat', ['Bakery']],
   ['payee.tag = outings', ['Cinema']],
-  ['account = Savings', ['Interest']],
+  ['account = Savings', ['Interest', 'Transfer']],
   ['schedule = Films', ['Cinema']],
   ['schedule != none', ['Cinema']],
   ['category = Fun', ['Cinema', 'Market']],
@@ -68,7 +69,9 @@ const SEARCHES: [query: string, found: string[]][] = [
   ['split = no and category = Fun', ['Cinema']],
   ['settled = yes and payee = bakery', ['Bakery']],
   ['settled = no', []],
-  ['direction = in and account = Savings', ['Interest']],
+  ['transfer = yes', ['Transfer']],
+  ['transfer = no and account = Savings', ['Interest']],
+  ['direction = in and account = Savings', ['Interest', 'Transfer']],
   ['amount > 29 and payee ~ shop', ['Old shop']],
   ['amount != 4 and category = Groceries', ['Market']],
   [`date = ${TODAY} and category = Groceries`, ['Bakery', 'Market']],
@@ -127,6 +130,7 @@ test('suggests what each field could be', async () => {
     'tag = ': 'treat',
     'direction = ': 'out',
     'settled = ': 'yes',
+    'transfer = ': 'no',
     'payee in ': '[',
     'payee in [Bakery ': ']',
     'payee = bakery order ': 'by',
@@ -180,4 +184,11 @@ test('suggests what a rule can set as it’s typed', async () => {
     await statement.fill(text);
     await expect(transactions.suggestion(expected), text).toBeVisible();
   }
+});
+
+test('leaves transfers out of the payees', async () => {
+  const { payees } = prepared().app;
+  await payees.goto();
+  await expect(payees.payee('Bakery')).toBeVisible();
+  await expect(payees.payee('Transfer')).toHaveCount(0);
 });
