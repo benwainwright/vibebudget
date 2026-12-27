@@ -1,5 +1,5 @@
-import { CURSOR_COLUMNS } from './shared.ts';
 import {
+  CURSOR_COLUMNS,
   type Cursor,
   type TransactionRow,
   type TransactionFilter,
@@ -33,6 +33,7 @@ import {
   hasText,
 } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
+import { keyedToCategorise } from './to-categorise.ts';
 import type { Repository } from './repository.ts';
 
 interface Sorting {
@@ -183,10 +184,7 @@ export class TransactionsStore {
 
   public async toCategorise(month: Month): Promise<ToCategorise[]> {
     const [transactions, pending] = await Promise.all([this.uncategorised(month), this.uncategorisedPending()]);
-    return [
-      ...transactions.map(({ id, ...row }) => ({ key: id, importId: null, ...row })),
-      ...pending.map((row) => ({ key: `pending:${row.accountId}:${row.importId}`, ...row })),
-    ];
+    return keyedToCategorise(transactions, pending);
   }
 
   public async recentTransactions(limit: number, today: IsoDate): Promise<RecentTransaction[]> {

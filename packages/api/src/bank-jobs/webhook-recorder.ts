@@ -135,6 +135,6 @@ export class WebhookRecorder {
     if (!budgeted && payment.amount < 0) {
       await repayFromPot({ pots, accountId: result.accountId, importedTransaction: payment });
     }
-    await warnings.check(origin);
+    await warnings.check({ origin, paymentsStillArriving: true });
   }
 }

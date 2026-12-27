@@ -231,7 +231,7 @@ describe('warnings that turn red', () => {
     vi.spyOn(monzoApp.repository.settings, 'claimLock').mockResolvedValue(false);
     vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(30_000);
     const warnings = new Warnings({ repository: monzoApp.repository, now: () => NOW, send: vi.fn() });
-    expect(await warnings.check('https://budget.test')).toEqual([]);
+    expect(await warnings.check({ origin: 'https://budget.test' })).toEqual([]);
   });
 
   it('treats a card it hasn’t noted before as green', async () => {

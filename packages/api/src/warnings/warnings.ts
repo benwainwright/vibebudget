@@ -8,6 +8,7 @@ import { logEvent } from '#src/log.ts';
 import { valueFor, valueIfKnown, toIsoDate, monthOf, addMonths, computeBudget, payPeriod, billsAtRisk, forecast } from '@budget/core';
 import { overspentWarning, billsWarning, forecastWarning, uncategorisedWarning } from './describe.ts';
 import { withLock } from '#src/lock.ts';
+import { withoutNewPending } from './still-arriving.ts';
 
 export const FORECAST_MONTHS = 12;
 
@@ -30,6 +31,11 @@ interface SendAllInput {
   message: PushMessage;
   badge: number | null;
   origin: string;
+}
+
+interface CheckInput {
+  origin: string;
+  paymentsStillArriving?: boolean;
 }
 
 const countsOf = (warnings: Record<WarningCard, Warning>, autoBudget: number): NotificationCounts => ({
@@ -106,14 +112,14 @@ export class Warnings {
     await this.sendAll({ subscriptions, message, badge: await this.badgeIfKnown(settings), origin });
   }
 
-  public async check(origin: string): Promise<WarningCard[]> {
+  public async check({ origin, paymentsStillArriving = false }: CheckInput): Promise<WarningCard[]> {
     try {
       return await withLock({
         repository: this.repository,
         key: LOCK_KEY,
         times: WARNING_LOCK,
         now: this.now,
-        work: () => this.checkLocked(origin),
+        work: () => this.checkLocked({ origin, paymentsStillArriving }),
         busy: () => [],
       });
     } catch (error) {
@@ -156,14 +162,15 @@ export class Warnings {
     return kept;
   }
 
-  private async checkLocked(origin: string): Promise<WarningCard[]> {
-    const [warnings, before, subscriptions, settings, { unseen }] = await Promise.all([
+  private async checkLocked({ origin, paymentsStillArriving }: Required<CheckInput>): Promise<WarningCard[]> {
+    const [current, before, subscriptions, settings, { unseen }] = await Promise.all([
       this.current(),
       this.repository.settings.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
       this.subscriptions(),
       this.repository.settings.notificationSettings(),
       recentRuns(this.repository, this.now()),
     ]);
+    const warnings = paymentsStillArriving ? withoutNewPending(current, before?.uncategorised ?? []) : current;
     await this.repository.settings.setSetting(
       STATE_KEY,
       Object.fromEntries(WARNING_CARDS.map((card) => [card, valueFor(warnings, card).keys])),

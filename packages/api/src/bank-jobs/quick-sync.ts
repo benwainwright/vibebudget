@@ -60,7 +60,7 @@ async function syncWhatsNew({ context, watch, address }: SyncWhatsNewInput): Pro
   await rememberFor({ jobContext: context, watch, glanced, synced });
   const { origin } = new URL(address);
   await autoBudgeter.afterSync({ results: synced, via: 'quick sync', origin, before });
-  await warnings.check(origin);
+  await warnings.check({ origin });
   return synced;
 }
 

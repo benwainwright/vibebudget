@@ -19,7 +19,7 @@ export async function dailySync({ jobContext: { bank, autoBudgeter, pots, warnin
   const autoBudget = await autoBudgeter.afterSync({ results, via: 'daily sync', origin, before });
   const potResult = autoBudget ? autoBudget.pots : await syncPots(pots);
   const registered = await webhooks.register(address, 'daily sync');
-  const warned = await warnings.check(origin);
+  const warned = await warnings.check({ origin });
   return { results, pots: potResult, webhooks: registered, warned, ...(autoBudget && { autoBudget }) };
 }
 
