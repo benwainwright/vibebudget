@@ -12,6 +12,11 @@ interface Opened {
 
 const press = (name: string) => (app: App) => app.page.getByRole('button', { name }).first().click();
 
+const openPopUp = (name: string) => async (app: App) => {
+  await press(name)(app);
+  await expect(app.page.getByRole('dialog')).toBeFocused();
+};
+
 const PANELS: Opened[] = [
   { what: 'a target', path: '/budget', open: ({ budget }) => budget.openTarget('Groceries') },
   { what: 'moving money', path: '/budget', open: ({ budget }) => budget.openMoveMoney('Groceries') },
@@ -39,7 +44,7 @@ const MENUS: Opened[] = [
   { what: 'the search suggestions', path: '/transactions', open: ({ transactions }) => transactions.search.click() },
   { what: 'an account’s menu', path: '/settings/accounts', open: press('More for Current') },
   { what: 'ticked categories', path: '/budget', open: ({ budget }) => budget.tick('Groceries') },
-  { what: 'a category’s scheduled payments', path: '/budget', open: press('scheduled payments for Rent') },
+  { what: 'a category’s scheduled payments', path: '/budget', open: openPopUp('scheduled payments for Rent') },
   { what: 'the category list', path: '/add', open: ({ page }) => page.getByLabel('Category', { exact: true }).click() },
   { what: 'a new scenario', path: '/forecast', open: ({ scenario }) => scenario.create() },
   { what: 'the More tab', path: '/', open: press('More'), on: 'phone' },

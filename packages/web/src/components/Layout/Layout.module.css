@@ -103,7 +103,7 @@
 
 .skipLink {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 8px);
+  top: calc(var(--top-bar) + 8px);
   left: 8px;
   z-index: 40;
   padding: 8px 16px;
@@ -112,7 +112,7 @@
   border-radius: 8px;
 }
 
-.skipLink:not(:focus) {
+.skipLink:not(.skipLinkShown:focus) {
   clip-path: inset(50%);
   pointer-events: none;
 }

@@ -26,9 +26,14 @@ const pressUntil = async ({ page, key, reached }: { page: Page; key: string; rea
 test('skips the menu, and goes to each page’s title as it’s opened', async () => {
   const { shell, page } = prepared().app;
   await expect(shell.heading('Home')).toBeVisible();
-  await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to content' });
+  await skip.focus();
+  await expect(skip).toHaveCSS('clip-path', 'inset(50%)');
+  await skip.blur();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
   await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS('clip-path', 'none');
   await expect(skip).toBeInViewport();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();

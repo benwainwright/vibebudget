@@ -309,6 +309,37 @@ describe('the link past the menu', () => {
   });
 });
 
+const skipLink = () => screen.getByRole('link', { name: 'Skip to content' });
+const isShown = () => skipLink().className.includes('skipLinkShown');
+
+describe('showing the link past the menu', () => {
+  it('waits for the Tab key, however the link came to have the focus', () => {
+    render(<SkipLink />);
+    act(() => {
+      skipLink().focus();
+    });
+    expect(isShown()).toBe(false);
+    fireEvent.keyUp(skipLink(), { key: 'Tab', metaKey: true });
+    fireEvent.keyDown(skipLink(), { key: 'a' });
+    expect(isShown()).toBe(false);
+    fireEvent.keyUp(skipLink(), { key: 'Tab' });
+    expect(isShown()).toBe(true);
+  });
+
+  it('stops when the mouse is used, or the window is left', () => {
+    render(<SkipLink />);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    expect(isShown()).toBe(true);
+    fireEvent.pointerDown(document.body);
+    expect(isShown()).toBe(false);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => {
+      dispatchEvent(new Event('blur'));
+    });
+    expect(isShown()).toBe(false);
+  });
+});
+
 describe('useAnnouncer', () => {
   it('says each thing announced, even the same thing twice', () => {
     const { result } = renderHook(useAnnouncer);
