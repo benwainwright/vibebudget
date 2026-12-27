@@ -9,18 +9,19 @@ export interface PayeeTagsProperties {
   readonly payee: PayeeSummary;
   readonly known: string[];
   readonly autoFocus: boolean;
+  readonly isBoxed?: boolean;
 }
 
-export function PayeeTags({ payee, known, autoFocus }: PayeeTagsProperties) {
+export function PayeeTags({ payee, known, autoFocus, isBoxed = false }: PayeeTagsProperties) {
   const { save } = usePayeeTags({ payee });
   return (
-    <SavedUnder saving={save}>
+    <SavedUnder saving={save} isWide={isBoxed}>
       <ChoiceList
         aria-label={`Tags for ${payee.name}`}
         mode="tags"
         autoFocus={autoFocus}
-        size="small"
-        variant="borderless"
+        size={isBoxed ? 'middle' : 'small'}
+        variant={isBoxed ? 'outlined' : 'borderless'}
         tokenSeparators={[',']}
         placeholder="Add tags"
         options={known.map((tag) => ({ value: tag, label: tag }))}
@@ -29,7 +30,7 @@ export function PayeeTags({ payee, known, autoFocus }: PayeeTagsProperties) {
           save.mutate(tidyTags(value));
         }}
         maxCount={MAX_TAGS}
-        style={{ minWidth: 160 }}
+        style={{ minWidth: 160, width: isBoxed ? '100%' : undefined }}
       />
     </SavedUnder>
   );

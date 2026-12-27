@@ -12,7 +12,16 @@ interface SampleRowsProperties {
   readonly children: (context: RowContext) => ReactNode;
 }
 
-const HANDLERS = { onTag: fn(), onPayeeTag: fn(), onPayee: fn(), onDialog: fn(), onMenu: fn(), onPick: fn(), openPayee: fn() };
+const HANDLERS = {
+  onTag: fn(),
+  onPayeeTag: fn(),
+  onPayee: fn(),
+  onDialog: fn(),
+  onMenu: fn(),
+  onPick: fn(),
+  openPayee: fn(),
+  onTagPayee: fn(),
+};
 
 const NAMES = {
   accounts: ACCOUNTS,
@@ -21,6 +30,7 @@ const NAMES = {
   categories: CATEGORIES,
   payees: new Map([['Landlord', ['home']]]),
   picked: new Set<string>(),
+  tagging: null,
 };
 
 export function SampleRows({ children }: SampleRowsProperties) {

@@ -18,9 +18,6 @@ export function inPayeeOrder(payees: readonly PayeeSummary[], { key, order }: Pa
   return payees.toSorted((first, second) => valueFor(compared(first, second), key) * direction);
 }
 
-export const tagsOf = (payees: readonly PayeeSummary[]): string[] =>
-  [...new Set(payees.flatMap((payee) => payee.tags))].toSorted(inTextOrder);
-
 interface MatchInput {
   payees: readonly PayeeSummary[];
   search: string;

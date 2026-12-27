@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { selectOptions } from '#src/components/domain/categories/CategorySelect/select-options.ts';
 import { account, openMenu, page, renderApp } from './support/harness.tsx';
@@ -35,11 +35,12 @@ describe('a transaction’s payee', () => {
     categoryId: null,
     transferAccountId: null,
   };
-  const start = () =>
+  const start = (more = {}) =>
     setup({
       'GET /api/transactions': page([...transactions, nameless]),
       'GET /api/pending': [coffee],
       'GET /api/payees': payees,
+      ...more,
     });
 
   it('is what pressing its name shows only the transactions of', async () => {
@@ -78,6 +79,25 @@ describe('a transaction’s payee', () => {
     await waitFor(() => {
       expect(search()).toHaveValue('payee.tag = home');
     });
+  });
+
+  it('can be tagged from its row’s menu, settled or pending, without leaving the list', async () => {
+    const api = start({
+      'GET /api/payees': [...payees, { name: 'Coffee Cart', count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: ['treats'] }],
+      'PUT /api/payees/tags': { payee: 'Landlord', tags: ['home'] },
+    });
+    const { user } = renderApp('/transactions?accountId=acc-1');
+    await openMenu(user, 'Landlord');
+    await user.click(await screen.findByRole('menuitem', { name: 'Tag Landlord' }));
+    const panel = await screen.findByRole('dialog', { name: 'Tag Landlord' });
+    await user.type(within(panel).getByLabelText('Tags for Landlord', { selector: 'input' }), 'home,');
+    await waitFor(() => {
+      expect(api.bodies('PUT', '/api/payees/tags')).toEqual([{ payee: 'Landlord', tags: ['home'] }]);
+    });
+    await user.click(within(panel).getByRole('button', { name: 'Close' }));
+    fireEvent.contextMenu(await screen.findByTestId('pending-Coffee Cart'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Tag Coffee Cart' }));
+    expect(await screen.findByRole('dialog', { name: 'Tag Coffee Cart' })).toHaveTextContent('treats');
   });
 
   it('is what pressing a pending payment shows too, quoted if it needs it', async () => {

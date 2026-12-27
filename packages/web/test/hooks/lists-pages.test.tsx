@@ -8,7 +8,7 @@ import { useDuplicates } from '#src/pages/PayeesPage/Payees/useDuplicates.ts';
 import { useMerging } from '#src/pages/PayeesPage/Payees/useMerging.ts';
 import { usePayeeList } from '#src/pages/PayeesPage/Payees/usePayeeList.ts';
 import { usePayeesPage } from '#src/pages/PayeesPage/usePayeesPage.ts';
-import { usePayeeTags } from '#src/pages/PayeesPage/PayeeTags/usePayeeTags.ts';
+import { usePayeeTags } from '#src/components/domain/payees/PayeeTags/usePayeeTags.ts';
 import { useSimilarPayees } from '#src/pages/PayeesPage/SimilarPayees/useSimilarPayees.ts';
 import { useEditedSchedule } from '#src/pages/RecurringPage/useEditedSchedule.ts';
 import { useRecurringPage } from '#src/pages/RecurringPage/useRecurringPage.ts';

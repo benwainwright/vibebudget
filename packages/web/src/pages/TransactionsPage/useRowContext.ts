@@ -1,4 +1,5 @@
 import { hasText } from '@budget/core';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { shownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
 import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
@@ -22,22 +23,11 @@ interface RowContextInput
   readonly list: Pick<ReturnType<typeof useTransactionSearch>, 'queryText' | 'search'>;
 }
 
-export function useRowContext({ accountId, isReady, known, list, accountClause, hidden, hasBalance, ...row }: RowContextInput): RowContext {
-  const actions = useTransactionActions();
-  const navigate = useNavigate();
-  const { names, ...lists } = known;
+type Searches = Pick<RowContext, 'onTag' | 'onPayeeTag' | 'onPayee'>;
+
+function searchesFor({ list, accountClause }: Pick<RowContextInput, 'list' | 'accountClause'>): Searches {
   const inAccount = (query: string) => (hasText(accountClause) ? `${accountClause} and ${query}` : query);
   return {
-    ...row,
-    columns: shownColumns({ layout: row.layout, hidden, hasAccount: isReady && !hasText(accountId), hasBalance }),
-    ...lists,
-    accountName: names.accounts,
-    scheduleName: names.schedules,
-    payees: names.payeeTags,
-    actions,
-    openPayee: (payee) => {
-      void navigate(payeeLink(payee));
-    },
     onTag: (tag) => {
       list.search(inAccount(clause('tag', tag)));
     },
@@ -50,5 +40,27 @@ export function useRowContext({ accountId, isReady, known, list, accountClause, 
         list.search(query);
       }
     },
+  };
+}
+
+export function useRowContext({ accountId, isReady, known, list, accountClause, hidden, hasBalance, ...row }: RowContextInput): RowContext {
+  const actions = useTransactionActions();
+  const navigate = useNavigate();
+  const [tagging, onTagPayee] = useState<string | null>(null);
+  const { names, ...lists } = known;
+  return {
+    ...row,
+    columns: shownColumns({ layout: row.layout, hidden, hasAccount: isReady && !hasText(accountId), hasBalance }),
+    ...lists,
+    accountName: names.accounts,
+    scheduleName: names.schedules,
+    payees: names.payeeTags,
+    actions,
+    tagging,
+    onTagPayee,
+    openPayee: (payee) => {
+      void navigate(payeeLink(payee));
+    },
+    ...searchesFor({ list, accountClause }),
   };
 }

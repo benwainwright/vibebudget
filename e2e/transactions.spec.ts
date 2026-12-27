@@ -89,6 +89,13 @@ test('shows only a payee’s transactions by pressing its name, and opens the pa
   await expect(transactions.search).toHaveValue('');
 });
 
+test('tags a payee without leaving the list', async () => {
+  const { app } = prepared();
+  const { transactions } = app;
+  await transactions.tagPayee('Cinema', 'fun');
+  await expect(transactions.payeeTag('Cinema', 'fun')).toBeVisible();
+});
+
 test('sorts by a column, both ways', async () => {
   const { app } = prepared();
   const { transactions } = app;

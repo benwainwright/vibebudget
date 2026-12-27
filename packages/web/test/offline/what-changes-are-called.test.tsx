@@ -20,7 +20,7 @@ import { useCategorise as useCategoriseNext } from '#src/pages/CategorisePage/us
 import { useSaveEntry } from '#src/pages/AddTransactionPage/HandEntryForm/useSaveEntry.ts';
 import { useDashboardPage } from '#src/pages/DashboardPage/useDashboardPage.ts';
 import { useRemoveScenario } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/useRemoveScenario.ts';
-import { usePayeeTags } from '#src/pages/PayeesPage/PayeeTags/usePayeeTags.ts';
+import { usePayeeTags } from '#src/components/domain/payees/PayeeTags/usePayeeTags.ts';
 import { useSimilarPayees } from '#src/pages/PayeesPage/SimilarPayees/useSimilarPayees.ts';
 import { useScheduleChanges } from '#src/pages/RecurringPage/useScheduleChanges.ts';
 import { useUndoSettled } from '#src/pages/RecurringPage/useUndoSettled.ts';

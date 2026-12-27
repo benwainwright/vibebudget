@@ -97,6 +97,18 @@ export class TransactionsPage extends Component {
     await this.menu(payee, `Open ${payee} in Payees`);
   }
 
+  public async tagPayee(payee: string, tag: string) {
+    await this.menu(payee, `Tag ${payee}`);
+    const panel = this.dialog(`Tag ${payee}`);
+    const box = panel.getByLabel(`Tags for ${payee}`, { exact: true });
+    await expect(box).toBeFocused();
+    await box.fill(tag);
+    await box.press('Enter');
+    await expect(panel.getByText('Saved')).toBeVisible();
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await expect(panel).toBeHidden();
+  }
+
   public note(payee: string): Locator {
     return this.transaction(payee).getByTestId('note');
   }
