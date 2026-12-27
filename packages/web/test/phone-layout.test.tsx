@@ -1,3 +1,4 @@
+import { cellsIn, findByTip } from '#test/support/finding.ts';
 import { currentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -65,7 +66,7 @@ describe('a phone', () => {
     setup();
     renderApp('/settings/payees');
     const row = await screen.findByTestId('payee-Tesco');
-    expect(within(row).getAllByRole('cell')).toHaveLength(3);
+    expect(cellsIn(row)).toHaveLength(3);
     expect(screen.getByRole('columnheader', { name: 'Payee and tags' })).toBeInTheDocument();
     expect(within(row).getByLabelText('Tags for Tesco', { selector: 'input' })).toBeInTheDocument();
   });
@@ -74,7 +75,7 @@ describe('a phone', () => {
 it('shows the handles and pencils of the budget’s categories when asked', async () => {
   setup();
   const { user } = renderApp('/budget');
-  const button = await screen.findByTitle('Move and edit categories');
+  const button = await findByTip(document.body, 'Move and edit categories');
   const table = screen.getByRole('table');
   expect(button).toHaveAttribute('aria-pressed', 'false');
   expect(table).toHaveAttribute('data-arranging', 'false');

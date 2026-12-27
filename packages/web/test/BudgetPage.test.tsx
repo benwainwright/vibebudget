@@ -187,7 +187,7 @@ describe('BudgetPage', () => {
 
     await open('Power');
     const rows = await screen.findAllByTestId('activity');
-    expect(rows.map((row) => row.textContent)).toEqual(['4 DecPower Co Current-£7.00', '2 DecBig shop SplitCurrent£2.00']);
+    expect(rows.map((row) => row.textContent)).toEqual(['4 DecPower Co Current-£7.00', '2 DecBig shop Part of a splitCurrent£2.00']);
     expect(screen.getByText('Activity in Power, December 2026')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open in Transactions' })).toHaveAttribute(
       'href',
@@ -293,7 +293,7 @@ describe('BudgetPage', () => {
       ['Activity', '-£905.00'],
       ['Available', '£95.00'],
       ['To add', '£0.00'],
-      ['Overfunded', '—'],
+      ['Overfunded', '—Not known'],
     ]);
     await user.click(screen.getByRole('checkbox', { name: 'Select Rent' }));
     expect(screen.queryByRole('region', { name: 'Whole budget' })).not.toBeInTheDocument();

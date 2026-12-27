@@ -1,9 +1,10 @@
+import { AmountOrDash } from '#src/components/AmountOrDash.tsx';
 import { clsx } from 'clsx';
 import styles from '#src/pages/BudgetPage/BudgetTable/BudgetTable.module.css';
 import type { BudgetGroupLine, CategoryGroup } from '@budget/core';
 import { Flex } from 'antd';
 import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
-import { cell, money } from '#src/lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { GroupTick } from './GroupTick.tsx';
 import { GroupToggle } from './GroupToggle.tsx';
@@ -28,7 +29,7 @@ export function GroupHeading({ group, savedGroup, tools, expanded, onToggle }: G
   };
   return (
     <tr className="app-table-group" data-testid={`group-${group.name}`} {...(ids.length > 0 && pressableRow(tickAll))}>
-      <td>
+      <th scope="row">
         <Flex gap={8} align="center">
           <span className={clsx(styles['rowTool'], styles['rowMove'])}>
             <DragHandle name={group.name} disabled={isFixed || !savedGroup} />
@@ -37,9 +38,13 @@ export function GroupHeading({ group, savedGroup, tools, expanded, onToggle }: G
           <GroupToggle group={group} expanded={expanded} disabled={isFixed} onToggle={onToggle} />
           <GroupTools name={group.name} savedGroup={savedGroup} onEdit={onEdit} />
         </Flex>
+      </th>
+      <td className="num">
+        <AmountOrDash amount={group.assigned} />
       </td>
-      <td className="num">{cell(group.assigned)}</td>
-      <td className="num hide-narrow">{cell(group.activity)}</td>
+      <td className="num hide-narrow">
+        <AmountOrDash amount={group.activity} />
+      </td>
       <td className="num">{money(group.available)}</td>
     </tr>
   );

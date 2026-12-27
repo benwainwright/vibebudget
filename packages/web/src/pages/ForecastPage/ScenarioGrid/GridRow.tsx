@@ -1,3 +1,4 @@
+import { CutShort } from '#src/components/CutShort.tsx';
 import styles from './ScenarioGrid.module.css';
 import { required, type Minor } from '@budget/core';
 import { GridCell } from './GridCell.tsx';
@@ -12,7 +13,6 @@ interface Needed {
 interface GridRowProperties extends Pick<ScenarioGridProperties, 'onOpen'> {
   readonly id: string | null;
   readonly name: string;
-  readonly title?: string;
   readonly real: readonly PlannedMonth[];
   readonly planned: readonly PlannedMonth[];
 }
@@ -25,13 +25,13 @@ const neededIn = ({ cells, other }: PlannedMonth, id: string | null): Needed => 
   return { need, asked: target !== null };
 };
 
-export function GridRow({ id, name, title, real, planned, onOpen }: GridRowProperties) {
+export function GridRow({ id, name, real, planned, onOpen }: GridRowProperties) {
   const usual = real.map((month) => neededIn(month, id).need);
   return (
     <tr>
-      <td className="sticky-left" title={title}>
-        <span className={styles['scenarioName']}>{name}</span>
-      </td>
+      <th scope="row" className="sticky-left">
+        <CutShort className={styles['scenarioName']} text={name} />
+      </th>
       {planned.map((plan, index) => (
         <GridCell
           key={plan.month}

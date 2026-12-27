@@ -1,4 +1,5 @@
-import { Flex, Typography } from 'antd';
+import { Subtitle } from '#src/components/Subtitle.tsx';
+import { Flex } from 'antd';
 import { PaymentTable } from './PaymentTable.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import type { ScheduledPaymentsProperties } from './ScheduledPayments.tsx';
@@ -10,7 +11,7 @@ interface PaymentListProperties extends Pick<ScheduledPaymentsProperties, 'name'
 export function PaymentList({ name, payments, late }: PaymentListProperties) {
   return (
     <Flex vertical gap={8}>
-      <Typography.Text strong>Scheduled for {name} this month</Typography.Text>
+      <Subtitle isUnderPage>Scheduled for {name} this month</Subtitle>
       <PaymentTable payments={payments} />
       {late > 0 && (
         <div style={{ maxWidth: 320 }}>

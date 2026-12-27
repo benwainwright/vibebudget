@@ -14,7 +14,8 @@ export function RulesPage() {
       <HowThisWorks>
         New bank transactions are checked against each rule from the top down. The first rule that matches and renames the payee renames it.
         Then, going by the new name, the first that matches and sets a memo sets it, and the first that matches and sets a category sets it.
-        Rules beat the category you last used for a payee. They never change a category you chose, or a memo you typed, yourself.
+        Rules beat the category you last used for a payee. They never change a category you chose, or a memo you typed, yourself. Apply
+        rules does the same to the transactions you already have, and adds the categories of scheduled payments.
       </HowThisWorks>
       {page.rules.error && <LoadFailed what="your rules" />}
       <RuleTable page={page} />

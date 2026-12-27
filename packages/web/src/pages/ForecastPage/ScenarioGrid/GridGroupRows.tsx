@@ -1,7 +1,8 @@
+import { AmountOrDash } from '#src/components/AmountOrDash.tsx';
 import styles from './ScenarioGrid.module.css';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 import { required, sum } from '@budget/core';
-import { cell, whole } from '#src/lib/format.ts';
+import { whole } from '#src/lib/format.ts';
 import { GridRow } from './GridRow.tsx';
 import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
 import type { Grid, GridGroup } from './useScenarioGrid.ts';
@@ -15,7 +16,7 @@ export function GridGroupRows({ group, closed, toggle, real, planned, onOpen }: 
   return (
     <>
       <tr className="app-table-group">
-        <td className="sticky-left">
+        <th scope="row" className="sticky-left">
           <button
             type="button"
             className="group-toggle"
@@ -27,10 +28,10 @@ export function GridGroupRows({ group, closed, toggle, real, planned, onOpen }: 
             {isOpen ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />}
             <span className={styles['scenarioName']}>{group.name}</span>
           </button>
-        </td>
+        </th>
         {planned.map(({ month, cells }) => (
           <td key={month} className="num">
-            {cell(sum(group.categories.map(({ id }) => required(cells.get(id)).need)), whole)}
+            <AmountOrDash amount={sum(group.categories.map(({ id }) => required(cells.get(id)).need))} show={whole} />
           </td>
         ))}
       </tr>

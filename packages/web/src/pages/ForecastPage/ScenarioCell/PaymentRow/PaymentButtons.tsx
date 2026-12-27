@@ -1,3 +1,4 @@
+import { nameTip } from '#src/lib/tip.ts';
 import { type Frequency, formatMonth } from '@budget/core';
 import { Button } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
@@ -16,7 +17,7 @@ export function PaymentButtons({ onEdit, month, onRemove, kind, isPast, name, fr
     (kind === 'own' || kind === 'real') &&
     !isPast && (
       <>
-        <Button type="text" icon={<EditOutlined aria-hidden />} aria-label={`Edit ${name}`} title="Edit" onClick={onEdit} />
+        <Button type="text" icon={<EditOutlined aria-hidden />} {...nameTip(`Edit ${name}`)} onClick={onEdit} />
         <DeleteButton
           label={`Delete ${name}`}
           warning={

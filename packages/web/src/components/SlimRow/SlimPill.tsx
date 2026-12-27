@@ -1,18 +1,17 @@
+import { CutShort } from '#src/components/CutShort.tsx';
 import { definedOnly } from '@budget/core';
 import { Tag } from 'antd';
-import type { ReactNode } from 'react';
 import styles from './SlimRow.module.css';
 
 interface SlimPillProperties {
   readonly color?: 'blue' | 'orange' | 'red';
-  readonly title?: string | undefined;
-  readonly children: ReactNode;
+  readonly children: string;
 }
 
-export function SlimPill({ color, title, children }: SlimPillProperties) {
+export function SlimPill({ color, children }: SlimPillProperties) {
   return (
-    <Tag className={String(styles['pill'])} {...definedOnly({ color, title })}>
-      {children}
+    <Tag className={String(styles['pill'])} {...definedOnly({ color })}>
+      <CutShort text={children} />
     </Tag>
   );
 }

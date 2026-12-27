@@ -1,3 +1,4 @@
+import { tip } from '#src/lib/tip.ts';
 import { PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
@@ -20,7 +21,7 @@ export function RulesHeader({ apply, setEditing }: RulesHeaderProperties) {
             onClick={() => {
               apply.mutate();
             }}
-            title={WHAT_APPLYING_DOES}
+            {...tip(WHAT_APPLYING_DOES)}
           >
             Apply rules
           </Button>

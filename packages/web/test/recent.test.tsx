@@ -74,7 +74,7 @@ describe('the Recent card', () => {
     expect(list).toHaveTextContent(`${formatDate('2026-12-13')}Card shopChoose category for Card shopPending-£4.50`);
     expect(list).toHaveTextContent(`${formatDate('2026-12-03')}AcmeReady to Assign£2,500.00`);
     expect(list).toHaveTextContent(`${formatDate('2026-12-03')}CafeFood-£4.50`);
-    expect(within(await row('Big shop')).getByText('Split')).toHaveAttribute('title', 'Food, Fun (Toys), Transfer: Savings');
+    expect(await row('Big shop')).toHaveTextContent('Split: Food, Fun (Toys), Transfer: Savings');
     expect(within(list).getByRole('link', { name: 'Cafe' })).toHaveAttribute('href', '/transactions?q=payee%20%3D%20Cafe');
     expect(within(list).getByRole('link', { name: 'Choose category for Mystery' })).toHaveAttribute('href', '/categorise/odd');
     expect(within(list).getByRole('link', { name: 'Choose category for Card shop' })).toHaveAttribute(

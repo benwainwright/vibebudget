@@ -168,7 +168,7 @@ describe('the budget', () => {
     renderApp('/budget/2026-12');
     const food = within(await screen.findByTestId('category-Food')).getByTestId('available');
     expect(food).toHaveClass('ant-tag-gold');
-    expect(food).toHaveAttribute('title', 'Partly funded: needs £30.00 more');
+    expect(food).toHaveAttribute('data-tip', 'Partly funded: needs £30.00 more');
     expect(within(screen.getByTestId('category-Fun')).getByTestId('available')).toHaveClass('ant-tag-green');
   });
 

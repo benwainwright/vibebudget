@@ -187,7 +187,7 @@ describe('accounts', () => {
     const { user } = renderApp('/accounts');
     const check = await screen.findByTestId('balance-check');
     expect(check).toHaveTextContent('Bank says £125.00');
-    await user.click(within(check).getByRole('button', { name: 'Match bank' }));
+    await user.click(within(check).getByRole('button', { name: /^Match bank/ }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/accounts/acc-1/reconcile')).toHaveLength(1);
     });

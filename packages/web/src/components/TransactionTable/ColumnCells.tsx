@@ -8,9 +8,15 @@ interface ColumnCellsProperties {
 }
 
 export function ColumnCells({ columns, cells }: ColumnCellsProperties) {
-  return columns.map((column) => (
-    <td key={column} className={cellClass(column)} data-category-cell={column === 'category' ? true : undefined}>
-      {valueFor(cells, column)}
-    </td>
-  ));
+  return columns.map((column) =>
+    column === 'payee' ? (
+      <th key={column} scope="row" className={cellClass(column)}>
+        {valueFor(cells, column)}
+      </th>
+    ) : (
+      <td key={column} className={cellClass(column)} data-category-cell={column === 'category' ? true : undefined}>
+        {valueFor(cells, column)}
+      </td>
+    ),
+  );
 }

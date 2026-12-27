@@ -38,7 +38,7 @@ export class Shell extends Component {
 
   public async togglePot(name: string) {
     await this.page.getByRole('button', { name: 'Choose which pots show' }).click();
-    await this.page.getByRole('menuitem', { name }).click();
+    await this.page.getByRole('menuitemcheckbox', { name }).click();
     await this.page.keyboard.press('Escape');
   }
 

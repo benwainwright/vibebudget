@@ -4,7 +4,7 @@ export type ColumnWidths = Partial<Record<TransactionColumn, number>>;
 
 export const PICK_WIDTH = 40;
 export const MENU_WIDTH = 56;
-const NARROWEST = 60;
+export const NARROWEST = 60;
 
 const USUAL_WIDTHS: Record<TransactionColumn, number> = {
   date: 110,
@@ -19,7 +19,7 @@ const USUAL_WIDTHS: Record<TransactionColumn, number> = {
 
 const KEEPS_ITS_WIDTH = new Set<TransactionColumn>(['date', 'amount', 'balance']);
 
-const widthOf = (widths: ColumnWidths, column: TransactionColumn) => valueFor(widths, column) ?? valueFor(USUAL_WIDTHS, column);
+export const widthOf = (widths: ColumnWidths, column: TransactionColumn) => valueFor(widths, column) ?? valueFor(USUAL_WIDTHS, column);
 
 interface ColumnStylesInput {
   readonly columns: readonly TransactionColumn[];

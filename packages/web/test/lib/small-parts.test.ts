@@ -9,7 +9,7 @@ import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts'
 import { ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
 import { categoryName } from '#src/lib/labels.ts';
 import { pressableRow } from '#src/lib/pressable-row.ts';
-import { tableLabel } from '#src/lib/table-label.tsx';
+import { tableLabel } from '#src/components/DataTable/table-parts.tsx';
 
 afterEach(() => {
   document.body.replaceChildren();

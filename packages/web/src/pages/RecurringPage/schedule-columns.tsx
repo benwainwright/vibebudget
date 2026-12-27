@@ -48,6 +48,7 @@ export const scheduleColumns = (schedules: Schedules): Columns => [
   {
     title: 'Scheduled payment',
     key: 'name',
+    rowScope: 'row',
     ...schedules.sortable('name'),
     render: (_item, series) => (
       <>

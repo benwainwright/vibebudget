@@ -75,7 +75,7 @@ describe('access tokens', () => {
       expect(api.sent('POST', '/api/access-tokens')[0]?.body).toEqual({ name: 'Fixer', canChange: true });
     });
     const old = screen.getByRole('listitem', { name: 'Old script' });
-    await user.click(within(old).getByRole('button', { name: 'Revoke' }));
+    await user.click(within(old).getByRole('button', { name: /^Revoke/ }));
     await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Revoke' }));
     await waitFor(() => {
       expect(screen.queryByRole('listitem', { name: 'Old script' })).not.toBeInTheDocument();

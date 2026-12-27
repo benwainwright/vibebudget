@@ -1,3 +1,4 @@
+import { CardTitle } from '#src/components/CardTitle.tsx';
 import { SimilarGroup } from './SimilarGroup.tsx';
 
 import type { PayeeSummary } from '@budget/core';
@@ -17,7 +18,10 @@ export interface SimilarPayeesProperties {
 export function SimilarPayees({ groups, onMerge }: SimilarPayeesProperties) {
   const { all, setAll, notSame } = useSimilarPayees();
   return (
-    <Card size="small" title={`${String(groups.length)} payee${groups.length === 1 ? '' : 's'} may have more than one name`}>
+    <Card
+      size="small"
+      title={<CardTitle>{`${String(groups.length)} payee${groups.length === 1 ? '' : 's'} may have more than one name`}</CardTitle>}
+    >
       <Flex vertical gap={8} role="list" aria-label="Payees to merge">
         <Muted small>Some names not the same as the rest? Leave them out with their ✕, then merge the others.</Muted>
         {(all ? groups : groups.slice(0, SUGGESTIONS_AT_ONCE)).map((group) => (

@@ -71,8 +71,8 @@ describe('AccountsPage', () => {
     const { user } = renderApp('/accounts');
     expect(await screen.findByText(/Monzo stopped sharing data, so it isn’t syncing/)).toBeInTheDocument();
     expect(screen.getByText('Reconnect needed')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Reconnect' }));
+    expect(screen.queryByRole('button', { name: /^Sync/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Reconnect/ }));
     await waitFor(() => {
       expect(go).toHaveBeenCalledWith('https://auth.monzo.test/?state=x');
     });
@@ -89,7 +89,7 @@ describe('AccountsPage', () => {
     });
     const { user } = renderApp('/accounts');
     expect(await screen.findByText(/Monzo stopped sharing data, so it isn’t syncing/)).toBeInTheDocument();
-    await user.click(screen.getAllByRole('button', { name: 'Reconnect' })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('button', { name: /^Reconnect/ })[0] as HTMLElement);
     expect(await screen.findByText('Monzo is down')).toBeInTheDocument();
   });
 
@@ -107,7 +107,7 @@ describe('AccountsPage', () => {
     expect(within(pension).getByText('Manual')).toBeInTheDocument();
     expect(within(pension).getByText('Tracking')).toBeInTheDocument();
     expect(within(pension).getByText('Closed')).toBeInTheDocument();
-    expect(within(pension).queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument();
+    expect(within(pension).queryByRole('button', { name: /^Sync/ })).not.toBeInTheDocument();
   });
 
   it('says how far an account that’s no longer linked was synced', async () => {
@@ -136,9 +136,9 @@ describe('AccountsPage', () => {
     });
     const { user } = renderApp('/accounts');
     const row = await screen.findByTestId('account-Monzo Current');
-    await user.click(within(row).getByRole('button', { name: 'Sync' }));
+    await user.click(within(row).getByRole('button', { name: /^Sync/ }));
     expect(await screen.findByText('Imported 2 new transactions')).toBeInTheDocument();
-    await user.click(within(row).getByRole('button', { name: 'Sync' }));
+    await user.click(within(row).getByRole('button', { name: /^Sync/ }));
     expect(await screen.findByText('Imported 1 new transaction')).toBeInTheDocument();
     expect(await screen.findByText('Auto budget assigned £10.00')).toBeInTheDocument();
     expect(api.sent('POST', '/api/accounts/acc-bank/sync')).toHaveLength(2);
@@ -153,11 +153,11 @@ describe('AccountsPage', () => {
     });
     const { user } = renderApp('/accounts');
     const row = await screen.findByTestId('account-Monzo Current');
-    await user.click(within(row).getByRole('button', { name: 'Sync' }));
+    await user.click(within(row).getByRole('button', { name: /^Sync/ }));
     await waitFor(() => {
-      expect(within(row).getByRole('button', { name: 'Sync' })).toHaveAttribute('data-loading', 'true');
+      expect(within(row).getByRole('button', { name: /^Sync/ })).toHaveAttribute('data-loading', 'true');
     });
-    expect(within(screen.getByTestId('account-New Saver')).getByRole('button', { name: 'Sync' })).not.toHaveAttribute('data-loading');
+    expect(within(screen.getByTestId('account-New Saver')).getByRole('button', { name: /^Sync/ })).not.toHaveAttribute('data-loading');
     syncing.resolve({ accountId: 'acc-bank', imported: 0 });
     expect(await screen.findByText('Imported 0 new transactions')).toBeInTheDocument();
   });
@@ -172,12 +172,12 @@ describe('AccountsPage', () => {
       'POST /api/accounts/acc-bank/sync': () => syncing.promise,
     });
     const { user } = renderApp('/accounts');
-    await user.click(await screen.findByRole('button', { name: 'Sync' }));
+    await user.click(await screen.findByRole('button', { name: /^Sync/ }));
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
     await user.click(screen.getByRole('link', { name: 'Settings' }));
     await user.click(await screen.findByRole('link', { name: /^Accounts/ }));
     const row = await screen.findByTestId('account-Monzo Current');
-    expect(within(row).getByRole('button', { name: 'Sync' })).toHaveAttribute('data-loading', 'true');
+    expect(within(row).getByRole('button', { name: /^Sync/ })).toHaveAttribute('data-loading', 'true');
     await user.click(screen.getByRole('link', { name: 'Transactions' }));
     syncing.resolve({ accountId: 'acc-bank', imported: 3 });
     expect(await screen.findByText('Imported 3 new transactions')).toBeInTheDocument();
@@ -190,7 +190,7 @@ describe('AccountsPage', () => {
       'POST /api/accounts/acc-bank/sync': { status: 502, body: { error: 'Rate limited' } },
     });
     const { user } = renderApp('/accounts');
-    await user.click(await screen.findByRole('button', { name: 'Sync' }));
+    await user.click(await screen.findByRole('button', { name: /^Sync/ }));
     expect(await screen.findByText('Rate limited')).toBeInTheDocument();
   });
 
@@ -302,9 +302,9 @@ describe('AccountsPage', () => {
     const { user } = renderApp('/accounts');
     expect(await screen.findAllByText('Couldn’t load your accounts')).not.toHaveLength(0);
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Link Monzo' })).toBeEnabled();
+      expect(screen.getByRole('link', { name: 'Link Monzo' })).toBeEnabled();
     });
-    await user.click(screen.getByRole('button', { name: 'Link Monzo' }));
+    await user.click(screen.getByRole('link', { name: 'Link Monzo' }));
     expect(await screen.findByRole('heading', { name: 'Link Monzo' })).toBeInTheDocument();
   });
 });

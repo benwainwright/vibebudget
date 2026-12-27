@@ -99,7 +99,7 @@ test('counts what was categorised in the budget', async () => {
   const { budget } = app;
   await budget.goto();
   await expect(budget.available('Fun')).toHaveText('-£2.00');
-  await expect(budget.available('Groceries')).toHaveText('£46.00');
+  await expect(budget.available('Groceries')).toContainText('£46.00');
   await expect(budget.readyToAssign).toContainText('£170.00');
 });
 

@@ -1,4 +1,5 @@
-import { Flex, Typography, Button } from 'antd';
+import { Subtitle } from '#src/components/Subtitle.tsx';
+import { Flex, Button } from 'antd';
 import type { CategorySummaryProperties } from './CategorySummary.tsx';
 
 type SummaryHeadingProperties = Readonly<Pick<CategorySummaryProperties, 'categories' | 'onClear'>>;
@@ -6,7 +7,7 @@ type SummaryHeadingProperties = Readonly<Pick<CategorySummaryProperties, 'catego
 export function SummaryHeading({ categories, onClear }: SummaryHeadingProperties) {
   return (
     <Flex justify="space-between" align="center" gap={8}>
-      <Typography.Text strong>{categories.length} chosen</Typography.Text>
+      <Subtitle isUnderPage>{categories.length} chosen</Subtitle>
       <Button type="link" size="small" aria-label="Clear selection" onClick={onClear} style={{ paddingInline: 0 }}>
         Clear
       </Button>

@@ -1,5 +1,5 @@
+import { DataTable } from '#src/components/DataTable/DataTable.tsx';
 import type { RecurringSummary } from '@budget/core';
-import { Table } from 'antd';
 import { SortableList } from '#src/components/Sortable/SortableList.tsx';
 import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
 import { rowTestId } from '#src/lib/row-test-id.ts';
@@ -15,15 +15,15 @@ export function ScheduleTable({ schedules }: ScheduleTableProperties) {
   const { isNarrow, list, drawn, recurring, reorder, onChange } = schedules;
   return (
     <SortableList ids={list.map((series) => series.id)} onReorder={reorder.mutate}>
-      <Table<RecurringSummary>
+      <DataTable<RecurringSummary>
         className="page-table"
         size={isNarrow ? 'small' : undefined}
+        label="Scheduled payments"
         components={{ body: { row: SortableRow } }}
         tableLayout="fixed"
         rowKey="id"
         dataSource={drawn}
         loading={recurring.isPending}
-        pagination={false}
         onChange={onChange}
         showSorterTooltip={false}
         onRow={rowTestId((series) => `recurring-${series.name}`)}

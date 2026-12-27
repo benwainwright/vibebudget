@@ -8,13 +8,18 @@ function matching(choices: readonly Choice[], search: string): readonly Choice[]
   return choices.filter(({ name, group }) => name.toLowerCase().includes(typed) || group.toLowerCase().includes(typed));
 }
 
+const inGroups = (shown: readonly Choice[]) =>
+  [...new Set(shown.map(({ group }) => group))].map((name) => ({ name, choices: shown.filter(({ group }) => group === name) }));
+
 export function useCategorySheet({ onChange, ...choosing }: ChoosingProperties) {
   const [search, setSearch] = useState('');
+  const shown = matching(useCategoryChoices(choosing), search);
   return {
     search,
     setSearch,
-    shown: matching(useCategoryChoices(choosing), search),
-    pick: ({ id }: Choice) => {
+    shown,
+    groups: inGroups(shown),
+    onPick: ({ id }: Choice) => {
       followChoice(id, { onChange, onSplit: choosing.onSplit });
     },
   };

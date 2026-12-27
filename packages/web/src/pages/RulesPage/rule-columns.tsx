@@ -32,6 +32,6 @@ export const ruleColumns = (rules: Rules): Columns => [
     width: HANDLE_WIDTH,
     render: (_item, rule) => <DragHandle name={rule.name} disabled={isUnsaved(rule.id)} />,
   },
-  { title: 'Rule', key: 'rule', render: (_item, rule) => <RuleSummary rule={rule} rules={rules} /> },
+  { title: 'Rule', key: 'rule', rowScope: 'row', render: (_item, rule) => <RuleSummary rule={rule} rules={rules} /> },
   ...(rules.isNarrow ? [] : wideColumns(rules)),
 ];

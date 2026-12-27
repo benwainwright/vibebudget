@@ -151,7 +151,7 @@ describe('DashboardPage', () => {
     });
     renderApp('/');
     const list = await screen.findByTestId('upcoming');
-    expect(list).toHaveTextContent('10 DecGymOverdue-£35.00');
+    expect(list).toHaveTextContent('10 DecGymOverdue, match or dismiss Gym, due 10 Dec-£35.00');
     await waitFor(() => {
       expect(list).toHaveTextContent('18 DecPayReady to Assign£2,500.00');
     });
@@ -160,8 +160,13 @@ describe('DashboardPage', () => {
     expect(
       within(list)
         .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['Match or dismiss Gym, due 10 Dec', 'Change Gym, due 10 Dec', 'Change Pay, due 18 Dec', 'Change Phone, due 20 Dec']);
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
+    ).toEqual([
+      'Overdue, match or dismiss Gym, due 10 Dec',
+      'Change Gym, due 10 Dec',
+      'Change Pay, due 18 Dec',
+      'Change Phone, due 20 Dec',
+    ]);
     expect(within(list).getByRole('link', { name: 'Gym' })).toHaveAttribute('href', '/transactions?q=schedule%20%3D%20Gym');
   });
 

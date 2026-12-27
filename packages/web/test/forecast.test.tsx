@@ -1,3 +1,4 @@
+import { cellsIn } from '#test/support/finding.ts';
 import { formatDate } from '#src/lib/format.ts';
 import { addMonths, currentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -98,12 +99,18 @@ describe('forecast report', () => {
     expect(screen.getByText('£5.00 of £20.00 funded')).toBeInTheDocument();
     expect(screen.getByTestId('event-Rent-2027-01-01')).toHaveTextContent('£90.00 not funded');
     const months = screen.getByRole('table', { name: 'Forecast by month' });
-    expect(
-      within(within(months).getByTestId('month-2027-01'))
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual(['Jan 2027', '£10.00', '£3,000.00', '£105.00', '£15.00', '£2,900.00', '–', '-£95.00 1 Jan 2027', '-£105.00']);
-    expect(within(within(months).getByTestId('month-2026-12')).getAllByRole('cell')[4]).toHaveTextContent('–');
+    expect(cellsIn(within(months).getByTestId('month-2027-01')).map((cell) => cell.textContent)).toEqual([
+      'Jan 2027',
+      '£10.00',
+      '£3,000.00',
+      '£105.00',
+      '£15.00',
+      '£2,900.00',
+      '–£0.00',
+      '-£95.00 1 Jan 2027',
+      '-£105.00',
+    ]);
+    expect(cellsIn(within(months).getByTestId('month-2026-12'))[4]).toHaveTextContent('–');
 
     await pick(user, 'To the end of next month');
     expect(await screen.findByText('The budget balances')).toBeInTheDocument();
@@ -116,7 +123,7 @@ describe('forecast report', () => {
       screen.getByText(`At its lowest in the days shown, on ${formatDate('2026-12-31')}, you’d have £10.00 on hand.`),
     ).toBeInTheDocument();
     expect(screen.getByText(/Nothing is expected in or out in this time/)).toBeInTheDocument();
-    expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[8]).toHaveTextContent('–');
+    expect(cellsIn(screen.getByTestId('month-2026-12'))[8]).toHaveTextContent('–');
     expect(api.sent('GET', '/api/reports/forecast').map((request) => request.query.toString())).toEqual(['months=12', 'months=1']);
   });
 
@@ -159,7 +166,7 @@ describe('forecast report', () => {
     expect(screen.getByText('At its lowest, on 1 Jan 2027, you’d be £90.00 short, with £400.00 set aside.')).toBeInTheDocument();
     expect(screen.getByText('Payments that would use it: Rent on 1 Jan 2027 (£100.00).')).toBeInTheDocument();
     expect(await screen.findByText('£400.00 more from set aside')).toBeInTheDocument();
-    expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[6]).toHaveTextContent('£400.00');
+    expect(cellsIn(screen.getByTestId('month-2026-12'))[6]).toHaveTextContent('£400.00');
 
     await pick(user, 'Next 6 months');
     expect(await screen.findByText('Money runs out on 2 Jan 2027')).toBeInTheDocument();
@@ -248,8 +255,8 @@ describe('forecast report', () => {
       'Partly short because of spending: £15.00 of the £40.00 missing is already spent',
     );
     expect(screen.getByTestId('event-Gifts-2026-12-30')).not.toHaveTextContent('spending');
-    expect(within(screen.getByTestId('month-2026-12')).getAllByRole('cell')[4]).toHaveTextContent('£105.00 £45.00 already spent');
-    expect(within(screen.getByTestId('month-2027-01')).getAllByRole('cell')[4]).toHaveTextContent('£15.00');
+    expect(cellsIn(screen.getByTestId('month-2026-12'))[4]).toHaveTextContent('£105.00 £45.00 already spent');
+    expect(cellsIn(screen.getByTestId('month-2027-01'))[4]).toHaveTextContent('£15.00');
   });
 
   it('lists the ledger from what’s in the accounts, less what’s set aside already, with each share put away', async () => {
@@ -273,10 +280,10 @@ describe('forecast report', () => {
         .map((row) => row.textContent),
     ).toEqual([
       'DatePaymentAmountAge of moneyOn handSet aside',
-      '30 DecIn your accounts£1,000.00–',
+      '30 DecIn your accounts£1,000.00–£0.00',
       '30 DecAlready set aside for longer targets-£400.00£600.00£400.00',
       '30 DecHoliday Saving-£23.3012 days£576.70£423.30',
-      '2 Jan 2027Car Taken back from saving£10.00£586.70–',
+      '2 Jan 2027Car Taken back from saving£10.00£586.70–£0.00',
     ]);
     unmount();
 
@@ -302,7 +309,7 @@ describe('forecast report', () => {
     expect(await screen.findByText('Your own dates')).toBeInTheDocument();
     expect(await screen.findByRole('table', { name: 'Ledger' })).toBeInTheDocument();
     const day = `${addMonths(currentMonth(), 3)}-10`;
-    const input = screen.getAllByLabelText('From and to')[0] as HTMLElement;
+    const input = screen.getByLabelText('From');
     await user.click(input);
     await user.clear(input);
     await user.type(input, dayjs(day).format('D MMM YYYY'));

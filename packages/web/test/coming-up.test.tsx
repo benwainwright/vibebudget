@@ -61,7 +61,7 @@ describe('everything coming up', () => {
     expect(await screen.findByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
     expect(asked(api).at(-1)).toEqual(['2026-12-22', '2027-01-22']);
-    expect(lists()).toEqual(['10 DecGymOverdue-£35.0024 DecGym-£35.00', '21 Jan 2027Gym-£35.00']);
+    expect(lists()).toEqual(['10 DecGymOverdue, match or dismiss Gym, due 10 Dec-£35.0024 DecGym-£35.00', '21 Jan 2027 2027Gym-£35.00']);
   });
 
   it('looks further ahead, or between your own dates', async () => {
@@ -70,7 +70,7 @@ describe('everything coming up', () => {
     await screen.findByRole('heading', { name: 'January 2027' });
     await choose({ user, container, label: 'Dates shown', option: 'Next 3 months' });
     expect(await screen.findByRole('heading', { name: 'February 2027' })).toBeInTheDocument();
-    const from = screen.getAllByLabelText('From and to')[0] as HTMLElement;
+    const from = screen.getByLabelText('From');
     await user.click(from);
     await user.clear(from);
     await user.type(from, '1 Feb 2027');
@@ -125,7 +125,7 @@ describe('everything coming up', () => {
   it('dismisses an overdue one', async () => {
     setup();
     const { user } = renderApp(PATH);
-    await user.click(await screen.findByRole('button', { name: /^Match or dismiss/ }));
+    await user.click(await screen.findByRole('button', { name: /match or dismiss/ }));
     await user.click(await screen.findByRole('button', { name: 'Dismiss, it isn’t coming' }));
     await waitFor(() => {
       expect(screen.queryByText('Overdue')).not.toBeInTheDocument();

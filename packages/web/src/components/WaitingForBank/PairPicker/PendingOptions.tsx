@@ -1,5 +1,6 @@
+import { Subtitle } from '#src/components/Subtitle.tsx';
 import { originalPayee } from '@budget/core';
-import { Flex, Tag, Typography } from 'antd';
+import { Flex, Tag } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
 import { PairOption } from './PairOption.tsx';
 import type { usePairPicker } from './usePairPicker.ts';
@@ -11,7 +12,7 @@ type PendingOptionsProperties = Readonly<
 export function PendingOptions({ pending, accountName, isOtherSplit, choosePending }: PendingOptionsProperties) {
   return (
     <Flex vertical gap={4}>
-      <Typography.Text strong>Not settled yet</Typography.Text>
+      <Subtitle>Not settled yet</Subtitle>
       <div role="list" aria-label="The bank’s pending payments">
         {pending.map((payment) => (
           <PairOption

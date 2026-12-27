@@ -1,3 +1,4 @@
+import { cellsIn } from '#test/support/finding.ts';
 import { formatDate } from '#src/lib/format.ts';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -194,12 +195,12 @@ describe('pots in the sidebar', () => {
     expect(within(nav).getByText('Hidden pots (1)')).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Choose which pots show' }));
-    const holiday = await screen.findByRole('checkbox', { name: 'Holiday' });
+    const holiday = await screen.findByRole('menuitemcheckbox', { name: 'Holiday' });
     expect(holiday).not.toBeChecked();
-    await user.click(screen.getByRole('menuitem', { name: 'Holiday' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Holiday' }));
     expect(await within(nav).findByText('Holiday')).toBeInTheDocument();
-    await user.click(screen.getByRole('menuitem', { name: 'Bills' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Holiday' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Bills' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Holiday' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/pots/settings').at(-1)?.body).toEqual({ hiddenPotIds: ['bills', 'holiday'] });
     });
@@ -437,20 +438,18 @@ describe('spending report', () => {
     const table = await screen.findByRole('table', { name: 'Spending by category and month' });
     const { from, to } = presetRange(DEFAULT_PRESET);
     expect(api.sent('GET', '/api/reports/spending')[0]?.query.toString()).toBe(`from=${from}&to=${to}`);
-    const cells = (testId: string) =>
-      within(within(table).getByTestId(testId))
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent);
+    const cells = (testId: string) => cellsIn(within(table).getByTestId(testId)).map((cell) => cell.textContent);
     expect(cells('group-Bills')).toEqual(['Bills', '£1,000.00', '£1,000.00', '£2,000.00', '£1,000.00']);
-    expect(cells('row-Games')).toEqual(['Games', '–', '£30.00', '£30.00', '£15.00']);
-    expect(
-      within(await within(table).findByTestId('row-total'))
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual(['£1,000.00', '£1,030.00', '£2,030.00', '£1,015.00']);
+    expect(cells('row-Games')).toEqual(['Games', '–£0.00', '£30.00', '£30.00', '£15.00']);
+    expect(cellsIn(await within(table).findByTestId('row-total')).map((cell) => cell.textContent)).toEqual([
+      '£1,000.00',
+      '£1,030.00',
+      '£2,030.00',
+      '£1,015.00',
+    ]);
     expect(cells('income-Income')).toEqual(['Income', '£2,500.00', '£2,505.00', '£5,005.00', '£2,502.50']);
     expect(cells('income-Ready to Assign')).toEqual(['Ready to Assign', '£2,500.00', '£2,500.00', '£5,000.00', '£2,500.00']);
-    expect(cells('income-Uncategorised')).toEqual(['Uncategorised', '–', '£5.00', '£5.00', '£2.50']);
+    expect(cells('income-Uncategorised')).toEqual(['Uncategorised', '–£0.00', '£5.00', '£5.00', '£2.50']);
     expect(cells('row-left')).toEqual(['£1,500.00', '£1,475.00', '£2,975.00', '£1,487.50']);
 
     await choose({ user, container: document.body, label: 'Dates shown', option: 'Last 6 months' });

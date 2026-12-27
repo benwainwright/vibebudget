@@ -25,7 +25,7 @@ export function TargetProgressBar({ name, rule, progress }: TargetProgressBarPro
       aria-valuemax={total}
       aria-valuenow={shown}
       aria-valuetext={summary}
-      title={summary}
+      data-tip={summary}
     >
       <div className={className} style={{ width: asPercent(share) }} />
       <TargetSteps {...progress} />

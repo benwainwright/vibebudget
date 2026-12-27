@@ -1,0 +1,14 @@
+.tip {
+  position: fixed;
+  z-index: 2000;
+  width: max-content;
+  max-width: 272px;
+  padding: 6px 10px;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  background: rgb(0 0 0 / 88%);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  transform: translateX(-50%);
+}

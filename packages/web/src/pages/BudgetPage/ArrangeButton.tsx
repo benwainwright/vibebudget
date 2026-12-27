@@ -1,3 +1,4 @@
+import { nameTip } from '#src/lib/tip.ts';
 import { EditOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import styles from './BudgetView.module.css';
@@ -11,9 +12,8 @@ export function ArrangeButton({ isArranging, setIsArranging }: ArrangeButtonProp
       className={String(styles['arrange'])}
       type={isArranging ? 'primary' : 'default'}
       icon={<EditOutlined aria-hidden />}
-      aria-label="Move and edit categories"
+      {...nameTip('Move and edit categories')}
       aria-pressed={isArranging}
-      title="Move and edit categories"
       onClick={() => {
         setIsArranging(!isArranging);
       }}

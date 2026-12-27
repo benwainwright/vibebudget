@@ -1,10 +1,3 @@
-import { Button } from 'antd';
-import { Link } from 'react-router';
+import { ButtonLink } from './ButtonLink/ButtonLink.tsx';
 
-export function ToTransactions() {
-  return (
-    <Link to="/transactions">
-      <Button tabIndex={-1}>Go to Transactions</Button>
-    </Link>
-  );
-}
+export const ToTransactions = () => <ButtonLink to="/transactions">Go to Transactions</ButtonLink>;

@@ -14,7 +14,7 @@ export function PayeeHints({ transaction, context }: PayeeCellProperties) {
     .filter(({ text }) => text !== '')
     .map(({ Icon, text }) => (
       <Muted small key={text}>
-        <Icon aria-label={text} title={text} />
+        <Icon aria-label={text} />
       </Muted>
     ));
 }

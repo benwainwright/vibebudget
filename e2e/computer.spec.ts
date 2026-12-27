@@ -56,7 +56,7 @@ for (const width of [1440, 700, 390]) {
     await page.mouse.move(width / 2, 400);
     await page.mouse.wheel(0, 300);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
-    const group = page.getByTestId('group-Everyday').getByRole('cell').first();
+    const group = page.getByTestId('group-Everyday').getByRole('rowheader');
     await expect(group).toBeInViewport({ ratio: 1 });
     const headings = await bottomOf(page.getByRole('columnheader', { name: 'Assigned' }));
     expect(Math.abs((await topOf(group)) - headings)).toBeLessThanOrEqual(1);
@@ -123,7 +123,7 @@ test('hides and resizes the columns of transactions, and remembers', async () =>
   await page.keyboard.press('Escape');
   const [payee, category] = ['Payee', 'Category'].map((name) => page.getByRole('columnheader', { name }));
   const before = await columnWidth(payee!);
-  const handle = await boxOf(page.getByRole('button', { name: 'Resize payee' }));
+  const handle = await boxOf(page.getByRole('slider', { name: 'Resize payee' }));
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(handle.x + handle.width / 2 + 60, handle.y, { steps: 4 });

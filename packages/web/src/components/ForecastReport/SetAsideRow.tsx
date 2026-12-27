@@ -13,7 +13,7 @@ export function SetAsideRow({ data, isNarrow }: SetAsideRowProperties) {
     data.setAside > 0 && (
       <tr data-testid="ledger-set-aside">
         <td style={{ whiteSpace: 'nowrap' }}>{formatDate(data.from)}</td>
-        <td>Already set aside for longer targets</td>
+        <th scope="row">Already set aside for longer targets</th>
         <td className="num">
           <Amount value={-data.setAside} />
         </td>

@@ -12,7 +12,7 @@ interface StepRowProperties {
 export function StepRow({ step, detail, short }: StepRowProperties) {
   return (
     <tr>
-      <td>{step.categoryName}</td>
+      <th scope="row">{step.categoryName}</th>
       <td>{detail}</td>
       <td className="num">
         <Amount value={Math.abs(step.amount)} />

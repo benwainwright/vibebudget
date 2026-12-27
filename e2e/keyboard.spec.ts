@@ -81,6 +81,21 @@ test('opens a pop-up, goes into it and comes back out', async () => {
   await expect(button).toBeFocused();
 });
 
+test('explains a control as the keyboard reaches it, and widens a column', async () => {
+  const { page } = prepared().app;
+  const date = page.getByRole('slider', { name: 'Resize date' });
+  const tip = page.locator('[data-bubble]');
+  await pressUntil({ page, key: 'Shift+Tab', reached: date });
+  await expect(tip).toContainText('use the left and right arrow keys');
+  await page.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+  const width = Number(await date.getAttribute('aria-valuenow'));
+  await page.keyboard.press('ArrowRight');
+  await expect(date).toHaveAttribute('aria-valuenow', String(width + 10));
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('slider', { name: 'Resize payee' })).toBeFocused();
+});
+
 test('says what’s wrong with a form, and goes to the first problem', async () => {
   const { page } = prepared().app;
   await page.goto('/settings/scheduled');

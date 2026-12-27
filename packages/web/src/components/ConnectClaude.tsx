@@ -1,10 +1,11 @@
+import { CardTitle } from '#src/components/CardTitle.tsx';
 import { Card, Flex, Typography } from 'antd';
 import { Muted } from './Muted.tsx';
 
 export function ConnectClaude() {
   const address = `${location.origin}/api/mcp`;
   return (
-    <Card title="Use your budget from Claude">
+    <Card title={<CardTitle>Use your budget from Claude</CardTitle>}>
       <Flex vertical gap={12}>
         <Typography.Text>
           In Claude’s settings, open Connectors, add a custom connector with this address, then connect it and say what it can do here.

@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { Pot } from '@budget/core';
 import { DropMenu } from '#src/components/DropMenu.tsx';
-import { Checkbox, Button } from 'antd';
+import { Button, Checkbox, Flex } from 'antd';
 import { SettingOutlined } from '@ant-design/icons';
 
 interface PotChoiceProperties {
@@ -14,10 +14,15 @@ interface PotChoiceProperties {
 
 const potItem = (pot: Pot, isShown: boolean) => ({
   key: pot.id,
+  role: 'menuitemcheckbox',
+  'aria-checked': isShown,
   label: (
-    <Checkbox checked={isShown} tabIndex={-1}>
+    <Flex gap={8}>
+      <span inert>
+        <Checkbox checked={isShown} />
+      </span>
       {pot.name}
-    </Checkbox>
+    </Flex>
   ),
 });
 

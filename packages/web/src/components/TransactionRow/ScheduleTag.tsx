@@ -1,3 +1,4 @@
+import { tip } from '#src/lib/tip.ts';
 import { Link } from 'react-router';
 import { Tag } from 'antd';
 import { RetweetOutlined } from '@ant-design/icons';
@@ -9,7 +10,7 @@ interface ScheduleTagProperties {
 
 export function ScheduleTag({ id, name = 'Recurring' }: ScheduleTagProperties) {
   return (
-    <Link to={`/settings/scheduled?edit=${id}`} title="Edit this scheduled payment">
+    <Link to={`/settings/scheduled?edit=${id}`} {...tip('Edit this scheduled payment')}>
       <Tag color="purple" icon={<RetweetOutlined aria-hidden />} style={{ cursor: 'pointer' }}>
         {name}
       </Tag>

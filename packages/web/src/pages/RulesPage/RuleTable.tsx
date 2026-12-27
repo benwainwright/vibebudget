@@ -1,5 +1,5 @@
+import { DataTable } from '#src/components/DataTable/DataTable.tsx';
 import type { Rule } from '@budget/core';
-import { Table } from 'antd';
 import { SortableList } from '#src/components/Sortable/SortableList.tsx';
 import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
 import { rowTestId } from '#src/lib/row-test-id.ts';
@@ -16,15 +16,15 @@ export function RuleTable({ page }: RuleTableProperties) {
   const list = rules.data ?? [];
   return (
     <SortableList ids={list.map((rule) => rule.id)} onReorder={reorder.mutate}>
-      <Table<Rule>
+      <DataTable<Rule>
+        label="Rules"
+        isHeadSpoken={isNarrow}
         components={{ body: { row: SortableRow } }}
         className="page-table"
         rowKey="id"
         dataSource={shown}
         tableLayout="fixed"
         loading={isLoading}
-        pagination={false}
-        showHeader={!isNarrow}
         size={isNarrow ? 'small' : undefined}
         onRow={rowTestId((rule) => `rule-${rule.name}`)}
         locale={{ emptyText: !isLoading && rules.data ? <NoRules setEditing={page.setEditing} /> : ' ' }}

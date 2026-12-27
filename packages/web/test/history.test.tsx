@@ -1,3 +1,4 @@
+import { cellsIn } from '#test/support/finding.ts';
 import { hasText } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -122,7 +123,7 @@ describe('history', () => {
     });
     const { user } = renderApp('/history');
     await user.click(await screen.findByRole('button', { name: /Reset what’s available in December 2026/ }));
-    const cells = within(screen.getByRole('table', { name: 'Put back in Ready to Assign' })).getAllByRole('cell');
+    const cells = cellsIn(screen.getByRole('table', { name: 'Put back in Ready to Assign' }));
     expect(cells.map((cell) => cell.textContent)).toEqual(['Fun', '£20.00', 'Food', '£1.00']);
     expect(screen.getByRole('button', { name: /Reset what’s assigned in December 2026/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Reset what’s overfunded in December 2026/ })).toBeInTheDocument();

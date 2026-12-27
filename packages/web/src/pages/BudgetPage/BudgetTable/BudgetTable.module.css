@@ -5,7 +5,7 @@
   table-layout: fixed;
 }
 
-.budgetTable :global(.app-table-group) > td {
+.budgetTable :global(.app-table-group) > :is(td, th) {
   position: sticky;
   top: calc(var(--stuck-above) + var(--headings));
   z-index: 2;
@@ -87,7 +87,7 @@
 }
 
 @media (min-width: 576px) {
-  .budgetTable tbody td {
+  .budgetTable tbody :is(td, th) {
     padding-block: 6px;
   }
 

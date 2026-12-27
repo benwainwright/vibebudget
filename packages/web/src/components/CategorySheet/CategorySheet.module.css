@@ -1,12 +1,20 @@
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .search {
   padding: 12px 16px;
 }
 
-.none {
+.none:not(:empty) {
   padding: 0 16px 12px;
 }
 
 .choices {
+  position: relative;
   overflow-y: auto;
   flex: 1;
   overscroll-behavior: contain;

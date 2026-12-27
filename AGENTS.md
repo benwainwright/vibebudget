@@ -347,6 +347,23 @@ reader, voice control or tired eyes.
     results a search found. `SearchBox` does that itself.
   - A notice with a button (`notifyUndoable`) waits while it's in use,
     and F8 goes to it.
+  - `DataTable` asks for the table's name, and speaks its headings when
+    `isHeadSpoken` keeps them out of sight. A plain `<table>` needs an
+    `aria-label`, and a `SpokenHead` where it shows no headings. Mark
+    the cell that names each row: `rowScope: 'row'` on the column, or
+    `<th scope="row">`.
+  - `ButtonLink` is for a button that only goes somewhere, so that it's
+    a link.
+  - `AmountOrDash` shows a dash for nothing, and says £0.00.
+  - `CardTitle` and `Subtitle` give a card and its parts real headings.
+- Never explain something only on hover. ESLint refuses `title` on
+  elements, as only a mouse can open it:
+  - on a control, spread `tip('What it does')`, or `nameTip('Its name')`
+    for an icon. It shows for the mouse and the keyboard, and is read
+    out;
+  - for words that aren't a control, use `Explained`, which opens by
+    touch too. Say it on the page instead where there's room;
+  - for a name that may not fit, use `CutShort`.
 - When what has the focus disappears, `useKeptFocus` moves it to what
   comes next. Check that this lands somewhere sensible.
 - The focus ring comes from `--focus-ring` in `styles/controls.css`.

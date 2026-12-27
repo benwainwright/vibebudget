@@ -1,3 +1,4 @@
+import { Muted } from '#src/components/Muted.tsx';
 import { MergeCellsOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { SelectionBar } from '#src/components/SelectionBar/SelectionBar.tsx';
@@ -20,13 +21,13 @@ export function ChosenPayees({ chosen, setMerging, setSelected }: ChosenPayeesPr
         type="primary"
         icon={<MergeCellsOutlined aria-hidden />}
         disabled={chosen.length < FEWEST_TO_MERGE}
-        title={chosen.length < FEWEST_TO_MERGE ? 'Choose another payee to merge it with' : undefined}
         onClick={() => {
           setMerging(chosen);
         }}
       >
         Merge
       </Button>
+      {chosen.length < FEWEST_TO_MERGE && <Muted small>Choose another to merge it with</Muted>}
     </SelectionBar>
   );
 }

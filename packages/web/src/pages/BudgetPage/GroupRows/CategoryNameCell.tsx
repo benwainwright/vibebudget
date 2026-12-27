@@ -8,7 +8,7 @@ import type { RowProperties } from './row-tools.ts';
 
 export function CategoryNameCell({ category, tools }: RowProperties) {
   return (
-    <td>
+    <th scope="row">
       <Flex gap={8} align="flex-start">
         <span className={clsx(styles['rowTool'], styles['rowMove'])}>
           <DragHandle name={category.name} disabled={tools.isFixed || !tools.savedCategory(category.id)} />
@@ -16,6 +16,6 @@ export function CategoryNameCell({ category, tools }: RowProperties) {
         <CategoryTick category={category} tools={tools} />
         <CategoryDetails category={category} tools={tools} />
       </Flex>
-    </td>
+    </th>
   );
 }

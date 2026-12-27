@@ -1,3 +1,4 @@
+import { CardTitle } from '#src/components/CardTitle.tsx';
 import { Flex, Card, Button } from 'antd';
 import { Loading } from '#src/components/Loading.tsx';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
@@ -19,7 +20,7 @@ export function LinkBankPage() {
     <Flex vertical gap={16}>
       <PageHeader title="Link Monzo" />
       {isNeedsMonzoClient && (
-        <Card title="Set up Monzo" style={{ maxWidth: 720 }}>
+        <Card title={<CardTitle>Set up Monzo</CardTitle>} style={{ maxWidth: 720 }}>
           <MonzoClientForm />
         </Card>
       )}

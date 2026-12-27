@@ -294,9 +294,9 @@ describe('useCategorySheet', () => {
   it('searches, and tells choosing, clearing, transferring and splitting apart', async () => {
     const onSplit = vi.fn();
     const { hook, onChange, names } = await sheet({ value: 'rent', transferAccounts: [savings], onSplit });
-    await hook.act(({ shown, pick }) => {
+    await hook.act(({ shown, onPick }) => {
       for (const choice of shown) {
-        pick(choice);
+        onPick(choice);
       }
     });
     expect(onChange.mock.calls).toEqual([[null], [INCOME_CATEGORY_ID], ['food'], ['power'], ['rent'], ['transfer:acc-2']]);

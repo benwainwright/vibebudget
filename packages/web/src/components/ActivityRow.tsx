@@ -19,15 +19,15 @@ export function ActivityRow({ date, payee, account, memo, isSplit = false, child
   return (
     <tr data-testid="activity">
       <td style={{ whiteSpace: 'nowrap' }}>{formatDate(date)}</td>
-      <td style={{ width: '100%', overflowWrap: 'anywhere' }}>
+      <th scope="row" style={{ width: '100%', overflowWrap: 'anywhere' }}>
         <Link to={searchLink(`${clause('payee', payee)} and date = ${date}`)} className="category-link">
           {payee || 'No payee'}
         </Link>{' '}
-        {isSplit && <Tag title="Part of a split transaction">Split</Tag>}
+        {isSplit && <Tag>Part of a split</Tag>}
         <div>
           <Muted small>{hasText(memo) ? `${memo} · ${account}` : account}</Muted>
         </div>
-      </td>
+      </th>
       <td className="num">{children}</td>
     </tr>
   );

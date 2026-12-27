@@ -1,7 +1,7 @@
 import { required } from '@budget/core';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { packFile } from '#src/pages/DataPage/export-file.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
@@ -28,7 +28,8 @@ export function useStatementForm({ account }: UseStatementFormInput) {
     onError: notifyError,
   });
   const { problems, show, isRight } = useProblems({ file: file === null ? 'Choose a file' : undefined });
-  const submit = () => {
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
     if (isRight()) {
       fill.mutate(required(file));
     }

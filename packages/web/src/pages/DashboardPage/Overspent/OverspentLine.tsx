@@ -10,7 +10,7 @@ interface OverspentLineProperties {
 
 export function OverspentLine({ line }: OverspentLineProperties) {
   return (
-    <Flex justify="space-between" gap={8} align="center">
+    <Flex component="li" justify="space-between" gap={8} align="center">
       <Flex gap={6} align="center">
         <WarningTwoTone aria-hidden twoToneColor="#ff4d4f" />
         <Typography.Text>{line.name}</Typography.Text>

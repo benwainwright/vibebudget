@@ -38,6 +38,10 @@ export class BudgetPage extends Component {
     return this.page.getByTestId(`category-${name}`);
   }
 
+  public targetTip(category: string, text: string): Locator {
+    return this.category(category).locator(`[data-tip*="${text}"]`);
+  }
+
   public available(name: string): Locator {
     return this.category(name).getByTestId('available');
   }

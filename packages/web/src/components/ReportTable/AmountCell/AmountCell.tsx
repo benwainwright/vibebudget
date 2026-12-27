@@ -1,3 +1,4 @@
+import { AmountOrDash } from '#src/components/AmountOrDash.tsx';
 import styles from './AmountCell.module.css';
 import { Typography } from 'antd';
 import { money } from '#src/lib/format.ts';
@@ -15,7 +16,7 @@ export function AmountCell({ amount, strong = false, press }: AmountCellProperti
   if (amount === 0) {
     return (
       <td className="num" style={{ fontWeight: strong ? STRONG_WEIGHT : undefined, color: 'rgba(0,0,0,0.6)' }}>
-        –
+        <AmountOrDash amount={0} />
       </td>
     );
   }

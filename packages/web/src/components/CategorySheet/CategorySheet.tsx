@@ -3,34 +3,27 @@ import { NoMatches } from '#src/components/NoMatches.tsx';
 import { SearchBox } from '#src/components/SearchBox.tsx';
 import type { ChoosingProperties } from '#src/components/CategorySelect/types.ts';
 import styles from './CategorySheet.module.css';
-import { SheetChoice } from './SheetChoice.tsx';
+import { SheetGroup } from './SheetGroup.tsx';
 import { useCategorySheet } from './useCategorySheet.ts';
+import { useOptionKeys } from './useOptionKeys.ts';
 
 export function CategorySheet(properties: ChoosingProperties) {
-  const { search, setSearch, shown, pick } = useCategorySheet(properties);
+  const { search, setSearch, shown, groups, onPick } = useCategorySheet(properties);
+  const { sheet, ...stops } = useOptionKeys(shown, properties.value);
+  const picking = { ...stops, onPick, chosen: properties.value };
   return (
-    <>
+    <div ref={sheet} className={styles['sheet']}>
       <div className={styles['search']}>
         <FocusOnceOpen>
           <SearchBox what="categories" found={shown.length} value={search} onChange={setSearch} />
         </FocusOnceOpen>
       </div>
-      {shown.length === 0 && (
-        <div className={styles['none']}>
-          <NoMatches what="categories" search={search} />
-        </div>
-      )}
+      <div className={styles['none']}>{shown.length === 0 && <NoMatches what="categories" search={search} />}</div>
       <div role="listbox" aria-label="Categories" className={styles['choices']}>
-        {shown.map((choice, index) => (
-          <SheetChoice
-            key={choice.id}
-            before={shown[index - 1]?.group}
-            choice={choice}
-            isChosen={choice.id === properties.value}
-            onPick={pick}
-          />
+        {groups.map((group, index) => (
+          <SheetGroup key={group.name} {...group} isFirst={index === 0} {...picking} />
         ))}
       </div>
-    </>
+    </div>
   );
 }

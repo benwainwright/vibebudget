@@ -14,19 +14,21 @@ interface RecentRowProperties extends Pick<ReturnType<typeof useRecentTransactio
 
 export function RecentRow({ accounts, actions, setPending, setDialog, item, lists }: Readonly<RecentRowProperties>) {
   return (
-    <SlimRow
-      testId={`recent-${item.payee}`}
-      date={item.date}
-      name={item.payee}
-      to={searchLink(clause('payee', item.payee))}
-      category={<RecentCategory accounts={accounts} item={item} lists={lists} />}
-      edit={
-        <>
-          {isPending(item) && <SettleButton className="row-action" payment={item} onSettle={actions.settle} />}
-          <RecentEdit setPending={setPending} setDialog={setDialog} item={item} />
-        </>
-      }
-      amount={<Amount value={item.amount} />}
-    />
+    <li>
+      <SlimRow
+        testId={`recent-${item.payee}`}
+        date={item.date}
+        name={item.payee}
+        to={searchLink(clause('payee', item.payee))}
+        category={<RecentCategory accounts={accounts} item={item} lists={lists} />}
+        edit={
+          <>
+            {isPending(item) && <SettleButton className="row-action" payment={item} onSettle={actions.settle} />}
+            <RecentEdit setPending={setPending} setDialog={setDialog} item={item} />
+          </>
+        }
+        amount={<Amount value={item.amount} />}
+      />
+    </li>
   );
 }

@@ -1,3 +1,4 @@
+import { Explained } from '#src/components/Explained/Explained.tsx';
 import { hasText } from '@budget/core';
 import { Tag } from 'antd';
 import { SettleButton } from '#src/components/SettleButton.tsx';
@@ -19,9 +20,9 @@ export function PendingPayee({ payment, context }: PendingPayeeProperties) {
         <>
           <Tag>Pending</Tag>
           {hasText(typedId) && (
-            <Tag color="green" title="Paired with what you typed in, which it becomes when it settles">
-              Typed in
-            </Tag>
+            <Explained label="Typed in" text="Paired with what you typed in, which it becomes when it settles.">
+              <Tag color="green">Typed in</Tag>
+            </Explained>
           )}
           {isRoomy && hasText(recurringId) && <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />}
         </>

@@ -15,7 +15,7 @@ type ColumnsInput = Pick<ReturnType<typeof useAccountsPage>, 'isNarrow' | 'sync'
 const WIDTHS = { bank: '31%', balance: 120, narrowBalance: 130, sync: 130, actions: 48 };
 
 const describingColumns = (isNarrow: boolean): Columns => [
-  { title: 'Account', key: 'account', render: (_item, account) => <AccountName isNarrow={isNarrow} account={account} /> },
+  { title: 'Account', key: 'account', rowScope: 'row', render: (_item, account) => <AccountName isNarrow={isNarrow} account={account} /> },
   ...(isNarrow
     ? []
     : ([

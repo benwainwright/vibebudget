@@ -1,3 +1,4 @@
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import { definedOnly, type Minor } from '@budget/core';
 import { Flex, Typography } from 'antd';
 import { money } from '#src/lib/format.ts';
@@ -14,7 +15,14 @@ export function SummaryLine({ label, amount, strong = false }: SummaryLineProper
       <dt>{label}</dt>
       <dd>
         <Typography.Text strong={strong} {...definedOnly({ type: strong && amount !== null && amount < 0 ? 'danger' : undefined })}>
-          {amount === null ? '—' : money(amount)}
+          {amount === null ? (
+            <>
+              <span aria-hidden>—</span>
+              <SpokenOnly>Not known</SpokenOnly>
+            </>
+          ) : (
+            money(amount)
+          )}
         </Typography.Text>
       </dd>
     </Flex>

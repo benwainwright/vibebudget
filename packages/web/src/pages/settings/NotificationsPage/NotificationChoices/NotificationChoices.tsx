@@ -1,3 +1,4 @@
+import { CardTitle } from '#src/components/CardTitle.tsx';
 import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { Card } from 'antd';
 import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
@@ -11,8 +12,8 @@ export function NotificationChoices() {
   const { settings, isReady, error, saving, change } = useNotificationChoices();
   return (
     <>
-      <Card title="What to tell you about" extra={<SavedNote saving={saving} />}>
-        <table className={styles['choices']}>
+      <Card title={<CardTitle>What to tell you about</CardTitle>} extra={<SavedNote saving={saving} />}>
+        <table aria-label="What to tell you about" className={styles['choices']}>
           <thead>
             <tr>
               <th scope="col">Kind</th>

@@ -2,7 +2,7 @@
   container-type: inline-size;
 }
 
-.txTable td {
+.txTable :is(td, tbody th) {
   box-sizing: border-box;
   line-height: 22px;
 }
@@ -21,7 +21,7 @@
   cursor: default;
 }
 
-.txTable .txTransfers > td {
+.txTable .txTransfers > :is(td, th) {
   font-size: 12px;
   color: rgba(0, 0, 0, 0.6);
 }
@@ -30,7 +30,7 @@
   font-size: 12px;
 }
 
-:global(.app-table) .txInGroup > td {
+:global(.app-table) .txInGroup > :is(td, th) {
   background: #fafafa;
 }
 
@@ -38,12 +38,12 @@
   table-layout: fixed;
 }
 
-.asTable td {
+.asTable :is(td, tbody th) {
   height: 45px;
   padding: 0 10px;
 }
 
-.asTable th {
+.asTable thead th {
   padding-inline: 10px;
   overflow: hidden;
 }
@@ -77,7 +77,7 @@
   border-bottom: 1px solid #f0f0f0;
 }
 
-:is(.asTwoLines, .onPhone) tbody td {
+:is(.asTwoLines, .onPhone) tbody :is(td, th) {
   display: block;
   width: auto;
   min-width: 0;

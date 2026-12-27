@@ -1,3 +1,4 @@
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import type { PayeeSummary } from '@budget/core';
 import { Flex, Button } from 'antd';
 import { SimilarNames } from './SimilarNames.tsx';
@@ -10,6 +11,7 @@ interface SimilarGroupProperties extends Pick<ReturnType<typeof useSimilarPayees
 }
 
 export function SimilarGroup({ notSame, onMerge, group }: Readonly<SimilarGroupProperties>) {
+  const names = group.map((payee) => payee.name).join(', ');
   return (
     <Flex gap={8} align="center" wrap role="listitem" aria-label={group[0]?.name}>
       <SimilarNames notSame={notSame} group={group} />
@@ -22,6 +24,7 @@ export function SimilarGroup({ notSame, onMerge, group }: Readonly<SimilarGroupP
         }}
       >
         Merge
+        <SpokenOnly> {names}</SpokenOnly>
       </Button>
       <Button
         size="small"
@@ -31,6 +34,7 @@ export function SimilarGroup({ notSame, onMerge, group }: Readonly<SimilarGroupP
         }}
       >
         Not the same
+        <SpokenOnly>: {names}</SpokenOnly>
       </Button>
     </Flex>
   );

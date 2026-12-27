@@ -1,3 +1,4 @@
+import { cellsIn } from '#test/support/finding.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { emptyBudget, mockApi, renderApp } from './support/harness.tsx';
@@ -169,7 +170,7 @@ const names = (table: HTMLElement) =>
   within(table)
     .getAllByRole('row')
     .slice(1)
-    .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
+    .map((row) => cellsIn(row)[0]?.textContent);
 
 describe('what auto budget did', () => {
   const steps = [
@@ -244,11 +245,7 @@ describe('what auto budget did', () => {
       within(screen.getByRole('table', { name }))
         .getAllByRole('row')
         .slice(1)
-        .map((row) =>
-          within(row)
-            .getAllByRole('cell')
-            .map((cell) => cell.textContent),
-        );
+        .map((row) => cellsIn(row).map((cell) => cell.textContent));
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual([
       'Covered overspending',
       'Targets for December 2026',
@@ -313,11 +310,7 @@ describe('what auto budget did', () => {
     setUp({ runs: [run('weeks', { outcome: { ...full.outcome, steps } })], running: false, unseen: 0 });
     renderApp('/auto-budget');
     const table = await screen.findByRole('table', { name: 'Targets for December 2026' });
-    expect(
-      within(table)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual([
+    expect(cellsIn(table).map((cell) => cell.textContent)).toEqual([
       'Food',
       '£40.00 by the 1st of each month, due on 5th, 12th, 19th, 26th of December',
       '£30.00',
@@ -341,11 +334,7 @@ describe('what auto budget did', () => {
     setUp({ runs: [run('less', { outcome: { ...full.outcome, steps } })], running: false, unseen: 0 });
     renderApp('/auto-budget');
     const table = await screen.findByRole('table', { name: 'Targets for December 2026' });
-    expect(
-      within(table)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual([
+    expect(cellsIn(table).map((cell) => cell.textContent)).toEqual([
       'Food',
       '£40.00 by the 1st of each month, due on 5th, 12th, 19th, 26th of December. Asks for £5.00 less, as you moved that out.',
       '£5.00',
@@ -392,11 +381,11 @@ describe('what auto budget did', () => {
     setUp({ runs: [run('snoozed', { outcome: { ...full.outcome, steps: [snoozed] } })], running: false, unseen: 0 });
     renderApp('/auto-budget');
     const table = await screen.findByRole('table', { name: 'Savings targets in December 2026' });
-    expect(
-      within(table)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual(['Food', '£10.00 every Saturday, snoozed. Got back what it already had.', '£30.00']);
+    expect(cellsIn(table).map((cell) => cell.textContent)).toEqual([
+      'Food',
+      '£10.00 every Saturday, snoozed. Got back what it already had.',
+      '£30.00',
+    ]);
   });
 
   it('shows what it took back from overfunded categories, before the rest', async () => {
@@ -445,11 +434,7 @@ describe('what auto budget did', () => {
     ]);
     const table = screen.getByRole('table', { name: 'Took back from overfunded categories' });
     expect(within(table).getByRole('columnheader', { name: 'Taken back' })).toBeInTheDocument();
-    expect(
-      within(table)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual([
+    expect(cellsIn(table).map((cell) => cell.textContent)).toEqual([
       'Phone',
       'Had £80.00 towards £30.00 by the last day of each month',
       '£50.00',

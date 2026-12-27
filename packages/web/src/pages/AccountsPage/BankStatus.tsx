@@ -1,3 +1,4 @@
+import { Explained } from '#src/components/Explained/Explained.tsx';
 import { datePartOf, hasText, type Account } from '@budget/core';
 import { Muted } from '#src/components/Muted.tsx';
 import { formatDate } from '#src/lib/format.ts';
@@ -15,8 +16,8 @@ export function BankStatus({ account }: BankStatusProperties) {
     return <Muted small>Manual</Muted>;
   }
   return (
-    <span title="Link Monzo again to carry on syncing from here">
+    <Explained label="Not linked" text="Link Monzo again to carry on syncing from here.">
       <Muted small>Not linked · synced to {formatDate(datePartOf(account.lastSyncedAt))}</Muted>
-    </span>
+    </Explained>
   );
 }

@@ -1,3 +1,4 @@
+import { tip } from '#src/lib/tip.ts';
 import { Flex, Button } from 'antd';
 import { RollbackOutlined } from '@ant-design/icons';
 import { removeScenarioTarget } from '@budget/core';
@@ -16,7 +17,7 @@ export function TargetButtons({ own, setTarget, rule, onChange, overlay }: Targe
           type="text"
           icon={<RollbackOutlined aria-hidden />}
           aria-label="Put the target back"
-          title="Put back as it was"
+          {...tip('Put back as it was')}
           onClick={() => {
             onChange(removeScenarioTarget(overlay, own));
           }}

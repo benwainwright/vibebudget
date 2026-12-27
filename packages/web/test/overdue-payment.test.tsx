@@ -51,7 +51,7 @@ function setup({ extra = {}, payment = gym }: { extra?: Record<string, unknown>;
 
 const open = async () => {
   const { user } = renderApp('/');
-  await user.click(await screen.findByRole('button', { name: /^Match or dismiss/ }));
+  await user.click(await screen.findByRole('button', { name: /match or dismiss/ }));
   return { user, drawer: await screen.findByRole('dialog', { name: 'Settle Gym' }) };
 };
 

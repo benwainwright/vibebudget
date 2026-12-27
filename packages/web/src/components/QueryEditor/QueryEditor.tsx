@@ -1,4 +1,5 @@
-import { Flex, Typography } from 'antd';
+import { Subtitle } from '#src/components/Subtitle.tsx';
+import { Flex } from 'antd';
 import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 import { QueryInput } from '#src/components/QueryInput/QueryInput.tsx';
 import { MatchPreview } from '#src/components/MatchPreview/MatchPreview.tsx';
@@ -15,7 +16,7 @@ export function QueryEditor({ value, onChange, error, rule = false }: QueryEdito
   const { valuesFor, matched } = useQueryEditor({ value, rule });
   return (
     <Flex vertical gap={8}>
-      <Typography.Text strong>{rule ? 'What it does' : 'Matches'}</Typography.Text>
+      <Subtitle>{rule ? 'What it does' : 'Matches'}</Subtitle>
       <HowThisWorks>
         {rule
           ? 'set category, payee, memo or transfer (to make it a transfer to an account), joined with and; then where, and the transactions it applies to, as you’d search for them.'

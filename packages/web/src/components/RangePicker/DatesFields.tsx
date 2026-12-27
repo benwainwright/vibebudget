@@ -1,3 +1,5 @@
+import { useDatesFields } from './useDatesFields.ts';
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import type { ReportRange } from '#src/lib/report-range.ts';
 import { type IsoDate, definedOnly, hasText } from '@budget/core';
 import { DatePicker } from 'antd';
@@ -15,6 +17,7 @@ export interface DatesFieldsProperties<Preset extends string> {
 }
 
 export function DatesFields<Preset extends string>({ range, presets, onChange, first, last }: DatesFieldsProperties<Preset>) {
+  const { from, to } = useDatesFields();
   return (
     <>
       <ChoiceList<Preset | typeof CUSTOM>
@@ -26,8 +29,12 @@ export function DatesFields<Preset extends string>({ range, presets, onChange, f
         options={[...presets, ...(hasText(range.preset) ? [] : [{ value: CUSTOM, label: 'Your own dates' } as const])]}
         style={{ minWidth: 160 }}
       />
+      <SpokenOnly>
+        <label htmlFor={from}>From</label>
+        <label htmlFor={to}>To</label>
+      </SpokenOnly>
       <DatePicker.RangePicker
-        aria-label="From and to"
+        id={{ start: from, end: to }}
         allowClear={false}
         format="D MMM YYYY"
         {...definedOnly({ minDate: hasText(first) ? dayjs(first) : undefined, maxDate: hasText(last) ? dayjs(last) : undefined })}

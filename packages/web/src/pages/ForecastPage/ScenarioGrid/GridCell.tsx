@@ -18,7 +18,11 @@ export function GridCell({ name, month, need, was, asked, onOpen }: GridCellProp
   const label = `${name}, ${formatMonth(month)}: ${money(need)}`;
   return (
     <td className={hasText(usual) ? clsx('num', styles['scenarioChanged']) : 'num'}>
-      <PlainButton aria-label={hasText(usual) ? `${label}, ${usual}` : label} title={usual} onClick={onOpen}>
+      <PlainButton
+        aria-label={hasText(usual) ? `${label}, ${usual}` : label}
+        {...(hasText(usual) && { 'data-tip': usual })}
+        onClick={onOpen}
+      >
         {need !== 0 || asked ? whole(need) : '–'}
       </PlainButton>
     </td>

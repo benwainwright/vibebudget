@@ -1,3 +1,5 @@
+import { SpokenHead } from '#src/components/SpokenHead/SpokenHead.tsx';
+import { COLUMN_LABELS } from './columns.ts';
 import { valueFor, type TransactionColumn } from '@budget/core';
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
@@ -28,9 +30,13 @@ export function TransactionTable({ layout, children, widths, onResize, ...headin
   const isTable = layout === 'table';
   return (
     <div className={clsx('app-table-wrap app-table-page', styles['around'])}>
-      <table className={clsx('app-table', styles['txTable'], valueFor(LAYOUT_CLASSES, layout))}>
+      <table aria-label="Transactions" className={clsx('app-table', styles['txTable'], valueFor(LAYOUT_CLASSES, layout))}>
         {isTable && <TableColumns columns={columns} widths={resizing.widths} hasMenu={hasMenu} />}
-        {layout !== 'phone' && <ColumnHeadings {...headings} isResizable={isTable} onDrag={resizing.onDrag} onDone={resizing.onDone} />}
+        {layout === 'phone' ? (
+          <SpokenHead columns={['Choose', ...columns.map((column) => valueFor(COLUMN_LABELS, column)), 'Actions']} />
+        ) : (
+          <ColumnHeadings {...headings} isResizable={isTable} onDrag={resizing.onDrag} onDone={resizing.onDone} />
+        )}
         <tbody>{children}</tbody>
       </table>
     </div>

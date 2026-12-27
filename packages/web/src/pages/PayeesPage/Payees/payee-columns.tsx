@@ -41,6 +41,7 @@ const nameColumns = ({ knownTags, linked, isSearched, isNarrow, sortable }: Colu
       {
         title: 'Payee and tags',
         key: 'name',
+        rowScope: 'row',
         ...sortable('name'),
         render: (_item, payee) => (
           <>
@@ -52,7 +53,7 @@ const nameColumns = ({ knownTags, linked, isSearched, isNarrow, sortable }: Colu
     ];
   }
   return [
-    { title: 'Payee', key: 'name', ...sortable('name'), render: (_item, payee) => <PayeeNameCell payee={payee} /> },
+    { title: 'Payee', key: 'name', rowScope: 'row', ...sortable('name'), render: (_item, payee) => <PayeeNameCell payee={payee} /> },
     { title: 'Tags', key: 'tags', width: WIDTHS.tags, render: (_item, payee) => tags(payee) },
   ];
 };

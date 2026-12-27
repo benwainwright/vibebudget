@@ -11,7 +11,7 @@ export interface BillRiskProperties {
 
 export function BillRisk({ risk }: BillRiskProperties) {
   return (
-    <Flex vertical gap={2} data-testid={`risk-${risk.name}`}>
+    <Flex component="li" vertical gap={2} data-testid={`risk-${risk.name}`}>
       <RiskHeading risk={risk} />
       <Muted small>
         {risk.available < 0

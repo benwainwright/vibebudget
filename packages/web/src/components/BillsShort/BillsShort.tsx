@@ -1,3 +1,5 @@
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { Explained } from '#src/components/Explained/Explained.tsx';
 import { Tag } from 'antd';
 import styles from './BillsShort.module.css';
 import { WarningOutlined } from '@ant-design/icons';
@@ -13,14 +15,14 @@ export function BillsShort({ name, short }: BillsShortProperties) {
     return null;
   }
   return (
-    <Tag
-      className={String(styles['billsShort'])}
-      color="red"
-      icon={<WarningOutlined aria-hidden />}
-      title={`${name} needs ${money(short)} more to cover the scheduled payments still to come before pay day`}
-      data-testid="bills-short"
+    <Explained
+      label="Bills still to pay"
+      text={`${name} needs ${money(short)} more to cover the scheduled payments still to come before pay day.`}
     >
-      {money(short)} short
-    </Tag>
+      <Tag className={String(styles['billsShort'])} color="red" icon={<WarningOutlined aria-hidden />} data-testid="bills-short">
+        {money(short)} short
+      </Tag>
+      <SpokenOnly> for bills from {name}</SpokenOnly>
+    </Explained>
   );
 }

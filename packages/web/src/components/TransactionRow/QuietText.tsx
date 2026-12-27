@@ -1,3 +1,4 @@
+import { CutShort } from '#src/components/CutShort.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 
 interface QuietTextProperties {
@@ -8,9 +9,9 @@ interface QuietTextProperties {
 export function QuietText({ kind, text }: QuietTextProperties) {
   return (
     text !== '' && (
-      <span title={text} data-testid={kind}>
+      <CutShort text={text} data-testid={kind}>
         <Muted>{text}</Muted>
-      </span>
+      </CutShort>
     )
   );
 }

@@ -147,8 +147,29 @@
 }
 
 .navHeading {
-  display: inline;
+  display: flex;
+  align-items: center;
+  margin: 12px 0 8px;
+}
+
+.navHeading > h2 {
   margin: 0;
-  color: inherit;
+  padding-inline: 14px 4px;
   font: inherit;
+  white-space: nowrap;
+}
+
+.navRule:global(.ant-divider),
+.navRuleBefore:global(.ant-divider) {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.navRuleBefore:global(.ant-divider) {
+  flex: 0 0 5%;
+}
+
+.navRule:global(.ant-divider) {
+  margin-inline-start: 10px;
 }

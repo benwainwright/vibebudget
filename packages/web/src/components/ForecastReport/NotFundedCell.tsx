@@ -1,5 +1,6 @@
+import { AmountOrDash } from '#src/components/AmountOrDash.tsx';
 import type { ForecastMonth } from '@budget/core';
-import { cell, money } from '#src/lib/format.ts';
+import { money } from '#src/lib/format.ts';
 import { Muted } from '#src/components/Muted.tsx';
 
 interface NotFundedCellProperties {
@@ -9,7 +10,7 @@ interface NotFundedCellProperties {
 export function NotFundedCell({ month }: NotFundedCellProperties) {
   return (
     <>
-      {cell(month.unfunded)}
+      <AmountOrDash amount={month.unfunded} />
       {month.alreadySpent > 0 && (
         <>
           {' '}

@@ -1,3 +1,4 @@
+import { nameTip, tip } from '#src/lib/tip.ts';
 import styles from './PayeeName.module.css';
 import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
 import { PlainButton } from '#src/components/PlainButton.tsx';
@@ -19,8 +20,7 @@ export function PayeeName({ payee, listed, context }: PayeeNameProperties) {
     <span className={styles['payee']}>
       <PlainButton
         className={styles['name']}
-        aria-label={`Show only ${payee}`}
-        title={`Show only ${payee}`}
+        {...nameTip(`Show only ${payee}`)}
         onClick={() => {
           context.onPayee(payee);
         }}
@@ -32,7 +32,7 @@ export function PayeeName({ payee, listed, context }: PayeeNameProperties) {
           className={styles['payeeLink']}
           to={payeeLink(payee)}
           aria-label={`Open ${payee} in Payees`}
-          title="Open in Payees, to tag it"
+          {...tip('Open in Payees, to tag it')}
         >
           <TeamOutlined aria-hidden />
         </Link>

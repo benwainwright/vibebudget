@@ -22,9 +22,11 @@ export function BillsAtRisk() {
       }
     >
       <Flex vertical gap={12}>
-        {dashboard.billsAtRisk.map((risk) => (
-          <BillRisk key={risk.categoryId} risk={risk} />
-        ))}
+        <Flex component="ul" className="plain-list" vertical gap={12}>
+          {dashboard.billsAtRisk.map((risk) => (
+            <BillRisk key={risk.categoryId} risk={risk} />
+          ))}
+        </Flex>
         <Link to="/budget">Assign money in the budget</Link>
       </Flex>
     </DashboardCard>

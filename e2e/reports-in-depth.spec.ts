@@ -78,7 +78,7 @@ test('steps a report later, and takes dates chosen from the calendar', async () 
   const before = page.url();
   await page.getByRole('button', { name: 'Later' }).click();
   await expect(page).not.toHaveURL(before);
-  const [from, to] = [page.getByLabel('From and to').first(), page.locator('.ant-picker-range input').nth(1)];
+  const [from, to] = [page.getByLabel('From', { exact: true }), page.getByLabel('To', { exact: true })];
   await from.click();
   await from.fill('1 Mar 2026');
   await from.press('Enter');

@@ -1,3 +1,4 @@
+import { tip } from '#src/lib/tip.ts';
 import { Button } from 'antd';
 import { definedOnly } from '@budget/core';
 import { HolderOutlined } from '@ant-design/icons';
@@ -20,7 +21,7 @@ export function DragHandle({ name, disabled }: DragHandleProperties) {
       {...(disabled === true ? {} : listeners)}
       aria-label={`Move ${name}`}
       aria-roledescription="drag handle"
-      title="Drag to move, or use the arrow keys"
+      {...tip('Drag to move, or use the arrow keys')}
 
       style={{ cursor: disabled === true ? undefined : 'grab', touchAction: 'none' }}
       onKeyDown={onKeyDown}

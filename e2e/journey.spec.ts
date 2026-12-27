@@ -45,9 +45,9 @@ test('sets up category groups and categories', async () => {
     }
   }
   await budget.setTarget({ name: 'Groceries', amount: '300' });
-  await expect(budget.category('Groceries').getByTitle('Target £300.00')).toBeVisible();
+  await expect(budget.targetTip('Groceries', 'Target £300.00')).toBeVisible();
   await budget.nextMonth();
-  await expect(budget.category('Groceries').getByTitle('Target £300.00')).toBeVisible();
+  await expect(budget.targetTip('Groceries', 'Target £300.00')).toBeVisible();
   await budget.previousMonth();
 });
 
@@ -107,7 +107,7 @@ test('rolls leftover money into next month', async () => {
   const { app } = prepared();
   const { budget } = app;
   await budget.nextMonth();
-  await expect(budget.available('Groceries')).toHaveText('£257.90');
+  await expect(budget.available('Groceries')).toContainText('£257.90');
   await expect(budget.readyToAssign).toContainText('£1,037.01');
   await budget.previousMonth();
 });
@@ -247,7 +247,7 @@ test('auto budget covers overspending first, which here takes Rent past its targ
   await expect(app.page.getByText('Imported 2 new transactions')).toBeVisible();
   await shell.go('Budget');
   await budget.setTarget({ name: 'Rent', amount: '1500' });
-  await expect(budget.category('Rent').getByTitle('Target £1,500.00')).toBeVisible();
+  await expect(budget.targetTip('Rent', 'Target £1,500.00')).toBeVisible();
   await budget.autoBudget();
   await expect(app.page.getByText(/^Auto budget assigned £/)).toBeVisible();
   await expect(budget.assigned('Rent')).toHaveValue('1550.00');

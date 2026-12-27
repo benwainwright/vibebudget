@@ -85,14 +85,15 @@ describe('useTransactionTable', () => {
 });
 
 const point = (type: string, clientX: number) => {
-  fireEvent(screen.getByRole('button'), Object.assign(new MouseEvent(type, { clientX, bubbles: true }), { pointerId: 1 }));
+  fireEvent(screen.getAllByRole('slider')[0]!, Object.assign(new MouseEvent(type, { clientX, bubbles: true }), { pointerId: 1 }));
 };
 
 describe('useColumnHandle', () => {
   const [onDrag, onDone] = [vi.fn<(widths: ColumnWidths) => void>(), vi.fn<(widths: ColumnWidths) => void>()];
 
   function Handle() {
-    return <button type="button" {...useColumnHandle({ before: 'payee', after: 'category', onDrag, onDone })} />;
+    const { width, ...handlers } = useColumnHandle({ before: 'payee', after: 'category', onDrag, onDone });
+    return <button type="button" role="slider" aria-valuenow={width} {...handlers} />;
   }
 
   beforeEach(() => {
@@ -106,7 +107,9 @@ describe('useColumnHandle', () => {
             <th data-column="payee">
               <Handle />
             </th>
-            <th data-column="category" />
+            <th data-column="category">
+              <Handle />
+            </th>
             <th data-column="nonsense" />
           </tr>
         </thead>
@@ -129,11 +132,30 @@ describe('useColumnHandle', () => {
   });
 
   it('moves it with the arrow keys, and leaves other keys alone', () => {
-    const handle = screen.getByRole('button');
+    const handle = screen.getAllByRole('slider')[0]!;
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     fireEvent.keyDown(handle, { key: 'ArrowLeft' });
     fireEvent.keyDown(handle, { key: 'Enter' });
     expect(onDone.mock.calls).toEqual([[{ payee: 210, category: 190 }], [{ payee: 190, category: 210 }]]);
+  });
+
+  it('says how wide the column is, and goes between handles with the up and down arrows', () => {
+    const [first, second] = screen.getAllByRole('slider') as [HTMLElement, HTMLElement];
+    expect(first).toHaveAttribute('aria-valuenow', '230');
+    act(() => {
+      first.focus();
+    });
+    expect(first).toHaveAttribute('aria-valuenow', '200');
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(first).toHaveAttribute('aria-valuenow', '210');
+    fireEvent.keyDown(first, { key: 'ArrowUp' });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(second, { key: 'ArrowDown' });
+    expect(second).toHaveFocus();
+    fireEvent.keyDown(second, { key: 'ArrowUp' });
+    expect(first).toHaveFocus();
   });
 });
 

@@ -1,3 +1,4 @@
+import { Tips } from '#src/components/Tips/Tips.tsx';
 import { type ReactNode } from 'react';
 import { type PersistOptions } from '#src/app/query-client.ts';
 import { ConfigProvider, App as AntApp } from 'antd';
@@ -23,6 +24,7 @@ export function Providers({ children, env: environment = 'default', persist }: P
     <ConfigProvider theme={valueFor(THEMES, environment)} locale={enGB} virtual={environment !== 'test'}>
       <AntApp>
         <NotificationHolder />
+        <Tips />
         {persist ? (
           <PersistQueryClientProvider client={client} persistOptions={persist}>
             <OnceRestored>{children}</OnceRestored>

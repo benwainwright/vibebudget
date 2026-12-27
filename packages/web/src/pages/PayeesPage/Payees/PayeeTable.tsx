@@ -1,5 +1,5 @@
+import { DataTable } from '#src/components/DataTable/DataTable.tsx';
 import { TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
-import { Table } from 'antd';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { rowTestId } from '#src/lib/row-test-id.ts';
 import { NoPayees } from './NoPayees.tsx';
@@ -15,14 +15,14 @@ interface PayeeTableProperties {
 export function PayeeTable({ list }: PayeeTableProperties) {
   const { isNarrow, payees, shown, toggle } = list;
   return (
-    <Table<PayeeSummary>
+    <DataTable<PayeeSummary>
       className="page-table"
+      label="Payees"
       size={isNarrow ? 'small' : undefined}
       tableLayout="fixed"
       rowKey="name"
       dataSource={shown}
       loading={payees.isPending}
-      pagination={false}
       onChange={list.onChange}
       showSorterTooltip={false}
       onRow={(payee) => ({

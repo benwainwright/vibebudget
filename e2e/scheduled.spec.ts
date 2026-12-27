@@ -132,7 +132,7 @@ test('opens a schedule from a transaction it matched', async () => {
   const { app } = prepared();
   const { transactions, scheduled } = app;
   await transactions.goto();
-  await transactions.transaction('Netflix').first().getByTitle('Edit this scheduled payment').click();
+  await transactions.transaction('Netflix').first().locator('[data-tip="Edit this scheduled payment"]').click();
   await expect(scheduled.form('Edit Netflix').name).toHaveValue('Netflix');
   await scheduled.form('Edit Netflix').dialog.getByRole('button', { name: 'Close' }).click();
 });

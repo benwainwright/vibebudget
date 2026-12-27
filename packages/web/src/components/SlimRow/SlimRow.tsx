@@ -1,3 +1,4 @@
+import { CutShort } from '#src/components/CutShort.tsx';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { SlimDate } from './SlimDate.tsx';
@@ -17,8 +18,8 @@ export function SlimRow({ testId, date, name, to, category, edit, amount }: Slim
   return (
     <div className={styles['row']} data-testid={testId}>
       <SlimDate date={date} />
-      <Link className={styles['name']} to={to} title={name}>
-        {name}
+      <Link className={styles['name']} to={to}>
+        <CutShort text={name} />
       </Link>
       <span className={styles['category']}>{category}</span>
       <span className={styles['edit']}>{edit}</span>

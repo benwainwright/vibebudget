@@ -23,7 +23,7 @@ export function TokenRow({ token, onRevoke }: TokenRowProperties) {
         </Muted>
       </Flex>
       <DeleteButton
-        label="Revoke"
+        label={`Revoke ${token.name}`}
         verb="Revoke"
         hasLabel
         warning={`Revoke ${token.name}? Anything using it stops working.`}

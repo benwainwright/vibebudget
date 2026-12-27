@@ -1,3 +1,4 @@
+import { tip } from '#src/lib/tip.ts';
 import { RollbackOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 
@@ -13,7 +14,7 @@ export function PutBack({ name, recurringId, onPutBack }: PutBackProperties) {
       type="text"
       icon={<RollbackOutlined aria-hidden />}
       aria-label={`Put ${name} back`}
-      title="Put back as in your budget"
+      {...tip('Put back as in your budget')}
       onClick={() => {
         onPutBack(recurringId);
       }}

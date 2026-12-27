@@ -1,3 +1,4 @@
+import { findByTip } from '#test/support/finding.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseMore, choose, renderApp } from './support/harness.tsx';
@@ -70,7 +71,7 @@ describe('RecurringPage', () => {
       },
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
-    await user.click(await within(await screen.findByTestId('transaction-Landlord')).findByTitle('Edit this scheduled payment'));
+    await user.click(await findByTip(await screen.findByTestId('transaction-Landlord'), 'Edit this scheduled payment'));
     const form = await screen.findByRole('form', { name: 'Scheduled payment' });
     expect(within(form).getByLabelText('Name')).toHaveValue('Rent');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));

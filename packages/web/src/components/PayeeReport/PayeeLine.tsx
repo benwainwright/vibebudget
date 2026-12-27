@@ -11,7 +11,7 @@ interface PayeeLineProperties extends Pick<ReturnType<typeof usePayeeReport>, 'w
 export function PayeeLine({ what, transactionsOf, line }: Readonly<PayeeLineProperties>) {
   return (
     <tr data-testid={`${what}-${line.name}`}>
-      <td className="sticky-left">
+      <th scope="row" className="sticky-left">
         {hasText(line.query) ? (
           <Link to={transactionsOf(line.query)} className="category-link">
             {line.name}
@@ -19,7 +19,7 @@ export function PayeeLine({ what, transactionsOf, line }: Readonly<PayeeLineProp
         ) : (
           line.name
         )}
-      </td>
+      </th>
       <TotalCells amounts={line.amounts} />
       <td className="num">{line.count}</td>
     </tr>

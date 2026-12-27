@@ -9,7 +9,7 @@ export class ScenarioEditor extends Component {
   public amount(category: string, month: number): Locator {
     return this.grid
       .getByRole('row')
-      .filter({ has: this.page.getByRole('cell', { name: category, exact: true }) })
+      .filter({ has: this.page.getByRole('rowheader', { name: category, exact: true }) })
       .getByRole('button')
       .nth(month);
   }

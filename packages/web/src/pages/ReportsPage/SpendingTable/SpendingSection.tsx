@@ -18,14 +18,16 @@ export function SpendingSection({ kind, section, months, drill }: Readonly<Spend
   return (
     <>
       <tr className="app-table-group" data-testid={`${isIncome ? 'income' : 'group'}-${name}`}>
-        <td className="sticky-left">{name}</td>
+        <th scope="row" className="sticky-left">
+          {name}
+        </th>
         <TotalCells amounts={amounts} strong drill={drill({ kind, name, items: rows })} />
       </tr>
       {rows.map((item) => (
         <tr key={String(item.row.categoryId)} data-testid={`${isIncome ? 'income' : 'row'}-${item.name}`}>
-          <td className="sticky-left" style={{ paddingLeft: 24 }}>
+          <th scope="row" className="sticky-left" style={{ paddingLeft: 24 }}>
             {item.name}
-          </td>
+          </th>
           <TotalCells amounts={item.row.amounts} drill={drill({ kind, name: item.name, items: [item] })} />
         </tr>
       ))}

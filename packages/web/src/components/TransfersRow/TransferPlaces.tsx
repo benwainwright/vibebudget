@@ -1,3 +1,5 @@
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { CutShort } from '#src/components/CutShort.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import styles from './TransferPlaces.module.css';
 
@@ -10,11 +12,16 @@ interface TransferPlacesProperties {
 export function TransferPlaces({ places }: TransferPlacesProperties) {
   const more = places.length - NAMED;
   return (
-    <span className={styles['places']} title={places.join(', ')} data-testid="transfer-places">
-      <span className={styles['names']}>
+    <CutShort className={styles['places']} text={places.join(', ')} data-testid="transfer-places">
+      <SpokenOnly>{places.join(', ')}</SpokenOnly>
+      <span aria-hidden className={styles['names']}>
         <Muted>{places.slice(0, NAMED).join(', ')}</Muted>
       </span>
-      {more > 0 && <Muted>{`+${String(more)}`}</Muted>}
-    </span>
+      {more > 0 && (
+        <span aria-hidden>
+          <Muted>{`+${String(more)}`}</Muted>
+        </span>
+      )}
+    </CutShort>
   );
 }

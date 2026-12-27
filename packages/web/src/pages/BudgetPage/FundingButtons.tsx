@@ -1,3 +1,4 @@
+import { tip } from '#src/lib/tip.ts';
 import { Button } from 'antd';
 import { SyncOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { ResetMenu } from './ResetMenu.tsx';
@@ -15,7 +16,7 @@ export function FundingButtons({ rebudget, auto, setConfirming }: FundingButtons
         onClick={() => {
           setConfirming('rebudget');
         }}
-        title="Resets what’s available this month, then runs auto budget"
+        {...tip('Resets what’s available this month, then runs auto budget')}
       >
         Re-budget
       </Button>
@@ -26,7 +27,7 @@ export function FundingButtons({ rebudget, auto, setConfirming }: FundingButtons
         onClick={() => {
           auto.mutate();
         }}
-        title="Funds scheduled payments, then targets, one pay period at a time until the money runs out"
+        {...tip('Funds scheduled payments, then targets, one pay period at a time until the money runs out')}
       >
         Auto budget
       </Button>

@@ -15,7 +15,7 @@ export function Overspent() {
       {error ? (
         <LoadFailed what="what’s overspent" />
       ) : (
-        <Flex vertical gap={8} data-testid="overspent">
+        <Flex component="ul" className="plain-list" vertical gap={8} data-testid="overspent">
           {over.map((line) => (
             <OverspentLine key={line.id} line={line} />
           ))}

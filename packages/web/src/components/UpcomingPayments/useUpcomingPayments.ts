@@ -3,9 +3,8 @@ import { categoryName } from '#src/lib/labels.ts';
 import { useAccounts, useCategories } from '#src/queries/use-queries.ts';
 
 export interface UpcomingCategory {
-  readonly children: string;
-  readonly title: string;
-  readonly color?: 'blue';
+  readonly name: string;
+  readonly parts?: string;
 }
 
 export function useUpcomingPayments() {
@@ -18,13 +17,12 @@ export function useUpcomingPayments() {
     }
     const nameOf = (categoryId: string) => categoryName({ categoryId, categories, accounts });
     if (splits.length > 0) {
-      return { children: 'Split', title: splits.map((part) => nameOf(part.categoryId)).join(', ') };
+      return { name: 'Split', parts: splits.map((part) => nameOf(part.categoryId)).join(', ') };
     }
     if (usual.categoryId === null) {
       return null;
     }
-    const name = nameOf(usual.categoryId);
-    return { children: name, title: name, color: 'blue' };
+    return { name: nameOf(usual.categoryId) };
   };
 
   return { categoryOf };

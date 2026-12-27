@@ -1,3 +1,4 @@
+import { ActivityHead } from '#src/components/ActivityHead.tsx';
 import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { ActivitySection } from './ActivitySection.tsx';
@@ -27,6 +28,7 @@ export function Activity({ of }: ActivityProperties) {
     <Flex vertical gap={12}>
       <div className="app-table-wrap">
         <table className="app-table" aria-label={of.title}>
+          <ActivityHead />
           <tbody>
             {sections.map((section) => (
               <ActivitySection key={String(section.id)} section={section} categories={of.categories} shown={shown} />

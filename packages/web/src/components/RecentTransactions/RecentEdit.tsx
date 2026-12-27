@@ -1,3 +1,4 @@
+import { nameTip } from '#src/lib/tip.ts';
 import { isPending, SPLIT_CATEGORY_ID, type PendingTransaction, type Transaction } from '@budget/core';
 import { Button } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
@@ -18,9 +19,8 @@ export function RecentEdit({ setPending, setDialog, item }: Readonly<RecentEditP
       type="text"
       className="row-action"
       icon={<EditOutlined aria-hidden />}
-      title="Edit"
       disabled={isSettling(item)}
-      aria-label={`Edit ${item.payee}, ${formatDate(item.date)}`}
+      {...nameTip(`Edit ${item.payee}, ${formatDate(item.date)}`)}
       onClick={() => {
         if (isPending(item)) {
           setPending(item);

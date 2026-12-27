@@ -1,5 +1,6 @@
+import { Subtitle } from '#src/components/Subtitle.tsx';
 import type { ReactNode } from 'react';
-import { Card, Flex, Typography } from 'antd';
+import { Card, Flex } from 'antd';
 import { Muted } from '#src/components/Muted.tsx';
 import { ResponsiveContainer } from 'recharts';
 import { HEIGHT } from './chart-style.ts';
@@ -17,7 +18,7 @@ export function Chart({ title, note, legend, children }: ChartProperties) {
       <Flex vertical gap={12}>
         <Flex justify="space-between" align="start" gap={8} wrap>
           <Flex vertical>
-            <Typography.Text strong>{title}</Typography.Text>
+            <Subtitle isUnderPage>{title}</Subtitle>
             <Muted small>{note}</Muted>
           </Flex>
           {legend}

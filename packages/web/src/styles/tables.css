@@ -1,4 +1,5 @@
 .app-table-wrap {
+  position: relative;
   overflow-x: auto;
   border: 1px solid #f0f0f0;
   border-radius: 8px;
@@ -11,7 +12,7 @@
   overflow: visible;
 }
 
-.app-table-page .app-table th {
+.app-table-page .app-table :where(thead, tfoot) th {
   top: var(--stuck-above);
   z-index: 3;
 }
@@ -31,7 +32,7 @@
   font-size: 14px;
 }
 
-.app-table th {
+.app-table :where(thead, tfoot) th {
   background: #fafafa;
   font-weight: 600;
   text-align: left;
@@ -43,17 +44,23 @@
   z-index: 1;
 }
 
-.app-table td {
+.app-table :where(tbody) th {
+  font-weight: inherit;
+  text-align: left;
+}
+
+.app-table td,
+.app-table :where(tbody) th {
   padding: 8px 12px;
   border-bottom: 1px solid #f0f0f0;
   vertical-align: middle;
 }
 
-.app-table tbody tr:hover > td {
+.app-table tbody tr:hover > :is(td, th) {
   background: #fafafa;
 }
 
-.app-table tr.app-table-group > td {
+.app-table tr.app-table-group > :is(td, th) {
   background: #f5f5f5;
   font-weight: 600;
 }
@@ -65,7 +72,7 @@
   position: static;
 }
 
-.app-table tr.app-table-muted > td {
+.app-table tr.app-table-muted > :is(td, th) {
   opacity: 0.75;
 }
 
@@ -81,12 +88,12 @@
   z-index: 1;
 }
 
-.app-table th.sticky-left {
+.app-table :where(thead, tfoot) th.sticky-left {
   background: #fafafa;
   z-index: 2;
 }
 
-.app-table tr.app-table-group > td.sticky-left {
+.app-table tr.app-table-group > .sticky-left {
   background: #f5f5f5;
 }
 
@@ -94,6 +101,11 @@
   position: sticky;
   top: var(--top-bar);
   z-index: 3;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > th.ant-table-cell {
+  font-weight: inherit;
+  background: none;
 }
 
 .report-names {
@@ -163,4 +175,8 @@ tr[data-pressable] {
   .app-table td {
     padding: 8px 6px;
   }
+}
+
+.ant-table-wrapper .ant-table-content {
+  position: relative;
 }

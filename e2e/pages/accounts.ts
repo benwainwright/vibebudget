@@ -85,7 +85,7 @@ export class AccountsPage extends Component {
   }
 
   public async linkMonzo() {
-    await this.page.getByRole('button', { name: 'Link Monzo' }).click();
+    await this.page.getByRole('link', { name: 'Link Monzo' }).click();
     await this.page.getByRole('button', { name: 'Continue to Monzo' }).click();
   }
 

@@ -1,7 +1,8 @@
+import { DashCell } from './DashCell.tsx';
 import type { Forecast, ForecastEvent } from '@budget/core';
 import { EventTags } from './EventTags.tsx';
 import { Muted } from '#src/components/Muted.tsx';
-import { days, cell, formatDate } from '#src/lib/format.ts';
+import { days, formatDate } from '#src/lib/format.ts';
 import { Amount } from '#src/components/Amount.tsx';
 import { SetAside } from './SetAside.tsx';
 
@@ -12,22 +13,18 @@ interface EventRowProperties {
 }
 
 export function EventRow({ data, isNarrow, event }: EventRowProperties) {
+  const isShort = data.shortPayments.some((short) => short.date === event.date && short.name === event.name);
   return (
-    <tr
-      data-testid={`event-${event.name}-${event.date}`}
-      style={
-        data.shortPayments.some((short) => short.date === event.date && short.name === event.name) ? { background: '#fff1f0' } : undefined
-      }
-    >
+    <tr data-testid={`event-${event.name}-${event.date}`} style={isShort ? { background: '#fff1f0' } : undefined}>
       <td style={{ whiteSpace: 'nowrap' }}>{formatDate(event.date)}</td>
-      <td>
-        {event.name} <EventTags event={event} />
+      <th scope="row">
+        {event.name} <EventTags event={event} isShort={isShort} />
         {isNarrow && event.age !== null && (
           <div>
             <Muted small>{days(event.age)} old</Muted>
           </div>
         )}
-      </td>
+      </th>
       <td className="num">
         <Amount value={event.amount} />
       </td>
@@ -36,7 +33,7 @@ export function EventRow({ data, isNarrow, event }: EventRowProperties) {
         <Amount value={event.balance} />
         {isNarrow && event.setAside > 0 && <SetAside amount={event.setAside} />}
       </td>
-      {!isNarrow && <td className="num">{cell(event.setAside)}</td>}
+      {!isNarrow && <DashCell amount={event.setAside} />}
     </tr>
   );
 }

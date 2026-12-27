@@ -1,3 +1,4 @@
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import { Typography } from 'antd';
 
 export function ClientSteps() {
@@ -7,6 +8,7 @@ export function ClientSteps() {
         Sign in at{' '}
         <Typography.Link href="https://developers.monzo.com" target="_blank" rel="noreferrer">
           developers.monzo.com
+          <SpokenOnly> (opens in a new tab)</SpokenOnly>
         </Typography.Link>{' '}
         with your Monzo email, and allow access in the Monzo app.
       </li>

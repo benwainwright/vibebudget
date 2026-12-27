@@ -98,6 +98,16 @@ const SHARED_PIECES = [
     homes: ['components/PopUp/PopUp.tsx'],
   },
   {
+    names: ['Tooltip'],
+    use: 'tip from #src/lib/tip.ts on a control, or Explained for words, so that it opens from the keyboard and by touch',
+    homes: [],
+  },
+  {
+    names: ['Table'],
+    use: 'DataTable, which asks for a name and can speak its headings',
+    homes: ['components/DataTable/DataTable.tsx'],
+  },
+  {
     names: ['DatePicker', 'Calendar', 'TimePicker'],
     use: 'DateField or RangePicker',
     homes: ['components/DateField/DateField.tsx', 'components/RangePicker/DatesFields.tsx', 'components/DatePanel/DatePanel.tsx'],
@@ -138,6 +148,20 @@ const HOME_MADE_FORMATS = {
     'CallExpression[callee.property.name=/^(toLocaleString|toLocaleDateString|toLocaleTimeString|toFixed)$/]',
   ].join(', '),
   message: 'Write dates, times and money with the functions in #src/lib/format.ts, and add one there if none fits.',
+};
+
+const DOM_TITLE = "JSXAttribute[name.name='title']";
+const WITH_A_TITLE = '/^([a-z].*|Button|Tag|Text|Paragraph|Link|PlainButton|SlimPill|.*(Outlined|Filled|TwoTone))$/';
+
+const HOVER_ONLY = {
+  selector: `JSXOpeningElement[name.name=${WITH_A_TITLE}] > ${DOM_TITLE}, JSXOpeningElement[name.property.name=${WITH_A_TITLE}] > ${DOM_TITLE}`,
+  message:
+    'Only a mouse can open a title. Use tip or nameTip from #src/lib/tip.ts on a control, Explained for words, or CutShort for a name that may not fit.',
+};
+
+const NAMELESS_TABLE = {
+  selector: "JSXOpeningElement[name.name='table']:not(:has(> JSXAttribute[name.name=/^aria-label(ledby)?$/]))",
+  message: 'Say what the table lists with an aria-label.',
 };
 
 export default tseslint.config(
@@ -207,10 +231,11 @@ export default tseslint.config(
     rules: {
       'no-alert': 'error',
       'no-restricted-imports': keepToSharedPieces(null),
-      'no-restricted-syntax': ['error', HOME_MADE_FORMATS],
+      'no-restricted-syntax': ['error', HOME_MADE_FORMATS, HOVER_ONLY, NAMELESS_TABLE],
     },
   },
   ...HOMES.map((home) => ({ files: [inWeb(home)], rules: { 'no-restricted-imports': keepToSharedPieces(home) } })),
+  { files: [inWeb('components/CutShort.tsx')], rules: { 'no-restricted-syntax': ['error', HOME_MADE_FORMATS] } },
   { files: [inWeb('lib/format.ts')], rules: { 'no-restricted-syntax': 'off' } },
   { files: ['packages/*/test/**', 'scripts/**/*.test.ts'], ...vitest.configs.recommended },
   {

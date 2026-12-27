@@ -1,3 +1,4 @@
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
 import type { ReactNode } from 'react';
 import type { TransactionColumn } from '@budget/core';
 import { ColumnHandle } from './ColumnHandle.tsx';
@@ -23,11 +24,15 @@ export function ColumnHeadings({ columns, isResizable, hasMenu, pickAll, sorting
           const after = isResizable ? columns[index + 1] : undefined;
           return (
             <ColumnHeading key={column} column={column} sorting={sorting}>
-              {after && <ColumnHandle before={column} after={after} onDrag={onDrag} onDone={onDone} />}
+              {after && <ColumnHandle isFirst={index === 0} before={column} after={after} onDrag={onDrag} onDone={onDone} />}
             </ColumnHeading>
           );
         })}
-        {hasMenu && <th className={styles['cAct']} />}
+        {hasMenu && (
+          <th className={styles['cAct']}>
+            <SpokenOnly>Actions</SpokenOnly>
+          </th>
+        )}
       </tr>
     </thead>
   );

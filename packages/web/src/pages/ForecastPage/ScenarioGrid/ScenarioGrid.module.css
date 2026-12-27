@@ -49,6 +49,7 @@
   .scenarioGrid {
     flex: 1 1 320px;
     min-height: 320px;
+    position: relative;
     overflow: auto;
   }
   .scenarioGrid .scenarioName {

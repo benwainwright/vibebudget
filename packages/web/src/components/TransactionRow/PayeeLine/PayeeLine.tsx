@@ -1,3 +1,4 @@
+import { CutShort } from '#src/components/CutShort.tsx';
 import { valueFor } from '@budget/core';
 import type { ReactNode } from 'react';
 import { Muted } from '#src/components/Muted.tsx';
@@ -22,7 +23,7 @@ export function PayeeLine({ name, tags, details, action }: PayeeLineProperties) 
       <span className={styles['name']}>{name}</span>
       <span className={styles['tags']}>{tags}</span>
       {told.length > 0 && (
-        <span className={styles['details']} title={told.map(({ text }) => text).join('\n')}>
+        <CutShort className={styles['details']} text={told.map(({ text }) => text).join('\n')}>
           <Muted small>
             {told.map(({ kind, text }) => (
               <span key={kind} className={valueFor(styles, kind)} data-testid={kind}>
@@ -30,7 +31,7 @@ export function PayeeLine({ name, tags, details, action }: PayeeLineProperties) 
               </span>
             ))}
           </Muted>
-        </span>
+        </CutShort>
       )}
       {action}
     </div>

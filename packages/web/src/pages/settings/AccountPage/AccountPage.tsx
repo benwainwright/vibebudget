@@ -1,3 +1,4 @@
+import { CardTitle } from '#src/components/CardTitle.tsx';
 import { FormPage } from '#src/components/FormPage.tsx';
 import { Loading } from '#src/components/Loading.tsx';
 import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
@@ -20,11 +21,11 @@ export function AccountPage() {
           <Card>
             <NameForm me={me.data} />
           </Card>
-          <Card title="Password">
+          <Card title={<CardTitle>Password</CardTitle>}>
             <PasswordForm />
           </Card>
           {me.data.ownMonzoClient !== null && (
-            <Card title={me.data.ownMonzoClient ? 'Change your Monzo client' : 'Set up Monzo'}>
+            <Card title={<CardTitle>{me.data.ownMonzoClient ? 'Change your Monzo client' : 'Set up Monzo'}</CardTitle>}>
               <MonzoClientForm />
             </Card>
           )}

@@ -1,3 +1,4 @@
+import { cellsIn } from '#test/support/finding.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { byTag, UNTAGGED } from '#src/components/PayeeReport/by-tag.ts';
@@ -25,12 +26,9 @@ describe('spending by payee', () => {
     const table = await screen.findByRole('table', { name: 'Spending by payee and month' });
     const { from, to } = presetRange('last-month');
     expect(api.sent('GET', '/api/reports/payees').some((request) => request.query.toString() === `from=${from}&to=${to}`)).toBe(true);
-    const cells = (payee: string) =>
-      within(within(table).getByTestId(`payee-${payee}`))
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent);
+    const cells = (payee: string) => cellsIn(within(table).getByTestId(`payee-${payee}`)).map((cell) => cell.textContent);
     expect(cells('Tesco')).toEqual(['Tesco', '£30.00', '£5.00', '£35.00', '£17.50', '3']);
-    expect(cells('Corner shop')).toEqual(['Corner shop', '–', '£7.00', '£7.00', '£3.50', '1']);
+    expect(cells('Corner shop')).toEqual(['Corner shop', '–£0.00', '£7.00', '£7.00', '£3.50', '1']);
 
     await user.type(screen.getByLabelText('Search payees'), 'corner');
     expect(within(table).queryByTestId('payee-Tesco')).not.toBeInTheDocument();

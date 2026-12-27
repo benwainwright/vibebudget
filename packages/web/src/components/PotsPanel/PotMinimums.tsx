@@ -1,5 +1,6 @@
+import { Subtitle } from '#src/components/Subtitle.tsx';
 import type { PotPlan, PotSettings } from '@budget/core';
-import { Flex, Typography } from 'antd';
+import { Flex } from 'antd';
 import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
 import { SavedNote } from '#src/components/SavedNote/SavedNote.tsx';
 import { savingOf } from '#src/components/SavedNote/saving.ts';
@@ -15,7 +16,7 @@ export function PotMinimums({ save, plan, settings }: Readonly<PotMinimumsProper
   return (
     <Flex vertical gap={4} data-testid="pot-minimums">
       <Flex gap={8}>
-        <Typography.Text strong>Minimum balances</Typography.Text>
+        <Subtitle isUnderPage>Minimum balances</Subtitle>
         <SavedNote saving={savingOf(save, 'potMinimums')} />
       </Flex>
       <HowThisWorks>

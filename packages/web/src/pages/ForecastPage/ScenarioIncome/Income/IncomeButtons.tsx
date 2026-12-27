@@ -1,3 +1,4 @@
+import { nameTip } from '#src/lib/tip.ts';
 import { EditOutlined, RollbackOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { DeleteButton } from '#src/components/DeleteButton/DeleteButton.tsx';
@@ -7,14 +8,13 @@ type IncomeButtonsProperties = Readonly<Pick<IncomeProperties, 'onPutBack' | 'na
 
 export function IncomeButtons({ onPutBack, name, onEdit, onRemove }: IncomeButtonsProperties) {
   const buttons = [
-    { onClick: onPutBack, icon: <RollbackOutlined aria-hidden />, label: `Put ${name} back`, title: 'Put back as in your budget' },
-    { onClick: onEdit, icon: <EditOutlined aria-hidden />, label: `Edit ${name}`, title: 'Edit' },
+    { onClick: onPutBack, icon: <RollbackOutlined aria-hidden />, label: `Put ${name} back` },
+    { onClick: onEdit, icon: <EditOutlined aria-hidden />, label: `Edit ${name}` },
   ];
   return (
     <>
       {buttons.map(
-        ({ onClick, icon, label, title }) =>
-          onClick && <Button key={title} type="text" icon={icon} aria-label={label} title={title} onClick={onClick} />,
+        ({ onClick, icon, label }) => onClick && <Button key={label} type="text" icon={icon} {...nameTip(label)} onClick={onClick} />,
       )}
       {onRemove && <DeleteButton label={`Delete ${name}`} warning={`Delete ${name} from this scenario?`} onConfirm={onRemove} />}
     </>

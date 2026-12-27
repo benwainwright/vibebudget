@@ -1,3 +1,4 @@
+import { cellsIn, getByTip } from '#test/support/finding.ts';
 import { required } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -55,9 +56,9 @@ describe('the columns of transactions on a computer', () => {
     setup();
     await screen.findByTestId('transaction-Cafe');
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 40));
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Resize date' }), { key: 'ArrowRight' });
+    fireEvent.keyDown(screen.getByRole('slider', { name: /date/i }), { key: 'ArrowRight' });
     expect(document.querySelectorAll('col')[1]).toHaveStyle({ width: '210px' });
-    expect(screen.queryByRole('button', { name: 'Resize balance' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('slider', { name: /balance/i })).not.toBeInTheDocument();
   });
 });
 
@@ -78,7 +79,7 @@ describe('a transaction’s menu', () => {
     const category = within(row).getByRole('button', { name: /^Category for Cafe:/ });
     for (const part of [
       within(row).getByRole('link', { name: 'Open Cafe in Payees' }),
-      within(row).getByTitle('Edit this scheduled payment'),
+      getByTip(row, 'Edit this scheduled payment'),
       category,
     ]) {
       expect(fireEvent.contextMenu(part)).toBe(false);
@@ -138,18 +139,18 @@ it('keeps the menu’s button in a table on a screen without a mouse', async () 
   onScreenWhere((query) => !query.includes('pointer'));
   const { user } = setup();
   const row = await screen.findByTestId('transaction-Cafe');
-  expect(within(row).getAllByRole('cell')).toHaveLength(document.querySelectorAll('col').length);
+  expect(cellsIn(row)).toHaveLength(document.querySelectorAll('col').length);
   expect(within(row).getByRole('button', { name: 'More for Cafe' })).toBeInTheDocument();
   await openListOptions(user);
   expect(await screen.findByRole('group', { name: 'Columns' })).toBeInTheDocument();
 });
 
 describe('transactions on a phone', () => {
-  it('have no headings, and say only who, what for, how much and when', async () => {
+  it('only speak their headings, and say only who, what for, how much and when', async () => {
     onPhone();
     setup();
     const row = await screen.findByTestId('transaction-Cafe');
-    expect(screen.queryByRole('columnheader')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')[0]?.closest('thead')).toHaveClass(/spokenHead/);
     expect(row).not.toHaveTextContent('CAFE 123');
     for (const hint of ['Scheduled: Recurring', 'Tagged fun', 'Note: With Sam']) {
       expect(within(row).getByLabelText(hint)).toBeInTheDocument();

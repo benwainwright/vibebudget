@@ -26,7 +26,7 @@ export function ScenarioGrid({ base, overlay, months, onOpen }: ScenarioGridProp
           {groups.map((group) => (
             <GridGroupRows key={group.id} group={group} closed={closed} toggle={toggle} {...columns} />
           ))}
-          <GridRow id={null} name="Uncategorised" title="Payments without a category" {...columns} />
+          <GridRow id={null} name="Uncategorised" {...columns} />
         </tbody>
         <GridTotals planned={planned} />
       </table>

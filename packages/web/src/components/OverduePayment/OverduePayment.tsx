@@ -1,3 +1,5 @@
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { tip } from '#src/lib/tip.ts';
 import { SettlePanel } from './SettlePanel.tsx';
 import type { ScheduledPayment } from '@budget/core';
 
@@ -16,13 +18,15 @@ export function OverduePayment({ payment }: OverduePaymentProperties) {
   return (
     <>
       <PlainButton
-        title="Its date has passed and no transaction has matched it yet. Match or dismiss it"
-        aria-label={`Match or dismiss ${payment.name}, due ${formatDate(payment.date)}`}
+        {...tip('Its date has passed and no transaction has matched it yet. Match or dismiss it')}
         onClick={() => {
           setOpen(true);
         }}
       >
         <SlimPill color="red">Overdue</SlimPill>
+        <SpokenOnly>
+          , match or dismiss {payment.name}, due {formatDate(payment.date)}
+        </SpokenOnly>
       </PlainButton>
       <SettlePanel open={open} setOpen={setOpen} payment={payment} />
     </>

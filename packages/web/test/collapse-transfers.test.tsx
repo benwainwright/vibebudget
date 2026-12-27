@@ -32,7 +32,7 @@ describe('a day’s transfers', () => {
     const group = await screen.findByTestId(GROUP);
     expect(shown()).toEqual([GROUP, 'transaction-Shop', 'transaction-Transfer']);
     expect(group).toHaveTextContent('2 transfers');
-    expect(within(group).getByTestId('transfer-places')).toHaveTextContent(/^Bills, Holiday$/);
+    expect(within(group).getByTestId('transfer-places')).toHaveTextContent(/^Bills, HolidayBills, Holiday$/);
     expect(within(group).getByTestId('balance')).toHaveTextContent('£90.00');
     expect(group).toHaveTextContent('-£15.00');
   });
@@ -50,7 +50,7 @@ describe('a day’s transfers', () => {
     });
     renderApp('/transactions?accountId=acc-1');
     const places = within(await screen.findByTestId(GROUP)).getByTestId('transfer-places');
-    expect(places).toHaveTextContent(/^Bills, Holiday\+2$/);
+    expect(places).toHaveTextContent(/^Bills, Holiday, Later, NeedsBills, Holiday\+2$/);
     expect(places).toHaveAttribute('title', 'Bills, Holiday, Later, Needs');
   });
 

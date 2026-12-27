@@ -1,4 +1,5 @@
-import type { ExpectedPayment } from '@budget/core';
+import { SplitPill } from '#src/components/SlimRow/SplitPill.tsx';
+import { hasText, type ExpectedPayment } from '@budget/core';
 import { Amount } from '#src/components/Amount.tsx';
 import { ChangedNote } from '#src/components/ChangedNote.tsx';
 import { ChangePayment } from '#src/components/ChangePayment/ChangePayment.tsx';
@@ -14,10 +15,13 @@ interface UpcomingRowProperties {
   readonly category: UpcomingCategory | null;
 }
 
+const pillFor = ({ name, parts }: UpcomingCategory) =>
+  hasText(parts) ? <SplitPill parts={parts} /> : <SlimPill color="blue">{name}</SlimPill>;
+
 export function UpcomingRow({ payment, category }: UpcomingRowProperties) {
-  const pill = category && <SlimPill {...category} />;
+  const pill = category && pillFor(category);
   return (
-    <div>
+    <li>
       <SlimRow
         testId={`upcoming-${payment.name}`}
         date={payment.date}
@@ -28,6 +32,6 @@ export function UpcomingRow({ payment, category }: UpcomingRowProperties) {
         amount={payment.amount === null ? <Muted small>Any amount</Muted> : <Amount value={payment.amount} />}
       />
       <ChangedNote payment={payment} />
-    </div>
+    </li>
   );
 }

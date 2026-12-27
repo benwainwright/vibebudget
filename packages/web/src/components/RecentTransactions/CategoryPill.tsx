@@ -1,3 +1,4 @@
+import { SplitPill } from '#src/components/SlimRow/SplitPill.tsx';
 import { type RecentTransaction, type Category, type Account, recentKey, SPLIT_CATEGORY_ID, isPending } from '@budget/core';
 import { isSettling } from '#src/cache/settling.ts';
 import { PanelLink } from '#src/components/PanelLink.tsx';
@@ -24,12 +25,7 @@ export function CategoryPill({ item, categories, accounts }: CategoryPillPropert
     );
   }
   if (item.categoryId === SPLIT_CATEGORY_ID) {
-    return <SlimPill title={isPending(item) ? undefined : splitNames({ splits: item.splits, categories, accounts })}>Split</SlimPill>;
+    return isPending(item) ? <SlimPill>Split</SlimPill> : <SplitPill parts={splitNames({ splits: item.splits, categories, accounts })} />;
   }
-  const name = categoryName({ categoryId: item.categoryId, categories });
-  return (
-    <SlimPill color="blue" title={name}>
-      {name}
-    </SlimPill>
-  );
+  return <SlimPill color="blue">{categoryName({ categoryId: item.categoryId, categories })}</SlimPill>;
 }

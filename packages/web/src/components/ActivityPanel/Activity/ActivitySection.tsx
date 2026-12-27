@@ -14,7 +14,9 @@ export function ActivitySection({ section, categories, shown }: ActivitySectionP
     <>
       {categories.length > 1 && (
         <tr className="app-table-group" data-testid={`activity-category-${section.name}`}>
-          <td colSpan={2}>{section.name}</td>
+          <th scope="row" colSpan={2}>
+            {section.name}
+          </th>
           <td className="num">{money(sum(section.items))}</td>
         </tr>
       )}

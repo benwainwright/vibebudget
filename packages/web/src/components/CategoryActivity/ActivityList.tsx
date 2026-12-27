@@ -1,3 +1,4 @@
+import { ActivityHead } from '#src/components/ActivityHead.tsx';
 import type { BudgetCategoryLine, Month } from '@budget/core';
 import { Flex } from 'antd';
 import { Link } from 'react-router';
@@ -30,6 +31,7 @@ export function ActivityList({ month, category }: ActivityListProperties) {
     <Flex vertical gap={12}>
       <div className="app-table-wrap">
         <table className="app-table" aria-label={`Activity in ${category.name}`}>
+          <ActivityHead />
           <tbody>
             {activity.data.map(({ split, amount, ...item }) => (
               <ActivityRow key={item.id} {...item} isSplit={split}>

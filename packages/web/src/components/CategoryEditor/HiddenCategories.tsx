@@ -1,3 +1,4 @@
+import { Subtitle } from '#src/components/Subtitle.tsx';
 import type { FormProperties } from './types.ts';
 import type { CategoryGroup } from '@budget/core';
 import { sorted } from '#src/budget/arrange-budget.ts';
@@ -11,7 +12,7 @@ export function HiddenCategories({ data, edits }: Omit<FormProperties, 'onClose'
       {groups.length === 0 && <Typography.Text type="secondary">Nothing is hidden now.</Typography.Text>}
       {groups.map((group) => (
         <Flex key={group.id} vertical gap={4}>
-          <Typography.Text strong>{group.name}</Typography.Text>
+          <Subtitle>{group.name}</Subtitle>
           {hidden(group).map((category) => (
             <Flex key={category.id} justify="space-between" align="center" gap={8}>
               {category.name}

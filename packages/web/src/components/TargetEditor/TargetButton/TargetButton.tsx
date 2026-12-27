@@ -1,3 +1,4 @@
+import { tip } from '#src/lib/tip.ts';
 import { PlainButton } from '#src/components/PlainButton.tsx';
 import { Typography } from 'antd';
 import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
@@ -14,7 +15,7 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
   const said = rule && { rule, snoozed, toGo, givenUp };
   return (
     <PlainButton
-      title={said ? targetText(said) : undefined}
+      {...tip(said ? targetText(said) : undefined)}
       disabled={disabled}
       onClick={() => {
         setShown(true);

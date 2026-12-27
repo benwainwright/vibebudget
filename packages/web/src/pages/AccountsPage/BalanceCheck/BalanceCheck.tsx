@@ -1,3 +1,6 @@
+import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { tip } from '#src/lib/tip.ts';
+import { Explained } from '#src/components/Explained/Explained.tsx';
 import { useBalanceCheck } from './useBalanceCheck.ts';
 import type { Account } from '@budget/core';
 
@@ -15,18 +18,21 @@ export function BalanceCheck({ account }: BalanceCheckProperties) {
   }
   return (
     <Flex vertical gap={2} align="flex-end" data-testid="balance-check">
-      <Typography.Text type="warning" style={{ fontSize: 12 }} title="Transactions may be missing, deleted, or not yet sent by the bank">
-        Bank says {money(account.bankBalance, account.currency)}
-      </Typography.Text>
+      <Explained label="Why the bank says something else" text="Transactions may be missing, deleted, or not yet sent by the bank.">
+        <Typography.Text type="warning" style={{ fontSize: 12 }}>
+          Bank says {money(account.bankBalance, account.currency)}
+        </Typography.Text>
+      </Explained>
       <Button
         size="small"
         type="link"
-        title="Adds a balance adjustment today, which goes to or comes out of Ready to Assign"
+        {...tip('Adds a balance adjustment today, which goes to or comes out of Ready to Assign')}
         onClick={() => {
           reconcile.mutate(account.id);
         }}
       >
         Match bank
+        <SpokenOnly> for {account.name}</SpokenOnly>
       </Button>
     </Flex>
   );
