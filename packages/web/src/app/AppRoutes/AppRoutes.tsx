@@ -1,8 +1,8 @@
 import { Route, Routes } from 'react-router';
-import { usePageLocation } from '#src/components/SlideIn/usePanelRoute.ts';
+import { usePageLocation } from '#src/components/core/SlideIn/usePanelRoute.ts';
 import { LoginPage } from '#src/pages/LoginPage/LoginPage.tsx';
-import { Returning } from '#src/components/FirstRows/returning-context.ts';
-import { Layout } from '#src/components/Layout/Layout.tsx';
+import { Returning } from '#src/components/core/FirstRows/returning-context.ts';
+import { Layout } from '#src/components/features/frame/Layout/Layout.tsx';
 import { PAGE_ROUTES } from './page-routes.tsx';
 import { PanelRoutes } from './PanelRoutes.tsx';
 import { useIsReturning } from './useIsReturning.ts';

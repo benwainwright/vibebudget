@@ -1,18 +1,18 @@
-import { BackLink } from '#src/components/BackLink.tsx';
-import { Loading } from '#src/components/Loading.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { BackLink } from '#src/components/core/BackLink.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { UpcomingDates } from './UpcomingDates.tsx';
 
 import { Link } from 'react-router';
 
 import { formatMonth } from '@budget/core';
 import { Flex, Card } from 'antd';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
-import { Outdated } from '#src/components/Outdated/Outdated.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
+import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 
-import { CardTitle } from '#src/components/CardTitle.tsx';
-import { UpcomingPayments } from '#src/components/UpcomingPayments/UpcomingPayments.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
+import { UpcomingPayments } from '#src/components/domain/payments/UpcomingPayments/UpcomingPayments.tsx';
 import { useComingUpPage } from './useComingUpPage.ts';
 
 export function ComingUpPage() {

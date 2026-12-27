@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { useTryAgain } from '#src/components/LoadFailed/useTryAgain.ts';
+import { useTryAgain } from '#src/components/core/LoadFailed/useTryAgain.ts';
 import { queries } from '#src/queries/queries.ts';
 import { account } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';

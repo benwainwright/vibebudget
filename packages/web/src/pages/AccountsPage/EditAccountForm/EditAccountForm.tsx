@@ -1,10 +1,10 @@
-import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
+import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import { AccountSwitches } from './AccountSwitches.tsx';
 import { type AccountType, type Account, ACCOUNT_TYPES, valueFor } from '@budget/core';
 
 import { Button, Flex } from 'antd';
-import { TextField } from '#src/components/TextField.tsx';
-import { SelectField } from '#src/components/SelectField.tsx';
+import { TextField } from '#src/components/core/TextField.tsx';
+import { SelectField } from '#src/components/core/SelectField.tsx';
 import { TYPE_LABELS } from '#src/pages/AccountsPage/account-types.ts';
 
 import { useEditAccountForm } from './useEditAccountForm.ts';

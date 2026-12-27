@@ -1,4 +1,4 @@
-import { useRoutePanel } from '#src/components/SlideIn/usePanelRoute.ts';
+import { useRoutePanel } from '#src/components/core/SlideIn/usePanelRoute.ts';
 import { useSearchParams } from 'react-router';
 import { useAccounts, useAwaiting, usePairOptions } from '#src/queries/use-queries.ts';
 

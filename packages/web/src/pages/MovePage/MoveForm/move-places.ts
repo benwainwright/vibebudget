@@ -1,6 +1,6 @@
 import { type BudgetMonth, INCOME_CATEGORY_ID } from '@budget/core';
 import { partlyFundedBy } from '#src/budget/shown-groups.ts';
-import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
+import type { CategoryChoice } from '#src/components/domain/categories/CategoryChoices.tsx';
 
 interface MovePlacesInput {
   readonly budget: BudgetMonth;

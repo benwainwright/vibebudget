@@ -1,11 +1,11 @@
 import type { PayeeSummary } from '@budget/core';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useCategoryActivityPanel } from '#src/components/CategoryActivity/useCategoryActivityPanel.ts';
-import { useDeleteButton } from '#src/components/DeleteButton/useDeleteButton.ts';
-import { useMoreMenu } from '#src/components/MoreMenu/useMoreMenu.ts';
-import { savingOf } from '#src/components/SavedNote/saving.ts';
-import { drawerPlace } from '#src/components/SlideIn/drawer-place.ts';
+import { useCategoryActivityPanel } from '#src/components/features/budget/CategoryActivity/useCategoryActivityPanel.ts';
+import { useDeleteButton } from '#src/components/core/DeleteButton/useDeleteButton.ts';
+import { useMoreMenu } from '#src/components/core/MoreMenu/useMoreMenu.ts';
+import { savingOf } from '#src/components/core/SavedNote/saving.ts';
+import { drawerPlace } from '#src/components/core/SlideIn/drawer-place.ts';
 import { leftTone } from '#src/lib/left-tone.ts';
 import { positiveAmount } from '#src/lib/positive-amount.ts';
 import { inPayeeOrder } from '#src/pages/PayeesPage/Payees/arrange-payees.ts';

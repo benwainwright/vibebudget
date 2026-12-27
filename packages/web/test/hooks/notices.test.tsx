@@ -1,11 +1,11 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Providers } from '#src/app/Providers/Providers.tsx';
-import { Announced } from '#src/components/Announced/Announced.tsx';
-import { useAnnouncedText } from '#src/components/Announced/useAnnouncedText.ts';
-import { Announcer } from '#src/components/Announcer/Announcer.tsx';
-import { useKeptFocus } from '#src/components/Layout/useKeptFocus.ts';
-import { SearchBox } from '#src/components/SearchBox.tsx';
+import { Announced } from '#src/components/core/Announced/Announced.tsx';
+import { useAnnouncedText } from '#src/components/core/Announced/useAnnouncedText.ts';
+import { Announcer } from '#src/components/core/Announcer/Announcer.tsx';
+import { useKeptFocus } from '#src/components/features/frame/Layout/useKeptFocus.ts';
+import { SearchBox } from '#src/components/core/SearchBox.tsx';
 import { pausable } from '#src/lib/pausable.ts';
 import { useNoticeButtons } from '#src/notify/NoticeButtons/useNoticeButtons.ts';
 import { useNoticeKey } from '#src/notify/NotificationHolder/useNoticeKey.ts';

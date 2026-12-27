@@ -1,6 +1,6 @@
 import type { Change } from './ScenarioCell/ScenarioCell.tsx';
 import { type EditedPayment, ScenarioPaymentForm } from './ScenarioPaymentForm/ScenarioPaymentForm.tsx';
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { savePayment, valueFor } from '@budget/core';
 
 const WHAT: Record<EditedPayment['kind'], string> = { income: 'income', 'one-off': 'one-off payment', recurring: 'scheduled payment' };

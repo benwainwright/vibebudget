@@ -1,6 +1,6 @@
 import { toIsoDate } from '@budget/core';
 import { useState } from 'react';
-import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
+import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
 import { useCategories, useRecurring } from '#src/queries/use-queries.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { useSorting } from '#src/lib/useSorting.ts';

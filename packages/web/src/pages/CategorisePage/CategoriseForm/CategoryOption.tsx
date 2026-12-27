@@ -1,4 +1,4 @@
-import { PickerOption } from '#src/components/PickerOption.tsx';
+import { PickerOption } from '#src/components/domain/categories/PickerOption.tsx';
 import { LeftNote } from '#src/pages/CategorisePage/LeftNote.tsx';
 import type { CategoryOptionDetails } from './category-options.ts';
 

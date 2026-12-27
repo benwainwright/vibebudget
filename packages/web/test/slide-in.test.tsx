@@ -1,7 +1,7 @@
 import { hasText } from '@budget/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { account, emptyBudget, mockApi, onPhone, page, renderApp, transaction } from './support/harness.tsx';
 
 const item = (key: string, payee: string) => ({

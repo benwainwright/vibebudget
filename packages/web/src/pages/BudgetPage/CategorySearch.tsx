@@ -1,4 +1,4 @@
-import { SearchBox } from '#src/components/SearchBox.tsx';
+import { SearchBox } from '#src/components/core/SearchBox.tsx';
 
 interface CategorySearchProperties {
   readonly found: number;

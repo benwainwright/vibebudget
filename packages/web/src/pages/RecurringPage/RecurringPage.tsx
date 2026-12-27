@@ -1,8 +1,8 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
-import { FindSchedules } from '#src/components/FindSchedules/FindSchedules.tsx';
-import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
-import { SwitchField } from '#src/components/SwitchField.tsx';
+import { FindSchedules } from '#src/components/features/scheduled-payments/FindSchedules/FindSchedules.tsx';
+import { HowThisWorks } from '#src/components/core/HowThisWorks/HowThisWorks.tsx';
+import { SwitchField } from '#src/components/core/SwitchField.tsx';
 import { ScheduleEditor } from './ScheduleEditor.tsx';
 import { ScheduleHeader } from './ScheduleHeader.tsx';
 import { ScheduleTable } from './ScheduleTable.tsx';

@@ -1,12 +1,12 @@
-import type { ColumnWidths } from '#src/components/TransactionTable/column-widths.ts';
+import type { ColumnWidths } from '#src/components/domain/transactions/TransactionTable/column-widths.ts';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tokenStore } from '#src/api/token-store.ts';
-import { useRowMenu } from '#src/components/RowMenu/useRowMenu.ts';
-import { useColumnChoice } from '#src/components/TransactionTable/useColumnChoice.ts';
-import { useColumnHandle } from '#src/components/TransactionTable/useColumnHandle.ts';
-import { useListLayout } from '#src/components/TransactionTable/useListLayout.ts';
-import { useTransactionTable } from '#src/components/TransactionTable/useTransactionTable.ts';
+import { useRowMenu } from '#src/components/core/RowMenu/useRowMenu.ts';
+import { useColumnChoice } from '#src/components/domain/transactions/TransactionTable/useColumnChoice.ts';
+import { useColumnHandle } from '#src/components/domain/transactions/TransactionTable/useColumnHandle.ts';
+import { useListLayout } from '#src/components/domain/transactions/TransactionTable/useListLayout.ts';
+import { useTransactionTable } from '#src/components/domain/transactions/TransactionTable/useTransactionTable.ts';
 import { useHasMouse } from '#src/lib/useHasMouse.ts';
 import { useIsMedia } from '#src/lib/useIsMedia.ts';
 import { onPhone } from '#test/support/harness.tsx';

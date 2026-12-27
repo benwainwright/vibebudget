@@ -1,5 +1,5 @@
 import { Card, Flex, Typography, Button } from 'antd';
-import { CardTitle } from '#src/components/CardTitle.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
 import { DownloadOutlined } from '@ant-design/icons';
 import type { useDataPage } from './useDataPage.ts';
 

@@ -16,7 +16,7 @@ import { MonthPicker } from '#src/pages/ForecastPage/ScenarioPanel/MonthPicker.t
 import { type BudgetEntry, describeBudget } from '#src/pages/HistoryPage/describe-budget.tsx';
 import { LastSeen } from '#src/pages/RecurringPage/LastSeen.tsx';
 import { NextDue } from '#src/pages/RecurringPage/NextDue.tsx';
-import { PickAll } from '#src/components/PickAll.tsx';
+import { PickAll } from '#src/components/core/PickAll.tsx';
 import { budgetOf, line } from '#test/support/budget-lines.ts';
 
 const textOf = (element: ReactNode) => {

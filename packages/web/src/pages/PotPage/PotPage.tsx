@@ -1,7 +1,7 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 
-import { Loading } from '#src/components/Loading.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { TransactionsPage } from '#src/pages/TransactionsPage/TransactionsPage.tsx';
 import { PotSpending } from './PotSpending/PotSpending.tsx';
 import { usePotPage } from './usePotPage.ts';

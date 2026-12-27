@@ -1,5 +1,5 @@
-import { Amount } from '#src/components/Amount.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { Amount } from '#src/components/domain/money/Amount.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { money } from '#src/lib/format.ts';
 
 interface PaymentAmountProperties {

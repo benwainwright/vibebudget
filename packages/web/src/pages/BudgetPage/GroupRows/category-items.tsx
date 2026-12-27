@@ -1,5 +1,5 @@
 import { AimOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons';
-import type { RowMenuItem } from '#src/components/RowMenu/useRowMenu.ts';
+import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
 
 interface CategoryItems {
   readonly edit: () => void;

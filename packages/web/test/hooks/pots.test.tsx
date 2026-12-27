@@ -1,9 +1,9 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { usePayeeField } from '#src/components/PayeeField/usePayeeField.ts';
-import { usePotSelect } from '#src/components/PotSelect/usePotSelect.ts';
-import { usePotsNav } from '#src/components/PotsNav/usePotsNav.ts';
-import { usePotsPanel } from '#src/components/PotsPanel/usePotsPanel.ts';
+import { usePayeeField } from '#src/components/domain/transactions/PayeeField/usePayeeField.ts';
+import { usePotSelect } from '#src/components/domain/monzo/PotSelect/usePotSelect.ts';
+import { usePotsNav } from '#src/components/features/frame/PotsNav/usePotsNav.ts';
+import { usePotsPanel } from '#src/components/features/settings/PotsPanel/usePotsPanel.ts';
 import { usePotPage } from '#src/pages/PotPage/usePotPage.ts';
 import { useAutoBudgetPage } from '#src/pages/settings/AutoBudgetPage/useAutoBudgetPage.ts';
 import { usePotSpending } from '#src/pages/PotPage/PotSpending/usePotSpending.ts';

@@ -1,9 +1,9 @@
-import { AmountOrDash } from '#src/components/AmountOrDash.tsx';
+import { AmountOrDash } from '#src/components/domain/money/AmountOrDash.tsx';
 import { clsx } from 'clsx';
 import styles from '#src/pages/BudgetPage/BudgetTable/BudgetTable.module.css';
 import type { BudgetGroupLine, CategoryGroup } from '@budget/core';
 import { Flex } from 'antd';
-import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
+import { DragHandle } from '#src/components/core/Sortable/DragHandle/DragHandle.tsx';
 import { money } from '#src/lib/format.ts';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { GroupTick } from './GroupTick.tsx';

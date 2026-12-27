@@ -1,6 +1,6 @@
 import type { BudgetGroupLine, Month } from '@budget/core';
-import { SortableBody } from '#src/components/Sortable/SortableBody/SortableBody.tsx';
-import { SortableLane } from '#src/components/Sortable/SortableLane/SortableLane.tsx';
+import { SortableBody } from '#src/components/core/Sortable/SortableBody/SortableBody.tsx';
+import { SortableLane } from '#src/components/core/Sortable/SortableLane/SortableLane.tsx';
 import type { BudgetView } from '#src/pages/BudgetPage/useBudgetView.ts';
 import { CategoryRow } from './CategoryRow.tsx';
 import { GroupHeading } from './GroupHeading.tsx';

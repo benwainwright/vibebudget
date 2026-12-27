@@ -1,7 +1,7 @@
 import { nameTip } from '#src/lib/tip.ts';
 import { EditOutlined, RollbackOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { DeleteButton } from '#src/components/DeleteButton/DeleteButton.tsx';
+import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx';
 import type { IncomeProperties } from './Income.tsx';
 
 type IncomeButtonsProperties = Readonly<Pick<IncomeProperties, 'onPutBack' | 'name' | 'onEdit' | 'onRemove'>>;

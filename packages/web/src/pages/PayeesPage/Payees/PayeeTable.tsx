@@ -1,4 +1,4 @@
-import { DataTable } from '#src/components/DataTable/DataTable.tsx';
+import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import { TRANSFER_PAYEE, type PayeeSummary } from '@budget/core';
 import { pressableRow } from '#src/lib/pressable-row.ts';
 import { rowTestId } from '#src/lib/row-test-id.ts';

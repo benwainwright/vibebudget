@@ -1,6 +1,6 @@
 import { DeleteOutlined, DisconnectOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, FileSearchOutlined } from '@ant-design/icons';
 import type { Account } from '@budget/core';
-import type { RowMenuItem } from '#src/components/RowMenu/useRowMenu.ts';
+import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
 
 type MenuItem = Omit<RowMenuItem, 'onClick'>;
 

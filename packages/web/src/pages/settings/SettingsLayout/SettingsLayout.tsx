@@ -1,4 +1,4 @@
-import { BackLink } from '#src/components/BackLink.tsx';
+import { BackLink } from '#src/components/core/BackLink.tsx';
 import { Outlet } from 'react-router';
 import styles from './SettingsLayout.module.css';
 import { SettingsNav } from './SettingsNav.tsx';

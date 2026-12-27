@@ -1,5 +1,5 @@
 import type { DashboardLayout } from '@budget/core';
-import { HiddenButton } from '#src/components/HiddenButton.tsx';
+import { HiddenButton } from '#src/components/core/HiddenButton.tsx';
 
 interface HiddenCardsProperties {
   readonly hidden: DashboardLayout['hidden'];

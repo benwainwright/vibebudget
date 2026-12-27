@@ -1,8 +1,8 @@
-import { CardTitle } from '#src/components/CardTitle.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
 import { Flex, Card, Button } from 'antd';
-import { Loading } from '#src/components/Loading.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
-import { MonzoClientForm } from '#src/components/MonzoClientForm/MonzoClientForm.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
+import { MonzoClientForm } from '#src/components/domain/monzo/MonzoClientForm/MonzoClientForm.tsx';
 import { SignIn } from './SignIn.tsx';
 import { useLinkBankPage } from './useLinkBankPage.ts';
 

@@ -1,9 +1,9 @@
-import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
+import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import { Flex } from 'antd';
-import { FocusOnceOpen } from '#src/components/FocusOnceOpen/FocusOnceOpen.tsx';
-import { TextField } from '#src/components/TextField.tsx';
-import { PasswordField } from '#src/components/PasswordField.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.tsx';
+import { TextField } from '#src/components/core/TextField.tsx';
+import { PasswordField } from '#src/components/core/PasswordField.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { useAddUserForm } from './useAddUserForm.ts';
 
 export interface AddUserFormProperties {

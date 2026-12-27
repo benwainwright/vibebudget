@@ -2,7 +2,7 @@ import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { type BudgetMonth, formatMonth, type Month } from '@budget/core';
 import { Button, Typography } from 'antd';
 import type { ReactNode } from 'react';
-import { Announced } from '#src/components/Announced/Announced.tsx';
+import { Announced } from '#src/components/core/Announced/Announced.tsx';
 import { hasContent } from '#src/lib/has-content.ts';
 import { ReadyToAssign } from '#src/pages/BudgetPage/ReadyToAssign/ReadyToAssign.tsx';
 import styles from './MonthHeading.module.css';

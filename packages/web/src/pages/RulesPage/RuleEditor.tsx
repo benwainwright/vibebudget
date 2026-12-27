@@ -1,5 +1,5 @@
-import { RuleForm } from '#src/components/RuleForm/RuleForm.tsx';
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { RuleForm } from '#src/components/domain/rules/RuleForm/RuleForm.tsx';
+import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import type { Rules } from './useRulesPage.ts';
 
 type RuleEditorProperties = Readonly<Pick<Rules, 'editing' | 'setEditing' | 'remove'>>;

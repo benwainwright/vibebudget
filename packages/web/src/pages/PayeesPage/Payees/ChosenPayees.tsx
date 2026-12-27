@@ -1,7 +1,7 @@
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { MergeCellsOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { SelectionBar } from '#src/components/SelectionBar/SelectionBar.tsx';
+import { SelectionBar } from '#src/components/core/SelectionBar/SelectionBar.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 
 const FEWEST_TO_MERGE = 2;

@@ -10,8 +10,8 @@ import { BrowserRouter } from 'react-router';
 import { AppRoutes } from './app/AppRoutes/AppRoutes.tsx';
 import { browserCache } from './app/query-client.ts';
 import { Providers } from './app/Providers/Providers.tsx';
-import { ErrorBoundary } from './components/ErrorBoundary.tsx';
-import { Failed } from './components/Failed.tsx';
+import { ErrorBoundary } from './components/core/ErrorBoundary.tsx';
+import { Failed } from './components/core/Failed.tsx';
 import { watchForUpdates } from './lib/updates.ts';
 
 const CACHE_ID = import.meta.env.DEV ? `dev-${String(Date.now())}` : __BUILD_ID__;

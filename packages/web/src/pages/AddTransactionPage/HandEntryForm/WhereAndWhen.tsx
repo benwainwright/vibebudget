@@ -1,5 +1,5 @@
-import { DateField } from '#src/components/DateField/DateField.tsx';
-import { TextField } from '#src/components/TextField.tsx';
+import { DateField } from '#src/components/core/DateField/DateField.tsx';
+import { TextField } from '#src/components/core/TextField.tsx';
 import { AccountField } from './AccountField.tsx';
 import type { HandEntry } from './useHandEntryForm.ts';
 

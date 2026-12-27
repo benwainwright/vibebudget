@@ -1,9 +1,9 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { TitleSlot } from '#src/components/PageHeader/title-slot.ts';
-import { useTitleSlot } from '#src/components/PageHeader/useTitleSlot.ts';
-import { ReportScroll } from '#src/components/ReportTable/ReportScroll.tsx';
-import { useNewestInView } from '#src/components/ReportTable/useNewestInView.ts';
+import { TitleSlot } from '#src/components/core/PageHeader/title-slot.ts';
+import { useTitleSlot } from '#src/components/core/PageHeader/useTitleSlot.ts';
+import { ReportScroll } from '#src/components/features/reports/ReportTable/ReportScroll.tsx';
+import { useNewestInView } from '#src/components/features/reports/ReportTable/useNewestInView.ts';
 import { useEditing } from '#src/pages/BudgetPage/useEditing.ts';
 
 const report = (months: string[]) => (

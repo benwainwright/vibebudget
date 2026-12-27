@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MoreRowsProperties } from '#src/components/MoreRows/MoreRows.tsx';
-import { useLoadWhenNear } from '#src/components/MoreRows/useLoadWhenNear.ts';
+import type { MoreRowsProperties } from '#src/components/core/MoreRows/MoreRows.tsx';
+import { useLoadWhenNear } from '#src/components/core/MoreRows/useLoadWhenNear.ts';
 import { FakeObserver, watchers } from '#test/support/fake-observer.ts';
 
 function EndOfList(properties: MoreRowsProperties) {

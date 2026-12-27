@@ -1,7 +1,7 @@
 import { Flex } from 'antd';
 import { Link } from 'react-router';
-import { Muted } from '#src/components/Muted.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 
 export function NotFoundPage() {
   return (

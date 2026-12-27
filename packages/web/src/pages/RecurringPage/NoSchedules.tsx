@@ -1,5 +1,5 @@
 import { Button } from 'antd';
-import { EmptyPage } from '#src/components/EmptyPage.tsx';
+import { EmptyPage } from '#src/components/core/EmptyPage.tsx';
 import type { Schedules } from './useRecurringPage.ts';
 
 type NoSchedulesProperties = Readonly<Pick<Schedules, 'setEditing'>>;

@@ -1,5 +1,5 @@
-import { AmountOrDash } from '#src/components/AmountOrDash.tsx';
-import { Amount } from '#src/components/Amount.tsx';
+import { AmountOrDash } from '#src/components/domain/money/AmountOrDash.tsx';
+import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { whole } from '#src/lib/format.ts';
 import type { PlannedMonth } from './useScenarioGrid.ts';
 

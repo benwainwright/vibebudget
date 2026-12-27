@@ -5,7 +5,7 @@ import styles from './Entry.module.css';
 import { Typography } from 'antd';
 import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { describe } from '#src/pages/HistoryPage/describe-entry.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 
 interface EntryProperties {

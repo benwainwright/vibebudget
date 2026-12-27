@@ -1,7 +1,7 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
-import { startSplit } from '#src/components/SplitParts/parts.ts';
+import { CategorySelect } from '#src/components/domain/categories/CategorySelect/CategorySelect.tsx';
+import { startSplit } from '#src/components/domain/transactions/SplitParts/parts.ts';
 import type { HandEntry } from './useHandEntryForm.ts';
 
 interface WholeCategoryProperties {

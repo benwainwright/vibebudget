@@ -1,7 +1,7 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import type { CategoryGroup } from '@budget/core';
-import type { Editing } from '#src/components/CategoryEditor/types.ts';
-import { RowContextMenu } from '#src/components/RowMenu/RowContextMenu.tsx';
+import type { Editing } from '#src/components/features/budget/CategoryEditor/types.ts';
+import { RowContextMenu } from '#src/components/core/RowMenu/RowContextMenu.tsx';
 
 interface GroupMenuProperties {
   readonly group: CategoryGroup;

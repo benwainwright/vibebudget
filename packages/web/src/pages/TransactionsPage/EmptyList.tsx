@@ -1,7 +1,7 @@
 import { Button } from 'antd';
 import { hasText } from '@budget/core';
-import { EmptyPage } from '#src/components/EmptyPage.tsx';
-import { NoMatches } from '#src/components/NoMatches.tsx';
+import { EmptyPage } from '#src/components/core/EmptyPage.tsx';
+import { NoMatches } from '#src/components/core/NoMatches.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 import { useTransactionsHeader } from './TransactionsHeader/useTransactionsHeader.ts';
 

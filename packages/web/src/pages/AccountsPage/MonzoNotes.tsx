@@ -1,4 +1,4 @@
-import { Notice } from '#src/components/Notice.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
 import type { useAccountsPage } from './useAccountsPage.ts';
 
 type MonzoNotesProperties = Readonly<Pick<ReturnType<typeof useAccountsPage>, 'isServerWithoutMonzo' | 'isExpired'>>;

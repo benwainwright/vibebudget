@@ -1,7 +1,7 @@
 import { DeleteOutlined } from '@ant-design/icons';
 import type { Transaction } from '@budget/core';
 import { Button } from 'antd';
-import { ConfirmPanel } from '#src/components/ConfirmPanel/ConfirmPanel.tsx';
+import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx';
 import { plural } from './plural.ts';
 import type { useBulkActions } from './useBulkActions.ts';
 

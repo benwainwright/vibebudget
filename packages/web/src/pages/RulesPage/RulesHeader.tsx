@@ -1,7 +1,7 @@
 import { tip } from '#src/lib/tip.ts';
 import { PlayCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import type { Rules } from './useRulesPage.ts';
 
 const WHAT_APPLYING_DOES =

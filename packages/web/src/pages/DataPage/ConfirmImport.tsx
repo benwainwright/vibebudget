@@ -1,5 +1,5 @@
 import { required } from '@budget/core';
-import { ConfirmPanel } from '#src/components/ConfirmPanel/ConfirmPanel.tsx';
+import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx';
 import type { useDataPage } from './useDataPage.ts';
 
 type ConfirmImportProperties = Readonly<Pick<ReturnType<typeof useDataPage>, 'confirming' | 'importData' | 'file' | 'setConfirming'>>;

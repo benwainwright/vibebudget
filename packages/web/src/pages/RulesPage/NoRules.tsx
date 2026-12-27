@@ -1,5 +1,5 @@
 import { Button } from 'antd';
-import { EmptyPage } from '#src/components/EmptyPage.tsx';
+import { EmptyPage } from '#src/components/core/EmptyPage.tsx';
 import type { Rules } from './useRulesPage.ts';
 
 type NoRulesProperties = Readonly<Pick<Rules, 'setEditing'>>;

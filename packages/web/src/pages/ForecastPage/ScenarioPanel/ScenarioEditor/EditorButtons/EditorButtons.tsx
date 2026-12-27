@@ -1,6 +1,6 @@
 import styles from './EditorButtons.module.css';
 import { Button } from 'antd';
-import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
+import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import type { useScenarioEditor } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/useScenarioEditor.ts';
 import type { ScenarioEditorProperties } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/types.ts';
 

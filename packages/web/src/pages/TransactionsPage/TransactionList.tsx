@@ -1,5 +1,5 @@
-import { TransactionTable } from '#src/components/TransactionTable/TransactionTable.tsx';
-import { PickAll } from '#src/components/PickAll.tsx';
+import { TransactionTable } from '#src/components/domain/transactions/TransactionTable/TransactionTable.tsx';
+import { PickAll } from '#src/components/core/PickAll.tsx';
 import { idsOf } from '#src/lib/ids-of.ts';
 import { TransactionEntries } from './TransactionEntries.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';

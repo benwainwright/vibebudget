@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
-import { CardTitle } from '#src/components/CardTitle.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { PaymentRow } from './PaymentRow/PaymentRow.tsx';
 import { removePayment, stopSchedule, restoreSchedule } from '@budget/core';
 import { AddPayment } from './AddPayment.tsx';

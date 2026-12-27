@@ -1,4 +1,4 @@
-import { Notice } from '#src/components/Notice.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
 import styles from './NotLoadedNotice.module.css';
 import { useIsPartMissing } from './useIsPartMissing.ts';
 

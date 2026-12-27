@@ -1,5 +1,5 @@
-import { TransactionDialog } from '#src/components/TransactionDialog/TransactionDialog.tsx';
-import { RowMenu } from '#src/components/RowMenu/RowMenu.tsx';
+import { TransactionDialog } from '#src/components/domain/transactions/TransactionDialog/TransactionDialog.tsx';
+import { RowMenu } from '#src/components/core/RowMenu/RowMenu.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 
 type PageDialogProperties = Readonly<

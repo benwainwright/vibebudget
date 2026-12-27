@@ -1,4 +1,4 @@
-import { CutShort } from '#src/components/CutShort.tsx';
+import { CutShort } from '#src/components/core/CutShort.tsx';
 import styles from './ScenarioGrid.module.css';
 import { required, type Minor } from '@budget/core';
 import { GridCell } from './GridCell.tsx';

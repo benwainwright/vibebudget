@@ -1,4 +1,4 @@
-import { MoreMenu } from '#src/components/MoreMenu/MoreMenu.tsx';
+import { MoreMenu } from '#src/components/core/MoreMenu/MoreMenu.tsx';
 import type { AccountActionsProperties } from './AccountActions.tsx';
 import { menuItems } from './menu-items.tsx';
 import type { useAccountActions } from './useAccountActions.ts';

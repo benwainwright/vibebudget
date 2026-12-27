@@ -2,7 +2,7 @@ import { hasText } from '@budget/core';
 import { BankOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { Tag } from 'antd';
 import { headline, triggerText } from '#src/auto-budget/run-text.ts';
-import { RunDetails } from '#src/components/RunDetails/RunDetails.tsx';
+import { RunDetails } from '#src/components/features/history/RunDetails/RunDetails.tsx';
 import { money } from '#src/lib/format.ts';
 import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { describeBudget } from './describe-budget.tsx';

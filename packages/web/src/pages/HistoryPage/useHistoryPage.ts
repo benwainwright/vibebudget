@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { HISTORY_SHOWS, type HistoryShow } from '@budget/core';
-import { useLastSettled } from '#src/components/Outdated/useLastSettled.ts';
+import { useLastSettled } from '#src/components/core/Outdated/useLastSettled.ts';
 import { useHistory } from '#src/queries/useHistory.ts';
 import { useState } from 'react';
 import { byDay } from './by-day.ts';

@@ -2,8 +2,8 @@ import { PlusOutlined } from '@ant-design/icons';
 import { hasText } from '@budget/core';
 import { Button } from 'antd';
 import type { ReactNode } from 'react';
-import { HeaderBalance } from '#src/components/HeaderBalance.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { HeaderBalance } from '#src/components/domain/monzo/HeaderBalance.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import type { useShownAccount } from '#src/pages/TransactionsPage/useShownAccount.ts';
 import { useTransactionsHeader } from './useTransactionsHeader.ts';
 

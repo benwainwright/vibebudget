@@ -1,4 +1,4 @@
-import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
+import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import { PotMovesChoice } from './PotMovesChoice.tsx';
 import { ExportField } from './ExportField.tsx';
 import { FilledIn } from './FilledIn.tsx';
@@ -7,7 +7,7 @@ import type { Account } from '@budget/core';
 
 import { Flex, Typography } from 'antd';
 
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 
 export interface StatementFormProperties {
   readonly account: Account;

@@ -1,6 +1,6 @@
-import { Explained } from '#src/components/Explained/Explained.tsx';
+import { Explained } from '#src/components/core/Explained/Explained.tsx';
 import { datePartOf, hasText, type Account } from '@budget/core';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { formatDate } from '#src/lib/format.ts';
 import { LinkedStatus } from './LinkedStatus.tsx';
 

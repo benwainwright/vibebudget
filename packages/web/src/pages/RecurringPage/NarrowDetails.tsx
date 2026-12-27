@@ -1,6 +1,6 @@
 import { hasText, type RecurringSummary } from '@budget/core';
 import { Flex } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { NarrowLastSeen } from './NarrowLastSeen.tsx';
 import { NextDue } from './NextDue.tsx';
 import { ScheduleButtons } from './ScheduleButtons.tsx';

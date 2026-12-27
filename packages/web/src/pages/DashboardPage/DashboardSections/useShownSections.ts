@@ -1,5 +1,5 @@
 import type { DashboardLayout, DashboardSection } from '@budget/core';
-import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
+import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { computerOrder } from './computer-order.ts';
 

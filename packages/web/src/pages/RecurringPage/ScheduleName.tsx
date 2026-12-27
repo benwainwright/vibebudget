@@ -1,7 +1,7 @@
 import { hasText, type Category, type RecurringSummary } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
-import { Amount } from '#src/components/Amount.tsx';
-import { QueryText } from '#src/components/QueryText/QueryText.tsx';
+import { Amount } from '#src/components/domain/money/Amount.tsx';
+import { QueryText } from '#src/components/domain/rules/QueryText/QueryText.tsx';
 import { categoryName, frequencyLabel } from '#src/lib/labels.ts';
 
 interface ScheduleNameProperties {

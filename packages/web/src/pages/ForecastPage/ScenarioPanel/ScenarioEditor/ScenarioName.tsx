@@ -1,7 +1,7 @@
 import { GIVE_A_NAME } from '#src/lib/problem-texts.ts';
 import { Flex } from 'antd';
-import { TextField } from '#src/components/TextField.tsx';
-import { NumberField } from '#src/components/NumberField/NumberField.tsx';
+import { TextField } from '#src/components/core/TextField.tsx';
+import { NumberField } from '#src/components/core/NumberField/NumberField.tsx';
 import { MAX_FORECAST_MONTHS } from '@budget/core';
 import type { useScenarioEditor } from './useScenarioEditor.ts';
 import type { ScenarioEditorProperties } from './types.ts';

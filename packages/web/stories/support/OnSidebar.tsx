@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { OnDark } from '#src/components/Layout/OnDark.tsx';
+import { OnDark } from '#src/components/features/frame/Layout/OnDark.tsx';
 
 interface OnSidebarProperties {
   readonly children: ReactNode;

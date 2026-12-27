@@ -1,5 +1,5 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
-import { Notice } from '#src/components/Notice.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
 import { SimilarPayees } from '#src/pages/PayeesPage/SimilarPayees/SimilarPayees.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 

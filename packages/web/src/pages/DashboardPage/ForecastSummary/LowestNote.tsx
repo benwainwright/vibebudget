@@ -1,5 +1,5 @@
 import type { Forecast } from '@budget/core';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { formatDate, money } from '#src/lib/format.ts';
 
 interface LowestNoteProperties {

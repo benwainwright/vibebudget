@@ -1,9 +1,9 @@
-import { PlainButton } from '#src/components/PlainButton.tsx';
+import { PlainButton } from '#src/components/core/PlainButton.tsx';
 import { nameTip } from '#src/lib/tip.ts';
 import type { PayeeSummary } from '@budget/core';
 import { Flex, Tag } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import type { useSimilarPayees } from './useSimilarPayees.ts';
 
 interface SimilarNamesProperties extends Pick<ReturnType<typeof useSimilarPayees>, 'notSame'> {

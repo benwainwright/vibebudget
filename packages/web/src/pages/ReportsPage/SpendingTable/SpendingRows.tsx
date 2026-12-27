@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
-import { ReportScroll } from '#src/components/ReportTable/ReportScroll.tsx';
-import { DrawnAfter } from '#src/components/FirstRows/DrawnAfter.tsx';
+import { ReportScroll } from '#src/components/features/reports/ReportTable/ReportScroll.tsx';
+import { DrawnAfter } from '#src/components/core/FirstRows/DrawnAfter.tsx';
 import { SpendingFoot } from './SpendingFoot.tsx';
 import { SpendingHead } from './SpendingHead.tsx';
 import { SpendingSection } from './SpendingSection.tsx';

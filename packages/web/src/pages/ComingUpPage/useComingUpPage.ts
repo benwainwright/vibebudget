@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router';
 import { upcomingRange, type UpcomingRange, type UpcomingPreset } from '#src/lib/upcoming-range.ts';
-import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
+import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
 import { useUpcoming } from '#src/queries/use-queries.ts';
 import { groupBy, monthOf } from '@budget/core';
 

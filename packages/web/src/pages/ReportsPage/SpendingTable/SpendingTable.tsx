@@ -1,10 +1,10 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
-import { ActivityPanel } from '#src/components/ActivityPanel/ActivityPanel.tsx';
-import { Loading } from '#src/components/Loading.tsx';
-import { NoSpending } from '#src/components/NoSpending.tsx';
-import { Outdated } from '#src/components/Outdated/Outdated.tsx';
-import { ReportHeading } from '#src/components/ReportTable/ReportHeading/ReportHeading.tsx';
+import { ActivityPanel } from '#src/components/features/reports/ActivityPanel/ActivityPanel.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { NoSpending } from '#src/components/features/reports/NoSpending.tsx';
+import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
+import { ReportHeading } from '#src/components/features/reports/ReportTable/ReportHeading/ReportHeading.tsx';
 import { SpendingRows } from './SpendingRows.tsx';
 import { useSpendingTable } from './useSpendingTable.ts';
 

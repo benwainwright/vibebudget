@@ -1,5 +1,5 @@
 import { TRANSFER_PAYEE } from '@budget/core';
-import { useDrawnRows } from '#src/components/MoreRows/useDrawnRows.ts';
+import { useDrawnRows } from '#src/components/core/MoreRows/useDrawnRows.ts';
 import { usePayees } from '#src/queries/use-queries.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { useRangePick } from '#src/lib/useRangePick.ts';

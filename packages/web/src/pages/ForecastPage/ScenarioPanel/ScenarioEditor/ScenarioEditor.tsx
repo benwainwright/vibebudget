@@ -7,7 +7,7 @@ import type { ScenarioEditorProperties } from './types.ts';
 
 import { ScenarioIncome } from '#src/pages/ForecastPage/ScenarioIncome/ScenarioIncome.tsx';
 import { MonthPicker } from '#src/pages/ForecastPage/ScenarioPanel/MonthPicker.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { ScenarioGrid } from '#src/pages/ForecastPage/ScenarioGrid/ScenarioGrid.tsx';
 
 import { useScenarioEditor } from './useScenarioEditor.ts';

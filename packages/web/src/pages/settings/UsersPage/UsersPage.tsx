@@ -1,14 +1,14 @@
-import { Loading } from '#src/components/Loading.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { ConfirmRemoval } from './ConfirmRemoval.tsx';
 import { AddUserPanel } from './AddUserPanel.tsx';
 import { UserRow } from './UserRow.tsx';
 
 import { Flex, Card } from 'antd';
 import { UsersHeader } from './UsersHeader.tsx';
-import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
+import { HowThisWorks } from '#src/components/core/HowThisWorks/HowThisWorks.tsx';
 
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 
 import { ResetPasswordForm } from './ResetPasswordForm/ResetPasswordForm.tsx';
 

@@ -1,4 +1,4 @@
-import { AmountOrDash } from '#src/components/AmountOrDash.tsx';
+import { AmountOrDash } from '#src/components/domain/money/AmountOrDash.tsx';
 import styles from './ScenarioGrid.module.css';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
 import { required, sum } from '@budget/core';

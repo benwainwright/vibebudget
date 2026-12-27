@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useDatePanel } from '#src/components/DatePanel/useDatePanel.ts';
-import { useFocusOnceOpen } from '#src/components/FocusOnceOpen/useFocusOnceOpen.ts';
+import { useDatePanel } from '#src/components/core/DatePanel/useDatePanel.ts';
+import { useFocusOnceOpen } from '#src/components/core/FocusOnceOpen/useFocusOnceOpen.ts';
 import * as notify from '#src/notify/notify.ts';
-import { useMoneyInput } from '#src/components/MoneyInput/useMoneyInput.ts';
-import { useNumberField } from '#src/components/NumberField/useNumberField.ts';
-import { Settled } from '#src/components/SlideIn/useSettled.ts';
+import { useMoneyInput } from '#src/components/domain/money/MoneyInput/useMoneyInput.ts';
+import { useNumberField } from '#src/components/core/NumberField/useNumberField.ts';
+import { Settled } from '#src/components/core/SlideIn/useSettled.ts';
 
 describe('useDatePanel', () => {
   it('shows the month of what’s typed, once it’s a date', () => {

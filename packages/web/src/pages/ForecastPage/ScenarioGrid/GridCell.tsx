@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import styles from './ScenarioGrid.module.css';
 import { formatMonth, type Minor, type Month, hasText } from '@budget/core';
-import { PlainButton } from '#src/components/PlainButton.tsx';
+import { PlainButton } from '#src/components/core/PlainButton.tsx';
 import { money, whole } from '#src/lib/format.ts';
 
 interface GridCellProperties {

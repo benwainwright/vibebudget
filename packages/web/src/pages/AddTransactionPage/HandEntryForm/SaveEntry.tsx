@@ -1,5 +1,5 @@
-import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import type { HandEntryFormProperties } from './types.ts';
 import type { HandEntry } from './useHandEntryForm.ts';
 

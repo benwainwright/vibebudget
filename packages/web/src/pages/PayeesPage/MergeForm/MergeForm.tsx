@@ -1,4 +1,4 @@
-import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
+import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import { NameToKeep } from './NameToKeep.tsx';
 import type { PayeeSummary } from '@budget/core';
 

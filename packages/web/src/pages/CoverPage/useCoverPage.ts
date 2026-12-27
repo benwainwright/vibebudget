@@ -1,6 +1,6 @@
 import { currentMonth } from '@budget/core';
 import { usePanelCategory } from '#src/budget/usePanelCategory.ts';
-import { useRoutePanel } from '#src/components/SlideIn/usePanelRoute.ts';
+import { useRoutePanel } from '#src/components/core/SlideIn/usePanelRoute.ts';
 import { useDashboard } from '#src/queries/use-queries.ts';
 
 export function useCoverPage() {

@@ -1,11 +1,11 @@
-import { FormPage } from '#src/components/FormPage.tsx';
+import { FormPage } from '#src/components/core/FormPage.tsx';
 import { LinkedNote } from './LinkedNote.tsx';
 import { ApproveInApp } from './ApproveInApp.tsx';
 import { Link } from 'react-router';
 
-import { Notice } from '#src/components/Notice.tsx';
-import { Working } from '#src/components/Working.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
+import { Working } from '#src/components/core/Working.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import { useBankCallbackPage } from './useBankCallbackPage.ts';
 
 export interface InitialStateInput {

@@ -1,7 +1,7 @@
 import { Card } from 'antd';
 import type { ReactNode } from 'react';
 import styles from './DashboardCard.module.css';
-import { CardTitle } from '#src/components/CardTitle.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
 
 interface DashboardCardProperties {
   readonly title: string;

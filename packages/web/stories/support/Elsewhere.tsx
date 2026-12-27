@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
 import { Link, useLocation } from 'react-router';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 
 export function Elsewhere({ home }: { readonly home: string }) {
   const { pathname } = useLocation();

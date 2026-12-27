@@ -1,8 +1,8 @@
 import type { Account } from '@budget/core';
 import { temporaryId } from '#src/cache/temporary-id.ts';
-import { isTransferChoice } from '#src/components/CategorySelect/category-choice.ts';
-import { areWithoutProblems } from '#src/components/SplitParts/parts.ts';
-import { transferTargets } from '#src/components/TransactionRow/transfer-targets.ts';
+import { isTransferChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { areWithoutProblems } from '#src/components/domain/transactions/SplitParts/parts.ts';
+import { transferTargets } from '#src/components/domain/transactions/TransactionRow/transfer-targets.ts';
 import { positiveAmount } from '#src/lib/positive-amount.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { isKeptForLater } from '#src/offline/keep-for-later.ts';

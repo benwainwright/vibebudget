@@ -4,18 +4,18 @@ import { SortableContext } from '@dnd-kit/sortable';
 import type { ReactNode } from 'react';
 import { valueFor } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { useAnnouncer } from '#src/components/Announcer/useAnnouncer.ts';
-import { DRAG_HELP } from '#src/components/Sortable/drag-help.ts';
-import { HandleContext, LanesContext, ListContext } from '#src/components/Sortable/contexts.ts';
-import { useDragHandle } from '#src/components/Sortable/DragHandle/useDragHandle.ts';
-import { useSortableBody } from '#src/components/Sortable/SortableBody/useSortableBody.ts';
-import { useSortableItem } from '#src/components/Sortable/SortableItem/useSortableItem.ts';
-import { useSortableLane } from '#src/components/Sortable/SortableLane/useSortableLane.ts';
-import { useLaneDragging } from '#src/components/Sortable/SortableLanes/useLaneDragging.ts';
-import { useSortableLanes } from '#src/components/Sortable/SortableLanes/useSortableLanes.ts';
-import { useSortableRow } from '#src/components/Sortable/SortableRow/useSortableRow.ts';
-import { useDragSensors } from '#src/components/Sortable/useDragSensors.ts';
-import { useItem } from '#src/components/Sortable/useSortableItem.ts';
+import { useAnnouncer } from '#src/components/core/Announcer/useAnnouncer.ts';
+import { DRAG_HELP } from '#src/components/core/Sortable/drag-help.ts';
+import { HandleContext, LanesContext, ListContext } from '#src/components/core/Sortable/contexts.ts';
+import { useDragHandle } from '#src/components/core/Sortable/DragHandle/useDragHandle.ts';
+import { useSortableBody } from '#src/components/core/Sortable/SortableBody/useSortableBody.ts';
+import { useSortableItem } from '#src/components/core/Sortable/SortableItem/useSortableItem.ts';
+import { useSortableLane } from '#src/components/core/Sortable/SortableLane/useSortableLane.ts';
+import { useLaneDragging } from '#src/components/core/Sortable/SortableLanes/useLaneDragging.ts';
+import { useSortableLanes } from '#src/components/core/Sortable/SortableLanes/useSortableLanes.ts';
+import { useSortableRow } from '#src/components/core/Sortable/SortableRow/useSortableRow.ts';
+import { useDragSensors } from '#src/components/core/Sortable/useDragSensors.ts';
+import { useItem } from '#src/components/core/Sortable/useSortableItem.ts';
 
 const lanes = [
   { id: 'bills', items: ['rent', 'power'] },

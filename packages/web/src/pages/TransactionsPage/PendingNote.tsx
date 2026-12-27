@@ -1,6 +1,6 @@
-import styles from '#src/components/TransactionTable/TransactionTable.module.css';
-import { Muted } from '#src/components/Muted.tsx';
-import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
+import styles from '#src/components/domain/transactions/TransactionTable/TransactionTable.module.css';
+import { Muted } from '#src/components/core/Muted.tsx';
+import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 
 interface PendingNoteProperties {
   readonly context: Pick<RowContext, 'columns' | 'hasMouse'>;

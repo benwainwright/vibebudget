@@ -1,5 +1,5 @@
 import { Card, Flex, Typography } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { AnswerButtons } from './AnswerButtons.tsx';
 import { ChooseAccess } from './ChooseAccess.tsx';
 import type { useConnectPage } from './useConnectPage.ts';

@@ -10,7 +10,7 @@ import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { queries } from '#src/queries/queries.ts';
 import { syncPots } from './sync-pots.ts';
 import { createElement } from 'react';
-import { PotSyncNotice } from '#src/components/PotSyncNotice.tsx';
+import { PotSyncNotice } from '#src/components/domain/monzo/PotSyncNotice.tsx';
 
 export const POT_SYNC_DELAY_MS = 10_000;
 

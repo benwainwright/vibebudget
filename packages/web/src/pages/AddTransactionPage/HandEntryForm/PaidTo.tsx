@@ -1,5 +1,5 @@
-import { TextField } from '#src/components/TextField.tsx';
-import { PayeeField } from '#src/components/PayeeField/PayeeField.tsx';
+import { TextField } from '#src/components/core/TextField.tsx';
+import { PayeeField } from '#src/components/domain/transactions/PayeeField/PayeeField.tsx';
 import type { HandEntry } from './useHandEntryForm.ts';
 
 type PaidToProperties = Readonly<Pick<HandEntry, 'payee' | 'setPayee' | 'show' | 'problems' | 'pairing'>>;

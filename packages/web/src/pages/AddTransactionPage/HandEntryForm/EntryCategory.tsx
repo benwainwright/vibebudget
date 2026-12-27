@@ -1,5 +1,5 @@
-import { SplitParts } from '#src/components/SplitParts/SplitParts.tsx';
-import type { Part } from '#src/components/SplitParts/parts.ts';
+import { SplitParts } from '#src/components/domain/transactions/SplitParts/SplitParts.tsx';
+import type { Part } from '#src/components/domain/transactions/SplitParts/parts.ts';
 import { WholeCategory } from './WholeCategory.tsx';
 import type { HandEntry } from './useHandEntryForm.ts';
 

@@ -1,6 +1,6 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard/DashboardCard.tsx';
 import { OverspentLine } from './OverspentLine.tsx';
 import { useOverspent } from './useOverspent.ts';

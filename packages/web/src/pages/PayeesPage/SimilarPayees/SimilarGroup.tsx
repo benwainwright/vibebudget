@@ -1,4 +1,4 @@
-import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import type { PayeeSummary } from '@budget/core';
 import { Flex, Button } from 'antd';
 import { SimilarNames } from './SimilarNames.tsx';

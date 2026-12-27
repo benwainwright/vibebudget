@@ -1,5 +1,5 @@
 import { Flex } from 'antd';
-import { DateField } from '#src/components/DateField/DateField.tsx';
+import { DateField } from '#src/components/core/DateField/DateField.tsx';
 import { formatDate } from '#src/lib/format.ts';
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 import type { ScenarioPaymentFormProperties } from './ScenarioPaymentForm.tsx';

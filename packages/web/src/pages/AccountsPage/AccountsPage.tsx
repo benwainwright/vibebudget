@@ -1,6 +1,6 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import { AccountsTable } from './AccountsTable.tsx';
 import { AddButtons } from './AddButtons.tsx';
 import { AddPanel } from './AddPanel.tsx';

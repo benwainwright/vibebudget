@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { useLastSettled } from '#src/components/Outdated/useLastSettled.ts';
+import { useLastSettled } from '#src/components/core/Outdated/useLastSettled.ts';
 import { useRowsSearch } from '#src/pages/TransactionsPage/useRowsSearch.ts';
 
 const search = (shown: Parameters<typeof useRowsSearch>[0]) => shown;

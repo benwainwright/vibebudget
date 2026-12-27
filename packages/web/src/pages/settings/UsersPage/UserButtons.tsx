@@ -1,6 +1,6 @@
 import { DeleteOutlined, KeyOutlined } from '@ant-design/icons';
 import type { User } from '@budget/core';
-import { MoreMenu } from '#src/components/MoreMenu/MoreMenu.tsx';
+import { MoreMenu } from '#src/components/core/MoreMenu/MoreMenu.tsx';
 import type { useUsersPage } from './useUsersPage.ts';
 
 interface UserButtonsProperties extends Pick<ReturnType<typeof useUsersPage>, 'setAsked'> {

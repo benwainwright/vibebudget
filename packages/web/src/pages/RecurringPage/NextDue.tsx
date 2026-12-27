@@ -1,8 +1,8 @@
 import { hasText, type RecurringSummary } from '@budget/core';
 import { Flex, Typography, Tag } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
-import { ChangePayment } from '#src/components/ChangePayment/ChangePayment.tsx';
-import { ChangedNote } from '#src/components/ChangedNote.tsx';
+import { ChangePayment } from '#src/components/domain/payments/ChangePayment/ChangePayment.tsx';
+import { ChangedNote } from '#src/components/domain/payments/ChangedNote.tsx';
 
 interface NextDueProperties {
   readonly series: RecurringSummary;

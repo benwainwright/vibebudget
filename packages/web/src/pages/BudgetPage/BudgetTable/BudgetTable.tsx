@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
 import styles from './BudgetTable.module.css';
-import { SortableLanes } from '#src/components/Sortable/SortableLanes/SortableLanes.tsx';
+import { SortableLanes } from '#src/components/core/Sortable/SortableLanes/SortableLanes.tsx';
 import { BudgetHead } from '#src/pages/BudgetPage/BudgetHead.tsx';
 import type { BudgetViewProperties } from '#src/pages/BudgetPage/BudgetView.tsx';
 import { Dragged } from './Dragged/Dragged.tsx';

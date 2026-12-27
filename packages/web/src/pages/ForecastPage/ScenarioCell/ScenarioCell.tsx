@@ -7,7 +7,7 @@ import { type Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { type ScenarioOverlay, type RecurringTransaction, type Month, formatMonth } from '@budget/core';
 
 import { Flex } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { money } from '#src/lib/format.ts';
 
 import { PaymentPanel } from '#src/pages/ForecastPage/PaymentPanel.tsx';

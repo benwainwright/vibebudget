@@ -1,6 +1,6 @@
 import type { RecurringSummary } from '@budget/core';
 import { Flex } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { formatDate, money } from '#src/lib/format.ts';
 import { Matches } from './Matches.tsx';
 import { SettledByHand } from './SettledByHand.tsx';

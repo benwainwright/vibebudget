@@ -1,6 +1,6 @@
 import { Typography } from 'antd';
 import { Link } from 'react-router';
-import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
+import { HowThisWorks } from '#src/components/core/HowThisWorks/HowThisWorks.tsx';
 
 export function PayeesNote() {
   return (

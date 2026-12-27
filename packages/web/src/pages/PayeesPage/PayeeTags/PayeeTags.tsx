@@ -1,8 +1,8 @@
 import { type PayeeSummary, MAX_TAGS } from '@budget/core';
 
-import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
-import { SavedUnder } from '#src/components/SavedNote/SavedUnder.tsx';
-import { tidyTags } from '#src/components/EditTransactionForm/tidy-tags.ts';
+import { ChoiceList } from '#src/components/core/ChoiceList/ChoiceList.tsx';
+import { SavedUnder } from '#src/components/core/SavedNote/SavedUnder.tsx';
+import { tidyTags } from '#src/components/domain/transactions/EditTransactionForm/tidy-tags.ts';
 import { usePayeeTags } from './usePayeeTags.ts';
 
 export interface PayeeTagsProperties {

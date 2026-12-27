@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
-import { Notice } from '#src/components/Notice.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
 import { HandEntryForm } from './HandEntryForm/HandEntryForm.tsx';
 import type { HandEntryFormProperties } from './HandEntryForm/types.ts';
 import type { useAddTransactionPage } from './useAddTransactionPage.ts';

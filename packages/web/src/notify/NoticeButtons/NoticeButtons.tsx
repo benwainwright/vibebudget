@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
 import type { ReactNode } from 'react';
-import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import type { Pausable } from '#src/lib/pausable.ts';
 import { NOTICE_KEY } from '#src/notify/notice-place.ts';
 import { useNoticeButtons } from './useNoticeButtons.ts';

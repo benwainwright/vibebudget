@@ -2,7 +2,7 @@ import { formatDate } from '#src/lib/format.ts';
 import { monthRange } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { scale } from '#src/components/ForecastCharts/scale.ts';
+import { scale } from '#src/components/features/forecast/ForecastCharts/scale.ts';
 import { mockApi, renderApp } from './support/harness.tsx';
 import { day, event, short, onPhone } from './support/forecast.tsx';
 

@@ -1,7 +1,7 @@
 import { RightOutlined } from '@ant-design/icons';
 import { Typography } from 'antd';
 import { Link } from 'react-router';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import type { useSettingsGroups } from '#src/pages/settings/useSettingsGroups.ts';
 import styles from './SettingsPage.module.css';
 

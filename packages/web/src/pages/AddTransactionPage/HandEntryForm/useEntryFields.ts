@@ -2,8 +2,8 @@ import { toDecimalString, toIsoDate, type Account } from '@budget/core';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { defaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
-import { isTransferChoice } from '#src/components/CategorySelect/category-choice.ts';
-import { partOf, type Part } from '#src/components/SplitParts/parts.ts';
+import { isTransferChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { partOf, type Part } from '#src/components/domain/transactions/SplitParts/parts.ts';
 import type { HandEntryFormProperties, Pairing } from './types.ts';
 
 const blankEntry = { direction: 'out', amount: '', payee: '' } as const;

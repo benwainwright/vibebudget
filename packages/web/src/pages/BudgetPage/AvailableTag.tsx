@@ -1,4 +1,4 @@
-import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import type { BudgetCategoryLine } from '@budget/core';
 import { partlyFundedBy } from '#src/budget/shown-groups.ts';
 import { Tag } from 'antd';

@@ -1,6 +1,6 @@
 import type { Rule } from '@budget/core';
 import { Switch } from 'antd';
-import { SavedUnder } from '#src/components/SavedNote/SavedUnder.tsx';
+import { SavedUnder } from '#src/components/core/SavedNote/SavedUnder.tsx';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import type { Rules } from './useRulesPage.ts';
 

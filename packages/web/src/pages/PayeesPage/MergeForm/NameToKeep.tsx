@@ -1,5 +1,5 @@
 import { definedOnly, hasText } from '@budget/core';
-import { Field } from '#src/components/Field.tsx';
+import { Field } from '#src/components/core/Field.tsx';
 import { AutoComplete } from 'antd';
 import { tabMovesOn } from '#src/lib/tab-moves-on.ts';
 import type { useMergeForm } from './useMergeForm.ts';

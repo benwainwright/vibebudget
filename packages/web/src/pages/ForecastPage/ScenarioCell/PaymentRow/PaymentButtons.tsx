@@ -2,7 +2,7 @@ import { nameTip } from '#src/lib/tip.ts';
 import { type Frequency, formatMonth } from '@budget/core';
 import { Button } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
-import { DeleteButton } from '#src/components/DeleteButton/DeleteButton.tsx';
+import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx';
 import type { PaymentRowProperties } from './PaymentRow.tsx';
 
 interface PaymentButtonsProperties extends Pick<PaymentRowProperties, 'onEdit' | 'month' | 'onRemove'> {

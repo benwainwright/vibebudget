@@ -1,12 +1,12 @@
 import type { IsoDate, Month, RecurringTransaction, ScenarioPayment, TargetRule } from '@budget/core';
 import { Flex } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
-import { SwitchField } from '#src/components/SwitchField.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
+import { SwitchField } from '#src/components/core/SwitchField.tsx';
 import { FromTarget } from './FromTarget.tsx';
 import { PaymentAmount } from './PaymentAmount.tsx';
 import { PaymentDates } from './PaymentDates.tsx';
 import { PaymentName } from './PaymentName.tsx';
-import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
+import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 
 export interface EditedPayment {

@@ -1,7 +1,7 @@
 import type { Rule } from '@budget/core';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { MoreMenu } from '#src/components/MoreMenu/MoreMenu.tsx';
-import { deleteItem, editItem } from '#src/components/MoreMenu/usual-items.tsx';
+import { MoreMenu } from '#src/components/core/MoreMenu/MoreMenu.tsx';
+import { deleteItem, editItem } from '#src/components/core/MoreMenu/usual-items.tsx';
 import { ruleWarning } from './rule-warning.ts';
 import type { Rules } from './useRulesPage.ts';
 

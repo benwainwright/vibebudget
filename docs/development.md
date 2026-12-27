@@ -67,8 +67,9 @@ Each commit typechecks, lints and formats what you staged, and runs the unit
 tests it affects. The end-to-end tests are left to GitHub Actions, where each
 run's summary page counts them and names any that failed or needed a retry.
 
-- **To change `eslint.config.js` or `tsconfig.base.json`**, name the file, so
-  that nobody loosens the rules by accident:
+- **To change `eslint.config.js`, `eslint.components.js` or
+  `tsconfig.base.json`**, name the file, so that nobody loosens the rules by
+  accident:
   `APPROVED_CONFIG="eslint.config.js" git commit`.
 - **Affected tests also run in the background** as you work, and the commit
   skips those that have already passed today. Their output is in

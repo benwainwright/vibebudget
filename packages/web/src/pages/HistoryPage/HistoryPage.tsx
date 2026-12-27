@@ -1,10 +1,10 @@
-import { Loading } from '#src/components/Loading.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { valueFor, type HistoryShow } from '@budget/core';
 import { Flex } from 'antd';
-import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
-import { Outdated } from '#src/components/Outdated/Outdated.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { MoreRows } from '#src/components/core/MoreRows/MoreRows.tsx';
+import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { AutoBudgetNote } from './AutoBudgetNote.tsx';
 import { DayEntries } from './DayEntries/DayEntries.tsx';
 import { HistoryHeader } from './HistoryHeader.tsx';

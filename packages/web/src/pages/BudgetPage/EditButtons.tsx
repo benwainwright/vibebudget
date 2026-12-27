@@ -1,8 +1,8 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
-import { HiddenButton } from '#src/components/HiddenButton.tsx';
+import { HiddenButton } from '#src/components/core/HiddenButton.tsx';
 import type { CategoriesData } from '#src/budget/arrange-budget.ts';
-import type { Editing } from '#src/components/CategoryEditor/types.ts';
+import type { Editing } from '#src/components/features/budget/CategoryEditor/types.ts';
 
 interface EditButtonsProperties {
   readonly list: CategoriesData | undefined;

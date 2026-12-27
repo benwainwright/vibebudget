@@ -1,6 +1,6 @@
-import { MoneyField } from '#src/components/MoneyField.tsx';
+import { MoneyField } from '#src/components/domain/money/MoneyField.tsx';
 import { Flex } from 'antd';
-import { FrequencyField } from '#src/components/FrequencyField/FrequencyField.tsx';
+import { FrequencyField } from '#src/components/domain/payments/FrequencyField/FrequencyField.tsx';
 import type { useScenarioPaymentForm } from './useScenarioPaymentForm.ts';
 
 type PaymentAmountProperties = Readonly<

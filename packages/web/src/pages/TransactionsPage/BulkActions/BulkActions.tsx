@@ -1,12 +1,12 @@
 import { EditOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { SelectionBar } from '#src/components/SelectionBar/SelectionBar.tsx';
-import { PickAll } from '#src/components/PickAll.tsx';
+import { SelectionBar } from '#src/components/core/SelectionBar/SelectionBar.tsx';
+import { PickAll } from '#src/components/core/PickAll.tsx';
 import { idsOf } from '#src/lib/ids-of.ts';
 import { BulkDelete } from './BulkDelete.tsx';
 import { BulkEditPanel } from './BulkEditPanel.tsx';
 import type { BulkProperties } from './types.ts';
-import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
+import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 import type { useTransactionsPage } from '#src/pages/TransactionsPage/useTransactionsPage.ts';
 import { useBulkActions } from './useBulkActions.ts';
 

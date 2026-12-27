@@ -1,8 +1,8 @@
-import { FormPage } from '#src/components/FormPage.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { FormPage } from '#src/components/core/FormPage.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Card } from 'antd';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
-import { SwitchField } from '#src/components/SwitchField.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
+import { SwitchField } from '#src/components/core/SwitchField.tsx';
 import { useAutoBudgetPage } from './useAutoBudgetPage.ts';
 
 export function AutoBudgetPage() {

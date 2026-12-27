@@ -1,6 +1,6 @@
 import type { ScenarioCell as Cell } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { CardTitle } from '#src/components/CardTitle.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
 import { describeTarget } from '#src/lib/describe-target.ts';
 import { TargetNote } from './TargetNote.tsx';
 import { TargetButtons } from './TargetButtons.tsx';

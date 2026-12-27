@@ -1,7 +1,7 @@
-import { Loading } from '#src/components/Loading.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Button, Flex } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { SummaryLine } from './SummaryLine.tsx';
 import { useBudgetSummary } from './useBudgetSummary.ts';
 

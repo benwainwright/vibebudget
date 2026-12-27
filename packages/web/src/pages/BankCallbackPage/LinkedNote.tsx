@@ -1,4 +1,4 @@
-import { Notice } from '#src/components/Notice.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
 
 interface LinkedNoteProperties {
   readonly state: { readonly status: 'done'; readonly count: number };

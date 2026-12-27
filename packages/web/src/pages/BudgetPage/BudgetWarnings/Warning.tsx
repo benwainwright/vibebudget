@@ -1,6 +1,6 @@
 import { Tag } from 'antd';
 import { clsx } from 'clsx';
-import { ButtonWithPopover } from '#src/components/ButtonWithPopover/ButtonWithPopover.tsx';
+import { ButtonWithPopover } from '#src/components/core/ButtonWithPopover/ButtonWithPopover.tsx';
 import styles from './BudgetWarnings.module.css';
 
 interface WarningProperties {

@@ -1,6 +1,6 @@
-import { Announced } from '#src/components/Announced/Announced.tsx';
-import { Loading } from '#src/components/Loading.tsx';
-import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
+import { Announced } from '#src/components/core/Announced/Announced.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { MoreRows } from '#src/components/core/MoreRows/MoreRows.tsx';
 import { EmptyList } from './EmptyList.tsx';
 import { foundText } from './found-text.ts';
 import type { useTransactionsPage } from './useTransactionsPage.ts';

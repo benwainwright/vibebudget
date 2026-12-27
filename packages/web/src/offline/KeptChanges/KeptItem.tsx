@@ -1,7 +1,7 @@
 import type { KeptChange } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { Notice } from '#src/components/Notice.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { timeOrDay } from '#src/lib/format.ts';
 import { TroubleButtons } from './TroubleButtons.tsx';
 import styles from './KeptChanges.module.css';

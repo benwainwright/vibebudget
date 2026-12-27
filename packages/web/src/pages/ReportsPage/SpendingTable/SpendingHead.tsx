@@ -1,5 +1,5 @@
 import type { Month } from '@budget/core';
-import { MonthHeads } from '#src/components/ReportTable/MonthHeads.tsx';
+import { MonthHeads } from '#src/components/features/reports/ReportTable/MonthHeads.tsx';
 
 interface SpendingHeadProperties {
   readonly months: readonly Month[];

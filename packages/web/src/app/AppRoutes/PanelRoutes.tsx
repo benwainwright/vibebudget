@@ -1,7 +1,7 @@
 import { Route, Routes, useLocation } from 'react-router';
-import { ErrorBoundary } from '#src/components/ErrorBoundary.tsx';
-import { FailedPanel } from '#src/components/FailedPanel.tsx';
-import { PANEL_PATHS } from '#src/components/SlideIn/panel-paths.ts';
+import { ErrorBoundary } from '#src/components/core/ErrorBoundary.tsx';
+import { FailedPanel } from '#src/components/core/FailedPanel.tsx';
+import { PANEL_PATHS } from '#src/components/core/SlideIn/panel-paths.ts';
 import { CoverPage } from '#src/pages/CoverPage/CoverPage.tsx';
 import { MovePage } from '#src/pages/MovePage/MovePage.tsx';
 import { CategorisePage } from '#src/pages/CategorisePage/CategorisePage.tsx';

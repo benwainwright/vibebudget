@@ -1,10 +1,10 @@
-import { CardTitle } from '#src/components/CardTitle.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
 import { SimilarGroup } from './SimilarGroup.tsx';
 
 import type { PayeeSummary } from '@budget/core';
 
 import { Card, Flex, Button } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 
 import { useSimilarPayees } from './useSimilarPayees.ts';
 

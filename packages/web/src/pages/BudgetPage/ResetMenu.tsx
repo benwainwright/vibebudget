@@ -1,5 +1,5 @@
 import { Button } from 'antd';
-import { DropMenu } from '#src/components/DropMenu.tsx';
+import { DropMenu } from '#src/components/core/DropMenu.tsx';
 import { UndoOutlined, DownOutlined } from '@ant-design/icons';
 import type { useBudgetActions } from './BudgetActions/useBudgetActions.ts';
 

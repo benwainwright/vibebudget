@@ -1,4 +1,4 @@
-import { UnknownSwitch } from '#src/components/UnknownSwitch.tsx';
+import { UnknownSwitch } from '#src/components/core/UnknownSwitch.tsx';
 import { Switch } from 'antd';
 
 interface ChoiceCellProperties {

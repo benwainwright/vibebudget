@@ -2,7 +2,7 @@ import { isAwaited } from '#src/lib/is-awaited.ts';
 import type { Rule } from '@budget/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
+import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
 import { useAccounts, useCategories, useRules } from '#src/queries/use-queries.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { applyRules } from './apply-rules.ts';

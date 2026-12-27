@@ -1,12 +1,12 @@
-import { CardTitle } from '#src/components/CardTitle.tsx';
-import { FormPage } from '#src/components/FormPage.tsx';
-import { Loading } from '#src/components/Loading.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
+import { FormPage } from '#src/components/core/FormPage.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Card } from 'antd';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import { NameForm } from './NameForm/NameForm.tsx';
 import { PasswordForm } from './PasswordForm/PasswordForm.tsx';
-import { MonzoClientForm } from '#src/components/MonzoClientForm/MonzoClientForm.tsx';
+import { MonzoClientForm } from '#src/components/domain/monzo/MonzoClientForm/MonzoClientForm.tsx';
 import { useAccountPage } from './useAccountPage.ts';
 
 export function AccountPage() {

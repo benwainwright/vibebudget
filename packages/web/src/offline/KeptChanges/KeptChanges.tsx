@@ -1,6 +1,6 @@
 import type { KeptChange } from '@budget/core';
 import { Button, Flex, Typography } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { reconnectNow } from '#src/offline/connection.ts';
 import { KeptItem } from './KeptItem.tsx';
 import styles from './KeptChanges.module.css';

@@ -1,11 +1,11 @@
-import { Loading } from '#src/components/Loading.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { useBankStatus } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
 import { Flex, Button } from 'antd';
-import { Notice } from '#src/components/Notice.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
 import { wasSentToMonzo } from '#src/lib/sent-to-monzo.ts';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 
 interface SignInProperties {
   readonly quiet: boolean;

@@ -1,8 +1,8 @@
-import { CardTitle } from '#src/components/CardTitle.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Card } from 'antd';
-import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
-import { SavedNote } from '#src/components/SavedNote/SavedNote.tsx';
+import { HowThisWorks } from '#src/components/core/HowThisWorks/HowThisWorks.tsx';
+import { SavedNote } from '#src/components/core/SavedNote/SavedNote.tsx';
 import { ChoiceRow } from './ChoiceRow.tsx';
 import { KINDS } from './kinds.ts';
 import styles from './NotificationChoices.module.css';

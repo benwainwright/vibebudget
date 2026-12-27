@@ -1,5 +1,5 @@
-import { PanelStatus } from '#src/components/PanelStatus.tsx';
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { PanelStatus } from '#src/components/domain/categories/PanelStatus.tsx';
+import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { CoverForm } from './CoverForm/CoverForm.tsx';
 import { useCoverPage } from './useCoverPage.ts';
 

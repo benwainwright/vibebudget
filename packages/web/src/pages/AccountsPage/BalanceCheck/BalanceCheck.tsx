@@ -1,6 +1,6 @@
-import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import { tip } from '#src/lib/tip.ts';
-import { Explained } from '#src/components/Explained/Explained.tsx';
+import { Explained } from '#src/components/core/Explained/Explained.tsx';
 import { useBalanceCheck } from './useBalanceCheck.ts';
 import type { Account } from '@budget/core';
 

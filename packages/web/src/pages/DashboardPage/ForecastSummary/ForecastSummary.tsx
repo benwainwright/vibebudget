@@ -1,5 +1,5 @@
-import { Loading } from '#src/components/Loading.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
 import { Link } from 'react-router';
 import { BalanceVerdict } from './BalanceVerdict.tsx';

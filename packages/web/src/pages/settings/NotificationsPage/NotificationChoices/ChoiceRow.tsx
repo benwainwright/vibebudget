@@ -1,5 +1,5 @@
 import { valueFor } from '@budget/core';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { ChoiceCell } from './ChoiceCell.tsx';
 import type { KINDS } from './kinds.ts';
 import type { useNotificationChoices } from './useNotificationChoices.ts';

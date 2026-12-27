@@ -1,8 +1,8 @@
 import type { RecurringSummary } from '@budget/core';
 import type { TableProps } from 'antd';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { DragHandle } from '#src/components/Sortable/DragHandle/DragHandle.tsx';
-import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { DragHandle } from '#src/components/core/Sortable/DragHandle/DragHandle.tsx';
+import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import { LastSeen } from './LastSeen.tsx';
 import { NarrowDetails } from './NarrowDetails.tsx';
 import { NextDue } from './NextDue.tsx';

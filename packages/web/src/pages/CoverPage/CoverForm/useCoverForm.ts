@@ -1,7 +1,7 @@
 import { required, toDecimalString } from '@budget/core';
 import { useState } from 'react';
 import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
-import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
+import type { CategoryChoice } from '#src/components/domain/categories/CategoryChoices.tsx';
 import { money } from '#src/lib/format.ts';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { notifyUndoable } from '#src/notify/notify.ts';

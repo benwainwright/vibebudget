@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useButtonLink } from '#src/components/ButtonLink/useButtonLink.ts';
-import { plainChoice } from '#src/components/CategorySelect/category-choice.ts';
-import { useOptionKeys } from '#src/components/CategorySheet/useOptionKeys.ts';
-import { tipPlace } from '#src/components/Tips/tip-place.ts';
-import { useTips } from '#src/components/Tips/useTips.ts';
+import { useButtonLink } from '#src/components/core/ButtonLink/useButtonLink.ts';
+import { plainChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { useOptionKeys } from '#src/components/domain/categories/CategorySheet/useOptionKeys.ts';
+import { tipPlace } from '#src/components/core/Tips/tip-place.ts';
+import { useTips } from '#src/components/core/Tips/useTips.ts';
 import { nameTip, tip } from '#src/lib/tip.ts';
 
 const pass = (ms: number) => {

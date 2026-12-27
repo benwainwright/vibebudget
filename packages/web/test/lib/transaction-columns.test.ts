@@ -1,9 +1,9 @@
 import { TRANSACTION_COLUMNS } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tokenStore } from '#src/api/token-store.ts';
-import { columnStyles, tradeWidth } from '#src/components/TransactionTable/column-widths.ts';
-import { shownColumns } from '#src/components/TransactionTable/columns.ts';
-import { measuredWidths } from '#src/components/TransactionTable/measured-widths.ts';
+import { columnStyles, tradeWidth } from '#src/components/domain/transactions/TransactionTable/column-widths.ts';
+import { shownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
+import { measuredWidths } from '#src/components/domain/transactions/TransactionTable/measured-widths.ts';
 import { formatDate } from '#src/lib/format.ts';
 import { signedInPerson } from '#src/lib/signed-in-person.ts';
 

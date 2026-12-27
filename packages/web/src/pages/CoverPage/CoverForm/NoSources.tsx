@@ -1,6 +1,6 @@
 import { hasText } from '@budget/core';
-import { Notice } from '#src/components/Notice.tsx';
-import { NoMatches } from '#src/components/NoMatches.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
+import { NoMatches } from '#src/components/core/NoMatches.tsx';
 
 interface NoSourcesProperties {
   readonly find: string;

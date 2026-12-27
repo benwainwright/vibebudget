@@ -1,4 +1,4 @@
-import { Tips } from '#src/components/Tips/Tips.tsx';
+import { Tips } from '#src/components/core/Tips/Tips.tsx';
 import { type ReactNode } from 'react';
 import { type PersistOptions } from '#src/app/query-client.ts';
 import { ConfigProvider, App as AntApp } from 'antd';

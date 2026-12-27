@@ -1,10 +1,10 @@
-import { FormPage } from '#src/components/FormPage.tsx';
+import { FormPage } from '#src/components/core/FormPage.tsx';
 import { ConfirmImport } from './ConfirmImport.tsx';
 import { ImportCard } from './ImportCard.tsx';
 
 import { ExportCard } from './ExportCard.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
-import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
+import { HowThisWorks } from '#src/components/core/HowThisWorks/HowThisWorks.tsx';
 
 import { useDataPage } from './useDataPage.ts';
 

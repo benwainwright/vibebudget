@@ -1,8 +1,8 @@
-import { FormPage } from '#src/components/FormPage.tsx';
+import { FormPage } from '#src/components/core/FormPage.tsx';
 import { hasText } from '@budget/core';
-import { Notice } from '#src/components/Notice.tsx';
-import { Loading } from '#src/components/Loading.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import { AllowApp } from './AllowApp.tsx';
 import { useConnectPage } from './useConnectPage.ts';
 

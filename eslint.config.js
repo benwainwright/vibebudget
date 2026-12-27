@@ -15,6 +15,7 @@ import sonarjs from 'eslint-plugin-sonarjs';
 import unicorn from 'eslint-plugin-unicorn';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { COMPONENT_LAYERS, SHARED_PIECES, namesOnlyFor, refusedIn } from './eslint.components.js';
 
 const MOST_BRANCHES_IN_A_FUNCTION = 10;
 const DEEPEST_NESTING = 4;
@@ -40,103 +41,20 @@ const NO_PARENT_IMPORTS = {
   message: "Import from the package's root instead, such as '#src/lib/format.ts'.",
 };
 
-const SHARED_PIECES = [
-  { names: ['Modal', 'Drawer'], use: 'SlideIn, or ConfirmPanel to ask first', homes: ['components/SlideIn/Panel.tsx'] },
-  { names: ['Popconfirm'], use: 'DeleteButton, or ConfirmPanel for something bigger', homes: [] },
-  { names: ['message', 'notification'], use: 'the notices in #src/notify/notify.ts', homes: [] },
-  { names: ['Alert'], use: 'Notice, which interrupts a screen reader only for errors', homes: ['components/Notice.tsx'] },
-  { names: ['Empty', 'Result'], use: 'EmptyPage, NoMatches or Failed', homes: [] },
-  { names: ['Skeleton'], use: 'Loading', homes: ['components/Loading.tsx'] },
-  { names: ['Spin'], use: 'Loading, or Working to say what is being done', homes: ['components/Working.tsx'] },
-  { names: ['Form', 'Upload'], use: 'Field and FormButtons, or FileField', homes: [] },
-  {
-    names: ['InputNumber'],
-    use: 'NumberField or MoneyField',
-    homes: ['components/NumberField/NumberField.tsx'],
-  },
-  {
-    names: ['Input'],
-    use: 'TextField, MoneyField, PasswordField or SearchBox',
-    homes: [
-      'components/TextField.tsx',
-      'components/MoneyInput/MoneyInput.tsx',
-      'components/PasswordField.tsx',
-      'components/SearchBox.tsx',
-      'components/EditTransactionForm/NoteField.tsx',
-      'pages/LoginPage/NameField.tsx',
-      'pages/LoginPage/SignInPassword.tsx',
-    ],
-  },
-  {
-    names: ['Select'],
-    use: 'SelectField, CategorySelect or PotSelect, or ChoiceList for another drop-down',
-    homes: ['components/ChoiceList/ChoiceList.tsx'],
-  },
-  {
-    names: ['AutoComplete'],
-    use: 'PayeeField',
-    homes: ['components/PayeeField/PayeeField.tsx', 'pages/PayeesPage/MergeForm/NameToKeep.tsx'],
-  },
-  {
-    names: ['Switch'],
-    use: 'SwitchField',
-    homes: [
-      'components/SwitchField.tsx',
-      'components/DashboardCustomiser/SectionRow/SectionRow.tsx',
-      'pages/RulesPage/RuleSwitch.tsx',
-      'pages/settings/NotificationsPage/NotificationChoices/ChoiceCell.tsx',
-    ],
-  },
-  {
-    names: ['Dropdown'],
-    use: 'MoreMenu or RowMenu, or DropMenu for another menu',
-    homes: ['components/DropMenu.tsx'],
-  },
-  {
-    names: ['Popover'],
-    use: 'ButtonWithPopover, PopUp, or SlideIn for a form',
-    homes: ['components/PopUp/PopUp.tsx'],
-  },
-  {
-    names: ['Tooltip'],
-    use: 'tip from #src/lib/tip.ts on a control, or Explained for words, so that it opens from the keyboard and by touch',
-    homes: [],
-  },
-  {
-    names: ['Table'],
-    use: 'DataTable, which asks for a name and can speak its headings',
-    homes: ['components/DataTable/DataTable.tsx'],
-  },
-  {
-    names: ['DatePicker', 'Calendar', 'TimePicker'],
-    use: 'DateField or RangePicker',
-    homes: ['components/DateField/DateField.tsx', 'components/RangePicker/DatesFields.tsx', 'components/DatePanel/DatePanel.tsx'],
-  },
-  {
-    from: 'dayjs',
-    use: 'DateField to choose a date and #src/lib/format.ts to write one',
-    homes: [
-      'components/DateField/DateField.tsx',
-      'components/DateField/useDateField.ts',
-      'components/DatePanel/MonthHeading.tsx',
-      'components/DatePanel/useDatePanel.ts',
-      'components/RangePicker/DatesFields.tsx',
-      'lib/picked-range.ts',
-    ],
-  },
-];
-
 const inWeb = (path) => `packages/web/src/${path}`;
 
 const keepToSharedPieces = (home) => [
   'error',
   {
-    patterns: [NO_PARENT_IMPORTS],
-    paths: SHARED_PIECES.filter(({ homes }) => !homes.includes(home)).map(({ from = 'antd', names, use }) => ({
-      name: from,
-      ...(names && { importNames: names }),
-      message: `Use ${use}, so that it looks and works the same everywhere.`,
-    })),
+    patterns: [NO_PARENT_IMPORTS, ...refusedIn(home)],
+    paths: [
+      ...namesOnlyFor(home),
+      ...SHARED_PIECES.filter(({ homes }) => !homes.includes(home)).map(({ from = 'antd', names, use }) => ({
+        name: from,
+        ...(names && { importNames: names }),
+        message: `Use ${use}, so that it looks and works the same everywhere.`,
+      })),
+    ],
   },
 ];
 
@@ -230,12 +148,16 @@ export default tseslint.config(
     files: [inWeb('**/*.{ts,tsx}')],
     rules: {
       'no-alert': 'error',
-      'no-restricted-imports': keepToSharedPieces(null),
+      'no-restricted-imports': keepToSharedPieces(''),
       'no-restricted-syntax': ['error', HOME_MADE_FORMATS, HOVER_ONLY, NAMELESS_TABLE],
     },
   },
+  ...COMPONENT_LAYERS.map(({ folder }) => ({
+    files: [inWeb(`${folder}**/*.{ts,tsx}`)],
+    rules: { 'no-restricted-imports': keepToSharedPieces(folder) },
+  })),
   ...HOMES.map((home) => ({ files: [inWeb(home)], rules: { 'no-restricted-imports': keepToSharedPieces(home) } })),
-  { files: [inWeb('components/CutShort.tsx')], rules: { 'no-restricted-syntax': ['error', HOME_MADE_FORMATS] } },
+  { files: [inWeb('components/core/CutShort.tsx')], rules: { 'no-restricted-syntax': ['error', HOME_MADE_FORMATS] } },
   { files: [inWeb('lib/format.ts')], rules: { 'no-restricted-syntax': 'off' } },
   { files: ['packages/*/test/**', 'scripts/**/*.test.ts'], ...vitest.configs.recommended },
   {

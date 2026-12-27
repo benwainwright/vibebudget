@@ -1,7 +1,7 @@
 import type { Picking } from '#src/lib/useRangePick.ts';
 import type { BudgetCategoryLine, Category, Month } from '@budget/core';
 import type { LineEdits } from '#src/budget/useLineEdits.ts';
-import type { Editing } from '#src/components/CategoryEditor/types.ts';
+import type { Editing } from '#src/components/features/budget/CategoryEditor/types.ts';
 
 export interface RowTools {
   readonly month: Month;

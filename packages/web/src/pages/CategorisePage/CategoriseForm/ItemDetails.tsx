@@ -1,8 +1,8 @@
 import { hasText, type ToCategorise } from '@budget/core';
 import { Flex, Tag, Typography } from 'antd';
-import { Amount } from '#src/components/Amount.tsx';
-import { Announced } from '#src/components/Announced/Announced.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { Amount } from '#src/components/domain/money/Amount.tsx';
+import { Announced } from '#src/components/core/Announced/Announced.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { formatDate, money } from '#src/lib/format.ts';
 
 interface ItemDetailsProperties {

@@ -1,14 +1,14 @@
 import { type Account, type Category, INCOME_CATEGORY_ID, type Rule, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { changeOf, changeSums } from '#src/components/ChangePayment/ChangeForm/change-sums.ts';
-import { isChanged } from '#src/components/ChangePayment/ChangeForm/is-changed.ts';
-import { tidyTags } from '#src/components/EditTransactionForm/tidy-tags.ts';
-import { transactionChanges } from '#src/components/EditTransactionForm/transaction-changes.ts';
-import { readSchedule } from '#src/components/RecurringForm/read-schedule.ts';
-import { blankSchedule } from '#src/components/RecurringForm/recurring-input.ts';
-import { readRule } from '#src/components/RuleForm/read-rule.ts';
-import { startOf } from '#src/components/RuleForm/start-of.ts';
-import { scheduleFromSuggestion } from '#src/components/ScheduleSuggestions/schedule-from-suggestion.ts';
+import { changeOf, changeSums } from '#src/components/domain/payments/ChangePayment/ChangeForm/change-sums.ts';
+import { isChanged } from '#src/components/domain/payments/ChangePayment/ChangeForm/is-changed.ts';
+import { tidyTags } from '#src/components/domain/transactions/EditTransactionForm/tidy-tags.ts';
+import { transactionChanges } from '#src/components/domain/transactions/EditTransactionForm/transaction-changes.ts';
+import { readSchedule } from '#src/components/domain/payments/RecurringForm/read-schedule.ts';
+import { blankSchedule } from '#src/components/domain/payments/RecurringForm/recurring-input.ts';
+import { readRule } from '#src/components/domain/rules/RuleForm/read-rule.ts';
+import { startOf } from '#src/components/domain/rules/RuleForm/start-of.ts';
+import { scheduleFromSuggestion } from '#src/components/domain/payments/ScheduleSuggestions/schedule-from-suggestion.ts';
 import {
   areWithoutProblems,
   partOf,
@@ -18,9 +18,9 @@ import {
   startSplit,
   withAnotherPart,
   type Part,
-} from '#src/components/SplitParts/parts.ts';
-import { modeOptions } from '#src/components/TargetEditor/TargetForm/mode-options.ts';
-import { readTarget } from '#src/components/TargetEditor/TargetForm/read-target.ts';
+} from '#src/components/domain/transactions/SplitParts/parts.ts';
+import { modeOptions } from '#src/components/domain/targets/TargetEditor/TargetForm/mode-options.ts';
+import { readTarget } from '#src/components/domain/targets/TargetEditor/TargetForm/read-target.ts';
 import { findProblems } from '#src/pages/AddTransactionPage/HandEntryForm/find-problems.ts';
 import { positiveAmount } from '#src/lib/positive-amount.ts';
 import { savedText } from '#src/pages/AddTransactionPage/HandEntryForm/saved-text.ts';

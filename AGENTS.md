@@ -46,10 +46,10 @@ Use npm workspaces and Node.js >=22.
   The pre-commit hook handles local validation.
 - Do not run additional validation before committing.
 - NEVER bypass the pre-commit hook or disable its checks.
-- Do not change `eslint.config.js` or `tsconfig.base.json` unless
-  the user has approved that change. The pre-commit hook stops such
-  commits and says how to commit an approved one. Never use that
-  without the user's explicit approval.
+- Do not change `eslint.config.js`, `eslint.components.js` or
+  `tsconfig.base.json` unless the user has approved that change. The
+  pre-commit hook stops such commits and says how to commit an approved
+  one. Never use that without the user's explicit approval.
 - Fix pre-commit failures and retry the commit.
 - Push successful commits to mainline without seeking approval.
 - Synchronise with remote changes before pushing.
@@ -139,6 +139,20 @@ Do not report work as deployed until deployment is verified.
 - Every custom hook must have its own test suite.
 - Components should primarily contain declarative markup,
   consuming behaviour exposed by their associated hook.
+- Shared components live in `packages/web/src/components`, split by
+  what they know:
+  - `core` holds pieces that any application could use, such as a
+    button, a date field or a panel. They never import a component from
+    outside `core`, or anything about budgets, payments or Monzo:
+    pass what they need in as props. ESLint checks their imports;
+  - `domain` holds pieces about this application's subjects that
+    several features share, in a folder for the subject, such as
+    `domain/payments` or `domain/categories`. They never import from
+    `features`;
+  - `features` holds pieces that only one feature uses, in a folder for
+    that feature, such as `features/forecast`. One feature never
+    imports from another: when a second needs a piece, move it to its
+    subject in `domain`.
 - When a component has other files associated with it, such as
   a hook, styles or subcomponents, co-locate them all
   in a dedicated directory.
@@ -247,11 +261,12 @@ arriving, a slow request or a notice must never move it.
 The same thing looks, works and is worded the same everywhere.
 
 - Before building a control, look for one in
-  `packages/web/src/components`. ESLint refuses the plain Ant Design
-  piece wherever a shared one exists, and names the one to use. If
-  none fits, extend the shared one rather than making a second.
-- Do not add a file to `SHARED_PIECES` in `eslint.config.js` to get
-  past the rule. That is a config change, so it needs the user's
+  `packages/web/src/components`, in `core` first. ESLint refuses the
+  plain Ant Design piece wherever a shared one exists, and names the
+  one to use. If none fits, extend the shared one rather than making a
+  second.
+- Do not add a file to `SHARED_PIECES` in `eslint.components.js` to
+  get past the rule. That is a config change, so it needs the user's
   approval.
 - Write dates, times and money with `packages/web/src/lib/format.ts`,
   and counts with `counted`. Dates this year leave the year out.

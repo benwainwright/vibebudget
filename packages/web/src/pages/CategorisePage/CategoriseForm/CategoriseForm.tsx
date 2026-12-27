@@ -1,7 +1,7 @@
 import type { BudgetMonth, Dashboard, ToCategorise } from '@budget/core';
 import { Flex } from 'antd';
-import { NoMatches } from '#src/components/NoMatches.tsx';
-import { FindCategory } from '#src/components/FindCategory.tsx';
+import { NoMatches } from '#src/components/core/NoMatches.tsx';
+import { FindCategory } from '#src/components/domain/categories/FindCategory.tsx';
 import { CategoryOptions } from './CategoryOptions.tsx';
 import { ItemDetails } from './ItemDetails.tsx';
 import { OtherWays } from './OtherWays.tsx';

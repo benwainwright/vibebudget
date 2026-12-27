@@ -1,10 +1,10 @@
 import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, Dashboard, Month } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { MoneyField } from '#src/components/MoneyField.tsx';
+import { MoneyField } from '#src/components/domain/money/MoneyField.tsx';
 import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
 
-import { CategoryChoices } from '#src/components/CategoryChoices.tsx';
-import { FindCategory } from '#src/components/FindCategory.tsx';
+import { CategoryChoices } from '#src/components/domain/categories/CategoryChoices.tsx';
+import { FindCategory } from '#src/components/domain/categories/FindCategory.tsx';
 import { NoSources } from './NoSources.tsx';
 import { Covered } from '#src/pages/CoverPage/Covered.tsx';
 import { shortfallText } from '#src/pages/CoverPage/shortfall.ts';

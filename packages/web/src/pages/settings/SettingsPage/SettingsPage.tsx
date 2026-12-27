@@ -1,7 +1,7 @@
-import { FormPage } from '#src/components/FormPage.tsx';
+import { FormPage } from '#src/components/core/FormPage.tsx';
 import { Card } from 'antd';
-import { CardTitle } from '#src/components/CardTitle.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { CardTitle } from '#src/components/core/CardTitle.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import { useSettingsGroups } from '#src/pages/settings/useSettingsGroups.ts';
 import { GuideRow } from './GuideRow.tsx';
 import { SettingsRow } from './SettingsRow.tsx';

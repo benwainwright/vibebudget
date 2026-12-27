@@ -3,7 +3,7 @@ import styles from './Income.module.css';
 import { IncomeButtons } from './IncomeButtons.tsx';
 import { Flex, Typography } from 'antd';
 import { money } from '#src/lib/format.ts';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 
 export interface IncomeProperties {
   readonly name: string;

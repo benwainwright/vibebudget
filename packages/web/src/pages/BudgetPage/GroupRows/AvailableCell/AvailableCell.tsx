@@ -1,10 +1,10 @@
 import type { BudgetCategoryLine, Month } from '@budget/core';
 import { Flex } from 'antd';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { BillsShort } from '#src/components/BillsShort/BillsShort.tsx';
-import { PlainButton } from '#src/components/PlainButton.tsx';
+import { BillsShort } from '#src/components/features/budget/BillsShort/BillsShort.tsx';
+import { PlainButton } from '#src/components/core/PlainButton.tsx';
 import { AvailableTag } from '#src/pages/BudgetPage/AvailableTag.tsx';
-import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import { useAvailableCell } from './useAvailableCell.ts';
 
 interface AvailableCellProperties {

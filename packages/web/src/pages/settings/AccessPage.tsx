@@ -1,7 +1,7 @@
-import { FormPage } from '#src/components/FormPage.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
-import { ConnectClaude } from '#src/components/ConnectClaude.tsx';
-import { AccessTokens } from '#src/components/AccessTokens/AccessTokens.tsx';
+import { FormPage } from '#src/components/core/FormPage.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
+import { ConnectClaude } from '#src/components/features/settings/ConnectClaude.tsx';
+import { AccessTokens } from '#src/components/features/settings/AccessTokens/AccessTokens.tsx';
 
 export function AccessPage() {
   return (

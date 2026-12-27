@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { usePanelState } from '#src/components/SlideIn/usePanelRoute.ts';
+import { usePanelState } from '#src/components/core/SlideIn/usePanelRoute.ts';
 import type { useShownAccount } from '#src/pages/TransactionsPage/useShownAccount.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { useAccountTitle } from './useAccountTitle.ts';

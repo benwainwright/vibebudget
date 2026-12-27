@@ -1,9 +1,9 @@
 import type { RecurringSummary } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { SettledByHand } from './SettledByHand.tsx';
 import { formatDate } from '#src/lib/format.ts';
-import { Amount } from '#src/components/Amount.tsx';
+import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { Matches } from './Matches.tsx';
 
 interface LastSeenProperties {

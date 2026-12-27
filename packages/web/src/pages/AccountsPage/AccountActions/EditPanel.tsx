@@ -1,4 +1,4 @@
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { EditAccountForm } from '#src/pages/AccountsPage/EditAccountForm/EditAccountForm.tsx';
 import type { useAccountActions } from './useAccountActions.ts';
 import type { AccountActionsProperties } from './AccountActions.tsx';

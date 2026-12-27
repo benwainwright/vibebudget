@@ -1,6 +1,6 @@
 import type { Month } from '@budget/core';
 import { Flex } from 'antd';
-import { ConfirmPanel } from '#src/components/ConfirmPanel/ConfirmPanel.tsx';
+import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx';
 import { FundingButtons } from '#src/pages/BudgetPage/FundingButtons.tsx';
 import { useBudgetActions } from './useBudgetActions.ts';
 

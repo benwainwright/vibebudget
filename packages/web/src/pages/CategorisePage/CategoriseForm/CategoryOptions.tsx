@@ -1,4 +1,4 @@
-import { GroupHeading } from '#src/components/GroupHeading.tsx';
+import { GroupHeading } from '#src/components/domain/categories/GroupHeading.tsx';
 import type { CategoryOptionDetails } from './category-options.ts';
 import { CategoryOption } from './CategoryOption.tsx';
 

@@ -1,6 +1,6 @@
 import type { TransactionSort } from '@budget/core';
 import { useSearchParams } from 'react-router';
-import { listOrder, orderedBy } from '#src/components/TransactionTable/list-order.ts';
+import { listOrder, orderedBy } from '#src/components/domain/transactions/TransactionTable/list-order.ts';
 import { SEARCH_PARAMETER } from '#src/queries/transaction-filters.ts';
 
 function withQuery(parameters: URLSearchParams, query: string) {

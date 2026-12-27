@@ -1,10 +1,10 @@
 import { MoreOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
 import type { ReactNode } from 'react';
-import { opensPopUp, PopUp } from '#src/components/PopUp/PopUp.tsx';
-import { usePopUpOpener } from '#src/components/PopUp/usePopUpOpener.ts';
-import { SwitchField } from '#src/components/SwitchField.tsx';
-import { ColumnChoices } from '#src/components/TransactionTable/ColumnChoices.tsx';
+import { opensPopUp, PopUp } from '#src/components/core/PopUp/PopUp.tsx';
+import { usePopUpOpener } from '#src/components/core/PopUp/usePopUpOpener.ts';
+import { SwitchField } from '#src/components/core/SwitchField.tsx';
+import { ColumnChoices } from '#src/components/domain/transactions/TransactionTable/ColumnChoices.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 
 interface ListOptionsProperties extends Pick<

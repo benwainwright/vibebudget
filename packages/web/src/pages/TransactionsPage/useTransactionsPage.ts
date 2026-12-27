@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useQueryValues } from '#src/components/QueryInput/useQueryValues.ts';
-import type { DialogChoice } from '#src/components/TransactionDialog/TransactionDialog.tsx';
-import { useRowMenu } from '#src/components/RowMenu/useRowMenu.ts';
-import { useColumnChoice } from '#src/components/TransactionTable/useColumnChoice.ts';
-import { useListLayout } from '#src/components/TransactionTable/useListLayout.ts';
+import { useQueryValues } from '#src/components/domain/rules/QueryInput/useQueryValues.ts';
+import type { DialogChoice } from '#src/components/domain/transactions/TransactionDialog/TransactionDialog.tsx';
+import { useRowMenu } from '#src/components/core/RowMenu/useRowMenu.ts';
+import { useColumnChoice } from '#src/components/domain/transactions/TransactionTable/useColumnChoice.ts';
+import { useListLayout } from '#src/components/domain/transactions/TransactionTable/useListLayout.ts';
 import { useHasMouse } from '#src/lib/useHasMouse.ts';
 import { useRangePick } from '#src/lib/useRangePick.ts';
 import { usePicked } from './usePicked.ts';

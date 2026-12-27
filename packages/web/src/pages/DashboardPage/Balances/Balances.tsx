@@ -1,9 +1,9 @@
-import { Loading } from '#src/components/Loading.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
 import { Link } from 'react-router';
-import { GuideLink } from '#src/components/GuideLink.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { GuideLink } from '#src/components/domain/help/GuideLink.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { AccountBalances } from './AccountBalances/AccountBalances.tsx';
 import { useBalances } from './useBalances.ts';
 

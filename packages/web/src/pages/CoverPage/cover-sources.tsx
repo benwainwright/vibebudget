@@ -8,8 +8,8 @@ import {
 } from '@budget/core';
 import { billRisk } from '#src/budget/bill-risk.ts';
 import { partlyFundedBy } from '#src/budget/shown-groups.ts';
-import type { CategoryChoice } from '#src/components/CategoryChoices.tsx';
-import { RiskNote } from '#src/components/RiskNote.tsx';
+import type { CategoryChoice } from '#src/components/domain/categories/CategoryChoices.tsx';
+import { RiskNote } from '#src/components/domain/payments/RiskNote.tsx';
 
 const RANKS = { sameGroup: 0, others: 1, atRisk: 2 };
 

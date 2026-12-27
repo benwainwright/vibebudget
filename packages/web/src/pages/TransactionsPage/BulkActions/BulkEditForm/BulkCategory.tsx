@@ -1,5 +1,5 @@
-import { NONE, plainChoice } from '#src/components/CategorySelect/category-choice.ts';
-import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
+import { NONE, plainChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { CategorySelect } from '#src/components/domain/categories/CategorySelect/CategorySelect.tsx';
 import type { BulkProperties } from '#src/pages/TransactionsPage/BulkActions/types.ts';
 import { KEEP } from './bulk-choices.ts';
 import type { useBulkEditForm } from './useBulkEditForm.ts';

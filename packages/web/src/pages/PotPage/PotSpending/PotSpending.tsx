@@ -1,8 +1,8 @@
 import { type Account } from '@budget/core';
 
 import { Flex } from 'antd';
-import { SwitchField } from '#src/components/SwitchField.tsx';
-import { CategorySelect } from '#src/components/CategorySelect/CategorySelect.tsx';
+import { SwitchField } from '#src/components/core/SwitchField.tsx';
+import { CategorySelect } from '#src/components/domain/categories/CategorySelect/CategorySelect.tsx';
 import { usePotSpending } from './usePotSpending.ts';
 
 export interface PotSpendingProperties {

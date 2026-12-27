@@ -1,9 +1,9 @@
 import { StopOutlined } from '@ant-design/icons';
 import type { RecurringSummary } from '@budget/core';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import type { MoreItem } from '#src/components/MoreMenu/more-item.ts';
-import { MoreMenu } from '#src/components/MoreMenu/MoreMenu.tsx';
-import { deleteItem, editItem } from '#src/components/MoreMenu/usual-items.tsx';
+import type { MoreItem } from '#src/components/core/MoreMenu/more-item.ts';
+import { MoreMenu } from '#src/components/core/MoreMenu/MoreMenu.tsx';
+import { deleteItem, editItem } from '#src/components/core/MoreMenu/usual-items.tsx';
 import { scheduleWarning } from './schedule-warning.ts';
 import { isInactive } from './sorting.ts';
 import type { Schedules } from './useRecurringPage.ts';

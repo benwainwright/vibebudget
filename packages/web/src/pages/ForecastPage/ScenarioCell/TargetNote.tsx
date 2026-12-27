@@ -1,5 +1,5 @@
 import type { ScenarioCell as Cell } from '@budget/core';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { required, formatMonth, isShortTarget, hasText } from '@budget/core';
 import { money } from '#src/lib/format.ts';
 import type { useScenarioCell } from './useScenarioCell.ts';

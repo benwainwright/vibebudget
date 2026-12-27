@@ -3,8 +3,8 @@ import { sorted } from '#src/budget/arrange-budget.ts';
 import { moveAmongShown } from '#src/budget/move-among-shown.ts';
 import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
-import { fillShown, type Lane } from '#src/components/Sortable/lanes.ts';
+import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
+import { fillShown, type Lane } from '#src/components/core/Sortable/lanes.ts';
 import { useUnchanged } from '#src/lib/useUnchanged.ts';
 import type { BudgetView } from '#src/pages/BudgetPage/useBudgetView.ts';
 

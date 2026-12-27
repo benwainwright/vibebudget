@@ -1,6 +1,6 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
-import { HowThisWorks } from '#src/components/HowThisWorks/HowThisWorks.tsx';
+import { HowThisWorks } from '#src/components/core/HowThisWorks/HowThisWorks.tsx';
 import { RuleEditor } from './RuleEditor.tsx';
 import { RulesHeader } from './RulesHeader.tsx';
 import { RuleTable } from './RuleTable.tsx';

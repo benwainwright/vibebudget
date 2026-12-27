@@ -1,9 +1,9 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
-import { Loading } from '#src/components/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
 
 import { Link } from 'react-router';
-import { Muted } from '#src/components/Muted.tsx';
-import { UpcomingPayments } from '#src/components/UpcomingPayments/UpcomingPayments.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
+import { UpcomingPayments } from '#src/components/domain/payments/UpcomingPayments/UpcomingPayments.tsx';
 import { AllGood } from '#src/pages/DashboardPage/AllGood.tsx';
 import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard/DashboardCard.tsx';
 import { useUpcomingCard } from './useUpcomingCard.ts';

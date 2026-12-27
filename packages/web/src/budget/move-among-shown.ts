@@ -1,6 +1,6 @@
 import { required } from '@budget/core';
 import { type CategoriesData, sorted } from './arrange-budget.ts';
-import { type Lane, laneOf, fillShown } from '#src/components/Sortable/lanes.ts';
+import { type Lane, laneOf, fillShown } from '#src/components/core/Sortable/lanes.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 
 interface MoveAmongShownInput {

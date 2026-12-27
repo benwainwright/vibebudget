@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useIsReturning } from '#src/app/AppRoutes/useIsReturning.ts';
-import { firstRows } from '#src/components/FirstRows/first-rows.ts';
-import { Returning } from '#src/components/FirstRows/returning-context.ts';
-import { useFirstRows } from '#src/components/FirstRows/useFirstRows.ts';
-import { useIsAllDrawn } from '#src/components/FirstRows/useIsAllDrawn.ts';
-import { useStartAtTop } from '#src/components/Layout/useStartAtTop.ts';
+import { firstRows } from '#src/components/core/FirstRows/first-rows.ts';
+import { Returning } from '#src/components/core/FirstRows/returning-context.ts';
+import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
+import { useIsAllDrawn } from '#src/components/core/FirstRows/useIsAllDrawn.ts';
+import { useStartAtTop } from '#src/components/features/frame/Layout/useStartAtTop.ts';
 
 const items = ['a', 'b', 'c', 'd'];
 

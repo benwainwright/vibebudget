@@ -2,8 +2,8 @@ import { hasText } from '@budget/core';
 import { SignInPassword } from './SignInPassword.tsx';
 import { NameField } from './NameField.tsx';
 import { Flex, Card, Typography, Button } from 'antd';
-import { Notice } from '#src/components/Notice.tsx';
-import { Muted } from '#src/components/Muted.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 
 import { useLoginPage } from './useLoginPage.ts';
 

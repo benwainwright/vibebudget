@@ -1,6 +1,6 @@
 import type { Rule } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { QueryText } from '#src/components/QueryText/QueryText.tsx';
+import { QueryText } from '#src/components/domain/rules/QueryText/QueryText.tsx';
 import { statementOf } from '#src/lib/rule-statements.ts';
 import { RuleButtons } from './RuleButtons.tsx';
 import { RuleSwitch } from './RuleSwitch.tsx';

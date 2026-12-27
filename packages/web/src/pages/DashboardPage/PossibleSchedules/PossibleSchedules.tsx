@@ -1,7 +1,7 @@
 import { Flex } from 'antd';
 import { Link } from 'react-router';
-import { Muted } from '#src/components/Muted.tsx';
-import { ScheduleSuggestions } from '#src/components/ScheduleSuggestions/ScheduleSuggestions.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
+import { ScheduleSuggestions } from '#src/components/domain/payments/ScheduleSuggestions/ScheduleSuggestions.tsx';
 import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard/DashboardCard.tsx';
 import { usePossibleSchedules } from './usePossibleSchedules.ts';
 

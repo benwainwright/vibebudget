@@ -1,7 +1,7 @@
 import type { Account } from '@budget/core';
 import type { ReactNode } from 'react';
-import { HeaderBalance } from '#src/components/HeaderBalance.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { HeaderBalance } from '#src/components/domain/monzo/HeaderBalance.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 
 interface PotHeaderProperties {
   readonly pot: Account;

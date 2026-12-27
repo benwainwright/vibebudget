@@ -1,5 +1,5 @@
 import { Flex } from 'antd';
-import { DashboardCustomiser } from '#src/components/DashboardCustomiser/DashboardCustomiser.tsx';
+import { DashboardCustomiser } from '#src/components/features/home/DashboardCustomiser/DashboardCustomiser.tsx';
 import { DashboardSections } from './DashboardSections/DashboardSections.tsx';
 import { HiddenCards } from './HiddenCards.tsx';
 import { HomeHeader } from './HomeHeader/HomeHeader.tsx';

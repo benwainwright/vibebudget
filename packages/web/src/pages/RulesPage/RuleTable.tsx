@@ -1,7 +1,7 @@
-import { DataTable } from '#src/components/DataTable/DataTable.tsx';
+import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import type { Rule } from '@budget/core';
-import { SortableList } from '#src/components/Sortable/SortableList.tsx';
-import { SortableRow } from '#src/components/Sortable/SortableRow/SortableRow.tsx';
+import { SortableList } from '#src/components/core/Sortable/SortableList.tsx';
+import { SortableRow } from '#src/components/core/Sortable/SortableRow/SortableRow.tsx';
 import { rowTestId } from '#src/lib/row-test-id.ts';
 import { NoRules } from './NoRules.tsx';
 import { ruleColumns } from './rule-columns.tsx';

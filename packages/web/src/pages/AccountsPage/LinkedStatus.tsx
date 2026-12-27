@@ -1,6 +1,6 @@
 import type { Account } from '@budget/core';
 import { Tag } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { linkStatus } from './link-status.ts';
 
 interface LinkedStatusProperties {

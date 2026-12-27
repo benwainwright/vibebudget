@@ -1,4 +1,4 @@
-import { ConfirmPanel } from '#src/components/ConfirmPanel/ConfirmPanel.tsx';
+import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx';
 import type { useScenarioEditor } from './useScenarioEditor.ts';
 import type { Scenario } from '@budget/core';
 

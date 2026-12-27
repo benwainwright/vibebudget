@@ -1,6 +1,6 @@
 import { CloudSyncOutlined, DisconnectOutlined, WarningOutlined } from '@ant-design/icons';
-import { PlainButton } from '#src/components/PlainButton.tsx';
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { PlainButton } from '#src/components/core/PlainButton.tsx';
+import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { KeptChanges } from '#src/offline/KeptChanges/KeptChanges.tsx';
 import styles from './OfflineStatus.module.css';
 import { useOfflineStatus } from './useOfflineStatus.ts';

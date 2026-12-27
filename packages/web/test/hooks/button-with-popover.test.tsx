@@ -1,8 +1,8 @@
 import { render, renderHook, screen, act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { ButtonWithPopover } from '#src/components/ButtonWithPopover/ButtonWithPopover.tsx';
-import { useButtonWithPopover } from '#src/components/ButtonWithPopover/useButtonWithPopover.ts';
+import { ButtonWithPopover } from '#src/components/core/ButtonWithPopover/ButtonWithPopover.tsx';
+import { useButtonWithPopover } from '#src/components/core/ButtonWithPopover/useButtonWithPopover.ts';
 
 describe('useButtonWithPopover', () => {
   it('needs its popover only once it is used', () => {

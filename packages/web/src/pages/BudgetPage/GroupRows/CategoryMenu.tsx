@@ -1,5 +1,5 @@
 import type { Category, TargetRule } from '@budget/core';
-import { RowContextMenu } from '#src/components/RowMenu/RowContextMenu.tsx';
+import { RowContextMenu } from '#src/components/core/RowMenu/RowContextMenu.tsx';
 import { notifyUndoable } from '#src/notify/notify.ts';
 import { categoryItems } from './category-items.tsx';
 import type { RowProperties } from './row-tools.ts';

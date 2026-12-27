@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { fn } from 'storybook/test';
-import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
-import { useTransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
-import { shownColumns } from '#src/components/TransactionTable/columns.ts';
-import { TransactionTable } from '#src/components/TransactionTable/TransactionTable.tsx';
-import { useListLayout } from '#src/components/TransactionTable/useListLayout.ts';
+import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
+import { useTransactionActions } from '#src/components/domain/transactions/TransactionRow/useTransactionActions.ts';
+import { shownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
+import { TransactionTable } from '#src/components/domain/transactions/TransactionTable/TransactionTable.tsx';
+import { useListLayout } from '#src/components/domain/transactions/TransactionTable/useListLayout.ts';
 import { useHasMouse } from '#src/lib/useHasMouse.ts';
 import { ACCOUNTS, CATEGORIES } from './sample-money.ts';
 

@@ -1,4 +1,4 @@
-import { Notice } from '#src/components/Notice.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
 import { money } from '#src/lib/format.ts';
 import type { Pairing } from './types.ts';
 

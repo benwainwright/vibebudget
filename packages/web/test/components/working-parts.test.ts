@@ -1,22 +1,22 @@
 import { type Account, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { KeyboardEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { balanceReason } from '#src/components/BudgetBalance/balance-text.ts';
-import { summarise } from '#src/components/CategorySummary/summarise.ts';
-import { pounds } from '#src/components/ForecastCharts/chart-style.ts';
-import { scale } from '#src/components/ForecastCharts/scale.ts';
-import { joinSuggestion } from '#src/components/QueryInput/join-suggestion.ts';
-import { suggest, isDateField } from '#src/components/QueryInput/suggest.ts';
-import { suggestionKeys } from '#src/components/QueryInput/suggestion-keys.ts';
-import { GRAMMARS } from '#src/components/QueryText/grammars.ts';
-import { pieces } from '#src/components/QueryText/pieces.ts';
-import { draggedOver, droppedOn, fillShown, steppedBy } from '#src/components/Sortable/lanes.ts';
-import { movedBy, reordered } from '#src/components/Sortable/reorder.ts';
-import { describeProgress } from '#src/components/TargetProgressBar/describe-progress.ts';
-import { deleteWarning } from '#src/components/TransactionRow/delete-warning.ts';
-import { transferTargets } from '#src/components/TransactionRow/transfer-targets.ts';
-import { listOrder, orderedBy } from '#src/components/TransactionTable/list-order.ts';
-import { collapseTransfers, entryTransactions } from '#src/components/TransfersRow/transfer-groups.ts';
+import { balanceReason } from '#src/components/domain/forecast/BudgetBalance/balance-text.ts';
+import { summarise } from '#src/components/features/budget/CategorySummary/summarise.ts';
+import { pounds } from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
+import { scale } from '#src/components/features/forecast/ForecastCharts/scale.ts';
+import { joinSuggestion } from '#src/components/domain/rules/QueryInput/join-suggestion.ts';
+import { suggest, isDateField } from '#src/components/domain/rules/QueryInput/suggest.ts';
+import { suggestionKeys } from '#src/components/domain/rules/QueryInput/suggestion-keys.ts';
+import { GRAMMARS } from '#src/components/domain/rules/QueryText/grammars.ts';
+import { pieces } from '#src/components/domain/rules/QueryText/pieces.ts';
+import { draggedOver, droppedOn, fillShown, steppedBy } from '#src/components/core/Sortable/lanes.ts';
+import { movedBy, reordered } from '#src/components/core/Sortable/reorder.ts';
+import { describeProgress } from '#src/components/features/budget/TargetProgressBar/describe-progress.ts';
+import { deleteWarning } from '#src/components/domain/transactions/TransactionRow/delete-warning.ts';
+import { transferTargets } from '#src/components/domain/transactions/TransactionRow/transfer-targets.ts';
+import { listOrder, orderedBy } from '#src/components/domain/transactions/TransactionTable/list-order.ts';
+import { collapseTransfers, entryTransactions } from '#src/components/features/transactions/TransfersRow/transfer-groups.ts';
 import { line, MONTHLY } from '#test/support/budget-lines.ts';
 
 const lanes = [

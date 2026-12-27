@@ -1,7 +1,7 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
-import { MoreRows } from '#src/components/MoreRows/MoreRows.tsx';
-import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
+import { MoreRows } from '#src/components/core/MoreRows/MoreRows.tsx';
+import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import { ChosenPayees } from './ChosenPayees.tsx';
 import { Duplicates } from './Duplicates.tsx';
 import { MergePanel } from './MergePanel.tsx';

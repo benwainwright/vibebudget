@@ -1,9 +1,9 @@
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import type { Account } from '@budget/core';
 import { Flex } from 'antd';
 import type { ReactNode } from 'react';
-import { Outdated } from '#src/components/Outdated/Outdated.tsx';
-import { QueryInput } from '#src/components/QueryInput/QueryInput.tsx';
+import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
+import { QueryInput } from '#src/components/domain/rules/QueryInput/QueryInput.tsx';
 import { PotHeader } from '#src/pages/PotPage/PotHeader.tsx';
 import { BulkActions } from './BulkActions/BulkActions.tsx';
 import { EndOfList } from './EndOfList.tsx';

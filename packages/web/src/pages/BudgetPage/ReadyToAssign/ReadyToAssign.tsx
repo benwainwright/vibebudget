@@ -2,8 +2,8 @@ import { clsx } from 'clsx';
 import styles from './ReadyToAssign.module.css';
 import type { Minor } from '@budget/core';
 import { Card, Typography } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
-import { Outdated } from '#src/components/Outdated/Outdated.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
+import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
 import { money } from '#src/lib/format.ts';
 
 const LEFT = { type: 'success', background: '#f6ffed', caption: 'Give these pounds a job' } as const;

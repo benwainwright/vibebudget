@@ -1,5 +1,5 @@
 import type { PayeeList } from './usePayeeList.ts';
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { MergeForm } from '#src/pages/PayeesPage/MergeForm/MergeForm.tsx';
 
 type MergePanelProperties = Readonly<Pick<PayeeList, 'merging' | 'setMerging' | 'setSelected'>>;

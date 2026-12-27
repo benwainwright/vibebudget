@@ -1,4 +1,4 @@
-import { useLastSettled } from '#src/components/Outdated/useLastSettled.ts';
+import { useLastSettled } from '#src/components/core/Outdated/useLastSettled.ts';
 import type { useTransactionSearch } from './useTransactionSearch.ts';
 
 type Search = Pick<ReturnType<typeof useTransactionSearch>, 'queryText' | 'sort' | 'order'>;

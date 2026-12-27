@@ -1,17 +1,17 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { completeQuery } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useMatchPreview } from '#src/components/MatchPreview/useMatchPreview.ts';
-import { useQueryEditor } from '#src/components/QueryEditor/useQueryEditor.ts';
-import { useCompletion } from '#src/components/QueryInput/useCompletion.ts';
-import { useCursor } from '#src/components/QueryInput/useCursor.ts';
-import { useQueryInput } from '#src/components/QueryInput/useQueryInput.ts';
-import { useQueryValues } from '#src/components/QueryInput/useQueryValues.ts';
-import { useSearchText } from '#src/components/QueryInput/useSearchText.ts';
-import { suggestValues } from '#src/components/QueryInput/suggest-values.ts';
-import { useSuggestions } from '#src/components/QueryInput/useSuggestions.ts';
-import { useQueryColours } from '#src/components/QueryText/useQueryColours.ts';
-import { useQueryText } from '#src/components/QueryText/useQueryText.ts';
+import { useMatchPreview } from '#src/components/domain/rules/MatchPreview/useMatchPreview.ts';
+import { useQueryEditor } from '#src/components/domain/rules/QueryEditor/useQueryEditor.ts';
+import { useCompletion } from '#src/components/domain/rules/QueryInput/useCompletion.ts';
+import { useCursor } from '#src/components/domain/rules/QueryInput/useCursor.ts';
+import { useQueryInput } from '#src/components/domain/rules/QueryInput/useQueryInput.ts';
+import { useQueryValues } from '#src/components/domain/rules/QueryInput/useQueryValues.ts';
+import { useSearchText } from '#src/components/domain/rules/QueryInput/useSearchText.ts';
+import { suggestValues } from '#src/components/domain/rules/QueryInput/suggest-values.ts';
+import { useSuggestions } from '#src/components/domain/rules/QueryInput/useSuggestions.ts';
+import { useQueryColours } from '#src/components/domain/rules/QueryText/useQueryColours.ts';
+import { useQueryText } from '#src/components/domain/rules/QueryText/useQueryText.ts';
 import { account, transaction } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
 

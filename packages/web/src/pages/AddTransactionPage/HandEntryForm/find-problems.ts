@@ -1,7 +1,7 @@
 import { CHOOSE_CATEGORY, ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
 import type { Minor } from '@budget/core';
-import { isTransferChoice } from '#src/components/CategorySelect/category-choice.ts';
-import { partProblems, type Part } from '#src/components/SplitParts/parts.ts';
+import { isTransferChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { partProblems, type Part } from '#src/components/domain/transactions/SplitParts/parts.ts';
 
 interface EntryInput {
   total: Minor | null;

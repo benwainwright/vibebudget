@@ -1,5 +1,5 @@
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { MoneyInput } from '#src/components/MoneyInput/MoneyInput.tsx';
+import { MoneyInput } from '#src/components/domain/money/MoneyInput/MoneyInput.tsx';
 import type { RowProperties } from '#src/pages/BudgetPage/GroupRows/row-tools.ts';
 
 export function AssignCell({ category, tools }: RowProperties) {

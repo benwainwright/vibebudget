@@ -1,7 +1,7 @@
 import { withOrder, type SortOrder, type Transaction, type TransactionSort } from '@budget/core';
-import { useDrawnRows } from '#src/components/MoreRows/useDrawnRows.ts';
-import { collapseTransfers, entryTransactions, type Entry } from '#src/components/TransfersRow/transfer-groups.ts';
-import { useCollapseTransfers } from '#src/components/TransfersRow/useCollapseTransfers.ts';
+import { useDrawnRows } from '#src/components/core/MoreRows/useDrawnRows.ts';
+import { collapseTransfers, entryTransactions, type Entry } from '#src/components/features/transactions/TransfersRow/transfer-groups.ts';
+import { useCollapseTransfers } from '#src/components/features/transactions/TransfersRow/useCollapseTransfers.ts';
 
 interface ShownEntriesInput {
   rows: Transaction[];

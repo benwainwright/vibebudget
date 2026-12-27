@@ -1,6 +1,6 @@
 import type { StatementFill } from '@budget/core';
 import { Flex, Button } from 'antd';
-import { Notice } from '#src/components/Notice.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
 import { fillSummary } from './fill-summary.ts';
 import type { StatementFormProperties } from './StatementForm.tsx';
 

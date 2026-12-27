@@ -1,6 +1,6 @@
 import { Flex } from 'antd';
 import { Link } from 'react-router';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { formatDate } from '#src/lib/format.ts';
 import { DashboardCard } from '#src/pages/DashboardPage/DashboardCard/DashboardCard.tsx';
 import { BillRisk } from './BillRisk/BillRisk.tsx';

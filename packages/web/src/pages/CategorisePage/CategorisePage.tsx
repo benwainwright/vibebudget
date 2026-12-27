@@ -1,5 +1,5 @@
-import { PanelStatus } from '#src/components/PanelStatus.tsx';
-import { SlideIn } from '#src/components/SlideIn/SlideIn.tsx';
+import { PanelStatus } from '#src/components/domain/categories/PanelStatus.tsx';
+import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { AllCategorised } from './AllCategorised.tsx';
 import { CategoriseForm } from './CategoriseForm/CategoriseForm.tsx';
 import { useCategorisePage } from './useCategorisePage.ts';

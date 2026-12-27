@@ -1,12 +1,12 @@
 import { hasText } from '@budget/core';
 import type { BudgetCategoryLine, BudgetMonth, Month } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { Notice } from '#src/components/Notice.tsx';
-import { MoneyField } from '#src/components/MoneyField.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
+import { MoneyField } from '#src/components/domain/money/MoneyField.tsx';
 
-import { CategoryChoices } from '#src/components/CategoryChoices.tsx';
-import { NoMatches } from '#src/components/NoMatches.tsx';
-import { FindCategory } from '#src/components/FindCategory.tsx';
+import { CategoryChoices } from '#src/components/domain/categories/CategoryChoices.tsx';
+import { NoMatches } from '#src/components/core/NoMatches.tsx';
+import { FindCategory } from '#src/components/domain/categories/FindCategory.tsx';
 import { money } from '#src/lib/format.ts';
 import { useMoveForm } from './useMoveForm.ts';
 

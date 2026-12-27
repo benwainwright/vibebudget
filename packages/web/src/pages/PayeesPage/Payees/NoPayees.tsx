@@ -1,6 +1,6 @@
-import { EmptyPage } from '#src/components/EmptyPage.tsx';
-import { NoMatches } from '#src/components/NoMatches.tsx';
-import { ToTransactions } from '#src/components/ToTransactions.tsx';
+import { EmptyPage } from '#src/components/core/EmptyPage.tsx';
+import { NoMatches } from '#src/components/core/NoMatches.tsx';
+import { ToTransactions } from '#src/components/domain/transactions/ToTransactions.tsx';
 
 interface NoPayeesProperties {
   readonly isAny: boolean;

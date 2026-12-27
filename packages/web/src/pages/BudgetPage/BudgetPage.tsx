@@ -1,7 +1,7 @@
-import { Loading } from '#src/components/Loading.tsx';
-import { LoadFailed } from '#src/components/LoadFailed/LoadFailed.tsx';
+import { Loading } from '#src/components/core/Loading.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Flex } from 'antd';
-import { Outdated } from '#src/components/Outdated/Outdated.tsx';
+import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
 import { BudgetActions } from './BudgetActions/BudgetActions.tsx';
 import { BudgetView } from './BudgetView.tsx';
 import { MonthHeading } from './MonthHeading/MonthHeading.tsx';

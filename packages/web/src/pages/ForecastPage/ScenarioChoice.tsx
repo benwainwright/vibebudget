@@ -1,4 +1,4 @@
-import { ChoiceList } from '#src/components/ChoiceList/ChoiceList.tsx';
+import { ChoiceList } from '#src/components/core/ChoiceList/ChoiceList.tsx';
 import { REAL } from './real-budget.ts';
 import type { useForecastPage } from './useForecastPage.ts';
 

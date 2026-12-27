@@ -1,6 +1,6 @@
 import type { TargetRule } from '@budget/core';
 import { describe, expect, it } from 'vitest';
-import { shortTargetText } from '#src/components/TargetEditor/TargetButton/target-text.ts';
+import { shortTargetText } from '#src/components/domain/targets/TargetEditor/TargetButton/target-text.ts';
 
 const rule = (changes: object) =>
   ({ kind: 'monthly', amount: 95_000, dueDate: '2027-03-01', repeat: true, every: 1, unit: 'month', ...changes }) as TargetRule;

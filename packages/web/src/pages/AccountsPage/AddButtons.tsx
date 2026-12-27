@@ -1,4 +1,4 @@
-import { ButtonLink } from '#src/components/ButtonLink/ButtonLink.tsx';
+import { ButtonLink } from '#src/components/core/ButtonLink/ButtonLink.tsx';
 import { Button } from 'antd';
 import { WalletOutlined, PlusOutlined, BankOutlined } from '@ant-design/icons';
 import type { useAccountsPage } from './useAccountsPage.ts';

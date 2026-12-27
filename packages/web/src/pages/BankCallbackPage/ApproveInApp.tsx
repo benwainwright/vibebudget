@@ -1,6 +1,6 @@
 import { required } from '@budget/core';
 import { Flex, Typography, Button } from 'antd';
-import { Notice } from '#src/components/Notice.tsx';
+import { Notice } from '#src/components/core/Notice.tsx';
 import type { useBankCallbackPage } from './useBankCallbackPage.ts';
 
 interface ApproveInAppProperties extends Pick<ReturnType<typeof useBankCallbackPage>, 'complete' | 'reference'> {

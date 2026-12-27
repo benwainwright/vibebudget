@@ -1,4 +1,4 @@
-import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import { ApiOutlined, SyncOutlined } from '@ant-design/icons';
 import type { Account } from '@budget/core';
 import { Button } from 'antd';

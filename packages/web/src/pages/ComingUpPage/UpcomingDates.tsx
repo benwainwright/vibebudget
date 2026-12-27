@@ -1,6 +1,6 @@
 import { toIsoDate } from '@budget/core';
-import { ExplainedDates } from '#src/components/ExplainedDates/ExplainedDates.tsx';
-import { RangePicker } from '#src/components/RangePicker/RangePicker.tsx';
+import { ExplainedDates } from '#src/components/core/ExplainedDates/ExplainedDates.tsx';
+import { RangePicker } from '#src/components/core/RangePicker/RangePicker.tsx';
 import { lastUpcomingDay, UPCOMING_PRESETS } from '#src/lib/upcoming-range.ts';
 import type { useComingUpPage } from './useComingUpPage.ts';
 

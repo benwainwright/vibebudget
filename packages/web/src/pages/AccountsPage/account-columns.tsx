@@ -1,7 +1,7 @@
 import type { Account } from '@budget/core';
 import type { TableProps } from 'antd';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { SpokenOnly } from '#src/components/SpokenOnly/SpokenOnly.tsx';
+import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import { AccountActions } from './AccountActions/AccountActions.tsx';
 import { AccountBalance } from './AccountBalance.tsx';
 import { AccountName } from './AccountName.tsx';

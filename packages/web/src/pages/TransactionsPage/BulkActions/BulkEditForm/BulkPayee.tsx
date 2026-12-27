@@ -1,4 +1,4 @@
-import { TextField } from '#src/components/TextField.tsx';
+import { TextField } from '#src/components/core/TextField.tsx';
 import { TRANSFER_PAYEE } from '@budget/core';
 import type { useBulkEditForm } from './useBulkEditForm.ts';
 

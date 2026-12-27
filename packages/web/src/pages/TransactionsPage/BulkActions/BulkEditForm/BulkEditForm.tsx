@@ -1,4 +1,4 @@
-import { FormButtons } from '#src/components/FormButtons/FormButtons.tsx';
+import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import { Flex, Typography } from 'antd';
 import type { BulkProperties } from '#src/pages/TransactionsPage/BulkActions/types.ts';
 import { BulkCategory } from './BulkCategory.tsx';

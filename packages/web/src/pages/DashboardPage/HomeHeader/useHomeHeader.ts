@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { usePanelState } from '#src/components/SlideIn/usePanelRoute.ts';
+import { usePanelState } from '#src/components/core/SlideIn/usePanelRoute.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 
 export function useHomeHeader() {

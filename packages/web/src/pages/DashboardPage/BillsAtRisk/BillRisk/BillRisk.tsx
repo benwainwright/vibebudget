@@ -1,6 +1,6 @@
 import type { Dashboard } from '@budget/core';
 import { Flex } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { money } from '#src/lib/format.ts';
 import { BillPayment } from './BillPayment.tsx';
 import { RiskHeading } from './RiskHeading.tsx';

@@ -1,4 +1,4 @@
-import { DataTable } from '#src/components/DataTable/DataTable.tsx';
+import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import type { Account } from '@budget/core';
 import { rowTestId } from '#src/lib/row-test-id.ts';
 import { accountColumns } from './account-columns.tsx';

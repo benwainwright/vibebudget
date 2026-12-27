@@ -1,4 +1,4 @@
-import { SearchBox } from '#src/components/SearchBox.tsx';
+import { SearchBox } from '#src/components/core/SearchBox.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 
 type PayeeSearchProperties = Readonly<Pick<PayeeList, 'search' | 'searchFor' | 'shown'>>;

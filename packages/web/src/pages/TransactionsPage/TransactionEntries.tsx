@@ -1,6 +1,6 @@
-import { PendingRow } from '#src/components/PendingRow/PendingRow.tsx';
-import { TransactionRow } from '#src/components/TransactionRow/TransactionRow.tsx';
-import { TransfersRow } from '#src/components/TransfersRow/TransfersRow.tsx';
+import { PendingRow } from '#src/components/features/transactions/PendingRow/PendingRow.tsx';
+import { TransactionRow } from '#src/components/domain/transactions/TransactionRow/TransactionRow.tsx';
+import { TransfersRow } from '#src/components/features/transactions/TransfersRow/TransfersRow.tsx';
 import { PendingNote } from './PendingNote.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 

@@ -1,9 +1,9 @@
 import type { RecurringSummary } from '@budget/core';
 import { useUndoSettled } from './useUndoSettled.ts';
 import { Flex, Typography } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Muted } from '#src/components/core/Muted.tsx';
 import { formatDate } from '#src/lib/format.ts';
-import { PlainButton } from '#src/components/PlainButton.tsx';
+import { PlainButton } from '#src/components/core/PlainButton.tsx';
 
 interface SettledByHandProperties {
   readonly series: RecurringSummary;

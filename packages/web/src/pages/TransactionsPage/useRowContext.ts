@@ -1,9 +1,9 @@
 import { hasText } from '@budget/core';
-import { shownColumns } from '#src/components/TransactionTable/columns.ts';
-import type { RowContext } from '#src/components/TransactionRow/row-context.ts';
-import { useTransactionActions } from '#src/components/TransactionRow/useTransactionActions.ts';
+import { shownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
+import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
+import { useTransactionActions } from '#src/components/domain/transactions/TransactionRow/useTransactionActions.ts';
 import { clause } from '#src/lib/search-link.ts';
-import type { useColumnChoice } from '#src/components/TransactionTable/useColumnChoice.ts';
+import type { useColumnChoice } from '#src/components/domain/transactions/TransactionTable/useColumnChoice.ts';
 import type { usePicked } from './usePicked.ts';
 import type { useTransactionNames } from './useTransactionNames.ts';
 import type { useTransactionSearch } from './useTransactionSearch.ts';
