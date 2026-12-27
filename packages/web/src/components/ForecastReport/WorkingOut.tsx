@@ -1,11 +1,5 @@
-import { Flex, Spin } from 'antd';
-import { Muted } from '#src/components/Muted.tsx';
+import { Working } from '#src/components/Working.tsx';
 
 export function WorkingOut() {
-  return (
-    <Flex gap={8} align="center" role="status">
-      <Spin size="small" />
-      <Muted>Working out the forecast…</Muted>
-    </Flex>
-  );
+  return <Working>Working out the forecast…</Working>;
 }

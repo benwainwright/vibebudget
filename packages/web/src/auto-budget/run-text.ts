@@ -3,9 +3,6 @@ import { formatDate, money } from '#src/lib/format.ts';
 import type { AutoBudgetRunRecord } from './useAutoBudgetRuns.ts';
 import type { Outcome } from './types.ts';
 
-export const formatRunTime = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
-
 const VIA = {
   webhook: 'as it arrived',
   sync: 'when you synced',

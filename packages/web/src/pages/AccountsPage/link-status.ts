@@ -1,10 +1,7 @@
 import { datePartOf, daysBetween, hasText, toIsoDate, type Account } from '@budget/core';
-import { formatDate } from '#src/lib/format.ts';
+import { formatDate, formatDayAndTime } from '#src/lib/format.ts';
 
 const DAYS_OF_NOTICE = 14;
-
-const formatTime = (iso: string) =>
-  new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 interface LinkStatus {
   text: string;
@@ -20,5 +17,5 @@ export function linkStatus(bank: NonNullable<Account['bank']>, now: Date): LinkS
   if (hasText(bank.accessExpiresAt) && isSoon(bank.accessExpiresAt, now)) {
     return { text: `Reconnect by ${formatDate(datePartOf(bank.accessExpiresAt))}`, isUrgent: true };
   }
-  return { text: hasText(bank.lastSyncedAt) ? `Synced ${formatTime(bank.lastSyncedAt)}` : 'Not synced yet', isUrgent: false };
+  return { text: hasText(bank.lastSyncedAt) ? `Synced ${formatDayAndTime(bank.lastSyncedAt)}` : 'Not synced yet', isUrgent: false };
 }

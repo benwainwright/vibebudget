@@ -3,7 +3,8 @@ import { LinkedNote } from './LinkedNote.tsx';
 import { ApproveInApp } from './ApproveInApp.tsx';
 import { Link } from 'react-router';
 
-import { Flex, Spin, Typography, Alert } from 'antd';
+import { Alert } from 'antd';
+import { Working } from '#src/components/Working.tsx';
 import { PageHeader } from '#src/components/PageHeader/PageHeader.tsx';
 import { useBankCallbackPage } from './useBankCallbackPage.ts';
 
@@ -19,12 +20,7 @@ export function BankCallbackPage() {
   return (
     <FormPage>
       <PageHeader title="Linking Monzo" />
-      {state.status === 'working' && (
-        <Flex gap={12} align="center">
-          <Spin size="small" />
-          <Typography.Text>Importing your accounts and transactions…</Typography.Text>
-        </Flex>
-      )}
+      {state.status === 'working' && <Working>Importing your accounts and transactions…</Working>}
       {state.status === 'approve' && <ApproveInApp complete={complete} reference={reference} state={state} />}
       {state.status === 'done' && <LinkedNote state={state} />}
       {state.status === 'failed' && <Alert type="error" title="Linking failed" description={state.message} />}

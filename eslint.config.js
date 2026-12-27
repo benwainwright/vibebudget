@@ -35,6 +35,133 @@ const CLASS_MEMBER_ORDER = [
 
 const FOCUS_ON_OPENING = { rules: { 'jsx-a11y-x/no-autofocus': ['error', { ignoreNonDOM: true }] } };
 
+const NO_PARENT_IMPORTS = {
+  regex: String.raw`^\.\./`,
+  message: "Import from the package's root instead, such as '#src/lib/format.ts'.",
+};
+
+const SHARED_PIECES = [
+  { names: ['Modal', 'Drawer'], use: 'SlideIn, or ConfirmPanel to ask first', homes: ['components/SlideIn/Panel.tsx'] },
+  { names: ['Popconfirm'], use: 'DeleteButton, or ConfirmPanel for something bigger', homes: [] },
+  { names: ['message', 'notification'], use: 'the notices in #src/notify/notify.ts', homes: [] },
+  { names: ['Empty', 'Result'], use: 'EmptyPage, NoMatches or Failed', homes: [] },
+  { names: ['Skeleton'], use: 'Loading', homes: ['components/Loading.tsx'] },
+  { names: ['Spin'], use: 'Loading, or Working to say what is being done', homes: ['components/Working.tsx'] },
+  { names: ['Form', 'Upload'], use: 'Field and FormButtons, or FileField', homes: [] },
+  {
+    names: ['InputNumber'],
+    use: 'NumberField or MoneyField',
+    homes: ['components/NumberField/NumberField.tsx'],
+  },
+  {
+    names: ['Input'],
+    use: 'TextField, MoneyField, PasswordField or SearchBox',
+    homes: [
+      'components/TextField.tsx',
+      'components/MoneyInput/MoneyInput.tsx',
+      'components/PasswordField.tsx',
+      'components/SearchBox.tsx',
+      'components/EditTransactionForm/NoteField.tsx',
+      'pages/LoginPage/NameField.tsx',
+      'pages/LoginPage/SignInPassword.tsx',
+    ],
+  },
+  {
+    names: ['Select'],
+    use: 'SelectField, CategorySelect or PotSelect',
+    homes: [
+      'components/SelectField.tsx',
+      'components/CategorySelect/CategoryList.tsx',
+      'components/PotSelect/PotSelect.tsx',
+      'components/RangePicker/DatesFields.tsx',
+      'components/CategoryEditor/MoveToSelect.tsx',
+      'components/TargetEditor/ModeField.tsx',
+      'components/DashboardCustomiser/SummaryCategories.tsx',
+      'components/EditTransactionForm/TagsField.tsx',
+      'pages/PayeesPage/PayeeTags/PayeeTags.tsx',
+      'pages/TransactionsPage/BulkActions/BulkEditForm/TagsToAdd.tsx',
+      'pages/TransactionsPage/BulkActions/BulkEditForm/TagsToRemove.tsx',
+      'pages/ForecastPage/ScenarioChoice.tsx',
+    ],
+  },
+  {
+    names: ['AutoComplete'],
+    use: 'PayeeField',
+    homes: ['components/PayeeField/PayeeField.tsx', 'pages/PayeesPage/MergeForm/NameToKeep.tsx'],
+  },
+  {
+    names: ['Switch'],
+    use: 'SwitchField',
+    homes: [
+      'components/SwitchField.tsx',
+      'components/DashboardCustomiser/SectionRow/SectionRow.tsx',
+      'pages/RulesPage/RuleSwitch.tsx',
+      'pages/settings/NotificationsPage/NotificationChoices/ChoiceCell.tsx',
+    ],
+  },
+  {
+    names: ['Dropdown'],
+    use: 'MoreMenu or RowMenu',
+    homes: [
+      'components/MoreMenu/MoreMenu.tsx',
+      'components/RowMenu/RowMenu.tsx',
+      'components/PotsNav/PotChoice.tsx',
+      'pages/BudgetPage/ResetMenu.tsx',
+    ],
+  },
+  {
+    names: ['Popover'],
+    use: 'ButtonWithPopover, or SlideIn for a form',
+    homes: [
+      'components/ButtonWithPopover/ButtonWithPopover.tsx',
+      'components/DeleteButton/DeleteButton.tsx',
+      'components/MoreMenu/MoreMenu.tsx',
+      'pages/TransactionsPage/ListOptions.tsx',
+    ],
+  },
+  {
+    names: ['DatePicker', 'Calendar', 'TimePicker'],
+    use: 'DateField or RangePicker',
+    homes: ['components/DateField/DateField.tsx', 'components/RangePicker/DatesFields.tsx', 'components/DatePanel/DatePanel.tsx'],
+  },
+  {
+    from: 'dayjs',
+    use: 'DateField to choose a date and #src/lib/format.ts to write one',
+    homes: [
+      'components/DateField/DateField.tsx',
+      'components/DateField/useDateField.ts',
+      'components/DatePanel/MonthHeading.tsx',
+      'components/DatePanel/useDatePanel.ts',
+      'components/RangePicker/DatesFields.tsx',
+      'lib/picked-range.ts',
+    ],
+  },
+];
+
+const inWeb = (path) => `packages/web/src/${path}`;
+
+const keepToSharedPieces = (home) => [
+  'error',
+  {
+    patterns: [NO_PARENT_IMPORTS],
+    paths: SHARED_PIECES.filter(({ homes }) => !homes.includes(home)).map(({ from = 'antd', names, use }) => ({
+      name: from,
+      ...(names && { importNames: names }),
+      message: `Use ${use}, so that it looks and works the same everywhere.`,
+    })),
+  },
+];
+
+const HOMES = [...new Set(SHARED_PIECES.flatMap(({ homes }) => homes))];
+
+const HOME_MADE_FORMATS = {
+  selector: [
+    "NewExpression[callee.object.name='Intl'][callee.property.name=/^(DateTimeFormat|NumberFormat)$/]",
+    'CallExpression[callee.property.name=/^(toLocaleString|toLocaleDateString|toLocaleTimeString|toFixed)$/]',
+  ].join(', '),
+  message: 'Write dates, times and money with the functions in #src/lib/format.ts, and add one there if none fits.',
+};
+
 export default tseslint.config(
   { ignores: ['**/dist', '**/coverage', '**/.vercel', '**/.data', 'playwright-report', 'test-results', '.worktrees', 'api'] },
   { plugins: { 'only-error': onlyError } },
@@ -74,10 +201,7 @@ export default tseslint.config(
       'max-classes-per-file': ['error', 1],
       'no-console': 'error',
       'id-length': ['error', { min: 2 }],
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ regex: String.raw`^\.\./`, message: "Import from the package's root instead, such as '#src/lib/format.ts'." }] },
-      ],
+      'no-restricted-imports': ['error', { patterns: [NO_PARENT_IMPORTS] }],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
@@ -100,6 +224,16 @@ export default tseslint.config(
     ...config,
     files: ['packages/web/src/**/*.{ts,tsx}'],
   })),
+  {
+    files: [inWeb('**/*.{ts,tsx}')],
+    rules: {
+      'no-alert': 'error',
+      'no-restricted-imports': keepToSharedPieces(null),
+      'no-restricted-syntax': ['error', HOME_MADE_FORMATS],
+    },
+  },
+  ...HOMES.map((home) => ({ files: [inWeb(home)], rules: { 'no-restricted-imports': keepToSharedPieces(home) } })),
+  { files: [inWeb('lib/format.ts')], rules: { 'no-restricted-syntax': 'off' } },
   { files: ['packages/*/test/**', 'scripts/**/*.test.ts'], ...vitest.configs.recommended },
   {
     files: ['**/*.test.{ts,tsx}', '**/test/**', 'e2e/**'],

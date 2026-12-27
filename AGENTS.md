@@ -242,6 +242,47 @@ arriving, a slow request or a notice must never move it.
   orders. Chrome's layout shift score misses content moving
   between CSS columns, so check that by position.
 
+### Consistency
+
+The same thing looks, works and is worded the same everywhere.
+
+- Before building a control, look for one in
+  `packages/web/src/components`. ESLint refuses the plain Ant Design
+  piece wherever a shared one exists, and names the one to use. If
+  none fits, extend the shared one rather than making a second.
+- Do not add a file to `SHARED_PIECES` in `eslint.config.js` to get
+  past the rule. That is a config change, so it needs the user's
+  approval.
+- Write dates, times and money with `packages/web/src/lib/format.ts`,
+  and counts with `counted`. Dates this year leave the year out.
+- Forms open in `SlideIn`. They check with the schemas in
+  `packages/core/src/schemas`, show each problem under its field when
+  the form is submitted, and end with `FormButtons`: Save for a
+  change, Add for something new.
+- Deleting asks first: in the small bubble (`DeleteButton`,
+  `deleteItem`) for one thing in a list or form, and in `ConfirmPanel`
+  for a transaction, account or user, or for many things at once.
+  Where it can be put back whole, such as a rule, schedule or target,
+  also offer Undo afterwards (`notifyUndoable`). Moving money and
+  settling a payment happen at once, with Undo.
+- Settings save as they are changed and show `SavedNote`.
+- An empty page is `EmptyPage`, with a button for the obvious next
+  step; a search with no results is `NoMatches`; a first load is
+  `Loading`; and something that couldn't load is `LoadFailed`, with a
+  way to try again.
+- Use one word for one thing: Delete (not Remove), Add (not Create or
+  New), Edit, Save, Cancel, payee, category, Ready to Assign, Overdue.
+  Revoke is only for access tokens.
+- Write buttons, headings and labels in sentence case, with curly
+  apostrophes and quotation marks. Failures say "Couldn't" and what
+  didn't happen.
+- A row's actions are in the same order in its ⋮ menu and its
+  right-click menu, with Delete last.
+- When you change how one place looks, works or is worded, change
+  every other place that does the same thing in the same commit, and
+  the getting started guide (`packages/web/public/guide.html`) if it
+  names or shows it.
+
 ## Repository Layout
 
 - `packages/core` (`@budget/core`) - shared domain logic,

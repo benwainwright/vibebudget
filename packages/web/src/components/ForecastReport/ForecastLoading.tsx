@@ -1,15 +1,16 @@
-import { Flex, Skeleton } from 'antd';
+import { Flex } from 'antd';
+import { Loading } from '#src/components/Loading.tsx';
 import { WorkingOut } from './WorkingOut.tsx';
 
-const SUMMARY = { rows: 2 };
-const DETAILS = { rows: 8 };
+const SUMMARY_ROWS = 2;
+const DETAIL_ROWS = 8;
 
 export function ForecastLoading() {
   return (
     <Flex vertical gap={16}>
       <WorkingOut />
-      <Skeleton active paragraph={SUMMARY} />
-      <Skeleton active paragraph={DETAILS} />
+      <Loading rows={SUMMARY_ROWS} />
+      <Loading rows={DETAIL_ROWS} />
     </Flex>
   );
 }

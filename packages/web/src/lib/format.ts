@@ -42,5 +42,14 @@ export function amountType(amount: Minor): 'danger' | 'success' | 'secondary' {
 
 export const shortMonth = (month: string) => MONTH_AND_YEAR.format(midnight(`${month}-01`));
 
+const WEEKDAY_THIS_YEAR = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const WEEKDAY_ANY_YEAR = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+export const formatTime = (iso: string) => TIME.format(new Date(iso));
+
+export const formatDayAndTime = (iso: string) => DAY_AND_TIME.format(new Date(iso));
+
+export const dayHeading = (at: Date) => (at.getFullYear() === new Date().getFullYear() ? WEEKDAY_THIS_YEAR : WEEKDAY_ANY_YEAR).format(at);
+
 export const timeOrDay = (at: number) =>
   (new Date(at).toDateString() === new Date().toDateString() ? TIME : DAY_AND_TIME).format(new Date(at));

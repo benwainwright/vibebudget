@@ -1,4 +1,5 @@
 import { hasContent } from '#src/lib/has-content.ts';
+import { formatTime } from '#src/lib/format.ts';
 import { hasText } from '@budget/core';
 import styles from './Entry.module.css';
 import { Typography } from 'antd';
@@ -6,8 +7,6 @@ import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { describe } from '#src/pages/HistoryPage/describe-entry.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
-
-const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 interface EntryProperties {
   readonly entry: HistoryEntry;
@@ -23,7 +22,7 @@ export function Entry({ entry, open, onToggle }: EntryProperties) {
       <span className={styles['historyIcon']}>{icon}</span>
       <span className={styles['historyWhat']}>
         <Typography.Text strong={entry.kind === 'auto'}>{title}</Typography.Text>
-        <Muted small>{[TIME.format(new Date(entry.at)), ...(hasText(more) ? [more] : [])].join('. ')}.</Muted>
+        <Muted small>{[formatTime(entry.at), ...(hasText(more) ? [more] : [])].join('. ')}.</Muted>
       </span>
       {tag}
       {hasDetails && (open ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />)}

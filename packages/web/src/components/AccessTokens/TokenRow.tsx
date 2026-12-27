@@ -1,5 +1,6 @@
 import { type AccessToken, datePartOf, hasText } from '@budget/core';
-import { Flex, Typography, Tag, Popconfirm, Button } from 'antd';
+import { Flex, Typography, Tag } from 'antd';
+import { DeleteButton } from '#src/components/DeleteButton/DeleteButton.tsx';
 import { Muted } from '#src/components/Muted.tsx';
 import { formatDate } from '#src/lib/format.ts';
 
@@ -21,17 +22,13 @@ export function TokenRow({ token, onRevoke }: TokenRowProperties) {
           {hasText(token.lastUsedAt) ? `last used ${formatDate(datePartOf(token.lastUsedAt))}` : 'never used'}
         </Muted>
       </Flex>
-      <Popconfirm
-        title={`Revoke ${token.name}?`}
-        description="Anything using it stops working."
-        okText="Revoke"
-        okButtonProps={{ danger: true }}
+      <DeleteButton
+        label="Revoke"
+        verb="Revoke"
+        hasLabel
+        warning={`Revoke ${token.name}? Anything using it stops working.`}
         onConfirm={onRevoke}
-      >
-        <Button danger size="small">
-          Revoke
-        </Button>
-      </Popconfirm>
+      />
     </Flex>
   );
 }
