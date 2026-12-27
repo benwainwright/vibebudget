@@ -76,7 +76,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx vitest run --coverage --reporter=blob --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - run: npx vitest run --coverage --reporter=blob --reporter=default --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           VITEST_SHARD: ${{ matrix.shard }}
       - uses: actions/upload-artifact@v7
