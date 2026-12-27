@@ -18,6 +18,11 @@ The end-to-end tests start the API, the web app and a fake Monzo themselves. Set
 Files that only start something, such as `server.ts` and `main.tsx`, don't count
 towards coverage.
 
+The tests use Vite's development server, which sends well over a thousand small
+files for each page. Chrome keeps some of them open until it collects garbage,
+and a page that reaches its limit of open files loses its connection and never
+loads again. `e2e/free-loaded-files.ts` asks for a collection every few loads.
+
 ### What the end-to-end tests cover
 
 `npm run test:e2e:coverage` runs the end-to-end tests while recording what runs
