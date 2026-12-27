@@ -13,7 +13,7 @@ export function SkipLink() {
       className={clsx(styles['skipLink'], isTabbing && styles['skipLinkShown'])}
       onClick={(event) => {
         event.preventDefault();
-        required(document.querySelector<HTMLElement>(`#${MAIN}`)).focus();
+        required(document.querySelector<HTMLElement>(`#${MAIN}`)).focus({ preventScroll: true });
       }}
     >
       Skip to content

@@ -199,6 +199,20 @@ describe('useCategoryList', () => {
   });
 });
 
+describe('useCategoryList’s focus', () => {
+  it('goes to a list that’s drawn open, without scrolling the page', () => {
+    const focus = vi.fn();
+    const shown: { onClose?: () => void } = {};
+    const { current, rerender } = runHook(() => useCategoryList({ value: null, onChange: vi.fn(), onClose: shown.onClose }), { routes });
+    current().list.current = { focus, blur: vi.fn(), scrollTo: vi.fn(), nativeElement: document.createElement('div') };
+    rerender();
+    expect(focus).not.toHaveBeenCalled();
+    shown.onClose = vi.fn();
+    rerender();
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+  });
+});
+
 const lazily = (properties: { value: string | null; onSplit?: () => void }) => {
   const onChange = vi.fn();
   const { result } = renderHook(() =>

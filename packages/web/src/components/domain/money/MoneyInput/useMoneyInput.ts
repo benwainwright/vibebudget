@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { toDecimalString } from '@budget/core';
 import { money } from '#src/lib/format.ts';
 import { notifyInfo } from '#src/notify/notify.ts';
+import { focusInView } from '#src/lib/focus-in-view.ts';
 import { evaluateMoneyInput } from '#src/lib/money-input.ts';
 import type { Properties } from './MoneyInput.tsx';
 
@@ -18,7 +19,7 @@ function goToOther(from: HTMLInputElement, step: number) {
   const all = [...inputs];
   const to = all[all.indexOf(from) + step];
   if (to) {
-    to.focus();
+    focusInView(to);
   } else {
     from.blur();
   }

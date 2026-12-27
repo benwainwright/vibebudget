@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useDatePanel } from '#src/components/core/DatePanel/useDatePanel.ts';
 import { useFocusOnceOpen } from '#src/components/core/FocusOnceOpen/useFocusOnceOpen.ts';
+import { focusInView } from '#src/lib/focus-in-view.ts';
 import * as notify from '#src/notify/notify.ts';
 import { useMoneyInput } from '#src/components/domain/money/MoneyInput/useMoneyInput.ts';
 import { useNumberField } from '#src/components/core/NumberField/useNumberField.ts';
@@ -105,6 +106,19 @@ describe('useMoneyInput', () => {
     expect(blur).toHaveBeenCalledOnce();
     press('Escape');
     expect(result.current.text).toBe('10.00');
+  });
+});
+
+describe('focusInView', () => {
+  it('moves the page no further than it has to', () => {
+    const field = document.createElement('input');
+    document.body.append(field);
+    const [focus, scroll] = [vi.spyOn(field, 'focus'), vi.spyOn(field, 'scrollIntoView')];
+    focusInView(field);
+    expect(field).toHaveFocus();
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    expect(scroll.mock.calls).toEqual([[{ block: 'nearest', inline: 'nearest' }]]);
+    field.remove();
   });
 });
 

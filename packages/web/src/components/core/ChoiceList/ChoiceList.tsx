@@ -1,11 +1,12 @@
 import { definedOnly } from '@budget/core';
 import { Select, type SelectProps } from 'antd';
-import type { DefaultOptionType } from 'antd/es/select';
+import type { DefaultOptionType, RefSelectProps } from 'antd/es/select';
+import type { Ref } from 'react';
 import { tabMovesOn } from '#src/lib/tab-moves-on.ts';
 import { useChoiceList } from './useChoiceList.ts';
 
 type ChoiceListProperties<Value, Option extends DefaultOptionType> = Readonly<
-  Omit<SelectProps<Value, Option>, 'onInputKeyDown' | 'labelRender'>
+  Omit<SelectProps<Value, Option>, 'onInputKeyDown' | 'labelRender'> & { ref?: Ref<RefSelectProps> }
 >;
 
 export function ChoiceList<Value = string, Option extends DefaultOptionType = DefaultOptionType>({

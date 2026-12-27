@@ -60,6 +60,7 @@
 
 .budgetTable input {
   scroll-margin-top: calc(var(--under-ready-to-assign) + var(--headings) + var(--group) + 8px);
+  scroll-margin-bottom: calc(var(--tab-bar) + 8px);
 }
 
 .rowTool {

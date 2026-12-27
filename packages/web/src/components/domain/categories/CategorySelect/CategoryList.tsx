@@ -20,15 +20,14 @@ const LOOK = {
 } as const;
 
 export function CategoryList({ control, label, error, onClose, ...choosing }: CategoryListProperties) {
-  const { options, onOpenChange, choose } = useCategoryList({ ...choosing, onClose });
-  const isOpened = onClose !== undefined;
+  const { list, isOpened, options, onOpenChange, choose } = useCategoryList({ ...choosing, onClose });
   return (
     <ChoiceList
       {...LOOK}
+      ref={list}
       {...control}
       {...definedOnly({ 'aria-label': label, value: choosing.value ?? undefined, status: hasText(error) ? 'error' : undefined })}
       defaultOpen={isOpened}
-      autoFocus={isOpened}
       size={isOpened ? 'small' : 'middle'}
       allowClear={choosing.isRequired !== true}
       onOpenChange={onOpenChange}

@@ -178,7 +178,7 @@ describe('useIsMedia and useHasMouse', () => {
 });
 
 describe('useRowMenu', () => {
-  it('opens at a place, and gives the focus back when it closes', () => {
+  it('opens at a place, and gives the focus back without scrolling when it closes', () => {
     render(<button type="button">Opener</button>);
     const opener = screen.getByRole('button');
     opener.focus();
@@ -189,11 +189,13 @@ describe('useRowMenu', () => {
     });
     expect(result.current.menu).toMatchObject({ items: [], place });
     opener.blur();
+    const focus = vi.spyOn(opener, 'focus');
     act(() => {
       result.current.closeMenu();
     });
     expect(result.current.menu).toBeNull();
     expect(opener).toHaveFocus();
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
   });
 
   it('rings its items only for the keyboard', () => {

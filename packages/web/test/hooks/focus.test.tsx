@@ -304,8 +304,10 @@ describe('the link past the menu', () => {
     const user = userEvent.setup();
     await user.tab();
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveFocus();
+    const focus = vi.spyOn(screen.getByRole('main'), 'focus');
     await user.keyboard('{Enter}');
     expect(screen.getByRole('main')).toHaveFocus();
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
   });
 });
 

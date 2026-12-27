@@ -23,7 +23,7 @@ interface OpenMenu {
 
 const returnFocusTo = (opener: Element | null) => {
   if (opener instanceof HTMLElement) {
-    opener.focus();
+    opener.focus({ preventScroll: true });
   }
 };
 
