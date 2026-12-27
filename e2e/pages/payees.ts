@@ -60,6 +60,18 @@ export class PayeesPage extends Component {
     await this.confirmMerge();
   }
 
+  public async openRename(name: string) {
+    await this.page.getByLabel(`Choose ${name}`, { exact: true }).click();
+    await this.page.getByRole('toolbar', { name: 'Chosen payees' }).getByRole('button', { name: 'Rename' }).click();
+  }
+
+  public async rename(name: string, newName: string) {
+    await this.openRename(name);
+    const form = this.page.getByRole('form', { name: 'Rename payee' });
+    await form.getByLabel(`New name for ${name}`).fill(newName);
+    await form.getByRole('button', { name: 'Rename', exact: true }).click();
+  }
+
   public async confirmMerge() {
     await this.page.getByRole('form', { name: 'Merge payees' }).getByRole('button', { name: 'Merge', exact: true }).click();
   }

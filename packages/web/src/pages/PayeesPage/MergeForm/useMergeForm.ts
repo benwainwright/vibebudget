@@ -1,4 +1,3 @@
-import { ENTER_NAME } from '#src/lib/problem-texts.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { required } from '@budget/core';
 import type { PayeeSummary } from '@budget/core';
@@ -11,6 +10,7 @@ import { notifySuccess } from '#src/notify/notify.ts';
 import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { mergedPayees, withMergedPayee, type Merge } from './merged.ts';
+import { nameProblem } from './name-problem.ts';
 import type { MergeFormProperties } from './MergeForm.tsx';
 
 interface MergeRequest extends Merge {
@@ -35,7 +35,7 @@ export function useMergeForm({ payees, onDone }: Omit<MergeFormProperties, 'onCa
       updateTransactions(queryClient, (transaction) => withMergedPayee(transaction, request));
     },
   });
-  const { problems, show, isRight } = useProblems({ name: name.trim() === '' ? ENTER_NAME : undefined });
+  const { problems, show, isRight } = useProblems({ name: nameProblem(name, payees) });
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (!isRight()) {

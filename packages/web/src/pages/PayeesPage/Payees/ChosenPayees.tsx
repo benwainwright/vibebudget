@@ -1,10 +1,8 @@
-import { Muted } from '#src/components/core/Muted.tsx';
-import { MergeCellsOutlined } from '@ant-design/icons';
+import { EditOutlined, MergeCellsOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { SelectionBar } from '#src/components/core/SelectionBar/SelectionBar.tsx';
+import { isOnlyRenaming, mergeWords } from '#src/pages/PayeesPage/MergeForm/merge-words.ts';
 import type { PayeeList } from './usePayeeList.ts';
-
-const FEWEST_TO_MERGE = 2;
 
 type ChosenPayeesProperties = Readonly<Pick<PayeeList, 'chosen' | 'setMerging' | 'setSelected'>>;
 
@@ -19,15 +17,13 @@ export function ChosenPayees({ chosen, setMerging, setSelected }: ChosenPayeesPr
     >
       <Button
         type="primary"
-        icon={<MergeCellsOutlined aria-hidden />}
-        disabled={chosen.length < FEWEST_TO_MERGE}
+        icon={isOnlyRenaming(chosen) ? <EditOutlined aria-hidden /> : <MergeCellsOutlined aria-hidden />}
         onClick={() => {
           setMerging(chosen);
         }}
       >
-        Merge
+        {mergeWords(chosen).action}
       </Button>
-      {chosen.length < FEWEST_TO_MERGE && <Muted small>Choose another to merge it with</Muted>}
     </SelectionBar>
   );
 }

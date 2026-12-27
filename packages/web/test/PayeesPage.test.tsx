@@ -186,7 +186,7 @@ describe('PayeesPage', () => {
     expect(screen.queryByTestId('payee-Coffee')).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
     expect(screen.getByRole('toolbar', { name: 'Chosen payees' })).toHaveTextContent('1 chosen');
-    expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Merge' })).not.toBeInTheDocument();
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen payees' })).getByRole('button', { name: 'Clear selection' }));
     expect(screen.queryByRole('toolbar', { name: 'Chosen payees' })).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Choose TESCO STORES 123'));
@@ -213,6 +213,30 @@ describe('PayeesPage', () => {
     await user.clear(screen.getByLabelText('Search payees'));
     await user.type(screen.getByLabelText('Search payees'), 'nothing');
     expect(screen.getByText('No payees match “nothing”.')).toBeInTheDocument();
+  });
+
+  it('renames a single payee, with a rule for future transactions', async () => {
+    const api = mockApi({ 'GET /api/payees': payees, 'POST /api/payees/merge': { renamed: 3, rules: [{ id: 'a' }] } });
+    const { user } = renderApp('/settings/payees');
+    await user.click(await screen.findByLabelText('Choose TESCO STORES 123'));
+    await user.click(within(screen.getByRole('toolbar', { name: 'Chosen payees' })).getByRole('button', { name: 'Rename' }));
+    expect(await screen.findByRole('heading', { name: 'Rename payee' })).toBeInTheDocument();
+    const form = await screen.findByRole('form', { name: 'Rename payee' });
+    const name = within(form).getByLabelText('New name for TESCO STORES 123');
+    expect(name).toHaveValue('TESCO STORES 123');
+    expect(within(form).getByLabelText('Add a rule so future transactions with this payee get this name')).toBeChecked();
+    await user.type(name, ' ');
+    await user.click(within(form).getByRole('button', { name: 'Rename' }));
+    expect(within(form).getByText('Enter a different name')).toBeInTheDocument();
+    expect(api.sent('POST', '/api/payees/merge')).toHaveLength(0);
+    await user.clear(name);
+    await user.type(name, 'Corner Shop');
+    await user.click(within(form).getByRole('button', { name: 'Rename' }));
+    await waitFor(() => {
+      expect(api.bodies('POST', '/api/payees/merge')).toEqual([{ payees: ['TESCO STORES 123'], name: 'Corner Shop', addRules: true }]);
+    });
+    expect(await screen.findByText('Renamed 3 transactions to Corner Shop and added a rule')).toBeInTheDocument();
+    expect(screen.queryByRole('toolbar', { name: 'Chosen payees' })).not.toBeInTheDocument();
   });
 
   it('opens a payee’s transactions in every account from its name, without choosing it', async () => {

@@ -31,6 +31,7 @@ const PANELS: Opened[] = [
   },
   { what: 'why a transaction has its category', path: '/transactions', open: ({ transactions }) => transactions.whyCategory('Bakery') },
   { what: 'tagging a payee', path: '/transactions', open: ({ transactions }) => transactions.menu('Bakery', 'Tag Bakery') },
+  { what: 'renaming a payee', path: '/settings/payees', open: ({ payees }) => payees.openRename('Bakery') },
   { what: 'a new rule', path: '/settings/rules', open: ({ rules }) => rules.add() },
   { what: 'a new scheduled payment', path: '/settings/scheduled', open: ({ scheduled }) => scheduled.add() },
   { what: 'changing a scheduled payment', path: '/', open: press('Change Rent') },

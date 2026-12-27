@@ -40,7 +40,7 @@ export const SETTINGS = [
     to: '/settings/payees',
     group: 'Automation',
     label: 'Payees',
-    about: 'Tag payees, and merge ones that are the same',
+    about: 'Tag and rename payees, and merge ones that are the same',
     icon: <ShopOutlined aria-hidden />,
   },
   {

@@ -136,6 +136,18 @@ test('merges payees with quotes in their names, adding to an earlier merge', asy
   await expect(rules.rules.filter({ hasText: 'Joe Ltd' })).toHaveCount(1);
 });
 
+test('renames one payee, adding a rule for later ones', async () => {
+  const { app, api, cash, ids } = prepared();
+  const { payees, rules } = app;
+  await api.transaction({ accountId: cash, payee: 'SQ *KIOSK 42', amount: -4, fields: { categoryId: ids['Groceries'] } });
+  await payees.goto();
+  await payees.rename('SQ *KIOSK 42', 'Kiosk');
+  await expect(payees.payee('SQ *KIOSK 42')).toHaveCount(0);
+  await expect(payees.payee('Kiosk')).toContainText('A rule renames to this');
+  await rules.goto();
+  await expect(rules.rules.filter({ hasText: 'Rename to Kiosk' })).toContainText('SQ *KIOSK 42');
+});
+
 test('lists split and whole transactions behind a category and a report, newest first', async () => {
   const { app, api, cash, ids, splitBetween } = prepared();
   const { budget, reports, page } = app;

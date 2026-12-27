@@ -1,5 +1,6 @@
 import type { PayeeList } from './usePayeeList.ts';
 import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
+import { mergeWords } from '#src/pages/PayeesPage/MergeForm/merge-words.ts';
 import { MergeForm } from '#src/pages/PayeesPage/MergeForm/MergeForm.tsx';
 
 type MergePanelProperties = Readonly<Pick<PayeeList, 'merging' | 'setMerging' | 'setSelected'>>;
@@ -12,7 +13,7 @@ export function MergePanel({ merging, setMerging, setSelected }: MergePanelPrope
         setMerging(null);
       }}
       isWide
-      title="Merge payees"
+      title={mergeWords(merging ?? []).title}
     >
       {merging && (
         <MergeForm
