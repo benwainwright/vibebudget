@@ -21,7 +21,7 @@ test('leaves only the column names in place on a screen zoomed right in', async 
   const { budget, shell, page } = prepared().app;
   await page.setViewportSize({ width: 320, height: 200 });
   await budget.goto();
-  await budget.category('Rent').scrollIntoViewIfNeeded();
+  await budget.category('Groceries').scrollIntoViewIfNeeded();
   await page.mouse.move(160, 100);
   await page.mouse.wheel(0, 100);
   await expect(page.getByRole('columnheader', { name: 'Available' })).toBeInViewport();
