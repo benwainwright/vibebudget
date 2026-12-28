@@ -12,12 +12,9 @@ runs:
       with:
         path: ~/.cache/ms-playwright
         key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+    # GitHub's machines already have the system libraries Chromium needs. Installing them
+    # through Playwright only added fonts for other scripts, for 10 to 50 seconds a machine.
     - name: Install Playwright's Chromium
       if: steps.chromium.outputs.cache-hit != 'true'
       shell: bash
-      run: npx playwright install --with-deps chromium
-    # The system libraries aren't kept, so they are installed every time.
-    - name: Install Chromium's system libraries
-      if: steps.chromium.outputs.cache-hit == 'true'
-      shell: bash
-      run: npx playwright install-deps chromium
+      run: npx playwright install chromium

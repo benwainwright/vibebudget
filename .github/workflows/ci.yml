@@ -2,7 +2,7 @@ name: CI
 
 # Every push and pull request runs the static checks, the unit tests and the
 # end-to-end tests, all at once. Pushes to main that pass them all are deployed to Vercel with the Vercel
-# CLI, as Vercel recommends for custom CI: vercel pull, build, deploy --prebuilt.
+# CLI: the static checks build the app, and the deploy job only sends that build off.
 on:
   push:
     branches: [main]
@@ -36,8 +36,29 @@ jobs:
       - run: npm run typecheck
       - run: npm run format:check
         if: ${{ !cancelled() }}
-      - run: npm run build
+      # Builds what the deploy job sends to Vercel. vercel.json holds the settings that
+      # matter, so the build needs no Vercel token and sees none of the project's
+      # secrets. --standalone puts everything the API needs in the build's own folder,
+      # as the deploy job has no node_modules to take it from.
+      - name: vercel build
         if: ${{ !cancelled() }}
+        run: |
+          mkdir -p .vercel
+          echo '{"projectId":"unlinked","orgId":"unlinked","settings":{}}' > .vercel/project.json
+          npx vercel build --prod --standalone
+        env:
+          VERCEL_GIT_COMMIT_SHA: ${{ github.sha }}
+      - name: Pack the build
+        if: github.ref == 'refs/heads/main'
+        run: tar -czf vercel-build.tar.gz .vercel/output
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: vercel-build
+          path: vercel-build.tar.gz
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
 
   # Between them, the two machines lint every file.
   lint:
@@ -180,11 +201,16 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - name: Pull the project settings and production env vars
-        run: npx vercel pull --yes --environment=production --token="$VERCEL_API_TOKEN"
-      - name: vercel build
-        run: npx vercel build --prod --token="$VERCEL_API_TOKEN"
+      - uses: actions/download-artifact@v8
+        with:
+          name: vercel-build
+      # The deploy needs only the Vercel CLI, at the version package.json pins, so it
+      # skips npm ci.
+      - name: Find the Vercel CLI's version
+        run: echo "VERCEL_CLI=vercel@$(node -p "require('./package.json').devDependencies.vercel")" >> "$GITHUB_ENV"
+      - name: Link the Vercel project
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_API_TOKEN"
+      - name: Unpack the build
+        run: tar -xzf vercel-build.tar.gz
       - name: vercel deploy
-        run: npx vercel deploy --prebuilt --prod --token="$VERCEL_API_TOKEN"
+        run: npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token="$VERCEL_API_TOKEN"
