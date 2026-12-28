@@ -48,6 +48,7 @@ const runByHand = async (rent: { id: string }) => {
           },
         ],
         pots: null,
+        putBack: 0,
       },
       error: null,
     },
