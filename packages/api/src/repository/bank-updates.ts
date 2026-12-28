@@ -55,8 +55,7 @@ export class BankUpdatesStore {
 
   private async update(row: TransactionRow, bank: ImportedTransaction): Promise<void> {
     const { transactions } = schema;
-    const { amount } = bank;
-    const date = row.pending ? row.date : bank.date;
+    const { amount, date } = bank;
     const isNewName = isRenamed(row, bank);
     await this.database
       .update(transactions)
@@ -86,7 +85,7 @@ export class BankUpdatesStore {
     }
     await this.repository.rules.saveLinks([{ id: row.id, categoryId, recurringId, transferAccountId }]);
     if (hasText(recurringId) && recurringId !== row.recurringId) {
-      await this.repository.imports.splitAsPlanned([{ id: row.id, recurringId, date: row.date, amount: bank.amount }]);
+      await this.repository.imports.splitAsPlanned([{ id: row.id, recurringId, date: bank.date, amount: bank.amount }]);
     }
   }
 

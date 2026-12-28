@@ -10,7 +10,7 @@ import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 export interface TransactionChanges {
-  date: string;
+  date?: string;
   payee?: string;
   memo: string;
   note: string;

@@ -16,12 +16,11 @@ export function transactionChanges({ transaction, fields, size, isKeptByBank }: 
   const chosen = choice === toChoice(transaction.categoryId, transaction.transferAccountId) ? null : fromChoice(choice);
   const isTransfer = [transaction.categoryId, chosen?.categoryId].includes(TRANSFER_CATEGORY_ID);
   return {
-    date,
+    ...(!isKeptByBank && { date, amount: direction === 'outflow' ? -size : size }),
     ...(!isTransfer && { payee: payee.trim() }),
     memo: memo.trim(),
     note: note.trim(),
     tags: tidyTags(tags),
-    ...(!isKeptByBank && { amount: direction === 'outflow' ? -size : size }),
     ...chosen,
   };
 }

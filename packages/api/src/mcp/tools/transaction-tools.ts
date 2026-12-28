@@ -60,7 +60,7 @@ const EDITING_TOOLS: Tool[] = [
     name: 'update_transaction',
     title: 'Change a transaction',
     description:
-      'Change a transaction’s category, payee, note, tags or details; only what you pass changes. Category "income" is Ready to Assign, "transfer" needs transferAccountId, null is none. The amount can’t change in an account linked to Monzo, unless the transaction is still waiting for the bank. id is the transaction.',
+      'Change a transaction’s category, payee, note, tags or details; only what you pass changes. Category "income" is Ready to Assign, "transfer" needs transferAccountId, null is none. The amount and date can’t change in an account linked to Monzo, unless the transaction is still waiting for the bank. id is the transaction.',
     method: 'PATCH',
     path: '/transactions/:id',
     params: idParameter,

@@ -1,4 +1,4 @@
-import { SPLIT_CATEGORY_ID, isAnyOf, toIsoDate, RESERVED_CATEGORY_IDS, type IsoDate, type Transaction } from '@budget/core';
+import { SPLIT_CATEGORY_ID, isAnyOf, RESERVED_CATEGORY_IDS, type IsoDate, type Transaction } from '@budget/core';
 import { and, eq } from 'drizzle-orm';
 import * as schema from '#src/db/schema.ts';
 import type { Database } from '#src/db/client.ts';
@@ -26,8 +26,6 @@ export const asPending = (payment: ImportedTransaction): ImportedTransaction => 
 
 const isSpending = (categoryId: string | null): categoryId is string => categoryId !== null && !isAnyOf(RESERVED_CATEGORY_IDS, categoryId);
 
-const earlierOf = (first: IsoDate, second: IsoDate): IsoDate => (first < second ? first : second);
-
 const WAITING_AGAIN = {
   source: 'manual',
   importId: null,
@@ -46,12 +44,8 @@ export class PendingStore {
   ) {}
 
   public async listPending(): Promise<PendingPayment[]> {
-    const { id, accountId, importId, date, createdAt, pending } = schema.transactions;
-    const rows = await this.database
-      .select({ id, accountId, importId, date, createdAt })
-      .from(schema.transactions)
-      .where(eq(pending, true));
-    return rows.map(({ createdAt: cameIn, ...row }) => ({ ...row, date: earlierOf(row.date, toIsoDate(new Date(cameIn))) }));
+    const { id, accountId, importId, date, pending } = schema.transactions;
+    return this.database.select({ id, accountId, importId, date }).from(schema.transactions).where(eq(pending, true));
   }
 
   public async dropUnlisted({ since, known, listed }: DropUnlistedInput): Promise<void> {

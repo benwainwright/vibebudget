@@ -1,7 +1,6 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
-import { asPending } from '#src/repository/pending.ts';
 import { inAccount, seeded, testApp, typeIn, awaiting } from '#test/support/hand-entered-fixtures.ts';
 import { replacePending } from '#test/support/replace-pending.ts';
 
@@ -43,15 +42,14 @@ const weeklyLunch = async () =>
   });
 
 describe('news of a pending payment', () => {
-  it('changes its amount, and keeps the date you gave it once it settles', async () => {
+  it('changes its amount, and its date once it settles', async () => {
     await waits(payment());
     const { id } = await only();
-    await change(id, { date: '2026-12-12' });
     await waits(payment({ amount: -1400 }));
-    expect(await only()).toMatchObject({ id, amount: -1400, date: '2026-12-12', pending: true });
+    expect(await only()).toMatchObject({ id, amount: -1400, date: '2026-12-15', pending: true });
     expect(await settles({ amount: -1500, date: '2026-12-16' })).toEqual([]);
     const settled = await only();
-    expect(settled).toMatchObject({ id, amount: -1500, date: '2026-12-12' });
+    expect(settled).toMatchObject({ id, amount: -1500, date: '2026-12-16' });
     expect(settled).not.toHaveProperty('pending');
     await settles({ amount: -1600 });
     expect(await only()).toHaveProperty('amount', -1500);
@@ -192,16 +190,5 @@ describe('a pending payment that never settles', () => {
     expect(await inAccount()).toHaveLength(2);
     await testApp.repository.pending.drop(seeded.bankAccount, 'p1');
     expect(await inAccount()).toHaveLength(1);
-  });
-});
-
-describe('how old a pending payment is', () => {
-  it('is since it came in, when you give it a later date', async () => {
-    await testApp.repository.imports.importNew(seeded.bankAccount, [asPending(payment({ date: '2026-12-01' }))]);
-    const { id, date } = await only();
-    expect(date).toBe('2026-12-01');
-    await change(id, { date: '2099-01-01' });
-    const [waiting] = await testApp.repository.pending.listPending();
-    expect(waiting!.date < '2099-01-01').toBe(true);
   });
 });

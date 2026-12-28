@@ -11,7 +11,7 @@ export const TRANSFER_PAYEE = 'Transfer';
 export const TRANSFER_PAYEE_FIXED = `“${TRANSFER_PAYEE}” is the payee of every transfer, and can’t be changed.`;
 
 export const BANK_KEEPS_TRANSACTIONS = 'This account is linked to the bank, so its transactions can’t be deleted.';
-export const BANK_SETS_AMOUNT = 'This account is linked to the bank, which sets the amount.';
+export const BANK_SETS_AMOUNT_AND_DATE = 'This account is linked to the bank, which sets the amount and date.';
 
 export const SPLIT_CATEGORY_ID = 'split';
 

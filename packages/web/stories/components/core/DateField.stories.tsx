@@ -21,4 +21,6 @@ export const Chosen: Story = {};
 
 export const CanBeCleared: Story = { args: { canClear: true, optional: true } };
 
+export const Disabled: Story = { args: { disabled: true } };
+
 export const WithProblem: Story = { args: { value: '', error: 'Choose a date' } };

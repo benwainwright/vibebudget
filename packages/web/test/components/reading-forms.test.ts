@@ -156,8 +156,8 @@ describe('editing a transaction', () => {
     expect(edited({ direction: 'inflow', choice: 'fun' })).toMatchObject({ amount: 1000, categoryId: 'fun', transferAccountId: null });
   });
 
-  it('leaves out the amount when the bank sets it', () => {
-    expect(edited({}, { isKeptByBank: true })).not.toHaveProperty('amount');
+  it('leaves out the amount and date when the bank sets them', () => {
+    expect(edited({}, { isKeptByBank: true })).toEqual({ payee: 'Shop', memo: 'Memo', note: 'Note', tags: [] });
   });
 
   it('leaves out the payee of a transfer', () => {

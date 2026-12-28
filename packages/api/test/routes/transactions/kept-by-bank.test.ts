@@ -1,4 +1,4 @@
-import { BANK_KEEPS_TRANSACTIONS, BANK_SETS_AMOUNT } from '@budget/core';
+import { BANK_KEEPS_TRANSACTIONS, BANK_SETS_AMOUNT_AND_DATE } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
 
@@ -28,11 +28,12 @@ describe('a transaction in an account linked to the bank', () => {
     expect(await inAccount()).toEqual([expect.objectContaining({ id })]);
   });
 
-  it('keeps its amount, whatever else changes', async () => {
+  it('keeps its amount and date, whatever else changes', async () => {
     const id = await fromBank();
-    expect(await testApp.call.error('PATCH', `/transactions/${id}`, { amount: -1, note: 'Mine' })).toBe(BANK_SETS_AMOUNT);
-    expect(await inAccount()).toEqual([expect.objectContaining({ amount: -1250, note: '' })]);
-    const changes = { amount: -1250, note: 'Mine', payee: 'Pret', categoryId: seeded.food };
+    expect(await testApp.call.error('PATCH', `/transactions/${id}`, { amount: -1, note: 'Mine' })).toBe(BANK_SETS_AMOUNT_AND_DATE);
+    expect(await testApp.call.error('PATCH', `/transactions/${id}`, { date: '2026-12-01', note: 'Mine' })).toBe(BANK_SETS_AMOUNT_AND_DATE);
+    expect(await inAccount()).toEqual([expect.objectContaining({ amount: -1250, date: '2026-12-15', note: '' })]);
+    const changes = { amount: -1250, date: '2026-12-15', note: 'Mine', payee: 'Pret', categoryId: seeded.food };
     expect(await testApp.call.body('PATCH', `/transactions/${id}`, changes)).toMatchObject(changes);
   });
 
@@ -47,11 +48,14 @@ describe('a transaction in an account linked to the bank', () => {
 
   it('can be changed and deleted while it waits for the bank, but not once it’s kept without', async () => {
     const { body: waiting } = await typeIn({ payee: 'Window cleaner' });
-    expect(await testApp.call.body('PATCH', `/transactions/${waiting.id}`, { amount: -1500 })).toMatchObject({ amount: -1500 });
+    expect(await testApp.call.body('PATCH', `/transactions/${waiting.id}`, { amount: -1500, date: '2026-12-13' })).toMatchObject({
+      amount: -1500,
+      date: '2026-12-13',
+    });
     expect(await testApp.call.status('DELETE', `/transactions/${waiting.id}`)).toBe(200);
     const { body: kept } = await typeIn({ payee: 'Window cleaner' });
     await testApp.call('POST', `/transactions/${kept.id}/keep`);
-    expect(await testApp.call.error('PATCH', `/transactions/${kept.id}`, { amount: -1500 })).toBe(BANK_SETS_AMOUNT);
+    expect(await testApp.call.error('PATCH', `/transactions/${kept.id}`, { amount: -1500 })).toBe(BANK_SETS_AMOUNT_AND_DATE);
     expect(await testApp.call.error('DELETE', `/transactions/${kept.id}`)).toBe(BANK_KEEPS_TRANSACTIONS);
   });
 

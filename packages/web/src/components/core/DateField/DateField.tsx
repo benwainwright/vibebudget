@@ -13,18 +13,20 @@ export interface DateFieldProperties extends Omit<FieldProperties, 'label'> {
   readonly value: string;
   readonly onChange: (date: string) => void;
   readonly canClear?: boolean;
+  readonly disabled?: boolean;
 }
 
-export function DateField({ value, onChange, canClear = false, ...field }: DateFieldProperties) {
+export function DateField({ value, onChange, canClear = false, disabled = false, ...field }: DateFieldProperties) {
   const { isPhone, pick } = useDateField({ onChange });
   if (isPhone) {
-    return <TextField {...field} type="date" value={value} onChange={onChange} />;
+    return <TextField {...field} type="date" value={value} onChange={onChange} disabled={disabled} />;
   }
   return (
     <Field {...field}>
       {(control) => (
         <DatePicker
           {...control}
+          disabled={disabled}
           format={FORMATS}
           value={value === '' ? null : dayjs(value)}
           onChange={pick}

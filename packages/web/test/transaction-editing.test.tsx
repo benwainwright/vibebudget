@@ -1,4 +1,4 @@
-import { BANK_SETS_AMOUNT, hasText } from '@budget/core';
+import { BANK_SETS_AMOUNT_AND_DATE, hasText } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { deleteWarning } from '#src/components/domain/transactions/TransactionRow/delete-warning.ts';
@@ -125,7 +125,7 @@ describe('transactions', () => {
     });
   }, 30_000);
 
-  it('leaves the amount to the bank in a linked account, and offers no way to delete', async () => {
+  it('leaves the amount and date to the bank in a linked account, and offers no way to delete', async () => {
     const api = mockApi({
       'GET /api/accounts': [account({ bank: { status: 'linked', lastSyncedAt: null, accessExpiresAt: null } })],
       'GET /api/categories': { groups, categories },
@@ -140,13 +140,13 @@ describe('transactions', () => {
     const form = within(await screen.findByRole('form', { name: 'Edit transaction' }));
     expect(form.getByLabelText('Amount')).toBeDisabled();
     expect(form.getByRole('radio', { name: 'Paid in' })).toBeDisabled();
-    expect(form.getByText(BANK_SETS_AMOUNT)).toBeInTheDocument();
+    expect(form.getByLabelText(/^Date/)).toBeDisabled();
+    expect(form.getByText(BANK_SETS_AMOUNT_AND_DATE)).toBeInTheDocument();
     expect(form.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     await user.type(form.getByLabelText('Note'), 'Mine');
     await user.click(form.getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(api.sent('PATCH', '/api/transactions/Landlord')[0]?.body).toEqual({
-        date: '2026-12-02',
         payee: 'Landlord',
         memo: '',
         note: 'Mine',

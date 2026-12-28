@@ -1,4 +1,4 @@
-import { BANK_SETS_AMOUNT } from '@budget/core';
+import { BANK_SETS_AMOUNT_AND_DATE } from '@budget/core';
 import { Muted } from '#src/components/core/Muted.tsx';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
@@ -6,7 +6,7 @@ type AmountNoteProperties = Readonly<Pick<ReturnType<typeof useEditTransactionFo
 
 export function AmountNote({ isKeptByBank, isSplit, other }: AmountNoteProperties) {
   if (isKeptByBank) {
-    return <Muted small>{BANK_SETS_AMOUNT}</Muted>;
+    return <Muted small>{BANK_SETS_AMOUNT_AND_DATE}</Muted>;
   }
   return (
     <>

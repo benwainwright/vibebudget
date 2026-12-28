@@ -1,7 +1,7 @@
 import { requireOnBooks } from './shared.ts';
 import {
   BANK_KEEPS_TRANSACTIONS,
-  BANK_SETS_AMOUNT,
+  BANK_SETS_AMOUNT_AND_DATE,
   definedOnly,
   type IsoDate,
   type Minor,
@@ -132,9 +132,7 @@ export class TransactionEditsStore {
 
   public async deleteTransaction(transactionId: string): Promise<void> {
     const row = await this.repository.transactions.transactionRow(transactionId);
-    if (await this.isKeptByBank(row)) {
-      throw new BadRequestError(BANK_KEEPS_TRANSACTIONS);
-    }
+    await this.requireNotKeptByBank(row, BANK_KEEPS_TRANSACTIONS);
     await this.repository.transfers.breakTransfer(row);
     if (row.categoryId === SPLIT_CATEGORY_ID) {
       await this.repository.splits.breakSplitTransfers(transactionId);
@@ -156,7 +154,7 @@ export class TransactionEditsStore {
   }
 
   private async requireCanChange(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
-    const { categoryId, transferAccountId, amount } = changes;
+    const { categoryId, transferAccountId } = changes;
     if (categoryId === TRANSFER_CATEGORY_ID && !hasText(transferAccountId) && current.transferAccountId === null) {
       throw new BadRequestError(TRANSFER_NEEDS_ACCOUNT);
     }
@@ -164,15 +162,20 @@ export class TransactionEditsStore {
       requireOnBooks(current);
       await this.repository.accounts.requireTransferAccount(current.accountId, transferAccountId);
     }
-    if (amount !== undefined && amount !== current.amount) {
+    await this.requireCanChangeMoney(current, changes);
+  }
+
+  private async requireCanChangeMoney(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
+    const { amount = current.amount, date = current.date } = changes;
+    if (amount !== current.amount || date !== current.date) {
+      await this.requireNotKeptByBank(current, BANK_SETS_AMOUNT_AND_DATE);
+    }
+    if (amount !== current.amount) {
       await this.requireCanChangeAmount(current, changes);
     }
   }
 
   private async requireCanChangeAmount(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
-    if (await this.isKeptByBank(current)) {
-      throw new BadRequestError(BANK_SETS_AMOUNT);
-    }
     if (current.categoryId === SPLIT_CATEGORY_ID && !isRecategorised(changes)) {
       throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
     }
@@ -181,8 +184,10 @@ export class TransactionEditsStore {
     }
   }
 
-  private async isKeptByBank({ accountId, awaitingBank }: TransactionRow): Promise<boolean> {
-    return !awaitingBank && (await this.repository.bankLinks.isLinked(accountId));
+  private async requireNotKeptByBank({ accountId, awaitingBank }: TransactionRow, refusal: string): Promise<void> {
+    if (!awaitingBank && (await this.repository.bankLinks.isLinked(accountId))) {
+      throw new BadRequestError(refusal);
+    }
   }
 
   private async isPartOfSplit({ transferId }: TransactionRow): Promise<boolean> {
