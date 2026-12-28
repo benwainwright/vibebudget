@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runRecord, RUN_TIMEOUT_MS, type SavedRun } from '#src/auto-budget/run-record.ts';
+import type { AutoBudgetOutcome } from '#src/auto-budget/types.ts';
+import type { TargetRule } from '@budget/core';
 import { AutoBudgeter } from '#src/auto-budget/auto-budgeter.ts';
 import { PotSync } from '#src/pot-sync/pot-sync.ts';
 import { Warnings } from '#src/warnings/warnings.ts';
@@ -35,6 +37,28 @@ describe('an auto budget run’s record', () => {
     const finishedAt = '2026-12-14T12:00:05.000Z';
     expect(runRecord(saved({ finishedAt }), after(RUN_TIMEOUT_MS * 2))).toMatchObject({ status: 'done', error: null, finishedAt });
     expect(runRecord(saved({ finishedAt, error: 'Broken' }), after(0))).toMatchObject({ status: 'failed', error: 'Broken' });
+  });
+
+  it('counts money put back in later months once, in runs kept from before that was worked out', () => {
+    const rule = { kind: 'monthly', amount: 3000, dueDay: null, mode: 'refill' } as unknown as TargetRule;
+    const step = { month: '2027-01', categoryId: 'food', categoryName: 'Food' };
+    const outcome: AutoBudgetOutcome = {
+      available: 9000,
+      assigned: 8000,
+      left: 1000,
+      periods: [],
+      steps: [
+        { ...step, amount: 2000, reason: { kind: 'target', rule, goal: 0, had: -2000 } },
+        { ...step, amount: 500, reason: { kind: 'overspend', overspent: 500, ahead: true } },
+        { ...step, amount: 1500, reason: { kind: 'overspend', overspent: 1500 } },
+        { ...step, amount: 3000, reason: { kind: 'target', rule, goal: 3000, had: 0 } },
+        { ...step, amount: 1000, reason: { kind: 'payment', name: 'Shop', date: '2027-01-05', cost: 1000, had: 0 } },
+      ],
+      pots: null,
+    };
+    const shown = (kept: AutoBudgetOutcome) => runRecord(saved({ finishedAt: STARTED, outcome: kept }), after(0)).outcome;
+    expect(shown(outcome)).toEqual({ ...outcome, putBack: 2500, available: 6500, assigned: 5500 });
+    expect(shown({ ...outcome, putBack: 0 })).toEqual({ ...outcome, putBack: 0 });
   });
 });
 

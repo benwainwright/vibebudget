@@ -36,6 +36,7 @@ export interface AutoBudgetResult {
   steps: AutoBudgetStep[];
   periods: AutoBudgetPeriod[];
   freed: Minor;
+  putBack: Minor;
   available: Minor;
   assigned: Minor;
   left: Minor;

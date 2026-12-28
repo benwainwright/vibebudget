@@ -55,12 +55,12 @@ interface OutcomeOfInput {
 }
 
 function outcomeOf({
-  autoBudgetResult: { available, assigned, left, periods, steps },
+  autoBudgetResult: { putBack, available, assigned, left, periods, steps },
   categories,
   pots,
 }: OutcomeOfInput): AutoBudgetOutcome {
   const named = steps.map((step) => ({ ...step, categoryName: nameOf(categories, step.categoryId) }));
-  return { available, assigned, left, periods, steps: named, pots: potMoves(pots) };
+  return { putBack, available, assigned, left, periods, steps: named, pots: potMoves(pots) };
 }
 
 interface AfterSyncInput {

@@ -120,7 +120,12 @@ describe('history', () => {
     expect(entries).toEqual([
       { id: 'later', at: '2026-12-14T10:00:00.000000Z', kind: 'pot', name: null, amount: 2000, error: 'Refused' },
       { id: 'meanwhile', at: '2026-12-14T09:00:05.000000Z', kind: 'pot', name: 'Bills', amount: -300, error: null },
-      { id: 'run-1', at: '2026-12-14T09:00:00.000000Z', kind: 'auto', run: including({ id: 'run-1', startedAt, outcome }) },
+      {
+        id: 'run-1',
+        at: '2026-12-14T09:00:00.000000Z',
+        kind: 'auto',
+        run: including({ id: 'run-1', startedAt, outcome: { ...outcome, putBack: 0 } }),
+      },
     ]);
     expect(await ids('show=pots')).toEqual(['later', 'by-the-run', 'meanwhile']);
     expect(await ids('show=auto')).toEqual(['run-1']);

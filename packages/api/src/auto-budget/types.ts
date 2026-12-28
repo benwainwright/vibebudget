@@ -29,6 +29,7 @@ export interface PotMove {
 }
 
 export interface AutoBudgetOutcome {
+  putBack?: Minor;
   available: Minor;
   assigned: Minor;
   left: Minor;

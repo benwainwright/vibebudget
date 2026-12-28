@@ -246,6 +246,38 @@ describe('what auto budget did', () => {
     },
   });
 
+  it('shows money put back in later months apart from what it assigned', async () => {
+    setUp({
+      runs: [{ ...full, outcome: { ...full.outcome, putBack: 1500, available: 105_000, assigned: 105_000 } }],
+      running: false,
+      unseen: 0,
+    });
+    renderApp('/auto-budget');
+    expect(await figures()).toEqual([
+      'Put back in later months£15.00',
+      'To share out£1,050.00',
+      'Assigned£1,050.00',
+      'Left in Ready to Assign£0.00',
+    ]);
+  });
+
+  it('says so when putting money back was all it did', async () => {
+    const outcome = { putBack: 1500, assigned: 0, left: 0, periods: [], steps: [], pots: null };
+    setUp({
+      runs: [run('all', { outcome: { ...outcome, available: 0 } }), run('some', { outcome: { ...outcome, available: 500, left: 500 } })],
+      running: false,
+      unseen: 0,
+    });
+    const { user } = renderApp('/auto-budget');
+    expect(
+      await screen.findByText('It put back £15.00 that had been taken out of later months. That left no money to share out.'),
+    ).toBeInTheDocument();
+    await user.click(screen.getAllByText('Auto budget had nothing to assign')[1] as HTMLElement);
+    expect(
+      await screen.findByText('It put back £15.00 that had been taken out of later months. Everything else already had what it needed.'),
+    ).toBeInTheDocument();
+  });
+
   it('explains each amount it gave, month by month, and the pots it moved money between', async () => {
     setUp({ runs: [full], running: false, unseen: 0 });
     renderApp('/auto-budget');

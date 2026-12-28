@@ -313,7 +313,7 @@ describe('autoBudget, a pay period at a time', () => {
   it('does nothing without money to assign', () => {
     const overspent = budget({ assignments: [{ month: '2026-12', categoryId: 'fun', amount: 900_000 }] });
     const result = autoBudget({ budget: overspent, schedules, paid, today: '2026-12-15' });
-    expect(result).toEqual({ assignments: [], steps: [], periods: [], freed: 0, available: 0, assigned: 0, left: -400_000 });
+    expect(result).toEqual({ assignments: [], steps: [], periods: [], putBack: 0, freed: 0, available: 0, assigned: 0, left: -400_000 });
   });
 
   it('leaves a payment the category already has the money for', () => {

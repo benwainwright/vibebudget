@@ -54,8 +54,12 @@ const takenBack = (outcome: Outcome) =>
 
 export function whyNothing(outcome: Outcome): string {
   const freed = takenBack(outcome);
-  const { available } = outcome;
+  const { putBack = 0, available } = outcome;
   const first = freed > 0 ? `It put ${money(freed)} back in Ready to Assign from overfunded categories. ` : '';
+  if (putBack > 0) {
+    const left = available > 0 ? 'Everything else already had what it needed.' : 'That left no money to share out.';
+    return `${first}It put back ${money(putBack)} that had been taken out of later months. ${left}`;
+  }
   if (available <= 0) {
     return freed > 0 ? `${first}That still left no money to share out.` : 'There was no money in Ready to Assign, so it changed nothing.';
   }
@@ -64,9 +68,10 @@ export function whyNothing(outcome: Outcome): string {
 
 export function figures(outcome: Outcome): { label: string; amount: number }[] {
   const freed = takenBack(outcome);
-  const { available, assigned, left } = outcome;
+  const { putBack = 0, available, assigned, left } = outcome;
   return [
     ...(freed > 0 ? [{ label: 'Taken back first', amount: freed }] : []),
+    ...(putBack > 0 ? [{ label: 'Put back in later months', amount: putBack }] : []),
     { label: 'To share out', amount: available },
     { label: 'Assigned', amount: assigned },
     { label: 'Left in Ready to Assign', amount: left },

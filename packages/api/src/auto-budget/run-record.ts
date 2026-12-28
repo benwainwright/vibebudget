@@ -1,4 +1,4 @@
-import { describeOverspent, MS_PER_MINUTE } from '@budget/core';
+import { describeOverspent, MS_PER_MINUTE, sum } from '@budget/core';
 import type { PotSyncResult } from '#src/pot-sync/types.ts';
 import type { AutoBudgetOutcome, AutoBudgetRunRecord, AutoBudgetTrigger } from './types.ts';
 
@@ -45,6 +45,18 @@ function statusOf(run: SavedRun, now: Date): AutoBudgetRunRecord['status'] {
   return run.finishedAt === null ? 'running' : 'done';
 }
 
+function isPuttingBack({ reason }: AutoBudgetOutcome['steps'][number]): boolean {
+  return (reason.kind === 'target' && reason.had < 0) || (reason.kind === 'overspend' && reason.ahead === true);
+}
+
+function withoutCountingTwice(outcome: AutoBudgetOutcome): AutoBudgetOutcome {
+  if (outcome.putBack !== undefined) {
+    return outcome;
+  }
+  const putBack = sum(outcome.steps.filter((step) => isPuttingBack(step)).map(({ amount }) => amount));
+  return { ...outcome, putBack, available: outcome.available - putBack, assigned: outcome.assigned - putBack };
+}
+
 export function runRecord(run: SavedRun, now: Date): AutoBudgetRunRecord {
   return {
     id: run.id,
@@ -52,7 +64,7 @@ export function runRecord(run: SavedRun, now: Date): AutoBudgetRunRecord {
     status: statusOf(run, now),
     startedAt: isoTime(run.startedAt),
     finishedAt: run.finishedAt === null ? null : isoTime(run.finishedAt),
-    outcome: run.outcome,
+    outcome: run.outcome && withoutCountingTwice(run.outcome),
     error: hasStopped(run, now) ? 'It stopped before it finished' : run.error,
   };
 }
