@@ -1,0 +1,19 @@
+name: Link Vercel
+description: Set up the Vercel CLI, kept between runs, as $VERCEL_CLI, and link it to the project. Needs $VERCEL_API_TOKEN.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version-file: .nvmrc
+    # Only the CLI is needed, at the version package.json pins, so this skips npm ci.
+    - name: Find the Vercel CLI's version
+      shell: bash
+      run: echo "VERCEL_CLI=vercel@$(node -p "require('./package.json').devDependencies.vercel")" >> "$GITHUB_ENV"
+    - uses: actions/cache@v6
+      with:
+        path: ~/.npm/_npx
+        key: ${{ runner.os }}-${{ env.VERCEL_CLI }}
+    - name: Link the Vercel project
+      shell: bash
+      run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_API_TOKEN"

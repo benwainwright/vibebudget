@@ -43,9 +43,12 @@ In the repository's **Settings**, **Environments**, create an environment called
 - the variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, copied from
   `.vercel/project.json` after `npx vercel link`
 
-[`ci.yml`](../.github/workflows/ci.yml) does the rest. A newer push cancels the
-run before it, deploy included. To approve each deploy yourself, add yourself as
-a required reviewer on the environment.
+[`ci.yml`](../.github/workflows/ci.yml) does the rest. It uploads each build to
+Vercel while the tests run, and makes it live only once everything has passed, so
+a build whose tests failed stays in Vercel's list without ever going live. A newer
+push cancels the run before it, deploy included. To approve each deploy yourself,
+add yourself as a required reviewer on the environment: GitHub then asks before
+the upload, and again before it goes live.
 
 ## Settings
 

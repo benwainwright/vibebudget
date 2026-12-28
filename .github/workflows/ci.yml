@@ -2,7 +2,8 @@ name: CI
 
 # Every push and pull request runs the static checks, the unit tests and the
 # end-to-end tests, all at once. Pushes to main that pass them all are deployed to Vercel with the Vercel
-# CLI: the static checks build the app, and the deploy job only sends that build off.
+# CLI: the static checks build the app, the build is uploaded while the tests run, and the
+# deploy job only makes it live.
 on:
   push:
     branches: [main]
@@ -35,10 +36,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run format:check
         if: ${{ !cancelled() }}
-      # Builds what the deploy job sends to Vercel. vercel.json holds the settings that
+      # Builds what the upload job sends to Vercel. vercel.json holds the settings that
       # matter, so the build needs no Vercel token and sees none of the project's
       # secrets. --standalone puts everything the API needs in the build's own folder,
-      # as the deploy job has no node_modules to take it from.
+      # as the upload job has no node_modules to take it from.
       - name: vercel build
         if: ${{ !cancelled() }}
         run: |
@@ -190,13 +191,42 @@ jobs:
           path: e2e-test-times.json
           key: e2e-test-times.json-${{ github.run_id }}-${{ github.run_attempt }}
 
-  deploy:
-    name: Deploy to Vercel
-    needs: [quick-checks, lint, coverage, e2e]
+  # Uploads the build while the tests are still running. --skip-domain leaves the live site
+  # on the version before, so nothing changes for anyone until the deploy job.
+  upload:
+    name: Upload to Vercel
+    needs: quick-checks
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # The "production" environment holds the deploy secrets. In the repository
-    # settings you can also make it wait for your approval before deploying.
+    # settings you can also make it wait for your approval.
+    environment: production
+    outputs:
+      url: ${{ steps.upload.outputs.url }}
+    env:
+      VERCEL_API_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: vercel-build
+      - uses: ./.github/actions/link-vercel
+      - name: Unpack the build
+        run: tar -xzf vercel-build.tar.gz
+      - name: vercel deploy
+        id: upload
+        run: |
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --skip-domain --token="$VERCEL_API_TOKEN")
+          echo "url=$url" | tee -a "$GITHUB_OUTPUT"
+
+  # Once everything has passed, puts the uploaded build live.
+  deploy:
+    name: Deploy to Vercel
+    needs: [upload, lint, coverage, e2e]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     environment: production
     concurrency:
       group: deploy-production
@@ -207,9 +237,6 @@ jobs:
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
       - uses: actions/download-artifact@v8
         with:
           pattern: e2e-files-*
@@ -217,20 +244,8 @@ jobs:
           merge-multiple: true
       - name: Check that every end-to-end test file ran
         run: diff <(ls e2e/*.spec.ts | sort) <(sort -u e2e-files/*.txt)
-      - uses: actions/download-artifact@v8
-        with:
-          name: vercel-build
-      # The deploy needs only the Vercel CLI, at the version package.json pins, so it
-      # skips npm ci.
-      - name: Find the Vercel CLI's version
-        run: echo "VERCEL_CLI=vercel@$(node -p "require('./package.json').devDependencies.vercel")" >> "$GITHUB_ENV"
-      - uses: actions/cache@v6
-        with:
-          path: ~/.npm/_npx
-          key: ${{ runner.os }}-${{ env.VERCEL_CLI }}
-      - name: Link the Vercel project
-        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_API_TOKEN"
-      - name: Unpack the build
-        run: tar -xzf vercel-build.tar.gz
-      - name: vercel deploy
-        run: npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token="$VERCEL_API_TOKEN"
+      - uses: ./.github/actions/link-vercel
+      - name: vercel promote
+        run: npx --yes "$VERCEL_CLI" promote "$UPLOADED" --yes --token="$VERCEL_API_TOKEN"
+        env:
+          UPLOADED: ${{ needs.upload.outputs.url }}
