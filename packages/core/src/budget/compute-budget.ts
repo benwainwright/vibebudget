@@ -7,11 +7,12 @@ import { categoryLine, type MonthView } from './category-line.ts';
 import { Ledger } from './ledger.ts';
 import type { BudgetInput } from './types.ts';
 
-type Totals = Record<'assigned' | 'activity' | 'available', Minor>;
+type Totals = Record<'assigned' | 'activity' | 'cashActivity' | 'available', Minor>;
 
-const totalsOf = (lines: readonly Totals[]): Totals => ({
+const totalsOf = (lines: readonly (Omit<Totals, 'cashActivity'> & { cashActivity?: Minor })[]): Totals => ({
   assigned: sum(lines.map((line) => line.assigned)),
   activity: sum(lines.map((line) => line.activity)),
+  cashActivity: sum(lines.map((line) => line.cashActivity ?? 0)),
   available: sum(lines.map((line) => line.available)),
 });
 
@@ -36,7 +37,8 @@ export function computeBudget({ input, month, current = month }: { input: Budget
   return {
     month,
     readyToAssign: balances.readyToAssign,
-    income: ledger.incomeIn(month),
+    income: ledger.incomeIn(month) + ledger.cashIncomeIn(month),
+    cashSetAside: ledger.cashSetAsideBy(month),
     ...totalsOf(groups),
     overspentLastMonth: balances.overspentLastMonth,
     uncategorised: ledger.uncategorisedIn(month),

@@ -13,7 +13,10 @@ export function ledgerRoutes({ repository, today }: AppContext) {
     )
 
     .patch('/accounts/:id', zValidator('param', idParameter), zValidator('json', updateAccountSchema), async (request) =>
-      request.json(await repository.accounts.updateAccount(request.req.valid('param').id, request.req.valid('json')), HttpStatus.Ok),
+      request.json(
+        await repository.accounts.updateAccount(request.req.valid('param').id, { changes: request.req.valid('json'), today: today() }),
+        HttpStatus.Ok,
+      ),
     )
 
     .delete('/accounts/:id', zValidator('param', idParameter), async (request) => {

@@ -5,9 +5,9 @@ import { CategoryList } from './CategoryList.tsx';
 import type { CategorySelectProperties } from './types.ts';
 
 export function CategorySelect(properties: CategorySelectProperties) {
-  const { label, optional = false, error, ...choosing } = properties;
+  const { label, description, optional = false, error, ...choosing } = properties;
   return useIsAtLeast('sm') ? (
-    <Field label={label} optional={optional} error={error}>
+    <Field label={label} description={description} optional={optional} error={error}>
       {(control) => <CategoryList {...choosing} control={control} error={error} />}
     </Field>
   ) : (

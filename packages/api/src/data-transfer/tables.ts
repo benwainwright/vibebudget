@@ -7,6 +7,7 @@ export const TABLES = {
   accounts: schema.accounts,
   categoryGroups: schema.categoryGroups,
   categories: schema.categories,
+  withdrawalCategories: schema.withdrawalCategories,
   assignments: schema.assignments,
   categoryTargets: schema.categoryTargets,
   targetSnoozes: schema.targetSnoozes,

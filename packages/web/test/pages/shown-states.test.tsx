@@ -58,6 +58,12 @@ describe('what the Budget page shows', () => {
     expect(warnings(NOW, { uncategorised: 1 })).not.toBe('');
   });
 
+  it('says how much is set aside as cash', () => {
+    expect(warnings(NOW, { cashSetAside: 3000 })).toBe('£30.00 set aside as cash');
+    expect(warnings(NOW, { cashSetAside: 0 })).toBe('');
+    expect(warnings(NOW, { cashSetAside: -450 })).toBe('');
+  });
+
   it('says what Ready to Assign means', () => {
     expect(shown(undefined)).toContain('Working it out');
     expect(shown(0)).toContain('All money assigned');

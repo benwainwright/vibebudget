@@ -36,6 +36,10 @@ export class CategoryDeletionStore {
       await this.database.update(table).set({ categoryId: moveTo }).where(eq(table.categoryId, categoryId));
     }
     await this.database.update(schema.accounts).set({ spentOn: moveTo }).where(eq(schema.accounts.spentOn, categoryId));
+    await this.database
+      .update(schema.withdrawalCategories)
+      .set({ categoryId: moveTo })
+      .where(eq(schema.withdrawalCategories.categoryId, categoryId));
     await this.replanSplits(categoryId, moveTo);
     await this.moveAssignments(categoryId, moveTo);
   }

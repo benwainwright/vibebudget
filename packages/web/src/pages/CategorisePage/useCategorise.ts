@@ -4,6 +4,7 @@ import { type BudgetMonth, currentMonth, type Dashboard, type ToCategorise } fro
 import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
+import { spendCashInBudget } from '#src/budget/spend-cash-in-budget.ts';
 import { spendInBudget } from '#src/budget/spend-in-budget.ts';
 import { updateRecent } from '#src/cache/home-lists.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
@@ -12,6 +13,7 @@ interface Categorising {
   readonly item: ToCategorise;
   readonly categoryId: string;
   readonly isOnBudget: boolean;
+  readonly isCash: boolean;
 }
 
 function saveCategory({ item, categoryId }: Categorising): Promise<unknown> {
@@ -19,7 +21,7 @@ function saveCategory({ item, categoryId }: Categorising): Promise<unknown> {
   return unwrap(client.transactions[':id'].$patch({ param: { id: item.key }, json }, sentOnce()));
 }
 
-function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget }: Categorising) {
+function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget, isCash }: Categorising) {
   queryClient.setQueryData<Dashboard>(
     ['dashboard'],
     (data) => data && { ...data, toCategorise: data.toCategorise.filter((other) => other.key !== item.key) },
@@ -28,9 +30,10 @@ function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget }
   if (!isOnBudget) {
     return;
   }
+  const spend = isCash ? spendCashInBudget : spendInBudget;
   queryClient.setQueryData<BudgetMonth>(
     ['budget', currentMonth()],
-    (data) => data && spendInBudget({ budget: data, categoryId, amount: item.amount }),
+    (data) => data && spend({ budget: data, categoryId, amount: item.amount }),
   );
 }
 

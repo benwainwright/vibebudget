@@ -40,7 +40,10 @@ export interface Account {
   lastSyncedAt: string | null;
   bank: LinkedBank | null;
   pot: { accountId: string; potId: string; spentOn: string | null } | null;
+  withdrawalsFrom: string | null;
 }
+
+export const isCashSetAside = ({ type, onBudget }: Pick<Account, 'type' | 'onBudget'>): boolean => type === 'cash' && onBudget;
 
 export interface LinkedBank {
   status: 'linked' | 'expired';
@@ -125,6 +128,7 @@ export interface BudgetCategoryLine {
   targetGivenUp?: Minor;
   assigned: Minor;
   activity: Minor;
+  cashActivity?: Minor;
   available: Minor;
   leftoverNotCounted?: Minor;
   owedBefore?: Minor;
@@ -152,6 +156,7 @@ export interface BudgetGroupLine {
   name: string;
   assigned: Minor;
   activity: Minor;
+  cashActivity?: Minor;
   available: Minor;
   categories: BudgetCategoryLine[];
 }
@@ -160,9 +165,11 @@ export interface BudgetMonth {
   billsUntil?: IsoDate;
   month: Month;
   readyToAssign: Minor;
+  cashSetAside?: Minor;
   income: Minor;
   assigned: Minor;
   activity: Minor;
+  cashActivity?: Minor;
   available: Minor;
   overspentLastMonth: Minor;
   uncategorised: number;

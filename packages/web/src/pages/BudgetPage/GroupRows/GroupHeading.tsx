@@ -3,6 +3,7 @@ import { clsx } from 'clsx';
 import styles from '#src/pages/BudgetPage/BudgetTable/BudgetTable.module.css';
 import type { BudgetGroupLine, CategoryGroup } from '@budget/core';
 import { Flex } from 'antd';
+import { activityWithCash } from '#src/budget/activity-with-cash.ts';
 import { DragHandle } from '#src/components/core/Sortable/DragHandle/DragHandle.tsx';
 import { money } from '#src/lib/format.ts';
 import { pressableRow } from '#src/lib/pressable-row.ts';
@@ -43,7 +44,7 @@ export function GroupHeading({ group, savedGroup, tools, expanded, onToggle }: G
         <AmountOrDash amount={group.assigned} />
       </td>
       <td className="num hide-narrow">
-        <AmountOrDash amount={group.activity} />
+        <AmountOrDash amount={activityWithCash(group)} />
       </td>
       <td className="num">{money(group.available)}</td>
     </tr>

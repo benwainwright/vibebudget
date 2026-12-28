@@ -1,12 +1,12 @@
 import { PanelForm } from '#src/components/core/PanelForm/PanelForm.tsx';
 import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
+import { WithdrawalsFrom } from '#src/pages/AccountsPage/WithdrawalsFrom.tsx';
 import { AccountSwitches } from './AccountSwitches.tsx';
-import { type AccountType, type Account, ACCOUNT_TYPES, valueFor } from '@budget/core';
+import type { AccountType, Account } from '@budget/core';
 
 import { Button } from 'antd';
 import { TextField } from '#src/components/core/TextField.tsx';
-import { SelectField } from '#src/components/core/SelectField.tsx';
-import { TYPE_LABELS } from '#src/pages/AccountsPage/account-types.ts';
+import { AccountTypeField } from '#src/pages/AccountsPage/AccountTypeField.tsx';
 
 import { useEditAccountForm } from './useEditAccountForm.ts';
 
@@ -15,6 +15,7 @@ export interface AccountChanges {
   type: AccountType;
   onBudget: boolean;
   closed: boolean;
+  withdrawalsFrom: string | null;
 }
 
 export interface EditAccountFormProperties {
@@ -35,7 +36,7 @@ function DeleteAccount({ onDelete }: Pick<DeletableAccountProperties, 'onDelete'
 }
 
 export function EditAccountForm({ account, onDone, onDelete }: DeletableAccountProperties) {
-  const { name, setName, type, setType, switches, problems, show, submit } = useEditAccountForm({ account, onDone });
+  const { name, setName, type, setType, switches, withdrawals, problems, show, submit } = useEditAccountForm({ account, onDone });
   return (
     <PanelForm
       onSubmit={submit}
@@ -44,19 +45,15 @@ export function EditAccountForm({ account, onDone, onDelete }: DeletableAccountP
         <FormButtons
           needsConnection
           save="Save"
-          entered={[name, type, switches]}
+          entered={[name, type, switches, withdrawals.withdrawalsFrom]}
           onCancel={onDone}
           extra={<DeleteAccount onDelete={onDelete} />}
         />
       }
     >
       <TextField label="Name" value={name} onChange={setName} error={show(problems.name)} />
-      <SelectField
-        label="Type"
-        options={ACCOUNT_TYPES.map((value) => ({ value, label: valueFor(TYPE_LABELS, value) }))}
-        value={type}
-        onChange={setType}
-      />
+      <AccountTypeField type={type} onChange={setType} />
+      <WithdrawalsFrom {...withdrawals} />
       <AccountSwitches {...switches} />
     </PanelForm>
   );

@@ -200,6 +200,18 @@ describe('BudgetPage', () => {
     expect(await screen.findByText('Couldn’t load the transactions')).toBeInTheDocument();
   });
 
+  it('says how much of a category’s activity was paid from cash set aside', async () => {
+    const data = budget({ cashSetAside: 3000 });
+    const [bills] = data.groups;
+    const categories = bills!.categories.map((line) => (line.id === 'phone' ? { ...line, cashActivity: -450 } : line));
+    const item = { id: 'a', date: '2026-12-04', payee: 'Kiosk', amount: -450, account: 'Cash', split: false };
+    setup({ ...data, groups: [{ ...bills, categories }] }, { [`GET /api/budget/${month}/categories/phone/activity`]: [item] });
+    const { user } = renderApp(`/budget/${month}`);
+    await user.click(await screen.findByRole('button', { name: 'What makes up activity in Phone: -£4.50' }));
+    expect(await screen.findByText(/^£4\.50 of this was in cash\./)).toBeInTheDocument();
+    expect(screen.getByText('£30.00 set aside as cash')).toBeInTheDocument();
+  });
+
   it('moves between the Assigned boxes with Enter and the arrow keys', async () => {
     setup(budget());
     const { user } = renderApp(`/budget/${month}`);

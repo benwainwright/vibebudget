@@ -13,6 +13,7 @@ export interface ChoosingProperties {
 
 export interface CategorySelectProperties extends ChoosingProperties {
   readonly label: string;
+  readonly description?: string | undefined;
   readonly optional?: boolean | undefined;
   readonly error?: string | undefined;
 }

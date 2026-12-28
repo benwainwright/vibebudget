@@ -40,7 +40,7 @@ async function seed() {
     const category = await monzoApp.call.body('POST', '/categories', { groupId: group.id, name });
     return category.id;
   };
-  const account = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash' });
+  const account = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'current' });
   const spend = (categoryId: string, amount: number) =>
     monzoApp.call('POST', '/transactions', { accountId: account.id, date: '2026-12-10', payee: 'Shop', amount, categoryId });
   return { category, spend, account };

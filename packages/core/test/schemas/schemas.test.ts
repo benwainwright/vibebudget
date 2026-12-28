@@ -48,6 +48,7 @@ describe('schemas', () => {
       onBudget: true,
       currency: 'GBP',
       startingBalance: 0,
+      withdrawalsFrom: null,
     });
   });
 

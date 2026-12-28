@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react';
 import { required, type AccountType } from '@budget/core';
 import type { AddAccountFormProperties } from './AddAccountForm.tsx';
+import { useWithdrawalsFrom } from '#src/pages/AccountsPage/useWithdrawalsFrom.ts';
 import { useCreateAccount } from './useCreateAccount.ts';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
@@ -11,6 +12,7 @@ export function useAddAccountForm({ onDone, preset }: AddAccountFormProperties) 
   const [type, setType] = useState<AccountType>(preset?.type ?? 'current');
   const [balance, setBalance] = useState('');
   const [onBudget, setOnBudget] = useState(true);
+  const { withdrawals, saving } = useWithdrawalsFrom({ type, onBudget }, null);
   const create = useCreateAccount();
   const startingBalance = parseMoneyInput(balance);
   const { problems, show, isRight } = useProblems({
@@ -22,8 +24,8 @@ export function useAddAccountForm({ onDone, preset }: AddAccountFormProperties) 
     if (!isRight()) {
       return;
     }
-    create.mutate({ name, type, startingBalance: required(startingBalance), onBudget });
+    create.mutate({ name, type, startingBalance: required(startingBalance), onBudget, withdrawalsFrom: saving });
     onDone();
   };
-  return { name, setName, type, setType, balance, setBalance, onBudget, setOnBudget, problems, show, submit };
+  return { name, setName, type, setType, balance, setBalance, onBudget, setOnBudget, withdrawals, problems, show, submit };
 }

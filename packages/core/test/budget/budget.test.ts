@@ -14,6 +14,8 @@ describe('computeBudget', () => {
       income: 0,
       assigned: 0,
       activity: 0,
+      cashActivity: 0,
+      cashSetAside: 0,
       available: 0,
       overspentLastMonth: 0,
       uncategorised: 0,

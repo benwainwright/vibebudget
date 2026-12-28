@@ -4,6 +4,9 @@ import styles from './BudgetWarnings.module.css';
 import { Uncategorised } from './Uncategorised.tsx';
 import { Warning } from './Warning.tsx';
 
+const ABOUT_CASH =
+  'This is what your cash accounts hold. It can’t pay for anything by card, so it’s kept out of Ready to Assign. What you pay in cash comes out of this, not out of what’s available in its category.';
+
 interface BudgetWarningsProperties {
   readonly month: Month;
   readonly budget: BudgetMonth;
@@ -16,6 +19,7 @@ function overspentIn(budget: BudgetMonth): Minor {
 
 export function BudgetWarnings({ month, budget }: BudgetWarningsProperties) {
   const overspent = overspentIn(budget);
+  const { cashSetAside = 0 } = budget;
   return (
     <div className={styles['warnings']} data-testid="budget-warnings">
       {budget.uncategorised > 0 && <Uncategorised month={month} count={budget.uncategorised} />}
@@ -31,6 +35,7 @@ export function BudgetWarnings({ month, budget }: BudgetWarningsProperties) {
           explanation="It has been taken out of this month’s Ready to Assign."
         />
       )}
+      {cashSetAside > 0 && <Warning color="blue" text={`${money(cashSetAside)} set aside as cash`} explanation={ABOUT_CASH} />}
     </div>
   );
 }

@@ -6,12 +6,13 @@ import styles from './BudgetWarnings.module.css';
 interface WarningProperties {
   readonly text: string;
   readonly explanation: string;
+  readonly color?: 'red' | 'blue';
 }
 
-export function Warning({ text, explanation }: WarningProperties) {
+export function Warning({ text, explanation, color = 'red' }: WarningProperties) {
   return (
     <ButtonWithPopover opens={{ label: text, content: <div style={{ maxWidth: 320 }}>{explanation}</div> }}>
-      <Tag color="red" className={clsx(styles['warning'])}>
+      <Tag color={color} className={clsx(styles['warning'])}>
         {text}
       </Tag>
     </ButtonWithPopover>

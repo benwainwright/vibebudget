@@ -1,4 +1,5 @@
 import type { BudgetCategoryLine, Minor } from '@budget/core';
+import { activityWithCash, totalCashActivity } from '#src/budget/activity-with-cash.ts';
 import { targetToGo } from '#src/budget/budget-groups.ts';
 import { overfundedBy } from '#src/budget/reset-changes.ts';
 
@@ -8,7 +9,8 @@ export function summarise(categories: readonly BudgetCategoryLine[]) {
   return {
     leftover: total((category) => category.available - category.assigned - category.activity),
     assigned: total((category) => category.assigned),
-    activity: total((category) => category.activity),
+    activity: total((category) => activityWithCash(category)),
+    fromCash: 0 - totalCashActivity(categories),
     available: total((category) => category.available),
     toAdd: total(targetToGo),
     overfunded: isOverfundingKnown ? total(overfundedBy) : null,

@@ -1,6 +1,8 @@
 import { sum, type Minor } from '#src/money.ts';
-import type { Account } from '#src/types.ts';
+import { isCashSetAside, type Account } from '#src/types.ts';
+
+const isOnHand = (account: Account): boolean => account.onBudget && !account.closed && !isCashSetAside(account);
 
 export function onHand(accounts: readonly Account[]): Minor {
-  return sum(accounts.filter((account) => account.onBudget && !account.closed).map((account) => account.balance));
+  return sum(accounts.filter((account) => isOnHand(account)).map((account) => account.balance));
 }

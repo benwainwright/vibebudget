@@ -244,13 +244,13 @@ const NAMED: [string, () => Promise<string[]>][] = [
   [
     'Put Cafe, 3 Dec in Fun',
     labelOf(useCategoriseNext, ({ mutate }) => {
-      mutate({ item: toDo, categoryId: 'fun', isOnBudget: true });
+      mutate({ item: toDo, categoryId: 'fun', isOnBudget: true, isCash: false });
     }),
   ],
   [
     'Put Cafe, 3 Dec in Fun',
     labelOf(useCategoriseNext, ({ mutate }) => {
-      mutate({ item: { ...toDo, pending: true }, categoryId: 'fun', isOnBudget: true });
+      mutate({ item: { ...toDo, pending: true }, categoryId: 'fun', isOnBudget: true, isCash: false });
     }),
   ],
   [

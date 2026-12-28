@@ -25,7 +25,7 @@ const textOf = (element: ReactNode) => {
   return textContent;
 };
 
-const totals = { leftover: 0, assigned: 100, activity: -50, available: 50, toAdd: 0, overfunded: null };
+const totals = { leftover: 0, assigned: 100, activity: -50, fromCash: 0, available: 50, toAdd: 0, overfunded: null };
 
 describe('the totals of chosen categories', () => {
   it('show income only for the whole budget, and a dash where there’s nothing to say', () => {
@@ -33,6 +33,11 @@ describe('the totals of chosen categories', () => {
     expect(screen.queryByText('Income')).not.toBeInTheDocument();
     expect(screen.getByText('–')).toBeInTheDocument();
     expect(textOf(<SummaryLines totals={totals} income={0} />)).toContain('Income£0.00');
+  });
+
+  it('say what was paid from cash set aside, only when something was', () => {
+    expect(textOf(<SummaryLines totals={totals} />)).not.toContain('From cash set aside');
+    expect(textOf(<SummaryLines totals={{ ...totals, fromCash: 20 }} />)).toContain('From cash set aside£0.20');
   });
 
   it('are red only when less than nothing is available', () => {

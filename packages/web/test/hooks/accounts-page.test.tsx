@@ -68,11 +68,16 @@ describe('useAddAccountForm', () => {
     await hook.act(({ setBalance }) => {
       setBalance('12.50');
     });
+    await hook.act(({ withdrawals }) => {
+      withdrawals.setWithdrawalsFrom('fun');
+    });
     await hook.act(({ submit }) => {
       submit(submitted());
     });
     expect(onDone).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('POST', '/api/accounts')).toEqual([{ name: 'Cash', type: 'cash', startingBalance: 1250, onBudget: true }]);
+    expect(hook.api.bodies('POST', '/api/accounts')).toEqual([
+      { name: 'Cash', type: 'cash', startingBalance: 1250, onBudget: true, withdrawalsFrom: 'fun' },
+    ]);
   });
 });
 
@@ -80,7 +85,9 @@ describe('useCreateAccount', () => {
   it('lists the new account before it’s saved', async () => {
     const hook = runHook(useCreateAccount, { routes: { 'POST /api/accounts': ok } });
     hook.queryClient.setQueryData(['accounts'], [current]);
-    await hook.act(({ mutateAsync }) => mutateAsync({ name: 'Cash', type: 'cash', startingBalance: 500, onBudget: true }));
+    await hook.act(({ mutateAsync }) =>
+      mutateAsync({ name: 'Cash', type: 'cash', startingBalance: 500, onBudget: true, withdrawalsFrom: null }),
+    );
     expect(listed(hook)).toMatchObject([{ name: 'Current' }, { name: 'Cash', balance: 500, bank: null }]);
   });
 });
@@ -110,7 +117,9 @@ describe('useEditAccountForm', () => {
       });
     }
     expect(onDone).toHaveBeenCalledOnce();
-    expect(hook.api.bodies('PATCH', PATH)).toEqual([{ name: 'Joint', type: 'current', onBudget: true, closed: false }]);
+    expect(hook.api.bodies('PATCH', PATH)).toEqual([
+      { name: 'Joint', type: 'current', onBudget: true, closed: false, withdrawalsFrom: null },
+    ]);
     expect(listed(hook)).toMatchObject([{ name: 'Joint' }, { name: 'Savings' }]);
   });
 });

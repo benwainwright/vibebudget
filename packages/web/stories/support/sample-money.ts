@@ -39,6 +39,7 @@ const account = (fields: Pick<Account, 'id' | 'name' | 'balance'> & Partial<Acco
   lastSyncedAt: `${TODAY}T08:00:00Z`,
   bank: null,
   pot: null,
+  withdrawalsFrom: null,
   ...fields,
 });
 

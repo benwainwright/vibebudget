@@ -120,6 +120,7 @@ export function categoryLine(view: MonthView, { id, name, hidden }: Category): B
     ...targetFields({ view, categoryId: id, set, leftover: isCounts ? leftover : 0 }),
     assigned,
     activity,
+    cashActivity: ledger.cashActivityIn(month, id),
     available,
     leftoverNotCounted: isCounts ? 0 : leftover,
     scheduled: [],

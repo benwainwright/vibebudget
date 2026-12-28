@@ -9,7 +9,8 @@ function CashNote() {
   return (
     <div style={{ marginBottom: 12 }}>
       <Muted>
-        Cash in your wallet, budgeted like any other account. Make cash machine withdrawals transfers to it, by hand or with a rule.
+        Cash in your wallet. The budget sets it aside, so nothing you pay by card can count on it. Make cash machine withdrawals transfers
+        to it, by hand or with a rule.
       </Muted>
     </div>
   );

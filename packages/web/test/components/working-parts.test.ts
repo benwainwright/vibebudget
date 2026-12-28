@@ -148,7 +148,20 @@ describe('adding up chosen categories', () => {
       line('rent', { assigned: 500, activity: -200, available: 400, surplus: 50, target: 1000, targetRule: MONTHLY, targetFunded: 500 }),
       line('games', { assigned: 50, activity: -10, available: 40 }),
     ];
-    expect(summarise(chosen)).toEqual({ leftover: 100, assigned: 550, activity: -210, available: 440, toAdd: 500, overfunded: 50 });
+    expect(summarise(chosen)).toEqual({
+      leftover: 100,
+      assigned: 550,
+      activity: -210,
+      fromCash: 0,
+      available: 440,
+      toAdd: 500,
+      overfunded: 50,
+    });
+    expect(summarise([line('games', { assigned: 50, activity: -10, cashActivity: -20, available: 40 })])).toMatchObject({
+      leftover: 0,
+      activity: -30,
+      fromCash: 20,
+    });
     expect(summarise([line('games')])).toHaveProperty('overfunded', null);
   });
 });

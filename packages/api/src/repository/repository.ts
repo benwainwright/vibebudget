@@ -1,4 +1,5 @@
 import { OnDatabase } from './on-database.ts';
+import { WithdrawalsStore } from './withdrawals.ts';
 import { AccountsStore } from './accounts.ts';
 import { BankLinksStore } from './bank-links.ts';
 import { PotsStore } from './pots.ts';
@@ -31,6 +32,7 @@ import { ScenariosStore } from './scenarios.ts';
 
 export class Repository extends OnDatabase {
   public readonly accounts = new AccountsStore(this.database, this);
+  public readonly withdrawals = new WithdrawalsStore(this.database, this);
   public readonly bankLinks = new BankLinksStore(this.database, this);
   public readonly pots = new PotsStore(this.database);
   public readonly categories = new CategoriesStore(this.database, this);

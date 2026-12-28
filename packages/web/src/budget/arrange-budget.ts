@@ -8,6 +8,7 @@ import {
   valueFor,
 } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
+import { totalCashActivity } from './activity-with-cash.ts';
 
 export interface CategoriesData {
   groups: CategoryGroup[];
@@ -48,6 +49,7 @@ export function arrangeBudget(budget: BudgetMonth, { groups, categories }: Categ
         name,
         assigned: total('assigned'),
         activity: total('activity'),
+        cashActivity: totalCashActivity(own),
         available: total('available'),
         categories: own,
       };

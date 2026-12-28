@@ -21,7 +21,8 @@ const LEDGER_TOOLS: Tool[] = [
   {
     name: 'create_account',
     title: 'Add an account',
-    description: 'Add an account kept by hand, such as cash or a pension. Accounts at Monzo come from linking it instead.',
+    description:
+      'Add an account kept by hand, such as cash or a pension. The budget sets aside what a cash account holds, so categories can’t count on it. withdrawalsFrom is the category that money moved into it comes out of. Accounts at Monzo come from linking it instead.',
     method: 'POST',
     path: '/accounts',
     body: newAccountSchema,
@@ -29,7 +30,8 @@ const LEDGER_TOOLS: Tool[] = [
   {
     name: 'update_account',
     title: 'Change an account',
-    description: 'Rename, close or hide an account, or take it in or out of the budget. id is the account.',
+    description:
+      'Rename, close or hide an account, take it in or out of the budget, or choose the category that withdrawals to a cash account come out of (withdrawalsFrom). A new category applies from this month on. id is the account.',
     method: 'PATCH',
     path: '/accounts/:id',
     params: idParameter,

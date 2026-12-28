@@ -14,4 +14,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Usual: Story = {};
 
+export const SomeInCash: Story = { args: { category: { ...FOOD, cashActivity: -1200 } } };
+
 export const Disabled: Story = { args: { disabled: true } };

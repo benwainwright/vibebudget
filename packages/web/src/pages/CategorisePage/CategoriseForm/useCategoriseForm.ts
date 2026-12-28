@@ -1,4 +1,4 @@
-import type { ToCategorise } from '@budget/core';
+import { isCashSetAside, type ToCategorise } from '@budget/core';
 import { useState } from 'react';
 import { type Location, useLocation, useNavigate } from 'react-router';
 import { notifySuccess } from '#src/notify/notify.ts';
@@ -28,11 +28,12 @@ export function useCategoriseForm({ dashboard, budget, list, item, onClose }: Ca
   const categorise = useCategorise();
   const next = nextToCategorise(list, item);
   const isOnBudget = account?.onBudget !== false;
+  const isCash = account !== undefined && isCashSetAside(account);
   const open = (other: ToCategorise) => {
     void navigate(`/categorise/${encodeURIComponent(other.key)}`, { replace: true, state: location.state });
   };
   const choose = (option: CategoryOptionDetails) => {
-    categorise.mutate({ item, categoryId: option.id, isOnBudget });
+    categorise.mutate({ item, categoryId: option.id, isOnBudget, isCash });
     notifySuccess(`Put ${item.payee} in ${option.name}`);
     setFind('');
     moveOn(next, { open, onClose });
@@ -41,7 +42,7 @@ export function useCategoriseForm({ dashboard, budget, list, item, onClose }: Ca
     find,
     setFind,
     accountName: account?.name,
-    options: categoryOptionsFor({ budget, billsDue: dashboard.billsDue, item, isOnBudget, find }),
+    options: categoryOptionsFor({ budget, billsDue: dashboard.billsDue, item, isOnBudget: isOnBudget && !isCash, find }),
     choose,
     next,
     open,

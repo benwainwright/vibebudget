@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { spendCashInBudget } from '#src/budget/spend-cash-in-budget.ts';
 import { spendInBudget } from '#src/budget/spend-in-budget.ts';
 import { account, emptyBudget, mockApi, renderApp, transaction } from './support/harness.tsx';
 
@@ -84,7 +85,11 @@ function setup({
     return {};
   };
   return mockApi({
-    'GET /api/accounts': [account({ id: 'acc-1', name: 'Current' }), account({ id: 'house', name: 'House', onBudget: false })],
+    'GET /api/accounts': [
+      account({ id: 'acc-1', name: 'Current' }),
+      account({ id: 'house', name: 'House', onBudget: false }),
+      account({ id: 'cash', name: 'Cash', type: 'cash' }),
+    ],
     'GET /api/budget/2026-12': budget(1000),
     'GET /api/dashboard': () => ({
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
@@ -242,6 +247,14 @@ describe('categorising from the home page', () => {
     expect(within(screen.getByTestId('categorise-item')).getByText('Pending')).toBeInTheDocument();
   });
 
+  it('counts a payment in cash as activity, but not against what’s available', async () => {
+    setup({ items: [toDo({ key: 'k1', payee: 'Kiosk', amount: -450, extra: { accountId: 'cash' } })] });
+    const { user } = renderApp('/categorise/k1');
+    expect(within(await screen.findByTestId('option-Food')).getByText('£60.00 left after this')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Put it in Food\b/ }));
+    expect(await screen.findByText('Put Kiosk in Food')).toBeInTheDocument();
+  });
+
   it('says when everything has a category', async () => {
     setup({ items: [] });
     const { user } = renderApp('/categorise');
@@ -274,6 +287,17 @@ describe('categorising from the home page', () => {
     renderApp('/categorise');
     const panel = await screen.findByRole('dialog', {}, { timeout: 5000 });
     expect(await within(panel).findByText('Couldn’t load your budget', {}, { timeout: 5000 })).toBeInTheDocument();
+  });
+});
+
+describe('spendCashInBudget', () => {
+  it('adds to what a category has paid in cash, and leaves the rest alone', () => {
+    const before = budget(1000);
+    const once = spendCashInBudget({ budget: before, categoryId: 'food', amount: -500 });
+    const twice = spendCashInBudget({ budget: once, categoryId: 'food', amount: -100 });
+    expect(twice.groups[1]?.categories[0]).toMatchObject({ available: 6000, activity: 0, cashActivity: -600 });
+    expect(twice.groups[0]?.categories[0]).toBe(before.groups[0]?.categories[0]);
+    expect(twice.readyToAssign).toBe(1000);
   });
 });
 

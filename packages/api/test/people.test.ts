@@ -69,10 +69,10 @@ describe('adding people', () => {
     const users = await testApp.call.body('GET', '/users');
     expect(users.map((user) => user.name)).toEqual(['admin', 'Sam']);
 
-    await testApp.call('POST', '/accounts', { name: 'Ben’s cash', type: 'cash', startingBalance: 5000 });
+    await testApp.call('POST', '/accounts', { name: 'Ben’s cash', type: 'current', startingBalance: 5000 });
     const group = await testApp.call.body('POST', '/groups', { name: 'Ben’s bills' });
     const category = await testApp.call.body('POST', '/categories', { groupId: group.id, name: 'Rent' });
-    await sam.call('POST', '/accounts', { name: 'Sam’s cash', type: 'cash', startingBalance: 700 });
+    await sam.call('POST', '/accounts', { name: 'Sam’s cash', type: 'current', startingBalance: 700 });
     expect(await names(testApp.call)).toEqual(['Ben’s cash']);
     expect(await names(sam.call)).toEqual(['Sam’s cash']);
     expect(await sam.call.body('GET', '/categories')).toEqual({ groups: [], categories: [] });
@@ -83,7 +83,7 @@ describe('adding people', () => {
 
   it('keeps a change made in several steps to whoever made it', async () => {
     const sam = await add('Sam');
-    await testApp.call('POST', '/accounts', { name: 'Ben’s cash', type: 'cash', startingBalance: 5000 });
+    await testApp.call('POST', '/accounts', { name: 'Ben’s cash', type: 'current', startingBalance: 5000 });
     const { body: file } = await testApp.call('GET', '/export');
     expect(await sam.call.status('POST', '/import', file)).toBe(200);
     const [mine] = await sam.call.body('GET', '/accounts');

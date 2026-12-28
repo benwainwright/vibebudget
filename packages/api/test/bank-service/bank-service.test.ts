@@ -37,7 +37,7 @@ describe('BankService', () => {
     const [account] = await held.repository.accounts.listAccounts();
     expect(account).toMatchObject({ name: 'Monzo Current Account', currency: 'GBP', balance: 0 });
 
-    await held.repository.accounts.updateAccount(account!.id, { closed: true });
+    await held.repository.accounts.updateAccount(account!.id, { changes: { closed: true }, today: '2026-12-14' });
     const second = await service.completeLink(link);
     expect(second.accountIds).toEqual(first.accountIds);
     expect(await held.repository.accounts.getAccount(account!.id)).toHaveProperty('closed', false);

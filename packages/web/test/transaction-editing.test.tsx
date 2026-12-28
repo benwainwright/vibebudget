@@ -201,7 +201,13 @@ describe('accounts', () => {
     await user.click(within(dialog).getByLabelText(/Closed/));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
-      expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({ name: 'Joint', type: 'savings', onBudget: false, closed: true });
+      expect(api.sent('PATCH', '/api/accounts/acc-1')[0]?.body).toEqual({
+        name: 'Joint',
+        type: 'savings',
+        onBudget: false,
+        closed: true,
+        withdrawalsFrom: null,
+      });
     });
   });
 

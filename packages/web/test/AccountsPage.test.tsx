@@ -230,6 +230,7 @@ describe('AccountsPage', () => {
       type: 'cash',
       startingBalance: 4210,
       onBudget: false,
+      withdrawalsFrom: null,
     });
   });
 
@@ -238,6 +239,10 @@ describe('AccountsPage', () => {
     const api = mockApi({
       'GET /api/accounts': () => saved,
       'GET /api/bank/status': { enabled: false },
+      'GET /api/categories': {
+        groups: [{ id: 'g1', name: 'Everyday', sortOrder: 0, potId: null }],
+        categories: [{ id: 'fun', groupId: 'g1', name: 'Cash spending', sortOrder: 0, hidden: false, potId: null }],
+      },
       'POST /api/accounts': { status: 201, body: account({ id: 'cash', name: 'Cash', type: 'cash' }) },
       'PATCH /api/accounts/acc-1': ({ body }: { body: { hidden: boolean } }) => {
         saved = saved.map((item) => (item.id === 'acc-1' ? { ...item, ...body } : item));
@@ -268,9 +273,22 @@ describe('AccountsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Add cash' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add cash' });
     expect(within(dialog).getByLabelText(/^Name/)).toHaveValue('Cash');
+    const takeFrom = async (category: RegExp) => {
+      await user.click(within(dialog).getByLabelText('Take withdrawals from', { selector: 'input' }));
+      await user.click(await screen.findByRole('option', { name: category }));
+    };
+    await takeFrom(/Cash spending/);
+    await takeFrom(/Ready to Assign/);
+    await takeFrom(/Cash spending/);
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({ name: 'Cash', type: 'cash', startingBalance: 0, onBudget: true });
+      expect(api.sent('POST', '/api/accounts')[0]?.body).toEqual({
+        name: 'Cash',
+        type: 'cash',
+        startingBalance: 0,
+        onBudget: true,
+        withdrawalsFrom: 'fun',
+      });
     });
   });
 

@@ -1,4 +1,5 @@
 import { type BudgetCategoryLine, formatMonth, type Month } from '@budget/core';
+import { activityWithCash } from '#src/budget/activity-with-cash.ts';
 import { PlainButton } from '#src/components/core/PlainButton.tsx';
 import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { cell, money } from '#src/lib/format.ts';
@@ -13,16 +14,17 @@ interface CategoryActivityProperties {
 
 export function CategoryActivity({ month, category, disabled }: CategoryActivityProperties) {
   const { isOpen, open, close } = useCategoryActivityPanel();
+  const total = activityWithCash(category);
   const title = `${category.name}, ${formatMonth(month)}`;
   return (
     <>
       <PlainButton
         disabled={disabled}
-        aria-label={`What makes up activity in ${category.name}: ${money(category.activity)}`}
+        aria-label={`What makes up activity in ${category.name}: ${money(total)}`}
         style={{ textDecoration: 'underline dotted' }}
         onClick={open}
       >
-        {cell(category.activity)}
+        {cell(total)}
       </PlainButton>
       <SlideIn open={isOpen} onClose={close} title={title} isWide>
         <ActivityList month={month} category={category} title={title} />

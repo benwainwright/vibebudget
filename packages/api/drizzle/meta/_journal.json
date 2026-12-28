@@ -302,6 +302,13 @@
       "when": 1798473709112,
       "tag": "0042_pending_in_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798487240986,
+      "tag": "0043_withdrawal_categories",
+      "breakpoints": true
     }
   ]
 }

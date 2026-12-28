@@ -15,4 +15,6 @@ type Story = StoryObj<typeof meta>;
 
 export const TwoChosen: Story = {};
 
+export const SomeInCash: Story = { args: { categories: [{ ...FOOD, cashActivity: -1200 }] } };
+
 export const NothingChosen: Story = { args: { categories: [] } };

@@ -1,5 +1,7 @@
 import type { Assignment, Category, CategoryGroup, CategoryTarget, GivenUp, TargetSnooze, Transaction } from '#src/types.ts';
 
+type BudgetEntry = Pick<Transaction, 'date' | 'amount' | 'categoryId'> & { count?: number };
+
 export interface BudgetInput {
   groups: readonly CategoryGroup[];
   categories: readonly Category[];
@@ -7,5 +9,6 @@ export interface BudgetInput {
   targets: readonly CategoryTarget[];
   snoozes?: readonly TargetSnooze[];
   givenUp?: readonly GivenUp[];
-  transactions: readonly (Pick<Transaction, 'date' | 'amount' | 'categoryId'> & { count?: number })[];
+  transactions: readonly BudgetEntry[];
+  cash?: readonly BudgetEntry[];
 }

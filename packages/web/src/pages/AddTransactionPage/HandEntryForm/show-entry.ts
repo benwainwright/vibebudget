@@ -1,25 +1,45 @@
-import { hasText, monthOf, type BudgetMonth, type Dashboard, RECENT_COUNT, type Transaction } from '@budget/core';
+import {
+  type Account,
+  type BudgetMonth,
+  type Dashboard,
+  hasText,
+  isCashSetAside,
+  type Minor,
+  monthOf,
+  RECENT_COUNT,
+  type Transaction,
+} from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
+import { spendCashInBudget } from '#src/budget/spend-cash-in-budget.ts';
 import { spendInBudget } from '#src/budget/spend-in-budget.ts';
 import { adjustBalance } from '#src/cache/lists.ts';
 import { addTransaction } from '#src/cache/transaction-lists.ts';
 
 const partsOf = ({ splits, categoryId, amount }: Transaction) => (splits.length > 0 ? splits : [{ categoryId, amount }]);
 
-const spend = (budget: BudgetMonth, entry: Transaction) => {
-  let spent = budget;
+const setCashAside = (budget: BudgetMonth, amount: Minor): BudgetMonth => ({
+  ...budget,
+  cashSetAside: (budget.cashSetAside ?? 0) + amount,
+});
+
+const spend = ({ budget, entry, isCash }: { budget: BudgetMonth; entry: Transaction; isCash: boolean }) => {
+  const spendOne = isCash ? spendCashInBudget : spendInBudget;
+  let spent = isCash ? setCashAside(budget, entry.amount) : budget;
   for (const { categoryId, amount } of partsOf(entry)) {
     if (hasText(categoryId)) {
-      spent = spendInBudget({ budget: spent, categoryId, amount });
+      spent = spendOne({ budget: spent, categoryId, amount });
     }
   }
   return spent;
 };
 
 export function showEntry(queryClient: QueryClient, entry: Transaction) {
+  const isCash =
+    queryClient.getQueryData<Account[]>(['accounts'])?.some((account) => account.id === entry.accountId && isCashSetAside(account)) ??
+    false;
   addTransaction(queryClient, entry);
   adjustBalance({ queryClient, accountId: entry.accountId, delta: entry.amount });
-  queryClient.setQueryData<BudgetMonth>(['budget', monthOf(entry.date)], (budget) => budget && spend(budget, entry));
+  queryClient.setQueryData<BudgetMonth>(['budget', monthOf(entry.date)], (budget) => budget && spend({ budget, entry, isCash }));
   queryClient.setQueryData<Dashboard>(
     ['dashboard'],
     (dashboard) =>

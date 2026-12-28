@@ -1,7 +1,9 @@
+import type { BudgetMonth } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { showEntry } from '#src/pages/AddTransactionPage/HandEntryForm/show-entry.ts';
+import { lineIn } from '#test/support/budget-lines.ts';
 import { budget, month } from '#test/support/budget-page.tsx';
 import { account, transaction } from '#test/support/harness.tsx';
 
@@ -47,5 +49,16 @@ describe('showing a payment typed in before the server has it', () => {
     showEntry(queryClient, { ...entry, categoryId: null, splits } as never);
     const { groups } = queryClient.getQueryData<ReturnType<typeof budget>>(['budget', month])!;
     expect(groups[0]?.categories.find(({ id }) => id === 'phone')).toMatchObject({ activity: -200 });
+  });
+
+  it('takes a payment in cash from what’s set aside, not from its category', () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['budget', month], budget());
+    queryClient.setQueryData(['accounts'], [account({ type: 'cash' })]);
+    showEntry(queryClient, entry);
+    showEntry(queryClient, { ...entry, id: 'pay', categoryId: 'income', amount: 2000 });
+    const shown = queryClient.getQueryData<BudgetMonth>(['budget', month])!;
+    expect(shown).toMatchObject({ readyToAssign: budget().readyToAssign, cashSetAside: 1300 });
+    expect(lineIn(shown, 'phone')).toMatchObject({ activity: 0, cashActivity: -700, available: 0 });
   });
 });

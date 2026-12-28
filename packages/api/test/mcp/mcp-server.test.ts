@@ -15,7 +15,7 @@ async function connected({ canChange = true, call = testApp.call } = {}) {
 async function withFood(use: Awaited<ReturnType<typeof connected>>) {
   const group = await use.read<CategoryGroup>('create_category_group', { name: 'Everyday' });
   const food = await use.read<Category>('create_category', { groupId: group.id, name: 'Food' });
-  const cash = await use.read<{ id: string }>('create_account', { name: 'Cash', type: 'cash', startingBalance: 10_000 });
+  const cash = await use.read<{ id: string }>('create_account', { name: 'Cash', type: 'current', startingBalance: 10_000 });
   return { group, food, cash };
 }
 
@@ -76,7 +76,7 @@ describe('the MCP server', () => {
   it('works for clients that speak an older version of MCP', async () => {
     const { token } = await testApp.call.body('POST', '/access-tokens', { name: 'Old', canChange: true });
     const { read } = await connectMcp({ app: testApp.app, token, options: { versionNegotiation: { mode: 'legacy' } } });
-    await read('create_account', { name: 'Cash', type: 'cash' });
+    await read('create_account', { name: 'Cash', type: 'current' });
     expect(await read('list_accounts')).toHaveLength(1);
   });
 });

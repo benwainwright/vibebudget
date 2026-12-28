@@ -341,7 +341,7 @@ describe('useCategorise', () => {
     const hook = runHook(useCategorise, { routes: { 'PATCH /api/transactions/t1': ok } });
     hook.queryClient.setQueryData(['dashboard'], dashboard([waiting('t1'), waiting('t2')]));
     hook.queryClient.setQueryData(['budget', NOW], budget());
-    await hook.act(({ mutateAsync }) => mutateAsync({ item: waiting('t1'), categoryId: 'rent', isOnBudget: true }));
+    await hook.act(({ mutateAsync }) => mutateAsync({ item: waiting('t1'), categoryId: 'rent', isOnBudget: true, isCash: false }));
     expect(hook.queryClient.getQueryData(['dashboard'])).toMatchObject({ toCategorise: [{ key: 't2' }] });
     expect(hook.queryClient.getQueryData<BudgetMonth>(['budget', NOW])?.groups[0]?.categories[0]).toMatchObject({ available: 9500 });
   });
@@ -349,7 +349,7 @@ describe('useCategorise', () => {
   it('spends from the category for a payment that’s still pending too', async () => {
     const hook = runHook(useCategorise, { routes: { 'PATCH /api/transactions/p1': ok } });
     hook.queryClient.setQueryData(['budget', NOW], budget());
-    await hook.act(({ mutateAsync }) => mutateAsync({ item: waiting('p1', true), categoryId: 'rent', isOnBudget: true }));
+    await hook.act(({ mutateAsync }) => mutateAsync({ item: waiting('p1', true), categoryId: 'rent', isOnBudget: true, isCash: false }));
     expect(hook.queryClient.getQueryData<BudgetMonth>(['budget', NOW])?.groups[0]?.categories[0]).toMatchObject({ available: 9500 });
     expect(hook.api.bodies('PATCH', '/api/transactions/p1')).toEqual([{ categoryId: 'rent', transferAccountId: null }]);
   });

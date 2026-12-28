@@ -5,11 +5,11 @@ import { Field } from '#src/components/core/Field.tsx';
 import { PickerButton } from './PickerButton.tsx';
 import { useCategoryPicker } from './useCategoryPicker.ts';
 
-export function CategoryPicker({ label, optional = false, error, ...choosing }: CategorySelectProperties) {
+export function CategoryPicker({ label, description, optional = false, error, ...choosing }: CategorySelectProperties) {
   const { isOpen, open, close, chosen, change, split } = useCategoryPicker(choosing);
   return (
     <>
-      <Field label={label} optional={optional} error={error}>
+      <Field label={label} description={description} optional={optional} error={error}>
         {(control) => (
           <PickerButton control={control} onOpen={open} error={error}>
             <ChosenCategory chosen={chosen} />

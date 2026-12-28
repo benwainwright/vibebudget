@@ -28,7 +28,7 @@ describe('accounts', () => {
     expect(await testApp.call.status('PATCH', '/accounts/missing', { onBudget: true })).toBe(404);
   });
 
-  it('add up each day’s changes to open budget accounts', async () => {
+  it('add up each day’s changes to open budget accounts, leaving out cash', async () => {
     const { id: closed } = await testApp.call.body('POST', '/accounts', { name: 'Old', type: 'current', startingBalance: 0 });
     const payment = { amount: -100, payee: 'Shop' };
     await add({ ...payment, accountId: closed, date: '2026-12-02' });
@@ -40,7 +40,7 @@ describe('accounts', () => {
     await add({ ...payment, accountId: seeded.current, date: '2026-12-01' });
     expect(await testApp.repository.accounts.budgetChangesSince('2026-12-01')).toEqual([
       { date: '2026-12-01', amount: -100 },
-      { date: '2026-12-03', amount: -200 },
+      { date: '2026-12-03', amount: -100 },
     ]);
   });
 

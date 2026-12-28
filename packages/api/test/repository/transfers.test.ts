@@ -125,12 +125,12 @@ describe('transfers', () => {
     expect(await inAccount(seeded.cash)).toEqual([]);
   });
 
-  it('counts money moved out of the budget, but not between budget accounts', async () => {
+  it('counts money moved out of the budget, or set aside as cash', async () => {
     await spend({ accountId: seeded.current, amount: 100_000, extra: { payee: 'Pay', categoryId: 'income' } });
     await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash } });
-    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('readyToAssign', 100_000);
+    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('readyToAssign', 98_000);
     await spend({ accountId: seeded.current, amount: -30_000, extra: { transferAccountId: seeded.savings } });
-    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('readyToAssign', 70_000);
+    expect(await testApp.call.body('GET', '/budget/2026-12')).toHaveProperty('readyToAssign', 68_000);
   });
 
   it('leaves transfers to a deleted account needing a category', async () => {

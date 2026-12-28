@@ -1,5 +1,5 @@
 import { required } from '#src/lookup.ts';
-import type { Minor } from '#src/money.ts';
+import { sum, type Minor } from '#src/money.ts';
 import { monthOf, monthRange, type Month } from '#src/month.ts';
 import { addToTotal, inTextOrder } from '#src/collections.ts';
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '#src/types.ts';
@@ -14,6 +14,9 @@ export class Ledger {
   private readonly income = new Map<Month, Minor>();
   private readonly uncategorised = new Map<Month, number>();
   private readonly unassignedMoney = new Map<Month, Minor>();
+  private readonly cash = new Map<Month, Minor>();
+  private readonly cashIncome = new Map<Month, Minor>();
+  private readonly cashActivity = new Map<Month, Map<string, Minor>>();
   private readonly months: Set<Month>;
 
   public constructor(input: BudgetInput, month: Month) {
@@ -21,6 +24,10 @@ export class Ledger {
     this.months = new Set([month]);
     for (const transaction of input.transactions) {
       this.enter(transaction);
+    }
+    const { cash = [] } = input;
+    for (const entry of cash) {
+      this.enterCash(entry);
     }
     for (const assignment of input.assignments) {
       if (!this.categoryIds.has(assignment.categoryId)) {
@@ -42,6 +49,18 @@ export class Ledger {
 
   public activityIn(month: Month, categoryId: string): Minor {
     return this.activity.get(month)?.get(categoryId) ?? 0;
+  }
+
+  public cashActivityIn(month: Month, categoryId: string): Minor {
+    return this.cashActivity.get(month)?.get(categoryId) ?? 0;
+  }
+
+  public cashIncomeIn(month: Month): Minor {
+    return this.cashIncome.get(month) ?? 0;
+  }
+
+  public cashSetAsideBy(month: Month): Minor {
+    return sum([...this.cash].filter(([each]) => each <= month).map(([, amount]) => amount));
   }
 
   public incomeIn(month: Month): Minor {
@@ -69,6 +88,19 @@ export class Ledger {
       addToTotal({ totals: this.unassignedMoney, key: month, amount });
     } else if (this.categoryIds.has(categoryId)) {
       addTo({ ledger: this.activity, month, categoryId, amount });
+    }
+  }
+
+  private enterCash({ date, amount, categoryId, count = 1 }: Entry): void {
+    const month = monthOf(date);
+    this.months.add(month);
+    addToTotal({ totals: this.cash, key: month, amount });
+    if (categoryId === null) {
+      addToTotal({ totals: this.uncategorised, key: month, amount: count });
+    } else if (categoryId === INCOME_CATEGORY_ID) {
+      addToTotal({ totals: this.cashIncome, key: month, amount });
+    } else {
+      addTo({ ledger: this.cashActivity, month, categoryId, amount });
     }
   }
 }
