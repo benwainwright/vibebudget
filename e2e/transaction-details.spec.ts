@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { required } from '@budget/core';
+import { boxOf } from './pages/box.ts';
 import { daysFromToday } from './days.ts';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
@@ -48,6 +50,26 @@ test('explains a split, and opens it from the edit form', async () => {
   await form.getByText(/^Split: /).click();
   await expect(page.getByRole('form', { name: 'Split' })).toBeVisible();
   await page.keyboard.press('Escape');
+});
+
+test('gives a split in the edit form as much room as the other fields', async () => {
+  const { transactions, page } = prepared().app;
+  const computer = page.viewportSize();
+  await transactions.menu('Bakery', 'Edit');
+  const form = page.getByRole('form', { name: 'Edit transaction' });
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    const memo = await boxOf(form.getByLabel('Memo'));
+    const split = await boxOf(form.getByRole('button', { name: /Split: / }));
+    expect(split.height).toBeGreaterThanOrEqual(memo.height);
+    expect(split.width).toBeCloseTo(memo.width, 0);
+  }
+  await page.setViewportSize(required(computer));
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
 });
 
 test('changes a transaction from money out to money in', async () => {

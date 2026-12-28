@@ -1,19 +1,17 @@
 import { clsx } from 'clsx';
 import { hasText } from '@budget/core';
+import type { ReactNode } from 'react';
 import { RightOutlined } from '@ant-design/icons';
-import type { Choice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import { type FieldControl, namedWithContent } from '#src/components/core/field-control.ts';
-import { LeftAmount } from '#src/components/domain/money/LeftAmount.tsx';
-import { Muted } from '#src/components/core/Muted.tsx';
 
 interface PickerButtonProperties {
   readonly control: FieldControl;
-  readonly chosen: Choice | undefined;
-  readonly error: string | undefined;
+  readonly error?: string | undefined;
   readonly onOpen: () => void;
+  readonly children: ReactNode;
 }
 
-export function PickerButton({ control, chosen, error, onOpen }: PickerButtonProperties) {
+export function PickerButton({ control, error, onOpen, children }: PickerButtonProperties) {
   return (
     <button
       type="button"
@@ -22,15 +20,7 @@ export function PickerButton({ control, chosen, error, onOpen }: PickerButtonPro
       aria-haspopup="dialog"
       onClick={onOpen}
     >
-      <span style={{ flex: 1, textAlign: 'left' }}>
-        {chosen ? chosen.name : <Muted>Choose category</Muted>}
-        {chosen && chosen.available !== null && (
-          <Muted small>
-            {' '}
-            · <LeftAmount available={chosen.available} needs={chosen.needs} /> left
-          </Muted>
-        )}
-      </span>
+      <span style={{ flex: 1, textAlign: 'left' }}>{children}</span>
       <RightOutlined aria-hidden />
     </button>
   );

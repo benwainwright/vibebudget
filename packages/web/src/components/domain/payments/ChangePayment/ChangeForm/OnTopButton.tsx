@@ -10,7 +10,7 @@ export function OnTopButton({ onTop, setAmountText }: OnTopButtonProperties) {
     onTop !== null && (
       <Button
         block
-        style={{ height: 'auto', whiteSpace: 'normal' }}
+        style={{ height: 'auto', paddingBlock: 4, whiteSpace: 'normal' }}
         onClick={() => {
           setAmountText(toDecimalString(onTop));
         }}
