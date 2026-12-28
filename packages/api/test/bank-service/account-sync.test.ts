@@ -73,13 +73,12 @@ const ledger = async (accountId: string) => {
 };
 
 describe('an account’s balance at the bank', () => {
-  it('counts pending payments out that are in the ledger already, but not money coming in', async () => {
+  it('counts every pending payment that’s in the ledger, money coming in too, but not one you deleted', async () => {
     held.bank.reading = { transactions: [payment({ importId: 'kept' })], pending: [], balance: 9500 };
     const id = await link();
-    await held.repository.imports.importNew(id, [
-      payment({ importId: 'out', amount: -300 }),
-      payment({ importId: 'in', amount: 200, payee: 'Refund' }),
-    ]);
+    await held.repository.imports.importNew(id, [payment({ importId: 'other', amount: -50, payee: 'Deleted' })]);
+    const items = await held.repository.transactions.listTransactions({ accountId: id });
+    await held.repository.transactionEdits.deleteTransaction(items.find(({ payee }) => payee === 'Deleted')!.id);
     held.bank.reading = {
       transactions: [],
       pending: [
@@ -90,7 +89,7 @@ describe('an account’s balance at the bank', () => {
       balance: 9500,
     };
     await held.service.syncAccount(id);
-    expect(await held.repository.accounts.getAccount(id)).toHaveProperty('bankBalance', 9200);
+    expect(await held.repository.accounts.getAccount(id)).toMatchObject({ balance: 9400, bankBalance: 9400 });
   });
 
   it('leaves out what a pot still owes for payments not in the ledger', async () => {
@@ -106,7 +105,13 @@ describe('an account’s balance at the bank', () => {
     };
     const id = await link();
     await held.service.syncAccount(id);
-    expect(await account('Bills')).toHaveProperty('bankBalance', 5200);
+    const bills = await account('Bills');
+    expect(bills).toMatchObject({ balance: 4800, bankBalance: 5000 });
+    const [card] = await held.repository.transactions.listTransactions({ accountId: bills.id });
+    await held.repository.transactionEdits.deleteTransaction(card!.id);
+    await held.service.syncAccount(id);
+    const { bankBalance } = await account('Bills');
+    expect(bankBalance).toBe(5000 - card!.amount);
     expect(await account('Fun')).toHaveProperty('bankBalance', 700);
   });
 });

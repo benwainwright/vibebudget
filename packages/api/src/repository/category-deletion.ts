@@ -31,13 +31,7 @@ export class CategoryDeletionStore {
     }
     await this.repository.categories.requireCategory(moveTo, false);
     await this.repository.categories.requireCategory(categoryId, false);
-    const categorised = [
-      schema.transactions,
-      schema.transactionSplits,
-      schema.rules,
-      schema.recurringTransactions,
-      schema.pendingTransactions,
-    ];
+    const categorised = [schema.transactions, schema.transactionSplits, schema.rules, schema.recurringTransactions];
     for (const table of categorised) {
       await this.database.update(table).set({ categoryId: moveTo }).where(eq(table.categoryId, categoryId));
     }
@@ -67,10 +61,6 @@ export class CategoryDeletionStore {
       .update(schema.transactions)
       .set({ categoryId: null, categoryByHand: false })
       .where(eq(schema.transactions.categoryId, categoryId));
-    await this.database
-      .update(schema.pendingTransactions)
-      .set({ categoryId: null, chosen: false })
-      .where(eq(schema.pendingTransactions.categoryId, categoryId));
     await this.dropFromRules(categoryId);
     await this.database
       .update(schema.recurringTransactions)

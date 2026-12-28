@@ -60,12 +60,9 @@ async function setUp() {
 }
 
 describe('auto budget when a sync leaves a category overfunded', () => {
-  it('runs after a webhook, and tells your devices', async () => {
+  it('runs after a webhook, while the payment is still pending, and tells your devices', async () => {
     await setUp();
     expect(await webhook({ id: 'tx_gym', description: 'GYM', amount: -3000, settled: '' })).toHaveProperty('status', 200);
-    expect(await runs()).toHaveProperty('runs', []);
-
-    expect(await webhook({ id: 'tx_gym', description: 'GYM', amount: -3000 })).toHaveProperty('status', 200);
     const { runs: found, unseen } = await runs();
     expect(unseen).toBe(1);
     expect(found).toHaveLength(1);

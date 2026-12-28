@@ -19,7 +19,6 @@ import {
   CURRENT_ACCOUNT,
   GROUPS,
   NEXT_WEEK,
-  PENDING,
   RENT,
   SHOPPING,
   THIS_MONTH,
@@ -137,7 +136,6 @@ const REPLIES = new Map<string, unknown>([
   ['GET /api/recurring/suggestions', SUGGESTIONS],
   ['GET /api/transactions', { items: TRANSACTIONS, nextCursor: null }],
   ['GET /api/transactions/awaiting', [TYPED_IN]],
-  ['GET /api/pending', [PENDING]],
   ['GET /api/tags', ['party', 'shops']],
   ['GET /api/payees', PAYEES],
   ['GET /api/payees/similar', []],
@@ -158,7 +156,6 @@ const REPLIES = new Map<string, unknown>([
 
 const REPLIES_BY_SHAPE: readonly { shape: RegExp; reply: unknown }[] = [
   { shape: /^GET \/api\/transactions\/[^/]+\/pair-options$/, reply: TRANSACTIONS.slice(0, 2) },
-  { shape: /^GET \/api\/transactions\/[^/]+\/pending-options$/, reply: [PENDING] },
   { shape: /^GET \/api\/transactions\/[^/]+\/category-explanation$/, reply: EXPLANATION },
   { shape: /^GET \/api\/recurring\/[^/]+\/payments\/[^/]+\/options$/, reply: TRANSACTIONS.slice(0, 2) },
   {

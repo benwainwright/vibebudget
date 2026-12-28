@@ -1,7 +1,6 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { linkMonzo } from '#test/support/link-monzo.ts';
-import { anyText } from '#test/support/matchers.ts';
 import { monzoApp } from '#test/support/pots-fixtures.ts';
 
 const linkedWithPending = async () => {
@@ -11,23 +10,7 @@ const linkedWithPending = async () => {
   const { items } = await monzoApp.call.body('GET', '/transactions');
   const before = items.length;
 
-  expect(await monzoApp.call.body('GET', '/pending')).toEqual([
-    {
-      accountId,
-      importId: anyText,
-      date: anyText,
-      amount: -350,
-      payee: 'Coffee Cart',
-      bankPayee: 'Coffee Cart',
-      memo: '',
-      categoryId: null,
-      transferAccountId: null,
-      chosen: false,
-      recurringId: null,
-    },
-  ]);
-  expect(await monzoApp.call.body('GET', `/pending?accountId=${accountId}`)).toHaveLength(1);
-  expect(await monzoApp.call.body('GET', '/pending?accountId=other')).toEqual([]);
+  expect(items.filter((tx) => tx.pending === true)).toEqual([expect.objectContaining({ amount: -350, payee: 'Coffee Cart' })]);
   return { accountId, before, linkId };
 };
 
@@ -35,11 +18,12 @@ describe('unlinking and deleting accounts', () => {
   it('unlinks an account, keeping it and its transactions, and forgets the bank access', async () => {
     const { accountId, before, linkId } = await linkedWithPending();
     const unlinked = await monzoApp.call.body('POST', `/accounts/${accountId}/unlink`);
-    expect(await monzoApp.call.body('GET', '/pending')).toEqual([]);
-    expect(unlinked).toMatchObject({ id: accountId, bank: null, balance: 120_790 });
+    expect(unlinked).toMatchObject({ id: accountId, bank: null, balance: 120_440 });
     const accounts = await monzoApp.call.body('GET', '/accounts');
     expect(accounts.map((account) => account.bank)).toEqual([null, null, null, null]);
-    expect(await monzoApp.call.body('GET', '/transactions')).toHaveProperty('items.length', before);
+    const { items } = await monzoApp.call.body('GET', '/transactions');
+    expect(items).toHaveLength(before);
+    expect(items.filter((tx) => tx.pending === true)).toEqual([]);
     await expect(monzoApp.repository.bankLinks.getBankLink(linkId as string)).rejects.toThrow(/not found/);
     expect(await monzoApp.repository.bankLinks.getBankToken(linkId as string)).toBeNull();
     expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('accounts', []);

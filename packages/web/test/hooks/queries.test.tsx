@@ -29,13 +29,11 @@ describe('hooks that read from the API', () => {
     { name: 'payees', useIt: () => useQueries.usePayees(), path: '/api/payees' },
     { name: 'similar payees', useIt: () => useQueries.useSimilarPayees(true), path: '/api/payees/similar' },
     { name: 'dashboard', useIt: () => useQueries.useDashboard(), path: '/api/dashboard' },
-    { name: 'pending pair options', useIt: () => useQueries.usePendingPairOptions('t1'), path: '/api/transactions/t1/pending-options' },
     {
       name: 'overdue options',
       useIt: () => useQueries.useOverdueOptions('s1', RANGE[0]),
       path: `/api/recurring/s1/payments/${RANGE[0]}/options`,
     },
-    { name: 'pending', useIt: () => useQueries.usePending('a1'), path: '/api/pending' },
     { name: 'spending', useIt: () => useQueries.useSpending(...RANGE), path: '/api/reports/spending' },
     { name: 'payee spending', useIt: () => useQueries.usePayeeSpending(...RANGE), path: '/api/reports/payees' },
     { name: 'awaiting', useIt: () => useQueries.useAwaiting(), path: '/api/transactions/awaiting' },

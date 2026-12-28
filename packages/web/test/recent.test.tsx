@@ -1,5 +1,5 @@
 import { formatDate } from '#src/lib/format.ts';
-import type { RecentTransaction } from '@budget/core';
+import type { Transaction } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { account, choose, closeDialog, mockApi, page, pendingPayment, renderApp, transaction } from './support/harness.tsx';
@@ -24,13 +24,12 @@ const SPLIT = transaction({
   ],
 });
 
-function setup(recent: RecentTransaction[], extra: Record<string, unknown> = {}) {
+function setup(recent: Transaction[], extra: Record<string, unknown> = {}) {
   return mockApi({
     'GET /api/accounts': [account(), account({ id: 'acc-2', name: 'Savings' })],
     'GET /api/categories': categories,
     'GET /api/tags': [],
     'GET /api/payees': [],
-    'GET /api/pending': recent.filter((item) => 'importId' in item),
     'GET /api/transactions': page([]),
     'GET /api/dashboard': {
       period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },
@@ -77,10 +76,7 @@ describe('the Recent card', () => {
     expect(await row('Big shop')).toHaveTextContent('Split: Food, Fun (Toys), Transfer: Savings');
     expect(within(list).getByRole('link', { name: 'Cafe' })).toHaveAttribute('href', '/transactions?q=payee%20%3D%20Cafe');
     expect(within(list).getByRole('link', { name: 'Choose category for Mystery' })).toHaveAttribute('href', '/categorise/odd');
-    expect(within(list).getByRole('link', { name: 'Choose category for Card shop' })).toHaveAttribute(
-      'href',
-      `/categorise/${encodeURIComponent('pending:acc-1:p1')}`,
-    );
+    expect(within(list).getByRole('link', { name: 'Choose category for Card shop' })).toHaveAttribute('href', '/categorise/p1');
     expect(within(list).queryByRole('link', { name: 'Choose category for Cafe' })).not.toBeInTheDocument();
   });
 
@@ -159,42 +155,23 @@ describe('the Recent card', () => {
     expect(api.sent('PUT', '/api/transactions/big/splits')[0]?.body).toEqual({ splits: [] });
   });
 
-  it('changes the category of a payment that’s still pending', async () => {
-    const api = setup([pendingPayment({ categoryId: 'food' }), pendingPayment({ importId: 'p2', payee: 'Other' }), transaction()], {
-      'PUT /api/pending/acc-1/p1': waiting,
-    });
+  it('edits a payment that’s still pending like any other', async () => {
+    const api = setup([pendingPayment({ categoryId: 'food' }), transaction()], { 'PATCH /api/transactions/p1': waiting });
     const { user } = renderApp('/');
-    const edit = async () => {
-      await user.click(await screen.findByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` }));
-      return screen.findByRole('form', { name: 'Edit pending payment' });
-    };
-    await edit();
-    await closeDialog(user);
-    await closed();
-    await user.click(within(await edit()).getByRole('button', { name: 'Save' }));
-    await closed();
-    expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(0);
-    const form = await edit();
+    await user.click(await screen.findByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` }));
+    const form = await screen.findByRole('form', { name: 'Edit transaction' });
     await choose({ user, container: form, label: 'Category', option: 'Fun' });
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await closed();
     await pill('Card shop', 'Fun');
-    await pill('Other', 'Choose category');
-    expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'fun', transferAccountId: null });
+    expect(within(await row('Card shop')).getByText('Pending')).toBeInTheDocument();
+    expect(api.sent('PATCH', '/api/transactions/p1')[0]?.body).toMatchObject({ categoryId: 'fun', transferAccountId: null });
   });
 
-  it('has nothing to edit on a pending payment typed in as a split', async () => {
-    setup([pendingPayment({ categoryId: 'split', typedId: 'typed' })]);
-    renderApp('/');
-    expect(within(await row('Card shop')).getByText('Split')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument();
-  });
-
-  it('settles a pending payment straight away, below what’s still pending that day', async () => {
-    const other = pendingPayment({ importId: 'p2', payee: 'Other' });
-    const older = transaction({ categoryId: 'food' });
-    const api = setup([pendingPayment(), other, older], {
-      'POST /api/pending/acc-1/p1/settle': waiting,
+  it('settles a pending payment straight away', async () => {
+    const other = pendingPayment({ id: 'p2', payee: 'Other' });
+    const api = setup([pendingPayment(), other, transaction({ categoryId: 'food' })], {
+      'POST /api/transactions/p1/settle': waiting,
     });
     const { user } = renderApp('/');
     expect(within(await row('Cafe')).queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
@@ -202,18 +179,14 @@ describe('the Recent card', () => {
     await waitFor(async () => {
       expect(within(await row('Card shop')).queryByText('Pending')).not.toBeInTheDocument();
     });
-    expect(order()).toEqual(['recent-Other', 'recent-Card shop', 'recent-Cafe']);
-    const settling = within(await row('Card shop'));
-    expect(settling.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
-    expect(settling.getByRole('button', { name: /^Edit/ })).toBeDisabled();
-    expect(settling.getByText('Choose category')).toBeInTheDocument();
-    expect(settling.queryByRole('link', { name: 'Choose category for Card shop' })).not.toBeInTheDocument();
+    expect(order()).toEqual(['recent-Card shop', 'recent-Other', 'recent-Cafe']);
+    expect(within(await row('Card shop')).queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
     expect(within(await row('Other')).getByText('Pending')).toBeInTheDocument();
-    expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
+    expect(api.sent('POST', '/api/transactions/p1/settle')).toHaveLength(1);
   });
 
-  it('can be edited and categorised once settled, and is pending again if that fails', async () => {
-    const list: RecentTransaction[] = [pendingPayment()];
+  it('is pending again if settling fails', async () => {
+    const list: Transaction[] = [pendingPayment()];
     let isBroken = true;
     setup([], {
       'GET /api/dashboard': () => ({
@@ -225,11 +198,11 @@ describe('the Recent card', () => {
         recent: [...list],
         month: '2026-12',
       }),
-      'POST /api/pending/acc-1/p1/settle': () => {
+      'POST /api/transactions/p1/settle': () => {
         if (isBroken) {
           return { status: 500, body: { error: 'Settling broke' } };
         }
-        list[0] = transaction({ id: 'new', payee: 'Card shop', date: '2026-12-13' });
+        list[0] = pendingPayment({ pending: false });
         return list[0];
       },
     });
@@ -242,7 +215,7 @@ describe('the Recent card', () => {
     expect(within(await row('Card shop')).getByText('Pending')).toBeInTheDocument();
     isBroken = false;
     await settle();
-    expect(await screen.findByRole('link', { name: 'Choose category for Card shop' })).toHaveAttribute('href', '/categorise/new');
+    expect(await screen.findByRole('link', { name: 'Choose category for Card shop' })).toHaveAttribute('href', '/categorise/p1');
     expect(screen.getByRole('button', { name: `Edit Card shop, ${formatDate('2026-12-13')}` })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /^Settle/ })).not.toBeInTheDocument();
   });

@@ -68,10 +68,6 @@
   padding-inline: 12px 0;
 }
 
-.asTable .txNote > td {
-  padding-block: 8px;
-}
-
 .asTable .txInGroup .cPayee {
   padding-left: 28px;
 }
@@ -100,12 +96,6 @@
   padding: 0;
   border: none;
   background: none !important;
-}
-
-:is(.asTwoLines, .onPhone) tbody tr.txNote {
-  display: block;
-  height: auto;
-  padding-block: 8px;
 }
 
 :is(.asTwoLines, .onPhone) tbody tr.txInGroup {

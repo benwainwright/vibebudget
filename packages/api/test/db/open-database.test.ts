@@ -217,7 +217,6 @@ describe('schema', () => {
       schema.transactionSplits,
       schema.rules,
       schema.deletedImports,
-      schema.pendingTransactions,
       schema.settledPayments,
       schema.paymentChanges,
     ].flatMap((table) => getTableConfig(table).foreignKeys.map((key) => getTableConfig(key.reference().foreignTable).name));
@@ -239,9 +238,6 @@ describe('schema', () => {
       'transactions',
       'accounts',
       'accounts',
-      'accounts',
-      'accounts',
-      'recurring_transactions',
       'recurring_transactions',
       'transactions',
       'recurring_transactions',

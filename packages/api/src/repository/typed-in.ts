@@ -17,11 +17,8 @@ type BankTransaction = Omit<ImportedTransaction, 'importId'> & { importId: strin
 const isTransfer = ({ transferAccountId, splits }: Pick<HandEntryInput, 'transferAccountId' | 'splits'>): boolean =>
   hasText(transferAccountId) || splits.some((part) => hasText(part.transferAccountId));
 
-const isSettledAs = (typed: TransactionRow, transaction: ImportedTransaction): boolean =>
-  typed.pendingImportId === transaction.importId && (typed.categoryId !== SPLIT_CATEGORY_ID || typed.amount === transaction.amount);
-
 function closestTyped(
-  transaction: ImportedTransaction & { accountId: string },
+  transaction: Pick<ImportedTransaction, 'date' | 'amount' | 'payee' | 'transferAccountId'> & { accountId: string },
   waiting: readonly TransactionRow[],
 ): TransactionRow | undefined {
   const isPotMove = hasText(transaction.transferAccountId);
@@ -30,8 +27,11 @@ function closestTyped(
     .toSorted(sameAccountThenNearest(transaction))[0];
 }
 
+function categoryFrom(typed: TransactionRow, { categoryId = null, categoryByHand = false, transferAccountId }: BankTransaction) {
+  return typed.categoryId === null && !hasText(transferAccountId) ? { categoryId, categoryByHand } : {};
+}
+
 function asTheBanks(typed: TransactionRow, bank: BankTransaction) {
-  const { categoryId = null, categoryByHand = false } = bank;
   return {
     source: 'bank' as const,
     importId: bank.importId,
@@ -41,9 +41,9 @@ function asTheBanks(typed: TransactionRow, bank: BankTransaction) {
     memo: typed.memo || bank.memo,
     recurringId: typed.recurringId ?? bank.recurringId ?? null,
     potId: bank.potId ?? null,
-    ...(typed.categoryId === null && !hasText(bank.transferAccountId) && { categoryId, categoryByHand }),
+    ...categoryFrom(typed, bank),
     awaitingBank: false,
-    pendingImportId: null,
+    pending: bank.pending ?? false,
     paired: true,
   };
 }
@@ -81,18 +81,14 @@ export class TypedInStore {
     }
     await this.database.update(schema.transactions).set({ awaitingBank: true }).where(eq(schema.transactions.id, created.id));
     const match = await this.surelyTheBanks(created.id);
-    if (match) {
-      return this.pair({ typedId: created.id, bankId: match.id });
-    }
-    await this.repository.pendingPairs.pairPendingByItself(fields.accountId);
-    return this.repository.transactions.getTransaction(created.id);
+    return match ? this.pair({ typedId: created.id, bankId: match.id }) : this.repository.transactions.getTransaction(created.id);
   }
 
   public async awaitingBank(): Promise<Transaction[]> {
     const rows = await this.database
       .select()
       .from(schema.transactions)
-      .where(and(eq(schema.transactions.awaitingBank, true), isNull(schema.transactions.pendingImportId)))
+      .where(eq(schema.transactions.awaitingBank, true))
       .orderBy(...NEWEST_FIRST);
     return this.repository.splits.withSplits(rows.map((row) => toTransaction(row)));
   }
@@ -136,20 +132,13 @@ export class TypedInStore {
 
   public async keepWithoutBank(typedId: string): Promise<Transaction> {
     await this.awaitingRow(typedId);
-    await this.database
-      .update(schema.transactions)
-      .set({ awaitingBank: false, pendingImportId: null })
-      .where(eq(schema.transactions.id, typedId));
+    await this.database.update(schema.transactions).set({ awaitingBank: false }).where(eq(schema.transactions.id, typedId));
     return this.repository.transactions.getTransaction(typedId);
   }
 
   public async claimTypedIn(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
     const { transactions } = schema;
-    const accountIds = await this.repository.pots.accountWithItsPots(accountId);
-    const waiting = await this.database
-      .select()
-      .from(transactions)
-      .where(and(inArray(transactions.accountId, accountIds), eq(transactions.awaitingBank, true)));
+    const waiting = await this.waitingNear(accountId);
     if (waiting.length === 0 || imported.length === 0) {
       return [...imported];
     }
@@ -160,10 +149,7 @@ export class TypedInStore {
     const { claimed, rest } = claimEach({
       arrived: imported,
       waiting,
-      findMatch: (transaction, left) =>
-        known.has(transaction.importId)
-          ? undefined
-          : (left.find((typed) => isSettledAs(typed, transaction)) ?? closestTyped({ ...transaction, accountId }, left)),
+      findMatch: (transaction, left) => (known.has(transaction.importId) ? undefined : closestTyped({ ...transaction, accountId }, left)),
     });
     for (const { transaction, row } of claimed) {
       await this.database
@@ -172,6 +158,26 @@ export class TypedInStore {
         .where(eq(transactions.id, row.id));
     }
     return rest;
+  }
+
+  public async pairIfSure(bankId: string): Promise<void> {
+    const bank = await this.repository.transactions.transactionRow(bankId);
+    if (bank.paired || bank.transferId !== null || bank.categoryId === SPLIT_CATEGORY_ID) {
+      return;
+    }
+    const typed = closestTyped({ ...bank, payee: bank.bankPayee ?? bank.payee }, await this.waitingNear(bank.accountId));
+    if (typed) {
+      await this.pair({ typedId: typed.id, bankId });
+    }
+  }
+
+  private async waitingNear(accountId: string): Promise<TransactionRow[]> {
+    const { transactions } = schema;
+    const accountIds = await this.repository.pots.accountWithItsPots(accountId);
+    return this.database
+      .select()
+      .from(transactions)
+      .where(and(inArray(transactions.accountId, accountIds), eq(transactions.awaitingBank, true)));
   }
 
   private async surelyTheBanks(typedId: string): Promise<TransactionRow | undefined> {
@@ -211,6 +217,7 @@ export class TypedInStore {
       .set({
         ...asTheBanks(typed, bank),
         accountId: bank.accountId,
+        settledByHand: bank.settledByHand,
         note: typed.note || bank.note,
         tags: [...new Set([...typed.tags, ...bank.tags])],
       })

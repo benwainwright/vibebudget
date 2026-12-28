@@ -1,18 +1,16 @@
 import {
-  required,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   automate,
   isQueryTextMatch,
   underEachName,
   type Automation,
-  type PendingTransaction,
   type QueryNames,
   type RecurringTransaction,
   type Rule,
   type Transaction,
 } from '@budget/core';
-import type { PendingLinks, TransactionLinks } from '#src/repository/shared.ts';
+import type { TransactionLinks } from '#src/repository/shared.ts';
 
 export interface Automations {
   rules: Rule[];
@@ -60,25 +58,10 @@ function changeTo(transaction: Transaction, { rules, recurring, names }: Automat
 export const changesToSaved = (transactions: readonly Transaction[], automations: Automations): SavedChange[] =>
   transactions.flatMap((transaction) => changeTo(transaction, automations));
 
-export function changesToPending(payments: readonly PendingTransaction[], { rules, recurring, names }: Automations): PendingLinks[] {
-  const suggested = payments
-    .filter((payment) => !payment.chosen)
-    .map((payment) => ({ payment, result: automate({ transaction: payment, rules, recurring, names }) }));
-  return suggested
-    .filter(({ payment, result }) => result.categoryId !== null && result.categoryId !== payment.categoryId)
-    .map(({ payment: { accountId, importId, recurringId }, result }) => ({
-      accountId,
-      importId,
-      categoryId: required(result.categoryId),
-      recurringId: recurringId ?? result.recurringId,
-      transferAccountId: result.transferAccountId,
-    }));
-}
-
-export function countChanges(saved: readonly SavedChange[], pending: readonly PendingLinks[]): ApplyResult {
+export function countChanges(saved: readonly SavedChange[]): ApplyResult {
   const count = (isCounted: (change: SavedChange) => boolean) => saved.filter((change) => isCounted(change)).length;
   return {
-    categorised: count(({ before, after }) => before.categoryId !== after.categoryId) + pending.length,
+    categorised: count(({ before, after }) => before.categoryId !== after.categoryId),
     linked: count(({ before, after }) => before.recurringId !== after.recurringId),
     renamed: count(({ after }) => after.payee !== undefined),
     memos: count(({ after }) => after.memo !== undefined),

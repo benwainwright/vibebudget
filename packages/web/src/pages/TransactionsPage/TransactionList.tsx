@@ -7,18 +7,7 @@ import type { useTransactionsPage } from './useTransactionsPage.ts';
 type TransactionListProperties = Readonly<
   Pick<
     ReturnType<typeof useTransactionsPage>,
-    | 'sort'
-    | 'order'
-    | 'sortBy'
-    | 'selected'
-    | 'shownRows'
-    | 'pick'
-    | 'pendingRows'
-    | 'context'
-    | 'shownEntries'
-    | 'openDays'
-    | 'toggleDay'
-    | 'columnChoice'
+    'sort' | 'order' | 'sortBy' | 'selected' | 'shownRows' | 'pick' | 'context' | 'shownEntries' | 'openDays' | 'toggleDay' | 'columnChoice'
   >
 >;
 

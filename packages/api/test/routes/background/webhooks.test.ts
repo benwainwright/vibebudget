@@ -53,7 +53,7 @@ describe('Monzo webhooks', () => {
     const laterSendResult = await send({ type: 'transaction.created', data: transaction });
     expect(await laterSendResult.json()).toEqual({ ignored: true });
 
-    vi.spyOn(monzoApp.repository.pending, 'savePending').mockRejectedValueOnce(new Error('Database asleep'));
+    vi.spyOn(monzoApp.repository.imports, 'importNew').mockRejectedValueOnce(new Error('Database asleep'));
     const failed = await send({ type: 'transaction.created', data: { ...transaction, account_id: 'acc_mock_monzo' } });
     expect(failed.status).toBe(500);
     expect(await failed.json()).toEqual({ error: 'Database asleep' });

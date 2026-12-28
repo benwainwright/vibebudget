@@ -86,7 +86,7 @@ export class WebhookRecorder {
 
   private async leaveOut({ account, data, type }: LeaveOutInput): Promise<WebhookOutcome> {
     if (hasText(data.id)) {
-      await this.context.repository.pending.removePending(account.id, data.id);
+      await this.context.repository.pending.drop(account.id, data.id);
     }
     logEvent({ area: 'webhook', message: 'Ignored: a transaction the app leaves out', details: { type, ...loggedDetails(data) } });
     return IGNORED;
@@ -108,7 +108,7 @@ export class WebhookRecorder {
   private async recordPayment({ account, data, origin }: RecordPaymentInput): Promise<WebhookOutcome> {
     const { bank, autoBudgeter } = this.context;
     const isSettled = Boolean(data.settled);
-    const before = isSettled ? await autoBudgeter.beforeSync() : null;
+    const before = await autoBudgeter.beforeSync();
     const payment = mapTransaction(data);
     const result = await bank.recordFromBank({ accountId: account.id, payment, settled: isSettled });
     if (!result) {

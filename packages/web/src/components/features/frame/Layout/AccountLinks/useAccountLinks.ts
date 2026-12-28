@@ -9,7 +9,6 @@ export function useAccountLinks() {
   const accounts = data.filter((account) => !account.closed && !account.pot);
   const warm = (accountId: string) => {
     void quietly(queryClient.infiniteQuery(queries.transactions({ accountId })));
-    void quietly(queryClient.query(queries.pending(accountId)));
   };
   return {
     hasFailed: isLoadingError,

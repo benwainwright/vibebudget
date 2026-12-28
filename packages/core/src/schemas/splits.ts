@@ -52,9 +52,4 @@ export const pairSchema = z.object({
   splits: splitPartsSchema.optional(),
 });
 
-export const pairPendingSchema = z.object({
-  accountId: idSchema,
-  importId: idSchema,
-});
-
 export const splitsSchema = z.object({ splits: splitPartsSchema });

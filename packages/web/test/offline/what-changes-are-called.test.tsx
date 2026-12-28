@@ -1,5 +1,5 @@
 import { formatDate } from '#src/lib/format.ts';
-import type { ExpectedPayment, PendingTransaction, RecurringSummary, ToCategorise } from '@budget/core';
+import type { ExpectedPayment, RecurringSummary, ToCategorise } from '@budget/core';
 import { act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
@@ -12,8 +12,12 @@ import { useSettlePayment } from '#src/components/domain/payments/OverduePayment
 import { useSaveRecurring } from '#src/components/domain/payments/RecurringForm/useSaveRecurring.ts';
 import { useSaveRule } from '#src/components/domain/rules/RuleForm/useSaveRule.ts';
 import { useScheduleSuggestions } from '#src/components/domain/payments/ScheduleSuggestions/useScheduleSuggestions.ts';
-import { useCategorisePending, useSettlePending } from '#src/components/domain/transactions/TransactionRow/usePendingActions.ts';
-import { useCategorise, useRemoveTransaction, useSplit } from '#src/components/domain/transactions/TransactionRow/useSettledActions.ts';
+import {
+  useCategorise,
+  useRemoveTransaction,
+  useSettle,
+  useSplit,
+} from '#src/components/domain/transactions/TransactionRow/useRowChanges.ts';
 import { usePairing } from '#src/components/features/home/WaitingForBank/PairPicker/usePairing.ts';
 import { keptChanges } from '#src/offline/kept-changes.ts';
 import { useCategorise as useCategoriseNext } from '#src/pages/CategorisePage/useCategorise.ts';
@@ -36,11 +40,11 @@ import { runHook, submitted } from '#test/support/run-hook.tsx';
 const month = '2026-12';
 const cafe = transaction();
 const typed = transaction({ id: 'typed', payee: 'Pub' });
-const card: PendingTransaction = pendingPayment();
+const card = pendingPayment();
 const series = { id: 's1', name: 'Rent', query: 'payee = Rent' } as RecurringSummary;
 const payment = { recurringId: 's1', name: 'Rent', date: '2026-12-28', due: '2026-12-28', usual: { amount: -5 } } as ExpectedPayment;
 const rule = { name: 'Coffee', enabled: true } as never;
-const toDo = { key: 't1', accountId: 'acc-1', importId: null, payee: 'Cafe', date: '2026-12-03', amount: -450 } as ToCategorise;
+const toDo = { key: 't1', accountId: 'acc-1', pending: false, payee: 'Cafe', date: '2026-12-03', amount: -450 } as ToCategorise;
 const entry = {
   id: 'optimistic-1',
   accountId: 'acc-1',
@@ -232,14 +236,8 @@ const NAMED: [string, () => Promise<string[]>][] = [
     ),
   ],
   [
-    'Put Card shop, 13 Dec in Fun',
-    labelOf(useCategorisePending, ({ mutate }) => {
-      mutate({ payment: card, categoryId: 'fun', transferAccountId: null });
-    }),
-  ],
-  [
     'Settle Card shop, 13 Dec',
-    labelOf(useSettlePending, ({ mutate }) => {
+    labelOf(useSettle, ({ mutate }) => {
       mutate(card);
     }),
   ],
@@ -252,7 +250,7 @@ const NAMED: [string, () => Promise<string[]>][] = [
   [
     'Put Cafe, 3 Dec in Fun',
     labelOf(useCategoriseNext, ({ mutate }) => {
-      mutate({ item: { ...toDo, importId: 'p1' }, categoryId: 'fun', isOnBudget: true });
+      mutate({ item: { ...toDo, pending: true }, categoryId: 'fun', isOnBudget: true });
     }),
   ],
   [
@@ -261,15 +259,6 @@ const NAMED: [string, () => Promise<string[]>][] = [
       () => usePairing('typed', () => undefined),
       ({ pair }) => {
         pair('t1');
-      },
-    ),
-  ],
-  [
-    'Sort out Pub, 3 Dec, which you typed in',
-    labelOf(
-      () => usePairing('typed', () => undefined),
-      ({ choosePending }) => {
-        choosePending(card);
       },
     ),
   ],

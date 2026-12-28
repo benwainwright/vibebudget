@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { spendInBudget } from '#src/budget/spend-in-budget.ts';
-import { account, emptyBudget, mockApi, pendingPayment, renderApp, transaction } from './support/harness.tsx';
+import { account, emptyBudget, mockApi, renderApp, transaction } from './support/harness.tsx';
 
 const line = ({ id, name, available, extra = {} }: { id: string; name: string; available: number; extra?: Record<string, unknown> }) => ({
   id,
@@ -40,7 +40,7 @@ const budget = (readyToAssign: number) => ({
 const toDo = ({ key, payee, amount, extra = {} }: { key: string; payee: string; amount: number; extra?: Record<string, unknown> }) => ({
   key,
   accountId: 'acc-1',
-  importId: null as string | null,
+  pending: false,
   date: '2026-12-03',
   amount,
   payee,
@@ -73,7 +73,7 @@ function setup({
 }: {
   items: ReturnType<typeof toDo>[];
   dues?: unknown[];
-  recent?: { key: string; accountId: string; importId: string | null; date: string; amount: number; payee: string; memo: string }[];
+  recent?: { key: string; accountId: string; pending: boolean; date: string; amount: number; payee: string; memo: string }[];
 }) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-14T12:00:00Z'));
@@ -92,19 +92,11 @@ function setup({
       billsDue: dues,
       upcoming: [],
       toCategorise: state.items,
-      recent: recent.map(({ key, importId, ...item }) => {
-        const categoryId = state.done.has(key) ? 'food' : null;
-        return importId === null ? transaction({ ...item, id: key, categoryId }) : pendingPayment({ ...item, importId, categoryId });
-      }),
+      recent: recent.map(({ key, ...item }) => transaction({ ...item, id: key, categoryId: state.done.has(key) ? 'food' : null })),
       month: '2026-12',
     }),
     'GET /api/categories': { groups: [], categories: [{ id: 'food', groupId: 'g2', name: 'Food', sortOrder: 0 }] },
-    ...Object.fromEntries(
-      [...items, ...recent].map((item) => [
-        item.importId === null ? `PATCH /api/transactions/${item.key}` : `PUT /api/pending/${item.accountId}/${item.importId}`,
-        () => done(item.key),
-      ]),
-    ),
+    ...Object.fromEntries([...items, ...recent].map((item) => [`PATCH /api/transactions/${item.key}`, () => done(item.key)])),
     'GET /api/settings/dashboard': { order: ['uncategorised'], hidden: [], categories: [] },
   });
 }
@@ -177,16 +169,18 @@ describe('categorising from the home page', () => {
 
   it('offers Ready to Assign for money in, finds a category by name, and goes home after the last', async () => {
     const api = setup({
-      items: [toDo({ key: 'pending:acc-1:p1', payee: 'Refund', amount: 2500, extra: { importId: 'p1', date: '2026-12-13' } })],
+      items: [toDo({ key: 'p1', payee: 'Refund', amount: 2500, extra: { pending: true, date: '2026-12-13' } })],
     });
-    const { user } = renderApp(`/categorise/${encodeURIComponent('pending:acc-1:p1')}`);
+    const { user } = renderApp('/categorise/p1');
     expect(await screen.findByRole('heading', { name: 'Categorise Refund' })).toBeInTheDocument();
     expect(within(screen.getByTestId('categorise-item')).getByText('Pending')).toBeInTheDocument();
-    expect(screen.getByText(/once this settles/)).toBeInTheDocument();
     expect(options()[0]).toBe('Put it in Ready to Assign');
     expect(within(screen.getByTestId('option-Ready to Assign')).getByText('£35.00 left after this')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Skip this one' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Split it/ })).toHaveAttribute('href', '/transactions');
+    expect(screen.getByRole('link', { name: /Split it/ })).toHaveAttribute(
+      'href',
+      `/transactions?q=${encodeURIComponent('category = none and month = 2026-12')}`,
+    );
 
     const find = screen.getByLabelText('Search categories');
     await user.type(find, 'nothing');
@@ -196,7 +190,7 @@ describe('categorising from the home page', () => {
     expect(options()).toEqual(['Put it in Food']);
     await user.click(screen.getByRole('button', { name: /^Put it in Food\b/ }));
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null });
+      expect(api.sent('PATCH', '/api/transactions/p1')[0]?.body).toEqual({ categoryId: 'food', transferAccountId: null });
     });
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -239,7 +233,7 @@ describe('categorising from the home page', () => {
 
   it('counts nothing against the budget for one in an account off it, and opens a pending one too', async () => {
     const boiler = toDo({ key: 'b1', payee: 'Boiler', amount: -7000, extra: { accountId: 'house' } });
-    const hire = toDo({ key: 'pending:house:p9', payee: 'Skip hire', amount: -100, extra: { accountId: 'house', importId: 'p9' } });
+    const hire = toDo({ key: 'p9', payee: 'Skip hire', amount: -100, extra: { accountId: 'house', pending: true } });
     setup({ items: [], dues: [], recent: [boiler, hire] });
     const { user } = renderApp('/categorise/b1');
     expect(within(await screen.findByTestId('option-Food')).getByText('£60.00 left after this')).toBeInTheDocument();

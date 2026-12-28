@@ -9,9 +9,9 @@ import {
   hasText,
   required,
 } from '@budget/core';
-import { FIRST_KNOWN_PAYEE, RULE_COLUMNS, id, type TransactionLinks, type PendingKey } from './shared.ts';
+import { FIRST_KNOWN_PAYEE, RULE_COLUMNS, id, type TransactionLinks } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
-import { asc, sql, eq, and } from 'drizzle-orm';
+import { asc, sql, eq } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import { reorder } from './reorder.ts';
 import type { Database } from '#src/db/client.ts';
@@ -90,21 +90,6 @@ export class RulesStore {
       if (hasText(transferAccountId) && required(row).transferId === null) {
         await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
       }
-    }
-  }
-
-  public async savePendingLinks(links: readonly (PendingKey & Omit<TransactionLinks, 'id'>)[]): Promise<void> {
-    for (const { accountId, importId, categoryId, recurringId, transferAccountId } of links) {
-      await this.database
-        .update(schema.pendingTransactions)
-        .set({ categoryId, recurringId, transferAccountId })
-        .where(
-          and(
-            eq(schema.pendingTransactions.accountId, accountId),
-            eq(schema.pendingTransactions.importId, importId),
-            eq(schema.pendingTransactions.chosen, false),
-          ),
-        );
     }
   }
 

@@ -8,7 +8,7 @@ import type { Repository } from './repository.ts';
 
 const EARLIER_POTS = 'earlier-pot-moves';
 
-type ImportTable = typeof schema.transactions | typeof schema.deletedImports | typeof schema.pendingTransactions;
+type ImportTable = typeof schema.transactions | typeof schema.deletedImports;
 type NewTransaction = typeof schema.transactions.$inferInsert;
 
 interface BothSidesInput {
@@ -60,12 +60,11 @@ export class StatementsStore {
   ) {}
 
   public async missingFromStatement(accountId: string, rows: readonly StatementRow[]) {
-    const [kept, deleted, pending] = await Promise.all([
+    const [kept, deleted] = await Promise.all([
       this.importIdsIn(schema.transactions, accountId),
       this.importIdsIn(schema.deletedImports, accountId),
-      this.importIdsIn(schema.pendingTransactions, accountId),
     ]);
-    const unknown = rows.filter((row) => row.amount !== 0 && !kept.has(row.importId) && !pending.has(row.importId));
+    const unknown = rows.filter((row) => row.amount !== 0 && !kept.has(row.importId));
     const wanted = unknown.filter((row) => !deleted.has(row.importId));
     return {
       missing: wanted.filter((row) => !row.potTransfer),

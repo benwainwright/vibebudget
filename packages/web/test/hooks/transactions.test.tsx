@@ -8,19 +8,20 @@ import { useBulk } from '#src/pages/TransactionsPage/BulkActions/useBulk.ts';
 import { useBulkActions } from '#src/pages/TransactionsPage/BulkActions/useBulkActions.ts';
 import { useBulkEditForm } from '#src/pages/TransactionsPage/BulkActions/BulkEditForm/useBulkEditForm.ts';
 import { useBulkFields } from '#src/pages/TransactionsPage/BulkActions/BulkEditForm/useBulkFields.ts';
-import { useCategorise, useSplit } from '#src/components/domain/transactions/TransactionRow/useSettledActions.ts';
-import { useCategorisePending } from '#src/components/domain/transactions/TransactionRow/usePendingActions.ts';
+import {
+  useCategorise,
+  useRemoveTransaction,
+  useSettle,
+  useSplit,
+} from '#src/components/domain/transactions/TransactionRow/useRowChanges.ts';
 import { useCollapseTransfers } from '#src/components/features/transactions/TransfersRow/useCollapseTransfers.ts';
 import { useEditTransactionForm } from '#src/components/domain/transactions/EditTransactionForm/useEditTransactionForm.ts';
 import { useOpenDays } from '#src/pages/TransactionsPage/useOpenDays.ts';
-import { usePendingForm } from '#src/components/features/home/RecentTransactions/PendingForm/usePendingForm.ts';
 import { usePicked } from '#src/pages/TransactionsPage/usePicked.ts';
 import type { DialogChoice } from '#src/components/domain/transactions/TransactionDialog/TransactionDialog.tsx';
 import { useRecentTransactions } from '#src/components/features/home/RecentTransactions/useRecentTransactions.ts';
-import { useRemoveTransaction } from '#src/components/domain/transactions/TransactionRow/useSettledActions.ts';
 import { useRowContext } from '#src/pages/TransactionsPage/useRowContext.ts';
 import { useSaveTransaction } from '#src/components/domain/transactions/EditTransactionForm/useSaveTransaction.ts';
-import { useSettlePending } from '#src/components/domain/transactions/TransactionRow/usePendingActions.ts';
 import { useShownAccount } from '#src/pages/TransactionsPage/useShownAccount.ts';
 import { useFetchedRows } from '#src/pages/TransactionsPage/useFetchedRows.ts';
 import { useShownEntries } from '#src/pages/TransactionsPage/useShownEntries.ts';
@@ -110,7 +111,6 @@ const keepList = ({ queryClient }: Runner, ...items: Transaction[]) => {
 const listed = ({ queryClient }: Runner) =>
   queryClient.getQueryData<{ pages: { items: Transaction[] }[] }>(LIST)?.pages.flatMap(({ items }) => items);
 const [first, second] = [transaction(), transaction({ id: 't2' })];
-const settlement = '/api/pending/acc-1/p1';
 
 describe('useCategorise', () => {
   it('shows the category on that transaction at once', async () => {
@@ -144,38 +144,36 @@ describe('useRemoveTransaction', () => {
   });
 });
 
-describe('useCategorisePending', () => {
-  it('shows the category on that payment alone', async () => {
-    const hook = runHook(useCategorisePending, { routes: { [`PUT ${settlement}`]: ok } });
-    hook.queryClient.setQueryData(['pending', 'all'], [pendingPayment(), pendingPayment({ importId: 'p2' })]);
-    await hook.act(({ mutateAsync }) => mutateAsync({ payment: pendingPayment(), categoryId: 'food', transferAccountId: null }));
-    expect(hook.queryClient.getQueryData(['pending', 'all'])).toMatchObject([{ categoryId: 'food' }, { categoryId: null }]);
-  });
-});
-
-describe('useSettlePending', () => {
-  it('takes the payment off the pending list', async () => {
-    const hook = runHook(useSettlePending, { routes: { [`POST ${settlement}/settle`]: ok } });
-    hook.queryClient.setQueryData(['pending', 'all'], [pendingPayment(), pendingPayment({ importId: 'p2' })]);
+describe('useSettle', () => {
+  it('shows that payment as settled at once', async () => {
+    const hook = runHook(useSettle, { routes: { 'POST /api/transactions/p1/settle': ok } });
+    const other = pendingPayment({ id: 'p2' });
+    keepList(hook, pendingPayment(), other);
+    hook.queryClient.setQueryData(['dashboard'], { recent: [pendingPayment(), other] });
     await hook.act(({ mutateAsync }) => mutateAsync(pendingPayment()));
-    expect(hook.queryClient.getQueryData(['pending', 'all'])).toMatchObject([{ importId: 'p2' }]);
+    const expected = [
+      { id: 'p1', pending: false },
+      { id: 'p2', pending: true },
+    ];
+    expect(listed(hook)).toMatchObject(expected);
+    expect(hook.queryClient.getQueryData(['dashboard'])).toMatchObject({ recent: expected });
   });
 });
 
 describe('useTransactionActions', () => {
   it('sends each action where it belongs', async () => {
     const hook = runHook(useTransactionActions, {
-      routes: { 'PATCH /api/transactions/t1': ok, 'PUT /api/transactions/t1/splits': ok, [`PUT ${settlement}`]: ok },
+      routes: { 'PATCH /api/transactions/t1': ok, 'PUT /api/transactions/t1/splits': ok, 'POST /api/transactions/p1/settle': ok },
     });
     const choice = { categoryId: 'food', transferAccountId: null };
-    await hook.act(({ categorise, split, categorisePending }) => {
+    await hook.act(({ categorise, split, settle }) => {
       categorise('t1', choice);
       split('t1', []);
-      categorisePending(pendingPayment(), choice);
+      settle(pendingPayment());
     });
     expect(hook.api.bodies('PATCH', '/api/transactions/t1')).toEqual([choice]);
     expect(hook.api.bodies('PUT', '/api/transactions/t1/splits')).toEqual([{ splits: [] }]);
-    expect(hook.api.bodies('PUT', settlement)).toEqual([choice]);
+    expect(hook.api.sent('POST', '/api/transactions/p1/settle')).toHaveLength(1);
   });
 });
 
@@ -195,32 +193,13 @@ describe('useCollapseTransfers', () => {
   });
 });
 
-describe('usePendingForm', () => {
-  it('saves only a new choice', () => {
-    const [categorisePending, onDone] = [vi.fn(), vi.fn()];
-    const { result } = renderHook(() => usePendingForm({ payment: pendingPayment(), actions: { categorisePending } as never, onDone }));
-    result.current.submit(submitted());
-    expect(categorisePending).not.toHaveBeenCalled();
-    act(() => {
-      result.current.setChoice('food');
-    });
-    result.current.submit(submitted());
-    expect(categorisePending).toHaveBeenCalledWith(pendingPayment(), { categoryId: 'food', transferAccountId: null });
-    expect(onDone).toHaveBeenCalledTimes(2);
-  });
-});
-
 describe('useRecentTransactions', () => {
   it('starts with nothing open', async () => {
     const hook = runHook(useRecentTransactions, { routes: { 'GET /api/accounts': [account()] } });
-    expect(hook.current()).toMatchObject({ dialog: null, pending: null });
+    expect(hook.current()).toMatchObject({ dialog: null });
     await waitFor(() => {
       expect(hook.current().accounts).toHaveLength(1);
     });
-    await hook.act(({ setPending }) => {
-      setPending(pendingPayment());
-    });
-    expect(hook.current().pending).toMatchObject({ importId: 'p1' });
   });
 
   it('opens and closes the dialog', async () => {
@@ -576,28 +555,11 @@ describe('useTransactionSearch', () => {
 });
 
 describe('useFetchedRows', () => {
-  it('waits for the pending payments, so that they never push the rows down', async () => {
-    const answer = Promise.withResolvers<unknown>();
-    const search = { queryText: '', sort: 'date', order: 'desc' } as const;
-    const hook = runHook(() => useFetchedRows({ shown: { accountId: 'acc-1', isReady: true }, list: search }), {
-      routes: { 'GET /api/pending': () => answer.promise, 'GET /api/transactions': page([first, second]) },
-    });
-    await waitFor(() => {
-      expect(hook.current().transactions.isSuccess).toBe(true);
-    });
-    expect(hook.current()).toMatchObject({ isLoading: true, rows: [], payments: [] });
-    answer.resolve([pendingPayment()]);
-    await waitFor(() => {
-      expect(hook.current().isLoading).toBe(false);
-    });
-    expect([hook.current().rows.length, hook.current().payments.length]).toEqual([2, 1]);
-  });
-
   it('waits for the payees, so that their tags are there from the start', async () => {
     const answer = Promise.withResolvers<unknown>();
     const search = { queryText: '', sort: 'date', order: 'desc' } as const;
     const hook = runHook(() => useFetchedRows({ shown: { accountId: 'acc-1', isReady: true }, list: search }), {
-      routes: { 'GET /api/payees': () => answer.promise, 'GET /api/pending': [], 'GET /api/transactions': page([first, second]) },
+      routes: { 'GET /api/payees': () => answer.promise, 'GET /api/transactions': page([first, second]) },
     });
     await waitFor(() => {
       expect(hook.current().transactions.isSuccess).toBe(true);
@@ -615,21 +577,18 @@ describe('useTransactionList', () => {
     const items = Array.from({ length: 30 }, (_item, index) => transaction({ id: `t${String(index)}` }));
     const hook = runHook(
       () => {
-        const [shown, list, known] = [useShownAccount(undefined), useTransactionSearch(), useTransactionNames()];
-        return useTransactionList({ shown, list, known });
+        const [shown, list] = [useShownAccount(undefined), useTransactionSearch()];
+        return useTransactionList({ shown, list });
       },
       {
         path: '/transactions?accountId=acc-1',
-        routes: { 'GET /api/accounts': [account()], 'GET /api/pending': [pendingPayment()], 'GET /api/transactions': page(items, 'more') },
+        routes: { 'GET /api/accounts': [account()], 'GET /api/transactions': page(items, 'more') },
       },
     );
     await waitFor(() => {
       expect(hook.current().rows).toHaveLength(30);
     });
     expect(hook.current().shownRows).toHaveLength(25);
-    await waitFor(() => {
-      expect(hook.current().pendingRows).toHaveLength(1);
-    });
     const fetched = () => hook.api.sent('GET', '/api/transactions').length;
     await hook.act(({ drawMore }) => {
       drawMore();

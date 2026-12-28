@@ -31,6 +31,7 @@ describe('pots as accounts', () => {
   it('moves what was in a pot before its history began out of the account, once, when the pot is new to the app', async () => {
     const accountId = await linkMonzo(monzoApp);
     await database().execute(sql`delete from transactions where account_id = ${accountId} and category_id = 'transfer'`);
+    await database().execute(sql`delete from transactions where pending`);
     await database().execute(sql`delete from accounts where pot_of = ${accountId}`);
     await monzoApp.repository.settings.setSetting('potOpenings', []);
     expect(await balances()).toEqual({ main: 130_790 });
@@ -53,7 +54,7 @@ describe('pots as accounts', () => {
     wrapTransactions(async (ask, asked) => [...(await ask(asked)), old('tx_old_in', -700), old('tx_old_out', 700)]);
     await linkMonzo(monzoApp);
     vi.restoreAllMocks();
-    expect(await balances()).toEqual({ main: 120_790, Holiday: 15_000, Bills: 0, Later: 0, 'Old pot': 0 });
+    expect(await balances()).toEqual({ main: 120_440, Holiday: 15_000, Bills: 0, Later: 0, 'Old pot': 0 });
     const accounts = await monzoApp.call.body('GET', '/accounts');
     expect(accounts.find((account) => account.name === 'Old pot')).toMatchObject({
       closed: true,
@@ -66,21 +67,21 @@ describe('Monzo pot transfers from earlier versions', () => {
     const accountId = await linkMonzo(monzoApp);
     await monzoApp.repository.imports.importTransactions(accountId, [potTransfer('old-1', -5000)]);
     await monzoApp.repository.statements.adjustStartingBalance({ accountId, by: -10_000, today: '2026-12-14' });
-    expect(await balance()).toBe(105_790);
+    expect(await balance()).toBe(105_440);
     await monzoApp.call('POST', `/accounts/${accountId}/sync`);
-    expect(await balance()).toBe(120_790);
+    expect(await balance()).toBe(120_440);
 
     const { items } = await monzoApp.call.body('GET', '/transactions');
     const start = items.find((transaction) => transaction.payee === 'Starting balance');
     await monzoApp.call('DELETE', `/transactions/${start!.id}`);
     await monzoApp.repository.imports.importTransactions(accountId, [potTransfer('old-2', -1)]);
-    expect(await balance()).toBe(90_789);
+    expect(await balance()).toBe(90_439);
     await monzoApp.call('POST', `/accounts/${accountId}/sync`);
-    expect(await balance()).toBe(120_790);
+    expect(await balance()).toBe(120_440);
 
     await monzoApp.repository.imports.importTransactions(accountId, [potTransfer('old-3', 0)]);
     await monzoApp.call('POST', `/accounts/${accountId}/sync`);
-    expect(await balance()).toBe(120_790);
+    expect(await balance()).toBe(120_440);
   });
 
   it('adds a starting balance on the given day when the account has nothing else', async () => {

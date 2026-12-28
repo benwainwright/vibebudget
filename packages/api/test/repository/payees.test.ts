@@ -134,10 +134,11 @@ describe('payees', () => {
       memo: 'Weekly shop',
       memoByHand: false,
     });
-    expect(await monzoApp.call.body('GET', '/pending')).toEqual([expect.objectContaining({ payee: 'Coffee', memo: 'Flat white' })]);
+    expect(items.find((tx) => tx.pending === true)).toMatchObject({ payee: 'Coffee', memo: 'Flat white' });
 
     await monzoApp.call('POST', '/payees/merge', { payees: ['Coffee'], name: 'Coffee Shop', addRules: false });
-    expect(await monzoApp.call.body('GET', '/pending')).toEqual([expect.objectContaining({ payee: 'Coffee Shop' })]);
+    const { items: merged } = await monzoApp.call.body('GET', `/transactions?accountId=${accountId}`);
+    expect(merged.find((tx) => tx.pending === true)).toHaveProperty('payee', 'Coffee Shop');
   });
 
   describe('the name that the bank sent', () => {
@@ -159,8 +160,6 @@ describe('payees', () => {
       await monzoApp.call('POST', '/rules/apply');
       expect(await renameOf('The Grocer')).toMatchObject({ categoryId: food, source: 'rule' });
 
-      const [pending] = await monzoApp.call.body('GET', '/pending');
-      await monzoApp.call('POST', `/pending/${accountId}/${pending!.importId}/settle`);
       expect(await renameOf('Coffee')).toMatchObject({ rename: { from: 'Coffee Cart', ruleName: 'Coffee' } });
     });
 

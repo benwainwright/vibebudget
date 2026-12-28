@@ -1,4 +1,4 @@
-import { currentMonth, required, valueIfKnown } from '@budget/core';
+import { currentMonth, valueIfKnown } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { quietly } from '#src/lib/quietly.ts';
 import { DEFAULT_FORECAST } from '#src/lib/forecast-range.ts';
@@ -11,22 +11,6 @@ async function fetchAccountTransactions(queryClient: QueryClient) {
   const accounts = await queryClient.query(queries.accounts());
   const shown = accounts.filter((account) => !account.closed && !account.hidden);
   await Promise.all(shown.map(({ id }) => quietly(queryClient.infiniteQuery(queries.transactions({ accountId: id })))));
-}
-
-async function fetchPending(queryClient: QueryClient) {
-  const [accounts, pending] = await Promise.all([queryClient.query(queries.accounts()), queryClient.query(queries.pending())]);
-  const updatedAt = required(queryClient.getQueryState(queries.pending().queryKey)).dataUpdatedAt;
-  for (const { id } of accounts) {
-    const { queryKey } = queries.pending(id);
-    const known = queryClient.getQueryState(queryKey);
-    if (known?.data === undefined || known.isInvalidated) {
-      queryClient.setQueryData(
-        queryKey,
-        pending.filter(({ accountId }) => accountId === id),
-        { updatedAt },
-      );
-    }
-  }
 }
 
 const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[]> = {
@@ -43,7 +27,6 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
   ],
   '/transactions': (queryClient) => [
     fetchAccountTransactions(queryClient),
-    fetchPending(queryClient),
     queryClient.query(queries.tags()),
     queryClient.query(queries.payees()),
     queryClient.query(queries.categories()),

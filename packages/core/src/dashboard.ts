@@ -8,7 +8,7 @@ import type { Minor } from './money.ts';
 import { addDays, lastDayOf, monthOf, type IsoDate } from './month.ts';
 import { expectedPayment, payDays, shares, unpaidPayments } from './payments.ts';
 import type { ScheduleMatch } from './scheduled.ts';
-import type { BudgetMonth, ExpectedPayment, PendingTransaction, ScheduledPayment, Transaction } from './types.ts';
+import type { BudgetMonth, ExpectedPayment, ScheduledPayment, Transaction } from './types.ts';
 
 const PAY_LOOKAROUND_DAYS = 62;
 
@@ -181,22 +181,16 @@ export interface Dashboard {
   billsDue: BillsDue[];
   upcoming: ExpectedPayment[];
   toCategorise: ToCategorise[];
-  recent: RecentTransaction[];
+  recent: Transaction[];
   month: string;
 }
 
 export const RECENT_COUNT = 7;
 
-export type RecentTransaction = Transaction | PendingTransaction;
-
-export const isPending = (item: RecentTransaction): item is PendingTransaction => 'importId' in item;
-
-export const recentKey = (item: RecentTransaction) => (isPending(item) ? `pending:${item.accountId}:${item.importId}` : item.id);
-
 export interface ToCategorise {
   key: string;
   accountId: string;
-  importId: string | null;
+  pending: boolean;
   date: IsoDate;
   amount: Minor;
   payee: string;

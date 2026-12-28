@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { anyList } from '#test/support/matchers.ts';
 import { monzoApp, seed } from '#test/support/payees-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
+import { replacePending } from '#test/support/replace-pending.ts';
 
 const contains = (value: string) => [{ type: 'text', field: 'payee', operator: 'contains', value }];
 
@@ -25,7 +26,7 @@ const mixedPayments = async ({ account, food }: { account: string; food: string 
     ],
   });
   const payment = { date: '2026-12-02', amount: -300, memo: '' };
-  await monzoApp.repository.pending.replacePending(account, [
+  await replacePending({ repository: monzoApp.repository, accountId: account }, [
     { ...payment, importId: 'p1', payee: 'Card shop' },
     { ...payment, importId: 'p0', payee: 'Old card shop', date: '2026-10-30' },
     { ...payment, importId: 'p2', payee: 'To the house', categoryId: 'transfer', transferAccountId: house },
@@ -105,7 +106,7 @@ describe('dashboard', () => {
       month: '2026-12',
     });
     expect(dashboard.toCategorise.map((item) => item.payee).toSorted(inTextOrder)).toEqual(['Shop', 'Unknown']);
-    expect(dashboard.toCategorise[0]).toMatchObject({ importId: null, date: '2026-12-01', amount: -100, memo: '' });
+    expect(dashboard.toCategorise[0]).toMatchObject({ pending: false, date: '2026-12-01', amount: -100, memo: '' });
   });
 
   it('lists the latest transactions in every account for the home page, without transfers', async () => {
@@ -124,7 +125,6 @@ describe('dashboard', () => {
       ['Shop 6', null],
       ['Shop 5', null],
       ['Shop 4', null],
-      ['Old card shop', null],
     ]);
     const { recent: updatedRecent } = await monzoApp.call.body('GET', '/dashboard');
     expect(updatedRecent[2]).toHaveProperty('splits.length', 2);
@@ -143,11 +143,11 @@ describe('dashboard', () => {
       return recentResult.map(([payee]) => payee);
     };
     const namesResult = await names();
-    expect(namesResult.slice(6)).toEqual(['Shop 4', 'Shop 3', 'Shop 2', 'Shop 1', 'Old card shop']);
+    expect(namesResult.slice(6)).toEqual(['Shop 4', 'Shop 3', 'Shop 2', 'Shop 1']);
     const { items } = await monzoApp.call.body('GET', '/transactions');
     const older = items.find((item) => item.payee === 'Shop 2');
     await monzoApp.call('PATCH', `/transactions/${older!.id}`, { categoryId: food });
     const updatedNamesResult = await names();
-    expect(updatedNamesResult.slice(6)).toEqual(['Shop 4', 'Shop 3', 'Shop 1', 'Old card shop']);
+    expect(updatedNamesResult.slice(6)).toEqual(['Shop 4', 'Shop 3', 'Shop 1']);
   });
 });

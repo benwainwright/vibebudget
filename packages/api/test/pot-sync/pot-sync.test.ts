@@ -60,7 +60,7 @@ describe('pots', () => {
     expect(await potBalances()).toEqual({ Holiday: 10_000, Bills: 0, Later: 0, 'Old pot': 0 });
     await switchedOn();
     expect(await monzoApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty('imported', 3);
-    expect(await balances()).toEqual({ main: 30_790, Holiday: 20_000, Bills: 50_000, Later: 30_000 });
+    expect(await balances()).toEqual({ main: 30_440, Holiday: 20_000, Bills: 50_000, Later: 30_000 });
     expect(await monzoApp.call.body('POST', '/pots/sync')).toHaveProperty('made', []);
     expect(await monzoApp.call.body('GET', '/history?show=pots')).toHaveProperty('entries.length', 3);
   });
@@ -233,7 +233,7 @@ describe('money moved in and out of pots', () => {
       [2500, holiday!.id],
       [-10_000, holiday!.id],
     ]);
-    expect(await balances()).toEqual({ main: 123_290, Holiday: 7500, Bills: 0, Later: 0 });
+    expect(await balances()).toEqual({ main: 122_940, Holiday: 7500, Bills: 0, Later: 0 });
     const updatedAccounts = await monzoApp.call.body('GET', '/accounts');
     expect(updatedAccounts.find((account) => account.id === holiday!.id)).toMatchObject({
       balance: 7500,
@@ -260,12 +260,12 @@ describe('money moved in and out of pots', () => {
     );
     expect(fromPot).toHaveLength(2);
     expect(await monzoApp.call.body('GET', `/transactions?potId=pot_mock_holiday`)).toHaveProperty('items.length', 1);
-    expect(await balances()).toEqual({ main: 120_790, Holiday: 10_000, Bills: -1500, Later: 0 });
+    expect(await balances()).toEqual({ main: 120_440, Holiday: 10_000, Bills: -1500, Later: 0 });
 
     await bill('Gas Co', true);
     expect(await monzoApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty('imported', 2);
     expect(await monzoApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty('imported', 0);
-    expect(await balances()).toEqual({ main: 120_790, Holiday: 10_000, Bills: -3000, Later: 0 });
+    expect(await balances()).toEqual({ main: 120_440, Holiday: 10_000, Bills: -3000, Later: 0 });
     expect(await potBalances()).toMatchObject({ Bills: -3000 });
   });
 });

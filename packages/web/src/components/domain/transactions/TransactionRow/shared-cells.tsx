@@ -1,11 +1,11 @@
-import type { PendingTransaction, Transaction } from '@budget/core';
+import type { Transaction } from '@budget/core';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { formatDate } from '#src/lib/format.ts';
 import { QuietText } from './QuietText.tsx';
 import type { RowContext } from './row-context.ts';
 
 interface SharedCellsInput {
-  readonly item: Transaction | PendingTransaction;
+  readonly item: Transaction;
   readonly balance: number | undefined;
   readonly context: Pick<RowContext, 'layout' | 'accountName'>;
 }

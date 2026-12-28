@@ -8,7 +8,6 @@ import {
   type CategoryGroup,
   type IsoDate,
   type Month,
-  type PendingTransaction,
   type RecurringSummary,
   type RecurringTransaction,
   required,
@@ -139,18 +138,7 @@ export const TYPED_IN = transaction({
   awaitingBank: true,
 });
 
-export const PENDING: PendingTransaction = {
-  accountId: CURRENT_ACCOUNT.id,
-  importId: 'pending-1',
-  date: TODAY,
-  amount: -1250,
-  payee: 'Book Shop',
-  memo: '',
-  categoryId: 'fun',
-  transferAccountId: null,
-  chosen: false,
-  recurringId: null,
-};
+export const PENDING = transaction({ id: 'pending', date: TODAY, amount: -1250, payee: 'Book Shop', categoryId: 'fun', pending: true });
 
 const schedule = (
   fields: Pick<RecurringTransaction, 'id' | 'name' | 'amount' | 'anchorDate' | 'categoryId'> & Partial<RecurringTransaction>,

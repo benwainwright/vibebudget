@@ -29,7 +29,5 @@ export const sameAccountThenNearest =
 
 export function isSurelyTheSame(typed: TransactionRow, bank: PairableInAccount): boolean {
   const entry = { ...typed, split: typed.categoryId === SPLIT_CATEGORY_ID };
-  return typed.accountId === bank.accountId
-    ? canPairByItself(entry, bank)
-    : typed.pendingImportId === null && canPairFromAnotherAccount(entry, bank);
+  return typed.accountId === bank.accountId ? canPairByItself(entry, bank) : canPairFromAnotherAccount(entry, bank);
 }

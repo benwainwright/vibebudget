@@ -13,7 +13,7 @@ import {
 } from '@budget/core';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { Repository } from '#src/repository/repository.ts';
-import { changesToPending, changesToSaved, countChanges, recategorisedBy, type ApplyResult, type Automations } from './link-saved.ts';
+import { changesToSaved, countChanges, recategorisedBy, type ApplyResult, type Automations } from './link-saved.ts';
 import { readQueryNames } from './names.ts';
 import { payeesToLookUp, prepareImport, withPayeeCategory } from './prepare-import.ts';
 import { ScheduleSuggestions, type SuggestionScope } from './schedule-suggestions.ts';
@@ -50,9 +50,7 @@ export class Automation {
     ]);
     const saved = changesToSaved(transactions, automations);
     await this.repository.rules.saveLinks(saved.map(({ after }) => after));
-    const pending = rulesToo ? changesToPending(await this.repository.pending.listPending(), automations) : [];
-    await this.repository.rules.savePendingLinks(pending);
-    return countChanges(saved, pending);
+    return countChanges(saved);
   }
 
   public async recategorise(ruleId: string): Promise<number> {

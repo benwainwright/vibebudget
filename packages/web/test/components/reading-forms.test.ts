@@ -305,7 +305,6 @@ describe('adding a transaction by hand', () => {
     expect(savedText({ source: 'manual' })).toBe('Added');
     expect(savedText({ source: 'bank' })).toContain('paired with the bank’s transaction');
     expect(savedText({ source: 'manual', awaitingBank: true })).toContain('waits on the home page');
-    expect(savedText({ source: 'manual', awaitingBank: true, pendingImportId: 'p' })).toContain('hasn’t settled yet');
   });
 });
 

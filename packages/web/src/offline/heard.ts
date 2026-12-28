@@ -3,7 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 const HEARD_KEY = 'budget.last.heard';
 
-const FIGURES = new Set<unknown>(['budget', 'dashboard', 'transactions', 'accounts', 'pending', 'recurring', 'reports', 'history']);
+const FIGURES = new Set<unknown>(['budget', 'dashboard', 'transactions', 'accounts', 'recurring', 'reports', 'history']);
 
 function heardTimes() {
   const saved = localStorage.getItem(HEARD_KEY);

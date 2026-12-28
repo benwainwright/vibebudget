@@ -13,7 +13,7 @@ import { TransfersStore } from './transfers.ts';
 import { SplitsStore } from './splits.ts';
 import { ReportsStore } from './reports.ts';
 import { PendingStore } from './pending.ts';
-import { PendingPairsStore } from './pending-pairs.ts';
+import { BankUpdatesStore } from './bank-updates.ts';
 import { TypedInStore } from './typed-in.ts';
 import { ImportsStore } from './imports.ts';
 import { StatementsStore } from './statements.ts';
@@ -44,7 +44,7 @@ export class Repository extends OnDatabase {
   public readonly splits = new SplitsStore(this.database, this);
   public readonly reports = new ReportsStore(this.database);
   public readonly pending = new PendingStore(this.database, this);
-  public readonly pendingPairs = new PendingPairsStore(this.database, this);
+  public readonly bankUpdates = new BankUpdatesStore(this.database, this);
   public readonly typedIn = new TypedInStore(this.database, this);
   public readonly imports = new ImportsStore(this.database, this);
   public readonly statements = new StatementsStore(this.database, this);

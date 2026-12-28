@@ -1,4 +1,4 @@
-import type { PendingTransaction, Transaction } from '@budget/core';
+import type { Transaction } from '@budget/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -126,19 +126,8 @@ export const transaction = (overrides: Partial<Transaction> = {}): Transaction =
   ...overrides,
 });
 
-export const pendingPayment = (overrides: Partial<PendingTransaction> = {}): PendingTransaction => ({
-  accountId: 'acc-1',
-  importId: 'p1',
-  date: '2026-12-13',
-  amount: -450,
-  payee: 'Card shop',
-  memo: '',
-  categoryId: null,
-  transferAccountId: null,
-  chosen: false,
-  recurringId: null,
-  ...overrides,
-});
+export const pendingPayment = (overrides: Partial<Transaction> = {}): Transaction =>
+  transaction({ id: 'p1', date: '2026-12-13', payee: 'Card shop', pending: true, ...overrides });
 
 export function findOption(option: string) {
   return waitFor(() => {

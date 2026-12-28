@@ -3,7 +3,7 @@ import { required } from '@budget/core';
 import type { ComponentProps } from 'react';
 import { TransactionRow } from '#src/components/domain/transactions/TransactionRow/TransactionRow.tsx';
 import { SampleRows } from '#stories/support/SampleRows.tsx';
-import { SHOPPING, SPLIT, TRANSFERS } from '#stories/support/sample-money.ts';
+import { PENDING, SHOPPING, SPLIT, TRANSFERS } from '#stories/support/sample-money.ts';
 
 const SampleRow = (properties: Readonly<Omit<ComponentProps<typeof TransactionRow>, 'context'>>) => (
   <SampleRows>{(context) => <TransactionRow {...properties} context={context} />}</SampleRows>
@@ -23,6 +23,8 @@ export const Usual: Story = {};
 export const Split: Story = { args: { transaction: SPLIT } };
 
 export const NoCategory: Story = { args: { transaction: { ...SHOPPING, categoryId: null, note: '', tags: [] } } };
+
+export const Pending: Story = { args: { transaction: PENDING } };
 
 export const Transfer: Story = { args: { transaction: required(TRANSFERS[0]) } };
 

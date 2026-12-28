@@ -21,8 +21,8 @@ test('shows a card payment as soon as Monzo says so, and once only when it settl
   const payment = await api.monzoPayment({ amount: '-6.40', name: 'Noodle Bar', options: { pending: true } });
   await app.reload();
   await expect(transactions.pending('Noodle Bar')).toContainText('-£6.40');
-  await transactions.categorisePending('Noodle Bar', 'Fun');
-  await expect(transactions.pendingCategory('Noodle Bar')).toHaveText('Fun');
+  await transactions.categorise('Noodle Bar', 'Fun');
+  await expect(transactions.category('Noodle Bar')).toHaveText('Fun');
 
   await api.monzoSettles(payment);
   await api.monzoSettles(payment);
@@ -31,6 +31,23 @@ test('shows a card payment as soon as Monzo says so, and once only when it settl
   await expect(transactions.transaction('Noodle Bar')).toHaveCount(1);
   await expect(transactions.category('Noodle Bar')).toHaveText('Fun');
   await expect(transactions.pending('Noodle Bar')).toHaveCount(0);
+});
+
+test('counts a pending payment against its category, whose overspending can be covered at once', async () => {
+  const { app, api, ids } = prepared();
+  const { categorise, cover, home, page } = app;
+  await api.assign({ categoryId: ids['Groceries'] as string, amount: 20 });
+  await api.monzoPayment({ amount: '-5.60', name: 'Snack Shack', options: { pending: true } });
+  await home.goto();
+  await app.reload();
+  await expect(home.recentOne('Snack Shack').getByText('Pending')).toBeVisible();
+  await home.recentOne('Snack Shack').getByRole('link', { name: 'Choose category for Snack Shack' }).click();
+  await categorise.choice('Fun').click();
+  await home.goto();
+  await home.cover('Fun');
+  await cover.takeFrom('Groceries');
+  await expect(page.getByText(/^Moved £\d+\.\d\d from Groceries to Fun$/)).toBeVisible();
+  await expect(home.recentOne('Snack Shack').getByText('Pending')).toBeVisible();
 });
 
 test('turns auto budgeting on', async () => {
@@ -109,14 +126,14 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   await api.call({ method: 'POST', path: '/pots/sync' });
   await app.reload();
   await expect(transactions.pending('Tea Room')).toContainText('-£2.50');
-  await transactions.categorisePending('Tea Room', 'Fun');
-  await expect(transactions.pendingCategory('Tea Room')).toHaveText('Fun');
+  await transactions.categorise('Tea Room', 'Fun');
+  await expect(transactions.category('Tea Room')).toHaveText('Fun');
   await expect
     .poll(async () => {
-      const pending = await api.call<{ payee: string; categoryId: string }[]>({ method: 'GET', path: '/pending' });
-      return pending.find((payment) => payment.payee === 'Tea Room');
+      const { items } = await api.call<{ items: { payee: string; categoryId: string }[] }>({ method: 'GET', path: '/transactions' });
+      return items.find((payment) => payment.payee === 'Tea Room');
     })
-    .toMatchObject({ categoryId: ids['Fun'] });
+    .toMatchObject({ categoryId: ids['Fun'], pending: true });
   await api.call({ method: 'POST', path: '/pots/sync' });
   await app.reload();
   await app.shell.goToSetting('Monzo pots');

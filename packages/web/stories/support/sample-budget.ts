@@ -43,7 +43,7 @@ export const DASHBOARD: Dashboard = {
 export const TO_CATEGORISE: ToCategorise = {
   key: 'coffee',
   accountId: CURRENT_ACCOUNT.id,
-  importId: null,
+  pending: false,
   date: YESTERDAY,
   amount: -380,
   payee: 'Coffee House',

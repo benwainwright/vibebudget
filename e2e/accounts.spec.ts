@@ -76,16 +76,16 @@ test('matches the bank’s balance when the app’s differs', async () => {
   const { accounts, transactions } = app;
   const [linked] = await api.linkMonzo();
   await app.reload();
-  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,204.40');
   await transactions.goto(linked);
   await transactions.delete('Grocer & Co');
   await expect(transactions.transaction('Grocer & Co')).toHaveCount(0);
 
   await accounts.goto();
-  await expect(accounts.balanceCheck(MONZO)).toContainText('Bank says £1,207.90');
+  await expect(accounts.balanceCheck(MONZO)).toContainText('Bank says £1,204.40');
   await accounts.matchBank(MONZO);
   await expect(accounts.balanceCheck(MONZO)).toHaveCount(0);
-  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,204.40');
 });
 
 test('unlinks a bank account, keeping it and its transactions', async () => {
@@ -93,7 +93,7 @@ test('unlinks a bank account, keeping it and its transactions', async () => {
   const { accounts } = app;
   await accounts.unlink(MONZO);
   await expect(accounts.account(MONZO)).toContainText('Not linked');
-  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,204.40');
 });
 
 test('linking the same bank account again picks it back up', async () => {
@@ -103,7 +103,7 @@ test('linking the same bank account again picks it back up', async () => {
   await app.reload();
   await expect(accounts.account(MONZO)).toHaveCount(1);
   await expect(accounts.account(MONZO)).toContainText('Synced');
-  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,204.40');
 });
 
 test('deletes an account and its transactions', async () => {

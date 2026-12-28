@@ -98,7 +98,7 @@ export {
   type UpdateRecurringInput,
   frequencySchema,
 } from './schemas/schedules.ts';
-export { handEntrySchema, type HandEntryInput, pairSchema, pairPendingSchema, splitsSchema } from './schemas/splits.ts';
+export { handEntrySchema, type HandEntryInput, pairSchema, splitsSchema } from './schemas/splits.ts';
 export { MAX_TAGS, normaliseTag, tagSchema, tagsSchema } from './schemas/tags.ts';
 export { targetSchema } from './schemas/targets.ts';
 export { SEARCH_TEXT_PARAMETER, transactionQuerySchema } from './schemas/transaction-query.ts';
@@ -112,7 +112,6 @@ export {
   type BulkResult,
   type CreateTransactionInput,
   type UpdateTransactionInput,
-  pendingCategorySchema,
 } from './schemas/transactions.ts';
 export * from './kept-changes.ts';
 export * from './transfers.ts';

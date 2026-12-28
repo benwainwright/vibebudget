@@ -91,8 +91,8 @@ export class BankService {
 
   public async syncPotPayments(accountId: string): Promise<number> {
     const { account } = await this.linked.withPots(accountId);
-    const [pots, oldestPending] = await Promise.all([this.repository.pots.potAccounts(accountId), this.repository.pending.oldestPending()]);
-    const { imported } = await this.potPayments.import({ account, pots, oldestPending, quick: account.lastSyncedAt !== null });
+    const [pots, waiting] = await Promise.all([this.repository.pots.potAccounts(accountId), this.repository.pending.listPending()]);
+    const { imported } = await this.potPayments.import({ account, pots, waiting, quick: account.lastSyncedAt !== null });
     return imported;
   }
 

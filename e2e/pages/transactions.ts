@@ -122,21 +122,11 @@ export class TransactionsPage extends Component {
   }
 
   public pending(payee: string): Locator {
-    return this.page.getByTestId(`pending-${payee}`);
+    return this.transaction(payee).filter({ has: this.page.getByText('Pending', { exact: true }) });
   }
 
   public async settle(payee: string) {
-    await this.pending(payee).click({ button: 'right' });
-    await this.page.getByRole('menuitem', { name: 'Settle now' }).click();
-  }
-
-  public pendingCategory(payee: string): Locator {
-    return this.pending(payee).getByLabel(`Category for pending ${payee}`);
-  }
-
-  public async categorisePending(payee: string, category: string) {
-    await this.pendingCategory(payee).click();
-    await this.option(category).click();
+    await this.menu(payee, 'Settle now');
   }
 
   public async add() {

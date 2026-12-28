@@ -70,10 +70,10 @@ export class BankLinksStore {
       .update(schema.accounts)
       .set({ bankLinkId: null })
       .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
-    await this.repository.pending.replacePending(accountId, []);
+    await this.repository.pending.settleAll(accountId);
     const potAccounts = await this.repository.pots.potAccounts(accountId);
     for (const pot of potAccounts.values()) {
-      await this.repository.pending.replacePending(pot.id, []);
+      await this.repository.pending.settleAll(pot.id);
     }
     await this.dropUnusedLink(account.bankLinkId);
     return this.repository.accounts.getAccount(accountId);

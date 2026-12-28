@@ -1,22 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 import { SettleButton } from '#src/components/domain/transactions/SettleButton.tsx';
+import { PENDING } from '#stories/support/sample-money.ts';
 
 const meta = {
   component: SettleButton,
   args: {
-    payment: {
-      accountId: 'current',
-      importId: 'pending-1',
-      date: '2027-01-12',
-      amount: -1250,
-      payee: 'Corner Shop',
-      memo: '',
-      categoryId: null,
-      transferAccountId: null,
-      chosen: false,
-      recurringId: null,
-    },
+    payment: PENDING,
     onSettle: fn(),
   },
 } satisfies Meta<typeof SettleButton>;

@@ -1,6 +1,6 @@
 import { sentOnce } from '#src/offline/sent-once.ts';
 import { editNote } from '#src/offline/describe-change.ts';
-import { isPending, withShownPayee, type Transaction } from '@budget/core';
+import { withShownPayee, type Transaction } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { updateRecent } from '#src/cache/home-lists.ts';
@@ -29,7 +29,7 @@ export function useSaveTransaction(transaction: Transaction) {
     update: (queryClient, changes) => {
       const change = (row: Transaction) => (row.id === transaction.id ? withShownPayee({ ...row, ...changes }) : row);
       updateTransactions(queryClient, change);
-      updateRecent(queryClient, (item) => (isPending(item) ? item : change(item)));
+      updateRecent(queryClient, change);
       adjustBalance({ queryClient, accountId: transaction.accountId, delta: changes.amount - transaction.amount });
     },
   });

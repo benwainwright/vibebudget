@@ -13,11 +13,10 @@ const pay = async (name: string): Promise<Record<string, unknown>> => {
 const hear = (data: Record<string, unknown>) => send({ type: 'transaction.created', data });
 
 const categoriesOf = async (payment: Record<string, unknown>) => {
-  const pending = (await monzoApp.call.body('GET', '/pending')) as {
-    importId: string;
-    categoryId: string | null;
-  }[];
-  return pending.filter((row) => row.importId === payment['id']).map((row) => row.categoryId);
+  const waiting = await monzoApp.repository.pending.listPending();
+  const known = waiting.filter((row) => row.importId === payment['id']);
+  const rows = await Promise.all(known.map(({ id }) => monzoApp.repository.transactions.getTransaction(id)));
+  return rows.map((row) => row.categoryId);
 };
 
 const titles = () => monzoApp.pushes.filter((push) => push.payload['card'] === 'uncategorised').map((push) => push.payload['title']);

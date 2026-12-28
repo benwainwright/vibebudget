@@ -97,6 +97,10 @@ export function changeRoutes({ repository }: AppContext) {
       return request.json(await repository.transactionEdits.updateTransaction(id, changes), HttpStatus.Ok);
     })
 
+    .post('/transactions/:id/settle', zValidator('param', idParameter), async (request) =>
+      request.json(await repository.pending.settle(request.req.valid('param').id), HttpStatus.Ok),
+    )
+
     .delete('/transactions/:id', zValidator('param', idParameter), async (request) => {
       await repository.transactionEdits.deleteTransaction(request.req.valid('param').id);
       return request.json({ ok: true }, HttpStatus.Ok);

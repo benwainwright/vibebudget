@@ -1,9 +1,9 @@
-import { type Dashboard, isPending, recentKey, type ToCategorise } from '@budget/core';
+import type { Dashboard, ToCategorise } from '@budget/core';
 
 export function toCategorise({ toCategorise: waiting, recent }: Pick<Dashboard, 'toCategorise' | 'recent'>): ToCategorise[] {
   const others = recent
-    .filter((candidate) => candidate.categoryId === null && waiting.every((item) => item.key !== recentKey(candidate)))
-    .map((other) => ({ ...other, key: recentKey(other), importId: isPending(other) ? other.importId : null }));
+    .filter((candidate) => candidate.categoryId === null && waiting.every((item) => item.key !== candidate.id))
+    .map((other) => ({ ...other, key: other.id, pending: other.pending === true }));
   return [...waiting, ...others];
 }
 

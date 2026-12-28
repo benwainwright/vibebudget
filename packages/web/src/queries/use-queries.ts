@@ -38,11 +38,7 @@ export const useDashboard = () => useQuery(queries.dashboard());
 
 export const usePotList = () => useQuery(queries.potList());
 
-export const usePendingPairOptions = (id: string) => useQuery(queries.pendingPairOptions(id));
-
 export const useOverdueOptions = (id: string, date: IsoDate) => useQuery(queries.overdueOptions(id, date));
-
-export const usePending = (accountId?: string) => useQuery(queries.pending(accountId));
 
 export const useSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.spending(from, to));
 

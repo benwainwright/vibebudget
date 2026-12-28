@@ -3,11 +3,12 @@ import type { Automation } from '#src/automation/automation.ts';
 import { POT_TRANSFER_PAYEE } from '#src/monzo/mapping.ts';
 import type { AccountReading } from '#src/monzo/provider.ts';
 import { STARTING_BALANCE_ID, type ImportedTransaction, type LinkedAccount, type PotAccountRow } from '#src/repository/shared.ts';
+import { asPending, type PendingPayment } from '#src/repository/pending.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import { incomeIn, incomeResult } from './income.ts';
 import type { LinkedMonzo } from './linked-monzo.ts';
 import { logDifferences } from './log-differences.ts';
-import { daysBefore, earliestOf, OVERLAP_DAYS, POT_HISTORY_DAYS, quickSyncFrom } from './look-back.ts';
+import { daysBefore, earliestOf, OVERLAP_DAYS, pendingIn, POT_HISTORY_DAYS, quickSyncFrom } from './look-back.ts';
 import type { PotAccounts } from './pot-accounts.ts';
 import { fromPotId, POT_PAYMENT_DAYS, potMoves, type PotAccount } from './pot-moves.ts';
 import type { PotPaymentsImport } from './pot-payments.ts';
@@ -17,7 +18,7 @@ interface SyncPlan {
   account: LinkedAccount;
   pots: BankPot[];
   known: Map<string, PotAccountRow>;
-  oldestPending: Map<string, IsoDate>;
+  waiting: PendingPayment[];
   firstSync: boolean;
   quick: boolean;
   dateFrom: IsoDate | undefined;
@@ -35,7 +36,7 @@ interface AccountSyncParts {
 interface UsualFromInput {
   linkedAccount: LinkedAccount;
   quick: boolean;
-  oldestPending: IsoDate | undefined;
+  waiting: readonly PendingPayment[];
 }
 
 interface ToBookInput {
@@ -89,15 +90,14 @@ export class AccountSync {
     );
     const potAccounts = await this.potAccounts.save({ linkedAccount: account, pots, fetched: reading.transactions });
     const booked = await this.toBook({ plan, accountReading: reading, potAccounts });
-    const added = new Set(await this.repository.imports.importNew(accountId, booked));
+    const added = new Set(await this.importAll(plan, booked));
+    const balance = reading.balance + (await this.pendingInLedger(accountId, reading.pending));
     if (hasText(dateFrom)) {
-      await logDifferences({ repository: this.repository, accountId, since: dateFrom, bankReading: { booked, balance: reading.balance } });
+      await logDifferences({ repository: this.repository, accountId, since: dateFrom, bankReading: { booked, balance } });
     }
-    const balance = reading.balance + (await this.alreadyBooked(accountId, reading.pending));
-    await this.repository.pending.replacePending(accountId, await this.automation.forImport(accountId, reading.pending));
     await this.potPayments.rememberBankAccounts(reading.transactions);
     const paid = await this.potPayments.import({ ...plan, pots: plan.known });
-    await this.balancePots({ syncPlan: plan, potAccounts, bankBalance: reading.balance });
+    await this.balancePots({ syncPlan: plan, potAccounts, bankBalance: balance });
     await this.markSynced({ syncPlan: plan, potAccounts, balance, owed: paid.owed });
     const income = firstSync ? [] : await incomeIn({ repository: this.repository, booked, added });
     return { accountId, imported: added.size + paid.imported, ...incomeResult(income) };
@@ -108,24 +108,28 @@ export class AccountSync {
     const monzo = this.linked.require();
     const pots = await this.linked.ask(account.bankLinkId, () => monzo.allPots(account.externalId, account.bankLinkId));
     const known = await this.repository.pots.potAccounts(accountId);
-    const oldestPending = await this.repository.pending.oldestPending();
+    const waiting = await this.repository.pending.listPending();
     const isNewPot = pots.some((pot) => !pot.deleted && !known.has(pot.id));
     const isFirstSync = account.lastSyncedAt === null;
     const isQuick = !full && !isFirstSync && !isNewPot;
-    const usualFrom = this.usualFrom({ linkedAccount: account, quick: isQuick, oldestPending: oldestPending.get(accountId) });
+    const usualFrom = this.usualFrom({ linkedAccount: account, quick: isQuick, waiting: pendingIn(waiting, accountId) });
     const dateFrom =
       isNewPot && hasText(usualFrom) ? earliestOf(usualFrom, daysBefore(this.now().toISOString(), POT_HISTORY_DAYS)) : usualFrom;
-    return { account, pots, known, oldestPending, firstSync: isFirstSync, quick: isQuick, dateFrom };
+    return { account, pots, known, waiting, firstSync: isFirstSync, quick: isQuick, dateFrom };
   }
 
-  private usualFrom({ linkedAccount: { lastSyncedAt }, quick, oldestPending }: UsualFromInput): IsoDate | undefined {
+  private usualFrom({ linkedAccount: { lastSyncedAt }, quick, waiting }: UsualFromInput): IsoDate | undefined {
     if (lastSyncedAt === null) {
       return undefined;
     }
-    return quick ? quickSyncFrom(lastSyncedAt, oldestPending) : daysBefore(lastSyncedAt, OVERLAP_DAYS);
+    return quick ? quickSyncFrom(lastSyncedAt, waiting) : daysBefore(lastSyncedAt, OVERLAP_DAYS);
   }
 
-  private async toBook({ plan, accountReading: { transactions, balance }, potAccounts }: ToBookInput): Promise<ImportedTransaction[]> {
+  private async toBook({
+    plan,
+    accountReading: { transactions, pending, balance },
+    potAccounts,
+  }: ToBookInput): Promise<ImportedTransaction[]> {
     const accountId = plan.account.id;
     const moves = await this.movesThroughPots({ syncPlan: plan, fetched: transactions, pots: potAccounts });
     const others = await this.automation.forImport(
@@ -134,8 +138,13 @@ export class AccountSync {
     );
     const booked = [...others, ...moves];
     const opening = plan.firstSync ? this.startingBalance(booked, balance) : [];
-    const chosen = await this.repository.pending.pendingChoices(accountId);
-    return [...booked, ...opening].map((transaction) => ({ ...transaction, ...chosen.get(transaction.importId) }));
+    const waiting = await this.automation.forImport(accountId, pending);
+    return [...booked, ...opening, ...waiting.map((payment) => asPending(payment))];
+  }
+
+  private async importAll({ account, waiting, dateFrom = '' }: SyncPlan, booked: readonly ImportedTransaction[]): Promise<string[]> {
+    await this.repository.pending.dropUnlisted({ since: dateFrom, known: pendingIn(waiting, account.id), listed: booked });
+    return this.repository.imports.importNew(account.id, booked);
   }
 
   private async movesThroughPots({
@@ -162,13 +171,12 @@ export class AccountSync {
     return [{ importId: STARTING_BALANCE_ID, date, amount, ...about }];
   }
 
-  private async alreadyBooked(accountId: string, pending: readonly ImportedTransaction[]): Promise<Minor> {
-    const spent = pending.filter((payment) => payment.amount < 0);
+  private async pendingInLedger(accountId: string, pending: readonly ImportedTransaction[]): Promise<Minor> {
     const inLedger = await this.repository.imports.knownImports(
       accountId,
-      spent.map((payment) => payment.importId),
+      pending.map((payment) => payment.importId),
     );
-    return sum(spent.filter((payment) => inLedger.has(payment.importId)).map((payment) => payment.amount));
+    return sum(pending.filter((payment) => inLedger.has(payment.importId)).map((payment) => payment.amount));
   }
 
   private async balancePots({ syncPlan: { account, pots, firstSync }, potAccounts, bankBalance }: BalancePotsInput) {

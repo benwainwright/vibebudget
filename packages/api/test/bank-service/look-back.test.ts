@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asked, holiday, link, monzoApp, seeded, sync } from '#test/support/quick-sync-fixtures.ts';
 import { databaseOf } from '#test/support/repository.ts';
+import { replacePending } from '#test/support/replace-pending.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -22,7 +23,7 @@ describe('how far back a sync looks', () => {
   it('goes back to the oldest payment still pending', async () => {
     const { id } = await holiday();
     const waiting = (accountId: string, date: string) =>
-      monzoApp.repository.pending.replacePending(accountId, [
+      replacePending({ repository: monzoApp.repository, accountId }, [
         { importId: `old-${date}`, date, amount: -500, payee: 'Hotel', memo: '', categoryId: null },
       ]);
     const database = databaseOf(monzoApp.repository);

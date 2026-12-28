@@ -64,7 +64,6 @@ describe('something that fails to draw', () => {
         billsDue: [],
         upcoming: [],
         uncategorised: 2,
-        uncategorisedPending: 0,
         month: '2026-12',
       },
       'GET /api/categories': { groups: [], categories: [] },

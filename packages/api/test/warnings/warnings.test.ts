@@ -8,6 +8,7 @@ import { ownersReport } from '#test/support/owners-report.ts';
 import { perTest } from '#test/support/per-test.ts';
 import { queryOf } from '#test/support/query-of.ts';
 import { createTestApp } from '#test/support/test-app.ts';
+import { replacePending } from '#test/support/replace-pending.ts';
 
 vi.mock('web-push', () => ({ sendNotification: vi.fn() }));
 
@@ -211,7 +212,7 @@ describe('warnings that turn red', () => {
       badge: 1,
     });
     expect(await sync()).toEqual([]);
-    await monzoApp.repository.pending.replacePending(account.id, [
+    await replacePending({ repository: monzoApp.repository, accountId: account.id }, [
       { importId: 'card-1', date: '2026-12-13', amount: 500, payee: 'Refund', memo: '' },
     ]);
     expect(await sync()).toEqual(['uncategorised']);

@@ -151,9 +151,9 @@ test('offers other pending payments to pair by hand, closest first', async () =>
   });
   await app.home.goto();
   await app.home.openWaiting('Night out');
-  const options = app.page.getByTestId(/^pending-option-/);
+  const options = app.page.getByTestId(/^option-/);
   await expect(options.first()).toContainText('Theatre');
-  await app.home.pairWithPending('Theatre');
+  await app.home.pairWith('Theatre');
   await app.transactions.goto(monzo);
   await expect(app.transactions.pending('Night out')).toContainText('-£55.00');
 });
@@ -169,7 +169,7 @@ test('categorises what is still pending once a new rule matches it', async () =>
   await form.saveAndApply();
   await expect(form.dialog).toBeHidden();
   await app.transactions.goto(monzo);
-  await expect(app.transactions.pendingCategory('Tea room')).toHaveText('Drinks');
+  await expect(app.transactions.category('Tea room')).toHaveText('Drinks');
 });
 
 test('starts an account afresh from an export when its starting balance was deleted', async () => {

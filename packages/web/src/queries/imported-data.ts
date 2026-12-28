@@ -5,7 +5,6 @@ export const IMPORTED_DATA: QueryKey[] = [
   ['accounts'],
   ['budget'],
   ['recurring'],
-  ['pending'],
   ['payees'],
   ['dashboard'],
   ['awaiting'],

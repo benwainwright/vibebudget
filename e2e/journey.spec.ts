@@ -59,7 +59,7 @@ test('links Monzo, which asks for approval in the Monzo app, and imports its tra
   await expect(app.page).toHaveURL(/\/bank\/callback\?.*code=/);
   await accounts.continueInMonzo();
   await accounts.finishLinking();
-  await expect(accounts.account(MONZO)).toContainText('£1,207.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,204.40');
   await expect(accounts.account(MONZO)).toContainText('Synced');
 });
 

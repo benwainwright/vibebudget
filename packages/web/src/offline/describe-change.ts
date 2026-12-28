@@ -1,6 +1,5 @@
 import {
   hasText,
-  isPending,
   type BudgetMonth,
   type Dashboard,
   type Minor,
@@ -35,7 +34,7 @@ export const itemNamed = ({ payee, date }: Item) => `${payee}, ${formatDate(date
 
 function knownTransaction(queryClient: QueryClient, id: string): Transaction | undefined {
   const recent = queryClient.getQueryData<Dashboard>(['dashboard'])?.recent ?? [];
-  return findTransaction(queryClient, id) ?? recent.flatMap((item) => (isPending(item) ? [] : [item])).find((item) => item.id === id);
+  return findTransaction(queryClient, id) ?? recent.find((item) => item.id === id);
 }
 
 export function transactionNamed(queryClient: QueryClient, id: string): string {

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { selectOptions } from '#src/components/domain/categories/CategorySelect/select-options.ts';
-import { account, openMenu, page, renderApp } from './support/harness.tsx';
+import { openMenu, page, pendingPayment, renderApp } from './support/harness.tsx';
 import { transactions, setup } from './support/transactions-page.tsx';
 
 const search = () => screen.getByRole('combobox', { name: 'Search transactions' });
@@ -26,19 +26,10 @@ describe('a transaction’s payee', () => {
     { name: 'Employer', count: 1, lastDate: '2026-12-01', renamedFrom: 0, tags: [] },
   ];
   const nameless = { ...transactions[0], id: 't3', payee: '', memo: 'NO NAME' };
-  const coffee = {
-    importId: 'p1',
-    accountId: 'acc-1',
-    date: '2026-12-03',
-    amount: -350,
-    payee: 'Coffee Cart',
-    categoryId: null,
-    transferAccountId: null,
-  };
+  const coffee = pendingPayment({ payee: 'Coffee Cart', amount: -350 });
   const start = (more = {}) =>
     setup({
-      'GET /api/transactions': page([...transactions, nameless]),
-      'GET /api/pending': [coffee],
+      'GET /api/transactions': page([coffee, ...transactions, nameless]),
       'GET /api/payees': payees,
       ...more,
     });
@@ -65,15 +56,14 @@ describe('a transaction’s payee', () => {
 
   it('has its payee’s tags beside it, settled or pending, which show every transaction with that tag', async () => {
     setup({
-      'GET /api/transactions': page(transactions),
-      'GET /api/pending': [coffee],
+      'GET /api/transactions': page([coffee, ...transactions]),
       'GET /api/payees': [
         { name: 'Landlord', count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: ['home'] },
         { name: 'Coffee Cart', count: 1, lastDate: '2026-12-02', renamedFrom: 0, tags: ['treats'] },
       ],
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
-    const coffeeRow = await screen.findByTestId('pending-Coffee Cart');
+    const coffeeRow = await screen.findByTestId('transaction-Coffee Cart');
     expect(within(coffeeRow).getByRole('button', { name: 'Show transactions with a payee tagged treats' })).toHaveTextContent('treats');
     await user.click(screen.getByRole('button', { name: 'Show transactions with a payee tagged home' }));
     await waitFor(() => {
@@ -95,34 +85,9 @@ describe('a transaction’s payee', () => {
       expect(api.bodies('PUT', '/api/payees/tags')).toEqual([{ payee: 'Landlord', tags: ['home'] }]);
     });
     await user.click(within(panel).getByRole('button', { name: 'Close' }));
-    fireEvent.contextMenu(await screen.findByTestId('pending-Coffee Cart'));
+    fireEvent.contextMenu(await screen.findByTestId('transaction-Coffee Cart'));
     await user.click(await screen.findByRole('menuitem', { name: 'Tag Coffee Cart' }));
     expect(await screen.findByRole('dialog', { name: 'Tag Coffee Cart' })).toHaveTextContent('treats');
-  });
-
-  it('is what pressing a pending payment shows too, quoted if it needs it', async () => {
-    start();
-    const { user } = renderApp('/transactions?accountId=acc-1');
-    const pending = await screen.findByTestId('pending-Coffee Cart');
-    expect(within(pending).queryByRole('link', { name: 'Open Coffee Cart in Payees' })).toBeNull();
-    await user.click(within(pending).getByText('Pending'));
-    await waitFor(() => {
-      expect(search()).toHaveValue('payee = "Coffee Cart"');
-    });
-  });
-
-  it('leaves a pending payment’s balance as the account’s after it, whatever rows are listed', async () => {
-    setup({
-      'GET /api/accounts': [account({ balance: 50_000 })],
-      'GET /api/transactions': page([{ ...transactions[0], balance: 12_300 }]),
-      'GET /api/pending': [coffee],
-      'GET /api/payees': payees,
-    });
-    renderApp('/transactions?accountId=acc-1&q=amount > 1');
-    const pending = await screen.findByTestId('pending-Coffee Cart');
-    await waitFor(() => {
-      expect(pending).toHaveTextContent('£496.50');
-    });
   });
 
   it('is ticked by pressing its row, but not by pressing the row’s controls or selecting text', async () => {

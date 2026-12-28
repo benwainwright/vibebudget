@@ -14,7 +14,6 @@ const setup = (path: string) => {
     'GET /api/categories': { groups: [], categories: [] },
     'GET /api/pots/all': { accounts: [{ accountId: 'acc-1', accountName: 'Current', pots, error: null }], hiddenPotIds: [] },
     'GET /api/transactions': { items: [], nextCursor: null },
-    'GET /api/pending': [],
   });
   return { api, ...renderApp(path) };
 };

@@ -49,7 +49,6 @@ function setup(spentOn: string | null, more: Record<string, unknown> = {}) {
       automaticCategoryId: null,
       source: 'other',
     },
-    'GET /api/pending': [],
     'GET /api/tags': [],
     'GET /api/payees': [],
     'GET /api/recurring': [],

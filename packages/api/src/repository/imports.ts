@@ -4,11 +4,11 @@ import { claimEach } from './claim-each.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, inArray, sql, notInArray } from 'drizzle-orm';
 import { type ImportedTransaction, IMPORT_BATCH, id, ON_BOOKS, daysApart, TRANSFER_MATCH_DAYS } from './shared.ts';
-import { required, isPaid, fitSplits, type Minor, type Transaction, originalPayee, SPLIT_CATEGORY_ID, hasText } from '@budget/core';
+import { required, isPaid, fitSplits, hasText } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
-interface ArrivedPayment {
+export interface ArrivedPayment {
   id: string;
   recurringId: string;
   date: string;
@@ -89,22 +89,27 @@ export class ImportsStore {
     return inserted.map((row) => ({ id: row.id, importId: required(row.importId) }));
   }
 
-  public async settlePending(accountId: string, importId: string): Promise<Transaction> {
-    const pending = await this.repository.pending.listPending(accountId);
-    const payment = pending.find((candidate) => candidate.importId === importId);
-    if (!payment) {
-      return this.repository.pendingPairs.settledPayment(accountId, importId);
+  public async splitAsPlanned(arrived: readonly ArrivedPayment[]): Promise<void> {
+    if (arrived.length === 0) {
+      return;
     }
-    const { date, amount, bankPayee, memo, recurringId, categoryId, transferAccountId, chosen } = payment;
-    const own = payment.typedId === undefined ? { categoryId, transferAccountId, categoryByHand: chosen } : {};
-    await this.importNew(accountId, [{ importId, date, amount, payee: originalPayee(payment), bankPayee, memo, recurringId, ...own }]);
-    await this.repository.pending.removePending(accountId, importId);
-    const [row] = await this.database
-      .update(schema.transactions)
-      .set({ settledByHand: true })
-      .where(and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, importId)))
-      .returning({ id: schema.transactions.id });
-    return this.repository.transactions.getTransaction(required(row).id);
+    const planned = await this.plannedSplits(arrived);
+    for (const { change, frequency } of planned) {
+      const isPaidBy = (transaction: { date: string }) => isPaid({ schedule: { frequency }, due: change.date, paid: [transaction.date] });
+      const payment = arrived.find((transaction) => transaction.recurringId === change.recurringId && isPaidBy(transaction));
+      const splits = payment && fitSplits(change.splits, payment.amount);
+      if (!splits) {
+        continue;
+      }
+      const earlier = await this.earlierPayments(change.recurringId, arrived);
+      const isUnpaid = earlier.every((transaction) => !isPaidBy(transaction));
+      if (isUnpaid) {
+        await this.repository.splits.splitTransaction(
+          payment.id,
+          splits.map((part) => wholePart(part)),
+        );
+      }
+    }
   }
 
   private async withoutDeleted(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
@@ -141,29 +146,6 @@ export class ImportsStore {
     return added;
   }
 
-  private async splitAsPlanned(arrived: readonly ArrivedPayment[]): Promise<void> {
-    if (arrived.length === 0) {
-      return;
-    }
-    const planned = await this.plannedSplits(arrived);
-    for (const { change, frequency } of planned) {
-      const isPaidBy = (transaction: { date: string }) => isPaid({ schedule: { frequency }, due: change.date, paid: [transaction.date] });
-      const payment = arrived.find((transaction) => transaction.recurringId === change.recurringId && isPaidBy(transaction));
-      const splits = payment && fitSplits(change.splits, payment.amount);
-      if (!splits) {
-        continue;
-      }
-      const earlier = await this.earlierPayments(change.recurringId, arrived);
-      const isUnpaid = earlier.every((transaction) => !isPaidBy(transaction));
-      if (isUnpaid) {
-        await this.repository.splits.splitTransaction(
-          payment.id,
-          splits.map((part) => wholePart(part)),
-        );
-      }
-    }
-  }
-
   private plannedSplits(arrived: readonly ArrivedPayment[]) {
     const { paymentChanges, recurringTransactions } = schema;
     const recurringIds = arrived.map((transaction) => transaction.recurringId);
@@ -181,43 +163,6 @@ export class ImportsStore {
       .select({ date: transactions.date })
       .from(transactions)
       .where(and(ON_BOOKS, eq(transactions.recurringId, recurringId), notInArray(transactions.id, arrivedIds)));
-  }
-
-  private async settleByBank(accountId: string, imported: readonly ImportedTransaction[]): Promise<void> {
-    const { transactions } = schema;
-    if (imported.length === 0) {
-      return;
-    }
-    const importIds = imported.map((transaction) => transaction.importId);
-    const byHand = await this.database
-      .select()
-      .from(transactions)
-      .where(and(eq(transactions.accountId, accountId), eq(transactions.settledByHand, true), inArray(transactions.importId, importIds)));
-    for (const row of byHand) {
-      const settled = required(imported.find((transaction) => transaction.importId === row.importId));
-      await this.settleAs(row, settled);
-    }
-  }
-
-  private async settleAs(row: TransactionRow, bank: ImportedTransaction): Promise<void> {
-    const { transactions } = schema;
-    const { amount } = bank;
-    await this.database.update(transactions).set({ date: bank.date, amount, settledByHand: false }).where(eq(transactions.id, row.id));
-    if (row.categoryId === SPLIT_CATEGORY_ID && row.amount !== amount) {
-      await this.refitSplits(row.id, amount);
-    }
-    if (row.transferId === null) {
-      return;
-    }
-    await this.database
-      .update(transactions)
-      .set({ date: bank.date, amount: -amount })
-      .where(and(eq(transactions.id, row.transferId), eq(transactions.madeForTransfer, true)));
-  }
-
-  private async refitSplits(transactionId: string, amount: Minor): Promise<void> {
-    const { splits } = await this.repository.transactions.getTransaction(transactionId);
-    await this.repository.splits.splitTransaction(transactionId, fitSplits(splits, amount) ?? []);
   }
 
   private async claimTransferSides(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
@@ -239,10 +184,10 @@ export class ImportsStore {
       findMatch: (transaction, left) => (known.has(transaction.importId) ? undefined : closestSide(transaction, left)),
     });
     for (const { transaction, row } of claimed) {
-      const { importId, date, payee, bankPayee } = transaction;
+      const { importId, date, payee, bankPayee, pending } = transaction;
       await this.database
         .update(transactions)
-        .set({ source: 'bank', madeForTransfer: false, importId, date, payee, bankPayee })
+        .set({ source: 'bank', madeForTransfer: false, importId, date, payee, bankPayee, pending })
         .where(eq(transactions.id, row.id));
     }
     return rest;
@@ -250,7 +195,7 @@ export class ImportsStore {
 
   private async settle(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
     const wanted = await this.withoutDeleted(accountId, imported);
-    await this.settleByBank(accountId, wanted);
+    await this.repository.bankUpdates.updateKnown(accountId, wanted);
     return wanted;
   }
 

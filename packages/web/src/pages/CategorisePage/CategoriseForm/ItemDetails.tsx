@@ -27,7 +27,7 @@ export function ItemDetails({ item, position, count, accountName }: ItemDetailsP
       <Flex gap={6} align="center" wrap>
         <Typography.Text>{formatDate(item.date)}</Typography.Text>
         {hasText(accountName) && <Muted>· {accountName}</Muted>}
-        {item.importId !== null && <Tag>Pending</Tag>}
+        {item.pending && <Tag>Pending</Tag>}
       </Flex>
       {item.memo && <Muted small>{item.memo}</Muted>}
     </Flex>

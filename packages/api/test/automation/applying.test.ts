@@ -4,6 +4,7 @@ import { Automation } from '#src/automation/automation.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { seed as seedAutomation, testApp } from '#test/support/automation-fixtures.ts';
 import { perTest } from '#test/support/per-test.ts';
+import { replacePending } from '#test/support/replace-pending.ts';
 
 const held = perTest(async () => ({ automation: new Automation(testApp.repository), ...(await seedAutomation()) }));
 
@@ -99,20 +100,23 @@ describe('applying rules and schedules', () => {
 
   it('gives pending payments their schedule and category, keeping a schedule they have', async () => {
     const { automation, account, snacks } = held;
-    const { pending } = testApp.repository;
     const [gym, pool] = [await schedule('Gym', { categoryId: snacks }), await schedule('Pool')];
-    await pending.replacePending(account.id, [
+    await replacePending({ repository: testApp.repository, accountId: account.id }, [
       imported(),
       imported({ importId: 'p2', recurringId: pool }),
       imported({ importId: 'p3', payee: 'Unknown', categoryId: snacks }),
     ]);
     expect(await automation.apply()).toMatchObject({ categorised: 2 });
-    const listed = await pending.listPending();
-    expect(listed.map(({ importId, categoryId, recurringId }) => [importId, categoryId, recurringId])).toEqual([
-      ['p1', snacks, gym],
-      ['p2', snacks, pool],
-      ['p3', snacks, null],
-    ]);
+    const listed = await testApp.repository.transactions.listTransactions({ accountId: account.id });
+    const links = listed.map(({ categoryId, recurringId }) => [categoryId, recurringId]);
+    expect(links).toHaveLength(3);
+    expect(links).toEqual(
+      expect.arrayContaining([
+        [snacks, gym],
+        [snacks, pool],
+        [snacks, null],
+      ]),
+    );
   });
 
   it('shows ten of the transactions a rule would match, and counts them all', async () => {

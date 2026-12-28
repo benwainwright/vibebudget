@@ -1,6 +1,5 @@
 import { cellsIn } from '#test/support/finding.ts';
 import { formatDate } from '#src/lib/format.ts';
-import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { queries } from '#src/queries/queries.ts';
@@ -320,41 +319,6 @@ describe('pots in the sidebar', () => {
     expect(api.sent('GET', '/api/categories').length).toBeLessThan(5);
   });
 
-  it('lists a pot’s card payments that are still pending, with the balance they leave', async () => {
-    mockApi({
-      'GET /api/accounts': [
-        account(),
-        account({ id: 'fun-acc', name: 'Fun pot', balance: 5000, pot: { accountId: 'acc-1', potId: 'fun' } }),
-      ],
-      'GET /api/categories': { groups: [], categories: [] },
-      'GET /api/pots/all': { accounts: [], hiddenPotIds: [] },
-      'GET /api/transactions': { items: [], nextCursor: null },
-      'GET /api/pending': (request: { query: URLSearchParams }) =>
-        request.query.get('accountId') === 'acc-1'
-          ? []
-          : [
-              {
-                accountId: 'fun-acc',
-                importId: 'tx-1',
-                date: '2026-12-14',
-                amount: -360,
-                payee: 'Tea Room',
-                memo: '',
-                categoryId: null,
-                transferAccountId: null,
-                chosen: false,
-                recurringId: null,
-              },
-            ],
-    });
-    renderApp('/pots/acc-1/fun');
-    const pending = await screen.findByTestId('pending-Tea Room');
-    expect(pending).toHaveTextContent('-£3.60');
-    await waitFor(() => {
-      expect(pending).toHaveTextContent('£46.40');
-    });
-  });
-
   it('says when the accounts can’t be read on a pot’s page', async () => {
     mockApi({
       'GET /api/accounts': { status: 500, body: { error: 'Database asleep' } },
@@ -576,173 +540,27 @@ describe('spending report', () => {
 });
 
 describe('pending card payments', () => {
-  const pendingPayment = {
-    accountId: 'acc-1',
-    importId: 'p1',
-    date: '2026-12-16',
-    amount: -350,
-    payee: 'Coffee Cart',
-    memo: '',
-    categoryId: null,
-    transferAccountId: null,
-    chosen: false,
-    recurringId: null,
-  };
-
-  it('shows them greyed above the rest, only in the usual order and unfiltered', async () => {
-    const api = mockApi({
-      'GET /api/accounts': [account({ balance: 1000 })],
-      'GET /api/categories': { groups, categories },
-      'GET /api/tags': [],
-      'GET /api/pending': [pendingPayment],
-      'GET /api/transactions': page([tx('Cafe', { balance: 1000 })]),
-    });
-    const { user, unmount } = renderApp('/transactions?accountId=all');
-    const row = await screen.findByTestId('pending-Coffee Cart');
-    expect(row).toHaveTextContent('Pending');
-    expect(row).toHaveTextContent('-£3.50');
-    expect(row).toHaveTextContent('Current');
-    expect(screen.getByText(/Pending card payments aren’t in the account’s balance/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Sort by payee' }));
-    await waitFor(() => {
-      expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
-    });
-    unmount();
-
-    renderApp('/transactions?accountId=acc-1');
-    expect(within(await screen.findByTestId('pending-Coffee Cart')).getByTestId('balance')).toHaveTextContent('£6.50');
-    await waitFor(() => {
-      expect(api.sent('GET', '/api/pending').some((request) => request.query.get('accountId') === 'acc-1')).toBe(true);
-    });
-  });
-
-  it('settles one now, rather than waiting for the bank', async () => {
-    let isSettled = false;
+  it('are listed with the rest, marked as pending, until you settle them', async () => {
+    let isPending = true;
     const api = mockApi({
       'GET /api/accounts': [account()],
       'GET /api/categories': { groups, categories },
       'GET /api/tags': [],
-      'GET /api/pending': () => (isSettled ? [] : [pendingPayment]),
-      'GET /api/transactions': () => page(isSettled ? [tx('Coffee Cart'), tx('Cafe')] : [tx('Cafe')]),
-      'POST /api/pending/acc-1/p1/settle': () => {
-        isSettled = true;
+      'GET /api/transactions': () => page([tx('Coffee Cart', { id: 'coffee', pending: isPending }), tx('Cafe')]),
+      'POST /api/transactions/coffee/settle': () => {
+        isPending = false;
         return tx('Coffee Cart');
       },
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByTestId('pending-Coffee Cart') });
-    await user.click(await screen.findByRole('menuitem', { name: 'Settle now' }));
-    await waitFor(() => {
-      expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
-    });
-    expect(await screen.findByTestId('transaction-Coffee Cart')).toBeInTheDocument();
-    expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
-  });
-
-  it('settles one only once the category just chosen for it is saved', async () => {
-    const saving = Promise.withResolvers();
-    const api = mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/categories': { groups, categories },
-      'GET /api/tags': [],
-      'GET /api/pending': [pendingPayment],
-      'GET /api/transactions': page([tx('Cafe')]),
-      'PUT /api/pending/acc-1/p1': () => saving.promise,
-      'POST /api/pending/acc-1/p1/settle': tx('Coffee Cart'),
-    });
-    const { user } = renderApp('/transactions?accountId=acc-1');
-    const row = await screen.findByTestId('pending-Coffee Cart');
-    await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
-    await user.click(await screen.findByRole('option', { name: 'Games' }));
-    await waitFor(() => {
-      expect(api.sent('PUT', '/api/pending/acc-1/p1')).toHaveLength(1);
-    });
+    const row = await screen.findByTestId('transaction-Coffee Cart');
+    expect(within(row).getByText('Pending')).toBeInTheDocument();
+    expect(within(screen.getByTestId('transaction-Cafe')).queryByText('Pending')).not.toBeInTheDocument();
     await user.pointer({ keys: '[MouseRight]', target: row });
     await user.click(await screen.findByRole('menuitem', { name: 'Settle now' }));
     await waitFor(() => {
-      expect(screen.queryByTestId('pending-Coffee Cart')).not.toBeInTheDocument();
+      expect(within(screen.getByTestId('transaction-Coffee Cart')).queryByText('Pending')).not.toBeInTheDocument();
     });
-    expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(0);
-    saving.resolve(pendingPayment);
-    await waitFor(() => {
-      expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
-    });
-  });
-
-  it('shows ones paired with what was typed in, with its payee and category', async () => {
-    mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/categories': { groups, categories },
-      'GET /api/tags': [],
-      'GET /api/pending': [
-        { ...pendingPayment, payee: 'Pret', typedId: 't1' },
-        { ...pendingPayment, importId: 'p2', payee: 'Tesco', categoryId: SPLIT_CATEGORY_ID, typedId: 't2' },
-      ],
-      'GET /api/transactions': page([]),
-    });
-    renderApp('/transactions?accountId=acc-1');
-    expect(await screen.findByTestId('pending-Pret')).toHaveTextContent('Typed in');
-    const tesco = screen.getByTestId('pending-Tesco');
-    expect(tesco).toHaveTextContent('Split');
-    expect(within(tesco).queryByLabelText('Category for pending Tesco')).not.toBeInTheDocument();
-  });
-
-  it('categorises one, keeping the choice for when it settles', async () => {
-    let saved: Record<string, unknown> = pendingPayment;
-    const api = mockApi({
-      'GET /api/accounts': [account(), account({ id: 'cash', name: 'Cash' })],
-      'GET /api/categories': { groups, categories },
-      'GET /api/tags': [],
-      'GET /api/pending': () => [
-        saved,
-        { ...pendingPayment, importId: 'p2', payee: 'Bus', recurringId: 'bus' },
-        { ...pendingPayment, importId: 'p3', payee: 'Gym', recurringId: 'gone' },
-      ],
-      'GET /api/recurring': [{ id: 'bus', name: 'Bus pass' }],
-      'GET /api/transactions': page([]),
-      'PUT /api/pending/acc-1/p1': ({ body }: { body: { categoryId: string } }) => {
-        saved = { ...saved, ...body };
-        return saved;
-      },
-    });
-    const { user } = renderApp('/transactions');
-    const row = await screen.findByTestId('pending-Coffee Cart');
-    expect(await within(screen.getByTestId('pending-Bus')).findByText('Bus pass')).toBeInTheDocument();
-    expect(within(screen.getByTestId('pending-Gym')).getByText('Scheduled payment')).toBeInTheDocument();
-    await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
-    await user.click(await screen.findByRole('option', { name: 'Games' }));
-    await waitFor(() => {
-      expect(api.sent('PUT', '/api/pending/acc-1/p1')[0]?.body).toEqual({ categoryId: 'games', transferAccountId: null });
-    });
-    await waitFor(() => {
-      expect(within(row).getByRole('button', { name: 'Category for pending Coffee Cart: Games' })).toBeInTheDocument();
-    });
-    await user.click(within(row).getByRole('button', { name: /^Category for pending Coffee Cart:/ }));
-    expect(screen.queryByRole('option', { name: /Split/ })).not.toBeInTheDocument();
-  }, 20_000);
-
-  it('leaves their balance blank when the account’s isn’t known', async () => {
-    mockApi({
-      'GET /api/accounts': [],
-      'GET /api/categories': { groups, categories },
-      'GET /api/tags': [],
-      'GET /api/pending': [pendingPayment, { ...pendingPayment, importId: 'p0', date: '2026-12-15', amount: -100, payee: 'Bus' }],
-      'GET /api/transactions': page([]),
-    });
-    renderApp('/transactions?accountId=acc-1');
-    expect(within(await screen.findByTestId('pending-Coffee Cart')).queryByTestId('balance')).toBeNull();
-  }, 15_000);
-
-  it('says nothing when there are none', async () => {
-    mockApi({
-      'GET /api/accounts': [account()],
-      'GET /api/categories': { groups, categories },
-      'GET /api/tags': [],
-      'GET /api/pending': [],
-      'GET /api/transactions': page([tx('Cafe')]),
-    });
-    renderApp('/transactions');
-    await screen.findByTestId('transaction-Cafe');
-    expect(screen.queryByText(/Pending card payments/)).not.toBeInTheDocument();
+    expect(api.sent('POST', '/api/transactions/coffee/settle')).toHaveLength(1);
   });
 });

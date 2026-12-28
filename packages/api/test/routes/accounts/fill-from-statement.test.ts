@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { perTest } from '#test/support/per-test.ts';
 import type { BodyOf } from '#test/support/response-types.ts';
 import { createTestApp } from '#test/support/test-app.ts';
+import { replacePending } from '#test/support/replace-pending.ts';
 
 const HEADER =
   'Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description';
@@ -51,13 +52,9 @@ describe('filling gaps from a bank’s export', () => {
     const { items: updatedItems } = await testApp.call.body('GET', `/transactions?accountId=${seeded.bank}`);
     const gone = updatedItems.find((row) => row.payee === 'Gym');
     await testApp.call('DELETE', `/transactions/${gone!.id}`);
-    await testApp.repository.pending.savePending(seeded.bank, {
-      importId: 'tx_pending',
-      date: '2026-12-13',
-      amount: -300,
-      payee: 'Cafe',
-      memo: '',
-    });
+    await replacePending({ repository: testApp.repository, accountId: seeded.bank }, [
+      { importId: 'tx_pending', date: '2026-12-13', amount: -300, payee: 'Cafe', memo: '' },
+    ]);
     await testApp.repository.bankLinks.markSynced({ accountId: seeded.bank, at: '2026-12-14T12:00:00.000Z', bankBalance: 8000 });
     const csv = [
       HEADER,
@@ -73,11 +70,11 @@ describe('filling gaps from a bank’s export', () => {
     const result = await send({ text: csv });
     expect(result).toEqual({
       status: 200,
-      body: { added: 2, addedTotal: -4220, deleted: 1, potMovesAdded: 0, potMoves: 1, startingBalanceChange: 2220, balance: 8000 },
+      body: { added: 2, addedTotal: -4220, deleted: 1, potMovesAdded: 0, potMoves: 1, startingBalanceChange: 2520, balance: 8000 },
     });
     const { items } = await testApp.call.body('GET', `/transactions?accountId=${seeded.bank}`);
     expect(items.find((row) => row.amount === -1220)).toMatchObject({ payee: 'Tesco', categoryId: seeded.food, date: '2026-10-24' });
-    expect(items.find((row) => row.payee === 'Starting balance')!.amount).toBe(12_720);
+    expect(items.find((row) => row.payee === 'Starting balance')!.amount).toBe(13_020);
     const { body } = await send({ text: csv, gzip: true });
     expect(body).toMatchObject({ added: 0, addedTotal: 0, startingBalanceChange: 0 });
   });

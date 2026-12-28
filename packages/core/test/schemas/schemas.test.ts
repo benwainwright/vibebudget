@@ -7,7 +7,6 @@ import {
   normaliseTag,
   type PaymentChange,
   paymentChangeSchema,
-  pendingCategorySchema,
   recurringSchema,
   reportActivityQuerySchema,
   reportQuerySchema,
@@ -175,10 +174,7 @@ const isChangeAccepted = (...amounts: number[]) =>
     splits: amounts.map((amount) => ({ categoryId: 'fun', amount })),
   });
 
-const isPendingChangeAccepted = (categoryId: string | null, transferAccountId: string | null) =>
-  canRead(pendingCategorySchema, { categoryId, transferAccountId });
-
-describe('what the API takes for schedules and pending payments', () => {
+describe('what the API takes for schedules', () => {
   it('wants each part of a payment to be something, going its way', () => {
     expect([
       isChangeAccepted(-100, -200),
@@ -188,16 +184,6 @@ describe('what the API takes for schedules and pending payments', () => {
       isChangeAccepted(-300, 100),
       isChangeAccepted(300, -100),
     ]).toEqual([true, true, false, false, false, false]);
-  });
-
-  it('wants the transfer category with an account, and only then', () => {
-    expect([
-      isPendingChangeAccepted(null, null),
-      isPendingChangeAccepted('fun', null),
-      isPendingChangeAccepted(TRANSFER_CATEGORY_ID, 'pot'),
-      isPendingChangeAccepted('fun', 'pot'),
-      isPendingChangeAccepted(null, 'pot'),
-    ]).toEqual([true, true, true, false, false]);
   });
 
   it('reads how often something repeats whole', () => {

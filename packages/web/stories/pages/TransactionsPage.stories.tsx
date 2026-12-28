@@ -8,7 +8,6 @@ import { SHOPPING } from '#stories/support/sample-money.ts';
 const NOTHING = {
   'GET /api/transactions': { items: [], nextCursor: null },
   'GET /api/transactions/awaiting': [],
-  'GET /api/pending': [],
 };
 
 const FOUND = { ...NOTHING, 'GET /api/transactions': { items: [SHOPPING], nextCursor: null } };

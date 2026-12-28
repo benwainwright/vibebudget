@@ -30,22 +30,11 @@ export const transactionQueries = {
       placeholderData: (previous, previousQuery) =>
         propertyOf(previousQuery?.queryKey[2], 'accountId') === filters.accountId && hasRows(previous) ? previous : undefined,
     }),
-  pending: (accountId?: string) =>
-    queryOptions({
-      queryKey: ['pending', accountId ?? 'all'],
-      queryFn: () => unwrap(client.pending.$get({ query: hasText(accountId) ? { accountId } : {} })),
-    }),
   awaiting: () => queryOptions({ queryKey: ['awaiting'], queryFn: () => unwrap(client.transactions.awaiting.$get()), staleTime: 0 }),
   pairOptions: (id: string) =>
     queryOptions({
       queryKey: ['awaiting', 'options', id],
       queryFn: () => unwrap(client.transactions[':id']['pair-options'].$get({ param: { id } })),
-      staleTime: 0,
-    }),
-  pendingPairOptions: (id: string) =>
-    queryOptions({
-      queryKey: ['awaiting', 'pending-options', id],
-      queryFn: () => unwrap(client.transactions[':id']['pending-options'].$get({ param: { id } })),
       staleTime: 0,
     }),
   categoryExplanation: (id: string) =>

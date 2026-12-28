@@ -164,13 +164,11 @@ export class PotSync {
   private async plan(settings: PotSettings, include?: OnlyFor['include']): Promise<{ pots: Pot[]; plan: PotPlan }> {
     const accountId = required(settings.accountId);
     const today = toIsoDate(this.now());
-    const [pots, mainBalance, settled, pending] = await Promise.all([
+    const [pots, mainBalance, budget] = await Promise.all([
       this.bank.pots(accountId),
       this.bank.mainBalance(accountId),
       this.repository.budget.budgetInput(today),
-      this.repository.pending.pendingSpending(),
     ]);
-    const budget = { ...settled, transactions: [...settled.transactions, ...pending] };
     return { pots, plan: planPots({ budget, pots, settings, mainBalance, today, include }) };
   }
 

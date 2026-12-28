@@ -1,4 +1,5 @@
 import {
+  CheckOutlined,
   DeleteOutlined,
   EditOutlined,
   FilterOutlined,
@@ -21,7 +22,7 @@ const ITEMS = [
 
 const DELETE = { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Delete', danger: true } as const;
 
-type MenuContext = PayeeItemsContext & Pick<RowContext, 'onDialog'>;
+type MenuContext = PayeeItemsContext & Pick<RowContext, 'onDialog' | 'actions'>;
 
 export function transactionMenu(transaction: Transaction, context: MenuContext): RowMenuItem[] {
   const opening = (item: (typeof ITEMS)[number] | typeof DELETE): RowMenuItem => ({
@@ -30,5 +31,18 @@ export function transactionMenu(transaction: Transaction, context: MenuContext):
       context.onDialog({ kind: item.key, transaction });
     },
   });
-  return [...ITEMS.map((item) => opening(item)), ...payeeItems(transaction.payee, context), opening(DELETE)];
+  const settle = {
+    key: 'settle',
+    icon: <CheckOutlined aria-hidden />,
+    label: 'Settle now',
+    onClick: () => {
+      context.actions.settle(transaction);
+    },
+  };
+  return [
+    ...(transaction.pending === true ? [settle] : []),
+    ...ITEMS.map((item) => opening(item)),
+    ...payeeItems(transaction.payee, context),
+    opening(DELETE),
+  ];
 }

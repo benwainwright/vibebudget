@@ -1,6 +1,7 @@
 import { required } from '@budget/core';
 import type { Automation } from '#src/automation/automation.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
+import { asPending } from '#src/repository/pending.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import { incomeIn, incomeResult } from './income.ts';
 import { potMoves } from './pot-moves.ts';
@@ -23,15 +24,8 @@ export class WebhookPayments {
     if (!categorised) {
       return null;
     }
-    if (!settled) {
-      await this.repository.pending.savePending(accountId, categorised);
-      return { accountId, imported: 0 };
-    }
-    const choices = await this.repository.pending.pendingChoices(accountId);
-    const choice = choices.get(payment.importId);
-    const booked = [{ ...categorised, ...choice }];
+    const booked = [settled ? categorised : asPending(categorised)];
     const added = new Set(await this.repository.imports.importNew(accountId, booked));
-    await this.repository.pending.removePending(accountId, payment.importId);
     return { accountId, imported: added.size, ...incomeResult(await incomeIn({ repository: this.repository, booked, added })) };
   }
 

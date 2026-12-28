@@ -31,6 +31,7 @@ export interface ImportedTransaction {
   potTransfer?: boolean;
   potId?: string | null | undefined;
   potAccountId?: string;
+  pending?: boolean;
 }
 
 export interface TransactionFilter {
@@ -63,13 +64,6 @@ export interface PotTransferRecord {
   error: string | null;
   createdAt: string;
 }
-
-export interface PendingKey {
-  accountId: string;
-  importId: string;
-}
-
-export type PendingLinks = PendingKey & Omit<TransactionLinks, 'id'>;
 
 export interface TransactionLinks {
   id: string;
@@ -142,11 +136,9 @@ export function toTransaction(row: TransactionRow): Transaction {
     splits: [],
     transferAccountId: row.transferAccountId,
     awaitingBank: row.awaitingBank,
-    ...(row.pendingImportId !== null && { pendingImportId: row.pendingImportId }),
+    ...(row.pending && { pending: true }),
   });
 }
-
-export const pendingKey = ({ accountId, importId }: PendingKey) => `${accountId} ${importId}`;
 
 export const ON_BOOKS = eq(schema.transactions.awaitingBank, false);
 

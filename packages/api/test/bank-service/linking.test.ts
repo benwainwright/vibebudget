@@ -52,7 +52,7 @@ describe('Monzo', () => {
     const [account, ...pots] = await monzoApp.call.body('GET', '/accounts');
     expect(account).toMatchObject({
       name: 'Monzo Current Account ••1234',
-      balance: 120_790,
+      balance: 120_440,
       pot: null,
       bank: {
         status: 'linked',
@@ -72,7 +72,14 @@ describe('Monzo', () => {
     ]);
     const { items } = await monzoApp.call.body('GET', `/transactions?accountId=${account!.id}`);
     const payees = items.map((transaction) => transaction.payee);
-    expect(payees.toSorted(inTextOrder)).toEqual(['ACME Payroll', 'Grocer & Co', 'Landlord Ltd', 'Starting balance', 'Transfer']);
+    expect(payees.toSorted(inTextOrder)).toEqual([
+      'ACME Payroll',
+      'Coffee Cart',
+      'Grocer & Co',
+      'Landlord Ltd',
+      'Starting balance',
+      'Transfer',
+    ]);
     expect(await monzoApp.repository.bankLinks.getBankLink(reference)).toHaveProperty('externalId', 'user_mock');
     const stored = await monzoApp.repository.bankLinks.getBankToken(reference);
     expect(stored).not.toContain('access_');
@@ -119,7 +126,7 @@ describe('Monzo', () => {
     const { items: updatedItems } = await monzoApp.call.body('GET', '/transactions');
     const bonus = updatedItems.find((transaction) => transaction.amount === 10_000 && transaction.payee === 'ACME Payroll');
     expect(bonus!.categoryId).toBe(INCOME_CATEGORY_ID);
-    expect(await monzoApp.call.body('GET', '/accounts')).toHaveProperty('[0].balance', 130_790);
+    expect(await monzoApp.call.body('GET', '/accounts')).toHaveProperty('[0].balance', 130_440);
   });
 
   it('imports a large history in batches, skipping what it already has', async () => {
@@ -151,7 +158,7 @@ describe('Monzo', () => {
     expect(again.accountIds).toEqual(accountIds);
     const [account] = await monzoApp.call.body('GET', '/accounts');
     expect(account!.bank!.status).toBe('linked');
-    expect(await monzoApp.call.body('GET', '/transactions')).toHaveProperty('items.length', 6);
+    expect(await monzoApp.call.body('GET', '/transactions')).toHaveProperty('items.length', 7);
   });
 
   it('reports a Monzo sign-in the user refused', async () => {

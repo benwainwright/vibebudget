@@ -217,8 +217,8 @@ test('categorises a pending card payment, which keeps its category once it settl
   const [monzo] = (await api.linkMonzo()) as [string];
   await transactions.goto(monzo);
   await expect(transactions.pending('Coffee Cart')).toContainText('Pending');
-  await transactions.categorisePending('Coffee Cart', 'Fun');
-  await expect(transactions.pendingCategory('Coffee Cart')).toHaveText('Fun');
+  await transactions.categorise('Coffee Cart', 'Fun');
+  await expect(transactions.category('Coffee Cart')).toHaveText('Fun');
 
   await api.settlePending();
   await api.sync(monzo);
@@ -234,7 +234,7 @@ test('settles a pending payment by hand, and the bank’s settling it later does
   await api.bankSendsPending('-4.50', 'Deli');
   await api.sync(monzo);
   await app.reload();
-  await transactions.categorisePending('Deli', 'Fun');
+  await transactions.categorise('Deli', 'Fun');
   await transactions.settle('Deli');
   await expect(transactions.pending('Deli')).toHaveCount(0);
   await expect(transactions.category('Deli')).toHaveText('Fun');

@@ -358,7 +358,7 @@ describe('QueryInput', () => {
 });
 
 describe('searching the transactions page', () => {
-  it('asks the server for the query, picks out pending payments itself, and orders by the headings', async () => {
+  it('asks the server for the query, and orders by the headings', async () => {
     const api = mockApi({
       'GET /api/accounts': [account()],
       'GET /api/transactions': (request: ApiRequest) =>
@@ -380,24 +380,10 @@ describe('searching the transactions page', () => {
                 },
               ],
         ),
-      'GET /api/pending': [
-        {
-          accountId: 'acc-1',
-          importId: 'p1',
-          date: '2026-12-02',
-          amount: -250,
-          payee: 'Coffee',
-          memo: '',
-          categoryId: null,
-          transferAccountId: null,
-          chosen: false,
-          recurringId: null,
-        },
-      ],
       'GET /api/payees': [{ name: 'Tesco', count: 1, lastDate: '2026-12-01' }],
     });
     const { user } = renderApp('/transactions?accountId=acc-1');
-    expect(await screen.findByTestId('pending-Coffee')).toBeInTheDocument();
+    expect(await screen.findByTestId('transaction-Shop')).toBeInTheDocument();
     const box = await screen.findByRole('combobox', { name: 'Search transactions' });
     await user.type(box, 'payee = te');
     expect(await screen.findByRole('option', { name: /Tesco/ })).toBeInTheDocument();
@@ -408,10 +394,6 @@ describe('searching the transactions page', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('transaction-Shop')).not.toBeInTheDocument();
     });
-    expect(screen.queryByTestId('pending-Coffee')).not.toBeInTheDocument();
-    await user.clear(box);
-    await user.type(box, 'settled = no{Enter}');
-    expect(await screen.findByTestId('pending-Coffee')).toBeInTheDocument();
     await user.clear(box);
     await user.keyboard('{Enter}');
     expect(await screen.findByTestId('transaction-Shop')).toBeInTheDocument();
@@ -420,7 +402,6 @@ describe('searching the transactions page', () => {
     await waitFor(() => {
       expect(box).toHaveValue('order by amount asc');
     });
-    expect(screen.queryByTestId('pending-Coffee')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sort by amount' }));
     await waitFor(() => {
       expect(box).toHaveValue('order by amount desc');

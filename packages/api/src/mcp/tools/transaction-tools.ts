@@ -3,16 +3,13 @@ import {
   bulkEditSchema,
   handEntrySchema,
   newTransactionSchema,
-  pairPendingSchema,
   pairSchema,
-  pendingCategorySchema,
   splitsSchema,
   transactionQuerySchema,
   updateTransactionSchema,
 } from '@budget/core';
 import type { Tool } from '#src/mcp/tool.ts';
 import { idParameter } from '#src/routes/context.ts';
-import { pendingParameter, pendingQuery } from '#src/routes/transactions/pending.ts';
 
 const READING_TOOLS: Tool[] = [
   {
@@ -34,14 +31,6 @@ const READING_TOOLS: Tool[] = [
     params: idParameter,
   },
   {
-    name: 'list_pending_payments',
-    title: 'List pending payments',
-    description: 'Payments Monzo has not settled yet, which do not count in the budget until they do.',
-    method: 'GET',
-    path: '/pending',
-    query: pendingQuery,
-  },
-  {
     name: 'list_transactions_awaiting_bank',
     title: 'List typed-in transactions waiting for the bank',
     description: 'Transactions typed in for a linked account that the bank has not sent yet.',
@@ -51,17 +40,9 @@ const READING_TOOLS: Tool[] = [
   {
     name: 'list_pair_options',
     title: 'Find bank transactions that match a typed-in one',
-    description: 'Settled bank transactions that could be the same as a typed-in one. id is the typed-in transaction.',
+    description: 'Bank transactions, settled or pending, that could be the same as a typed-in one. id is the typed-in transaction.',
     method: 'GET',
     path: '/transactions/:id/pair-options',
-    params: idParameter,
-  },
-  {
-    name: 'list_pending_pair_options',
-    title: 'Find pending payments that match a typed-in transaction',
-    description: 'Pending payments that could be the same as a typed-in transaction. id is the typed-in transaction.',
-    method: 'GET',
-    path: '/transactions/:id/pending-options',
     params: idParameter,
   },
 ];
@@ -141,15 +122,6 @@ const BANK_MATCHING_TOOLS: Tool[] = [
     body: pairSchema,
   },
   {
-    name: 'pair_transaction_with_pending',
-    title: 'Pair a typed-in transaction with a pending payment',
-    description: 'Say that a typed-in transaction and a pending payment are the same one. id is the typed-in transaction.',
-    method: 'POST',
-    path: '/transactions/:id/pair-pending',
-    params: idParameter,
-    body: pairPendingSchema,
-  },
-  {
     name: 'keep_transaction_without_bank',
     title: 'Keep a typed-in transaction as it is',
     description: 'Stop waiting for the bank to send a typed-in transaction. id is the transaction.',
@@ -158,21 +130,13 @@ const BANK_MATCHING_TOOLS: Tool[] = [
     params: idParameter,
   },
   {
-    name: 'categorise_pending_payment',
-    title: 'Choose a pending payment’s category',
-    description: 'Choose the category a pending payment will have once it settles.',
-    method: 'PUT',
-    path: '/pending/:accountId/:importId',
-    params: pendingParameter,
-    body: pendingCategorySchema,
-  },
-  {
     name: 'settle_pending_payment',
-    title: 'Count a pending payment now',
-    description: 'Treat a pending payment as settled without waiting for Monzo.',
+    title: 'Settle a pending payment',
+    description:
+      'Take the pending mark off a payment without waiting for Monzo. It counts in the budget either way. id is the transaction.',
     method: 'POST',
-    path: '/pending/:accountId/:importId/settle',
-    params: pendingParameter,
+    path: '/transactions/:id/settle',
+    params: idParameter,
   },
 ];
 

@@ -92,3 +92,45 @@ describe('linking only to Monzo', () => {
     await database.close();
   });
 });
+
+const LEDGER_ROW = { category_id: null, mine: false, awaiting_bank: false, paired: false, pending: true };
+
+describe('putting pending payments in the ledger', () => {
+  it('pairs them with what was typed in, and leaves out ones you deleted', async () => {
+    const database = new PGlite();
+    const IN_LEDGER = '0042_pending_in_ledger.sql';
+    await run(database, (name) => name < IN_LEDGER);
+    await database.exec(`insert into accounts (id, name, type) values ('a', 'Current', 'current');
+      insert into pending_transactions (account_id, import_id, date, amount, payee, bank_payee, memo, category_id, chosen) values
+      ('a', 'plain', '2026-12-10', -100, 'Shop', null, 'card', 'food', false),
+      ('a', 'chosen', '2026-12-10', -200, 'Shop', 'SHOP 1', '', 'food', true),
+      ('a', 'transfer', '2026-12-10', -300, 'Cash', null, '', 'transfer', true),
+      ('a', 'typed', '2026-12-11', -410, 'Lunch', 'PRET', 'card', null, false),
+      ('a', 'other-amount', '2026-12-11', -510, 'TESCO', null, '', null, false),
+      ('a', 'known', '2026-12-12', -600, 'Known', null, '', null, false),
+      ('a', 'deleted', '2026-12-12', -700, 'Deleted', null, '', null, false);
+      insert into deleted_imports (account_id, import_id) values ('a', 'deleted');
+      insert into transactions (id, account_id, date, amount, payee, memo, category_id, source, import_id, awaiting_bank, pending_import_id) values
+      ('lunch', 'a', '2026-12-10', -400, 'Pret', '', 'food', 'manual', null, true, 'typed'),
+      ('split', 'a', '2026-12-10', -500, 'Tesco', '', 'split', 'manual', null, true, 'other-amount'),
+      ('waiting', 'a', '2026-12-10', -900, 'Later', '', null, 'manual', null, true, null),
+      ('here', 'a', '2026-12-12', -600, 'Known', '', null, 'bank', 'known', false, null)`);
+    await run(database, (name) => name >= IN_LEDGER);
+    const { rows } = await database.query(
+      `select payee, bank_payee, amount, category_id, category_by_hand as mine, import_id, awaiting_bank, paired, pending
+       from transactions order by amount desc, payee`,
+    );
+    const waits = { import_id: null, awaiting_bank: true, pending: false };
+    expect(rows).toEqual([
+      { ...LEDGER_ROW, payee: 'Shop', bank_payee: 'Shop', amount: -100, import_id: 'plain', category_id: 'food' },
+      { ...LEDGER_ROW, payee: 'Shop', bank_payee: 'SHOP 1', amount: -200, import_id: 'chosen', category_id: 'food', mine: true },
+      { ...LEDGER_ROW, payee: 'Cash', bank_payee: 'Cash', amount: -300, import_id: 'transfer' },
+      { ...LEDGER_ROW, payee: 'Pret', bank_payee: 'PRET', amount: -410, import_id: 'typed', category_id: 'food', paired: true },
+      { ...LEDGER_ROW, payee: 'Tesco', bank_payee: null, amount: -500, ...waits, category_id: 'split' },
+      { ...LEDGER_ROW, payee: 'TESCO', bank_payee: 'TESCO', amount: -510, import_id: 'other-amount' },
+      { ...LEDGER_ROW, payee: 'Known', bank_payee: null, amount: -600, import_id: 'known', pending: false },
+      { ...LEDGER_ROW, payee: 'Later', bank_payee: null, amount: -900, ...waits },
+    ]);
+    await database.close();
+  });
+});

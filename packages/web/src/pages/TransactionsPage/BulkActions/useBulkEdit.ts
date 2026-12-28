@@ -1,4 +1,4 @@
-import { isPending, type BulkEditInput } from '@budget/core';
+import type { BulkEditInput } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -11,7 +11,7 @@ import { withBulkChanges } from './with-bulk-changes.ts';
 
 function showChanges(queryClient: QueryClient, input: BulkEditInput) {
   updateTransactions(queryClient, (transaction) => withBulkChanges(transaction, input));
-  updateRecent(queryClient, (item) => (isPending(item) ? item : withBulkChanges(item, input)));
+  updateRecent(queryClient, (item) => withBulkChanges(item, input));
 }
 
 export const useBulkEdit = () =>

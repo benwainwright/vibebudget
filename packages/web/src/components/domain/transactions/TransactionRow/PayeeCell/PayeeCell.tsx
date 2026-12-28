@@ -1,3 +1,4 @@
+import { Muted } from '#src/components/core/Muted.tsx';
 import { hasText, type Transaction } from '@budget/core';
 import { cameAs } from '#src/components/domain/transactions/TransactionRow/came-as.ts';
 import { PayeeLine } from '#src/components/domain/transactions/TransactionRow/PayeeLine/PayeeLine.tsx';
@@ -14,7 +15,7 @@ export interface PayeeCellProperties {
 }
 
 export function PayeeCell({ transaction, context }: PayeeCellProperties) {
-  const { payee, recurringId, memo, note } = transaction;
+  const { payee, recurringId, memo, note, pending } = transaction;
   if (context.layout === 'phone') {
     return (
       <PayeeLine
@@ -30,6 +31,7 @@ export function PayeeCell({ transaction, context }: PayeeCellProperties) {
       name={<PayeeName payee={payee} context={context} />}
       tags={
         <>
+          {pending === true && <Muted small>Pending</Muted>}
           <PayeeTagButtons payee={payee} context={context} />
           {hasText(recurringId) && <ScheduleTag id={recurringId} name={context.scheduleName.get(recurringId)} />}
           <TagButtons transaction={transaction} context={context} />

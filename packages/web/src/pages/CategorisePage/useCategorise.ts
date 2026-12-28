@@ -1,6 +1,6 @@
 import { sentOnce } from '#src/offline/sent-once.ts';
 import { categorising } from '#src/offline/describe-change.ts';
-import { type BudgetMonth, currentMonth, type Dashboard, recentKey, type ToCategorise } from '@budget/core';
+import { type BudgetMonth, currentMonth, type Dashboard, type ToCategorise } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -16,11 +16,7 @@ interface Categorising {
 
 function saveCategory({ item, categoryId }: Categorising): Promise<unknown> {
   const json = { categoryId, transferAccountId: null };
-  return item.importId === null
-    ? unwrap(client.transactions[':id'].$patch({ param: { id: item.key }, json }, sentOnce()))
-    : unwrap(
-        client.pending[':accountId'][':importId'].$put({ param: { accountId: item.accountId, importId: item.importId }, json }, sentOnce()),
-      );
+  return unwrap(client.transactions[':id'].$patch({ param: { id: item.key }, json }, sentOnce()));
 }
 
 function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget }: Categorising) {
@@ -28,8 +24,8 @@ function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget }
     ['dashboard'],
     (data) => data && { ...data, toCategorise: data.toCategorise.filter((other) => other.key !== item.key) },
   );
-  updateRecent(queryClient, (other) => (recentKey(other) === item.key ? { ...other, categoryId } : other));
-  if (!isOnBudget || item.importId !== null) {
+  updateRecent(queryClient, (other) => (other.id === item.key ? { ...other, categoryId } : other));
+  if (!isOnBudget) {
     return;
   }
   queryClient.setQueryData<BudgetMonth>(
@@ -41,11 +37,11 @@ function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget }
 export function useCategorise() {
   return useOptimistic({
     mutationFn: saveCategory,
-    affects: [['dashboard'], ['budget'], ['transactions'], ['pending']],
+    affects: [['dashboard'], ['budget'], ['transactions']],
     update: showCategory,
     kept: ({ item, categoryId }, queryClient) => ({
       label: categorising({ queryClient, item, choice: { categoryId, transferAccountId: null } }),
-      ...(item.importId === null && { was: { categoryId: null } }),
+      was: { categoryId: null },
     }),
   });
 }

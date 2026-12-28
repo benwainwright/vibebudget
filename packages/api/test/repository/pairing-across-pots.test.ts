@@ -1,6 +1,7 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
+import { replacePending } from '#test/support/replace-pending.ts';
 import { perTest } from '#test/support/per-test.ts';
 
 const pots = perTest(async () => {
@@ -15,7 +16,7 @@ const potSends = (importId: string, fields: Record<string, unknown> = {}) =>
   testApp.repository.imports.importSpending(pots.disposable, [{ importId, ...LONDIS, ...fields }]);
 
 const pendingIn = (accountId: string, payment: Record<string, unknown> & { importId: string }) =>
-  testApp.repository.pending.replacePending(accountId, [{ ...LONDIS, ...payment }]);
+  replacePending({ repository: testApp.repository, accountId }, [{ ...LONDIS, ...payment }]);
 
 const typeLondis = async (fields: Record<string, unknown> = {}) => {
   const { body } = await typeIn({ date: '2026-12-15', amount: -879, payee: 'Londis', ...fields });
@@ -62,11 +63,11 @@ describe('a payment typed in for the current account but paid from a pot', () =>
   it('pairs with the pot’s pending payment, whichever comes first, then settles there', async () => {
     const before = await typeLondis();
     await pendingIn(pots.disposable, { importId: 'p1' });
-    expect(await now(before.id)).toMatchObject({ accountId: pots.disposable, pendingImportId: 'p1' });
+    expect(await now(before.id)).toMatchObject({ accountId: pots.disposable, pending: true });
     expect(await potSends('p1')).toEqual([]);
-    expect(await now(before.id)).toMatchObject({ accountId: pots.disposable, awaitingBank: false });
+    expect(await now(before.id)).not.toHaveProperty('pending');
     await pendingIn(pots.disposable, { importId: 'p2' });
-    expect(await typeLondis()).toMatchObject({ accountId: pots.disposable, pendingImportId: 'p2' });
+    expect(await typeLondis()).toMatchObject({ accountId: pots.disposable, pending: true });
   });
 
   it.each([
@@ -106,14 +107,14 @@ describe('when the current account and a pot both paid the same shop the same am
   it('pairs pending payments within each account before looking in others', async () => {
     await pendingIn(pots.disposable, { importId: 'pot' });
     await pendingIn(seeded.bankAccount, { importId: 'main' });
-    expect(await typeLondis()).toMatchObject({ accountId: seeded.bankAccount, pendingImportId: 'main' });
-    expect(await typeLondis()).toMatchObject({ accountId: pots.disposable, pendingImportId: 'pot' });
+    expect(await typeLondis()).toMatchObject({ accountId: seeded.bankAccount, pending: true });
+    expect(await typeLondis()).toMatchObject({ accountId: pots.disposable, pending: true });
   });
 
   it('leaves one already paired with its own pending payment alone', async () => {
     await pendingIn(seeded.bankAccount, { importId: 'main' });
     const typed = await typeLondis();
     expect(await potSends('pot')).toEqual(['pot']);
-    expect(await now(typed.id)).toMatchObject({ accountId: seeded.bankAccount, pendingImportId: 'main' });
+    expect(await now(typed.id)).toMatchObject({ accountId: seeded.bankAccount, pending: true });
   });
 });

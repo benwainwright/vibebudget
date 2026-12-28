@@ -191,13 +191,12 @@ export class PayeesStore {
   }
 
   private async renamePayees(payees: string[], name: string): Promise<number> {
-    const { transactions, pendingTransactions } = schema;
+    const { transactions } = schema;
     const renamed = await this.database
       .update(transactions)
       .set({ payee: name, bankPayee: FIRST_KNOWN_PAYEE })
       .where(inArray(transactions.payee, payees))
       .returning({ id: transactions.id });
-    await this.database.update(pendingTransactions).set({ payee: name }).where(inArray(pendingTransactions.payee, payees));
     return renamed.length;
   }
 

@@ -35,6 +35,12 @@ const ledger = async () => {
   return (items as Item[]).map((item) => [item.payee, item.amount, item.categoryId]);
 };
 
+async function waitingInPot() {
+  const { id } = await holiday();
+  const { items } = await monzoApp.call.body('GET', `/transactions?accountId=${id}`);
+  return items.find((item) => item.pending === true);
+}
+
 async function tripsCategory() {
   const group = await monzoApp.call.body('POST', '/groups', { name: 'Trips' });
   const made = await monzoApp.call.body('POST', '/categories', { groupId: group.id, name: 'Trips' });
@@ -80,27 +86,24 @@ describe('pot payments', () => {
     it('show as pending until they settle, keeping the category chosen meanwhile', async () => {
       const trips = await tripsCategory();
       await pay({ name: 'Hotel', amount: '-30.00', pending: true });
-      expect(await sync()).toHaveProperty('imported', 0);
-      const { id } = await holiday();
-      const [pending] = await monzoApp.call.body('GET', `/pending?accountId=${id}`);
-      expect(pending).toMatchObject({ payee: 'Hotel', amount: -3000 });
-      expect(await holiday()).toMatchObject({ balance: 10_000, bankBalance: 10_000 });
+      expect(await sync()).toHaveProperty('imported', 1);
+      const hotel = await waitingInPot();
+      expect(hotel).toMatchObject({ payee: 'Hotel', amount: -3000 });
+      expect(await holiday()).toMatchObject({ balance: 7000, bankBalance: 7000 });
 
-      await monzoApp.call('PUT', `/pending/${id}/${pending!.importId}`, { categoryId: trips, transferAccountId: null });
+      await monzoApp.call('PATCH', `/transactions/${hotel!.id}`, { categoryId: trips });
       await post('/mock/settle');
-      const { imported } = await sync();
-      expect(imported).toBeGreaterThan(0);
+      await sync();
       expect(await ledger()).toHaveProperty('[0]', ['Hotel', -3000, trips]);
-      expect(await monzoApp.call.body('GET', `/pending?accountId=${id}`)).toEqual([]);
+      expect(await waitingInPot()).toBeUndefined();
       expect(await holiday()).toMatchObject({ balance: 7000, bankBalance: 7000 });
     });
 
     it('aren’t taken off twice when settled by hand first', async () => {
       await pay({ name: 'Hotel', amount: '-30.00', pending: true });
       await sync();
-      const { id } = await holiday();
-      const [pending] = await monzoApp.call.body('GET', `/pending?accountId=${id}`);
-      await monzoApp.call('POST', `/pending/${id}/${pending!.importId}/settle`);
+      const hotel = await waitingInPot();
+      await monzoApp.call('POST', `/transactions/${hotel!.id}/settle`);
       await sync();
       expect(await holiday()).toMatchObject({ balance: 7000, bankBalance: 7000 });
     });
@@ -169,12 +172,12 @@ describe('pot payments', () => {
       expect(await sync()).toHaveProperty('imported', 1);
     });
 
-    it('go with the bank when the account is unlinked', async () => {
+    it('stay, as settled, when the account is unlinked', async () => {
       await pay({ name: 'Hotel', amount: '-30.00', pending: true });
       await sync();
-      const { id } = await holiday();
       await monzoApp.call('POST', `/accounts/${seeded.monzo}/unlink`);
-      expect(await monzoApp.call.body('GET', `/pending?accountId=${id}`)).toEqual([]);
+      expect(await waitingInPot()).toBeUndefined();
+      expect(await ledger()).toHaveProperty('[0]', ['Hotel', -3000, null]);
     });
   });
 });

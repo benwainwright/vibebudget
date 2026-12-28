@@ -171,15 +171,11 @@ export class AccountsStore {
   }
 
   private async forgetTransfersTo(accountId: string): Promise<void> {
-    const { transactions, pendingTransactions, transactionSplits } = schema;
+    const { transactions, transactionSplits } = schema;
     await this.database
       .update(transactions)
       .set({ categoryId: null, categoryByHand: false, transferAccountId: null, transferId: null })
       .where(eq(transactions.transferAccountId, accountId));
-    await this.database
-      .update(pendingTransactions)
-      .set({ categoryId: null, chosen: false, transferAccountId: null })
-      .where(eq(pendingTransactions.transferAccountId, accountId));
     const split = await this.database
       .selectDistinct({ id: transactionSplits.transactionId })
       .from(transactionSplits)

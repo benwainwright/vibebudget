@@ -98,9 +98,9 @@ describe('how old the figures are', () => {
     await queryClient.query({ queryKey: ['dashboard'], queryFn: () => ({}) });
     vi.spyOn(Date, 'now').mockReturnValue(5000);
     queryClient.setQueryData(['accounts'], [2]);
-    queryClient.setQueryData(['pending'], []);
+    queryClient.setQueryData(['reports'], []);
     expect(oldestShown(queryClient)).toBeNull();
-    const unsubscribes = [['accounts'], ['pending'], ['rules']].map((queryKey) => {
+    const unsubscribes = [['accounts'], ['reports'], ['rules']].map((queryKey) => {
       const query = queryClient.getQueryCache().find({ queryKey });
       return query && vi.spyOn(query, 'isActive').mockReturnValue(true);
     });

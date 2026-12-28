@@ -7,7 +7,7 @@ import { useWaitingForBank } from '#src/components/features/home/WaitingForBank/
 import { useWhyCategory } from '#src/components/domain/transactions/WhyCategory/useWhyCategory.ts';
 import { useReportsPage } from '#src/pages/ReportsPage/useReportsPage.ts';
 import { useSpendingTable } from '#src/pages/ReportsPage/SpendingTable/useSpendingTable.ts';
-import { account, pendingPayment, transaction } from '#test/support/harness.tsx';
+import { account, transaction } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
 
 const ok = { ok: true };
@@ -19,18 +19,15 @@ describe('usePairing', () => {
 
   it.each([
     { request: `POST ${PATH}/pair`, said: 'Paired with the bank’s transaction', act: 'pair' },
-    { request: `POST ${PATH}/pair-pending`, said: 'It counts once the payment settles', act: 'choosePending' },
     { request: `POST ${PATH}/keep`, said: '', act: 'keepTyped' },
     { request: `DELETE ${PATH}`, said: '', act: 'removeTyped' },
   ] as const)('stops waiting after $act', async ({ request, said, act }) => {
     const onDone = vi.fn();
     const hook = runHook(() => usePairing('typed', onDone), { routes: { [request]: ok } });
     hook.queryClient.setQueryData(['awaiting'], [typed, transaction()]);
-    await hook.act(({ pair, choosePending, keepTyped, removeTyped }) => {
+    await hook.act(({ pair, keepTyped, removeTyped }) => {
       if (act === 'pair') {
         pair('bank');
-      } else if (act === 'choosePending') {
-        choosePending(pendingPayment());
       } else {
         (act === 'keepTyped' ? keepTyped : removeTyped)();
       }
@@ -68,7 +65,6 @@ describe('usePairPicker', () => {
 
   it('opens the form when a split no longer adds up', async () => {
     const { hook } = picking(SPLIT_CATEGORY_ID);
-    expect(hook.current().isOtherSplit(typed)).toBe(false);
     await hook.act(({ choose }) => {
       choose(bank);
     });

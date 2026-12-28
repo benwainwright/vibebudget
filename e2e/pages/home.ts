@@ -66,10 +66,6 @@ export class HomePage extends Component {
     await this.page.getByTestId(`option-${payee}`).click();
   }
 
-  public async pairWithPending(payee: string) {
-    await this.page.getByTestId(`pending-option-${payee}`).click();
-  }
-
   public async notFromBank() {
     await this.page.getByRole('button', { name: 'Not from the bank' }).click();
   }

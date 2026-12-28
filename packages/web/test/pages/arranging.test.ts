@@ -3,7 +3,6 @@ import {
   type Category,
   INCOME_CATEGORY_ID,
   type PayeeSummary,
-  type PendingTransaction,
   type RecurringSummary,
   type RecurringTransaction,
   type ScenarioOverlay,
@@ -26,7 +25,6 @@ import { matchingPayees } from '#src/pages/PayeesPage/Payees/arrange-payees.ts';
 import { inSortedOrder, isInactive } from '#src/pages/RecurringPage/sorting.ts';
 import { add, arrange, incomeRows } from '#src/pages/ReportsPage/SpendingTable/arrange.ts';
 import { isSettingCategory } from '#src/pages/RulesPage/apply-rules.ts';
-import { pendingRows } from '#src/pages/TransactionsPage/pending-rows.ts';
 import { budgetOf, line, savedCategory, savedGroup } from '#test/support/budget-lines.ts';
 
 const TODAY = '2026-12-14';
@@ -57,41 +55,6 @@ describe('accounts', () => {
     expect(defaultAccount([closed, tracked, cash, bank])?.id).toBe('bank');
     expect(defaultAccount([closed, tracked, cash])?.id).toBe('cash');
     expect(defaultAccount([closed, tracked])).toBeUndefined();
-  });
-});
-
-const payment = (importId: string, amount: number) =>
-  ({
-    importId,
-    amount,
-    payee: importId,
-    date: TODAY,
-    accountId: 'main',
-    categoryId: null,
-    splits: [],
-    tags: [],
-    memo: '',
-    note: '',
-  }) as unknown as PendingTransaction;
-
-const rows = (queryText: string, settled?: number) =>
-  pendingRows({
-    payments: [payment('Shop', -100), payment('Cafe', -20)],
-    settled,
-    queryText,
-    names: { category: () => '', account: () => '' } as unknown as Parameters<typeof pendingRows>[0]['names'],
-  });
-
-describe('payments still pending', () => {
-  it('come off the settled balance, the newest last', () => {
-    expect(rows('', 1000).map(({ balance }) => balance)).toEqual([880, 980]);
-    expect(rows('').map(({ balance }) => balance)).toEqual([undefined, undefined]);
-  });
-
-  it('are searched too, keeping the balance each had', () => {
-    expect(rows('payee = Cafe', 1000).map(({ payment: { importId }, balance }) => [importId, balance])).toEqual([['Cafe', 980]]);
-    expect(rows('payee = Gone')).toEqual([]);
-    expect(rows('payee =')).toHaveLength(2);
   });
 });
 

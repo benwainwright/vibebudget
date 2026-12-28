@@ -65,7 +65,7 @@ export interface Transaction {
   transferAccountId: string | null;
   balance?: Minor;
   awaitingBank?: boolean;
-  pendingImportId?: string;
+  pending?: boolean;
 }
 
 export interface CategoryGroup {
@@ -217,22 +217,6 @@ export interface SpendingRow {
   categoryId: string | null;
   amounts: Minor[];
   total: Minor;
-}
-
-export interface PendingTransaction {
-  accountId: string;
-  importId: string;
-  date: IsoDate;
-  amount: Minor;
-  payee: string;
-  originalPayee?: string;
-  bankPayee?: string | null;
-  memo: string;
-  categoryId: string | null;
-  transferAccountId: string | null;
-  chosen: boolean;
-  recurringId: string | null;
-  typedId?: string;
 }
 
 export const DASHBOARD_SECTIONS = [

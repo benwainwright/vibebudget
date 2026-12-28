@@ -27,13 +27,10 @@ import {
   SPLIT_CATEGORY_ID,
   type Month,
   type ToCategorise,
-  type RecentTransaction,
-  isPending,
   valueFor,
   hasText,
 } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
-import { keyedToCategorise } from './to-categorise.ts';
 import type { Repository } from './repository.ts';
 
 interface Sorting {
@@ -183,26 +180,16 @@ export class TransactionsStore {
   }
 
   public async toCategorise(month: Month): Promise<ToCategorise[]> {
-    const [transactions, pending] = await Promise.all([this.uncategorised(month), this.uncategorisedPending()]);
-    return keyedToCategorise(transactions, pending);
+    const rows = await this.uncategorised(month);
+    return rows.map(({ id: key, ...row }) => ({ key, ...row }));
   }
 
-  public async recentTransactions(limit: number, today: IsoDate): Promise<RecentTransaction[]> {
+  public async recentTransactions(limit: number, today: IsoDate): Promise<Transaction[]> {
     const start = await this.repository.assignments.budgetStart(today);
-    const [latest, waiting, pending] = await Promise.all([
-      this.latest(limit),
-      this.uncategorisedSince(`${start}-01`),
-      this.repository.pending.listPending(),
-    ]);
+    const [latest, waiting] = await Promise.all([this.latest(limit), this.uncategorisedSince(`${start}-01`)]);
     const listed = new Set(latest.map((row) => row.id));
-    const stays = new Set(waiting.map((row) => row.id));
     const rows = [...latest, ...waiting.filter((row) => !listed.has(row.id))];
-    return [
-      ...pending.filter((payment) => payment.categoryId !== TRANSFER_CATEGORY_ID),
-      ...(await this.repository.splits.withSplits(rows.map((row) => toTransaction(row)))),
-    ]
-      .toSorted((first, second) => second.date.localeCompare(first.date))
-      .filter((item, index) => index < limit || (isPending(item) ? item.categoryId === null : stays.has(item.id)));
+    return this.repository.splits.withSplits(rows.map((row) => toTransaction(row)));
   }
 
   private async withBalances(rows: readonly TransactionRow[]): Promise<Transaction[]> {
@@ -229,26 +216,13 @@ export class TransactionsStore {
 
   private uncategorised(month: Month) {
     const { transactions, accounts } = schema;
-    const { id, accountId, date, amount, payee, memo } = transactions;
+    const { id, accountId, date, amount, payee, memo, pending } = transactions;
     return this.database
-      .select({ id, accountId, date, amount, payee, memo })
+      .select({ id, accountId, date, amount, payee, memo, pending })
       .from(transactions)
       .innerJoin(accounts, eq(accountId, accounts.id))
       .where(and(eq(accounts.onBudget, true), ON_BOOKS, isNull(transactions.categoryId), like(date, `${month}-%`)))
       .orderBy(asc(date), asc(id));
-  }
-
-  private uncategorisedPending() {
-    const { transactions, pendingTransactions, accounts } = schema;
-    const { accountId, importId, date, amount, payee, memo } = pendingTransactions;
-    const unpaired = sql`not exists (select 1 from ${transactions} typed where typed.account_id = ${accountId}
-      and typed.pending_import_id = ${importId} and typed.awaiting_bank)`;
-    return this.database
-      .select({ accountId, importId, date, amount, payee, memo })
-      .from(pendingTransactions)
-      .innerJoin(accounts, eq(accountId, accounts.id))
-      .where(and(eq(accounts.onBudget, true), isNull(pendingTransactions.categoryId), unpaired))
-      .orderBy(asc(date), asc(importId));
   }
 
   private latest(limit: number): Promise<TransactionRow[]> {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { add, category, seeded, split, testApp } from '#test/support/review-fixes-fixtures.ts';
+import { replacePending } from '#test/support/replace-pending.ts';
 
 const list = (query: string) => testApp.call.body('GET', `/transactions?${query}`);
 
@@ -59,13 +60,13 @@ describe('pages of transactions', () => {
 describe('the newest transactions', () => {
   it('keep only what still needs a category beyond the number asked for', async () => {
     const food = await category('Food');
-    const { pending, transactions } = testApp.repository;
+    const { transactions } = testApp.repository;
     await testApp.call('PUT', `/budget/2026-12/categories/${food.id}`, { amount: 100 });
     await add({ accountId: seeded.current, date: '2026-12-12', amount: -1, payee: 'newest', extra: { categoryId: food.id } });
     await add({ accountId: seeded.current, date: '2026-12-02', amount: -1, payee: 'old, sorted', extra: { categoryId: food.id } });
     await on(3, 'old, unsorted');
     const payment = { date: '2026-12-05', amount: -1, memo: '' };
-    await pending.replacePending(seeded.current, [
+    await replacePending({ repository: testApp.repository, accountId: seeded.current }, [
       { ...payment, importId: 'p1', payee: 'pending, sorted', categoryId: food.id },
       { ...payment, importId: 'p2', payee: 'pending, unsorted' },
     ]);

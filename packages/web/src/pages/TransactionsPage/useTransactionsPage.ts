@@ -17,7 +17,7 @@ export function useTransactionsPage(pot: string | undefined) {
   const shown = useShownAccount(pot);
   const search = useTransactionSearch();
   const known = useTransactionNames();
-  const list = useTransactionList({ shown, list: search, known });
+  const list = useTransactionList({ shown, list: search });
   const valuesFor = useQueryValues({ rows: list.rows });
   const [dialog, setDialog] = useState<DialogChoice>(null);
   const { openMenu, ...rowMenu } = useRowMenu();

@@ -1,4 +1,3 @@
-import { hasText } from '#src/text.ts';
 import { z } from 'zod';
 import {
   idSchema,
@@ -12,7 +11,6 @@ import {
   TRANSFER_NEEDS_ACCOUNT,
 } from './fields.ts';
 import { tagsSchema } from './tags.ts';
-import { TRANSFER_CATEGORY_ID } from '#src/types.ts';
 
 export const MAX_BULK_TRANSACTIONS = 2000;
 
@@ -71,10 +69,3 @@ export interface BulkResult {
 export type CreateTransactionInput = z.infer<typeof newTransactionSchema>;
 
 export type UpdateTransactionInput = z.infer<typeof changeableSchema>;
-
-export const pendingCategorySchema = z
-  .object({ categoryId: nullableIdSchema, transferAccountId: nullableIdSchema })
-  .refine(
-    ({ categoryId, transferAccountId }) => !hasText(transferAccountId) || categoryId === TRANSFER_CATEGORY_ID,
-    'A transfer needs the transfer category',
-  );

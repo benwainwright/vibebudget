@@ -26,7 +26,6 @@ const SPENT = {
   'GET /api/accounts': [...ACCOUNTS, BILLS],
   'GET /api/transactions': { items: [SPENDING], nextCursor: null },
   'GET /api/transactions/awaiting': [],
-  'GET /api/pending': [],
 };
 
 const meta = { component: PotPage, parameters: onPage({ at: '/pots/current/pot-bills', path: '/pots/:accountId/:potId' }) } satisfies Meta<

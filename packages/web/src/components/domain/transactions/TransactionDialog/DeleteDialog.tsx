@@ -2,7 +2,7 @@ import type { Account, Transaction } from '@budget/core';
 import { Flex, Typography } from 'antd';
 import { ConfirmButtons } from '#src/components/core/ConfirmPanel/ConfirmButtons.tsx';
 import { deleteWarning } from '#src/components/domain/transactions/TransactionRow/delete-warning.ts';
-import { useRemoveTransaction } from '#src/components/domain/transactions/TransactionRow/useSettledActions.ts';
+import { useRemoveTransaction } from '#src/components/domain/transactions/TransactionRow/useRowChanges.ts';
 
 interface DeleteDialogProperties {
   readonly transaction: Transaction;

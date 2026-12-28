@@ -1,6 +1,6 @@
 import { sentOnce } from '#src/offline/sent-once.ts';
-import { editNote, transactionNamed } from '#src/offline/describe-change.ts';
-import { isPending, SPLIT_CATEGORY_ID, withShownPayee, type Split, type Transaction } from '@budget/core';
+import { editNote, itemNamed, transactionNamed } from '#src/offline/describe-change.ts';
+import { SPLIT_CATEGORY_ID, withShownPayee, type Split, type Transaction } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { updateRecent } from '#src/cache/home-lists.ts';
@@ -35,7 +35,20 @@ export function useSplit() {
       const change = (transaction: Transaction) =>
         transaction.id === id ? withShownPayee({ ...transaction, splits, categoryId }) : transaction;
       updateTransactions(queryClient, change);
-      updateRecent(queryClient, (item) => (isPending(item) ? item : change(item)));
+      updateRecent(queryClient, change);
+    },
+  });
+}
+
+export function useSettle() {
+  return useOptimistic({
+    mutationFn: ({ id }: Transaction) => unwrap(client.transactions[':id'].settle.$post({ param: { id } }, sentOnce())),
+    kept: (transaction) => ({ label: `Settle ${itemNamed(transaction)}` }),
+    affects: [['transactions'], ['dashboard']],
+    update: (queryClient, { id }) => {
+      const change = (transaction: Transaction) => (transaction.id === id ? { ...transaction, pending: false } : transaction);
+      updateTransactions(queryClient, change);
+      updateRecent(queryClient, change);
     },
   });
 }
@@ -47,7 +60,7 @@ export function useRemoveTransaction() {
     affects: IMPORTED_DATA,
     update: (queryClient, removed) => {
       updateTransactions(queryClient, (transaction) => (transaction.id === removed.id ? null : transaction));
-      updateRecent(queryClient, (item) => (!isPending(item) && item.id === removed.id ? null : item));
+      updateRecent(queryClient, (item) => (item.id === removed.id ? null : item));
       adjustBalance({ queryClient, accountId: removed.accountId, delta: -removed.amount });
     },
   });

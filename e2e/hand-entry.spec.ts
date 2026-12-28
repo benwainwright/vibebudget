@@ -146,8 +146,8 @@ test('pairs with a card payment the bank hasn’t settled yet', async () => {
   await newTransaction.submit();
   await newTransaction.closed();
   await home.openWaiting('Flat white');
-  await home.pairWithPending('Coffee Cart');
-  await expect(app.page.getByText('Paired with the pending payment. It counts once the payment settles.')).toBeVisible();
+  await home.pairWith('Coffee Cart');
+  await expect(app.page.getByText('Paired with the bank’s transaction')).toBeVisible();
   await expect(home.waiting).toHaveCount(0);
 });
 
@@ -155,8 +155,8 @@ test('shows the paired payment as pending, then as the bank settles it', async (
   const { app, api, monzo } = prepared();
   const { home, transactions } = app;
   await transactions.goto(monzo);
-  await expect(transactions.pending('Flat white')).toContainText('Typed in');
-  await expect(transactions.pendingCategory('Flat white')).toHaveText('Eating out');
+  await expect(transactions.pending('Flat white')).toContainText('-£3.50');
+  await expect(transactions.category('Flat white')).toHaveText('Eating out');
 
   await api.settlePending();
   await api.sync(monzo);

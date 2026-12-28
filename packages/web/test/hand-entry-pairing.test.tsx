@@ -2,21 +2,8 @@ import { formatDate } from '#src/lib/format.ts';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { choose, closeDialog, mockApi, renderApp } from './support/harness.tsx';
-import { tx, base, phone, submitButton } from './support/hand-entry.tsx';
-
-const pending = ({ payee, amount, accountId = 'bank' }: { payee: string; amount: number; accountId?: string }) => ({
-  accountId,
-  importId: `p-${payee}`,
-  date: '2026-12-15',
-  amount,
-  payee,
-  memo: '',
-  categoryId: null,
-  transferAccountId: null,
-  chosen: false,
-  recurringId: null,
-});
+import { closeDialog, mockApi, renderApp } from './support/harness.tsx';
+import { tx, base, phone } from './support/hand-entry.tsx';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -102,48 +89,24 @@ describe('transactions waiting for the bank', () => {
     expect(await screen.findByText('Paired with the bank’s transaction')).toBeInTheDocument();
   });
 
-  it('pairs one with a payment the bank hasn’t settled yet, but not a split whose amount differs', async () => {
+  it('pairs one with a payment that’s still pending, marked as such', async () => {
     const api = base({
-      'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' }), split],
-      'GET /api/transactions/pret/pair-options': [],
-      'GET /api/transactions/pret/pending-options': [
-        pending({ payee: 'PRET A MANGER', amount: -1250 }),
-        pending({ payee: 'Other', amount: -1250, accountId: 'elsewhere' }),
+      'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' })],
+      'GET /api/transactions/pret/pair-options': [
+        tx('PRET A MANGER', { id: 'b1', amount: -1250, pending: true }),
+        tx('Other', { id: 'b2', amount: -1250 }),
       ],
-      'GET /api/transactions/split/pair-options': [],
-      'GET /api/transactions/split/pending-options': [pending({ payee: 'TESCO', amount: -3100 })],
-      'POST /api/transactions/pret/pair-pending': tx('Pret', { pendingImportId: 'p-PRET A MANGER' }),
+      'POST /api/transactions/pret/pair': tx('Pret'),
     });
     const { user } = renderApp('/');
     await user.click(await screen.findByTestId('waiting-Pret'));
-    const option = await screen.findByTestId('pending-option-PRET A MANGER');
+    const option = await screen.findByTestId('option-PRET A MANGER');
     expect(option).toHaveTextContent('Pending');
-    expect(option).toHaveTextContent(`${formatDate('2026-12-15')} · Monzo`);
-    expect(screen.queryByText(/It pairs by itself when the bank’s arrives/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('option-Other')).not.toHaveTextContent('Pending');
     await user.click(option);
     await waitFor(() => {
-      expect(api.sent('POST', '/api/transactions/pret/pair-pending')[0]?.body).toEqual({ accountId: 'bank', importId: 'p-PRET A MANGER' });
+      expect(api.sent('POST', '/api/transactions/pret/pair')[0]?.body).toEqual({ bankTransactionId: 'b1' });
     });
-    expect(await screen.findByText('Paired with the pending payment. It counts once the payment settles.')).toBeInTheDocument();
-
-    await user.click(screen.getByTestId('waiting-Tesco'));
-    const tesco = await screen.findByTestId('pending-option-TESCO');
-    expect(tesco).toBeDisabled();
-    expect(tesco).toHaveTextContent('A different amount: pair the split once it settles');
-  });
-
-  it('says when it paired with a pending payment as it was added', async () => {
-    base({ 'POST /api/transactions/by-hand': tx('Pret', { pendingImportId: 'p1' }) });
-    const { user } = renderApp('/add?account=cash');
-    const account = await screen.findByLabelText('Account', { selector: 'input' });
-    expect(account.closest('.ant-select')).toHaveTextContent('Cash');
-    await user.type(screen.getByLabelText('Amount'), '12.50');
-    await user.type(screen.getByLabelText('Payee'), 'Pret');
-    await choose({ user, container: document.body, label: 'Category', option: 'Fun money' });
-    await user.click(await submitButton());
-    expect(
-      await screen.findByText('Added, and paired with a payment the bank hasn’t settled yet. It counts once the payment settles.'),
-    ).toBeInTheDocument();
   });
 
   it('says when the split to change has gone, or there’s nothing to pair with yet', async () => {

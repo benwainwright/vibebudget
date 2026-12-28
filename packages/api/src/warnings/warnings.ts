@@ -33,6 +33,10 @@ interface SendAllInput {
   origin: string;
 }
 
+interface SendTurnedInput extends Omit<SendAllInput, 'message'> {
+  messages: Omit<PushMessage, 'url'>[];
+}
+
 interface CheckInput {
   origin: string;
   paymentsStillArriving?: boolean;
@@ -163,14 +167,17 @@ export class Warnings {
   }
 
   private async checkLocked({ origin, paymentsStillArriving }: Required<CheckInput>): Promise<WarningCard[]> {
-    const [current, before, subscriptions, settings, { unseen }] = await Promise.all([
+    const [current, before, subscriptions, settings, { unseen }, pending] = await Promise.all([
       this.current(),
       this.repository.settings.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
       this.subscriptions(),
       this.repository.settings.notificationSettings(),
       recentRuns(this.repository, this.now()),
+      this.repository.pending.listPending(),
     ]);
-    const warnings = paymentsStillArriving ? withoutNewPending(current, before?.uncategorised ?? []) : current;
+    const warnings = paymentsStillArriving
+      ? withoutNewPending({ warnings: current, alreadyKnown: before?.uncategorised ?? [], pending })
+      : current;
     await this.repository.settings.setSetting(
       STATE_KEY,
       Object.fromEntries(WARNING_CARDS.map((card) => [card, valueFor(warnings, card).keys])),
@@ -183,12 +190,15 @@ export class Warnings {
         valueFor(settings, card).notify && valueFor(warnings, card).keys.some((key) => !(valueIfKnown(before, card) ?? []).includes(key)),
     );
     const badge = badgeCount(settings, countsOf(warnings, unseen));
+    await this.sendTurned({ subscriptions, messages: turned.map((card) => ({ ...valueFor(warnings, card), card })), badge, origin });
+    return turned;
+  }
+
+  private async sendTurned({ subscriptions, messages, badge, origin }: SendTurnedInput): Promise<void> {
     let devices = subscriptions;
-    for (const card of turned) {
-      const { title, body } = valueFor(warnings, card);
+    for (const { card, title, body } of messages) {
       devices = await this.sendAll({ subscriptions: devices, message: { card, title, body, url: '/' }, badge, origin });
       logEvent({ area: 'push', message: 'Warning turned red', details: { card, devices: subscriptions.length } });
     }
-    return turned;
   }
 }

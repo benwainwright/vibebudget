@@ -101,23 +101,20 @@ describe('a transaction’s menu', () => {
     expect(fireEvent.contextMenu(list)).toBe(true);
   });
 
-  it('settles a pending payment, or shows only its payee', async () => {
+  it('settles a pending payment, which otherwise has the usual menu', async () => {
     const { api, user } = setup({
-      'GET /api/pending': [pendingPayment(), pendingPayment({ importId: 'p2', payee: '' })],
-      'POST /api/pending/acc-1/p1/settle': { ok: true },
+      'GET /api/transactions': page([pendingPayment(), transaction()]),
+      'POST /api/transactions/p1/settle': transaction(),
     });
-    fireEvent.contextMenu(await screen.findByTestId('pending-'));
-    expect(await screen.findByRole('menuitem', { name: 'Settle now' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: /^Show only/ })).not.toBeInTheDocument();
+    fireEvent.contextMenu(await screen.findByTestId('transaction-Cafe'));
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Settle now' })).not.toBeInTheDocument();
     await user.keyboard('{Escape}');
-    fireEvent.contextMenu(screen.getByTestId('pending-Card shop'));
+    fireEvent.contextMenu(screen.getByTestId('transaction-Card shop'));
     await user.click(await screen.findByRole('menuitem', { name: 'Settle now' }));
     await waitFor(() => {
-      expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
+      expect(api.sent('POST', '/api/transactions/p1/settle')).toHaveLength(1);
     });
-    fireEvent.contextMenu(screen.getByTestId('pending-Card shop'));
-    await user.click(await screen.findByRole('menuitem', { name: 'Show only Card shop' }));
-    expect(await screen.findByDisplayValue('payee = "Card shop"')).toBeInTheDocument();
   });
 
   it('opens from the keyboard', async () => {
@@ -190,22 +187,12 @@ describe('transactions on a phone', () => {
     expect(screen.getByText('2 chosen')).toBeInTheDocument();
   });
 
-  it('collapse a day’s transfers, and show pending payments with only what matters', async () => {
+  it('collapse a day’s transfers, and mark pending payments', async () => {
     onPhone();
     const transfers = ['t3', 't4'].map((id) => transaction({ id, categoryId: 'transfer', payee: 'Transfer' }));
-    const { api, user } = setup({
-      'GET /api/transactions': page(transfers),
-      'GET /api/pending': [pendingPayment({ recurringId: 's1', typedId: 't9' })],
-      'POST /api/pending/acc-1/p1/settle': { ok: true },
-    });
+    setup({ 'GET /api/transactions': page([pendingPayment(), ...transfers]) });
     expect(await screen.findByTestId('transfers-2026-12-03')).toHaveTextContent('2 transfers');
-    const pending = screen.getByTestId('pending-Card shop');
-    expect(pending).toHaveTextContent('Pending');
-    expect(pending).toHaveTextContent('Typed in');
-    await user.click(within(pending).getByRole('button', { name: 'Settle Card shop now' }));
-    await waitFor(() => {
-      expect(api.sent('POST', '/api/pending/acc-1/p1/settle')).toHaveLength(1);
-    });
+    expect(within(screen.getByTestId('transaction-Card shop')).getByRole('img', { name: 'Pending' })).toBeInTheDocument();
   });
 });
 

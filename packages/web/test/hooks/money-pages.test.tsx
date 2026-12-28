@@ -75,7 +75,7 @@ describe('useHandEntryForm', () => {
   it('shows what’s wrong once it’s tried, then saves', async () => {
     const onDone = vi.fn();
     const hook = runHook(() => useHandEntryForm({ accounts, onDone }), {
-      routes: { 'POST /api/transactions/by-hand': { pendingImportId: null, awaitingBank: false, source: 'manual' } },
+      routes: { 'POST /api/transactions/by-hand': { awaitingBank: false, source: 'manual' } },
     });
     expect(hook.current().show('Missing')).toBeUndefined();
     await hook.act(({ submit }) => {
@@ -288,7 +288,7 @@ describe('useBudgetPage', () => {
   });
 });
 
-const waiting = (key: string, importId: string | null = null) => ({ ...transaction({ id: key, amount: -500 }), key, importId });
+const waiting = (key: string, isPending = false) => ({ ...transaction({ id: key, amount: -500 }), key, pending: isPending });
 const dashboard = (toCategorise: unknown[]) => ({ billsDue: [], billsAtRisk: [], upcoming: [], recent: [], toCategorise, month }) as never;
 const NOW = currentMonth();
 
@@ -302,12 +302,12 @@ describe('useCategorise', () => {
     expect(hook.queryClient.getQueryData<BudgetMonth>(['budget', NOW])?.groups[0]?.categories[0]).toMatchObject({ available: 9500 });
   });
 
-  it('leaves the budget alone for a payment that’s still pending', async () => {
-    const hook = runHook(useCategorise, { routes: { 'PUT /api/pending/acc-1/p1': ok } });
+  it('spends from the category for a payment that’s still pending too', async () => {
+    const hook = runHook(useCategorise, { routes: { 'PATCH /api/transactions/p1': ok } });
     hook.queryClient.setQueryData(['budget', NOW], budget());
-    await hook.act(({ mutateAsync }) => mutateAsync({ item: waiting('acc-1:p1', 'p1'), categoryId: 'rent', isOnBudget: true }));
-    expect(hook.queryClient.getQueryData(['budget', NOW])).toEqual(budget());
-    expect(hook.api.bodies('PUT', '/api/pending/acc-1/p1')).toEqual([{ categoryId: 'rent', transferAccountId: null }]);
+    await hook.act(({ mutateAsync }) => mutateAsync({ item: waiting('p1', true), categoryId: 'rent', isOnBudget: true }));
+    expect(hook.queryClient.getQueryData<BudgetMonth>(['budget', NOW])?.groups[0]?.categories[0]).toMatchObject({ available: 9500 });
+    expect(hook.api.bodies('PATCH', '/api/transactions/p1')).toEqual([{ categoryId: 'rent', transferAccountId: null }]);
   });
 });
 

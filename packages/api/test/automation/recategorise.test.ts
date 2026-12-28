@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fuzzy, seed, testApp } from '#test/support/automation-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
+import { replacePending } from '#test/support/replace-pending.ts';
 
 type Spend = Awaited<ReturnType<typeof seed>>['spend'];
 
@@ -169,19 +170,18 @@ describe('categories you choose and categories rules give', () => {
 
   it('gives pending payments the rules’ category in place of another, but not one you chose', async () => {
     const { groceries, snacks, account } = await seed();
-    await testApp.repository.pending.replacePending(account.id, [
+    await replacePending({ repository: testApp.repository, accountId: account.id }, [
       { importId: 'p1', date: '2026-12-15', amount: -300, payee: 'Londis', memo: '', categoryId: groceries },
       { importId: 'p2', date: '2026-12-15', amount: -300, payee: 'Londis', memo: '', categoryId: snacks },
       { importId: 'p3', date: '2026-12-15', amount: -300, payee: 'Londis', memo: '', categoryId: null },
     ]);
-    await testApp.call('PUT', `/pending/${account.id}/p3`, { categoryId: groceries, transferAccountId: null });
+    const { items: waiting } = await testApp.call.body('GET', '/transactions?q=settled%20%3D%20no');
+    const mine = waiting.find((payment) => payment.categoryId === null)!;
+    const theirs = waiting.find((payment) => payment.categoryId === groceries)!;
+    await testApp.call('PATCH', `/transactions/${mine.id}`, { categoryId: groceries });
     await testApp.call('POST', '/rules', { name: 'Londis', query: queryOf([fuzzy('londis')]), categoryId: snacks });
     expect(await testApp.call.body('POST', '/rules/apply')).toMatchObject({ categorised: 1 });
-    const pending = await testApp.call.body('GET', '/pending');
-    expect(Object.fromEntries(pending.map((payment) => [payment.importId, payment.categoryId]))).toEqual({
-      p1: snacks,
-      p2: snacks,
-      p3: groceries,
-    });
+    expect(await testApp.repository.transactions.getTransaction(theirs.id)).toMatchObject({ categoryId: snacks });
+    expect(await testApp.repository.transactions.getTransaction(mine.id)).toMatchObject({ categoryId: groceries });
   });
 });

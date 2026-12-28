@@ -113,19 +113,11 @@ test('changes a pending payment’s category from the home page', async () => {
   await home.recentOne('Coffee Cart').getByRole('button', { name: 'Edit Coffee Cart' }).click();
   await home.closePanel('Edit Coffee Cart');
   await home.recentOne('Coffee Cart').getByRole('button', { name: 'Edit Coffee Cart' }).click();
-  const form = page.getByRole('form', { name: 'Edit pending payment' });
+  const form = page.getByRole('form', { name: 'Edit transaction' });
   await home.pick({ within: form, label: 'Category', name: 'Fun' });
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form).toBeHidden();
   await expect(home.recentOne('Coffee Cart')).toContainText('Fun');
-});
-
-test('shows only a pending payment’s payee when its row is pressed', async () => {
-  const { app, monzo } = prepared();
-  const { transactions } = app;
-  await transactions.goto(monzo);
-  await transactions.pending('Coffee Cart').getByRole('cell', { name: /^-£/ }).first().click();
-  await expect(transactions.search).toHaveValue(/Coffee Cart/);
 });
 
 test('fills gaps from an export without the earlier pot moves', async () => {

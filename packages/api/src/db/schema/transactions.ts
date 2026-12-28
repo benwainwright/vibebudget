@@ -31,7 +31,7 @@ export const transactions = pgTable(
     madeForTransfer: boolean('made_for_transfer').notNull().default(false),
     potId: text('pot_id'),
     awaitingBank: boolean('awaiting_bank').notNull().default(false),
-    pendingImportId: text('pending_import_id'),
+    pending: boolean('pending').notNull().default(false),
     paired: boolean('paired').notNull().default(false),
     settledByHand: boolean('settled_by_hand').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
@@ -75,26 +75,6 @@ export const transactionSplits = pgTable(
     transferId: text('transfer_id').references(() => transactions.id, { onDelete: 'set null' }),
   },
   (table) => [index('transaction_splits_transaction_idx').on(table.transactionId)],
-);
-
-export const pendingTransactions = pgTable(
-  'pending_transactions',
-  {
-    accountId: text('account_id')
-      .notNull()
-      .references(() => accounts.id, { onDelete: 'cascade' }),
-    importId: text('import_id').notNull(),
-    date: text('date').notNull(),
-    amount: integer('amount').notNull(),
-    payee: text('payee').notNull().default(''),
-    bankPayee: text('bank_payee'),
-    memo: text('memo').notNull().default(''),
-    categoryId: text('category_id'),
-    transferAccountId: text('transfer_account_id').references(() => accounts.id, { onDelete: 'set null' }),
-    chosen: boolean('chosen').notNull().default(false),
-    recurringId: text('recurring_id').references(() => recurringTransactions.id, { onDelete: 'set null' }),
-  },
-  (table) => [primaryKey({ columns: [table.accountId, table.importId] })],
 );
 
 export const payeeTags = pgTable('payee_tags', {
