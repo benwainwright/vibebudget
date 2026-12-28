@@ -105,7 +105,9 @@ function targetFields({ view, categoryId, set, leftover }: TargetFieldsInput): T
   };
 }
 
-export function categoryLine(view: MonthView, { id, name, hidden }: Category): BudgetCategoryLine {
+export type WithCash<Line extends { cashActivity?: Minor }> = Line & { cashActivity: Minor };
+
+export function categoryLine(view: MonthView, { id, name, hidden }: Category): WithCash<BudgetCategoryLine> {
   const { input, month, current, ledger, balances } = view;
   const available = required(balances.available.get(id));
   const assigned = ledger.assignedIn(month, id);

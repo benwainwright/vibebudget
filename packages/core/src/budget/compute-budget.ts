@@ -3,23 +3,23 @@ import { sum, type Minor } from '#src/money.ts';
 import type { Month } from '#src/month.ts';
 import type { BudgetCategoryLine, BudgetGroupLine, BudgetMonth, CategoryGroup } from '#src/types.ts';
 import { balancesIn } from './balances.ts';
-import { categoryLine, type MonthView } from './category-line.ts';
+import { categoryLine, type MonthView, type WithCash } from './category-line.ts';
 import { Ledger } from './ledger.ts';
 import type { BudgetInput } from './types.ts';
 
 type Totals = Record<'assigned' | 'activity' | 'cashActivity' | 'available', Minor>;
 
-const totalsOf = (lines: readonly (Omit<Totals, 'cashActivity'> & { cashActivity?: Minor })[]): Totals => ({
+const totalsOf = (lines: readonly Totals[]): Totals => ({
   assigned: sum(lines.map((line) => line.assigned)),
   activity: sum(lines.map((line) => line.activity)),
-  cashActivity: sum(lines.map((line) => line.cashActivity ?? 0)),
+  cashActivity: sum(lines.map((line) => line.cashActivity)),
   available: sum(lines.map((line) => line.available)),
 });
 
 const inSavedOrder = (first: { sortOrder: number; name: string }, second: { sortOrder: number; name: string }) =>
   firstDifference(first.sortOrder - second.sortOrder, first.name.localeCompare(second.name));
 
-function groupLine(view: MonthView, { id, name }: CategoryGroup): BudgetGroupLine {
+function groupLine(view: MonthView, { id, name }: CategoryGroup): WithCash<BudgetGroupLine> {
   const categories = view.input.categories
     .filter((category) => category.groupId === id)
     .toSorted(inSavedOrder)
