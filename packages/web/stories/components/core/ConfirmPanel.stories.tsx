@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from 'antd';
 import { fn } from 'storybook/test';
 import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx';
+import { SwitchField } from '#src/components/core/SwitchField.tsx';
 import { Remembered } from '#stories/support/Remembered.tsx';
 
 const meta = {
@@ -48,4 +49,13 @@ export const Dangerous: Story = {};
 
 export const Usual: Story = {
   args: { title: 'Move these payments?', confirmText: 'Move', danger: false, children: 'You can move them back afterwards.' },
+};
+
+export const WithAChoice: Story = {
+  args: {
+    title: 'Change 4 transactions?',
+    confirmText: 'Change',
+    danger: false,
+    also: <SwitchField label="Do the same for future ones" checked={false} onChange={fn()} />,
+  },
 };

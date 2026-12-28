@@ -43,7 +43,7 @@ export { notificationChoiceSchema, notificationKindParameterSchema } from './sch
 export { heardTimesSchema, keptChangeSchema, keptChangesSchema, type KeptChange } from './schemas/kept-changes.ts';
 export { sessionOwnerSchema } from './schemas/session.ts';
 export { columnChoiceSchema } from './schemas/transaction-columns.ts';
-export { monthSchema, isoDateSchema, amountSchema, TRANSFER_NEEDS_ACCOUNT } from './schemas/fields.ts';
+export { MAX_NAME_LENGTH, monthSchema, isoDateSchema, amountSchema, TRANSFER_NEEDS_ACCOUNT } from './schemas/fields.ts';
 export {
   mergePayeesSchema,
   type MergePayeesInput,

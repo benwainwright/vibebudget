@@ -1,19 +1,46 @@
 import { required } from '@budget/core';
 import { useState } from 'react';
 import { idsOf } from '#src/lib/ids-of.ts';
+import { sayRuleAdded } from '#src/components/domain/transactions/TransactionDialog/say-added.ts';
+import { useSaveRule } from '#src/components/domain/rules/RuleForm/useSaveRule.ts';
 import { useBulkEdit } from '#src/pages/TransactionsPage/BulkActions/useBulkEdit.ts';
 import { useCategories } from '#src/queries/use-queries.ts';
+import type { Proposal } from './describe-changes.ts';
 import { readChanges } from './read-changes.ts';
+import { ruleFrom } from './rule-from.ts';
 import { useProposal, type Shown } from './useProposal.ts';
 
 const NOT_LOADED = { ok: false, message: 'Your accounts and categories haven’t loaded yet. Try again in a moment.' } as const;
+
+function useRun() {
+  const save = useBulkEdit();
+  const rule = useSaveRule(null);
+  return (proposal: Proposal, shouldAddRule: boolean) => {
+    save.mutate({ ids: idsOf(proposal.matches), ...proposal.changes });
+    if (!shouldAddRule) {
+      return;
+    }
+
+    const fields = ruleFrom(proposal);
+    rule.mutate(
+      { fields, isApplied: false, isOverwriting: false },
+      {
+        onSuccess: () => {
+          sayRuleAdded(fields.name);
+        },
+      },
+    );
+  };
+}
 
 export function useSearchAndSet(shown: Shown) {
   const { data: { categories } = {} } = useCategories();
   const [unread, setUnread] = useState<string>();
   const { find, forget, problem, ...proposed } = useProposal(shown);
-  const save = useBulkEdit();
+  const [shouldAddRule, setAddRule] = useState(false);
+  const runNow = useRun();
   const startAgain = () => {
+    setAddRule(false);
     setUnread(undefined);
     forget();
   };
@@ -28,8 +55,7 @@ export function useSearchAndSet(shown: Shown) {
     }
   };
   const run = () => {
-    const { matches, changes } = required(proposed.proposal);
-    save.mutate({ ids: idsOf(matches), ...changes });
+    runNow(required(proposed.proposal), shouldAddRule);
   };
-  return { ...proposed, problem: unread ?? problem, startAgain, review, run };
+  return { ...proposed, problem: unread ?? problem, startAgain, review, run, shouldAddRule, setAddRule };
 }

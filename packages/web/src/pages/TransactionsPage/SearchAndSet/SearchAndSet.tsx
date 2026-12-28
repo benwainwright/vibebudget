@@ -2,6 +2,7 @@ import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx
 import { QueryInput } from '#src/components/domain/rules/QueryInput/QueryInput.tsx';
 import type { QueryInputProperties } from '#src/components/domain/rules/QueryInput/types.ts';
 import { counted } from '#src/lib/counted.ts';
+import { AlsoAddRule } from './AlsoAddRule.tsx';
 import { describeChanges } from './describe-changes.ts';
 import type { Shown } from './useProposal.ts';
 import { useSearchAndSet } from './useSearchAndSet.ts';
@@ -11,7 +12,7 @@ interface SearchAndSetProperties extends Pick<QueryInputProperties, 'value' | 'o
 }
 
 export function SearchAndSet({ shown, ...searching }: SearchAndSetProperties) {
-  const { proposal, isAsking, dismiss, isFinding, problem, startAgain, review, run } = useSearchAndSet(shown);
+  const { proposal, isAsking, dismiss, isFinding, problem, startAgain, review, ...confirming } = useSearchAndSet(shown);
   return (
     <div>
       <QueryInput {...searching} onChange={startAgain} onSet={review} isFinding={isFinding} error={problem} />
@@ -20,7 +21,8 @@ export function SearchAndSet({ shown, ...searching }: SearchAndSetProperties) {
           open={isAsking}
           title={`Change ${counted(proposal.matches.length, 'transaction')}?`}
           confirmText="Change"
-          onConfirm={run}
+          also={<AlsoAddRule proposal={proposal} checked={confirming.shouldAddRule} onChange={confirming.setAddRule} />}
+          onConfirm={confirming.run}
           onClose={dismiss}
         >
           {describeChanges(proposal)}

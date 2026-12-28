@@ -177,11 +177,14 @@ test('changes everything a search matches with set, once confirmed', async () =>
   await expect(transactions.category('Gift')).toHaveText(before ?? '');
 
   await app.page.getByRole('button', { name: 'Review changes' }).click();
+  await question.getByRole('switch', { name: 'Also add a rule, so future ones get this too' }).click();
   await question.getByRole('button', { name: 'Change', exact: true }).click();
   await expect(app.page.getByText('Changed 2 transactions')).toBeVisible();
   for (const payee of ['Gift', 'Cinema']) {
     await expect(transactions.category(payee)).toHaveText('Groceries');
   }
+  await app.shell.goToSetting('Rules');
+  await expect(app.rules.rules).toContainText(['Groceries: payee in [Gift, Cinema]']);
 });
 
 test('changes several transactions at once, then deletes them together', async () => {

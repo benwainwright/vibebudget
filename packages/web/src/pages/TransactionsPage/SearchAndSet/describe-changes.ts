@@ -5,6 +5,7 @@ import { isClearingCategory, type WantedChanges } from './read-changes.ts';
 export interface Proposal extends WantedChanges {
   readonly matches: readonly Transaction[];
   readonly account: string | undefined;
+  readonly shownOnly: string | undefined;
 }
 
 type Assigned = RuleStatement['set'];

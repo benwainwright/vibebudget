@@ -16,8 +16,8 @@ const TOO_MANY = `That matches over ${String(MAX_BULK_TRANSACTIONS)} transaction
 function placeOf(where: string, { accounts, accountId, account }: Shown) {
   const scope = accountScope(where, accounts.data);
   return scope.isNamed
-    ? { accountId: scope.account?.id, account: scope.account?.name }
-    : { accountId, account: account?.name ?? 'all accounts' };
+    ? { accountId: scope.account?.id, account: scope.account?.name, shownOnly: undefined }
+    : { accountId, account: account?.name ?? 'all accounts', shownOnly: account?.name };
 }
 
 function problemWith(count: number): string | undefined {
@@ -28,8 +28,8 @@ function problemWith(count: number): string | undefined {
 }
 
 async function propose(wanted: WantedChanges, shown: Shown): Promise<Proposal> {
-  const { accountId, account } = placeOf(wanted.where, shown);
-  return { ...wanted, account, matches: await findMatches({ query: wanted.where, accountId }) };
+  const { accountId, ...place } = placeOf(wanted.where, shown);
+  return { ...wanted, ...place, matches: await findMatches({ query: wanted.where, accountId }) };
 }
 
 export function useProposal(shown: Shown) {

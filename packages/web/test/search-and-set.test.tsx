@@ -43,6 +43,38 @@ describe('changing transactions with set in the search box', () => {
     expect(await screen.findByText('Changed 2 transactions')).toBeInTheDocument();
   });
 
+  it('adds a rule for future ones only when asked, covering every account', async () => {
+    const { api, user, enter } = await open({ extra: { 'POST /api/rules': { id: 'r1' } } });
+    await enter('set category = Rent and memo = Flat where payee ~~ land');
+    const question = await screen.findByRole('dialog');
+    expect(question).toHaveTextContent('The rule covers every account, not only Current.');
+    const choice = within(question).getByRole('switch', { name: 'Also add a rule, so future ones get this too' });
+    expect(choice).not.toBeChecked();
+    await user.click(choice);
+    await user.click(within(question).getByRole('button', { name: 'Change' }));
+    expect(await screen.findByText('Added the rule Rent: payee ~~ land')).toBeInTheDocument();
+    expect(api.bodies('POST', '/api/rules')).toEqual([
+      {
+        name: 'Rent: payee ~~ land',
+        query: 'payee ~~ land',
+        categoryId: 'rent',
+        transferAccountId: null,
+        payee: null,
+        memo: 'Flat',
+        enabled: true,
+      },
+    ]);
+    expect(api.sent('POST', '/api/transactions/bulk')).toHaveLength(1);
+
+    await enter('set memo = "" where payee ~~ land');
+    expect(await screen.findByRole('switch', { name: /Also add a rule/ })).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Change' }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/bulk')).toHaveLength(2);
+    });
+    expect(api.sent('POST', '/api/rules')).toHaveLength(1);
+  });
+
   it('changes nothing if you cancel, and keeps what you typed', async () => {
     const { api, user, enter, box } = await open();
     await enter('set memo = "" where amount < 0');
@@ -62,6 +94,7 @@ describe('changing transactions with set in the search box', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent(
       'This will take off the category for everything in all accounts that matches',
     );
+    expect(screen.queryByRole('switch', { name: /Also add a rule/ })).not.toBeInTheDocument();
     expect(matching()[0]?.query.has('accountId')).toBe(false);
   });
 
@@ -70,6 +103,8 @@ describe('changing transactions with set in the search box', () => {
     await enter('set payee = Shop where account = Savings');
     const question = await screen.findByRole('dialog');
     expect(question).toHaveTextContent('for everything in Savings that matches');
+    expect(question).toHaveTextContent('Also add a rule');
+    expect(question).not.toHaveTextContent('The rule covers every account');
     expect(matching()[0]?.query.get('accountId')).toBe('acc-2');
     await user.click(within(question).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
