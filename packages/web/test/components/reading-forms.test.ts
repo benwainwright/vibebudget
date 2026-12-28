@@ -304,6 +304,7 @@ describe('adding a transaction by hand', () => {
   it('says what happens next once it’s saved', () => {
     expect(savedText({ source: 'manual' })).toBe('Added');
     expect(savedText({ source: 'bank' })).toContain('paired with the bank’s transaction');
+    expect(savedText({ source: 'bank', pending: true })).toContain('paired with the bank’s pending payment');
     expect(savedText({ source: 'manual', awaitingBank: true })).toContain('waits on the home page');
   });
 });

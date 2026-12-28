@@ -539,6 +539,17 @@ describe('spending report', () => {
   });
 });
 
+it('offers to add an account when there are none for transactions to be in', async () => {
+  mockApi({
+    'GET /api/accounts': [],
+    'GET /api/categories': { groups, categories },
+    'GET /api/tags': [],
+    'GET /api/transactions': page([]),
+  });
+  renderApp('/transactions?accountId=acc-1');
+  expect(await screen.findByRole('link', { name: 'Add an account' })).toBeInTheDocument();
+});
+
 describe('pending card payments', () => {
   it('are listed with the rest, marked as pending, until you settle them', async () => {
     let isPending = true;

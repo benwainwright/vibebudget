@@ -160,12 +160,12 @@ export class TypedInStore {
     return rest;
   }
 
-  public async pairIfSure(bankId: string): Promise<void> {
+  public async pairIfSure(bankId: string, payee: string): Promise<void> {
     const bank = await this.repository.transactions.transactionRow(bankId);
     if (bank.paired || bank.transferId !== null || bank.categoryId === SPLIT_CATEGORY_ID) {
       return;
     }
-    const typed = closestTyped({ ...bank, payee: bank.bankPayee ?? bank.payee }, await this.waitingNear(bank.accountId));
+    const typed = closestTyped({ ...bank, payee }, await this.waitingNear(bank.accountId));
     if (typed) {
       await this.pair({ typedId: typed.id, bankId });
     }

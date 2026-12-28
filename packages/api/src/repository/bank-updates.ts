@@ -74,7 +74,7 @@ export class BankUpdatesStore {
     if (isNewName) {
       await this.automateAgain(row, bank);
     }
-    await this.repository.typedIn.pairIfSure(row.id);
+    await this.repository.typedIn.pairIfSure(row.id, bankName(bank));
   }
 
   private async automateAgain(row: TransactionRow, bank: ImportedTransaction): Promise<void> {
