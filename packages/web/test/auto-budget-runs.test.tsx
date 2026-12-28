@@ -177,6 +177,14 @@ const names = (table: HTMLElement) =>
     .slice(1)
     .map((row) => cellsIn(row)[0]?.textContent);
 
+const paid = ({ date, amount, had = 0, name = 'Cleaner' }: { date: string; amount: number; had?: number; name?: string }) => ({
+  month: date.slice(0, 7),
+  categoryId: 'home',
+  categoryName: 'Home',
+  amount,
+  reason: { kind: 'payment', name, date, cost: 2000, had },
+});
+
 describe('what auto budget did', () => {
   const steps = [
     { month: '2026-12', categoryId: 'fun', categoryName: 'Fun', amount: 2000, reason: { kind: 'overspend', overspent: 2000 } },
@@ -322,6 +330,38 @@ describe('what auto budget did', () => {
       'Coffee',
       '£62.00 by the 1st of each month, due 31 times in December',
       '£4.00£58.00 still short',
+    ]);
+  });
+
+  it('gives a payment made several times in a month one row', async () => {
+    const daily = ['01', '02', '03', '04', '05', '06'].map((day) => paid({ date: `2027-01-${day}`, amount: 2000, name: 'Parking' }));
+    const steps = [
+      paid({ date: '2026-12-11', amount: 1500, had: 500 }),
+      paid({ date: '2026-12-15', amount: 2000, name: 'Window cleaner' }),
+      paid({ date: '2026-12-18', amount: 2000 }),
+      paid({ date: '2026-12-25', amount: 700 }),
+      paid({ date: '2027-01-01', amount: 2000 }),
+      ...daily,
+    ];
+    setUp({ runs: [run('cleans', { outcome: { ...full.outcome, steps } })], running: false, unseen: 0 });
+    renderApp('/auto-budget');
+    const december = await screen.findByRole('table', { name: 'Scheduled payments in December 2026' });
+    expect(cellsIn(december).map((cell) => cell.textContent)).toEqual([
+      'Home',
+      'Cleaner, £60.00 due on 11th, 18th, 25th of December',
+      '£42.00£13.00 still short',
+      'Home',
+      'Window cleaner, £20.00 due 15 Dec',
+      '£20.00',
+    ]);
+    const january = screen.getByRole('table', { name: 'Scheduled payments in January 2027' });
+    expect(cellsIn(january).map((cell) => cell.textContent)).toEqual([
+      'Home',
+      'Cleaner, £20.00 due 1 Jan 2027',
+      '£20.00',
+      'Home',
+      'Parking, £120.00 due 6 times in January',
+      '£120.00',
     ]);
   });
 

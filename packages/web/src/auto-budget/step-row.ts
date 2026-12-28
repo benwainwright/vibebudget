@@ -2,8 +2,8 @@ import { formatMonth, type Month, hasText } from '@budget/core';
 import { describeTarget } from '#src/lib/describe-target.ts';
 import { formatDate, money } from '#src/lib/format.ts';
 import type { Section } from './sections.ts';
-import { describeMonth, isDueAgainInMonth } from './target-dates.ts';
-import type { Kind, Step } from './types.ts';
+import { describeMonth, dueDates, isDueAgainInMonth } from './target-dates.ts';
+import type { JoinedStep, Kind, Step } from './types.ts';
 
 type ReasonOf<Named extends Kind> = Extract<Step['reason'], { kind: Named }>;
 
@@ -39,7 +39,12 @@ function fullTargetDetail({ rule, snoozed, goal, date }: ReasonOf<'target'>, mon
   return hasText(date) ? `${target}, due ${formatDate(date)}` : target;
 }
 
-export function row(step: Step): Section['rows'][number] {
+function paymentDetail({ name, cost, date }: ReasonOf<'payment'>, { dates, month }: JoinedStep): string {
+  const due = dates ? dueDates(dates, month) : `due ${formatDate(date)}`;
+  return `${name}, ${money(cost)} ${due}`;
+}
+
+export function row(step: JoinedStep): Section['rows'][number] {
   const { reason, amount, month } = step;
   switch (reason.kind) {
     case 'overfunded': {
@@ -49,7 +54,7 @@ export function row(step: Step): Section['rows'][number] {
       return { step, short: reason.overspent, detail: overspentDetail(reason, month) };
     }
     case 'payment': {
-      return { step, short: reason.cost - reason.had, detail: `${reason.name}, ${money(reason.cost)} due ${formatDate(reason.date)}` };
+      return { step, short: reason.cost - reason.had, detail: paymentDetail(reason, step) };
     }
     case 'target': {
       return { step, short: reason.goal - reason.had, detail: targetDetail(reason, month) };

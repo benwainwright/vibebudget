@@ -62,13 +62,14 @@ const STEPS: Step[] = [
   target({ name: 'Holidays', amount: 10_000, rule: rule({ ...YEARLY, amount: 120_000, dueDate: `${IN_SIX_MONTHS}-01` }) }),
   target({ name: 'Car insurance', amount: 4200, rule: rule({ ...YEARLY, amount: 50_400, dueDate: `${IN_NINE_MONTHS}-14` }) }),
   payment({ name: 'Council tax', payee: 'City Council', date: `${NEXT_MONTH}-05`, cost: 16_200 }),
+  ...['05', '12', '19', '26'].map((day) => payment({ name: 'Home', payee: 'Cleaner', date: `${NEXT_MONTH}-${day}`, cost: 2500 })),
   payment({ name: 'Gym', payee: 'Gym', date: `${NEXT_MONTH}-08`, cost: 3500, amount: 2000 }),
 ];
 
 const OUTCOME: Outcome = {
   available: 212_650,
-  assigned: 171_374,
-  left: 41_276,
+  assigned: 181_374,
+  left: 31_276,
   periods: [
     { start: PERIOD.from, end: PERIOD.to, month: THIS_MONTH },
     { start: `${NEXT_MONTH}-01`, end: `${NEXT_MONTH}-27`, month: NEXT_MONTH },

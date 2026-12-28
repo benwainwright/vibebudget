@@ -20,14 +20,16 @@ export const datesIn = (rule: TargetRule, month: Month): IsoDate[] =>
 
 const MOST_DATES = 5;
 
+export function dueDates(dates: readonly IsoDate[], month: Month): string {
+  const name = formatMonth(month).replace(/ \d{4}$/, '');
+  return dates.length > MOST_DATES
+    ? `due ${String(dates.length)} times in ${name}`
+    : `due on ${dates.map((date) => ordinal(dayOfMonth(date))).join(', ')} of ${name}`;
+}
+
 export function describeMonth(rule: TargetRule, month: Month): string {
   const dates = datesIn(rule, month);
-  const name = formatMonth(month).replace(/ \d{4}$/, '');
-  const due =
-    dates.length > MOST_DATES
-      ? `${String(dates.length)} times in ${name}`
-      : `on ${dates.map((date) => ordinal(dayOfMonth(date))).join(', ')} of ${name}`;
-  return `${money(rule.amount * dates.length)} by the 1st of each month, due ${due}`;
+  return `${money(rule.amount * dates.length)} by the 1st of each month, ${dueDates(dates, month)}`;
 }
 
 export function joinWeeks(steps: Step[]): Step[] {
