@@ -7,6 +7,8 @@ import { Api } from './support.ts';
 const { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent } = devices['iPhone 13'];
 const PHONE = { isMobile, hasTouch, viewport, deviceScaleFactor, userAgent };
 
+const APP_SCRIPT = /\/(?:src\/main\.tsx|assets\/index-[^/]+\.js)/;
+
 test.describe.configure({ timeout: 60_000 });
 
 async function holdTheApp(page: Page) {
@@ -14,7 +16,7 @@ async function holdTheApp(page: Page) {
   const lettingGo = new Promise<void>((resolve) => {
     waiting.push(resolve);
   });
-  await page.route('**/src/main.tsx*', async (route) => {
+  await page.route(APP_SCRIPT, async (route) => {
     await lettingGo;
     await route.continue();
   });

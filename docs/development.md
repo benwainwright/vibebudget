@@ -18,7 +18,11 @@ The end-to-end tests start the API, the web app and a fake Monzo themselves. Set
 Files that only start something, such as `server.ts` and `main.tsx`, don't count
 towards coverage.
 
-The tests use Vite's development server, which sends well over a thousand small
+In CI, each machine builds the web app and tests that build, as its pages load far
+faster. `CI=1 npm run test:e2e` does the same here. The app the tests open starts
+every page without the data it saved before, as it does on the development server.
+
+Otherwise the tests use Vite's development server, which sends well over a thousand small
 files for each page. Chrome keeps some of them open until it collects garbage,
 and a page that reaches its limit of open files loses its connection and never
 loads again. `e2e/free-loaded-files.ts` asks for a collection every few loads.

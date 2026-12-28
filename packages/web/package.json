@@ -12,7 +12,8 @@
   "description": "Budget web app: React + Ant Design",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && npm run build:storybook",
+    "build": "npm run build:app && npm run build:storybook",
+    "build:app": "vite build",
     "build:storybook": "storybook build --quiet --output-dir dist/storybook",
     "storybook": "storybook dev --port 6006 --no-open",
     "preview": "vite preview",

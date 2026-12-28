@@ -8,12 +8,15 @@ const RECORDED_TEST_LIMIT_MS = 240_000;
 const WAIT_MS = 5000;
 const RECORDED_WAIT_MS = 20_000;
 const WEB_PORT = 5174;
+const BUILD_LIMIT_MS = 180_000;
 const DATE_PARTS = 3;
 const FIRST_DAY_WITH_PAYMENTS = 5;
 const [year = '', month = '', day] = new Date().toISOString().split(/[-T]/, DATE_PARTS);
 const MOCK_TODAY = [year, month, String(Math.max(Number(day), FIRST_DAY_WITH_PAYMENTS)).padStart(2, '0')].join('-');
 
 const isCi = Boolean(process.env['CI']);
+const isBuilt = isCi && !IS_MEASURING;
+const START_BUILT_WEB = `npm run build:app -w @budget/web && npm run preview -w @budget/web -- --strictPort --port ${String(WEB_PORT)}`;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -25,6 +28,7 @@ export default defineConfig({
   retries: isCi ? 1 : 0,
   reporter: isCi ? [['github'], ['blob'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
   use: {
+    serviceWorkers: 'block',
     baseURL: `http://localhost:${String(WEB_PORT)}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -62,8 +66,9 @@ export default defineConfig({
       },
     },
     {
-      command: 'npm run dev -w @budget/web',
+      command: isBuilt ? START_BUILT_WEB : 'npm run dev -w @budget/web',
       port: WEB_PORT,
+      timeout: BUILD_LIMIT_MS,
       env: { WEB_PORT: String(WEB_PORT), API_PORT: String(API_PORT) },
     },
   ],
