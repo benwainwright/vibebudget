@@ -55,11 +55,30 @@ html {
   }
 
   * {
-    scrollbar-color: transparent transparent;
+    --scroll-thumb: transparent;
+    scrollbar-color: var(--scroll-thumb) transparent;
   }
 
   *:hover {
-    scrollbar-color: rgb(128 128 128 / 70%) transparent;
+    --scroll-thumb: rgb(128 128 128 / 70%);
+  }
+
+  @supports not (scrollbar-width: none) {
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--scroll-thumb) content-box;
+      border: 3px solid transparent;
+      border-radius: 6px;
+    }
   }
 }
 
