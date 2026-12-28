@@ -1,18 +1,25 @@
 import type { ExpectedPayment } from '@budget/core';
 import { SlimList } from '#src/components/domain/transactions/SlimRow/SlimList.tsx';
+import { dividerBetween } from '#src/lib/date-dividers.ts';
 import { UpcomingRow } from './UpcomingRow.tsx';
 import { useUpcomingPayments } from './useUpcomingPayments.ts';
 
 interface UpcomingPaymentsProperties {
   readonly payments: readonly ExpectedPayment[];
+  readonly isDivided?: boolean;
 }
 
-export function UpcomingPayments({ payments }: UpcomingPaymentsProperties) {
+export function UpcomingPayments({ payments, isDivided = false }: UpcomingPaymentsProperties) {
   const { categoryOf } = useUpcomingPayments();
   return (
     <SlimList testId="upcoming">
-      {payments.map((payment) => (
-        <UpcomingRow key={`${payment.recurringId}-${payment.due}`} payment={payment} category={categoryOf(payment)} />
+      {payments.map((payment, index) => (
+        <UpcomingRow
+          key={`${payment.recurringId}-${payment.due}`}
+          payment={payment}
+          category={categoryOf(payment)}
+          starts={isDivided ? dividerBetween(payments[index - 1]?.date, payment.date) : undefined}
+        />
       ))}
     </SlimList>
   );

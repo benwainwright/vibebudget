@@ -8,20 +8,23 @@ import { OverduePayment } from '#src/components/domain/payments/OverduePayment/O
 import { SlimPill } from '#src/components/domain/transactions/SlimRow/SlimPill.tsx';
 import { SlimRow } from '#src/components/domain/transactions/SlimRow/SlimRow.tsx';
 import { clause, searchLink } from '#src/lib/search-link.ts';
+import type { DateDivider } from '#src/lib/date-dividers.ts';
 import type { UpcomingCategory } from './useUpcomingPayments.ts';
+import styles from './UpcomingRow.module.css';
 
 interface UpcomingRowProperties {
   readonly payment: ExpectedPayment;
   readonly category: UpcomingCategory | null;
+  readonly starts?: DateDivider | undefined;
 }
 
 const pillFor = ({ name, parts }: UpcomingCategory) =>
   hasText(parts) ? <SplitPill parts={parts} /> : <SlimPill color="blue">{name}</SlimPill>;
 
-export function UpcomingRow({ payment, category }: UpcomingRowProperties) {
+export function UpcomingRow({ payment, category, starts }: UpcomingRowProperties) {
   const pill = category && pillFor(category);
   return (
-    <li>
+    <li className={styles['row']} data-starts={starts}>
       <SlimRow
         testId={`upcoming-${payment.name}`}
         date={payment.date}

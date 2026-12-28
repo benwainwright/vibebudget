@@ -69,6 +69,7 @@ test('forecasts schedules only between the dates in their own searches', async (
   await expect(list.getByTestId('upcoming-Always')).not.toHaveCount(0);
   await expect(list.getByTestId('upcoming-Once')).toHaveCount(1);
   await expect(list.getByTestId('upcoming-Sooner')).toHaveCount(2);
+  await expect(list.locator('[data-starts="week"]')).not.toHaveCount(0);
 });
 
 test('forecasts a scenario that wakes a snoozed target and replaces a payment already seen', async () => {

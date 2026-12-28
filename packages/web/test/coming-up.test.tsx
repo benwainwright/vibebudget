@@ -14,6 +14,15 @@ const gym = (date: string, extra: Record<string, unknown> = {}): Payment => ({
   usual: { amount: -3500, categoryId: null, isSalary: false },
   ...extra,
 });
+const DASHBOARD = {
+  period: { from: '2026-11-27', to: '2026-12-26', fromPay: true },
+  billsAtRisk: [],
+  billsDue: [],
+  upcoming: [],
+  toCategorise: [],
+  recent: [],
+  month: '2026-12',
+};
 const PATH = '/scheduled/coming-up';
 const LIST = '/api/recurring/upcoming';
 
@@ -22,15 +31,7 @@ function setup(extra: Record<string, unknown> = {}) {
   return mockApi({
     'GET /api/accounts': [account()],
     'GET /api/categories': { groups: [], categories: [] },
-    'GET /api/dashboard': {
-      period: { from: '2026-11-27', to: '2026-12-26', fromPay: true },
-      billsAtRisk: [],
-      billsDue: [],
-      upcoming: [],
-      toCategorise: [],
-      recent: [],
-      month: '2026-12',
-    },
+    'GET /api/dashboard': DASHBOARD,
     [`GET ${LIST}`]: ({ query }: ApiRequest) => all.filter((payment) => payment.date <= (query.get('to') as string)),
     'PUT /api/recurring/gym/changes/2027-01-21': ({ body }: ApiRequest<Partial<Payment>>) => {
       all = all.map((payment) => (payment['due'] === '2027-01-21' ? { ...payment, ...body } : payment));
@@ -45,6 +46,10 @@ function setup(extra: Record<string, unknown> = {}) {
   });
 }
 const asked = (api: ReturnType<typeof setup>) => api.sent('GET', LIST).map(({ query }) => [query.get('from'), query.get('to')]);
+const starts = async () => {
+  const rows = within(await screen.findByTestId('upcoming')).getAllByRole('listitem');
+  return rows.map((row) => row.dataset['starts']);
+};
 const lists = () => screen.getAllByTestId('upcoming').map((list) => list.textContent);
 
 beforeEach(() => {
@@ -62,6 +67,19 @@ describe('everything coming up', () => {
     expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
     expect(asked(api).at(-1)).toEqual(['2026-12-22', '2027-01-22']);
     expect(lists()).toEqual(['10 DecGymOverdue, match or dismiss Gym, due 10 Dec-£35.0024 DecGym-£35.00', '21 Jan 2027 2027Gym-£35.00']);
+  });
+
+  it('divides days, and weeks more strongly, but not on the home page', async () => {
+    const days = ['2026-12-23', '2026-12-23', '2026-12-24', '2026-12-28'].map((date, index) =>
+      gym(date, { recurringId: `gym-${String(index)}` }),
+    );
+    setup({ [`GET ${LIST}`]: days });
+    const { unmount } = renderApp(PATH);
+    expect(await starts()).toEqual([undefined, undefined, 'day', 'week']);
+    unmount();
+    setup({ 'GET /api/dashboard': { ...DASHBOARD, upcoming: days } });
+    renderApp('/');
+    expect(await starts()).toEqual([undefined, undefined, undefined, undefined]);
   });
 
   it('looks further ahead, or between your own dates', async () => {

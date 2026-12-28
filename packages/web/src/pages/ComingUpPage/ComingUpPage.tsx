@@ -30,7 +30,7 @@ export function ComingUpPage() {
         <Flex vertical gap={16} data-testid="coming-up">
           {months.map(([month, payments]) => (
             <Card key={month} title={<CardTitle>{formatMonth(month)}</CardTitle>}>
-              <UpcomingPayments payments={payments} />
+              <UpcomingPayments payments={payments} isDivided />
             </Card>
           ))}
         </Flex>
