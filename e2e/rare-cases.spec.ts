@@ -188,7 +188,7 @@ test('auto budgets from the app: moves money between pots, then says what it did
   await budget.autoBudget();
   await expect(page.getByText(/^Auto budget assigned £/)).toBeVisible();
   await autoBudget.goto();
-  await expect(page.getByRole('region', { name: 'Pots' }).first()).toContainText('Then it moved money between pots');
+  await expect(page.getByRole('region', { name: 'Moved between pots' }).first()).toContainText('Holiday');
 });
 
 test('takes money back from every category that refunds left with too much', async () => {

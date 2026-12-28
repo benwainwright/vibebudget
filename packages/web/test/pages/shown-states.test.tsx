@@ -85,6 +85,7 @@ describe('what the Budget page shows', () => {
 const moved = (...amounts: number[]) =>
   describeBudget({
     kind: 'budget',
+    at: '2026-12-14T12:00:00Z',
     how: 'move',
     month: '2026-12',
     changes: amounts.map((amount) => ({ name: amount < 0 ? 'Rent' : 'Games', amount })),

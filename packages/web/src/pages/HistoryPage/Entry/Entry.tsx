@@ -3,6 +3,7 @@ import { formatTime } from '#src/lib/format.ts';
 import { hasText } from '@budget/core';
 import styles from './Entry.module.css';
 import { Typography } from 'antd';
+import clsx from 'clsx';
 import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { describe } from '#src/pages/HistoryPage/describe-entry.tsx';
 import { Muted } from '#src/components/core/Muted.tsx';
@@ -19,17 +20,18 @@ export function Entry({ entry, open, onToggle }: EntryProperties) {
   const hasDetails = hasContent(details);
   const row = (
     <>
-      <span className={styles['historyIcon']}>{icon}</span>
+      <span className={clsx(styles['historyIcon'], styles[entry.kind])}>{icon}</span>
       <span className={styles['historyWhat']}>
         <Typography.Text strong={entry.kind === 'auto'}>{title}</Typography.Text>
-        <Muted small>{[formatTime(entry.at), ...(hasText(more) ? [more] : [])].join('. ')}.</Muted>
+        {hasText(more) && <Muted small>{more}</Muted>}
       </span>
       {tag}
-      {hasDetails && (open ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />)}
+      <Muted small>{formatTime(entry.at)}</Muted>
+      <span className={styles['historyArrow']}>{hasDetails && (open ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />)}</span>
     </>
   );
   return (
-    <li>
+    <li className={clsx(hasDetails && open && styles['historyOpen'])}>
       {hasDetails ? (
         <button type="button" className={styles['historyRow']} aria-expanded={open} onClick={onToggle}>
           {row}

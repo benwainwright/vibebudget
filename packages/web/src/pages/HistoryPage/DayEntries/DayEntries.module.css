@@ -2,8 +2,10 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border-radius: 8px;
 }
 
 .historyList > li + li {
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid #e0e0e0;
 }

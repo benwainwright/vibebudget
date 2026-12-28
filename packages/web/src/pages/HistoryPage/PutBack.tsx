@@ -1,4 +1,4 @@
-import { Amount } from '#src/components/domain/money/Amount.tsx';
+import { AmountsTable } from '#src/components/features/history/AmountsTable/AmountsTable.tsx';
 import type { BudgetEntry } from './describe-budget.tsx';
 
 interface PutBackProperties {
@@ -6,18 +6,13 @@ interface PutBackProperties {
 }
 
 export function PutBack({ changes }: PutBackProperties) {
+  const rows = changes.map(({ name, amount }) => ({ name, amount: -amount }));
   return (
-    <table className="app-table" aria-label="Put back in Ready to Assign">
-      <tbody>
-        {changes.map((change, index) => (
-          <tr key={index}>
-            <td>{change.name}</td>
-            <td className="num">
-              <Amount value={-change.amount} />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <AmountsTable
+      title="Put back in Ready to Assign"
+      columns={['Category', 'Put back']}
+      rows={rows}
+      total={rows.reduce((total, { amount }) => total + amount, 0)}
+    />
   );
 }

@@ -27,7 +27,7 @@ export function HistoryPage() {
       {history.error && <LoadFailed what="your history" />}
       {history.data && days.length === 0 && <EmptyPage>{valueFor(NOTHING, listed)}</EmptyPage>}
       <Outdated isOutdated={history.isPlaceholderData}>
-        <Flex vertical gap={16}>
+        <Flex vertical gap={28}>
           {days.map(({ day, entries }) => (
             <DayEntries key={day} day={day} happened={entries} {...opening} />
           ))}

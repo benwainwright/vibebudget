@@ -26,7 +26,32 @@ button.historyRow:focus-visible {
 }
 
 .historyIcon {
-  color: rgba(0, 0, 0, 0.6);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+}
+
+.auto {
+  background: #0f63e6;
+  color: #fff;
+}
+
+.budget {
+  background: #f0f0f0;
+  color: rgba(0, 0, 0, 0.75);
+}
+
+.pot {
+  background: #d9f2ef;
+  color: #006d75;
+}
+
+.historyArrow {
+  flex: none;
+  width: 0.875rem;
 }
 
 .historyWhat {
@@ -37,6 +62,33 @@ button.historyRow:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.historyOpen {
+  border-left: 4px solid #0f63e6;
+  background: #f0f6ff;
+}
+
+.historyOpen > .historyRow {
+  padding-left: 12px;
+}
+
+.historyOpen > button.historyRow:hover {
+  background: #e3eeff;
+}
+
 .historyDetails {
-  padding: 4px 16px 16px;
+  padding: 8px 16px 20px 56px;
+}
+
+@media (max-width: 35.9375em) {
+  .historyRow {
+    padding-inline: 12px;
+  }
+
+  .historyOpen > .historyRow {
+    padding-left: 8px;
+  }
+
+  .historyDetails {
+    padding: 4px 12px 16px 8px;
+  }
 }

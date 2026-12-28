@@ -52,17 +52,25 @@ export function headline(run: AutoBudgetRunRecord): string {
 const takenBack = (outcome: Outcome) =>
   outcome.steps.reduce((total, step) => total - (step.reason.kind === 'overfunded' ? step.amount : 0), 0);
 
-export function summary(outcome: Outcome): string {
+export function whyNothing(outcome: Outcome): string {
   const freed = takenBack(outcome);
-  const { available, assigned, left } = outcome;
+  const { available } = outcome;
   const first = freed > 0 ? `It put ${money(freed)} back in Ready to Assign from overfunded categories. ` : '';
   if (available <= 0) {
     return freed > 0 ? `${first}That still left no money to share out.` : 'There was no money in Ready to Assign, so it changed nothing.';
   }
-  if (assigned === 0) {
-    return `${first}There was ${money(available)} to share out, but every overspent category, payment and target already had what it needed, so it ${freed > 0 ? 'assigned' : 'changed'} nothing.`;
-  }
-  return `${first}There was ${money(available)} to share out. It assigned ${money(assigned)}, leaving ${money(left)} in Ready to Assign.`;
+  return `${first}There was ${money(available)} to share out, but every overspent category, payment and target already had what it needed, so it ${freed > 0 ? 'assigned' : 'changed'} nothing.`;
+}
+
+export function figures(outcome: Outcome): { label: string; amount: number }[] {
+  const freed = takenBack(outcome);
+  const { available, assigned, left } = outcome;
+  return [
+    ...(freed > 0 ? [{ label: 'Taken back first', amount: freed }] : []),
+    { label: 'To share out', amount: available },
+    { label: 'Assigned', amount: assigned },
+    { label: 'Left in Ready to Assign', amount: left },
+  ];
 }
 
 export const periodsText = (periods: Outcome['periods']) =>

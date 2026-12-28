@@ -132,7 +132,7 @@ describe('telling you what auto budget did', () => {
     const { user } = renderApp('/budget/2026-12');
     expect(await screen.findByText(/^Gym became overfunded by £5\.00 as a payment arrived, 14 Dec/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'See what it did' }));
-    expect(await screen.findByText(/2 categories became overfunded, by £9\.00 in all, at the daily sync\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 categories became overfunded, by £9\.00 in all, at the daily sync$/)).toBeInTheDocument();
   });
 
   it('says nothing when there’s nothing new, or the runs can’t be read', async () => {
@@ -165,6 +165,11 @@ describe('telling you what auto budget did', () => {
     expect(await screen.findByText('No')).toBeInTheDocument();
   });
 });
+
+const figures = async () => {
+  const label = await screen.findByText('To share out');
+  return Array.from(label.closest('dl')?.children ?? [], (figure) => figure.textContent);
+};
 
 const names = (table: HTMLElement) =>
   within(table)
@@ -236,9 +241,7 @@ describe('what auto budget did', () => {
   it('explains each amount it gave, month by month, and the pots it moved money between', async () => {
     setUp({ runs: [full], running: false, unseen: 0 });
     renderApp('/auto-budget');
-    expect(
-      await screen.findByText('There was £1,065.00 to share out. It assigned £1,065.00, leaving £0.00 in Ready to Assign.'),
-    ).toBeInTheDocument();
+    expect(await figures()).toEqual(['To share out£1,065.00', 'Assigned£1,065.00', 'Left in Ready to Assign£0.00']);
     expect(screen.getByText(/It planned one pay period at a time: 14 Dec to 27 Dec, then 28 Dec to 27 Jan 2027\./)).toBeInTheDocument();
 
     const rows = (name: string) =>
@@ -251,7 +254,7 @@ describe('what auto budget did', () => {
       'Targets for December 2026',
       'Scheduled payments in January 2027',
       'Savings targets in January 2027',
-      'Pots',
+      'Moved between pots',
     ]);
     expect(screen.getAllByText(/Overspending doesn’t come out of next month’s money|overspending doesn’t come out/)).toHaveLength(1);
     expect(rows('Covered overspending')).toEqual([
@@ -268,9 +271,11 @@ describe('what auto budget did', () => {
       ['Car', '£120.00 by 1 Jun each year', '£5.00£5.00 still short'],
       ['Boiler', '£120.00 by 1 Jun each year. Got back what had been taken out of it.', '£8.00£2.00 still short'],
     ]);
-    const pots = screen.getByRole('region', { name: 'Pots' });
-    expect(within(pots).getByText('£1,000.00 into Bills')).toBeInTheDocument();
-    expect(within(pots).getByText('Couldn’t move £20.00 out of Holiday: Refused')).toBeInTheDocument();
+    expect(rows('Moved between pots')).toEqual([
+      ['Bills', 'Moved into the pot', '£1,000.00'],
+      ['Holiday', 'Couldn’t move out of the pot: Refused', '£20.00'],
+    ]);
+    expect(screen.getByRole('region', { name: 'Scheduled payments in January 2027' })).toHaveTextContent('£1,010.00 in all');
   });
 
   const weekly = ({
@@ -423,11 +428,7 @@ describe('what auto budget did', () => {
       unseen: 0,
     });
     const { user } = renderApp('/auto-budget');
-    expect(
-      await screen.findByText(
-        'It put £184.99 back in Ready to Assign from overfunded categories. There was £50.00 to share out. It assigned £20.00, leaving £30.00 in Ready to Assign.',
-      ),
-    ).toBeInTheDocument();
+    expect(await figures()).toEqual(['Taken back first£184.99', 'To share out£50.00', 'Assigned£20.00', 'Left in Ready to Assign£30.00']);
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual([
       'Took back from overfunded categories',
       'Covered overspending',
@@ -478,7 +479,7 @@ describe('what auto budget did', () => {
     expect(screen.getByText('Running')).toBeInTheDocument();
     expect(screen.getByText('Didn’t finish')).toBeInTheDocument();
     expect(screen.getAllByText('Auto budget had nothing to assign')).toHaveLength(2);
-    expect(screen.getByText(/ACME Payroll paid in £2,500\.00 when you synced\./)).toBeInTheDocument();
+    expect(screen.getByText(/ACME Payroll paid in £2,500\.00 when you synced$/)).toBeInTheDocument();
 
     await user.click(screen.getByText('Auto budget is running'));
     expect(await screen.findByText('It’s sharing out your money now. This will fill in when it’s done.')).toBeInTheDocument();

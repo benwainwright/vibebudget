@@ -1,26 +1,32 @@
 import { hasText } from '@budget/core';
 import type { Outcome } from '#src/auto-budget/types.ts';
-import { Typography } from 'antd';
 import { Notice } from '#src/components/core/Notice.tsx';
 import { Muted } from '#src/components/core/Muted.tsx';
-import { money } from '#src/lib/format.ts';
+import { AmountsTable, type AmountRow } from '#src/components/features/history/AmountsTable/AmountsTable.tsx';
+
+type Pots = NonNullable<Outcome['pots']>;
 
 interface PotMovesProperties {
-  readonly pots: NonNullable<Outcome['pots']>;
+  readonly pots: Pots;
+}
+
+function potRow({ name, amount, error }: Pots['moves'][number]): AmountRow {
+  const way = amount > 0 ? 'into' : 'out of';
+  return {
+    name,
+    amount: Math.abs(amount),
+    detail: hasText(error) ? `Couldn’t move ${way} the pot: ${error}` : `Moved ${way} the pot`,
+  };
 }
 
 export function PotMoves({ pots }: PotMovesProperties) {
+  if (hasText(pots.error)) {
+    return <Notice type="warning" title={`Couldn’t move money between pots: ${pots.error}`} />;
+  }
+  if (pots.moves.length === 0) {
+    return <Muted small>The pots already held the right amounts.</Muted>;
+  }
   return (
-    <section aria-label="Pots">
-      <Typography.Title level={3} style={{ fontSize: '0.9375rem' }}>
-        Then it moved money between pots
-      </Typography.Title>
-      {hasText(pots.error) && <Notice type="warning" title={`Couldn’t move money between pots: ${pots.error}`} />}
-      {!hasText(pots.error) && pots.moves.length === 0 && <Muted small>The pots already held the right amounts.</Muted>}
-      {pots.moves.map((move, index) => {
-        const what = `${money(Math.abs(move.amount))} ${move.amount > 0 ? 'into' : 'out of'} ${move.name}`;
-        return <div key={index}>{hasText(move.error) ? `Couldn’t move ${what}: ${move.error}` : what}</div>;
-      })}
-    </section>
+    <AmountsTable title="Moved between pots" columns={['Pot', 'What happened', 'Amount']} rows={pots.moves.map((move) => potRow(move))} />
   );
 }

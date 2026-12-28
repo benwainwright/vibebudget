@@ -84,24 +84,40 @@ describe('history', () => {
     });
     const { user } = renderApp('/history');
     expect(titles(await screen.findByRole('list', { name: /^Monday,? 14 December$/ }))).toEqual([
-      'Moved £20.00 from Fun to Food15:05. December 2026 budget.',
-      'Moved £15.00 from Ready to Assign to Food14:00. December 2026 budget.',
-      'Moved £5.00 from Food to Ready to Assign13:00. December 2026 budget.',
-      'Auto budget assigned £50.0012:00. You pressed Auto budget.',
+      'Moved £20.00 from Fun to Food',
+      'Moved £15.00 from Ready to Assign to Food',
+      'Moved £5.00 from Food to Ready to Assign',
+      'Auto budget assigned £50.00You pressed Auto budget',
     ]);
     expect(titles(screen.getByRole('list', { name: /^Sunday,? 13 December$/ }))).toEqual([
-      'Moved £20.00 into the Bills pot12:00.',
-      'Moved £3.00 out of a pot11:00.',
-      'Couldn’t move £7.00 into the Bills pot10:00. Monzo is down.',
+      'Moved £20.00 into the Bills pot',
+      'Moved £3.00 out of a pot',
+      'Couldn’t move £7.00 into the Bills potMonzo is down',
     ]);
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
 
     const entry = screen.getByRole('button', { name: /Auto budget assigned £50\.00/ });
     expect(entry).toHaveAttribute('aria-expanded', 'false');
     await user.click(entry);
-    expect(screen.getByText(/^There was £50\.00 to share out/)).toBeInTheDocument();
+    expect(screen.getByText('To share out')).toBeInTheDocument();
     await user.click(entry);
-    expect(screen.queryByText(/^There was £50\.00 to share out/)).not.toBeInTheDocument();
+    expect(screen.queryByText('To share out')).not.toBeInTheDocument();
+  });
+
+  it('says when each thing happened, and which month a change was to when it wasn’t that month’s', async () => {
+    const changes = [{ name: 'Food', amount: 1500 }];
+    setUp({
+      entries: [
+        budget({ id: 'b1', at: '2026-12-14T15:05:00Z', how: 'assign', changes }),
+        { ...budget({ id: 'b2', at: '2026-12-14T14:00:00Z', how: 'assign', changes }), month: '2027-01' },
+      ],
+      next: null,
+    });
+    renderApp('/history');
+    const [thisMonth, nextMonth] = within(await screen.findByRole('list', { name: /^Monday,? 14 December$/ })).getAllByRole('listitem');
+    expect(thisMonth).toHaveTextContent('15:05');
+    expect(thisMonth).not.toHaveTextContent('budget');
+    expect(nextMonth).toHaveTextContent('January 2027 budget');
   });
 
   it('opens a reset to say what each category gave back', async () => {
