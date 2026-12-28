@@ -58,6 +58,9 @@ export function canPairByItself(typed: Pairable & { split: boolean }, bank: Pair
     : !typed.split && isAlike && areAmountsAlike(typed.amount, bank.amount);
 }
 
+export const canPairFromAnotherAccount = (typed: Pairable & { split: boolean }, bank: Pairable): boolean =>
+  typed.amount === bank.amount && arePayeesAlike(typed.payee, bank.payee) && canPairByItself(typed, bank);
+
 const DISTANCE_PER_DAY = 100;
 
 const ALIKE_PAYEE_HEAD_START = 100_000;

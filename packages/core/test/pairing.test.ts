@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areAmountsAlike, arePayeesAlike, canPairByItself, pairDistance } from '#src/index.ts';
+import { areAmountsAlike, arePayeesAlike, canPairByItself, canPairFromAnotherAccount, pairDistance } from '#src/index.ts';
 
 describe('pairing typed-in transactions with the bank’s', () => {
   it('sees payees as alike when one is inside the other, or they share a word', () => {
@@ -44,6 +44,16 @@ describe('pairing typed-in transactions with the bank’s', () => {
 
     expect(canPairByItself({ ...typed, split: true }, bank({ amount: -1400 }))).toBe(false);
     expect(canPairByItself({ ...typed, split: true }, bank({}))).toBe(true);
+  });
+
+  it('pairs with another account’s payment only for the same amount and a payee alike, near in date', () => {
+    const typed = { date: '2026-12-17', amount: -879, payee: 'Londis', split: true };
+    const bank = (fields: Partial<typeof typed>) => ({ date: '2026-12-17', amount: -879, payee: 'LONDIS STORES', ...fields });
+    expect(canPairFromAnotherAccount(typed, bank({}))).toBe(true);
+    expect(canPairFromAnotherAccount({ ...typed, split: false }, bank({}))).toBe(true);
+    expect(canPairFromAnotherAccount({ ...typed, split: false }, bank({ amount: -880 }))).toBe(false);
+    expect(canPairFromAnotherAccount(typed, bank({ payee: 'Costa' }))).toBe(false);
+    expect(canPairFromAnotherAccount(typed, bank({ date: '2026-12-28' }))).toBe(false);
   });
 
   it('puts the likeliest first: payee alike, then nearest amount and date', () => {

@@ -83,14 +83,20 @@ describe('typing in one the bank has sent', () => {
 });
 
 describe('the bank’s transactions to pick from', () => {
-  it('lists those in the same account first, nearest first', async () => {
+  it('lists the likeliest first whichever account they’re in, and the same account’s first when equally likely', async () => {
     const lunch = await typed({ payee: 'Lunch', amount: -2000 });
     const elsewhere = { importId: 'x', date: '2026-12-14', amount: -2000, payee: 'LUNCH', memo: 'elsewhere' };
     await testApp.repository.imports.importNew(seeded.cashAccount, [elsewhere]);
     await bankSends('b2', { payee: 'B', amount: -2100, date: '2026-12-16', memo: 'near' });
     await bankSends('b3', { payee: 'C', amount: -2100, date: '2026-12-20', memo: 'far' });
     await bankSends('b1', { payee: 'A', amount: -2100, date: '2026-12-15', memo: 'nearest' });
-    expect(await pairOptions(lunch.id)).toEqual(['nearest', 'near', 'far', 'elsewhere']);
+    expect(await pairOptions(lunch.id)).toEqual(['elsewhere', 'nearest', 'near', 'far']);
+    await bankSends('b4', { payee: 'D', amount: -2050, date: '2026-12-14', memo: 'as likely here' });
+    await testApp.repository.imports.importNew(seeded.cashAccount, [
+      { ...elsewhere, importId: 'y', payee: 'E', amount: -2050, memo: 'as likely elsewhere' },
+    ]);
+    const options = await pairOptions(lunch.id);
+    expect(options.slice(0, 3)).toEqual(['elsewhere', 'as likely here', 'as likely elsewhere']);
   });
 });
 
@@ -138,7 +144,7 @@ describe('pairing with pending payments', () => {
     expect(await pairedWith(tesco.id)).toBeUndefined();
   });
 
-  it('offers payments going the same way, those in the same account first, nearest first', async () => {
+  it('offers payments going the same way, the likeliest first whichever account they’re in', async () => {
     const lunch = await typed({ payee: 'Lunch', amount: -2000 });
     await pendingIn([{ importId: 'elsewhere', payee: 'LUNCH', amount: -2500 }], seeded.cashAccount);
     await pendingIn([
@@ -148,7 +154,7 @@ describe('pairing with pending payments', () => {
       { importId: 'middling', payee: 'D', amount: -2500, date: '2026-12-16' },
     ]);
     const options = await testApp.repository.pendingPairs.pendingPairOptions(lunch.id);
-    expect(options.map(({ importId }) => importId)).toEqual(['near', 'middling', 'far', 'elsewhere']);
+    expect(options.map(({ importId }) => importId)).toEqual(['elsewhere', 'near', 'middling', 'far']);
     const refund = await typed({ payee: 'Refund', amount: 9000 });
     const refunds = await testApp.repository.pendingPairs.pendingPairOptions(refund.id);
     expect(refunds.map(({ importId }) => importId)).toEqual(['refund']);

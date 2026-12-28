@@ -1,7 +1,7 @@
 import type { AccountRow } from './shared.ts';
 import { type PotAccountRow, toIso, id, ON_BOOKS, type PotTransferRecord } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
-import { eq, and, isNotNull, asc, inArray, like, desc } from 'drizzle-orm';
+import { eq, and, isNotNull, asc, inArray, like, desc, or, sql } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import { required, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
@@ -26,6 +26,16 @@ export class PotsStore {
         return [potId, { ...row, potId, createdAt: toIso(row.createdAt) }];
       }),
     );
+  }
+
+  public async accountWithItsPots(accountId: string): Promise<string[]> {
+    const { accounts } = schema;
+    const main = sql`(select coalesce(own.pot_of, own.id) from ${accounts} own where own.id = ${accountId})`;
+    const rows = await this.database
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(or(eq(accounts.id, main), eq(accounts.potOf, main)));
+    return rows.map((row) => row.id);
   }
 
   public async savePotAccount(

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
-import { Api } from './support.ts';
+import { Api, pounds, TODAY } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -122,6 +122,30 @@ test('shows a card payment made from a pot in its ledger, and doesn’t put the 
   await app.shell.goToSetting('Monzo pots');
   await expect(potSettings.moveMoneySwitch).toBeChecked();
   await expect(potSettings.potPlan).toHaveCount(0);
+});
+
+test('pairs a payment typed in for the current account with the bank’s when it was paid from a pot', async () => {
+  const { app, api, monzo, ids } = prepared();
+  const splits = [
+    { categoryId: ids['Fun'], amount: pounds(-2) },
+    { categoryId: ids['Fun'], amount: pounds(-1) },
+  ];
+  await api.call({
+    method: 'POST',
+    path: '/transactions/by-hand',
+    data: { accountId: monzo, date: TODAY, amount: pounds(-3), payee: 'Corner Kiosk', categoryId: null, splits },
+  });
+  await app.home.goto();
+  await expect(app.home.waitingFor('Corner Kiosk')).toBeVisible();
+  await api.payFromPot({ potId: 'pot_mock_holiday', amount: '-3.00', name: 'Corner Kiosk' });
+  await api.call({ method: 'POST', path: '/pots/sync' });
+  await app.home.goto();
+  await expect(app.home.recent).toBeVisible();
+  await expect(app.home.waitingFor('Corner Kiosk')).toHaveCount(0);
+  await app.page.goto(`/pots/${monzo}/pot_mock_holiday`);
+  await expect(app.transactions.transaction('Corner Kiosk')).toHaveCount(1);
+  await expect(app.transactions.transaction('Corner Kiosk')).toContainText('-£3.00');
+  await expect(app.transactions.category('Corner Kiosk')).toContainText('Split');
 });
 
 async function isAutoBudgetOn(): Promise<boolean> {

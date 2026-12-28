@@ -1,22 +1,40 @@
-import { SHOWN_PAIR_OPTIONS, sameAccountFirst } from './pair-order.ts';
+import { claimEach, type Claim } from './claim-each.ts';
+import { SHOWN_PAIR_OPTIONS, isSurelyTheSame, likeliestFirst, sameAccountThenNearest } from './pair-order.ts';
 import { type TransactionRow, pendingKey, type PendingKey } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
-import {
-  required,
-  SPLIT_CATEGORY_ID,
-  originalPayee,
-  canPairByItself,
-  pairDistance,
-  type PendingTransaction,
-  type Transaction,
-  firstDifference,
-} from '@budget/core';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { required, SPLIT_CATEGORY_ID, originalPayee, type PendingTransaction, type Transaction } from '@budget/core';
 import { NotFoundError, BadRequestError } from '#src/errors.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
+const withBankPayee = (payment: PendingTransaction): PendingTransaction => ({ ...payment, payee: originalPayee(payment) });
+
 const isSameDirection = (first: { amount: number }, second: { amount: number }) => first.amount < 0 === second.amount < 0;
+
+function claimSameAccountFirst(
+  payments: readonly PendingTransaction[],
+  waiting: readonly TransactionRow[],
+): Claim<PendingTransaction, TransactionRow>[] {
+  const surest = (payment: PendingTransaction, left: readonly TransactionRow[]) =>
+    left.filter((typed) => isSurelyTheSame(typed, payment)).toSorted(sameAccountThenNearest(payment))[0];
+  const inSameAccount = claimEach({
+    arrived: payments,
+    waiting,
+    findMatch: (payment, left) =>
+      surest(
+        payment,
+        left.filter((typed) => typed.accountId === payment.accountId),
+      ),
+  });
+  const taken = new Set(inSameAccount.claimed.map(({ row }) => row.id));
+  const elsewhere = claimEach({
+    arrived: inSameAccount.rest,
+    waiting: waiting.filter((typed) => !taken.has(typed.id)),
+    findMatch: surest,
+  });
+  return [...inSameAccount.claimed, ...elsewhere.claimed];
+}
 
 export class PendingPairsStore {
   public constructor(
@@ -44,32 +62,25 @@ export class PendingPairsStore {
   }
 
   public async pairPendingByItself(accountId: string): Promise<void> {
-    const rows = await this.database
+    const accountIds = await this.repository.pots.accountWithItsPots(accountId);
+    const waiting = await this.database
       .select()
       .from(schema.transactions)
       .where(
         and(
-          eq(schema.transactions.accountId, accountId),
+          inArray(schema.transactions.accountId, accountIds),
           eq(schema.transactions.awaitingBank, true),
           isNull(schema.transactions.pendingImportId),
         ),
       );
-    const waiting = rows.map((row) => ({ ...row, split: row.categoryId === SPLIT_CATEGORY_ID }));
     if (waiting.length === 0) {
       return;
     }
-    const free = await this.freePayments(accountId);
-    for (const payment of free) {
-      const [typed] = waiting
-        .filter((candidate) => canPairByItself(candidate, payment))
-        .toSorted((first, second) => pairDistance(first, payment) - pairDistance(second, payment));
-      if (!typed) {
-        continue;
-      }
-      waiting.splice(waiting.indexOf(typed), 1);
+    const free = await this.freePayments(accountIds);
+    for (const { transaction: payment, row: typed } of claimSameAccountFirst(free, waiting)) {
       await this.database
         .update(schema.transactions)
-        .set({ pendingImportId: payment.importId })
+        .set({ accountId: payment.accountId, pendingImportId: payment.importId })
         .where(eq(schema.transactions.id, typed.id));
     }
   }
@@ -77,11 +88,10 @@ export class PendingPairsStore {
   public async pendingPairOptions(typedId: string): Promise<PendingTransaction[]> {
     const typed = await this.repository.typedIn.awaitingRow(typedId);
     const taken = await this.pendingTaken();
-    const distance = (payment: PendingTransaction) => pairDistance(typed, { ...payment, payee: originalPayee(payment) });
     const pending = await this.repository.pending.listPending();
     return pending
       .filter((payment) => isSameDirection(payment, typed) && !taken.has(pendingKey(payment)))
-      .toSorted((first, second) => firstDifference(sameAccountFirst({ typed, first, second }), distance(first) - distance(second)))
+      .toSorted((first, second) => likeliestFirst(typed)(withBankPayee(first), withBankPayee(second)))
       .slice(0, SHOWN_PAIR_OPTIONS);
   }
 
@@ -110,9 +120,11 @@ export class PendingPairsStore {
     return this.repository.transactions.getTransaction(typedId);
   }
 
-  private async freePayments(accountId: string): Promise<PendingTransaction[]> {
+  private async freePayments(accountIds: readonly string[]): Promise<PendingTransaction[]> {
     const taken = await this.pendingTaken();
-    const pending = await this.repository.pending.listPending(accountId);
-    return pending.filter((payment) => !taken.has(pendingKey(payment))).map((payment) => ({ ...payment, payee: originalPayee(payment) }));
+    const pending = await this.repository.pending.listPending();
+    return pending
+      .filter((payment) => accountIds.includes(payment.accountId) && !taken.has(pendingKey(payment)))
+      .map((payment) => withBankPayee(payment));
   }
 }
