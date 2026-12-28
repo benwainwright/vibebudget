@@ -202,6 +202,8 @@ describe('the home page’s sections', () => {
       'Rent£0.00',
       'Groceries£200.00 of £300.00 target£120.00',
     ]);
+    const card = within(document.querySelector<HTMLElement>('[data-section="summary"]')!);
+    expect(card.getByRole('link', { name: 'Go to Budget' })).toHaveAttribute('href', '/budget');
   });
 
   it('lays out the sections as saved, and customises them', async () => {

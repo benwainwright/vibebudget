@@ -8,6 +8,12 @@ export function searchGroups(groups: BudgetGroupLine[], search: string): BudgetG
     .filter((group) => isMatch(group.name) || group.categories.length > 0);
 }
 
+export function fundedGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
+  return groups
+    .map((group) => ({ ...group, categories: group.categories.filter(({ available }) => available > 0) }))
+    .filter((group) => group.categories.length > 0);
+}
+
 export const targetAsks = (category: BudgetCategoryLine): Minor | null => category.targetLikely ?? category.target;
 
 export const targetToGo = (category: BudgetCategoryLine): Minor =>

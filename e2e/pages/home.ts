@@ -34,6 +34,10 @@ export class HomePage extends Component {
     return this.page.getByTestId('budget-summary');
   }
 
+  public get summaryLink(): Locator {
+    return this.page.locator('[data-section="summary"]').getByRole('link', { name: 'Go to Budget' });
+  }
+
   public get accounts(): Locator {
     return this.page.getByRole('table', { name: 'On budget accounts' });
   }

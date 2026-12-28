@@ -412,6 +412,35 @@ describe('BudgetPage', () => {
     expect(screen.getByTestId('category-Games')).toBeInTheDocument();
   });
 
+  it('shows only categories with money available, also while searching, and remembers it', async () => {
+    setup(budget());
+    const { user, unmount } = renderApp(`/budget/${month}`);
+    await user.click(await screen.findByRole('button', { name: 'Funded' }));
+    expect(screen.getByRole('button', { name: 'Funded' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('category-Rent')).toBeInTheDocument();
+    expect(screen.queryByTestId('category-Power')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('category-Phone')).not.toBeInTheDocument();
+    unmount();
+
+    renderApp(`/budget/${month}`);
+    expect(await screen.findByTestId('category-Rent')).toBeInTheDocument();
+    expect(screen.queryByTestId('category-Phone')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search categories'), { target: { value: 'phone' } });
+    expect(screen.getAllByText('No funded categories match “phone”.')).not.toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Show all categories' }));
+    expect(screen.getByTestId('category-Phone')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Funded' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('says when no category has money available', async () => {
+    const [bills] = budget().groups;
+    setup(budget({ groups: [{ ...bills, categories: bills!.categories.filter(({ name }) => name !== 'Rent') }] }));
+    const { user } = renderApp(`/budget/${month}`);
+    await user.click(await screen.findByRole('button', { name: 'Funded' }));
+    expect(screen.getAllByText('No categories have money available this month.')).not.toHaveLength(0);
+    expect(screen.queryByTestId('group-Bills')).not.toBeInTheDocument();
+  });
+
   it('keeps the search when moving between months', async () => {
     const next = { ...budget(), month: '2027-01' };
     setup(budget(), { 'GET /api/budget/2027-01': next });

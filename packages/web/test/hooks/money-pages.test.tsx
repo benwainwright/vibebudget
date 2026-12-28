@@ -8,6 +8,7 @@ import { useSaveEntry } from '#src/pages/AddTransactionPage/HandEntryForm/useSav
 import { useBudgetActions } from '#src/pages/BudgetPage/BudgetActions/useBudgetActions.ts';
 import { useBudgetPage } from '#src/pages/BudgetPage/useBudgetPage.ts';
 import { useBudgetTable } from '#src/pages/BudgetPage/BudgetTable/useBudgetTable.ts';
+import { useFoundCategories } from '#src/pages/BudgetPage/useFoundCategories.ts';
 import { useBudgetView } from '#src/pages/BudgetPage/useBudgetView.ts';
 import { useAvailableCell } from '#src/pages/BudgetPage/GroupRows/AvailableCell/useAvailableCell.ts';
 import { useGroupRows } from '#src/pages/BudgetPage/GroupRows/useGroupRows.ts';
@@ -193,6 +194,49 @@ describe('useBudgetView', () => {
         .map(({ id }) => id),
     ).toEqual(['rent']);
     expect(hook.current().chosen.map(({ id }) => id)).toEqual(['rent']);
+  });
+});
+
+describe('useBudgetView, showing only funded categories', () => {
+  const group = { id: 'g1', name: 'Bills', sortOrder: 1, potId: null };
+
+  it.each([{ kind: 'new-group' as const }, { kind: 'new-category' as const, group }])(
+    'shows every category again on a $kind, so that what’s added can be seen',
+    async (editing) => {
+      const hook = runHook(() => useBudgetView(thisMonth.groups));
+      await hook.act(({ setIsFundedOnly }) => {
+        setIsFundedOnly(true);
+      });
+      await hook.act(({ setEditing }) => {
+        setEditing({ kind: 'group', group });
+      });
+      expect(hook.current().isFundedOnly).toBe(true);
+      await hook.act(({ setEditing }) => {
+        setEditing(editing);
+      });
+      expect(hook.current()).toMatchObject({ isFundedOnly: false, editing });
+    },
+  );
+});
+
+describe('useFoundCategories', () => {
+  it('finds nothing only when there was something to find', async () => {
+    const none = runHook(() => useFoundCategories([]));
+    expect(none.current()).toMatchObject({ found: [], isNothingFound: false });
+    const hook = runHook(() => useFoundCategories(thisMonth.groups));
+    await hook.act(({ setIsFundedOnly }) => {
+      setIsFundedOnly(true);
+    });
+    expect(
+      hook
+        .current()
+        .found.flatMap((shown) => shown.categories)
+        .map(({ id }) => id),
+    ).toEqual(['rent']);
+    await hook.act(({ setSearch }) => {
+      setSearch('power');
+    });
+    expect(hook.current()).toMatchObject({ found: [], isSearching: true, isNothingFound: true });
   });
 });
 

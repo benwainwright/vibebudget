@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { assignedReset } from '#src/budget/reset-changes.ts';
 import { useBudgetChange } from '#src/budget/useBudgetChange.ts';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
+import { useFundedOnly } from '#src/budget/useFundedOnly.ts';
 import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
 import { useLineEdits } from '#src/budget/useLineEdits.ts';
 import { useMoveMoney } from '#src/budget/useMoveMoney.ts';
@@ -89,6 +90,22 @@ describe('useCollapsedGroups', () => {
     }
     expect([...result.current[0]]).toEqual(['g2']);
     expect([...renderHook(useCollapsedGroups).result.current[0]]).toEqual(['g2']);
+  });
+});
+
+describe('useFundedOnly', () => {
+  it('remembers whether to show only funded categories', () => {
+    const { result } = renderHook(useFundedOnly);
+    expect(result.current[0]).toBe(false);
+    act(() => {
+      result.current[1](true);
+    });
+    expect(result.current[0]).toBe(true);
+    expect(renderHook(useFundedOnly).result.current[0]).toBe(true);
+    act(() => {
+      result.current[1](false);
+    });
+    expect(renderHook(useFundedOnly).result.current[0]).toBe(false);
   });
 });
 

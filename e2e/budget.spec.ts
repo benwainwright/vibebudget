@@ -214,6 +214,21 @@ test('collapses a group, and finds categories inside it by searching', async () 
   await expect(budget.category('Fun')).toBeVisible();
 });
 
+test('shows only the funded categories, until told to show them all', async () => {
+  const { app } = prepared();
+  const { budget, page } = app;
+  await expect(budget.available('Fun')).toHaveText('£0.00');
+  await expect(budget.available('Rent')).not.toHaveText('£0.00');
+  await budget.fundedOnly.click();
+  await expect(budget.category('Fun')).toHaveCount(0);
+  await expect(budget.category('Rent')).toBeVisible();
+  await page.reload();
+  await expect(budget.category('Rent')).toBeVisible();
+  await expect(budget.category('Fun')).toHaveCount(0);
+  await budget.fundedOnly.click();
+  await expect(budget.category('Fun')).toBeVisible();
+});
+
 test('totals up the categories ticked, and keeps them from month to month', async () => {
   const { app } = prepared();
   const { budget } = app;

@@ -22,6 +22,10 @@ export class BudgetPage extends Component {
     return this.page.getByLabel('Search categories');
   }
 
+  public get fundedOnly(): Locator {
+    return this.page.getByRole('button', { name: 'Funded', exact: true });
+  }
+
   public get uncategorisedLink(): Locator {
     return this.page.getByRole('link', { name: /needs? a category$/ });
   }

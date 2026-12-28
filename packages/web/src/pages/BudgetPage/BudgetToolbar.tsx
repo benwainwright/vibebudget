@@ -3,6 +3,7 @@ import { ArrangeButton } from './ArrangeButton.tsx';
 import styles from './BudgetView.module.css';
 import { BudgetWarnings } from './BudgetWarnings/BudgetWarnings.tsx';
 import { CategorySearch } from './CategorySearch.tsx';
+import { FundedButton } from './FundedButton.tsx';
 import type { BudgetView } from './useBudgetView.ts';
 
 interface BudgetToolbarProperties {
@@ -17,6 +18,7 @@ export function BudgetToolbar({ month, budget, view }: BudgetToolbarProperties) 
       {view.hasVisible && (
         <div className={styles['search']}>
           <CategorySearch found={view.found.flatMap((group) => group.categories).length} search={view.search} setSearch={view.setSearch} />
+          <FundedButton {...view} />
           <ArrangeButton {...view} />
         </div>
       )}

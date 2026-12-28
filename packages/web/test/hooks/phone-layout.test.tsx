@@ -49,13 +49,19 @@ describe('useNewestInView', () => {
 });
 
 describe('useEditing', () => {
-  it('starts with nothing being edited or arranged', () => {
-    const { result } = renderHook(useEditing);
+  it('starts with nothing being edited or arranged, and says when something is being added', () => {
+    const onAdd = vi.fn();
+    const { result } = renderHook(() => useEditing({ onAdd }));
     expect(result.current).toMatchObject({ editing: null, isArranging: false });
+    act(() => {
+      result.current.setEditing({ kind: 'hidden' });
+    });
+    expect(onAdd).not.toHaveBeenCalled();
     act(() => {
       result.current.setEditing({ kind: 'new-group' });
       result.current.setIsArranging(true);
     });
     expect(result.current).toMatchObject({ editing: { kind: 'new-group' }, isArranging: true });
+    expect(onAdd).toHaveBeenCalledOnce();
   });
 });

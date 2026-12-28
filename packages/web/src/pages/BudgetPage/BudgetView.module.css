@@ -1,6 +1,6 @@
 .toolbar {
   display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-columns: 28rem minmax(0, 1fr);
   gap: 16px;
   align-items: center;
   min-height: 2rem;

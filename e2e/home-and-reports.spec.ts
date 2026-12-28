@@ -77,6 +77,11 @@ test('shows the categories chosen for the budget summary', async () => {
   await home.chooseSummaryCategories(['Groceries', 'Rent']);
   await expect(home.summaryOf('Groceries')).toContainText('-£30.00');
   await expect(home.summaryOf('Rent')).toContainText('£0.00 of £2,000.00 target');
+  await home.closeCustomiser();
+  await expect(home.customiser).toBeHidden();
+  await home.summaryLink.click();
+  await expect(app.budget.category('Groceries')).toBeVisible();
+  await app.shell.go('Home');
 });
 
 test('arranges the home page, and keeps it that way', async () => {

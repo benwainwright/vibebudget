@@ -6,10 +6,10 @@ import { clsx } from 'clsx';
 import { CategoryEditor } from '#src/components/features/budget/CategoryEditor/CategoryEditor.tsx';
 import { CategorySummary } from '#src/components/features/budget/CategorySummary/CategorySummary.tsx';
 import { DrawnAfter } from '#src/components/core/FirstRows/DrawnAfter.tsx';
-import { NoMatches } from '#src/components/core/NoMatches.tsx';
 import { BudgetTable } from './BudgetTable/BudgetTable.tsx';
 import { BudgetToolbar } from './BudgetToolbar.tsx';
 import { NoGroups } from './NoGroups.tsx';
+import { NothingFound } from './NothingFound.tsx';
 import { EditButtons } from './EditButtons.tsx';
 import type { BudgetView as View } from './useBudgetView.ts';
 
@@ -23,7 +23,7 @@ interface BudgetViewWithWarnings extends BudgetViewProperties {
 }
 
 export function BudgetView({ month, budget, view }: BudgetViewWithWarnings) {
-  const { editing, setEditing, clear, edits, list, isSearching, found, hasGroups, chosen } = view;
+  const { editing, setEditing, clear, edits, list, isNothingFound, hasGroups, chosen } = view;
   const closeEditor = () => {
     setEditing(null);
   };
@@ -39,7 +39,7 @@ export function BudgetView({ month, budget, view }: BudgetViewWithWarnings) {
         </div>
         <CategorySummary budget={budget} categories={chosen} onClear={clear} />
       </Flex>
-      {isSearching && found.length === 0 && <NoMatches what="categories" search={view.search} onSearch={view.setSearch} />}
+      {isNothingFound && <NothingFound {...view} />}
       {hasGroups ? (
         <DrawnAfter>
           <EditButtons list={list} onEdit={setEditing} />
