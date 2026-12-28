@@ -28,11 +28,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: ./.github/actions/install-packages
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+          save: 'true'
       - run: npm run typecheck
       - run: npm run format:check
         if: ${{ !cancelled() }}
@@ -74,11 +72,7 @@ jobs:
             files: . --ignore-pattern "packages/web/**"
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install-packages
       - run: npx eslint ${{ matrix.part.files }} --concurrency 4
 
   # The unit tests are split across the machines in `shard`. Each keeps what it ran and
@@ -92,11 +86,7 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install-packages
       - run: npx vitest run --coverage --reporter=blob --reporter=default --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           VITEST_SHARD: ${{ matrix.shard }}
@@ -113,11 +103,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install-packages
       - uses: actions/download-artifact@v8
         with:
           pattern: unit-tests-*
@@ -136,11 +122,7 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install-packages
       - uses: ./.github/actions/install-chromium
       - name: Playwright
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
@@ -167,11 +149,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/install-packages
       - uses: actions/download-artifact@v8
         with:
           pattern: e2e-results-*
@@ -208,6 +186,10 @@ jobs:
       # skips npm ci.
       - name: Find the Vercel CLI's version
         run: echo "VERCEL_CLI=vercel@$(node -p "require('./package.json').devDependencies.vercel")" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.npm/_npx
+          key: ${{ runner.os }}-${{ env.VERCEL_CLI }}
       - name: Link the Vercel project
         run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_API_TOKEN"
       - name: Unpack the build

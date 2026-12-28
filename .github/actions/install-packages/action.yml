@@ -1,0 +1,31 @@
+name: Install packages
+description: Set up Node and the npm packages, kept between runs until package-lock.json, .npmrc or Node changes
+inputs:
+  save:
+    description: Whether to keep the packages for later runs, which one job a run is enough for
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      id: node
+      with:
+        node-version-file: .nvmrc
+    - uses: actions/cache/restore@v6
+      id: packages
+      with:
+        path: |
+          node_modules
+          packages/*/node_modules
+        key: packages-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json', '.npmrc') }}
+    - name: npm ci
+      if: steps.packages.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+    - uses: actions/cache/save@v6
+      if: inputs.save == 'true' && steps.packages.outputs.cache-hit != 'true'
+      with:
+        path: |
+          node_modules
+          packages/*/node_modules
+        key: ${{ steps.packages.outputs.cache-primary-key }}
