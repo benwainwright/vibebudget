@@ -122,7 +122,9 @@ export class TransactionsPage extends Component {
   }
 
   public pending(payee: string): Locator {
-    return this.transaction(payee).filter({ has: this.page.getByText('Pending', { exact: true }) });
+    return this.transaction(payee).filter({
+      has: this.page.getByText('Pending', { exact: true }).or(this.page.getByRole('img', { name: 'Pending' })),
+    });
   }
 
   public async settle(payee: string) {

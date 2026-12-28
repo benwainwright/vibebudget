@@ -67,17 +67,18 @@ test('categorises imported transactions', async () => {
   const { app } = prepared();
   const { budget, transactions } = app;
   await budget.goto();
-  await expect(app.page.getByText('3 need a category')).toBeVisible();
+  await expect(app.page.getByText('4 need a category')).toBeVisible();
   await budget.uncategorisedLink.click();
 
   await categorise('ACME Payroll', 'Ready to Assign');
   await categorise('Landlord Ltd', 'Rent');
   await categorise('Grocer & Co', 'Groceries');
+  await categorise('Coffee Cart', 'Subscriptions');
 
   await expect(transactions.empty).toBeVisible();
   await expect(transactions.search).toHaveValue(/^category = none and month = \d{4}-\d{2}$/);
   await transactions.clearSearch();
-  await expect(transactions.transactions).toHaveCount(5);
+  await expect(transactions.transactions).toHaveCount(6);
   await expect(transactions.category('Landlord Ltd')).toHaveText('Rent');
 });
 
@@ -94,7 +95,7 @@ test('assigns income to categories until every pound has a job', async () => {
   await expect(budget.readyToAssign).toContainText('£1,037.01');
   await expect(budget.available('Rent')).toHaveText('£0.00');
   await expect(budget.available('Groceries')).toHaveText('£257.90');
-  await expect(budget.available('Subscriptions')).toHaveText('£12.99');
+  await expect(budget.available('Subscriptions')).toHaveText('£9.49');
 
   await budget.assign('Rent', '2000');
   await expect(budget.readyToAssign).toContainText('-£12.99');
@@ -119,7 +120,7 @@ test('syncs new transactions from the bank', async () => {
   await shell.goToSetting('Accounts');
   await accounts.sync(MONZO);
   await expect(app.page.getByText('Imported 1 new transaction')).toBeVisible();
-  await expect(accounts.account(MONZO)).toContainText('£1,187.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,184.40');
 
   await shell.go('Budget');
   await expect(budget.available('Groceries')).toHaveText('£237.90');
@@ -160,7 +161,7 @@ test('reconnects Monzo after its 90-day approval runs out', async () => {
   await accounts.continueInMonzo();
   await accounts.finishLinking();
   await expect(accounts.account(MONZO)).toContainText('Synced');
-  await expect(accounts.account(MONZO)).toContainText('£1,187.90');
+  await expect(accounts.account(MONZO)).toContainText('£1,184.40');
 });
 
 test('makes a rule and a recurring transaction for new bank transactions', async () => {
