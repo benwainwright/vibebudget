@@ -133,10 +133,11 @@ describe('changing one payment', () => {
 const transaction = (fields: Partial<Transaction> = {}) =>
   ({ categoryId: 'food', transferAccountId: null, amount: -1000, splits: [], ...fields }) as Transaction;
 
-const edited = (fields: object, was = transaction()) =>
+const edited = (fields: object, { was = transaction(), isKeptByBank = false } = {}) =>
   transactionChanges({
     transaction: was,
     size: 1000,
+    isKeptByBank,
     fields: {
       date: '2026-12-10',
       payee: ' Shop ',
@@ -155,9 +156,13 @@ describe('editing a transaction', () => {
     expect(edited({ direction: 'inflow', choice: 'fun' })).toMatchObject({ amount: 1000, categoryId: 'fun', transferAccountId: null });
   });
 
+  it('leaves out the amount when the bank sets it', () => {
+    expect(edited({}, { isKeptByBank: true })).not.toHaveProperty('amount');
+  });
+
   it('leaves out the payee of a transfer', () => {
     const transfer = transaction({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: 'cash' });
-    expect(edited({ choice: `${TRANSFER_CATEGORY_ID}:cash` }, transfer)).not.toHaveProperty('payee');
+    expect(edited({ choice: `${TRANSFER_CATEGORY_ID}:cash` }, { was: transfer })).not.toHaveProperty('payee');
     expect(edited({ choice: `${TRANSFER_CATEGORY_ID}:cash` })).not.toHaveProperty('payee');
   });
 

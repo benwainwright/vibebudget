@@ -1,4 +1,4 @@
-import { hasText } from '@budget/core';
+import { BANK_SETS_AMOUNT, hasText } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { deleteWarning } from '#src/components/domain/transactions/TransactionRow/delete-warning.ts';
@@ -29,7 +29,7 @@ describe('transactions', () => {
   it('warns what deleting a transaction also does', () => {
     const accounts = [account({ id: 'acc-2', name: 'Savings' })] as never;
     expect(deleteWarning(tx('', { transferAccountId: 'acc-2', source: 'bank' }) as never, accounts)).toBe(
-      'Its other side in Savings goes too, or needs a category if it came from the bank. It won’t be imported again, so this account’s balance will no longer match the bank’s. This can’t be undone.',
+      'Its other side in Savings goes too, or needs a category if it came from the bank. It came from the bank, and won’t be imported again if you link this account again. This can’t be undone.',
     );
     expect(deleteWarning(tx('Shop') as never, undefined)).toBe('This can’t be undone.');
   });
@@ -124,6 +124,36 @@ describe('transactions', () => {
       expect(api.sent('PATCH', '/api/transactions/ATM')[0]?.body).toMatchObject({ amount: -2000 });
     });
   }, 30_000);
+
+  it('leaves the amount to the bank in a linked account, and offers no way to delete', async () => {
+    const api = mockApi({
+      'GET /api/accounts': [account({ bank: { status: 'linked', lastSyncedAt: null, accessExpiresAt: null } })],
+      'GET /api/categories': { groups, categories },
+      'GET /api/transactions': page([tx('Landlord', { source: 'bank' })]),
+      'PATCH /api/transactions/Landlord': tx('Landlord', { source: 'bank', note: 'Mine' }),
+    });
+    const { user } = renderApp('/transactions');
+    await openMenu(user, 'Landlord');
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    const form = within(await screen.findByRole('form', { name: 'Edit transaction' }));
+    expect(form.getByLabelText('Amount')).toBeDisabled();
+    expect(form.getByRole('radio', { name: 'Paid in' })).toBeDisabled();
+    expect(form.getByText(BANK_SETS_AMOUNT)).toBeInTheDocument();
+    expect(form.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    await user.type(form.getByLabelText('Note'), 'Mine');
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(api.sent('PATCH', '/api/transactions/Landlord')[0]?.body).toEqual({
+        date: '2026-12-02',
+        payee: 'Landlord',
+        memo: '',
+        note: 'Mine',
+        tags: [],
+      });
+    });
+  });
 
   it('edits a transaction before the accounts load', async () => {
     mockApi({

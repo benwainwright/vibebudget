@@ -5,6 +5,7 @@ import { linkMonzo } from '#test/support/link-monzo.ts';
 import { balances, monzoApp } from '#test/support/pots-fixtures.ts';
 import { databaseOf } from '#test/support/repository.ts';
 import { wrapPots, wrapTransactions } from '#test/support/wrap-monzo.ts';
+import { deleteWhileUnlinked } from '#test/support/delete-while-unlinked.ts';
 
 const database = () => databaseOf(monzoApp.repository);
 
@@ -73,7 +74,7 @@ describe('Monzo pot transfers from earlier versions', () => {
 
     const { items } = await monzoApp.call.body('GET', '/transactions');
     const start = items.find((transaction) => transaction.payee === 'Starting balance');
-    await monzoApp.call('DELETE', `/transactions/${start!.id}`);
+    await deleteWhileUnlinked(monzoApp.repository, start!.id);
     await monzoApp.repository.imports.importTransactions(accountId, [potTransfer('old-2', -1)]);
     expect(await balance()).toBe(90_439);
     await monzoApp.call('POST', `/accounts/${accountId}/sync`);

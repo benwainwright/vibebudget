@@ -228,7 +228,7 @@ describe('a pot whose money counts as spent', () => {
   });
 });
 
-it('keeps both sides of a move typed in by hand the same, whichever is changed', async () => {
+it('keeps both sides of a move typed in by hand on the same day, whichever is changed', async () => {
   await spendOn(seeded.invest);
   const { id: potAccount } = await pot();
   const typed = await monzoApp.call.body('POST', '/transactions', {
@@ -240,10 +240,10 @@ it('keeps both sides of a move typed in by hand the same, whichever is changed',
   await monzoApp.call('PATCH', `/transactions/${typed.id}`, { transferAccountId: potAccount });
   const ledgerResult = await ledger(potAccount);
   const [side] = ledgerResult.filter((item) => item.amount === 3000) as [Item];
-  await monzoApp.call('PATCH', `/transactions/${side.id}`, { amount: 4500, date: '2026-12-11' });
+  await monzoApp.call('PATCH', `/transactions/${side.id}`, { date: '2026-12-11' });
   const updatedLedgerResult = await ledger(seeded.monzo);
   expect(updatedLedgerResult.find((item) => item.id === typed.id)).toMatchObject({
-    amount: -4500,
+    amount: -3000,
     date: '2026-12-11',
     categoryId: seeded.invest,
   });

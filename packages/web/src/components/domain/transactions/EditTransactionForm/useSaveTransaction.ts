@@ -15,7 +15,7 @@ export interface TransactionChanges {
   memo: string;
   note: string;
   tags: string[];
-  amount: number;
+  amount?: number;
   categoryId?: string | null;
   transferAccountId?: string | null;
 }
@@ -30,7 +30,7 @@ export function useSaveTransaction(transaction: Transaction) {
       const change = (row: Transaction) => (row.id === transaction.id ? withShownPayee({ ...row, ...changes }) : row);
       updateTransactions(queryClient, change);
       updateRecent(queryClient, change);
-      adjustBalance({ queryClient, accountId: transaction.accountId, delta: changes.amount - transaction.amount });
+      adjustBalance({ queryClient, accountId: transaction.accountId, delta: (changes.amount ?? transaction.amount) - transaction.amount });
     },
   });
 }

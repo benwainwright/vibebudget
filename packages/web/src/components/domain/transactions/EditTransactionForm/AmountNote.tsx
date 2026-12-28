@@ -1,9 +1,13 @@
+import { BANK_SETS_AMOUNT } from '@budget/core';
 import { Muted } from '#src/components/core/Muted.tsx';
 import type { useEditTransactionForm } from './useEditTransactionForm.ts';
 
-type AmountNoteProperties = Readonly<Pick<ReturnType<typeof useEditTransactionForm>, 'isSplit' | 'other'>>;
+type AmountNoteProperties = Readonly<Pick<ReturnType<typeof useEditTransactionForm>, 'isKeptByBank' | 'isSplit' | 'other'>>;
 
-export function AmountNote({ isSplit, other }: AmountNoteProperties) {
+export function AmountNote({ isKeptByBank, isSplit, other }: AmountNoteProperties) {
+  if (isKeptByBank) {
+    return <Muted small>{BANK_SETS_AMOUNT}</Muted>;
+  }
   return (
     <>
       {isSplit && <Muted small>Undo the split to change the amount, so the parts still add up.</Muted>}

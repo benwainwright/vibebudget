@@ -2,6 +2,7 @@ import { EditOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { SelectionBar } from '#src/components/core/SelectionBar/SelectionBar.tsx';
 import { PickAll } from '#src/components/core/PickAll.tsx';
+import { isKeptByBank } from '#src/components/domain/transactions/is-kept-by-bank.ts';
 import { idsOf } from '#src/lib/ids-of.ts';
 import { BulkDelete } from './BulkDelete.tsx';
 import { BulkEditPanel } from './BulkEditPanel.tsx';
@@ -16,6 +17,7 @@ interface BulkActionsProperties extends BulkProperties, Pick<ReturnType<typeof u
 
 export function BulkActions({ selected, shownRows, pick, context, onClear }: Readonly<BulkActionsProperties>) {
   const { editing, openEditor, closeEditor, ...deleting } = useBulkActions();
+  const deletable = selected.filter((transaction) => !isKeptByBank(transaction, context.accounts));
   const finishEditing = () => {
     closeEditor();
     onClear();
@@ -30,7 +32,7 @@ export function BulkActions({ selected, shownRows, pick, context, onClear }: Rea
       <Button icon={<EditOutlined aria-hidden />} onClick={openEditor}>
         Edit
       </Button>
-      <BulkDelete {...deleting} selected={selected} />
+      {deletable.length > 0 && <BulkDelete {...deleting} deletable={deletable} kept={selected.length - deletable.length} />}
       <BulkEditPanel open={editing} selected={selected} context={context} onClose={closeEditor} onDone={finishEditing} />
     </SelectionBar>
   );

@@ -172,15 +172,37 @@ test('categorises what is still pending once a new rule matches it', async () =>
   await expect(app.transactions.category('Tea room')).toHaveText('Drinks');
 });
 
+test('leaves the bank’s transactions and their amounts as the bank has them', async () => {
+  const { app, monzo } = prepared();
+  const { page, transactions } = app;
+  await transactions.goto(monzo);
+  await transactions.menu('Grocer & Co', 'Edit');
+  const form = page.getByRole('form', { name: 'Edit transaction' });
+  await expect(form.getByLabel('Amount')).toBeDisabled();
+  await expect(form.getByText('which sets the amount')).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+  await form.getByLabel('Payee').fill('Corner grocer');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(transactions.transaction('Corner grocer')).toBeVisible();
+  await transactions.choose('Corner grocer');
+  await expect(transactions.chosen.getByRole('button', { name: 'Edit' })).toBeVisible();
+  await expect(transactions.chosen.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+});
+
 test('starts an account afresh from an export when its starting balance was deleted', async () => {
-  const { app, monzo, searchFor } = prepared();
+  const { app, api, monzo, searchFor } = prepared();
   const csv = [
     'Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description',
     'tx_old_one,24/10/2026,12:00:00,Card payment,Uber,,,-12.20,GBP,-12.20,GBP,,,,',
   ].join('\n');
+  await app.accounts.goto();
+  await app.accounts.unlink(MONZO);
+  await expect(app.accounts.account(MONZO)).toContainText('Not linked');
   await searchFor(monzo, 'payee = "Starting balance"');
   await app.transactions.delete('Starting balance');
   await expect(app.transactions.transaction('Starting balance')).toHaveCount(0);
+  await api.linkMonzo();
+  await app.reload();
   await app.accounts.goto();
   await app.accounts.menu(MONZO, 'Fill gaps from a Monzo export');
   const dialog = app.page.getByRole('dialog', { name: 'Fill gaps from a Monzo export' });

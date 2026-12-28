@@ -60,7 +60,7 @@ const EDITING_TOOLS: Tool[] = [
     name: 'update_transaction',
     title: 'Change a transaction',
     description:
-      'Change a transaction’s category, payee, note, tags or details; only what you pass changes. Category "income" is Ready to Assign, "transfer" needs transferAccountId, null is none. id is the transaction.',
+      'Change a transaction’s category, payee, note, tags or details; only what you pass changes. Category "income" is Ready to Assign, "transfer" needs transferAccountId, null is none. The amount can’t change in an account linked to Monzo, unless the transaction is still waiting for the bank. id is the transaction.',
     method: 'PATCH',
     path: '/transactions/:id',
     params: idParameter,
@@ -87,7 +87,8 @@ const EDITING_TOOLS: Tool[] = [
   {
     name: 'delete_transaction',
     title: 'Delete a transaction',
-    description: 'Delete a transaction. This cannot be undone. id is the transaction.',
+    description:
+      'Delete a transaction. This cannot be undone. One in an account linked to Monzo can’t be deleted, unless it is still waiting for the bank. id is the transaction.',
     method: 'DELETE',
     path: '/transactions/:id',
     params: idParameter,
@@ -95,7 +96,8 @@ const EDITING_TOOLS: Tool[] = [
   {
     name: 'delete_many_transactions',
     title: 'Delete many transactions at once',
-    description: 'Delete every transaction in ids. This cannot be undone.',
+    description:
+      'Delete every transaction in ids. This cannot be undone. Those in accounts linked to Monzo are skipped, unless they are still waiting for the bank.',
     method: 'POST',
     path: '/transactions/bulk-delete',
     body: bulkDeleteSchema,

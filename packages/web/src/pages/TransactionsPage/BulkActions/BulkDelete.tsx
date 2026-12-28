@@ -6,15 +6,20 @@ import { plural } from './plural.ts';
 import type { useBulkActions } from './useBulkActions.ts';
 
 interface BulkDeleteProperties extends Pick<ReturnType<typeof useBulkActions>, 'remove' | 'isDeleting' | 'setIsDeleting'> {
-  readonly selected: Transaction[];
+  readonly deletable: Transaction[];
+  readonly kept: number;
 }
 
-const warningFor = (fromBank: number) =>
-  fromBank > 0
-    ? `${String(fromBank)} came from the bank and won’t be imported again, so balances will no longer match the bank’s. This can’t be undone.`
-    : 'This can’t be undone.';
+function warningFor(deletable: readonly Transaction[], kept: number): string {
+  const fromBank = deletable.filter((transaction) => transaction.source === 'bank').length;
+  return [
+    ...(kept > 0 ? [`${plural(kept)} will stay, being in an account linked to the bank.`] : []),
+    ...(fromBank > 0 ? [`${String(fromBank)} came from the bank, and won’t be imported again if you link the account again.`] : []),
+    'This can’t be undone.',
+  ].join(' ');
+}
 
-export function BulkDelete({ remove, isDeleting, setIsDeleting, selected }: Readonly<BulkDeleteProperties>) {
+export function BulkDelete({ remove, isDeleting, setIsDeleting, deletable, kept }: Readonly<BulkDeleteProperties>) {
   return (
     <>
       <Button
@@ -28,17 +33,17 @@ export function BulkDelete({ remove, isDeleting, setIsDeleting, selected }: Read
       </Button>
       <ConfirmPanel
         open={isDeleting}
-        title={`Delete ${plural(selected.length)}?`}
+        title={`Delete ${plural(deletable.length)}?`}
         confirmText="Delete"
         danger
         onConfirm={() => {
-          remove.mutate(selected);
+          remove.mutate(deletable);
         }}
         onClose={() => {
           setIsDeleting(false);
         }}
       >
-        {warningFor(selected.filter((transaction) => transaction.source === 'bank').length)}
+        {warningFor(deletable, kept)}
       </ConfirmPanel>
     </>
   );

@@ -58,6 +58,14 @@ export class BankLinksStore {
     return rows.map((row) => ({ ...row, externalId: required(row.externalId), lastSyncedAt: toIso(row.lastSyncedAt) }));
   }
 
+  public async isLinked(accountId: string): Promise<boolean> {
+    const [account] = await this.database
+      .select({ bankLinkId: schema.accounts.bankLinkId })
+      .from(schema.accounts)
+      .where(eq(schema.accounts.id, accountId));
+    return required(account).bankLinkId !== null;
+  }
+
   public async unlinkAccount(accountId: string): Promise<Account> {
     const [account] = await this.database
       .select({ bankLinkId: schema.accounts.bankLinkId })

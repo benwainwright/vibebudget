@@ -138,7 +138,7 @@ describe('a list of transactions', () => {
   it('warns about what goes with one that’s deleted', () => {
     expect(deleteWarning(transaction({}), accounts)).toBe('This can’t be undone.');
     expect(deleteWarning(transaction({ payee: '', transferAccountId: 'cash' }), accounts)).toMatch(/^Its other side in Cash /);
-    expect(deleteWarning(transaction({ source: 'bank' }), undefined)).toContain('It won’t be imported again');
+    expect(deleteWarning(transaction({ source: 'bank' }), undefined)).toContain('won’t be imported again');
   });
 });
 

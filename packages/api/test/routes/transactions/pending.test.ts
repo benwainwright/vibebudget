@@ -3,6 +3,7 @@ import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { replacePending } from '#test/support/replace-pending.ts';
+import { deleteWhileUnlinked } from '#test/support/delete-while-unlinked.ts';
 
 const pending = (fields: Partial<ImportedTransaction> = {}): ImportedTransaction => ({
   importId: 'p1',
@@ -58,7 +59,7 @@ describe('settling a pending payment by hand', () => {
   it('leaves a deleted one gone', async () => {
     await waits(pending());
     const [waiting] = await inAccount();
-    await testApp.call('DELETE', `/transactions/${waiting!.id}`);
+    await deleteWhileUnlinked(testApp.repository, waiting!.id);
     await waits(pending());
     await bankSends('p1');
     expect(await inAccount()).toEqual([]);

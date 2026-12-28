@@ -4,6 +4,7 @@ import { parseMoneyInput } from '#src/lib/money-input.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
 import type { EditTransactionFormProperties } from './EditTransactionForm.tsx';
+import { isKeptByBank as isKeptByBankIn } from '#src/components/domain/transactions/is-kept-by-bank.ts';
 import { transactionChanges } from './transaction-changes.ts';
 import { useSaveTransaction } from './useSaveTransaction.ts';
 import { useTransactionFields } from './useTransactionFields.ts';
@@ -15,6 +16,8 @@ export function useEditTransactionForm({ transaction, accounts, onDone }: EditIn
   const save = useSaveTransaction(transaction);
   const { categoryId, transferAccountId } = transaction;
   const other = hasText(transferAccountId) ? accounts.find((account) => account.id === transferAccountId) : undefined;
+  const isKeptByBank = isKeptByBankIn(transaction, accounts);
+  const isSplit = categoryId === SPLIT_CATEGORY_ID;
   const size = Math.abs(parseMoneyInput(fields.amount) ?? 0);
   const { problems, show, isRight } = useProblems({ amount: size === 0 ? ENTER_AMOUNT : undefined });
   const submit = (event: SubmitEvent) => {
@@ -22,14 +25,16 @@ export function useEditTransactionForm({ transaction, accounts, onDone }: EditIn
     if (!isRight()) {
       return;
     }
-    save.mutate(transactionChanges({ transaction, fields, size }));
+    save.mutate(transactionChanges({ transaction, fields, size, isKeptByBank }));
     onDone();
   };
   return {
     ...fields,
     problems,
     show,
-    isSplit: categoryId === SPLIT_CATEGORY_ID,
+    isKeptByBank,
+    isSplit,
+    isAmountFixed: isKeptByBank || isSplit,
     isTransfer: categoryId === TRANSFER_CATEGORY_ID,
     other,
     submit,

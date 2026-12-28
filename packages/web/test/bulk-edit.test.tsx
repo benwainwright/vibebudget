@@ -178,12 +178,35 @@ describe('bulk editing transactions', () => {
     await user.click(screen.getByLabelText('Choose Shop'));
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Delete/ }));
     expect(await screen.findByText('Delete 2 transactions?')).toBeInTheDocument();
-    expect(screen.getByText(/1 came from the bank and won’t be imported again/)).toBeInTheDocument();
+    expect(screen.getByText(/1 came from the bank, and won’t be imported again/)).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog', { name: /^Delete/ })).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(api.sent('POST', '/api/transactions/bulk-delete')[0]?.body).toEqual({ ids: ['t1', 't2'] });
     });
     expect(await screen.findByText('Deleted 1 transaction; left 1 as they were: Transaction t2 not found')).toBeInTheDocument();
+  });
+
+  it('leaves out those in a linked account, and offers no way to delete only those', async () => {
+    const linked = { status: 'linked', lastSyncedAt: null, accessExpiresAt: null };
+    const cafe = tx({ id: 't3', payee: 'Cafe', extra: { accountId: 'monzo' } });
+    const api = setup({
+      'GET /api/accounts': [account(), account({ id: 'monzo', name: 'Monzo', bank: linked })],
+      'GET /api/transactions': page([...transactions.slice(0, 2), cafe]),
+      'POST /api/transactions/bulk-delete': { changed: 1, skipped: [] },
+    });
+    const { user } = renderApp('/transactions?accountId=all');
+    await user.click(await screen.findByLabelText('Choose Cafe'));
+    const chosen = within(await screen.findByRole('toolbar', { name: 'Chosen transactions' }));
+    expect(chosen.getByRole('button', { name: /Edit/ })).toBeInTheDocument();
+    expect(chosen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText('Choose Shop'));
+    await user.click(chosen.getByRole('button', { name: /Delete/ }));
+    expect(await screen.findByText('Delete 1 transaction?')).toBeInTheDocument();
+    expect(screen.getByText(/^1 transaction will stay, being in an account linked to the bank\./)).toBeInTheDocument();
+    await user.click(within(screen.getByRole('dialog', { name: /^Delete/ })).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/transactions/bulk-delete')[0]?.body).toEqual({ ids: ['t2'] });
+    });
   });
 
   it('warns about nothing from the bank when none are, and says when it fails', async () => {

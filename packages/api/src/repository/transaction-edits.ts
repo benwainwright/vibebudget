@@ -1,5 +1,7 @@
 import { requireOnBooks } from './shared.ts';
 import {
+  BANK_KEEPS_TRANSACTIONS,
+  BANK_SETS_AMOUNT,
   definedOnly,
   type IsoDate,
   type Minor,
@@ -130,6 +132,9 @@ export class TransactionEditsStore {
 
   public async deleteTransaction(transactionId: string): Promise<void> {
     const row = await this.repository.transactions.transactionRow(transactionId);
+    if (await this.isKeptByBank(row)) {
+      throw new BadRequestError(BANK_KEEPS_TRANSACTIONS);
+    }
     await this.repository.transfers.breakTransfer(row);
     if (row.categoryId === SPLIT_CATEGORY_ID) {
       await this.repository.splits.breakSplitTransfers(transactionId);
@@ -165,12 +170,19 @@ export class TransactionEditsStore {
   }
 
   private async requireCanChangeAmount(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {
+    if (await this.isKeptByBank(current)) {
+      throw new BadRequestError(BANK_SETS_AMOUNT);
+    }
     if (current.categoryId === SPLIT_CATEGORY_ID && !isRecategorised(changes)) {
       throw new BadRequestError('Undo the split before changing the amount, so the parts still add up.');
     }
     if (!isMovingTransfer(current, changes) && (await this.isPartOfSplit(current))) {
       throw new BadRequestError('This is part of a split transaction. Change the amount there, so the parts still add up.');
     }
+  }
+
+  private async isKeptByBank({ accountId, awaitingBank }: TransactionRow): Promise<boolean> {
+    return !awaitingBank && (await this.repository.bankLinks.isLinked(accountId));
   }
 
   private async isPartOfSplit({ transferId }: TransactionRow): Promise<boolean> {

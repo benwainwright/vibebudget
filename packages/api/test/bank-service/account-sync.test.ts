@@ -8,6 +8,7 @@ import { captureLog } from '#test/support/captured-log.ts';
 import { NOW } from '#test/support/now.ts';
 import { perTest } from '#test/support/per-test.ts';
 import { createRepository } from '#test/support/repository.ts';
+import { deleteWhileUnlinked } from '#test/support/delete-while-unlinked.ts';
 
 interface StubPot {
   id: string;
@@ -78,7 +79,7 @@ describe('an account’s balance at the bank', () => {
     const id = await link();
     await held.repository.imports.importNew(id, [payment({ importId: 'other', amount: -50, payee: 'Deleted' })]);
     const items = await held.repository.transactions.listTransactions({ accountId: id });
-    await held.repository.transactionEdits.deleteTransaction(items.find(({ payee }) => payee === 'Deleted')!.id);
+    await deleteWhileUnlinked(held.repository, items.find(({ payee }) => payee === 'Deleted')!.id);
     held.bank.reading = {
       transactions: [],
       pending: [
@@ -108,7 +109,7 @@ describe('an account’s balance at the bank', () => {
     const bills = await account('Bills');
     expect(bills).toMatchObject({ balance: 4800, bankBalance: 5000 });
     const [card] = await held.repository.transactions.listTransactions({ accountId: bills.id });
-    await held.repository.transactionEdits.deleteTransaction(card!.id);
+    await deleteWhileUnlinked(held.repository, card!.id);
     await held.service.syncAccount(id);
     const { bankBalance } = await account('Bills');
     expect(bankBalance).toBe(5000 - card!.amount);
@@ -242,7 +243,7 @@ describe('what a sync reports', () => {
     };
     const items = await held.repository.transactions.listTransactions({ accountId: id });
     const old = items.find(({ payee }) => payee === 'Old');
-    await held.repository.transactionEdits.deleteTransaction(old!.id);
+    await deleteWhileUnlinked(held.repository, old!.id);
     held.bank.reading.transactions.push(payment({ importId: 'gone', payee: 'Old' }), payment({ importId: 'early', date: '2026-01-01' }));
     await held.service.syncAccount(id);
     const line = lines.find((logged) => logged.startsWith('[sync] Ledger and bank since'))!;

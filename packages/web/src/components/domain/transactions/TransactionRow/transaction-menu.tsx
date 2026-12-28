@@ -9,6 +9,7 @@ import {
 } from '@ant-design/icons';
 import type { Transaction } from '@budget/core';
 import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
+import { isKeptByBank } from '#src/components/domain/transactions/is-kept-by-bank.ts';
 import { payeeItems, type PayeeItemsContext } from './payee-items.tsx';
 import type { RowContext } from './row-context.ts';
 
@@ -22,7 +23,7 @@ const ITEMS = [
 
 const DELETE = { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'Delete', danger: true } as const;
 
-type MenuContext = PayeeItemsContext & Pick<RowContext, 'onDialog' | 'actions'>;
+type MenuContext = PayeeItemsContext & Pick<RowContext, 'onDialog' | 'actions' | 'accounts'>;
 
 export function transactionMenu(transaction: Transaction, context: MenuContext): RowMenuItem[] {
   const opening = (item: (typeof ITEMS)[number] | typeof DELETE): RowMenuItem => ({
@@ -43,6 +44,6 @@ export function transactionMenu(transaction: Transaction, context: MenuContext):
     ...(transaction.pending === true ? [settle] : []),
     ...ITEMS.map((item) => opening(item)),
     ...payeeItems(transaction.payee, context),
-    opening(DELETE),
+    ...(isKeptByBank(transaction, context.accounts) ? [] : [opening(DELETE)]),
   ];
 }

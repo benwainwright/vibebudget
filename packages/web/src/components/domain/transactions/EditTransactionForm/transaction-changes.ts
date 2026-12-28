@@ -8,9 +8,10 @@ interface ChangesInput {
   transaction: Transaction;
   fields: ReturnType<typeof useTransactionFields>;
   size: Minor;
+  isKeptByBank: boolean;
 }
 
-export function transactionChanges({ transaction, fields, size }: ChangesInput): TransactionChanges {
+export function transactionChanges({ transaction, fields, size, isKeptByBank }: ChangesInput): TransactionChanges {
   const { date, payee, memo, note, tags, direction, choice } = fields;
   const chosen = choice === toChoice(transaction.categoryId, transaction.transferAccountId) ? null : fromChoice(choice);
   const isTransfer = [transaction.categoryId, chosen?.categoryId].includes(TRANSFER_CATEGORY_ID);
@@ -20,7 +21,7 @@ export function transactionChanges({ transaction, fields, size }: ChangesInput):
     memo: memo.trim(),
     note: note.trim(),
     tags: tidyTags(tags),
-    amount: direction === 'outflow' ? -size : size,
+    ...(!isKeptByBank && { amount: direction === 'outflow' ? -size : size }),
     ...chosen,
   };
 }

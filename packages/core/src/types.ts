@@ -10,6 +10,9 @@ export const TRANSFER_CATEGORY_ID = 'transfer';
 export const TRANSFER_PAYEE = 'Transfer';
 export const TRANSFER_PAYEE_FIXED = `“${TRANSFER_PAYEE}” is the payee of every transfer, and can’t be changed.`;
 
+export const BANK_KEEPS_TRANSACTIONS = 'This account is linked to the bank, so its transactions can’t be deleted.';
+export const BANK_SETS_AMOUNT = 'This account is linked to the bank, which sets the amount.';
+
 export const SPLIT_CATEGORY_ID = 'split';
 
 export const RESERVED_CATEGORY_IDS = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID] as const;

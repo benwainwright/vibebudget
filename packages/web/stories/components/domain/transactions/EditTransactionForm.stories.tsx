@@ -14,6 +14,14 @@ type Story = StoryObj<typeof meta>;
 
 export const FromTheBank: Story = {};
 
+const LINKED = ACCOUNTS.map((account) =>
+  account.id === SHOPPING.accountId
+    ? { ...account, bank: { status: 'linked' as const, lastSyncedAt: null, accessExpiresAt: null } }
+    : account,
+);
+
+export const LinkedToTheBank: Story = { args: { accounts: LINKED } };
+
 export const TypedIn: Story = { args: { transaction: TYPED_IN } };
 
 export const Split: Story = { args: { transaction: SPLIT } };

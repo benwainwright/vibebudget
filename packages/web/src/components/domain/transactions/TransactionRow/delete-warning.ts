@@ -7,7 +7,7 @@ export function deleteWarning(transaction: Transaction, accounts: Account[] | un
     parts.push(`Its other side in ${other} goes too, or needs a category if it came from the bank.`);
   }
   if (transaction.source === 'bank') {
-    parts.push('It won’t be imported again, so this account’s balance will no longer match the bank’s.');
+    parts.push('It came from the bank, and won’t be imported again if you link this account again.');
   }
   return [...parts, 'This can’t be undone.'].join(' ');
 }

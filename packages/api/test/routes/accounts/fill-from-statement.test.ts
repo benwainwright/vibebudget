@@ -4,6 +4,7 @@ import { perTest } from '#test/support/per-test.ts';
 import type { BodyOf } from '#test/support/response-types.ts';
 import { createTestApp } from '#test/support/test-app.ts';
 import { replacePending } from '#test/support/replace-pending.ts';
+import { deleteWhileUnlinked } from '#test/support/delete-while-unlinked.ts';
 
 const HEADER =
   'Transaction ID,Date,Time,Type,Name,Emoji,Category,Amount,Currency,Local amount,Local currency,Notes and #tags,Address,Receipt,Description';
@@ -51,7 +52,7 @@ describe('filling gaps from a bank’s export', () => {
     ]);
     const { items: updatedItems } = await testApp.call.body('GET', `/transactions?accountId=${seeded.bank}`);
     const gone = updatedItems.find((row) => row.payee === 'Gym');
-    await testApp.call('DELETE', `/transactions/${gone!.id}`);
+    await deleteWhileUnlinked(testApp.repository, gone!.id);
     await replacePending({ repository: testApp.repository, accountId: seeded.bank }, [
       { importId: 'tx_pending', date: '2026-12-13', amount: -300, payee: 'Cafe', memo: '' },
     ]);

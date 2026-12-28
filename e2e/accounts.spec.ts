@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
-import { Api } from './support.ts';
+import { Api, pounds, TODAY } from './support.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -73,13 +73,16 @@ test('says so when access is refused at Monzo, linking nothing', async () => {
 
 test('matches the bank’s balance when the app’s differs', async () => {
   const { app, api } = prepared();
-  const { accounts, transactions } = app;
+  const { accounts, home } = app;
   const [linked] = await api.linkMonzo();
   await app.reload();
   await expect(accounts.account(MONZO)).toContainText('£1,204.40');
-  await transactions.goto(linked);
-  await transactions.delete('Grocer & Co');
-  await expect(transactions.transaction('Grocer & Co')).toHaveCount(0);
+  const typed = { accountId: linked, payee: 'Window cleaner', amount: pounds(-15), date: TODAY };
+  await api.call({ method: 'POST', path: '/transactions/by-hand', data: typed });
+  await home.goto();
+  await home.openWaiting('Window cleaner');
+  await home.notFromBank();
+  await expect(home.waitingFor('Window cleaner')).toHaveCount(0);
 
   await accounts.goto();
   await expect(accounts.balanceCheck(MONZO)).toContainText('Bank says £1,204.40');

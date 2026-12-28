@@ -5,6 +5,7 @@ import { EXPORT_FORMAT, EXPORT_VERSION } from '#src/data-transfer/tables.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { perTest } from '#test/support/per-test.ts';
 import { createTestApp } from '#test/support/test-app.ts';
+import { deleteWhileUnlinked } from '#test/support/delete-while-unlinked.ts';
 
 const testApp = perTest(() => createTestApp());
 
@@ -43,7 +44,7 @@ const fullBudget = async () => {
   await testApp.call('PATCH', `/transactions/${atm.id}`, { transferAccountId: cash });
   const { items } = await testApp.call.body('GET', `/transactions?accountId=${bankAccount}`);
   const first = items.find((tx) => tx.payee !== 'ATM');
-  await testApp.call('DELETE', `/transactions/${first!.id}`);
+  await deleteWhileUnlinked(testApp.repository, first!.id);
   await testApp.call('PATCH', '/pots/settings', { enabled: true });
   return { bankAccount, cash };
 };
