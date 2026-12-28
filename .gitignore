@@ -15,6 +15,11 @@ blob-report
 .env*
 api/_lib
 
+# How long test files took, which CI keeps between runs to share them out
+/unit-test-times.json
+/e2e-test-times.json
+/e2e-files-*.txt
+
 # Unit test results from each shard, merged for coverage
 .vitest/
 token

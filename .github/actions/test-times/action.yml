@@ -1,0 +1,27 @@
+name: Restore test times
+description: Fetch how long each test file took on main, as last saved before this run was created
+inputs:
+  file:
+    description: The file the times are kept in, which also starts the name they are kept under
+    required: true
+runs:
+  using: composite
+  steps:
+    # Every machine must share the tests out by the same times, one that is run again later
+    # included, or a file could go to none of them. So this takes the newest times from
+    # before the run was created, which stays the same however often the run is repeated.
+    - name: Find the times
+      id: times
+      shell: bash
+      run: |
+        created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+        gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$FILE-&ref=refs/heads/main&sort=created_at&direction=desc&per_page=100" \
+          --jq "[.actions_caches[] | select(.created_at < \"$created\")][0].key // \"none-saved\" | \"key=\" + ." | tee -a "$GITHUB_OUTPUT"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        FILE: ${{ inputs.file }}
+    - uses: actions/cache/restore@v6
+      if: steps.times.outputs.key != 'none-saved'
+      with:
+        path: ${{ inputs.file }}
+        key: ${{ steps.times.outputs.key }}

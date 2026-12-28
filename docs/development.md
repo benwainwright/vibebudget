@@ -27,6 +27,16 @@ files for each page. Chrome keeps some of them open until it collects garbage,
 and a page that reaches its limit of open files loses its connection and never
 loads again. `e2e/free-loaded-files.ts` asks for a collection every few loads.
 
+### How CI shares the tests out
+
+Each successful run on main saves how long every test file took, in GitHub's cache
+for the repository. Later runs use the times to give every machine an even share
+(`scripts/share-tests`). A file with no time yet counts as an average one, and
+without any times each machine gets the same number of files. All the machines of a
+run use the times saved before it was created, so running one again gives it the
+same files. If a test file still runs on no machine, the run fails before it
+deploys.
+
 ### What the end-to-end tests cover
 
 `npm run test:e2e:coverage` runs the end-to-end tests while recording what runs

@@ -1,10 +1,20 @@
 import { defineConfig } from 'vitest/config';
+import { TimedSequencer } from './scripts/share-tests/src/cli/timed-sequencer.ts';
 
 const isWholeRun = (process.env['VITEST_SHARD'] ?? '') === '';
 
 export default defineConfig({
   test: {
-    projects: ['packages/core', 'packages/api', 'packages/web', 'scripts/validate-change', 'scripts/e2e-coverage', 'scripts/e2e-results'],
+    sequence: { sequencer: TimedSequencer },
+    projects: [
+      'packages/core',
+      'packages/api',
+      'packages/web',
+      'scripts/validate-change',
+      'scripts/e2e-coverage',
+      'scripts/e2e-results',
+      'scripts/share-tests',
+    ],
     coverage: {
       provider: 'v8',
       include: ['**/src/**'],
