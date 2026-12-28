@@ -7,6 +7,7 @@ import {
   type TagCount,
   NEWEST_FIRST,
   toTransaction,
+  type RuledTransaction,
   type TransactionOrder,
   type TransactionPage,
   decodeCursor,
@@ -14,7 +15,7 @@ import {
   encodeCursor,
 } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
-import { eq, type SQL, isNull, arrayContains, sql, asc, and, gte, lte, desc, getTableColumns, inArray, like } from 'drizzle-orm';
+import { eq, type SQL, isNull, arrayContains, sql, asc, and, or, gte, lte, desc, getTableColumns, inArray, like } from 'drizzle-orm';
 import { NotFoundError } from '#src/errors.ts';
 import {
   required,
@@ -28,6 +29,7 @@ import {
   type Month,
   type ToCategorise,
   valueFor,
+  withShownPayee,
   hasText,
 } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
@@ -69,6 +71,13 @@ function orderingBy({ sort, order }: Sorting) {
     ? [direction(transactions.date), direction(transactions.createdAt), direction(transactions.id)]
     : [sql`${direction(valueFor(SORT_COLUMNS, sort))} nulls last`, ...NEWEST_FIRST];
 }
+
+const { id, accountId, date, amount, payee, bankPayee, memo, memoByHand, note, tags, pending } = schema.transactions;
+const { categoryId, categoryByHand, recurringId, transferAccountId } = schema.transactions;
+const DETAILS = { id, accountId, date, amount, payee, bankPayee, memo, memoByHand, note, tags, pending };
+const RULED_COLUMNS = { ...DETAILS, categoryId, categoryByHand, recurringId, transferAccountId };
+
+type PayeeAndMemo = Pick<RuledTransaction, 'payee' | 'originalPayee' | 'bankPayee' | 'memo'>;
 
 interface PageTransactionsInput {
   filter: TransactionFilter;
@@ -114,6 +123,24 @@ export class TransactionsStore {
       .where(and(...conditions))
       .orderBy(...NEWEST_FIRST);
     return rows.map((row) => toTransaction(row));
+  }
+
+  public async transferPayeesAndMemos(): Promise<PayeeAndMemo[]> {
+    const rows = await this.database
+      .selectDistinct({ payee, bankPayee, memo, categoryId })
+      .from(schema.transactions)
+      .where(and(ON_BOOKS, eq(categoryId, TRANSFER_CATEGORY_ID)));
+    return rows.map((row) => withShownPayee(row));
+  }
+
+  public async forRules({ transfersNamed }: { transfersNamed?: readonly string[] } = {}): Promise<RuledTransaction[]> {
+    const wanted = transfersNamed && or(sql`${categoryId} is distinct from ${TRANSFER_CATEGORY_ID}`, inArray(payee, [...transfersNamed]));
+    const rows = await this.database
+      .select(RULED_COLUMNS)
+      .from(schema.transactions)
+      .where(and(ON_BOOKS, wanted))
+      .orderBy(...NEWEST_FIRST);
+    return rows.map((row) => withShownPayee(row));
   }
 
   public async scheduleCandidates(from: IsoDate, to: IsoDate): Promise<Transaction[]> {

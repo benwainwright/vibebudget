@@ -1,5 +1,6 @@
 import {
   automate,
+  automator,
   explainCategory,
   isQueryTextMatch,
   originalPayee,
@@ -44,12 +45,13 @@ export class Automation {
   }
 
   public async apply({ rulesToo = true } = {}): Promise<ApplyResult> {
-    const [automations, transactions] = await Promise.all([
-      this.automations({ rulesToo }),
-      this.repository.transactions.listTransactions(),
-    ]);
-    const saved = changesToSaved(transactions, automations);
-    await this.repository.rules.saveLinks(saved.map(({ after }) => after));
+    const { transactions, rules } = this.repository;
+    const [automations, transfers] = await Promise.all([this.automations({ rulesToo }), transactions.transferPayeesAndMemos()]);
+    const rulesAndSchedules = automator(automations);
+    const changeable = transfers.filter((transfer) => rulesAndSchedules.canChangeTransfer(transfer));
+    const transfersNamed = [...new Set(changeable.map((transfer) => originalPayee(transfer)))];
+    const saved = changesToSaved(await transactions.forRules({ transfersNamed }), rulesAndSchedules);
+    await rules.saveLinks(saved.map(({ after }) => after));
     return countChanges(saved);
   }
 
@@ -61,7 +63,7 @@ export class Automation {
     }
     const changes = recategorisedBy({
       rule,
-      transactions: await this.repository.transactions.listTransactions(),
+      transactions: await this.repository.transactions.forRules(),
       names: await this.names(),
     });
     await this.repository.rules.saveLinks(changes);

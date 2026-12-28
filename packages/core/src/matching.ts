@@ -4,6 +4,7 @@ import type { Minor } from './money.ts';
 import { addDays, type IsoDate } from './month.ts';
 import { dateBounds } from './query/bounds.ts';
 import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/match.ts';
+import { possibleMatches, type PossibleMatches } from './query/possible.ts';
 import { addRepeats, longestRepeatDays, repeatDates, type Repeat, type RepeatUnit, REPEAT_UNITS } from './repeats.ts';
 import type { ExpectedPayment } from './types.ts';
 import { SHORTEST_MONTH_DAYS } from './units.ts';
@@ -19,7 +20,9 @@ export interface Matchable {
   memo: string;
 }
 
-export function underEachName<T extends Matchable>(transaction: T): T[] {
+export type NamedPayment = Pick<Matchable, 'payee' | 'bankPayee' | 'memo'>;
+
+export function underEachName<T extends NamedPayment>(transaction: T): T[] {
   const { payee, bankPayee } = transaction;
   return bankPayee !== payee && hasText(bankPayee) ? [transaction, { ...transaction, payee: bankPayee }] : [transaction];
 }
@@ -208,24 +211,57 @@ export interface Automation {
   transferAccountId: string | null;
 }
 
-interface AutomateInput {
-  transaction: Matchable;
+interface AutomatorInput {
   rules: readonly Rule[];
   recurring: readonly RecurringTransaction[];
   names?: QueryNames;
 }
 
-export function automate({ transaction, rules, recurring, names = NO_NAMES }: AutomateInput): Automation {
-  const enabled = rules.filter((candidate) => candidate.enabled);
-  const payee = payeeFrom({ rules: enabled, versions: [transaction], names });
-  const known = underEachName(transaction);
-  const named = payee === null ? known : [{ ...transaction, payee }, ...known];
-  const memo = memoFrom({ rules: enabled, versions: named, names });
+export interface Automator {
+  automate: (transaction: Matchable) => Automation;
+  canChangeTransfer: (transfer: NamedPayment) => boolean;
+}
+
+interface Possible {
+  rules: PossibleMatches<Rule>;
+  schedules: PossibleMatches<RecurringTransaction>;
+  names: QueryNames;
+}
+
+const renamedTo = <T extends NamedPayment>(transaction: T, payees: readonly string[]): T[] => [
+  ...payees.map((payee) => ({ ...transaction, payee })),
+  ...underEachName(transaction),
+];
+
+function automateWith({ rules, schedules, names }: Possible, transaction: Matchable): Automation {
+  const payee = payeeFrom({ rules: rules([transaction]), versions: [transaction], names });
+  const named = renamedTo(transaction, payee === null ? [] : [payee]);
+  const memo = memoFrom({ rules: rules(named), versions: named, names });
   const versions = memo === null ? named : [{ ...required(named[0]), memo }, ...named];
-  const series = recurring.find((schedule) => versions.some((version) => isRecognised({ schedule, transaction: version, names })));
-  const rule = hasText(series?.categoryId) ? undefined : categoryRuleFrom({ rules: enabled, versions, names });
+  const series = schedules(versions).find((schedule) =>
+    versions.some((version) => isRecognised({ schedule, transaction: version, names })),
+  );
+  const rule = hasText(series?.categoryId) ? undefined : categoryRuleFrom({ rules: rules(versions), versions, names });
   return { payee, memo, recurringId: series?.id ?? null, ...categoryFrom(series, rule) };
 }
+
+function canChangeTransferWith({ rules, schedules }: Possible, transfer: NamedPayment): boolean {
+  const payees = rules([transfer]).flatMap(({ payee }) => payee ?? []);
+  const versions = renamedTo(transfer, payees);
+  return schedules(versions).length > 0 || rules(versions).some(({ memo }) => memo !== null);
+}
+
+export function automator({ rules, recurring, names = NO_NAMES }: AutomatorInput): Automator {
+  const enabled = rules.filter((candidate) => candidate.enabled);
+  const possible = { rules: possibleMatches(enabled, names), schedules: possibleMatches(recurring, names), names };
+  return {
+    automate: (transaction) => automateWith(possible, transaction),
+    canChangeTransfer: (transfer) => canChangeTransferWith(possible, transfer),
+  };
+}
+
+export const automate = ({ transaction, ...input }: AutomatorInput & { transaction: Matchable }): Automation =>
+  automator(input).automate(transaction);
 
 function categoryFrom(
   series: RecurringTransaction | undefined,

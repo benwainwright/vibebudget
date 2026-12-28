@@ -100,7 +100,9 @@ const RANGE_MATCHES: Record<QueryOperator, (date: IsoDate, range: DateRange) => 
 const isInRange = ({ date, operator, range }: { date: IsoDate; operator: QueryOperator; range: DateRange }): boolean =>
   valueFor(RANGE_MATCHES, operator)(date, range);
 
-const payees = (item: Searchable) => [
+export type PayeeAndMemo = Pick<Searchable, 'payee' | 'originalPayee' | 'splits' | 'memo'>;
+
+export const payees = (item: PayeeAndMemo) => [
   item.payee,
   ...(item.originalPayee === undefined ? [] : [item.originalPayee]),
   ...(item.splits ?? []).flatMap((split) => (hasText(split.payee) ? split.payee : [])),
@@ -236,13 +238,15 @@ const COMPARES: Record<QueryField, Compare> = {
   transfer: ({ item, operator, value }) => isInOrder({ actual: item.categoryId === TRANSFER_CATEGORY_ID, operator, value }),
 };
 
+export type QueryClause = Exclude<QueryNode, { type: 'and' | 'or' | 'not' }>;
+
 interface ClauseMatchInput {
-  clause: Exclude<QueryNode, { type: 'and' | 'or' | 'not' }>;
+  clause: QueryClause;
   item: Searchable;
   names: QueryNames;
 }
 
-function isClauseMatch({ clause, item, names }: ClauseMatchInput): boolean {
+export function isClauseMatch({ clause, item, names }: ClauseMatchInput): boolean {
   switch (clause.type) {
     case 'text': {
       return isTextMatch({ texts: payeesAndMemos(item), operator: '~', value: clause.value });
@@ -273,7 +277,7 @@ export function isQueryMatch({ query, item, names }: { query: QueryNode | null; 
 
 const parsedQueries = new Map<string, QueryNode | null>();
 
-function parseOnce(text: string): QueryNode | null {
+export function parseOnce(text: string): QueryNode | null {
   const known = parsedQueries.get(text);
   if (known !== undefined) {
     return known;

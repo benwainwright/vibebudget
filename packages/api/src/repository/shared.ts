@@ -65,6 +65,8 @@ export interface PotTransferRecord {
   createdAt: string;
 }
 
+export type RuledTransaction = Omit<Transaction, 'source' | 'splits' | 'balance' | 'awaitingBank'>;
+
 export interface TransactionLinks {
   id: string;
   categoryId: string | null;

@@ -70,7 +70,7 @@ test('explains where a transaction’s category came from', async () => {
   await page.keyboard.press('Escape');
   await rules.goto();
   await rules.applyRules();
-  await expect(rules.notice(/./).first()).toBeVisible();
+  await expect(rules.notice(/transaction|renamed|memo|linked/i).first()).toBeVisible();
   await transactions.goto(current);
   await expect(transactions.category('Shell')).toHaveText('Eating out');
   await rules.goto();

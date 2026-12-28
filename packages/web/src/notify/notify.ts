@@ -45,7 +45,7 @@ export function notifyInfo(message: string) {
 }
 
 export const notices = {
-  show({ key, title, description }: { key: string; title: string; description: ReactNode }) {
+  show({ key, title, description }: { key: string; title: string; description?: ReactNode }) {
     holder.notification?.info({ key, title, description, duration: 0, placement: 'topRight' });
   },
   hide(key: string) {

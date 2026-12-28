@@ -75,21 +75,43 @@ export class RulesStore {
   }
 
   public async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
-    for (const { id: transactionId, categoryId, recurringId, transferAccountId, payee, memo } of links) {
-      const [row] = await this.database
-        .update(schema.transactions)
-        .set({
-          categoryId: sql`case when ${schema.transactions.transferId} is null then ${categoryId} else ${schema.transactions.categoryId} end`,
-          recurringId,
-          payee,
-          ...(payee !== undefined && { bankPayee: FIRST_KNOWN_PAYEE }),
-          memo,
-        })
-        .where(eq(schema.transactions.id, transactionId))
-        .returning({ transferId: schema.transactions.transferId });
-      if (hasText(transferAccountId) && required(row).transferId === null) {
-        await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
+    let waiting: TransactionLinks[] = [];
+    for (const link of links) {
+      waiting.push(link);
+      if (!hasText(link.transferAccountId)) {
+        continue;
       }
+      await this.saveTogether(waiting);
+      waiting = [];
+      await this.transferUnlessTransferred(link.id, link.transferAccountId);
+    }
+    await this.saveTogether(waiting);
+  }
+
+  private async saveTogether(links: readonly TransactionLinks[]): Promise<void> {
+    if (links.length === 0) {
+      return;
+    }
+    const { transactions } = schema;
+    await this.database
+      .update(transactions)
+      .set({
+        categoryId: sql`case when ${transactions.transferId} is null then link."categoryId" else ${transactions.categoryId} end`,
+        recurringId: sql`link."recurringId"`,
+        bankPayee: sql`case when link."payee" is null then ${transactions.bankPayee} else ${FIRST_KNOWN_PAYEE} end`,
+        payee: sql`coalesce(link."payee", ${transactions.payee})`,
+        memo: sql`coalesce(link."memo", ${transactions.memo})`,
+      })
+      .from(
+        sql`jsonb_to_recordset(${JSON.stringify(links)}::jsonb) as link("id" text, "categoryId" text, "recurringId" text, "payee" text, "memo" text)`,
+      )
+      .where(sql`${transactions.id} = link."id"`);
+  }
+
+  private async transferUnlessTransferred(transactionId: string, transferAccountId: string): Promise<void> {
+    const { transferId } = await this.repository.transactions.transactionRow(transactionId);
+    if (transferId === null) {
+      await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
     }
   }
 

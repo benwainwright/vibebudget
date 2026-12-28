@@ -17,7 +17,6 @@ export function RulesHeader({ apply, setEditing }: RulesHeaderProperties) {
         <>
           <ConnectedButton
             icon={<PlayCircleOutlined aria-hidden />}
-            loading={apply.isPending}
             onClick={() => {
               apply.mutate();
             }}

@@ -57,6 +57,58 @@ describe('transfer rules', () => {
     expect(payeeCategoriesResult.has('atm high st')).toBe(false);
   });
 
+  it('link transfers to schedules and set their memos, but leave their payee and category', async () => {
+    const extra = { transferAccountId: seeded.savings };
+    const saving = await spend({ accountId: seeded.current, amount: -1000, extra: { ...extra, payee: 'Rainy day' } });
+    const other = await spend({ accountId: seeded.current, amount: -2000, extra: { ...extra, payee: 'Holiday' } });
+    const { id: weekly } = await testApp.call.body('POST', '/recurring', {
+      name: 'Weekly saving',
+      frequency: 'weekly',
+      amount: -1000,
+      anchorDate: '2026-12-01',
+      query: 'payee ~ rainy and direction = out',
+    });
+    await testApp.call('POST', '/rules', { name: 'Rename', query: 'payee ~ rainy', payee: 'Savings' });
+    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
+    await testApp.repository.schedules.unlinkRecurring(weekly);
+    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 0, linked: 1, renamed: 0, memos: 0 });
+    await testApp.call('POST', '/rules', { name: 'Note', query: 'payee ~ holiday', memo: 'Spain' });
+    expect(await testApp.call.body('POST', '/rules/apply')).toHaveProperty('memos', 2);
+    const rows = await inAccount(seeded.current);
+    expect(rows.find((tx) => tx.id === saving.id)).toMatchObject({ recurringId: weekly, categoryId: TRANSFER_CATEGORY_ID, memo: '' });
+    expect(rows.find((tx) => tx.id === other.id)).toMatchObject({ recurringId: null, memo: 'Spain', transferAccountId: seeded.savings });
+  });
+
+  it('change other transactions in the same go, and pair two that move the same money', async () => {
+    await testApp.call('POST', '/rules', { ...atmRule, transferAccountId: seeded.cash });
+    await testApp.call('POST', '/rules', {
+      name: 'Paid in',
+      query: 'payee ~ deposit',
+      categoryId: 'transfer',
+      transferAccountId: seeded.current,
+    });
+    await testApp.call('POST', '/rules', {
+      name: 'Shops',
+      query: 'payee ~ shop',
+      categoryId: 'income',
+      payee: 'Corner Shop',
+      memo: 'Food',
+    });
+    const first = await spend({ accountId: seeded.current, amount: -100, extra: { payee: 'SHOP 1', date: '2026-12-12' } });
+    const taken = await spend({ accountId: seeded.current, amount: -2000, extra: { payee: 'ATM', date: '2026-12-11' } });
+    const paidIn = await spend({ accountId: seeded.cash, amount: 2000, extra: { payee: 'Deposit', date: '2026-12-10' } });
+    const last = await spend({ accountId: seeded.current, amount: -300, extra: { payee: 'SHOP 2', date: '2026-12-09' } });
+    expect(await testApp.call.body('POST', '/rules/apply')).toEqual({ categorised: 4, linked: 0, renamed: 2, memos: 2 });
+    const current = await inAccount(seeded.current);
+    for (const [{ id }, bankPayee] of [[first, 'SHOP 1'] as const, [last, 'SHOP 2'] as const]) {
+      expect(current.find((tx) => tx.id === id)).toMatchObject({ payee: 'Corner Shop', bankPayee, memo: 'Food', categoryId: 'income' });
+    }
+    expect(current.find((tx) => tx.id === taken.id)).toMatchObject({ transferAccountId: seeded.cash });
+    const cash = await inAccount(seeded.cash);
+    expect(cash.map((tx) => tx.id)).toEqual([paidIn.id]);
+    expect(cash[0]).toMatchObject({ transferAccountId: seeded.current });
+  });
+
   it('let the bank take over a side the app made, when it arrives', async () => {
     const atm = await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash, date: '2026-12-11' } });
     await spend({ accountId: seeded.current, amount: -2000, extra: { transferAccountId: seeded.cash, date: '2026-12-08' } });

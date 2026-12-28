@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   automate,
+  automator,
   boundedQuery,
   type Condition,
   conditionsToQuery,
@@ -331,5 +332,44 @@ describe('when a schedule’s query stops', () => {
     expect(within('gym and date <= 2026-12-31')).toEqual(['2026-11-05', '2026-12-05']);
     expect(within('gym and date <= 2027-12-31')).toEqual(['2026-11-05', '2026-12-05', '2027-01-05']);
     expect(within('gym')).toEqual(['2026-11-05', '2026-12-05', '2027-01-05']);
+  });
+});
+
+const monthly = (query: string): RecurringTransaction => ({
+  id: 's',
+  name: 's',
+  frequency: 'monthly',
+  categoryId: null,
+  query,
+  sortOrder: 0,
+  amount: -1000,
+  anchorDate: '2026-12-01',
+  nextDate: null,
+  isSalary: false,
+});
+
+describe('canChangeTransfer', () => {
+  const transfer = { payee: 'Transfer', originalPayee: 'Savings pot', memo: '' };
+  const renaming = { ...memo({ id: 'rename', query: 'payee ~ savings', text: null }), payee: 'Rainy day' };
+  it.each([
+    { what: 'a schedule that could match', rules: [], recurring: [monthly('payee ~ savings and amount = 5')], can: true },
+    { what: 'a schedule for something else', rules: [], recurring: [monthly('payee ~ rent')], can: false },
+    { what: 'a schedule for what a rule renames it to', rules: [renaming], recurring: [monthly('payee = "Rainy day"')], can: true },
+    { what: 'a rule that sets its memo', rules: [memo({ id: 'm', query: 'payee ~ savings', text: 'Saved' })], recurring: [], can: true },
+    { what: 'a rule that sets another memo', rules: [memo({ id: 'm', query: 'payee ~ rent', text: 'Rent' })], recurring: [], can: false },
+    { what: 'a rule that only renames', rules: [renaming], recurring: [], can: false },
+    {
+      what: 'a rule that’s off',
+      rules: [memo({ id: 'm', query: 'payee ~ savings', text: 'Saved', extra: { enabled: false } })],
+      recurring: [],
+      can: false,
+    },
+  ])('is $can for $what', ({ rules, recurring, can }) => {
+    expect(automator({ rules, recurring }).canChangeTransfer(transfer)).toBe(can);
+  });
+
+  it('goes by the bank’s name too', () => {
+    const { canChangeTransfer } = automator({ rules: [], recurring: [monthly('payee ~ monzo')] });
+    expect(canChangeTransfer({ ...transfer, bankPayee: 'MONZO SAVINGS' })).toBe(true);
   });
 });

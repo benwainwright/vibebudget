@@ -127,6 +127,25 @@ describe('RulesPage', () => {
     expect(api.sent('POST', '/api/rules/apply')).toHaveLength(2);
   });
 
+  it('leaves the button free while rules are applied, and says so', async () => {
+    const answer = Promise.withResolvers<object>();
+    const api = setup({ 'POST /api/rules/apply': () => answer.promise });
+    const { user } = renderApp('/settings/rules');
+    const button = await screen.findByRole('button', { name: 'Apply rules' });
+    await user.click(button);
+    expect(await screen.findByText('Applying your rules…')).toBeInTheDocument();
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveClass('ant-btn-loading');
+    await user.click(button);
+    expect(api.sent('POST', '/api/rules/apply')).toHaveLength(1);
+    answer.resolve({ categorised: 0, linked: 0, renamed: 0, memos: 0 });
+    expect(await screen.findAllByText('No transactions needed changing')).not.toHaveLength(0);
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/rules/apply')).toHaveLength(2);
+      expect(screen.queryByText('Applying your rules…')).not.toBeInTheDocument();
+    });
+  });
+
   it('shows load errors and works before other data loads', async () => {
     mockApi({
       'GET /api/rules': { status: 500, body: { error: 'Rules broke' } },
