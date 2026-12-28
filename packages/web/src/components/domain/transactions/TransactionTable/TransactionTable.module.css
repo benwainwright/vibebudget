@@ -7,6 +7,14 @@
   line-height: 1.375rem;
 }
 
+.txTable tbody :is(a, button, input) {
+  scroll-margin-top: var(--stuck-above);
+}
+
+.asTable tbody :is(a, button, input) {
+  scroll-margin-top: calc(var(--stuck-above) + 2.8125rem);
+}
+
 .txTable :is(.cAccount, .cMemo, .cNote) {
   overflow: hidden;
   text-overflow: ellipsis;

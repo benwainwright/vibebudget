@@ -7,7 +7,7 @@
 }
 
 .app-table-page {
-  --stuck-above: var(--under-top-bar);
+  --stuck-above: calc(var(--under-top-bar) + var(--search-bar, 0px));
 
   overflow: visible;
 }

@@ -38,6 +38,7 @@ export function useTransactionList({ shown, list, known }: TransactionListInput)
     isLoading,
     rows,
     rowsSort: drawn.sort,
+    rowsQuery: drawn.queryText,
     isSearching: hasText(wanted.queryText),
     isOutdated,
     pendingRows: pendingRows({

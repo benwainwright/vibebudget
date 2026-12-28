@@ -216,6 +216,39 @@ test('keeps the headings of a long list of transactions in view', async () => {
   expect(await topOf(heading)).toBeLessThanOrEqual(before);
 });
 
+for (const width of [1440, 1000, 390]) {
+  test(`keeps the search box in view down the transactions, and shows what it finds from the top, ${String(width)}px wide`, async () => {
+    const { transactions, page } = prepared().app;
+    await page.setViewportSize({ width, height: 500 });
+    await transactions.goto();
+    await expect(transactions.transaction('Bakery')).toBeVisible();
+    await page.mouse.move(width / 2, 300);
+    await page.mouse.wheel(0, 700);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(400);
+    await expect(transactions.search).toBeInViewport({ ratio: 1 });
+    await transactions.search.fill('payee ~ shop');
+    await expect(transactions.transaction('Bakery')).toHaveCount(0);
+    await expect(transactions.transactions.first()).toBeInViewport({ ratio: 1 });
+    expect(await topOf(transactions.transactions.first())).toBeGreaterThanOrEqual(await bottomOf(transactions.search));
+    await page.setViewportSize(COMPUTER);
+  });
+}
+
+test('keeps the headings whole below the search box, and below what it says is wrong', async () => {
+  const { transactions, page } = prepared().app;
+  await transactions.goto();
+  await expect(transactions.transaction('Bakery')).toBeVisible();
+  await page.mouse.move(700, 500);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  const heading = page.getByRole('columnheader', { name: 'Payee' });
+  expect(await topOf(heading)).toBeGreaterThanOrEqual(await bottomOf(transactions.search));
+  await transactions.search.fill('amount = nothing');
+  const problem = page.getByRole('alert');
+  await expect(problem).toBeInViewport({ ratio: 1 });
+  await expect.poll(async () => (await topOf(heading)) - (await bottomOf(problem))).toBeGreaterThanOrEqual(0);
+});
+
 test('lists the settings in groups down the side, and names the tab after the page', async () => {
   const { page } = prepared().app;
   await page.goto('/settings/rules');
