@@ -1,5 +1,5 @@
-import type { Minor } from '#src/money.ts';
-import type { Month } from '#src/month.ts';
+import { sum, type Minor } from '#src/money.ts';
+import { monthOf, type Month } from '#src/month.ts';
 import { ruleOf, type TargetFunding, type TargetRule } from '#src/targets.ts';
 import type { CategoryTarget, GivenUp, TargetSnooze } from '#src/types.ts';
 import type { BudgetInput } from './types.ts';
@@ -41,10 +41,22 @@ interface AmountGivenUpInput {
 export const amountGivenUp = ({ givenUp, categoryId, month }: AmountGivenUpInput): Minor =>
   givenUp?.find((each) => each.categoryId === categoryId && each.month === month)?.amount ?? 0;
 
+interface PaidInCashInput {
+  cash: BudgetInput['cash'];
+  categoryId: string;
+  month: Month;
+}
+
+function paidInCash({ cash = [], categoryId, month }: PaidInCashInput): Minor {
+  const payments = cash.filter((entry) => entry.categoryId === categoryId && monthOf(entry.date) === month);
+  return Math.max(0 - sum(payments.map(({ amount }) => amount)), 0);
+}
+
 export const askedLessIn = (
-  { snoozes, givenUp }: Pick<BudgetInput, 'snoozes' | 'givenUp'>,
+  { snoozes, givenUp, cash }: Pick<BudgetInput, 'snoozes' | 'givenUp' | 'cash'>,
   categoryId: string,
-): Pick<TargetFunding, 'snoozedIn' | 'givenUpIn'> => ({
+): Pick<Required<TargetFunding>, 'snoozedIn' | 'givenUpIn' | 'paidInCashIn'> => ({
   snoozedIn: (month) => isSnoozed({ snoozes, categoryId, month }),
   givenUpIn: (month) => amountGivenUp({ givenUp, categoryId, month }),
+  paidInCashIn: (month) => paidInCash({ cash, categoryId, month }),
 });

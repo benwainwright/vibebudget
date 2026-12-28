@@ -12,7 +12,10 @@ export function PaidInCash({ amount }: PaidInCashProperties) {
   }
   return (
     <p style={{ marginTop: 12 }}>
-      <Muted>{money(Math.abs(amount))} of this was in cash. That uses the money set aside as cash, not what’s available here.</Muted>
+      <Muted>
+        {money(Math.abs(amount))} of this was in cash. It was paid for when you took the cash out, so it doesn’t lower what’s available
+        here.
+      </Muted>
     </p>
   );
 }

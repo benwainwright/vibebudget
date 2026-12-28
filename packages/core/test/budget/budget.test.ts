@@ -18,6 +18,7 @@ describe('computeBudget', () => {
       cashSetAside: 0,
       available: 0,
       overspentLastMonth: 0,
+      overspentEarlier: 0,
       uncategorised: 0,
       groups: [],
     });
@@ -115,6 +116,8 @@ describe('computeBudget', () => {
     expect(computeBudget({ input: data, month: '2027-01' })).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 3000 });
 
     expect(computeBudget({ input: data, month: '2027-02' })).toMatchObject({ readyToAssign: -3000, overspentLastMonth: 0 });
+    expect(computeBudget({ input: data, month: '2027-02', current: '2026-12' }).overspentEarlier).toBe(3000);
+    expect(computeBudget({ input: data, month: '2027-01', current: '2026-12' }).overspentEarlier).toBe(0);
 
     const covered = { ...data, assignments: [...data.assignments, { month: '2026-12', categoryId: 'games', amount: 3000 }] };
     expect(computeBudget({ input: covered, month: '2026-12' }).readyToAssign).toBe(-3000);

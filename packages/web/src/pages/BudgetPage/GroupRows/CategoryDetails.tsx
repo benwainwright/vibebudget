@@ -1,6 +1,8 @@
+import { currentMonth } from '@budget/core';
 import styles from '#src/pages/BudgetPage/BudgetTable/BudgetTable.module.css';
 import { ScheduledPayments } from '#src/components/features/budget/ScheduledPayments/ScheduledPayments.tsx';
 import { TargetProgressBar } from '#src/components/features/budget/TargetProgressBar/TargetProgressBar.tsx';
+import { CashLeft } from './CashLeft.tsx';
 import { CategoryLink } from './CategoryLink.tsx';
 import { CategoryTarget } from './CategoryTarget.tsx';
 import type { RowProperties } from './row-tools.ts';
@@ -14,6 +16,7 @@ export function CategoryDetails({ category, tools }: RowProperties) {
       )}
       <div className={styles['asked']}>
         <CategoryTarget category={category} tools={tools} />
+        {tools.month === currentMonth() && <CashLeft categoryId={category.id} />}
         <ScheduledPayments name={category.name} payments={category.scheduled} />
       </div>
     </div>

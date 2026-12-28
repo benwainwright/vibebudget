@@ -55,11 +55,12 @@ describe('what the Budget page shows', () => {
     expect(warnings(NOW, { available: -500 })).toContain('£5.00 overspent');
     expect(warnings(addMonths(NOW, -1), { available: -500 })).toBe('');
     expect(warnings(NOW, { overspentLastMonth: 700 })).toContain('£7.00 overspent last month');
+    expect(warnings(NOW, { overspentEarlier: 700 })).toBe('£7.00 overspent in earlier months');
     expect(warnings(NOW, { uncategorised: 1 })).not.toBe('');
   });
 
   it('says how much is set aside as cash', () => {
-    expect(warnings(NOW, { cashSetAside: 3000 })).toBe('£30.00 set aside as cash');
+    expect(warnings(NOW, { cashSetAside: 3000 })).toBe('£30.00 in cash, not in any category');
     expect(warnings(NOW, { cashSetAside: 0 })).toBe('');
     expect(warnings(NOW, { cashSetAside: -450 })).toBe('');
   });

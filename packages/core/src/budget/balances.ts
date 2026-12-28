@@ -1,6 +1,6 @@
 import { required } from '#src/lookup.ts';
-import type { Minor } from '#src/money.ts';
-import type { Month } from '#src/month.ts';
+import { sum, type Minor } from '#src/money.ts';
+import { addMonths, type Month } from '#src/month.ts';
 import { Ledger } from './ledger.ts';
 import type { BudgetInput } from './types.ts';
 
@@ -37,7 +37,11 @@ export interface MonthBalances {
   opening: ReadonlyMap<string, Minor>;
   readyToAssign: Minor;
   overspentLastMonth: Minor;
+  overspentEarlier: Minor;
 }
+
+const overspentBetween = (ends: ReadonlyMap<Month, MonthEnd>, { from, to }: { from: Month; to: Month }): Minor =>
+  0 - sum([...ends].filter(([each]) => each >= from && each < to).map(([, { overspend }]) => overspend));
 
 export function balancesIn({ ledger, month, current }: { ledger: Ledger; month: Month; current: Month }): MonthBalances {
   const ends = new Map<Month, MonthEnd>();
@@ -61,6 +65,7 @@ export function balancesIn({ ledger, month, current }: { ledger: Ledger; month: 
     opening,
     readyToAssign: Math.min(...unspentFromHere) + overspendBefore,
     overspentLastMonth: 0 - beforeMonth.overspend,
+    overspentEarlier: overspentBetween(ends, { from: current, to: addMonths(month, -1) }),
   };
 }
 

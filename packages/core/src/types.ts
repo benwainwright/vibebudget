@@ -172,6 +172,7 @@ export interface BudgetMonth {
   cashActivity?: Minor;
   available: Minor;
   overspentLastMonth: Minor;
+  overspentEarlier?: Minor;
   uncategorised: number;
   groups: BudgetGroupLine[];
 }

@@ -28,6 +28,25 @@ describe('cash in the budget', () => {
     expect(games(paid, '2027-01')).toMatchObject({ cashActivity: 0, available: 3000 });
   });
 
+  it('counts what’s paid in cash towards a monthly target, and takes back what it no longer needs', () => {
+    const budget = withCash({
+      cash: [spend({ date: '2026-12-04', categoryId: 'games', amount: 2000 })],
+      assignments: [{ month: '2026-12', categoryId: 'games', amount: 3000 }],
+      targets: [{ categoryId: 'games', month: '2026-12', amount: 3000 }],
+    });
+    expect(games(budget)).toMatchObject({ target: 1000, targetFunded: 3000, targetGivenUp: 0, available: 3000 });
+    const { steps } = autoBudget({ budget, schedules: [], paid: new Map(), today: '2026-12-10' });
+    expect(steps).toContainEqual(expect.objectContaining({ categoryId: 'games', month: '2026-12', amount: -2000 }));
+  });
+
+  it('asks for no more when cash comes back to a category', () => {
+    const refunded = withCash({
+      cash: [{ date: '2026-12-04', categoryId: 'games', amount: 500 }],
+      targets: [{ categoryId: 'games', month: '2026-12', amount: 3000 }],
+    });
+    expect(games(refunded)).toMatchObject({ target: 3000 });
+  });
+
   it('sets aside money earned in cash, and still counts it as income', () => {
     const earned = withCash({ cash: [{ date: '2026-12-05', amount: 4500, categoryId: INCOME_CATEGORY_ID }] });
     expect(december(earned)).toMatchObject({ readyToAssign: 95_000, income: 4500, cashSetAside: 9500 });

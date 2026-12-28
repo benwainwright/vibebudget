@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { addMonths, currentMonth, formatMonth } from '@budget/core';
 import { describe, expect, it, vi } from 'vitest';
-import { emptyBudget, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
+import { account, emptyBudget, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 import { month, budget, setup } from './support/budget-page.tsx';
 
 describe('BudgetPage', () => {
@@ -209,7 +209,18 @@ describe('BudgetPage', () => {
     const { user } = renderApp(`/budget/${month}`);
     await user.click(await screen.findByRole('button', { name: 'What makes up activity in Phone: -£4.50' }));
     expect(await screen.findByText(/^£4\.50 of this was in cash\./)).toBeInTheDocument();
-    expect(screen.getByText('£30.00 set aside as cash')).toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Phone')).getByText('£4.50 in cash')).toBeInTheDocument();
+  });
+
+  it('says what’s still in cash, by the category that pays for it, and goes to the account', async () => {
+    const now = currentMonth();
+    const wallet = account({ id: 'wallet', name: 'Wallet', type: 'cash', balance: 2500, withdrawalsFrom: 'phone' });
+    mockApi({ [`GET /api/budget/${now}`]: budget({ month: now, cashSetAside: 2500 }), 'GET /api/accounts': [account(), wallet] });
+    const { user } = renderApp(`/budget/${now}`);
+    expect(await screen.findByText(/£25\.00 still in cash/)).toBeInTheDocument();
+    expect(within(screen.getByTestId('category-Phone')).getByText(/still in cash/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '£25.00 in cash, not in any category' }));
+    expect(await screen.findByRole('link', { name: 'Go to Wallet' })).toHaveAttribute('href', '/transactions?accountId=wallet');
   });
 
   it('moves between the Assigned boxes with Enter and the arrow keys', async () => {

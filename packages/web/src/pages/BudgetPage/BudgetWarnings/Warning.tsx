@@ -1,11 +1,12 @@
 import { Tag } from 'antd';
 import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
 import { ButtonWithPopover } from '#src/components/core/ButtonWithPopover/ButtonWithPopover.tsx';
 import styles from './BudgetWarnings.module.css';
 
 interface WarningProperties {
   readonly text: string;
-  readonly explanation: string;
+  readonly explanation: ReactNode;
   readonly color?: 'red' | 'blue';
 }
 

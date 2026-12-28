@@ -41,6 +41,7 @@ export function computeBudget({ input, month, current = month }: { input: Budget
     cashSetAside: ledger.cashSetAsideBy(month),
     ...totalsOf(groups),
     overspentLastMonth: balances.overspentLastMonth,
+    overspentEarlier: balances.overspentEarlier,
     uncategorised: ledger.uncategorisedIn(month),
     groups,
   };

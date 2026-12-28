@@ -95,6 +95,7 @@ export interface TargetFunding {
   leftover: Minor;
   snoozedIn: (month: Month) => boolean;
   givenUpIn: (month: Month) => Minor;
+  paidInCashIn?: (month: Month) => Minor;
 }
 
 function longDue(rule: TargetRule, month: Month): IsoDate {
@@ -134,7 +135,8 @@ interface TargetMonthInput {
 export function targetMonth({ rule, setIn, month, funding }: TargetMonthInput): TargetMonth {
   const givenUp = funding.givenUpIn(month);
   if (isShortTarget(rule)) {
-    return shortTargetLessGivenUp(shortTargetMonth({ rule, month, targetFunding: funding }), givenUp);
+    const paidInCash = funding.paidInCashIn?.(month) ?? 0;
+    return shortTargetAskingLess(shortTargetMonth({ rule, month, targetFunding: funding }), givenUp + paidInCash);
   }
   const due = longDue(rule, month);
   const asked =
@@ -144,8 +146,8 @@ export function targetMonth({ rule, setIn, month, funding }: TargetMonthInput): 
   return { ...asked, ...lessGivenUp(asked, givenUp) };
 }
 
-function shortTargetLessGivenUp(asked: TargetMonth, givenUp: Minor): TargetMonth {
-  const { need, funded } = lessGivenUp(asked, givenUp);
+function shortTargetAskingLess(asked: TargetMonth, less: Minor): TargetMonth {
+  const { need, funded } = lessGivenUp(asked, less);
   return { ...asked, need, funded, progress: asked.progress && { ...asked.progress, saved: funded, total: need, due: need } };
 }
 

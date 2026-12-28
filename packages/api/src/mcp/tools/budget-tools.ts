@@ -20,7 +20,7 @@ const MONTH_TOOLS: Tool[] = [
     name: 'get_budget_month',
     title: 'See a month’s budget',
     description:
-      'A month’s Ready to Assign and, for every category, what is assigned, spent and available, its target and its scheduled payments. In the current month, surplus is what a category has beyond those, or is short of them if negative. cashSetAside is what cash accounts hold, which is left out of Ready to Assign. cashActivity is what was paid in cash: it comes out of that, not out of the category’s available money, and isn’t in activity. Category ids are here too.',
+      'A month’s Ready to Assign and, for every category, what is assigned, spent and available, its target and its scheduled payments. In the current month, surplus is what a category has beyond those, or is short of them if negative. cashSetAside is what cash accounts hold, which is left out of Ready to Assign. cashActivity is what was paid in cash: it comes out of that, not out of the category’s available money, and isn’t in activity. A weekly or monthly target asks for that much less. overspentEarlier is overspending from this month on, before the month just gone, that Ready to Assign is still paying for. Category ids are here too.',
     method: 'GET',
     path: '/budget/:month',
     params: monthParameter,

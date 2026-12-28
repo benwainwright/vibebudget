@@ -20,8 +20,8 @@ const prepared = prepare(async ({ browser, playwright }) => {
 test('sets aside money taken out in cash, so it can’t be assigned', async () => {
   const { app } = prepared();
   await expect(app.budget.readyToAssign).toContainText('£750.00');
-  await app.page.getByRole('button', { name: '£50.00 set aside as cash' }).click();
-  await expect(app.page.getByText(/It can’t pay for anything by card/)).toBeVisible();
+  await app.page.getByRole('button', { name: '£50.00 in cash, not in any category' }).click();
+  await expect(app.page.getByText(/cash can’t pay for anything by card/)).toBeVisible();
   await app.page.keyboard.press('Escape');
 });
 
@@ -34,7 +34,7 @@ test('pays in cash from what’s set aside, not from the category', async () => 
   await newTransaction.submit();
   await expect(page.getByText('Added', { exact: true })).toBeVisible();
   await budget.goto();
-  await expect(page.getByTestId('budget-warnings')).toContainText('£38.00 set aside as cash');
+  await expect(page.getByTestId('budget-warnings')).toContainText('£38.00 in cash, not in any category');
   await expect(budget.available('Groceries')).toHaveText('£200.00');
   await expect(budget.readyToAssign).toContainText('£750.00');
   const activity = await budget.openActivity('Groceries');
@@ -55,6 +55,7 @@ test('takes withdrawals from a category, to be covered when it’s short', async
   await expect(dialog).toBeHidden();
   await budget.goto();
   await expect(budget.available('Cash spending')).toHaveText('-£30.00');
+  await expect(page.getByTestId('category-Cash spending')).toContainText('£38.00 still in cash');
   await expect(budget.readyToAssign).toContainText('£780.00');
   await expect(page.getByTestId('budget-warnings')).toContainText('£30.00 overspent');
 });
