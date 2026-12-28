@@ -1,0 +1,30 @@
+.track {
+  position: fixed;
+  top: calc(var(--under-top-bar) + 3px);
+  right: 3px;
+  bottom: calc(var(--tab-bar) + 3px);
+  z-index: 12;
+  width: 7px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.track[data-scroll-mark='shown'] {
+  opacity: 1;
+  transition-duration: 0s;
+}
+
+.mark {
+  position: absolute;
+  width: 100%;
+  min-height: 32px;
+  background: rgb(0 0 0 / 50%);
+  border-radius: 4px;
+}
+
+@media (forced-colors: active) {
+  .mark {
+    background: CanvasText;
+  }
+}

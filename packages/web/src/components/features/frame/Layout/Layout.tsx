@@ -6,6 +6,7 @@ import { SkipLink } from './SkipLink.tsx';
 import { Sidebar } from './Sidebar.tsx';
 
 import { Announcer } from '#src/components/core/Announcer/Announcer.tsx';
+import { ScrollMark } from '#src/components/core/ScrollMark/ScrollMark.tsx';
 import { TitleSlot } from '#src/components/core/PageHeader/title-slot.ts';
 import { NotLoadedNotice } from '#src/offline/NotLoadedNotice/NotLoadedNotice.tsx';
 import { SignOutWarning } from './SignOutWarning/SignOutWarning.tsx';
@@ -13,6 +14,7 @@ import { useSignOutWarning } from './SignOutWarning/useSignOutWarning.ts';
 import { TopBar } from './TopBar.tsx';
 import { Layout as AppLayout } from 'antd';
 
+import { useIsInstalledWithMouse } from '#src/lib/useIsInstalledWithMouse.ts';
 import { useLayout } from './useLayout.ts';
 
 export interface LayoutProperties {
@@ -23,6 +25,7 @@ export function Layout({ onSignOut }: LayoutProperties) {
   const { opened, setOpened, shownAccount, titleSlot, setTitleSlot, canAdd, ...layout } = useLayout();
   const { toLose, askToSignOut, stay } = useSignOutWarning(onSignOut);
   const { isNarrow, close, page } = layout;
+  const isInstalled = useIsInstalledWithMouse();
   const isMenuOver = isNarrow && opened;
 
   return (
@@ -39,6 +42,7 @@ export function Layout({ onSignOut }: LayoutProperties) {
         </AppLayout>
         {isNarrow && <TabBar close={close} opened={opened} page={page} setOpened={setOpened} />}
       </AppLayout>
+      {isInstalled && <ScrollMark />}
       <Announcer />
     </TitleSlot.Provider>
   );

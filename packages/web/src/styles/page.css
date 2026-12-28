@@ -49,6 +49,20 @@ html {
   }
 }
 
+@media ((display-mode: standalone) or (display-mode: window-controls-overlay)) and (hover: hover) and (pointer: fine) {
+  html {
+    scrollbar-width: none;
+  }
+
+  * {
+    scrollbar-color: transparent transparent;
+  }
+
+  *:hover {
+    scrollbar-color: rgb(128 128 128 / 70%) transparent;
+  }
+}
+
 html,
 body {
   overscroll-behavior: none;

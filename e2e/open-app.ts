@@ -1,10 +1,10 @@
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { freeLoadedFiles } from './free-loaded-files.ts';
 import { startMeasuring } from './measure-coverage.ts';
 import { App } from './pages/app.ts';
 
-export async function openApp(context: BrowserContext): Promise<App> {
-  const page = await context.newPage();
+export async function openApp(context: BrowserContext, shown?: Page): Promise<App> {
+  const page = shown ?? (await context.newPage());
   await startMeasuring(page);
   freeLoadedFiles(page);
   return new App(page);
