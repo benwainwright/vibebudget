@@ -99,6 +99,19 @@ Do not report work as deployed until deployment is verified.
   - build its input from the schemas the route checks, so that the
     two can't drift apart.
 
+### Conditional GET requests
+
+- Declare an ETag policy on every GET. Install `requireEtag` once per independently dispatched Hono router. Missing declarations must fail before the handler runs. Complete authentication and authorisation before permitting an early 304.
+- **Depend only on data used by this route.** Trace the response through queries, joins, filters, sorting and derived values. Use the narrowest reliable revisions available. Include optional dependencies only when selected. Never use a global write counter or the current timestamp as a shortcut.
+- Include the current day or month only when that boundary can change the result. The middleware already scopes tags by URL including query string, build and supplied owner. Isolate private data by authenticated owner and any other representation dimensions.
+- Prefer `etag` with a cheap revision lookup so a match skips the handler. Keep revisions transactionally consistent across every write path, including deletes, imports and background jobs. Use `responseEtag` when hashing the successful response is the most accurate choice. Use `noEtag` explicitly for live external reads or operations that must always run.
+- Keep browser GETs on the shared client. Let the HTTP cache send `If-None-Match` and reuse the saved body on 304. Test unchanged reads, relevant changes, unrelated changes and error responses. Update the generator and tests whenever the route's inputs change.
+
+Use `dataEtag` for database dependencies in the budget router. Check
+`packages/api/src/app/data-etag.ts` and the database triggers together.
+For example, an ordinary forecast depends on budget inputs and history.
+Only a forecast with a scenario should depend on scenario changes.
+
 ### TypeScript
 
 - Write small, readable, single-purpose functions.
