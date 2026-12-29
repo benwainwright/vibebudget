@@ -42,7 +42,7 @@ describe('browser caching', () => {
     expect(next).not.toBe(etag);
   });
 
-  it('answers in full again after an import, and on the next day', async () => {
+  it('answers in full again after an import, keeping account balances across midnight', async () => {
     const get = await signedIn(testApp);
     const account = await testApp.call.body('POST', '/accounts', { name: 'Current', type: 'current' });
     const { headers } = await get('/api/accounts');
@@ -55,7 +55,7 @@ describe('browser caching', () => {
     const accountsEtag = afterImport.headers.get('etag') as string;
 
     testApp.setNow(new Date('2026-12-15T09:00:00Z'));
-    expect(await get('/api/accounts', accountsEtag)).toHaveProperty('status', 200);
+    expect(await get('/api/accounts', accountsEtag)).toHaveProperty('status', 304);
   });
 
   it('reads payees and their duplicates again only once something they show has changed', async () => {
@@ -85,24 +85,38 @@ describe('browser caching', () => {
       () => testApp.call('POST', '/payees/not-same', { payees: ['Cafe', 'Cafes'] }),
       () => testApp.call('POST', '/payees/merge', { payees: ['Cafe'], name: 'Coffee', addRules: true }),
     ];
-    for (const change of changes) {
+    for (const [index, change] of changes.entries()) {
       const known = await etags();
       expect(await statuses(known)).toEqual([304, 304]);
       await change();
-      expect(await statuses(known)).toEqual([200, 200]);
+      expect(await statuses(known)).toEqual([index === 2 ? 304 : 200, 200]);
     }
   });
 
-  it('lets the browser keep only what is read from the database, and only when it was sent', async () => {
+  it('tags successful reads and leaves validation and authentication errors untagged', async () => {
     const get = await signedIn(testApp);
     const { headers } = await get('/api/budget/2026-12');
     expect(headers.get('etag')).toMatch(/^W\/"/);
     const { headers: updatedHeaders } = await get('/api/transactions');
-    expect(updatedHeaders.get('etag')).toBeNull();
+    expect(updatedHeaders.get('etag')).toMatch(/^W\/"/);
     const { headers: laterHeaders } = await get('/api/budget/2026-13');
     expect(laterHeaders.get('etag')).toBeNull();
     const { headers: latestHeaders } = await testApp.app.request('/api/dashboard');
     expect(latestHeaders.get('etag')).toBeNull();
+  });
+
+  it('invalidates the forecast for budget changes but keeps unrelated data cached', async () => {
+    const get = await signedIn(testApp);
+    const path = '/api/reports/forecast?months=3';
+    const tagResponse = await get(path);
+    const tag = tagResponse.headers.get('etag') as string;
+    const accountsResponse = await get('/api/accounts');
+    const accounts = accountsResponse.headers.get('etag') as string;
+    await testApp.call('PUT', '/payees/tags', { payee: 'Cafe', tags: ['food'] });
+    expect(await get(path, tag)).toHaveProperty('status', 304);
+    await testApp.call('POST', '/groups', { name: 'Bills' });
+    expect(await get(path, tag)).toHaveProperty('status', 200);
+    expect(await get('/api/accounts', accounts)).toHaveProperty('status', 304);
   });
 
   it('never answers "not modified" to another deployment', async () => {

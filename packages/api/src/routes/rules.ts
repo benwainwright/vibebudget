@@ -1,3 +1,4 @@
+import { dataEtag } from '#src/app/data-etag.ts';
 import { previewMatchSchema, reorderSchema, ruleSchema, updateRuleSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -22,7 +23,9 @@ export function rulesRoutes(context: AppContext) {
   return new Hono()
     .route('/', applyRuleRoutes(context))
 
-    .get('/rules', async (request) => request.json(await repository.rules.listRules(), HttpStatus.Ok))
+    .get('/rules', dataEtag(repository, { sources: ['rules'] }), async (request) =>
+      request.json(await repository.rules.listRules(), HttpStatus.Ok),
+    )
 
     .post('/rules', zValidator('json', ruleSchema), async (request) =>
       request.json(await repository.rules.createRule(request.req.valid('json')), HttpStatus.Created),

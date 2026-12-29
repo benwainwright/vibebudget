@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { BlankEnv, ExtractSchema } from 'hono/types';
 import { answerError } from './app/answer-error.ts';
-import { answerNotModified } from './app/answer-not-modified.ts';
+import { requireEtag } from './app/answer-not-modified.ts';
 import type { budgetRoutesFor } from './app/budget-routes.ts';
 import { changeOnce } from './app/change-once.ts';
 import { openBudgets } from './app/open-budgets.ts';
@@ -21,10 +21,9 @@ export { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from './routes/auth.ts';
 export function createApp(dependencies: AppDependencies) {
   const { people, authSecret } = dependencies;
   const now = dependencies.now ?? (() => new Date());
-  const buildId = dependencies.buildId ?? String(Date.now());
   const budgetOf = openBudgets(dependencies, now);
 
-  const site = new Hono<SignedIn>().route('/', discoveryRoutes());
+  const site = new Hono<SignedIn>().use(requireEtag(dependencies.buildId)).route('/', discoveryRoutes());
   const app = site.basePath('/api').onError(answerError);
   const oauth = { people, authSecret, now, budgetOf };
   app.route('/', mcpRoutes({ people, authSecret, now, budgetOf, callApi: (request) => app.fetch(request) }));
@@ -41,7 +40,6 @@ export function createApp(dependencies: AppDependencies) {
     .use('*', requireSignIn({ people, authSecret, now, budgetOf }))
     .route('/', connectionRoutes(oauth))
     .route('/', peopleRoutes(dependencies, now));
-  app.use('*', answerNotModified({ buildId, now, budgetOf }));
   app.use('*', changeOnce({ now, budgetOf }));
   app.all('*', async (request) => {
     const { routes } = await budgetOf(request.get('person'));

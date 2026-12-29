@@ -11,7 +11,10 @@ const isSameRoute = (one: Route, other: Route) => one.method === other.method &&
 
 export function apiRoutes(): Route[] {
   const dependencies = {} as AppDependencies;
-  const routes = [...createApp(dependencies).routes, ...budgetRoutesFor({ deps: dependencies } as AppContext).routes];
+  const routes = [
+    ...createApp(dependencies).routes,
+    ...budgetRoutesFor({ deps: dependencies, person: { id: 'test' } } as AppContext).routes,
+  ];
   const own = routes.filter(({ method, path }) => method !== 'ALL' || !path.endsWith('*'));
   return own.filter((route, index) => own.findIndex((other) => isSameRoute(route, other)) === index);
 }

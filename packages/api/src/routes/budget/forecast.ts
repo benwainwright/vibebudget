@@ -1,3 +1,5 @@
+import { MONTH } from '#src/app/data-etag.ts';
+import { etag } from '#src/app/answer-not-modified.ts';
 import {
   MAX_FORECAST_MONTHS,
   MONTHS_PER_YEAR,
@@ -54,14 +56,25 @@ async function readForecastInput({
 }
 
 export function forecastRoutes({ repository, today: readToday }: AppContext) {
-  return new Hono().get('/reports/forecast', zValidator('query', forecastQuerySchema), async (request) => {
-    const query = request.req.valid('query');
-    const today = readToday();
-    requireWithinReach(query.to, today);
-    const [scenario, real] = await Promise.all([
-      hasText(query.scenario) ? repository.scenarios.getScenario(query.scenario) : null,
-      readForecastInput({ repository, forecastQuery: query, today }),
-    ]);
-    return request.json(forecast(scenario ? applyScenario({ input: real, overlay: scenario.overlay, today }) : real), HttpStatus.Ok);
-  });
+  return new Hono().get(
+    '/reports/forecast',
+    etag(async (request) => {
+      const hasScenario = new URL(request.url).searchParams.has('scenario');
+      return [
+        readToday(),
+        await repository.copies.revisions([...MONTH, 'budget_moves', 'auto_budget_runs', ...(hasScenario ? ['scenarios'] : [])]),
+      ];
+    }),
+    zValidator('query', forecastQuerySchema),
+    async (request) => {
+      const query = request.req.valid('query');
+      const today = readToday();
+      requireWithinReach(query.to, today);
+      const [scenario, real] = await Promise.all([
+        hasText(query.scenario) ? repository.scenarios.getScenario(query.scenario) : null,
+        readForecastInput({ repository, forecastQuery: query, today }),
+      ]);
+      return request.json(forecast(scenario ? applyScenario({ input: real, overlay: scenario.overlay, today }) : real), HttpStatus.Ok);
+    },
+  );
 }

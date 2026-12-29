@@ -1,3 +1,4 @@
+import { responseEtag } from '#src/app/answer-not-modified.ts';
 import { historyQuerySchema, type BudgetChange, type BudgetMoveKind, type HistoryCursor, type Month, hasText } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -27,7 +28,7 @@ function entry(row: HistoryRow, now: Date): HistoryEntry {
 }
 
 export function historyRoutes({ repository, now }: AppContext) {
-  return new Hono().get('/history', zValidator('query', historyQuerySchema), async (request) => {
+  return new Hono().get('/history', responseEtag, zValidator('query', historyQuerySchema), async (request) => {
     const { show, before, beforeId } = request.req.valid('query');
     const after = hasText(before) && hasText(beforeId) ? { before, beforeId } : null;
     const rows = await repository.history.history({ show, limit: HISTORY_PAGE_SIZE + 1, after });

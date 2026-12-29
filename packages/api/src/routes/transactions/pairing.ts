@@ -1,3 +1,4 @@
+import { dataEtag } from '#src/app/data-etag.ts';
 import { handEntrySchema, pairSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -10,10 +11,15 @@ export function pairingRoutes({ repository }: AppContext) {
       request.json(await repository.typedIn.addByHand(request.req.valid('json')), HttpStatus.Created),
     )
 
-    .get('/transactions/awaiting', async (request) => request.json(await repository.typedIn.awaitingBank(), HttpStatus.Ok))
+    .get('/transactions/awaiting', dataEtag(repository, { sources: ['transactions', 'transaction_splits'] }), async (request) =>
+      request.json(await repository.typedIn.awaitingBank(), HttpStatus.Ok),
+    )
 
-    .get('/transactions/:id/pair-options', zValidator('param', idParameter), async (request) =>
-      request.json(await repository.typedIn.pairOptions(request.req.valid('param').id), HttpStatus.Ok),
+    .get(
+      '/transactions/:id/pair-options',
+      dataEtag(repository, { sources: ['transactions', 'accounts'] }),
+      zValidator('param', idParameter),
+      async (request) => request.json(await repository.typedIn.pairOptions(request.req.valid('param').id), HttpStatus.Ok),
     )
 
     .post('/transactions/:id/pair', zValidator('param', idParameter), zValidator('json', pairSchema), async (request) => {

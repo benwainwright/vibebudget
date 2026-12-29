@@ -1,3 +1,4 @@
+import { responseEtag } from '#src/app/answer-not-modified.ts';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -10,7 +11,7 @@ export function autoBudgetRoutes({ autoBudgeter }: AppContext) {
   return new Hono()
     .post('/budget/auto', async (request) => request.json(await autoBudgeter.run(), HttpStatus.Ok))
 
-    .get('/budget/auto/runs', async (request) => request.json(await autoBudgeter.recent(), HttpStatus.Ok))
+    .get('/budget/auto/runs', responseEtag, async (request) => request.json(await autoBudgeter.recent(), HttpStatus.Ok))
 
     .post('/budget/auto/runs/seen', zValidator('json', autoBudgetSeenSchema), async (request) => {
       await autoBudgeter.markSeen(request.req.valid('json').startedAt);

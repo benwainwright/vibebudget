@@ -24,4 +24,5 @@ export const receivedChanges = pgTable('received_changes', {
 export const dataVersion = pgTable('data_version', {
   id: integer('id').primaryKey(),
   version: integer('version').notNull(),
+  revisions: jsonb('revisions').$type<Record<string, number>>().notNull().default({}),
 });

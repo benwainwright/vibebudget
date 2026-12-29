@@ -1,3 +1,4 @@
+import { responseEtag } from '#src/app/answer-not-modified.ts';
 import { potSettingsSchema, potSpendingSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -6,9 +7,9 @@ import { HttpStatus } from '#src/http-status.ts';
 
 export function potsRoutes({ pots }: AppContext) {
   return new Hono()
-    .get('/pots', async (request) => request.json(await pots.status(), HttpStatus.Ok))
+    .get('/pots', responseEtag, async (request) => request.json(await pots.status(), HttpStatus.Ok))
 
-    .get('/pots/all', async (request) => request.json(await pots.list(), HttpStatus.Ok))
+    .get('/pots/all', responseEtag, async (request) => request.json(await pots.list(), HttpStatus.Ok))
 
     .patch('/pots/settings', zValidator('json', potSettingsSchema), async (request) =>
       request.json(await pots.updateSettings(request.req.valid('json')), HttpStatus.Ok),

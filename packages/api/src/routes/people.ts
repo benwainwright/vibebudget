@@ -1,3 +1,4 @@
+import { responseEtag } from '#src/app/answer-not-modified.ts';
 import { changePasswordSchema, newUserSchema, monzoClientSchema, resetPasswordSchema, updateMeSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono, type MiddlewareHandler } from 'hono';
@@ -13,7 +14,7 @@ export interface SignedIn {
 
 function meRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
   return new Hono<SignedIn>()
-    .get('/me', (request) => request.json(people.me(request.get('person')), HttpStatus.Ok))
+    .get('/me', responseEtag, (request) => request.json(people.me(request.get('person')), HttpStatus.Ok))
 
     .patch('/me', zValidator('json', updateMeSchema), async (request) => {
       const renamed = await people.rename(request.get('person').id, request.req.valid('json').name);
@@ -44,7 +45,7 @@ function meRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
 
 function usersRoutes({ people, ...dependencies }: AppDependencies, now: () => Date) {
   return new Hono<SignedIn>()
-    .get('/users', async (request) => request.json(await people.summaries(), HttpStatus.Ok))
+    .get('/users', responseEtag, async (request) => request.json(await people.summaries(), HttpStatus.Ok))
 
     .post('/users', zValidator('json', newUserSchema), async (request) => {
       const { name, password } = request.req.valid('json');

@@ -1,3 +1,4 @@
+import { PAYMENTS, dataEtag } from '#src/app/data-etag.ts';
 import { recurringSchema, reorderSchema, upcomingPayments, upcomingQuerySchema, updateRecurringSchema, hasText } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -9,12 +10,19 @@ const summariesOf = ({ automation, today }: AppContext) => automation.recurringS
 export function seriesRoutes(context: AppContext) {
   const { repository, today } = context;
   return new Hono()
-    .get('/recurring', async (request) => request.json(await summariesOf(context), HttpStatus.Ok))
+    .get('/recurring', dataEtag(repository, { sources: PAYMENTS, today }), async (request) =>
+      request.json(await summariesOf(context), HttpStatus.Ok),
+    )
 
-    .get('/recurring/upcoming', zValidator('query', upcomingQuerySchema), async (request) => {
-      const [recurring, matches] = await Promise.all([repository.schedules.listRecurring(), repository.schedules.recurringMatches()]);
-      return request.json(upcomingPayments({ recurring, matches, today: today(), ...request.req.valid('query') }), HttpStatus.Ok);
-    })
+    .get(
+      '/recurring/upcoming',
+      dataEtag(repository, { sources: PAYMENTS, today }),
+      zValidator('query', upcomingQuerySchema),
+      async (request) => {
+        const [recurring, matches] = await Promise.all([repository.schedules.listRecurring(), repository.schedules.recurringMatches()]);
+        return request.json(upcomingPayments({ recurring, matches, today: today(), ...request.req.valid('query') }), HttpStatus.Ok);
+      },
+    )
 
     .put('/recurring/order', zValidator('json', reorderSchema), async (request) => {
       await repository.schedules.reorderRecurring(request.req.valid('json').ids);

@@ -1,3 +1,4 @@
+import { etag } from '#src/app/answer-not-modified.ts';
 import { completeBankLinkSchema, startBankLinkSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -6,7 +7,11 @@ import { HttpStatus } from '#src/http-status.ts';
 
 function linkRoutes({ deps, bank, jobs }: AppContext) {
   return new Hono()
-    .get('/bank/status', (request) => request.json({ enabled: bank.enabled }, HttpStatus.Ok))
+    .get(
+      '/bank/status',
+      etag(() => bank.enabled),
+      (request) => request.json({ enabled: bank.enabled }, HttpStatus.Ok),
+    )
 
     .post('/bank/links', zValidator('json', startBankLinkSchema), async (request) =>
       request.json(await bank.startLink(request.req.valid('json').redirectOrigin), HttpStatus.Created),

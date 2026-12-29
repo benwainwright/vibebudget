@@ -1,3 +1,4 @@
+import { responseEtag } from '#src/app/answer-not-modified.ts';
 import { type Context, Hono } from 'hono';
 import { parseExport } from '#src/data-transfer/parse-export.ts';
 import { BadRequestError } from '#src/errors.ts';
@@ -15,7 +16,7 @@ async function uploadedExport(request: Context): Promise<string> {
 
 export function dataRoutes({ repository, now, today }: AppContext) {
   return new Hono()
-    .get('/export', async (request) =>
+    .get('/export', responseEtag, async (request) =>
       request.json(await repository.copies.exportAll(now()), HttpStatus.Ok, {
         'content-disposition': `attachment; filename="budget-${today()}.json"`,
       }),

@@ -1,3 +1,4 @@
+import { PAYEES, dataEtag } from '#src/app/data-etag.ts';
 import { mergePayeesSchema, notSamePayeesSchema, payeeTagsSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -6,11 +7,17 @@ import { HttpStatus } from '#src/http-status.ts';
 
 export function payeeRoutes({ repository }: AppContext) {
   return new Hono()
-    .get('/tags', async (request) => request.json(await repository.transactions.listTags(), HttpStatus.Ok))
+    .get('/tags', dataEtag(repository, { sources: ['transactions'] }), async (request) =>
+      request.json(await repository.transactions.listTags(), HttpStatus.Ok),
+    )
 
-    .get('/payees', async (request) => request.json(await repository.payees.listPayees(), HttpStatus.Ok))
+    .get('/payees', dataEtag(repository, { sources: PAYEES }), async (request) =>
+      request.json(await repository.payees.listPayees(), HttpStatus.Ok),
+    )
 
-    .get('/payees/similar', async (request) => request.json(await repository.payees.similarPayees(), HttpStatus.Ok))
+    .get('/payees/similar', dataEtag(repository, { sources: [...PAYEES, 'settings', 'payees-not-same'] }), async (request) =>
+      request.json(await repository.payees.similarPayees(), HttpStatus.Ok),
+    )
 
     .post('/payees/not-same', zValidator('json', notSamePayeesSchema), async (request) => {
       await repository.payees.markNotSame(request.req.valid('json'));

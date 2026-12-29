@@ -1,3 +1,4 @@
+import { responseEtag } from '#src/app/answer-not-modified.ts';
 import { type ConnectionRequest, connectionAnswerSchema, connectionRequestSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -30,7 +31,7 @@ function addressWith(redirect: string, answer: Record<string, string | undefined
 export function connectionRoutes({ authSecret, now }: SignInCheck) {
   const codes = new Codes(authSecret, now);
   return new Hono<SignedIn>()
-    .get('/oauth/request', zValidator('query', connectionRequestSchema), (request) => {
+    .get('/oauth/request', responseEtag, zValidator('query', connectionRequestSchema), (request) => {
       const asked = request.req.valid('query');
       const { name } = clientOf(asked, authSecret);
       return request.json({ name, host: new URL(asked.redirect_uri).hostname }, HttpStatus.Ok);

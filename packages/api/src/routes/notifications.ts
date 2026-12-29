@@ -1,3 +1,5 @@
+import { dataEtag } from '#src/app/data-etag.ts';
+import { responseEtag } from '#src/app/answer-not-modified.ts';
 import { notificationChoiceSchema, notificationKindParameterSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -6,7 +8,9 @@ import { HttpStatus } from '#src/http-status.ts';
 
 export function notificationsRoutes({ repository, warnings }: AppContext) {
   return new Hono()
-    .get('/settings/notifications', async (request) => request.json(await repository.settings.notificationSettings(), HttpStatus.Ok))
+    .get('/settings/notifications', dataEtag(repository, { sources: ['settings', 'notifications'] }), async (request) =>
+      request.json(await repository.settings.notificationSettings(), HttpStatus.Ok),
+    )
 
     .put(
       '/settings/notifications/:kind',
@@ -19,5 +23,5 @@ export function notificationsRoutes({ repository, warnings }: AppContext) {
         ),
     )
 
-    .get('/notifications/counts', async (request) => request.json(await warnings.counts(), HttpStatus.Ok));
+    .get('/notifications/counts', responseEtag, async (request) => request.json(await warnings.counts(), HttpStatus.Ok));
 }

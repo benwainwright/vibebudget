@@ -1,3 +1,4 @@
+import { etag } from '#src/app/answer-not-modified.ts';
 import { MS_PER_MINUTE, loginSchema, hasText } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -33,10 +34,12 @@ class SignInLimiter {
   }
 }
 
+const healthEtag = etag(() => 'ok');
+
 export function authRoutes({ people, authSecret, now }: { people: People; authSecret: string; now: () => Date }) {
   const signIns = new SignInLimiter();
   return new Hono()
-    .get('/health', (context) => context.json({ ok: true }))
+    .get('/health', healthEtag, (context) => context.json({ ok: true }))
 
     .post('/auth/login', zValidator('json', loginSchema), async (context) => {
       const caller = clientAddress(context.req.header('x-forwarded-for'));

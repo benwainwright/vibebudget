@@ -1,3 +1,4 @@
+import { MONTH, dataEtag } from '#src/app/data-etag.ts';
 import {
   RECENT_COUNT,
   billsAtRisk,
@@ -40,9 +41,13 @@ async function readDashboard(repository: Repository, today: IsoDate): Promise<Da
 
 export function dashboardRoutes({ repository, today }: AppContext) {
   return new Hono()
-    .get('/dashboard', async (request) => request.json(await readDashboard(repository, today()), HttpStatus.Ok))
+    .get('/dashboard', dataEtag(repository, { sources: MONTH, today }), async (request) =>
+      request.json(await readDashboard(repository, today()), HttpStatus.Ok),
+    )
 
-    .get('/settings/dashboard', async (request) => request.json(await repository.settings.dashboardLayout(), HttpStatus.Ok))
+    .get('/settings/dashboard', dataEtag(repository, { sources: ['settings', 'dashboard'] }), async (request) =>
+      request.json(await repository.settings.dashboardLayout(), HttpStatus.Ok),
+    )
 
     .put('/settings/dashboard', zValidator('json', dashboardLayoutSchema), async (request) =>
       request.json(await repository.settings.setDashboardLayout(request.req.valid('json')), HttpStatus.Ok),

@@ -1,3 +1,4 @@
+import { requireEtag } from './answer-not-modified.ts';
 import { Hono } from 'hono';
 import { accessTokenRoutes } from '#src/routes/access-tokens.ts';
 import { accountsRoutes } from '#src/routes/accounts/accounts-routes.ts';
@@ -18,6 +19,7 @@ import { transactionsRoutes } from '#src/routes/transactions/transactions-routes
 export function budgetRoutesFor(context: AppContext) {
   return new Hono()
     .basePath('/api')
+    .use(requireEtag(context.deps.buildId, context.person.id))
     .route('/', bankRoutes(context))
     .route('/', budgetRoutes(context))
     .route('/', categoriesRoutes(context))

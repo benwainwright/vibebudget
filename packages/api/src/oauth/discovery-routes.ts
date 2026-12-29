@@ -1,3 +1,4 @@
+import { responseEtag } from '#src/app/answer-not-modified.ts';
 import { type Context, Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { SignedIn } from '#src/routes/people.ts';
@@ -36,6 +37,6 @@ function describeSignIn(request: Context) {
 
 export const discoveryRoutes = () =>
   new Hono<SignedIn>()
-    .get(RESOURCE_METADATA_PATH, describeResource)
-    .get(`${RESOURCE_METADATA_PATH}/api/mcp`, describeResource)
-    .get('/.well-known/oauth-authorization-server', describeSignIn);
+    .get(RESOURCE_METADATA_PATH, responseEtag, describeResource)
+    .get(`${RESOURCE_METADATA_PATH}/api/mcp`, responseEtag, describeResource)
+    .get('/.well-known/oauth-authorization-server', responseEtag, describeSignIn);

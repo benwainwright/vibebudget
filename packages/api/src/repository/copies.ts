@@ -13,6 +13,13 @@ export class CopiesStore {
     return required(row).version;
   }
 
+  public async revisions(sources: readonly string[]): Promise<number[]> {
+    const [row] = await this.database.select({ revisions: schema.dataVersion.revisions }).from(schema.dataVersion);
+    const { revisions } = required(row);
+    const bySource = new Map(Object.entries(revisions));
+    return sources.map((source) => bySource.get(source) ?? 0);
+  }
+
   public exportAll(now: Date): Promise<ExportFile> {
     return exportData(this.database, now);
   }

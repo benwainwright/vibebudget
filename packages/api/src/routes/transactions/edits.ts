@@ -1,3 +1,5 @@
+import { LEDGER, SCHEDULES, dataEtag } from '#src/app/data-etag.ts';
+import { etag } from '#src/app/answer-not-modified.ts';
 import {
   isQueryMatch,
   type QueryNode,
@@ -58,16 +60,26 @@ async function searchTransactions(context: AppContext, search: TransactionSearch
 export function editRoutes(context: AppContext) {
   const { repository, automation } = context;
   return new Hono()
-    .get('/transactions', zValidator('query', transactionQuerySchema), async (request) =>
-      request.json(await searchTransactions(context, request.req.valid('query')), HttpStatus.Ok),
+    .get(
+      '/transactions',
+      etag(async (request) => {
+        const search = new URL(request.url).searchParams;
+        const names = search.has('q') ? [...SCHEDULES, 'payee_tags'] : [];
+        return repository.copies.revisions([...LEDGER, 'categories', ...names]);
+      }),
+      zValidator('query', transactionQuerySchema),
+      async (request) => request.json(await searchTransactions(context, request.req.valid('query')), HttpStatus.Ok),
     )
 
     .post('/transactions', zValidator('json', newTransactionSchema), async (request) =>
       request.json(await repository.transactionEdits.createTransaction(request.req.valid('json')), HttpStatus.Created),
     )
 
-    .get('/transactions/:id/category-explanation', zValidator('param', idParameter), async (request) =>
-      request.json(await automation.explain(request.req.valid('param').id), HttpStatus.Ok),
+    .get(
+      '/transactions/:id/category-explanation',
+      dataEtag(repository, { sources: [...LEDGER, ...SCHEDULES, 'rules', 'payee_tags', 'categories'] }),
+      zValidator('param', idParameter),
+      async (request) => request.json(await automation.explain(request.req.valid('param').id), HttpStatus.Ok),
     )
 
     .put('/transactions/:id/splits', zValidator('param', idParameter), zValidator('json', splitsSchema), async (request) =>

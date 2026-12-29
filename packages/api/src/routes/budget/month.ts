@@ -1,4 +1,5 @@
-import { assignSchema, formatMoney, type Minor } from '@budget/core';
+import { LEDGER, MONTH, dataEtag } from '#src/app/data-etag.ts';
+import { assignSchema, formatMoney, monthOf, type Minor } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { ChangedElsewhereError } from '#src/errors.ts';
@@ -15,7 +16,7 @@ function requireAsSeen({ before, was = before, amount }: { before: Minor; was: M
 
 export function monthRoutes({ repository, now, today }: AppContext) {
   return new Hono()
-    .get('/budget/:month', zValidator('param', monthParameter), async (request) => {
+    .get('/budget/:month', dataEtag(repository, { sources: MONTH, today }), zValidator('param', monthParameter), async (request) => {
       const { month } = request.req.valid('param');
       const readMonth = await monthReader({ repository, today: today() });
       return request.json(readMonth(month), HttpStatus.Ok);
@@ -36,9 +37,17 @@ export function monthRoutes({ repository, now, today }: AppContext) {
         return request.json(assignment, HttpStatus.Ok);
       },
     )
+    .route('/', activityRoutes({ repository, today }));
+}
 
-    .get('/budget/:month/categories/:id/activity', zValidator('param', categoryMonthParameter), async (request) => {
+function activityRoutes({ repository, today }: Pick<AppContext, 'repository' | 'today'>) {
+  return new Hono().get(
+    '/budget/:month/categories/:id/activity',
+    dataEtag(repository, { sources: [...LEDGER, 'categories', 'withdrawal_categories', 'assignments'], today: () => monthOf(today()) }),
+    zValidator('param', categoryMonthParameter),
+    async (request) => {
       const { month, id } = request.req.valid('param');
       return request.json(await repository.budget.categoryActivity({ month, categoryId: id, today: today() }), HttpStatus.Ok);
-    });
+    },
+  );
 }

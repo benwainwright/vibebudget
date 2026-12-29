@@ -1,3 +1,4 @@
+import { responseEtag } from '#src/app/answer-not-modified.ts';
 import { hasText, messageOf } from '@budget/core';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { areSecretsEqual } from '#src/auth.ts';
@@ -91,18 +92,18 @@ export function cronRoutes(dependencies: AppDependencies, jobsOf: JobsOf) {
   return new Hono()
     .use('/cron/*', requireCronSecret(dependencies.cronSecret))
 
-    .get('/cron/quick-sync', async (request) =>
+    .get('/cron/quick-sync', responseEtag, async (request) =>
       request.json({ results: await quickSyncDue({ appDependencies: dependencies, jobsOf, address: address(request) }) }, HttpStatus.Ok),
     )
 
-    .get('/cron/sync', async (request) =>
+    .get('/cron/sync', responseEtag, async (request) =>
       request.json(
         { people: await runForEveryone({ people, jobsOf, name: 'Daily', job: (jobs) => jobs.dailySync(address(request)) }) },
         HttpStatus.Ok,
       ),
     )
 
-    .get('/cron/midnight', async (request) =>
+    .get('/cron/midnight', responseEtag, async (request) =>
       request.json(
         { people: await runForEveryone({ people, jobsOf, name: 'Midnight', job: (jobs) => jobs.midnightSync(address(request)) }) },
         HttpStatus.Ok,
