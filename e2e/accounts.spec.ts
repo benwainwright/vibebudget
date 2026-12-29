@@ -24,6 +24,30 @@ test('adds an account kept by hand, on the budget', async () => {
   await shell.goToSetting('Accounts');
 });
 
+test('revalidates saved accounts and displays them when the server returns 304', async () => {
+  const { accounts, page } = prepared().app;
+  const network = await page.context().newCDPSession(page);
+  await network.send('Network.enable');
+  const reads: string[] = [];
+  const unchanged = new Set<string>();
+  network.on('Network.requestWillBeSent', ({ request, requestId }) => {
+    if (request.method === 'GET' && new URL(request.url).pathname === '/api/accounts') {
+      reads.push(requestId);
+    }
+  });
+  network.on('Network.responseReceivedExtraInfo', ({ requestId, statusCode }) => {
+    if (statusCode === 304) {
+      unchanged.add(requestId);
+    }
+  });
+  await accounts.goto();
+  await expect(accounts.account('Joint')).toContainText('£250.00');
+  await accounts.goto();
+  await expect(accounts.account('Joint')).toContainText('£250.00');
+  await expect.poll(() => reads.some((id) => unchanged.has(id))).toBe(true);
+  await network.detach();
+});
+
 test('adds a tracking account, which stays off the budget', async () => {
   const { app } = prepared();
   const { accounts, budget, shell } = app;

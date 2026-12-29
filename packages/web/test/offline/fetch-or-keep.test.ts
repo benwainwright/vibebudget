@@ -30,6 +30,15 @@ const accounts = () => unwrap(client.accounts.$get());
 const addGroup = () => unwrap(client.groups.$post({ json: { name: 'Bills' } }, sentOnce()));
 
 describe('asking the server', () => {
+  it('asks the browser to revalidate API reads and leaves writes alone', async () => {
+    signInAs('ben');
+    const api = mockApi({ 'GET /api/accounts': [], 'POST /api/groups': { name: 'Bills' } });
+    await accounts();
+    await addGroup();
+    expect(api.fetch.mock.calls.at(0)?.[1]?.cache).toBe('no-cache');
+    expect(api.fetch.mock.calls.at(1)?.[1]?.cache).toBeUndefined();
+  });
+
   it('goes offline when it can’t be reached, or takes too long', async () => {
     for (const error of [new TypeError('Failed to fetch'), new DOMException('Too slow', 'TimeoutError')]) {
       onlineManager.setOnline(true);

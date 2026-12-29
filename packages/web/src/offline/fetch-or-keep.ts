@@ -33,7 +33,10 @@ async function reached(request: Promise<Response>, lost: () => Error): Promise<R
 }
 
 export async function fetchOrKeep(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
-  if (init.method === 'GET' || tokenStore.get() === null) {
+  if (init.method === 'GET') {
+    return reached(signedFetch(input, { cache: 'no-cache', ...init }), () => new UnreachableError());
+  }
+  if (tokenStore.get() === null) {
     return reached(signedFetch(input, init), () => new UnreachableError());
   }
   const change = unsentChange(input, init);
