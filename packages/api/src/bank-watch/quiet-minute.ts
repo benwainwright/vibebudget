@@ -20,5 +20,5 @@ export async function quietMinute({ request, cronSecret, watch }: QuietMinuteInp
   ) {
     return null;
   }
-  return (await watch.due()) === null ? Response.json({ results: [] }) : null;
+  return (await watch.due()) === null ? Response.json({ results: [] }, { headers: { 'cache-control': 'no-store' } }) : null;
 }

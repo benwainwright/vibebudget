@@ -119,6 +119,14 @@ describe('browser caching', () => {
     expect(await get('/api/accounts', accounts)).toHaveProperty('status', 304);
   });
 
+  it.each(['/api/pots', '/api/pots/all'])('always reads %s without issuing a validator', async (path) => {
+    const get = await signedIn(testApp);
+    const response = await get(path, 'W/"previous"');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('etag')).toBeNull();
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
   it('never answers "not modified" to another deployment', async () => {
     const other = await createTestApp({ buildId: 'dpl_2' });
     const { headers } = await (await signedIn(other))('/api/dashboard');

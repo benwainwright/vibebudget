@@ -16,6 +16,11 @@ export function etag(generate: Generator): MiddlewareHandler {
   return declaration;
 }
 
+export const noEtag: MiddlewareHandler = async (context, next) => {
+  context.header('cache-control', 'no-store');
+  await next();
+};
+
 export const responseEtag = etag(() => fromResponse);
 
 function tagFor({ build, owner, url }: { build: string; owner: string; url: string }, data: unknown) {
@@ -40,7 +45,7 @@ function headersFor(etag: string) {
 
 function generatorFor(context: Context) {
   const route = matchedRoutes(context).filter(({ method }) => method === 'GET');
-  if (context.req.method !== 'GET' || route.length === 0) {
+  if (context.req.method !== 'GET' || route.length === 0 || route.some(({ handler }) => handler === noEtag)) {
     return;
   }
   const generate = route.map(({ handler }) => generators.get(handler)).find((entry) => entry !== undefined);

@@ -22,6 +22,8 @@ const post = (path: string, body: unknown = {}) =>
 
 const quickSync = async () => {
   const { response } = await monzoApp.cron('quick-sync');
+  expect(response.headers.get('etag')).toBeNull();
+  expect(response.headers.get('cache-control')).toBe('no-store');
   return ((await response.json()) as { results: { imported: number; error?: string }[] }).results;
 };
 
