@@ -7,6 +7,7 @@ import {
   notificationChoiceSchema,
   notificationKindParameterSchema,
   resetSchema,
+  reviewChangesSchema,
   snoozeSchema,
   targetSchema,
 } from '@budget/core';
@@ -141,6 +142,36 @@ const TARGET_TOOLS: Tool[] = [
   },
 ];
 
+const REVIEW_TOOLS: Tool[] = [
+  {
+    name: 'get_month_review',
+    title: 'Review last month',
+    description:
+      'What came in and went out last month, whether it has been reviewed (isReviewed), and the targets that don’t fit what the last three full months spent. A low one was gone over in most of those months; a high one was never nearly reached. suggested is a better amount, by the week for a weekly target.',
+    method: 'GET',
+    path: '/review',
+  },
+  {
+    name: 'preview_month_review',
+    title: 'See what changing targets in a review would do',
+    description:
+      'For each month from this one on, what new targets would send back to Ready to Assign (takenBack) and assign (added). short is what Ready to Assign can’t cover, and fromLater what later months could give towards it. Only categories get_month_review suggests can be changed. Changes nothing.',
+    method: 'POST',
+    path: '/review/preview',
+    body: reviewChangesSchema,
+    readsOnly: true,
+  },
+  {
+    name: 'save_month_review',
+    title: 'Finish reviewing last month',
+    description:
+      'Set new targets from this month on, move money in the months already funded to match, and mark last month as reviewed. Give no changes to leave every target as it is. Preview it first. A month can only be reviewed once.',
+    method: 'POST',
+    path: '/review',
+    body: reviewChangesSchema,
+  },
+];
+
 const AUTO_BUDGET_TOOLS: Tool[] = [
   {
     name: 'run_auto_budget',
@@ -217,4 +248,4 @@ const HOME_TOOLS: Tool[] = [
   },
 ];
 
-export const BUDGET_TOOLS: Tool[] = [...MONTH_TOOLS, ...TARGET_TOOLS, ...AUTO_BUDGET_TOOLS, ...HOME_TOOLS];
+export const BUDGET_TOOLS: Tool[] = [...MONTH_TOOLS, ...TARGET_TOOLS, ...REVIEW_TOOLS, ...AUTO_BUDGET_TOOLS, ...HOME_TOOLS];

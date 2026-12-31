@@ -3,7 +3,7 @@ import type * as schema from '#src/db/schema.ts';
 import type { Repository } from '#src/repository/repository.ts';
 
 type Table = (typeof schema)[keyof typeof schema]['_']['name'];
-export type Source = Table | 'payees-not-same' | 'dismissedScheduleSuggestions' | 'dashboard' | 'notifications';
+export type Source = Table | 'payees-not-same' | 'dismissedScheduleSuggestions' | 'dashboard' | 'notifications' | 'monthReviewed';
 type ReadSources = {
   readonly [Store in keyof Repository]?: { readonly [Method in keyof Repository[Store]]?: readonly Source[] };
 };
@@ -22,6 +22,7 @@ const BUDGET = [
   'target_snoozes',
   'given_up',
 ] as const;
+const REVIEW = [...BUDGET, ...SCHEDULES, 'settings', 'monthReviewed'] as const;
 const PAYEES = ['transactions', 'payee_tags', 'rules'] as const;
 
 export const READ_SOURCES = {
@@ -42,6 +43,7 @@ export const READ_SOURCES = {
     readPayeeTagMap: ['payee_tags'],
   },
   reports: { readSpendingReport: LEDGER, reportActivity: LEDGER, readPayeeReport: LEDGER, readBalanceReport: ['transactions', 'accounts'] },
+  reviews: { readReview: REVIEW, previewReview: REVIEW },
   rules: { listRules: ['rules'] },
   scenarios: { listScenarios: ['scenarios'], getScenario: ['scenarios'] },
   schedulePayments: { listOverdueOptions: PAYMENTS },

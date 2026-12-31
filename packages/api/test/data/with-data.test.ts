@@ -7,7 +7,7 @@ import { createWithData } from '#src/data/with-data.ts';
 import { perTest } from '#test/support/per-test.ts';
 import { createRepository, databaseOf } from '#test/support/repository.ts';
 
-const SETTINGS_KEYS = ['payees-not-same', 'dismissedScheduleSuggestions', 'dashboard', 'notifications'];
+const SETTINGS_KEYS = ['payees-not-same', 'dismissedScheduleSuggestions', 'dashboard', 'notifications', 'monthReviewed'];
 
 const held = perTest(async () => {
   const { repository } = await createRepository();

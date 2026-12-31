@@ -18,6 +18,7 @@ import { BankUpdatesStore } from './bank-updates.ts';
 import { TypedInStore } from './typed-in.ts';
 import { ImportsStore } from './imports.ts';
 import { StatementsStore } from './statements.ts';
+import { ReviewsStore } from './reviews.ts';
 import { RulesStore } from './rules.ts';
 import { PayeesStore } from './payees.ts';
 import { SchedulesStore } from './schedules.ts';
@@ -50,6 +51,7 @@ export class Repository extends OnDatabase {
   public readonly typedIn = new TypedInStore(this.database, this);
   public readonly imports = new ImportsStore(this.database, this);
   public readonly statements = new StatementsStore(this.database, this);
+  public readonly reviews = new ReviewsStore(this);
   public readonly rules = new RulesStore(this.database, this);
   public readonly payees = new PayeesStore(this.database, this);
   public readonly schedules = new SchedulesStore(this.database, this);

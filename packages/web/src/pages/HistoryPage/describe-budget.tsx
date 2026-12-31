@@ -1,5 +1,6 @@
 import { WalletOutlined } from '@ant-design/icons';
 import { formatMonth, getMonthOf, requirePresent } from '@budget/core';
+import { AmountsTable } from '#src/components/features/history/AmountsTable/AmountsTable.tsx';
 import { formatMoneyAmount } from '#src/lib/format.ts';
 import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import type { DescribedEntry } from './described-entry.ts';
@@ -21,6 +22,14 @@ export function describeBudget({ at, changes, how, month }: BudgetEntry): Descri
   const monthName = formatMonth(month);
   if (how === 'assign' || how === 'move') {
     return { icon, title: describeMove(changes), more: month === getMonthOf(at) ? undefined : `${monthName} budget` };
+  }
+  if (how === 'review') {
+    return {
+      icon,
+      title: `Changed what’s assigned in ${monthName}`,
+      more: 'From a monthly review',
+      details: <AmountsTable title="Changed to fit new targets" columns={['Category', 'Change']} rows={changes} />,
+    };
   }
   return {
     icon,

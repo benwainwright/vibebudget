@@ -410,6 +410,17 @@ export {
   type HistoryCursor,
   historyQuerySchema,
 } from './history.ts';
+export {
+  planTargetChanges,
+  summariseTargetChanges,
+  type TargetChange,
+  type TargetChangePlan,
+  type TargetChangesInput,
+  type TargetChangeSummary,
+} from './review/target-changes.ts';
+export { listTargetSuggestions, type ReviewInput, type TargetSuggestion } from './review/target-fit.ts';
+export { buildMonthReview, findMonthToReview, type MonthReview } from './review/month-review.ts';
+export { reviewChangesSchema, type ReviewChangesInput } from './schemas/review.ts';
 export { applyScenario } from './scenarios/apply.ts';
 export {
   removePayment,

@@ -5,6 +5,7 @@ import {
   DASHBOARD_SECTIONS,
   DEFAULT_NOTIFICATION_SETTINGS,
   isAnyOf,
+  type Month,
   type NotificationChoice,
   type NotificationKind,
   type NotificationSettings,
@@ -12,6 +13,7 @@ import {
 import type { Database } from '#src/db/client.ts';
 
 const NOTIFICATIONS_KEY = 'notifications';
+const MONTH_REVIEWED_KEY = 'monthReviewed';
 
 const keepKnown = (list: readonly string[]) => list.filter((id) => isAnyOf(DASHBOARD_SECTIONS, id));
 
@@ -56,6 +58,23 @@ export class SettingsStore {
     const settings = { ...(await this.getNotificationSettings()), [kind]: choice };
     await this.setSetting(NOTIFICATIONS_KEY, settings);
     return settings;
+  }
+
+  public async getReviewedMonth(): Promise<Month | null> {
+    return this.getSetting<Month>(MONTH_REVIEWED_KEY);
+  }
+
+  public async markReviewed(month: Month): Promise<boolean> {
+    const marked = await this.database
+      .insert(schema.settings)
+      .values({ key: MONTH_REVIEWED_KEY, value: month })
+      .onConflictDoUpdate({
+        target: schema.settings.key,
+        set: { value: month },
+        setWhere: sql`${schema.settings.value} <> to_jsonb(${month}::text)`,
+      })
+      .returning({ key: schema.settings.key });
+    return marked.length > 0;
   }
 
   public async claimLock({ key, token, now, until }: { key: string; token: string; now: string; until: string }): Promise<boolean> {

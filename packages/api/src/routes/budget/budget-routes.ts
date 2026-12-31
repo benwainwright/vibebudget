@@ -7,6 +7,7 @@ import { createMonthRoutes } from './month.ts';
 import { createMonthsRoutes } from './months.ts';
 import { moveRoutes } from './moves.ts';
 import { reportRoutes } from './reports.ts';
+import { createReviewRoutes } from './review.ts';
 import { createTargetRoutes } from './targets.ts';
 
 export function createBudgetRoutes(context: AppContext) {
@@ -18,5 +19,6 @@ export function createBudgetRoutes(context: AppContext) {
     .route('/', createTargetRoutes(context))
     .route('/', moveRoutes(context))
     .route('/', reportRoutes(context))
+    .route('/', createReviewRoutes(context))
     .route('/', createForecastRoutes(context));
 }

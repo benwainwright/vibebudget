@@ -1,21 +1,11 @@
-import { requirePresent } from '#src/lookup.ts';
+import { sumByMonthAndCategory } from '#src/budget/sum-assignments.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
-import { groupBy } from '#src/collections.ts';
-import { sum } from '#src/money.ts';
 import { getMonthOf } from '#src/month.ts';
 import { payDaysAfter } from './horizon.ts';
 import { listOverfunded } from './overfunded.ts';
 import { AutoBudgetPlan } from './plan.ts';
 import { computeTakenOutAhead } from './taken-out-ahead.ts';
-import type { AutoBudgetInput, AutoBudgetResult, AutoBudgetStep } from './types.ts';
-
-function sumByMonthAndCategory(steps: readonly AutoBudgetStep[]): AutoBudgetResult['assignments'] {
-  const byMonthAndCategory = groupBy(steps, ({ month, categoryId }) => `${month}|${categoryId}`);
-  return Array.from(byMonthAndCategory.values(), (same) => {
-    const { month, categoryId } = requirePresent(same[0]);
-    return { month, categoryId, amount: sum(same.map((step) => step.amount)) };
-  });
-}
+import type { AutoBudgetInput, AutoBudgetResult } from './types.ts';
 
 export function computeAutoBudget(input: AutoBudgetInput): AutoBudgetResult {
   const payDays = payDaysAfter(input.schedules, input.today);

@@ -145,6 +145,18 @@ describe('history', () => {
     expect(screen.getByRole('button', { name: /Reset what’s overfunded in December 2026/ })).toBeInTheDocument();
   });
 
+  it('opens a review to say what each category gained or gave back', async () => {
+    const changes = [
+      { name: 'Fun', amount: -2000 },
+      { name: 'Food', amount: 1500 },
+    ];
+    setUp({ entries: [budget({ id: 'b1', at: '2026-12-14T15:00:00Z', how: 'review', changes })], next: null });
+    const { user } = renderApp('/history');
+    await user.click(await screen.findByRole('button', { name: /Changed what’s assigned in December 2026/ }));
+    const cells = cellsIn(screen.getByRole('table', { name: 'Changed to fit new targets' }));
+    expect(cells.map((cell) => cell.textContent)).toEqual(['Fun', '-£20.00', 'Food', '£15.00']);
+  });
+
   it('shows only one kind when asked, and fetches earlier entries', async () => {
     const next = { before: '2026-12-14T15:00:00.000000Z', beforeId: 'p1' };
     const api = setUp(({ query }: ApiRequest) => {
