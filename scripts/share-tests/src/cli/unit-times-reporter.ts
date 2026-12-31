@@ -52,11 +52,15 @@ for (const name of names) {
     }
   }
 }
+const neverRun = findMissing({ files: tests, ran: finished.map(({ test }) => test) });
+const totals = summariseUnits(finished, neverRun);
 const summaryPage = process.env['GITHUB_STEP_SUMMARY'];
 if (summaryPage !== undefined) {
-  const neverRun = findMissing({ files: tests, ran: finished.map(({ test }) => test) });
-  appendFileSync(summaryPage, summariseUnits(finished, neverRun));
+  appendFileSync(summaryPage, totals);
 }
+process.on('exit', () => {
+  process.stdout.write(`\n${totals}`);
+});
 const missing = findMissing({ files: tests, ran: times.keys() });
 if (missing.length > 0) {
   throw new Error('These tests failed or didn’t run: ' + missing.join(', '));
