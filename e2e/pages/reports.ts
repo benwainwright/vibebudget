@@ -30,6 +30,10 @@ export class ReportsPage extends Component {
     return this.page.getByRole('table', { name: 'Balances by account and month' }).getByTestId(`balance-${name}`);
   }
 
+  public costOf(name: string): Locator {
+    return this.page.getByRole('table', { name: 'Regular payments by cost' }).getByTestId(`regular-${name}`);
+  }
+
   public spendingOn(category: string): Locator {
     return this.spending.getByTestId(`row-${category}`);
   }

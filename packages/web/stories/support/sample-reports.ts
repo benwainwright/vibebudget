@@ -1,5 +1,14 @@
-import { addMonths, listMonths, sum, type BalanceReport, type PayeeReport, type ReportActivity, type SpendingReport } from '@budget/core';
-import { CURRENT_ACCOUNT, SHOPPING, THIS_MONTH } from './sample-money.ts';
+import {
+  addMonths,
+  listMonths,
+  sum,
+  type BalanceReport,
+  type PayeeReport,
+  type RecurringSummary,
+  type ReportActivity,
+  type SpendingReport,
+} from '@budget/core';
+import { CURRENT_ACCOUNT, RENT, SCHEDULES, SHOPPING, THIS_MONTH } from './sample-money.ts';
 
 const MONTHS_BEFORE = 2;
 
@@ -60,6 +69,8 @@ export const BALANCES: BalanceReport = {
     { accountId: 'loan', name: 'Car loan', balances: listAmountsOf({ before: -310_000, last: -290_000, now: -270_000 }) },
   ],
 };
+
+export const REGULAR: RecurringSummary[] = SCHEDULES.map((schedule) => ({ ...RENT, ...schedule }));
 
 export const SPENDING: SpendingReport = {
   months: REPORT_MONTHS,

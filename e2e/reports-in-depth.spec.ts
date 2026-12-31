@@ -116,6 +116,17 @@ test('shows what came in and went out, and net worth across every account, over 
   await expect(worth).toContainText(/Net worth-?£/);
 });
 
+test('adds up what regular payments cost a month and a year', async () => {
+  const { app, api } = prepared();
+  const { reports, page } = app;
+  await api.schedule({ name: 'Magazine', amount: -5200, frequency: 'yearly', anchorDate: daysFromToday(40), query: 'payee = Magazine' });
+  await page.goto('/reports');
+  await reports.tab('Regular payments');
+  await expect(reports.costOf('Rent')).toContainText('£8,400.00');
+  await expect(reports.costOf('Magazine')).toContainText('£4.33');
+  await expect(reports.costOf('group-Going out')).toContainText('£58,852.00');
+});
+
 test('shows the budget’s history by kind, with what a reset put back, and earlier entries', async () => {
   const { app, api, ids } = prepared();
   const { budget, page } = app;

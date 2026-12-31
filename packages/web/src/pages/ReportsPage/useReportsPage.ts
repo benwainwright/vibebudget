@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router';
 
-const TABS = ['spending', 'payees', 'trends'] as const;
+const TABS = ['spending', 'payees', 'trends', 'regular'] as const;
 
 const without = (parameters: URLSearchParams, name: string) => new URLSearchParams([...parameters].filter(([key]) => key !== name));
 

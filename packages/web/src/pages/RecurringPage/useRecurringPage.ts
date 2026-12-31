@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
 import { useCategories, useRecurring } from '#src/queries/use-queries.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
+import { isInactive } from '#src/lib/inactive-schedule.ts';
 import { useSorting } from '#src/lib/useSorting.ts';
-import { sortPayments, isInactive, SORT_KEYS, UNSORTED } from './sorting.ts';
+import { sortPayments, SORT_KEYS, UNSORTED } from './sorting.ts';
 import { useEditedSchedule } from './useEditedSchedule.ts';
 import { useScheduleChanges } from './useScheduleChanges.ts';
 

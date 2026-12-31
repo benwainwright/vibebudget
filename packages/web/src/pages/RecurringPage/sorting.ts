@@ -1,14 +1,6 @@
 import { findToday } from '#src/lib/find-today.ts';
-import { type RecurringSummary, findDateBounds, formatBoundedQuery } from '@budget/core';
+import { type RecurringSummary, formatBoundedQuery } from '@budget/core';
 import type { Sorted } from '#src/lib/useSorting.ts';
-
-export const isInactive = (series: RecurringSummary, today: string) => {
-  const end = findDateBounds(series.query).to;
-  return (
-    (end !== null && end <= today) ||
-    (series.nextDue === null && (series.lastDate !== null || end !== null || series.settledByHand?.dismissed === true))
-  );
-};
 
 export const describeEndedToday = (query: string) => formatBoundedQuery({ query, from: null, to: findToday() });
 

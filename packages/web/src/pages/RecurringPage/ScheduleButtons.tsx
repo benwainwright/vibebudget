@@ -7,8 +7,8 @@ import { deleteItem, editItem } from '#src/components/core/MoreMenu/usual-items.
 import { ChangePanel } from '#src/components/domain/payments/ChangePayment/ChangePanel.tsx';
 import { useChangePayment } from '#src/components/domain/payments/ChangePayment/useChangePayment.ts';
 import { formatDate } from '#src/lib/format.ts';
+import { isInactive } from '#src/lib/inactive-schedule.ts';
 import { describeScheduleWarning } from './schedule-warning.ts';
-import { isInactive } from './sorting.ts';
 import type { Schedules } from './useRecurringPage.ts';
 
 interface ScheduleButtonsProperties extends Pick<Schedules, 'today' | 'setEditing' | 'cancel' | 'remove'> {
