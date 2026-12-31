@@ -96,6 +96,19 @@ test('turns a rule off, and edits it', async () => {
   await expect(rules.rule('Coffee shops')).toBeVisible();
 });
 
+test('puts a deleted rule back in its place', async () => {
+  const { app } = prepared();
+  const { rules } = app;
+  await expect.poll(() => rules.ruleNames()).toEqual(['Fuel', 'Coffee shops']);
+  await rules.delete('Fuel');
+  await expect(rules.rule('Fuel')).toHaveCount(0);
+  await rules.undo('Deleted Fuel');
+  await expect.poll(() => rules.ruleNames()).toEqual(['Fuel', 'Coffee shops']);
+  await expect(rules.isOn('Fuel')).toBeEnabled();
+  await app.reload();
+  await expect.poll(() => rules.ruleNames()).toEqual(['Fuel', 'Coffee shops']);
+});
+
 test('deletes a rule, leaving what it categorised', async () => {
   const { app, current } = prepared();
   const { rules, transactions } = app;

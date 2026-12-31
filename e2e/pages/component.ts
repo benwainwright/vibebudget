@@ -98,6 +98,10 @@ export class Component {
     return this.page.locator('.ant-message, .ant-notification').getByText(text);
   }
 
+  public async undo(text: string) {
+    await this.page.locator('.ant-notification-notice').filter({ hasText: text }).getByRole('button', { name: 'Undo' }).click();
+  }
+
   public dialog(name: string | RegExp): Locator {
     return this.page.getByRole('dialog', { name });
   }

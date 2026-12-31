@@ -51,6 +51,45 @@ test('lists the changes made to the budget in the history', async () => {
   await expect(budget.readyToAssign).toContainText('£300.00');
 });
 
+test('takes back money just moved, from the notice', async () => {
+  const { app } = prepared();
+  const { budget } = app;
+  await budget.moveMoney({ name: 'Rent', amount: '30', other: { to: 'Fun' } });
+  await expect(budget.available('Fun')).toHaveText('£80.00');
+  await budget.undo('Moved £30.00 from Rent to Fun');
+  await expect(budget.available('Fun')).toHaveText('£50.00');
+  await expect(budget.available('Rent')).toHaveText('£400.00');
+  await app.reload();
+  await expect(budget.available('Fun')).toHaveText('£50.00');
+});
+
+test('keeps the page and what’s typed when the server fails after it has loaded', async () => {
+  const { app } = prepared();
+  const { budget, page } = app;
+  const { promise: isTyped, resolve: letFail } = Promise.withResolvers<undefined>();
+  await page.route('**/api/budget/*', async (route) => {
+    await isTyped;
+    await route.fulfill({ status: 500, json: { error: 'The server is having a rest' } });
+  });
+  await budget.assign('Fun', '51');
+  const panel = await budget.openMoveMoney('Rent');
+  const amount = panel.getByLabel('Amount to move');
+  await amount.fill('12.3');
+  const failed = page.waitForResponse((response) => response.status() === 500);
+  letFail(undefined);
+  await failed;
+  await amount.press('End');
+  await amount.pressSequentially('4');
+  await expect(amount).toHaveValue('12.34');
+  await expect(budget.category('Rent')).toBeVisible();
+  await expect(page.getByText(/^Couldn’t load/)).toHaveCount(0);
+  await page.unroute('**/api/budget/*');
+  await budget.goto();
+  await expect(budget.available('Fun')).toHaveText('£51.00');
+  await budget.assign('Fun', '50');
+  await expect(budget.available('Fun')).toHaveText('£50.00');
+});
+
 test('sets a weekly target, then removes it', async () => {
   const { app } = prepared();
   const { budget } = app;
