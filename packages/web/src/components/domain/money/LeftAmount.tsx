@@ -1,7 +1,7 @@
 import type { Minor } from '@budget/core';
 import { Typography } from 'antd';
-import { money } from '#src/lib/format.ts';
-import { leftTone } from '#src/lib/left-tone.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
+import { getLeftTone } from '#src/lib/left-tone.ts';
 
 interface LeftAmountProperties {
   readonly available: Minor;
@@ -10,8 +10,8 @@ interface LeftAmountProperties {
 
 export function LeftAmount({ available, needs }: LeftAmountProperties) {
   return (
-    <Typography.Text type={leftTone(available, needs)} style={{ whiteSpace: 'nowrap' }}>
-      {money(available)}
+    <Typography.Text type={getLeftTone(available, needs)} style={{ whiteSpace: 'nowrap' }}>
+      {formatMoneyAmount(available)}
     </Typography.Text>
   );
 }

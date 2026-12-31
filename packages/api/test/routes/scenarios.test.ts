@@ -71,9 +71,9 @@ describe('scenarios', () => {
   });
 
   it('counts a change to one as a change to the forecast', async () => {
-    const before = await testApp.repository.copies.dataVersion();
+    const before = await testApp.repository.copies.getDataVersion();
     await make();
-    expect(await testApp.repository.copies.dataVersion()).not.toBe(before);
+    expect(await testApp.repository.copies.getDataVersion()).not.toBe(before);
   });
 
   it('goes with an export', async () => {

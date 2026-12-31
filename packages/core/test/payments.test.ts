@@ -1,27 +1,27 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  autoBudget,
+  computeAutoBudget,
   automate,
-  billsDue,
-  billsShort,
+  listBillsDue,
+  computeBillsShort,
   type BudgetInput,
   type CategoryTarget,
   computeBudget,
-  expectedPayment,
+  buildExpectedPayment,
   explainCategory,
   fitSplits,
-  forecast,
+  computeForecast,
   isLeftoverCounted,
   isPaid,
-  nextDue,
-  nextPayment,
-  owedBefore,
+  findNextDue,
+  findNextPayment,
+  sumOwedBefore,
   type PaymentChange,
-  payments,
+  listPayments,
   payPeriod,
   type RecurringTransaction,
-  targetDates,
-  upcomingPayments,
+  listTargetDates,
+  listUpcomingPayments,
   withScheduled,
 } from '#src/index.ts';
 import { shareDate } from '#src/targets.ts';
@@ -71,28 +71,30 @@ const withoutChanges = (schedule: RecurringTransaction): RecurringTransaction =>
 
 describe('a payment changed just once', () => {
   it('moves only that payment', () => {
-    expect(payments({ schedule: pay(), from: '2026-11-01', to: '2027-01-31' }).map((payment) => [payment.date, payment.amount])).toEqual([
+    expect(
+      listPayments({ schedule: pay(), from: '2026-11-01', to: '2027-01-31' }).map((payment) => [payment.date, payment.amount]),
+    ).toEqual([
       ['2026-11-27', 300_000],
       ['2026-12-23', 440_000],
       ['2027-01-27', 300_000],
     ]);
 
-    expect(payments({ schedule: pay(), from: '2026-12-25', to: '2026-12-31' })).toEqual([]);
-    expect(payments({ schedule: pay({ anchorDate: '2026-10-15' }), from: '2026-12-01', to: '2026-12-31' }).map(({ date }) => date)).toEqual(
-      ['2026-12-15'],
-    );
+    expect(listPayments({ schedule: pay(), from: '2026-12-25', to: '2026-12-31' })).toEqual([]);
+    expect(
+      listPayments({ schedule: pay({ anchorDate: '2026-10-15' }), from: '2026-12-01', to: '2026-12-31' }).map(({ date }) => date),
+    ).toEqual(['2026-12-15']);
   });
 
   it('is what’s next, even the first one brought forward', () => {
-    expect(nextDue(pay(), '2026-11-27')).toBe('2026-12-23');
-    expect(nextDue(pay(), '2026-12-23')).toBe('2027-01-27');
-    expect(nextPayment(pay({ anchorDate: '2026-12-27' }), null)?.date).toBe('2026-12-23');
-    expect(nextPayment(pay({ frequency: 'once', anchorDate: '2026-12-27' }), null)?.date).toBe('2026-12-23');
-    expect(nextPayment(pay({ anchorDate: '2026-12-27', query: 'date < 2026-12-01' }), null)).toBeNull();
+    expect(findNextDue(pay(), '2026-11-27')).toBe('2026-12-23');
+    expect(findNextDue(pay(), '2026-12-23')).toBe('2027-01-27');
+    expect(findNextPayment(pay({ anchorDate: '2026-12-27' }), null)?.date).toBe('2026-12-23');
+    expect(findNextPayment(pay({ frequency: 'once', anchorDate: '2026-12-27' }), null)?.date).toBe('2026-12-23');
+    expect(findNextPayment(pay({ anchorDate: '2026-12-27', query: 'date < 2026-12-01' }), null)).toBeNull();
   });
 
   it('shows as coming up on its new date, first payment or not', () => {
-    const [payment] = upcomingPayments({ recurring: [pay({ anchorDate: '2026-12-27' })], matches: [], today: '2026-12-22' });
+    const [payment] = listUpcomingPayments({ recurring: [pay({ anchorDate: '2026-12-27' })], matches: [], today: '2026-12-22' });
     expect(payment).toMatchObject({
       date: '2026-12-23',
       due: '2026-12-27',
@@ -101,7 +103,7 @@ describe('a payment changed just once', () => {
       splits: change().splits,
       usual: { amount: 300_000, categoryId: 'income', isSalary: true },
     });
-    expect(upcomingPayments({ recurring: [pay()], matches: seen, today: '2026-12-24' })).toMatchObject([
+    expect(listUpcomingPayments({ recurring: [pay()], matches: seen, today: '2026-12-24' })).toMatchObject([
       { date: '2026-12-23', status: 'late' },
     ]);
   });
@@ -164,7 +166,7 @@ describe('a payment changed just once', () => {
       ['expenses', 7000, [-7000]],
     ]);
     expect(
-      billsDue({
+      listBillsDue({
         budget: month,
         recurring: [bill],
         matches: paid,
@@ -175,7 +177,7 @@ describe('a payment changed just once', () => {
       { categoryId: 'bills', needed: 8000 },
       { categoryId: 'expenses', needed: 7000 },
     ]);
-    const { steps } = autoBudget({
+    const { steps } = computeAutoBudget({
       budget,
       schedules: [bill],
       paid: new Map([['bill', paid.map(({ date }) => date)]]),
@@ -197,7 +199,7 @@ describe('a payment changed just once', () => {
       isSalary: false,
       changes: [],
     });
-    const result = forecast({
+    const result = computeForecast({
       today: '2026-12-22',
       months: 0,
       opening: 50_000,
@@ -225,7 +227,7 @@ describe('fitSplits', () => {
 });
 
 const due = ({ schedule, from, to }: { schedule: RecurringTransaction; from: string; to: string }) =>
-  payments({ schedule, from, to }).map((payment) => payment.date);
+  listPayments({ schedule, from, to }).map((payment) => payment.date);
 
 describe('the ends of a range', () => {
   it('counts payments on its first and last days, changed or not', () => {
@@ -239,9 +241,9 @@ describe('the ends of a range', () => {
   });
 
   it('counts a payment due today as due, and one from yesterday as late', () => {
-    const [payment] = payments({ schedule: pay({ changes: [] }), from: '2026-12-27', to: '2026-12-27' });
-    expect(expectedPayment({ schedule: pay(), payment: payment!, today: '2026-12-27' }).status).toBe('due');
-    expect(expectedPayment({ schedule: pay(), payment: payment!, today: '2026-12-28' }).status).toBe('late');
+    const [payment] = listPayments({ schedule: pay({ changes: [] }), from: '2026-12-27', to: '2026-12-27' });
+    expect(buildExpectedPayment({ schedule: pay(), payment: payment!, today: '2026-12-27' }).status).toBe('due');
+    expect(buildExpectedPayment({ schedule: pay(), payment: payment!, today: '2026-12-28' }).status).toBe('late');
   });
 });
 
@@ -249,12 +251,12 @@ describe('a schedule that starts later', () => {
   const job = pay({ changes: [], anchorDate: '2027-02-28' });
 
   it('expects nothing before its first payment, though an earlier one matched it', () => {
-    expect(nextDue(job, '2026-10-02')).toBe('2027-02-28');
-    expect(nextDue({ ...job, query: 'payee ~ acme and date >= 2027-03-15' }, '2026-10-02')).toBe('2027-03-28');
-    expect(nextDue(job, '2027-02-28')).toBe('2027-03-28');
+    expect(findNextDue(job, '2026-10-02')).toBe('2027-02-28');
+    expect(findNextDue({ ...job, query: 'payee ~ acme and date >= 2027-03-15' }, '2026-10-02')).toBe('2027-03-28');
+    expect(findNextDue(job, '2027-02-28')).toBe('2027-03-28');
   });
 
-  const later = (fields: Partial<RecurringTransaction>) => nextPayment(pay({ changes: [], ...fields }), null)?.date;
+  const later = (fields: Partial<RecurringTransaction>) => findNextPayment(pay({ changes: [], ...fields }), null)?.date;
 
   it('is first due once its query starts, however long after its first date', () => {
     expect(later({ query: 'payee ~ acme and date >= 2027-02-01' })).toBe('2027-02-27');
@@ -290,10 +292,10 @@ describe('pay, bills and targets', () => {
   });
 
   it('is never short with nothing left to pay, even overspent', () => {
-    expect(billsShort({ scheduled: [], available: -500 })).toBe(0);
-    expect(billsShort({ scheduled: [{ recurringId: 'a', name: 'a', date: today, amount: -300, status: 'due' }], available: -500 })).toBe(
-      800,
-    );
+    expect(computeBillsShort({ scheduled: [], available: -500 })).toBe(0);
+    expect(
+      computeBillsShort({ scheduled: [{ recurringId: 'a', name: 'a', date: today, amount: -300, status: 'due' }], available: -500 }),
+    ).toBe(800);
   });
 
   it('settles a payment on the last of its days of grace, and one that ends on the day asked for', () => {
@@ -312,7 +314,7 @@ describe('pay, bills and targets', () => {
 
   it('counts back from a target’s date to before it', () => {
     const rule = { kind: 'monthly' as const, dueDate: '2030-06-10', repeat: true, every: 1, unit: 'month' as const };
-    expect(targetDates({ rule, start: '2026-01-01', to: '2026-02-28' })).toEqual(['2026-01-10', '2026-02-10']);
+    expect(listTargetDates({ rule, start: '2026-01-01', to: '2026-02-28' })).toEqual(['2026-01-10', '2026-02-10']);
   });
 
   it('saves for each time a longer target comes round from when it last did', () => {
@@ -343,14 +345,14 @@ describe('pay, bills and targets', () => {
 describe('what comes after a payment', () => {
   it('is nothing for a one-off already paid, or a schedule with no date', () => {
     const once = pay({ frequency: 'once', anchorDate: '2026-12-27', changes: [] });
-    expect(nextPayment(once, '2026-12-01')).toBeNull();
-    expect(nextPayment(pay({ anchorDate: null }), null)).toBeNull();
-    expect(nextDue({ ...once, anchorDate: null }, '2026-12-01')).toBeNull();
+    expect(findNextPayment(once, '2026-12-01')).toBeNull();
+    expect(findNextPayment(pay({ anchorDate: null }), null)).toBeNull();
+    expect(findNextDue({ ...once, anchorDate: null }, '2026-12-01')).toBeNull();
   });
 });
 
 const owed = (fields: Partial<RecurringTransaction>) =>
-  owedBefore({
+  sumOwedBefore({
     day: '2026-12-31',
     schedules: [simpleSchedule('Bill', { amount: -700, anchorDate: '2026-12-20', categoryId: 'bills', ...fields })],
     paidBy: () => [],

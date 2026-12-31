@@ -1,4 +1,4 @@
-import { responseEtag } from '#src/app/answer-not-modified.ts';
+import { declareResponseEtag } from '#src/app/answer-not-modified.ts';
 import { historyQuerySchema, type BudgetChange, type BudgetMoveKind, type HistoryCursor, type Month, hasText } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -16,7 +16,7 @@ export type HistoryEntry = { id: string; at: string } & (
   | { kind: 'pot'; name: string | null; amount: number; error: string | null }
 );
 
-function entry(row: HistoryRow, now: Date): HistoryEntry {
+function toEntry(row: HistoryRow, now: Date): HistoryEntry {
   const { id, at } = row;
   if (row.kind === 'auto') {
     return { id, at, kind: row.kind, run: runRecord(row.data, now) };
@@ -27,14 +27,14 @@ function entry(row: HistoryRow, now: Date): HistoryEntry {
   return { id, at, kind: row.kind, ...row.data };
 }
 
-export function historyRoutes({ repository, now }: AppContext) {
-  return new Hono().get('/history', responseEtag, zValidator('query', historyQuerySchema), async (request) => {
+export function createHistoryRoutes({ repository, readNow: now }: AppContext) {
+  return new Hono().get('/history', declareResponseEtag, zValidator('query', historyQuerySchema), async (request) => {
     const { show, before, beforeId } = request.req.valid('query');
     const after = hasText(before) && hasText(beforeId) ? { before, beforeId } : null;
-    const rows = await repository.history.history({ show, limit: HISTORY_PAGE_SIZE + 1, after });
+    const rows = await repository.history.listHistory({ show, limit: HISTORY_PAGE_SIZE + 1, after });
     const page = rows.slice(0, HISTORY_PAGE_SIZE);
     const last = page.at(-1);
     const next: HistoryCursor | null = last && rows.length > page.length ? { before: last.at, beforeId: last.id } : null;
-    return request.json({ entries: page.map((row) => entry(row, now())), next }, HttpStatus.Ok);
+    return request.json({ entries: page.map((row) => toEntry(row, now())), next }, HttpStatus.Ok);
   });
 }

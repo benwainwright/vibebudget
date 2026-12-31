@@ -62,7 +62,7 @@ export class Repository extends OnDatabase {
   public readonly scenarios = new ScenariosStore(this.database);
   public readonly receivedChanges = new ReceivedChangesStore(this.database);
 
-  public atOnce<Value>(work: (repository: Repository) => Promise<Value>): Promise<Value> {
+  public runAtOnce<Value>(work: (repository: Repository) => Promise<Value>): Promise<Value> {
     return this.database.transaction((tx) => work(new Repository(tx)));
   }
 }

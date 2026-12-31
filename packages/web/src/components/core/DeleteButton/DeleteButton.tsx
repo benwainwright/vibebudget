@@ -1,9 +1,9 @@
-import { opensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
+import { buildOpensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
 import { type ReactNode, cloneElement } from 'react';
 import { Button, type ButtonProps } from 'antd';
 import { PopUp } from '#src/components/core/PopUp/PopUp.tsx';
 import { DeleteOutlined } from '@ant-design/icons';
-import { definedOnly, hasText } from '@budget/core';
+import { pickDefined, hasText } from '@budget/core';
 import { ConfirmBubble } from './ConfirmBubble.tsx';
 import { useDeleteButton } from './useDeleteButton.ts';
 
@@ -18,17 +18,17 @@ export interface Properties {
   readonly children?: ReactNode;
 }
 
-const appearance = (words: string | null): ButtonProps =>
+const buildAppearance = (words: string | null): ButtonProps =>
   hasText(words) ? { danger: true, children: words } : { type: 'text', icon: <DeleteOutlined aria-hidden /> };
 
 export function DeleteButton({ label, verb = 'Delete', disabled, hasLabel = false, isAsking = false, ...bubble }: Properties) {
   const { opener, isOpen, setIsOpen, isUsed, open, close } = useDeleteButton(isAsking);
   const button = (
     <Button
-      {...appearance(hasLabel ? verb : null)}
+      {...buildAppearance(hasLabel ? verb : null)}
       aria-label={label}
-      {...definedOnly({ disabled })}
-      {...opensPopUp(isOpen)}
+      {...pickDefined({ disabled })}
+      {...buildOpensPopUp(isOpen)}
       ref={opener}
     />
   );

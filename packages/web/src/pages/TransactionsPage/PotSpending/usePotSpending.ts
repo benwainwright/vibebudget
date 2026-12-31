@@ -4,7 +4,7 @@ import { useIsSpendable } from './useIsSpendable.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { updateList } from '#src/cache/lists.ts';
-import { required, type Account } from '@budget/core';
+import { requirePresent, type Account } from '@budget/core';
 import type { PotSpendingProperties } from './PotSpending.tsx';
 
 export function usePotSpending({ pot }: Pick<PotSpendingProperties, 'pot'>) {
@@ -35,5 +35,5 @@ export function usePotSpending({ pot }: Pick<PotSpendingProperties, 'pot'>) {
       save.mutate(null);
     }
   };
-  return { spentOn, switchTo, save, isOn, isOffered: useIsSpendable(required(pot.pot).potId) };
+  return { spentOn, switchTo, save, isOn, isOffered: useIsSpendable(requirePresent(pot.pot).potId) };
 }

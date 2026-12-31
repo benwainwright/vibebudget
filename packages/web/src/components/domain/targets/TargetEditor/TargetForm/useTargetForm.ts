@@ -2,7 +2,7 @@ import { useProblems } from '#src/lib/useProblems.ts';
 import { isShortTarget } from '@budget/core';
 import type { SubmitEvent } from 'react';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
-import { modeOptions } from './mode-options.ts';
+import { listModeOptions } from './mode-options.ts';
 import { readTarget } from './read-target.ts';
 import type { TargetFormProperties } from './TargetForm.tsx';
 import { useTargetFields } from './useTargetFields.ts';
@@ -19,5 +19,5 @@ export function useTargetForm({ month, rule, onSave }: Pick<TargetFormProperties
     }
   };
   const isShort = kind === 'weekly' || kind === 'monthly' || (kind === 'custom' && isShortTarget(fields));
-  return { ...fields, isShort, problems, show, modes: modeOptions(kind, parseMoneyInput(text)), submit };
+  return { ...fields, isShort, problems, show, modes: listModeOptions(kind, parseMoneyInput(text)), submit };
 }

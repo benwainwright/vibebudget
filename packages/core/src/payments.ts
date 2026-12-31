@@ -1,29 +1,29 @@
-import { required } from './lookup.ts';
-import { inTextOrder } from './collections.ts';
+import { requirePresent } from './lookup.ts';
+import { compareText } from './collections.ts';
 import type { Minor } from './money.ts';
 import { addDays, type IsoDate } from './month.ts';
 import {
   LATE_DAYS,
   addPeriod,
   isPaid,
-  occurrences,
-  longestPeriod,
-  toleranceDays,
+  listOccurrences,
+  computeLongestPeriod,
+  computeToleranceDays,
   type PaymentChange,
   type PaymentPart,
   type RecurringTransaction,
 } from './matching.ts';
-import { dateBounds } from './query/bounds.ts';
+import { findDateBounds } from './query/bounds.ts';
 import type { ExpectedPayment } from './types.ts';
 
 type Schedule = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> &
   Partial<Pick<RecurringTransaction, 'amount' | 'changes' | 'nextDate' | 'query'>>;
 
-export function payments({ schedule, from, to }: { schedule: Schedule; from: IsoDate; to: IsoDate }): PaymentChange[] {
-  const changes = (schedule.changes ?? []).filter((change) => occurrences({ schedule, from: change.due, to: change.due }).length > 0);
+export function listPayments({ schedule, from, to }: { schedule: Schedule; from: IsoDate; to: IsoDate }): PaymentChange[] {
+  const changes = (schedule.changes ?? []).filter((change) => listOccurrences({ schedule, from: change.due, to: change.due }).length > 0);
   const changed = new Set(changes.map((change) => change.due));
   return [
-    ...occurrences({ schedule, from, to })
+    ...listOccurrences({ schedule, from, to })
       .filter((date) => !changed.has(date))
       .map((date) => ({ due: date, date, amount: schedule.amount ?? null, splits: [] })),
     ...changes.filter((change) => change.date >= from && change.date <= to),
@@ -31,7 +31,7 @@ export function payments({ schedule, from, to }: { schedule: Schedule; from: Iso
 }
 
 export const startOf = (schedule: Pick<RecurringTransaction, 'anchorDate' | 'query'>): IsoDate =>
-  required([schedule.anchorDate ?? '', dateBounds(schedule.query).from ?? ''].toSorted(inTextOrder).pop());
+  requirePresent([schedule.anchorDate ?? '', findDateBounds(schedule.query).from ?? ''].toSorted(compareText).pop());
 
 interface PayDaysInput {
   schedules: readonly (Schedule & Pick<RecurringTransaction, 'isSalary' | 'query'>)[];
@@ -44,10 +44,10 @@ export const payDays = ({ schedules, from, to }: PayDaysInput): IsoDate[] =>
     ...new Set(
       schedules
         .filter((schedule) => schedule.isSalary)
-        .flatMap((schedule) => payments({ schedule, from, to }).filter((payment) => payment.due >= startOf(schedule)))
+        .flatMap((schedule) => listPayments({ schedule, from, to }).filter((payment) => payment.due >= startOf(schedule)))
         .map((payment) => payment.date),
     ),
-  ].toSorted(inTextOrder);
+  ].toSorted(compareText);
 
 interface UnpaidPaymentsInput {
   schedule: Schedule & { query: string };
@@ -56,9 +56,9 @@ interface UnpaidPaymentsInput {
   to: IsoDate;
 }
 
-export function unpaidPayments({ schedule, paid, from, to }: UnpaidPaymentsInput): PaymentChange[] {
+export function listUnpaidPayments({ schedule, paid, from, to }: UnpaidPaymentsInput): PaymentChange[] {
   const start = startOf(schedule);
-  return payments({ schedule, from, to }).filter((payment) => payment.due >= start && !isPaid({ schedule, due: payment.date, paid }));
+  return listPayments({ schedule, from, to }).filter((payment) => payment.due >= start && !isPaid({ schedule, due: payment.date, paid }));
 }
 
 interface OwedBeforeInput {
@@ -68,12 +68,12 @@ interface OwedBeforeInput {
   today: IsoDate;
 }
 
-export function owedBefore({ day, schedules, paidBy, today }: OwedBeforeInput): Map<string, Minor> {
+export function sumOwedBefore({ day, schedules, paidBy, today }: OwedBeforeInput): Map<string, Minor> {
   const owed = new Map<string, Minor>();
   for (const schedule of schedules) {
-    const unpaid = unpaidPayments({ schedule, paid: paidBy(schedule.id), from: addDays(today, -LATE_DAYS), to: addDays(day, -1) });
+    const unpaid = listUnpaidPayments({ schedule, paid: paidBy(schedule.id), from: addDays(today, -LATE_DAYS), to: addDays(day, -1) });
     for (const payment of unpaid) {
-      for (const { categoryId, amount } of shares(schedule, payment)) {
+      for (const { categoryId, amount } of listShares(schedule, payment)) {
         if (categoryId !== null && amount !== null && amount < 0) {
           owed.set(categoryId, (owed.get(categoryId) ?? 0) - amount);
         }
@@ -83,7 +83,7 @@ export function owedBefore({ day, schedules, paidBy, today }: OwedBeforeInput): 
   return owed;
 }
 
-export function shares<Amount extends Minor | null>(
+export function listShares<Amount extends Minor | null>(
   schedule: Pick<RecurringTransaction, 'categoryId'>,
   payment: Pick<PaymentChange, 'splits'> & { amount: Amount },
 ): { categoryId: string | null; amount: Amount | Minor }[] {
@@ -101,36 +101,37 @@ export const NEXT_PAYMENT_MARGIN_DAYS = 34;
 
 const LOOKAROUND_DAYS = 400;
 
-export function nextPayment(schedule: Schedule, lastDate: IsoDate | null): PaymentChange | null {
+export function findNextPayment(schedule: Schedule, lastDate: IsoDate | null): PaymentChange | null {
   const { anchorDate, frequency } = schedule;
   if (anchorDate === null) {
     return null;
   }
 
-  const ahead = Math.max(LOOKAROUND_DAYS, frequency === 'once' ? 0 : longestPeriod(frequency) + NEXT_PAYMENT_MARGIN_DAYS);
+  const ahead = Math.max(LOOKAROUND_DAYS, frequency === 'once' ? 0 : computeLongestPeriod(frequency) + NEXT_PAYMENT_MARGIN_DAYS);
   const start = startOf({ anchorDate, query: schedule.query ?? '' });
 
   if (lastDate === null) {
     return (
-      payments({ schedule, from: addDays(start, -LOOKAROUND_DAYS), to: addDays(start, ahead) }).find((payment) => payment.due >= start) ??
-      null
+      listPayments({ schedule, from: addDays(start, -LOOKAROUND_DAYS), to: addDays(start, ahead) }).find(
+        (payment) => payment.due >= start,
+      ) ?? null
     );
   }
   if (frequency === 'once') {
     return null;
   }
-  const after = addDays(lastDate, toleranceDays(frequency));
+  const after = addDays(lastDate, computeToleranceDays(frequency));
 
-  const from = required([addDays(after, 1), start].toSorted(inTextOrder).pop());
-  return payments({ schedule, from: addDays(after, 1), to: addDays(from, ahead) }).find((payment) => payment.due >= start) ?? null;
+  const from = requirePresent([addDays(after, 1), start].toSorted(compareText).pop());
+  return listPayments({ schedule, from: addDays(after, 1), to: addDays(from, ahead) }).find((payment) => payment.due >= start) ?? null;
 }
 
-export function nextDue(schedule: Schedule, lastDate: IsoDate | null): IsoDate | null {
+export function findNextDue(schedule: Schedule, lastDate: IsoDate | null): IsoDate | null {
   if (schedule.anchorDate !== null || schedule.frequency === 'once') {
-    return nextPayment(schedule, lastDate)?.date ?? null;
+    return findNextPayment(schedule, lastDate)?.date ?? null;
   }
   const next = lastDate === null ? null : addPeriod(lastDate, schedule.frequency);
-  const end = dateBounds(schedule.query ?? '').to;
+  const end = findDateBounds(schedule.query ?? '').to;
 
   return next !== null && end !== null && next > end ? null : next;
 }
@@ -141,7 +142,7 @@ interface ExpectedPaymentInput {
   today: IsoDate;
 }
 
-export function expectedPayment({ schedule, payment, today }: ExpectedPaymentInput): ExpectedPayment {
+export function buildExpectedPayment({ schedule, payment, today }: ExpectedPaymentInput): ExpectedPayment {
   return {
     recurringId: schedule.id,
     name: schedule.name,

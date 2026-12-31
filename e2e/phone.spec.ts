@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { devices, expect, test } from '@playwright/test';
 import { EVERY_PAGE } from './every-page.ts';
 import { prepare } from './prepare.ts';
@@ -82,7 +82,7 @@ test('edits a recent transaction from the home page, category and all', async ()
 
 test('keeps a form’s buttons whole at the bottom of its panel, wherever it’s scrolled to', async () => {
   const { home, page } = prepared().app;
-  const phone = required(page.viewportSize());
+  const phone = requirePresent(page.viewportSize());
   await page.setViewportSize({ ...phone, height: 600 });
   await home.openRecent('Bakery');
   const panel = home.dialog('Edit Bakery');
@@ -92,12 +92,12 @@ test('keeps a form’s buttons whole at the bottom of its panel, wherever it’s
     await expect(button).toBeInViewport({ ratio: 1 });
   }
   const save = panel.getByRole('button', { name: 'Save' });
-  const before = required(await save.boundingBox());
+  const before = requirePresent(await save.boundingBox());
   await page.screenshot({ path: 'test-results/form-buttons-phone.png' });
   await panel.getByLabel('Tags').focus();
   await expect(panel.getByLabel('Tags')).toBeInViewport({ ratio: 1 });
-  const tags = required(await panel.getByLabel('Tags').boundingBox());
-  const after = required(await save.boundingBox());
+  const tags = requirePresent(await panel.getByLabel('Tags').boundingBox());
+  const after = requirePresent(await save.boundingBox());
   expect(Math.round(after.y)).toBe(Math.round(before.y));
   expect(tags.y + tags.height).toBeLessThanOrEqual(after.y);
   await panel.getByRole('button', { name: 'Cancel' }).click();
@@ -178,7 +178,7 @@ test('keeps the search suggestions as wide as the search box', async () => {
   await expect(transactions.suggestions.first()).toBeVisible();
   const box = await transactions.search.boundingBox();
   const lists = await transactions.suggestions.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().right));
-  expect(Math.max(...lists)).toBeLessThanOrEqual(required(box).x + required(box).width);
+  expect(Math.max(...lists)).toBeLessThanOrEqual(requirePresent(box).x + requirePresent(box).width);
   await app.page.screenshot({ path: 'test-results/suggestions-phone.png' });
 });
 
@@ -217,7 +217,7 @@ test('leaves nothing under the add button at the end of a page, and hides it whi
     .last()
     .boundingBox();
   const button = await add.boundingBox();
-  expect(required(more).y + required(more).height).toBeLessThanOrEqual(required(button).y);
+  expect(requirePresent(more).y + requirePresent(more).height).toBeLessThanOrEqual(requirePresent(button).y);
   await transactions.choose('Bakery');
   await expect(add).toBeHidden();
   await budget.goto();

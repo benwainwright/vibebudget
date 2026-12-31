@@ -5,12 +5,12 @@ import {
   type UpdateCategoryInput,
   RESERVED_CATEGORY_IDS,
   hasText,
-  required,
+  requirePresent,
   isAnyOf,
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq } from 'drizzle-orm';
-import { id } from './shared.ts';
+import { createId } from './shared.ts';
 import { NotFoundError, BadRequestError } from '#src/errors.ts';
 import { reorder } from './reorder.ts';
 import type { Database } from '#src/db/client.ts';
@@ -30,7 +30,7 @@ export class CategoriesStore {
     const [last] = await this.database
       .select({ next: sql<number>`coalesce(max(${schema.categoryGroups.sortOrder}), 0) + 1` })
       .from(schema.categoryGroups);
-    const group = { id: id(), name, sortOrder: required(last).next, potId: null };
+    const group = { id: createId(), name, sortOrder: requirePresent(last).next, potId: null };
     await this.database.insert(schema.categoryGroups).values(group);
     return group;
   }
@@ -74,7 +74,7 @@ export class CategoriesStore {
       .select({ next: sql<number>`coalesce(max(${schema.categories.sortOrder}), 0) + 1` })
       .from(schema.categories)
       .where(eq(schema.categories.groupId, groupId));
-    const category = { id: id(), groupId, name, sortOrder: required(last).next, hidden: false, potId: null };
+    const category = { id: createId(), groupId, name, sortOrder: requirePresent(last).next, hidden: false, potId: null };
     await this.database.insert(schema.categories).values(category);
     return category;
   }

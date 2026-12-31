@@ -13,7 +13,7 @@ export interface QueryEditorProperties {
 }
 
 export function QueryEditor({ value, onChange, error, rule = false }: QueryEditorProperties) {
-  const { valuesFor, matched } = useQueryEditor({ value, rule });
+  const { listValues, matched } = useQueryEditor({ value, rule });
   return (
     <Flex vertical gap={8}>
       <Subtitle>{rule ? 'What it does' : 'Matches'}</Subtitle>
@@ -28,7 +28,7 @@ export function QueryEditor({ value, onChange, error, rule = false }: QueryEdito
         placeholder={rule ? 'e.g. set category = Groceries where payee ~~ tesco' : 'e.g. payee ~~ tesco and amount < 30'}
         value={value}
         onChange={onChange}
-        valuesFor={valuesFor}
+        listValues={listValues}
         rule={rule}
         error={error}
       />

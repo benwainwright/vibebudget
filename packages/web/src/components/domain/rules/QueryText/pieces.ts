@@ -1,7 +1,7 @@
 import type { QueryRole } from '@budget/core';
 import { GRAMMARS } from './grammars.ts';
 
-export function pieces(text: string, isRule = false): { text: string; role: QueryRole }[] {
+export function listPieces(text: string, isRule = false): { text: string; role: QueryRole }[] {
   const parts: { text: string; role: QueryRole }[] = [];
   let at = 0;
   const highlighted = GRAMMARS[isRule ? 'rule' : 'search'].highlight(text);

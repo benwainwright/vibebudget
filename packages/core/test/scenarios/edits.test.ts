@@ -7,7 +7,7 @@ import {
   restoreSchedule,
   savePayment,
   type ScenarioOverlay,
-  scenarioTargetIn,
+  findScenarioTargetIn,
   setScenarioSnooze,
   setScenarioTarget,
   stopSchedule,
@@ -25,8 +25,8 @@ describe('changing a scenario', () => {
     const april = target({ month: '2027-04', until: '2027-04', amount: 1 });
     const layer = setScenarioTarget(setScenarioTarget(EMPTY_OVERLAY, april), february);
     expect(layer.targets).toEqual([february, april]);
-    expect(scenarioTargetIn({ overlay: layer, categoryId: 'food', month: '2027-01' })).toBeNull();
-    expect(['2027-03', '2027-04', '2027-05'].map((month) => scenarioTargetIn({ overlay: layer, categoryId: 'food', month }))).toEqual([
+    expect(findScenarioTargetIn({ overlay: layer, categoryId: 'food', month: '2027-01' })).toBeNull();
+    expect(['2027-03', '2027-04', '2027-05'].map((month) => findScenarioTargetIn({ overlay: layer, categoryId: 'food', month }))).toEqual([
       february,
       april,
       february,

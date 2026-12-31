@@ -1,4 +1,4 @@
-import { narrowed } from './lookup.ts';
+import { requireNarrowed } from './lookup.ts';
 export type PossiblyUndefined<Values> = { [Key in keyof Values]?: Values[Key] | undefined };
 
 type Defined<Values> = {
@@ -10,5 +10,5 @@ type Defined<Values> = {
 const hasNothingUndefined = <Values extends object>(values: object): values is Defined<Values> =>
   Object.values(values).every((value) => value !== undefined);
 
-export const definedOnly = <const Values extends object>(values: Values): Defined<Values> =>
-  narrowed(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)), hasNothingUndefined<Values>);
+export const pickDefined = <const Values extends object>(values: Values): Defined<Values> =>
+  requireNarrowed(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)), hasNothingUndefined<Values>);

@@ -1,4 +1,4 @@
-import { required } from '#src/lookup.ts';
+import { requirePresent } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import type { Spent } from '#src/money-age.ts';
 import type { IsoDate } from '#src/month.ts';
@@ -19,7 +19,7 @@ export const blankLine = {
   short: 0,
 };
 
-export const savingLine = (date: IsoDate, line: BudgetCategoryLine) => ({
+export const buildSavingLine = (date: IsoDate, line: BudgetCategoryLine) => ({
   ...blankLine,
   date,
   name: line.name,
@@ -27,7 +27,7 @@ export const savingLine = (date: IsoDate, line: BudgetCategoryLine) => ({
   categoryId: line.id,
 });
 
-function averageAge(spent: readonly Spent[]): number | null {
+function findAverageAge(spent: readonly Spent[]): number | null {
   const amount = spent.reduce((total, part) => total + part.amount, 0);
   return amount === 0 ? null : Math.round(spent.reduce((total, part) => total + part.pennyDays, 0) / amount);
 }
@@ -45,12 +45,12 @@ export class ForecastLedger {
     this.onHand += line.amount;
 
     const short = Math.max(line.short, Math.min(-line.amount, -this.onHand));
-    this.events.push({ ...line, short, balance: this.onHand, setAside: this.setAside(), age: averageAge(spent) });
+    this.events.push({ ...line, short, balance: this.onHand, setAside: this.setAside(), age: findAverageAge(spent) });
   }
 
   public makeUpShare({ categoryId, amount, date }: { categoryId: string; amount: Minor; date: IsoDate }): void {
     const isShortShare = (event: ForecastEvent) => event.kind === 'saving' && event.categoryId === categoryId && event.short > 0;
-    const share = required(this.events.findLast((event) => isShortShare(event)));
+    const share = requirePresent(this.events.findLast((event) => isShortShare(event)));
     share.short -= amount;
     share.madeUp = { amount: (share.madeUp?.amount ?? 0) + amount, by: date };
   }

@@ -1,6 +1,6 @@
-import { required } from '#src/lookup.ts';
+import { requirePresent } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
-import { monthOf, type IsoDate, type Month } from '#src/month.ts';
+import { getMonthOf, type IsoDate, type Month } from '#src/month.ts';
 import type { Planned } from './planned.ts';
 
 export class ExpectedQueue {
@@ -22,11 +22,11 @@ export class ExpectedQueue {
     return following?.date === date && following.amount > 0;
   }
 
-  public stillDueFrom(categoryId: string, month: Month): Minor {
+  public computeStillDueFrom(categoryId: string, month: Month): Minor {
     let due: Minor = 0;
     for (let index = this.next; index < this.planned.length; index++) {
-      const { date, parts } = required(this.planned.at(index));
-      if (monthOf(date) !== month) {
+      const { date, parts } = requirePresent(this.planned.at(index));
+      if (getMonthOf(date) !== month) {
         break;
       }
       for (const part of parts) {

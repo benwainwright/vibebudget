@@ -12,19 +12,19 @@ const BUILT_IN_CATEGORIES: readonly Named[] = [
   { id: SPLIT_CATEGORY_ID, name: 'Split' },
 ];
 
-const namesById = (items: readonly Named[]) => new Map(items.map(({ id, name }) => [id, name]));
+const mapNamesById = (items: readonly Named[]) => new Map(items.map(({ id, name }) => [id, name]));
 
 export async function readQueryNames(repository: Repository): Promise<QueryNames> {
   const [accounts, categories, schedules, payeeTags] = await Promise.all([
     repository.accounts.listAccounts(),
     repository.categories.listCategories(),
     repository.schedules.listRecurring(),
-    repository.payees.payeeTagMap(),
+    repository.payees.readPayeeTagMap(),
   ]);
   return {
     payeeTags,
-    accounts: namesById(accounts),
-    schedules: namesById(schedules),
-    categories: namesById([...BUILT_IN_CATEGORIES, ...categories]),
+    accounts: mapNamesById(accounts),
+    schedules: mapNamesById(schedules),
+    categories: mapNamesById([...BUILT_IN_CATEGORIES, ...categories]),
   };
 }

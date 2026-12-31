@@ -1,5 +1,5 @@
 import { useProblems } from '#src/lib/useProblems.ts';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import type { PayeeSummary } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
 import { client } from '#src/api/client.ts';
@@ -9,7 +9,7 @@ import { updateTransactions } from '#src/cache/transaction-lists.ts';
 import { notifySuccess } from '#src/notify/notify.ts';
 import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
-import { mergedPayees, withMergedPayee, type Merge } from './merged.ts';
+import { listMergedPayees, withMergedPayee, type Merge } from './merged.ts';
 import { nameProblem } from './name-problem.ts';
 import type { MergeFormProperties } from './MergeForm.tsx';
 
@@ -25,13 +25,13 @@ async function mergePayees({ names, name, shouldAddRules }: MergeRequest) {
 }
 
 export function useMergeForm({ payees, onDone }: Omit<MergeFormProperties, 'onCancel'>) {
-  const [name, setName] = useState(required(payees[0]).name);
+  const [name, setName] = useState(requirePresent(payees[0]).name);
   const [shouldAddRules, setShouldAddRules] = useState(true);
   const merge = useOptimistic({
     mutationFn: mergePayees,
     affects: [...IMPORTED_DATA, ['rules']],
     update: (queryClient, request) => {
-      updateList<PayeeSummary>({ queryClient, queryKey: ['payees'], change: (list) => mergedPayees(list, request) });
+      updateList<PayeeSummary>({ queryClient, queryKey: ['payees'], change: (list) => listMergedPayees(list, request) });
       updateTransactions(queryClient, (transaction) => withMergedPayee(transaction, request));
     },
   });

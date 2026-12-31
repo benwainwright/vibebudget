@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import type { ComponentProps } from 'react';
 import { TransactionRow } from '#src/components/domain/transactions/TransactionRow/TransactionRow.tsx';
 import { SampleRows } from '#stories/support/SampleRows.tsx';
@@ -26,7 +26,7 @@ export const NoCategory: Story = { args: { transaction: { ...SHOPPING, categoryI
 
 export const Pending: Story = { args: { transaction: PENDING } };
 
-export const Transfer: Story = { args: { transaction: required(TRANSFERS[0]) } };
+export const Transfer: Story = { args: { transaction: requirePresent(TRANSFERS[0]) } };
 
 export const PayeeTagged: Story = { args: { transaction: { ...SHOPPING, payee: 'Landlord' } } };
 

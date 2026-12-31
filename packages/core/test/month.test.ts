@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 import {
   addMonths,
-  currentMonth,
+  getCurrentMonth,
   formatMonth,
   isIsoDate,
   isMonth,
-  monthNumberOf,
-  monthOf,
-  monthRange,
-  monthsBetween,
+  computeMonthNumberOf,
+  getMonthOf,
+  listMonths,
+  computeMonthsBetween,
   toIsoDate,
-  yearOf,
+  getYearOf,
 } from '#src/index.ts';
 
 describe('months', () => {
@@ -26,10 +26,10 @@ describe('months', () => {
   });
 
   it('derives months from dates', () => {
-    expect(monthOf('2026-12-14')).toBe('2026-12');
-    expect(currentMonth(new Date('2026-03-05T10:00:00Z'))).toBe('2026-03');
+    expect(getMonthOf('2026-12-14')).toBe('2026-12');
+    expect(getCurrentMonth(new Date('2026-03-05T10:00:00Z'))).toBe('2026-03');
     expect(toIsoDate(new Date('2026-03-05T10:00:00Z'))).toBe('2026-03-05');
-    expect(currentMonth()).toMatch(/^\d{4}-\d{2}$/);
+    expect(getCurrentMonth()).toMatch(/^\d{4}-\d{2}$/);
   });
 
   it('adds months across year boundaries', () => {
@@ -40,19 +40,19 @@ describe('months', () => {
   });
 
   it('builds inclusive month ranges', () => {
-    expect(monthRange('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
-    expect(monthRange('2026-03', '2026-02')).toEqual([]);
+    expect(listMonths('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
+    expect(listMonths('2026-03', '2026-02')).toEqual([]);
   });
 
   it('counts the months from one to another, either way round', () => {
-    expect(monthsBetween('2026-11', '2027-02')).toBe(3);
-    expect(monthsBetween('2027-02', '2026-11')).toBe(-3);
-    expect(monthsBetween('2026-12', '2026-12')).toBe(0);
+    expect(computeMonthsBetween('2026-11', '2027-02')).toBe(3);
+    expect(computeMonthsBetween('2027-02', '2026-11')).toBe(-3);
+    expect(computeMonthsBetween('2026-12', '2026-12')).toBe(0);
   });
 
   it('reads the year and month out of a date', () => {
-    expect(yearOf('2026-07-14')).toBe('2026');
-    expect(monthNumberOf('2026-07-14')).toBe(7);
+    expect(getYearOf('2026-07-14')).toBe('2026');
+    expect(computeMonthNumberOf('2026-07-14')).toBe(7);
   });
 
   it('formats months for display', () => {

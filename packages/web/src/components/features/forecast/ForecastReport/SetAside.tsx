@@ -1,5 +1,5 @@
 import { Muted } from '#src/components/core/Muted.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
 interface SetAsideProperties {
   readonly amount: number;
@@ -7,6 +7,6 @@ interface SetAsideProperties {
 
 export const SetAside = ({ amount }: SetAsideProperties) => (
   <div>
-    <Muted small>{money(amount)} aside</Muted>
+    <Muted small>{formatMoneyAmount(amount)} aside</Muted>
   </div>
 );

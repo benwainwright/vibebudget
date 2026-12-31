@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'bun:test';
 import type { CategoriesData } from '#src/budget/arrange-budget.ts';
@@ -26,10 +26,10 @@ function cache() {
       Fun: [line('games', { assigned: 50, activity: -10, available: 40 })],
     }),
   );
-  const budget = () => required(queryClient.getQueryData<ReturnType<typeof budgetOf>>(['budget', '2026-12']));
+  const budget = () => requirePresent(queryClient.getQueryData<ReturnType<typeof budgetOf>>(['budget', '2026-12']));
   return {
     queryClient,
-    saved: () => required(queryClient.getQueryData<CategoriesData>(['categories'])),
+    saved: () => requirePresent(queryClient.getQueryData<CategoriesData>(['categories'])),
     budget,
     shown: () => budget().groups.map(({ name, categories }) => [name, categories.map((category) => category.name)]),
   };

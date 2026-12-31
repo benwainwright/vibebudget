@@ -11,7 +11,7 @@ export interface RecurringInput {
   isSalary: boolean;
 }
 
-export const blankSchedule = (): RecurringInput => ({
+export const buildBlankSchedule = (): RecurringInput => ({
   name: '',
   frequency: 'monthly',
   categoryId: null,

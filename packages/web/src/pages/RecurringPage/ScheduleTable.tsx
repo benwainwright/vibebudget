@@ -2,9 +2,9 @@ import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import type { RecurringSummary } from '@budget/core';
 import { SortableList } from '#src/components/core/Sortable/SortableList.tsx';
 import { SortableRow } from '#src/components/core/Sortable/SortableRow/SortableRow.tsx';
-import { rowTestId } from '#src/lib/row-test-id.ts';
+import { createRowTestId } from '#src/lib/row-test-id.ts';
 import { NoSchedules } from './NoSchedules.tsx';
-import { scheduleColumns } from './schedule-columns.tsx';
+import { listScheduleColumns } from './schedule-columns.tsx';
 import type { Schedules } from './useRecurringPage.ts';
 
 interface ScheduleTableProperties {
@@ -25,9 +25,9 @@ export function ScheduleTable({ schedules }: ScheduleTableProperties) {
         dataSource={drawn}
         isLoading={recurring.isPending}
         onChange={onChange}
-        onRow={rowTestId((series) => `recurring-${series.name}`)}
+        onRow={createRowTestId((series) => `recurring-${series.name}`)}
         empty={<NoSchedules setEditing={schedules.setEditing} />}
-        columns={scheduleColumns(schedules)}
+        columns={listScheduleColumns(schedules)}
       />
     </SortableList>
   );

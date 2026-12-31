@@ -3,7 +3,7 @@ export interface Saving {
   readonly submittedAt: number;
 }
 
-export const savingOf = <Value extends object>(
+export const buildSavingOf = <Value extends object>(
   { isSuccess, submittedAt, variables }: Saving & { readonly variables: Value | undefined },
   key: keyof Value,
 ): Saving => ({ isSuccess: isSuccess && variables !== undefined && Object.hasOwn(variables, key), submittedAt });

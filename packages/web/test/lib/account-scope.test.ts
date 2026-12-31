@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Account } from '@budget/core';
-import { accountScope } from '#src/lib/account-scope.ts';
+import { buildAccountScope } from '#src/lib/account-scope.ts';
 import { account } from '#test/support/harness.tsx';
 
 const accounts = [
@@ -21,13 +21,13 @@ describe('accountScope', () => {
     { text: 'account = Savings and payee = Cafe', id: 'new', isWhole: false },
     { text: 'account = all', id: undefined, isWhole: true },
   ])('settles “$text” on one account or none', ({ text, id, isWhole }) => {
-    const scope = accountScope(text, accounts);
+    const scope = buildAccountScope(text, accounts);
     expect([scope.isNamed, scope.account?.id, scope.isWhole]).toEqual([true, id, isWhole]);
   });
 
   it('knows whether it has to wait for the accounts', () => {
-    expect(accountScope('account = Savings', undefined)).toMatchObject({ isKnown: false, isWhole: false });
-    expect(accountScope('account = all', undefined)).toMatchObject({ isKnown: true, isWhole: true });
-    expect(accountScope('payee = Cafe', undefined)).toMatchObject({ isNamed: false, isKnown: true, clause: '' });
+    expect(buildAccountScope('account = Savings', undefined)).toMatchObject({ isKnown: false, isWhole: false });
+    expect(buildAccountScope('account = all', undefined)).toMatchObject({ isKnown: true, isWhole: true });
+    expect(buildAccountScope('payee = Cafe', undefined)).toMatchObject({ isNamed: false, isKnown: true, clause: '' });
   });
 });

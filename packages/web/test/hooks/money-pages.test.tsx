@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { currentMonth, type BudgetMonth, type Transaction } from '@budget/core';
+import { getCurrentMonth, type BudgetMonth, type Transaction } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
 import { useAddTransactionPage } from '#src/pages/AddTransactionPage/useAddTransactionPage.ts';
 import { useEntryFields } from '#src/pages/AddTransactionPage/HandEntryForm/useEntryFields.ts';
@@ -334,7 +334,7 @@ describe('useBudgetPage', () => {
 
 const waiting = (key: string, isPending = false) => ({ ...transaction({ id: key, amount: -500 }), key, pending: isPending });
 const dashboard = (toCategorise: unknown[]) => ({ billsDue: [], billsAtRisk: [], upcoming: [], recent: [], toCategorise, month }) as never;
-const NOW = currentMonth();
+const NOW = getCurrentMonth();
 
 describe('useCategorise', () => {
   it('takes it off the list and spends from the category at once', async () => {

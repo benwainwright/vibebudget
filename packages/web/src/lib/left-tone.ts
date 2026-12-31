@@ -2,7 +2,7 @@ import type { Minor } from '@budget/core';
 
 export type LeftTone = 'danger' | 'warning' | 'success' | 'secondary';
 
-export function leftTone(available: Minor, needs: Minor): LeftTone {
+export function getLeftTone(available: Minor, needs: Minor): LeftTone {
   if (available < 0) {
     return 'danger';
   }

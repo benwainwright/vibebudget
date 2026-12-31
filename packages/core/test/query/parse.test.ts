@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { isQueryMatch, type Searchable } from '#src/query/match.ts';
 import type { QueryNode } from '#src/query/nodes.ts';
-import { parsedOrError, ParseError } from '#src/query/parse-error.ts';
+import { parseOrError, ParseError } from '#src/query/parse-error.ts';
 import { parseQuery } from '#src/query/parse.ts';
 
 const names = {
@@ -97,14 +97,14 @@ const failForAnotherReason = () => {
 
 describe('parsedOrError', () => {
   it('gives back what was read', () => {
-    expect(parsedOrError(() => ({ query: null }))).toEqual({ ok: true, query: null });
+    expect(parseOrError(() => ({ query: null }))).toEqual({ ok: true, query: null });
   });
 
   it('says where it couldn’t read any further', () => {
-    expect(parsedOrError(parse)).toEqual({ ok: false, error: { message: 'Expected )', start: 3, end: 4 } });
+    expect(parseOrError(parse)).toEqual({ ok: false, error: { message: 'Expected )', start: 3, end: 4 } });
   });
 
   it('lets any other error through', () => {
-    expect(() => parsedOrError(failForAnotherReason)).toThrow('A bug');
+    expect(() => parseOrError(failForAnotherReason)).toThrow('A bug');
   });
 });

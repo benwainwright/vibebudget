@@ -1,19 +1,19 @@
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { pgliteIn, migrateBudget } from './budget-schema.ts';
+import { wrapPgliteIn, migrateBudget } from './budget-schema.ts';
 import type { DatabaseHandle } from './client.ts';
 import { convertConditions } from './convert-conditions.ts';
 import * as schema from './schema.ts';
-import { sharedMigrations } from './shared-migrations.ts';
+import { locateSharedMigrations } from './shared-migrations.ts';
 
 export async function setUpPGlite(client: PGlite, migrationsFolder: string): Promise<DatabaseHandle> {
   const database = drizzle(client, { schema });
   await migrate(database, { migrationsFolder });
-  await migrate(database, sharedMigrations(migrationsFolder));
+  await migrate(database, locateSharedMigrations(migrationsFolder));
   await convertConditions(database);
   const openBudget = async (name: string) => {
-    const budget = drizzle(pgliteIn(client, name), { schema });
+    const budget = drizzle(wrapPgliteIn(client, name), { schema });
     await migrateBudget({ database: budget, name, migrationsFolder });
     return budget;
   };

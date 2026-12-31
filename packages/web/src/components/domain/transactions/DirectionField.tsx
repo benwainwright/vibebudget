@@ -1,4 +1,4 @@
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 import { Segmented } from 'antd';
 
 export type Direction = 'outflow' | 'inflow';
@@ -16,7 +16,7 @@ export function DirectionField({ value, onChange, disabled }: DirectionFieldProp
       aria-label="Paid out or in"
       value={value}
       onChange={onChange}
-      {...definedOnly({ disabled })}
+      {...pickDefined({ disabled })}
       options={[
         { value: 'outflow', label: 'Paid out' },
         { value: 'inflow', label: 'Paid in' },

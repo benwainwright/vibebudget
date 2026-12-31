@@ -14,7 +14,7 @@ type ColumnsInput = Pick<ReturnType<typeof useAccountsPage>, 'isNarrow' | 'sync'
 
 const WIDTHS = { bank: '31%', balance: '7.5rem', narrowBalance: 'min(8.125rem, 41vw)', sync: '8.125rem', actions: 'min(3rem, 15vw)' };
 
-const describingColumns = (isNarrow: boolean): Columns => [
+const listDescribingColumns = (isNarrow: boolean): Columns => [
   { title: 'Account', key: 'account', rowScope: 'row', render: (_item, account) => <AccountName isNarrow={isNarrow} account={account} /> },
   ...(isNarrow
     ? []
@@ -23,10 +23,10 @@ const describingColumns = (isNarrow: boolean): Columns => [
       ] satisfies Columns)),
 ];
 
-export const accountColumns = ({ isNarrow, sync, syncing }: ColumnsInput): Columns => {
+export const listAccountColumns = ({ isNarrow, sync, syncing }: ColumnsInput): Columns => {
   const syncButtons = (account: Account) => <SyncButtons account={account} sync={sync} syncing={syncing} />;
   return [
-    ...describingColumns(isNarrow),
+    ...listDescribingColumns(isNarrow),
     {
       title: 'Balance',
       key: 'balance',

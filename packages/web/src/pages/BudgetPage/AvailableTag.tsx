@@ -1,9 +1,9 @@
 import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import type { BudgetCategoryLine } from '@budget/core';
-import { partlyFundedBy } from '#src/budget/shown-groups.ts';
+import { computePartlyFundedBy } from '#src/budget/shown-groups.ts';
 import { Tag } from 'antd';
-import { money } from '#src/lib/format.ts';
-import { leftTone } from '#src/lib/left-tone.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
+import { getLeftTone } from '#src/lib/left-tone.ts';
 
 const COLOURS = { danger: 'red', warning: 'gold', success: 'green', secondary: 'default' } as const;
 
@@ -13,12 +13,12 @@ interface AvailableTagProperties {
 }
 
 export function AvailableTag({ category, month }: AvailableTagProperties) {
-  const needs = partlyFundedBy(category, month);
+  const needs = computePartlyFundedBy(category, month);
   const isPartly = needs > 0;
   return (
     <Tag
-      {...(isPartly && { 'data-tip': `Partly funded: needs ${money(needs)} more` })}
-      color={COLOURS[leftTone(category.available, needs)]}
+      {...(isPartly && { 'data-tip': `Partly funded: needs ${formatMoneyAmount(needs)} more` })}
+      color={COLOURS[getLeftTone(category.available, needs)]}
       data-testid="available"
       style={{
         marginInlineEnd: 0,
@@ -28,8 +28,8 @@ export function AvailableTag({ category, month }: AvailableTagProperties) {
         borderStyle: isPartly ? 'dashed' : 'solid',
       }}
     >
-      {money(category.available)}
-      {isPartly && <SpokenOnly>, partly funded, needs {money(needs)} more</SpokenOnly>}
+      {formatMoneyAmount(category.available)}
+      {isPartly && <SpokenOnly>, partly funded, needs {formatMoneyAmount(needs)} more</SpokenOnly>}
     </Tag>
   );
 }

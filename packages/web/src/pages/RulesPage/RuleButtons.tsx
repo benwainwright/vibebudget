@@ -2,7 +2,7 @@ import type { Rule } from '@budget/core';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { MoreMenu } from '#src/components/core/MoreMenu/MoreMenu.tsx';
 import { deleteItem, editItem } from '#src/components/core/MoreMenu/usual-items.tsx';
-import { ruleWarning } from './rule-warning.ts';
+import { describeRuleWarning } from './rule-warning.ts';
 import type { Rules } from './useRulesPage.ts';
 
 interface RuleButtonsProperties extends Pick<Rules, 'setEditing' | 'remove'> {
@@ -18,7 +18,7 @@ export function RuleButtons({ rule, setEditing, remove }: Readonly<RuleButtonsPr
         editItem(() => {
           setEditing(rule);
         }),
-        deleteItem(ruleWarning(rule), () => {
+        deleteItem(describeRuleWarning(rule), () => {
           remove(rule);
         }),
       ]}

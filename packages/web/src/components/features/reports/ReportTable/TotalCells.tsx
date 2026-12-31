@@ -1,4 +1,4 @@
-import { shortMonth } from '#src/lib/format.ts';
+import { formatShortMonth } from '#src/lib/format.ts';
 import { AmountCell } from './AmountCell/AmountCell.tsx';
 
 export interface DrillDown {
@@ -15,7 +15,7 @@ interface TotalCellsProperties {
 
 const pressFor = (drill: DrillDown | undefined, month: string | null) =>
   drill && {
-    label: `${drill.name}, ${month === null ? 'total' : shortMonth(month)}`,
+    label: `${drill.name}, ${month === null ? 'total' : formatShortMonth(month)}`,
     open: () => {
       drill.open(month);
     },

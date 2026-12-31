@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { devices, expect, type BrowserContextOptions, type Page, type PlaywrightWorkerArgs } from '@playwright/test';
 import { Component } from './pages/component.ts';
 import { signedIn } from './signed-in.ts';
@@ -19,7 +19,7 @@ async function fill(api: Api) {
   const { id: current } = await api.account({ name: 'Current', startingBalance: 200 });
   const { id: savings } = await api.account({ name: 'Savings' });
   const ids = await api.categories({ Everyday: ['Groceries', 'Fun'], Bills: ['Rent'] });
-  const groceries = required(ids['Groceries']);
+  const groceries = requirePresent(ids['Groceries']);
   await api.assign({ categoryId: groceries, amount: 50 });
   await api.target({ categoryId: groceries, amount: 80 });
   await api.schedule({ name: 'Rent', categoryId: ids['Rent'], amount: -70_000, anchorDate: TODAY });

@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'bun:test';
-import { inTextOrder } from '#src/collections.ts';
+import { compareText } from '#src/collections.ts';
 import {
   applyScenario,
   type BudgetInput,
   type CategoryTarget,
   EMPTY_OVERLAY,
-  forecast,
+  computeForecast,
   INCOME_CATEGORY_ID,
   type RecurringTransaction,
   restoreSchedule,
   savePayment,
-  scenarioMonth,
+  buildScenarioMonth,
   type ScenarioOverlay,
   type ScenarioPayment,
   type ScenarioTarget,
-  scenarioTargetIn,
+  findScenarioTargetIn,
   setScenarioSnooze,
   stopSchedule,
-  targetIn,
+  findTargetIn,
 } from '#src/index.ts';
 import { simpleBudget, simpleSchedule, today } from '#test/support/fixtures.ts';
 import { budget, overlay, pay, payment, rent, schedule, target } from '#test/support/scenarios.ts';
@@ -36,11 +36,13 @@ const base = { budget, recurring };
 const input = { ...base, matches: [{ recurringId: 'Rent', date: '2026-12-01' }] };
 
 const months = (layer: ScenarioOverlay, ...wanted: string[]) =>
-  wanted.map((month) => scenarioMonth({ base, overlay: layer, month, today: TODAY }));
+  wanted.map((month) => buildScenarioMonth({ base, overlay: layer, month, today: TODAY }));
 
 const run = (layer: ScenarioOverlay) => {
   const applied = applyScenario({ input, overlay: layer, today: TODAY });
-  return forecast({ ...applied, today: TODAY, months: 3, opening: 200_000 }).events.filter((event) => event.date.startsWith('2027-02'));
+  return computeForecast({ ...applied, today: TODAY, months: 3, opening: 200_000 }).events.filter((event) =>
+    event.date.startsWith('2027-02'),
+  );
 };
 
 const placed = (fields: Partial<ScenarioPayment>) =>
@@ -48,7 +50,7 @@ const placed = (fields: Partial<ScenarioPayment>) =>
 
 const inForce = (layer: ScenarioTarget, ...wanted: string[]) => {
   const { targets } = applyScenario({ input, overlay: overlay({ targets: [layer] }), today: TODAY }).budget;
-  return wanted.map((month) => targetIn({ targets, categoryId: layer.categoryId, month })?.amount);
+  return wanted.map((month) => findTargetIn({ targets, categoryId: layer.categoryId, month })?.amount);
 };
 
 describe('applying a scenario', () => {
@@ -69,9 +71,11 @@ describe('applying a scenario', () => {
       overlay: overlay({ targets: [target({ month: '2027-08', amount: 1 }), target({})] }),
       today: TODAY,
     }).budget;
-    const amounts = ['2027-01', '2027-02', '2027-07', '2027-08'].map((month) => targetIn({ targets, categoryId: 'food', month })?.amount);
+    const amounts = ['2027-01', '2027-02', '2027-07', '2027-08'].map(
+      (month) => findTargetIn({ targets, categoryId: 'food', month })?.amount,
+    );
     expect(amounts).toEqual([40_000, 45_000, 45_000, 1]);
-    expect(targetIn({ targets, categoryId: 'car', month: '2027-08' })?.amount).toBe(60_000);
+    expect(findTargetIn({ targets, categoryId: 'car', month: '2027-08' })?.amount).toBe(60_000);
   });
 
   it('sets a target for a while, then goes back to what it was', () => {
@@ -102,8 +106,8 @@ describe('applying a scenario', () => {
   it('gives a payment on top of a target a category to itself, so the target is still spent', () => {
     const usual = run(EMPTY_OVERLAY);
     const more = run(overlay({ payments: [payment({}), payment({ id: 'p2', name: 'Sofa', amount: -9000, frequency: 'once' })] }));
-    expect(more.map((event) => event.name).toSorted(inTextOrder)).toEqual(
-      [...usual.map((event) => event.name), 'Extra', 'Sofa'].toSorted(inTextOrder),
+    expect(more.map((event) => event.name).toSorted(compareText)).toEqual(
+      [...usual.map((event) => event.name), 'Extra', 'Sofa'].toSorted(compareText),
     );
     expect(more.find((event) => event.name === 'food')?.amount).toBe(-40_000);
     expect(more.every((event) => event.short === 0)).toBe(true);
@@ -133,7 +137,7 @@ describe('applying a scenario', () => {
       month: '2027-02',
     });
     const applied = applyScenario({ input, overlay: swapped, today: TODAY });
-    const { events } = forecast({ ...applied, today: TODAY, months: 3, opening: 200_000 });
+    const { events } = computeForecast({ ...applied, today: TODAY, months: 3, opening: 200_000 });
     expect(events.filter((event) => event.name === 'Rent').map((event) => [event.date, event.amount])).toEqual([
       ['2027-01-01', -100_000],
       ['2027-02-01', -120_000],
@@ -148,7 +152,12 @@ describe('applying a scenario', () => {
       payments: [payment({ date: '2026-12-10', until: '2027-01-31' })],
       stopped: [{ recurringId: 'Loan', from: '2026-12-01' }],
     });
-    const { events } = forecast({ ...applyScenario({ input, overlay: layer, today: TODAY }), today: TODAY, months: 3, opening: 200_000 });
+    const { events } = computeForecast({
+      ...applyScenario({ input, overlay: layer, today: TODAY }),
+      today: TODAY,
+      months: 3,
+      opening: 200_000,
+    });
     const dates = (name: string) => events.filter((event) => event.name === name).map((event) => event.date);
     expect(dates('Extra')).toEqual(['2027-01-10']);
     expect(dates('Loan')).toEqual([TODAY]);
@@ -213,7 +222,7 @@ describe('scenarios', () => {
       laid({ targets: [{ categoryId: 'bills', until, ...own }] })
         .filter(({ categoryId }) => categoryId === 'bills')
         .map(({ month, amount }) => `${month} ${String(amount)}`)
-        .toSorted(inTextOrder);
+        .toSorted(compareText);
     expect(amounts('2027-01')).toEqual(['2026-12 100', '2027-01 200', '2027-02 100', '2027-03 300']);
 
     expect(amounts('2027-02')).toEqual(['2026-12 100', '2027-01 200', '2027-03 300']);
@@ -298,7 +307,7 @@ describe('scenarios, category by category', () => {
     const both = setScenarioSnooze({ overlay, budget: simpleBudget({ snoozes }), categoryId: 'bills', month: '2027-01', snoozed: false });
     expect(both.snoozes).toEqual([...overlay.snoozes, { categoryId: 'bills', month: '2027-01', snoozed: false }]);
     expect(
-      scenarioTargetIn({
+      findScenarioTargetIn({
         overlay: { ...EMPTY_OVERLAY, targets: [{ categoryId: 'fun', month: '2027-01', until: null, amount: 1, ...own }] },
         categoryId: 'bills',
         month: '2027-01',
@@ -322,7 +331,7 @@ describe('scenarios, category by category', () => {
       { categoryId: 'fun', month: '2026-12', amount: 12_000, kind: 'yearly', mode: 'add', dueDate: '2027-11-15', unit: 'year' },
     ];
     const recurring = [simpleSchedule('Bill', { categoryId: 'fun', amount: -9000, anchorDate: '2026-12-10' })];
-    const cell = scenarioMonth({
+    const cell = buildScenarioMonth({
       base: { budget: simpleBudget({ targets }), recurring },
       overlay: EMPTY_OVERLAY,
       month: '2026-12',

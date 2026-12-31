@@ -3,22 +3,22 @@ import { useEffect, useState } from 'react';
 const SHOWN_FOR_MS = 900;
 const WHOLE = 100;
 
-const percent = (share: number) => `${String(share * WHOLE)}%`;
+const formatPercent = (share: number) => `${String(share * WHOLE)}%`;
 
-function placeInPage() {
+function findPlaceInPage() {
   const { scrollHeight, clientHeight, scrollTop } = document.documentElement;
   const hidden = scrollHeight - clientHeight;
-  return hidden > 0 ? { top: percent(scrollTop / hidden), height: percent(clientHeight / scrollHeight) } : undefined;
+  return hidden > 0 ? { top: formatPercent(scrollTop / hidden), height: formatPercent(clientHeight / scrollHeight) } : undefined;
 }
 
 export function useScrollMark() {
-  const [place, setPlace] = useState<ReturnType<typeof placeInPage>>();
+  const [place, setPlace] = useState<ReturnType<typeof findPlaceInPage>>();
   const [isScrolling, setIsScrolling] = useState(false);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const show = () => {
       clearTimeout(timer);
-      setPlace(placeInPage());
+      setPlace(findPlaceInPage());
       setIsScrolling(true);
       timer = setTimeout(() => {
         setIsScrolling(false);

@@ -1,6 +1,6 @@
-import { type AccountRow, type BankLink, toIso, ON_BOOKS, id } from './shared.ts';
+import { type AccountRow, type BankLink, toIso, ON_BOOKS, createId } from './shared.ts';
 import {
-  required,
+  requirePresent,
   type Account,
   type CreateAccountInput,
   INCOME_CATEGORY_ID,
@@ -45,7 +45,7 @@ const toAccount = ({ row, link, withdrawalsFrom, balance }: AccountParts): Accou
   balance,
   bankBalance: row.bankBalance,
   lastSyncedAt: toIso(row.lastSyncedAt),
-  pot: hasText(row.potOf) ? { accountId: row.potOf, potId: required(row.externalId), spentOn: row.spentOn } : null,
+  pot: hasText(row.potOf) ? { accountId: row.potOf, potId: requirePresent(row.externalId), spentOn: row.spentOn } : null,
   withdrawalsFrom,
   bank: link && toLinkedBank(row, link),
 });
@@ -76,7 +76,7 @@ export class AccountsStore {
     );
   }
 
-  public async budgetChangesSince(from: string): Promise<{ date: string; amount: number }[]> {
+  public async listBudgetChangesSince(from: string): Promise<{ date: string; amount: number }[]> {
     const rows = await this.database
       .select({ date: schema.transactions.date, amount: sql<string>`sum(${schema.transactions.amount})` })
       .from(schema.transactions)
@@ -113,7 +113,7 @@ export class AccountsStore {
 
   public async createAccount(input: CreateAccountInput, today: string): Promise<Account> {
     await this.repository.withdrawals.requireSuitable(input);
-    const accountId = id();
+    const accountId = createId();
     await this.database.insert(schema.accounts).values({
       id: accountId,
       name: input.name,
@@ -124,7 +124,7 @@ export class AccountsStore {
     await this.repository.withdrawals.takeFrom({ accountId, withdrawalsFrom: input.withdrawalsFrom, today });
     if (input.startingBalance !== 0) {
       await this.database.insert(schema.transactions).values({
-        id: id(),
+        id: createId(),
         accountId,
         date: input.startingDate ?? today,
         amount: input.startingBalance,
@@ -138,7 +138,7 @@ export class AccountsStore {
 
   public async updateAccount(accountId: string, { changes, today }: AccountUpdate): Promise<Account> {
     const before = await this.getAccount(accountId);
-    if (changes.onBudget === true && (await this.repository.transfers.transferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
+    if (changes.onBudget === true && (await this.repository.transfers.findTransferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
       throw new BadRequestError('Money put in this pot counts as spent, so it can’t be in the budget too');
     }
     const { type = before.type, withdrawalsFrom = type === 'cash' ? before.withdrawalsFrom : null, ...columns } = changes;
@@ -154,7 +154,7 @@ export class AccountsStore {
   }
 
   public async deleteAccount(accountId: string): Promise<void> {
-    const potAccounts = await this.repository.pots.potAccounts(accountId);
+    const potAccounts = await this.repository.pots.findPotAccounts(accountId);
     for (const pot of potAccounts.values()) {
       await this.deleteAccount(pot.id);
     }
@@ -170,7 +170,7 @@ export class AccountsStore {
     await this.repository.bankLinks.dropUnusedLink(deleted.bankLinkId);
   }
 
-  public async firstDate(accountId: string, otherwise: string): Promise<string> {
+  public async findFirstDate(accountId: string, otherwise: string): Promise<string> {
     const [earliest] = await this.database
       .select({ date: schema.transactions.date })
       .from(schema.transactions)
@@ -188,7 +188,7 @@ export class AccountsStore {
     const difference = account.bankBalance - account.balance;
     if (difference !== 0) {
       await this.database.insert(schema.transactions).values({
-        id: id(),
+        id: createId(),
         accountId,
         date: today,
         amount: difference,

@@ -1,9 +1,9 @@
 import { type Minor, MS_PER_SECOND } from '@budget/core';
-import { pausable, type Pausable } from '#src/lib/pausable.ts';
-import { quietly } from '#src/lib/quietly.ts';
+import { buildPausable, type Pausable } from '#src/lib/pausable.ts';
+import { runQuietly } from '#src/lib/quietly.ts';
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { notices, notifySuccess } from '#src/notify/notify.ts';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
@@ -30,25 +30,27 @@ export function stopWaitingPotSync(queryClient: QueryClient) {
   notices.hide(POT_NOTICE_ID);
 }
 
-export function schedulePotSync(queryClient: QueryClient) {
+export function requestPotSync(queryClient: QueryClient) {
   stopWaitingPotSync(queryClient);
   potTimers.set(
     queryClient,
-    pausable(() => void syncPotsIfOn(queryClient), POT_SYNC_DELAY_MS),
+    buildPausable(() => void syncPotsIfOn(queryClient), POT_SYNC_DELAY_MS),
   );
 }
 
 export const describeMoves = (transfers: readonly PotTransfer[]) =>
   transfers
-    .map((move) => (move.amount > 0 ? `${money(move.amount)} into ${move.name}` : `${money(-move.amount)} out of ${move.name}`))
+    .map((move) =>
+      move.amount > 0 ? `${formatMoneyAmount(move.amount)} into ${move.name}` : `${formatMoneyAmount(-move.amount)} out of ${move.name}`,
+    )
     .join(', ');
 
-async function plannedMoves(queryClient: QueryClient): Promise<PotTransfer[]> {
-  const paid = await quietly(unwrap(client.pots.payments.$post()));
+async function listPlannedMoves(queryClient: QueryClient): Promise<PotTransfer[]> {
+  const paid = await runQuietly(unwrap(client.pots.payments.$post()));
   if (paid && paid.imported > 0) {
     await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }
-  const status = await quietly(queryClient.query({ ...queries.pots(), staleTime: 0 }));
+  const status = await runQuietly(queryClient.query({ ...queries.pots(), staleTime: 0 }));
   return status?.settings.enabled === true ? (status.plan?.transfers ?? []) : [];
 }
 
@@ -66,7 +68,7 @@ function askBeforeMoving(queryClient: QueryClient, moves: PotTransfer[]) {
   const cancel = settle(() => {
     notifySuccess('Pots left as they are. Use “Sync pots now” in the Monzo pots settings when you’re ready.');
   });
-  const timer = pausable(move, POT_CONFIRM_MS);
+  const timer = buildPausable(move, POT_CONFIRM_MS);
   notices.show({
     key: POT_NOTICE_ID,
     title: `Moving money between pots in ${String(POT_CONFIRM_MS / MS_PER_SECOND)} seconds`,
@@ -77,10 +79,10 @@ function askBeforeMoving(queryClient: QueryClient, moves: PotTransfer[]) {
 
 async function syncPotsIfOn(queryClient: QueryClient) {
   if (queryClient.isMutating() > 0 || !onlineManager.isOnline()) {
-    schedulePotSync(queryClient);
+    requestPotSync(queryClient);
     return;
   }
-  const moves = await plannedMoves(queryClient);
+  const moves = await listPlannedMoves(queryClient);
   if (moves.length > 0) {
     askBeforeMoving(queryClient, moves);
   }

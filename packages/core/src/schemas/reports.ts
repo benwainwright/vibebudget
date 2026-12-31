@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isoDateSchema, monthSchema, idSchema } from './fields.ts';
-import { isMonth, lastDayOf, monthRange, monthOf, addMonths, dayPartOf } from '#src/month.ts';
+import { isMonth, getLastDayOf, listMonths, getMonthOf, addMonths, getDayPartOf } from '#src/month.ts';
 import { MONTHS_PER_YEAR } from '#src/units.ts';
 
 export const MAX_REPORT_MONTHS = 60;
@@ -9,11 +9,11 @@ export const reportQuerySchema = z
   .object({ from: z.union([isoDateSchema, monthSchema]), to: z.union([isoDateSchema, monthSchema]) })
   .transform(({ from, to }) => ({
     from: isMonth(from) ? `${from}-01` : from,
-    to: isMonth(to) ? lastDayOf(to) : to,
+    to: isMonth(to) ? getLastDayOf(to) : to,
   }))
   .refine(({ from, to }) => from <= to, 'The first day must come before the last')
   .refine(
-    ({ from, to }) => monthRange(monthOf(from), monthOf(to)).length <= MAX_REPORT_MONTHS,
+    ({ from, to }) => listMonths(getMonthOf(from), getMonthOf(to)).length <= MAX_REPORT_MONTHS,
     `A report covers at most ${String(MAX_REPORT_MONTHS)} months`,
   );
 
@@ -32,7 +32,7 @@ export const upcomingQuerySchema = z
   .object({ from: isoDateSchema, to: isoDateSchema })
   .refine(({ from, to }) => from <= to, 'The first day must come before the last')
   .refine(
-    ({ from, to }) => to < addMonths(monthOf(from), MAX_UPCOMING_MONTHS) + `-${dayPartOf(from)}`,
+    ({ from, to }) => to < addMonths(getMonthOf(from), MAX_UPCOMING_MONTHS) + `-${getDayPartOf(from)}`,
     `Pick dates less than ${String(MAX_UPCOMING_MONTHS / MONTHS_PER_YEAR)} years apart`,
   );
 

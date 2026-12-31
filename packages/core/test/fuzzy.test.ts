@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { arePayeesAlike, hasSimilarText, pairDistance, substringDistance } from '#src/index.ts';
+import { arePayeesAlike, hasSimilarText, pairDistance, computeSubstringDistance } from '#src/index.ts';
 
 describe('fuzzy matching', () => {
   it('measures the edits to the closest run of characters', () => {
-    expect(substringDistance('londis1234', 'londis')).toBe(0);
-    expect(substringDistance('londs1234', 'londis')).toBe(1);
-    expect(substringDistance('abc', 'xyz')).toBe(3);
+    expect(computeSubstringDistance('londis1234', 'londis')).toBe(0);
+    expect(computeSubstringDistance('londs1234', 'londis')).toBe(1);
+    expect(computeSubstringDistance('abc', 'xyz')).toBe(3);
   });
 
   it('ignores case, spacing and punctuation, and allows typos in longer words', () => {

@@ -1,7 +1,7 @@
 import { browser } from '#src/lib/sent-to-monzo.ts';
 import { notifyInfo } from '#src/notify/notify.ts';
 
-const say = () => {
+const announceStay = () => {
   notifyInfo('In the app, this opens another page. Storybook stays here.');
 };
 
@@ -16,8 +16,8 @@ function keepHere(event: MouseEvent) {
     return;
   }
   event.preventDefault();
-  say();
+  announceStay();
 }
 
-browser.go = say;
+browser.go = announceStay;
 addEventListener('click', keepHere);

@@ -16,11 +16,11 @@ export class LinkedMonzo {
     return this.monzo;
   }
 
-  public async accounts(): Promise<LinkedAccount[]> {
-    return this.monzo ? this.repository.bankLinks.linkedAccounts() : [];
+  public async listAccounts(): Promise<LinkedAccount[]> {
+    return this.monzo ? this.repository.bankLinks.listLinkedAccounts() : [];
   }
 
-  public async account(accountId: string): Promise<LinkedAccount> {
+  public async getAccount(accountId: string): Promise<LinkedAccount> {
     const account = await this.findAccount(accountId);
     if (!account) {
       throw new NotFoundError('Linked account', accountId);
@@ -48,7 +48,7 @@ export class LinkedMonzo {
   }
 
   private async findAccount(accountId: string): Promise<LinkedAccount | undefined> {
-    const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
+    const linkedAccounts = await this.repository.bankLinks.listLinkedAccounts();
     return linkedAccounts.find((candidate) => candidate.id === accountId);
   }
 }

@@ -1,6 +1,6 @@
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { Muted } from '#src/components/core/Muted.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
 interface PaymentAmountProperties {
   readonly amount: number | null;
@@ -11,5 +11,5 @@ export function PaymentAmount({ amount, isStopped }: PaymentAmountProperties) {
   if (amount === null) {
     return <Muted>Any amount</Muted>;
   }
-  return isStopped ? <Muted>{money(0)}</Muted> : <Amount value={amount} />;
+  return isStopped ? <Muted>{formatMoneyAmount(0)}</Muted> : <Amount value={amount} />;
 }

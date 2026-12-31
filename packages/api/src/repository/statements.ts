@@ -2,7 +2,7 @@ import {
   sum,
   type IsoDate,
   type Minor,
-  valueIfKnown,
+  findValueIfKnown,
   hasText,
   type StatementRow,
   TRANSFER_CATEGORY_ID,
@@ -10,7 +10,7 @@ import {
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { eq, and } from 'drizzle-orm';
-import { id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
+import { createId, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -25,8 +25,8 @@ interface BothSidesInput {
   historyId: string;
 }
 
-function bothSides({ statementRow: { importId, date, amount, payee, memo }, accountId, historyId }: BothSidesInput): NewTransaction[] {
-  const [mine, theirs] = [id(), id()];
+function buildBothSides({ statementRow: { importId, date, amount, payee, memo }, accountId, historyId }: BothSidesInput): NewTransaction[] {
+  const [mine, theirs] = [createId(), createId()];
   const shared = { date, payee, memo, categoryId: TRANSFER_CATEGORY_ID };
   return [
     { ...shared, id: mine, accountId, importId, amount, source: 'bank', transferAccountId: historyId, transferId: theirs },
@@ -43,10 +43,10 @@ function bothSides({ statementRow: { importId, date, amount, payee, memo }, acco
   ];
 }
 
-const startingBalanceOf = (accountId: string) =>
+const selectStartingBalance = (accountId: string) =>
   and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.importId, STARTING_BALANCE_ID));
 
-const startingBalance = (date: IsoDate, amount: Minor) => ({
+const buildStartingBalance = (date: IsoDate, amount: Minor) => ({
   importId: STARTING_BALANCE_ID,
   date,
   amount,
@@ -67,7 +67,7 @@ export class StatementsStore {
     private readonly repository: Repository,
   ) {}
 
-  public async missingFromStatement(accountId: string, rows: readonly StatementRow[]) {
+  public async selectMissingFromStatement(accountId: string, rows: readonly StatementRow[]) {
     const [kept, deleted] = await Promise.all([
       this.importIdsIn(schema.transactions, accountId),
       this.importIdsIn(schema.deletedImports, accountId),
@@ -85,9 +85,9 @@ export class StatementsStore {
     if (moves.length === 0) {
       return 0;
     }
-    const historyId = await this.earlierPotsAccount(accountId);
+    const historyId = await this.findEarlierPotsAccount(accountId);
     for (let start = 0; start < moves.length; start += IMPORT_BATCH) {
-      const rows = moves.slice(start, start + IMPORT_BATCH).flatMap((move) => bothSides({ statementRow: move, accountId, historyId }));
+      const rows = moves.slice(start, start + IMPORT_BATCH).flatMap((move) => buildBothSides({ statementRow: move, accountId, historyId }));
       await this.database.insert(schema.transactions).values(rows);
     }
     await this.addToHistoryStart({ accountId, historyId, amount: sum(moves.map((move) => move.amount)) });
@@ -96,15 +96,15 @@ export class StatementsStore {
 
   public async adjustStartingBalance({ accountId, by, today }: { accountId: string; by: number; today: string }): Promise<void> {
     const { transactions } = schema;
-    const where = startingBalanceOf(accountId);
+    const where = selectStartingBalance(accountId);
     const [existing] = await this.database.select().from(transactions).where(where);
     if (existing) {
       const amount = existing.amount + by;
       await this.database.update(transactions).set({ amount }).where(where);
       return;
     }
-    const date = await this.repository.accounts.firstDate(accountId, today);
-    await this.repository.imports.importTransactions(accountId, [startingBalance(date, by)]);
+    const date = await this.repository.accounts.findFirstDate(accountId, today);
+    await this.repository.imports.importTransactions(accountId, [buildStartingBalance(date, by)]);
   }
 
   private async importIdsIn(table: ImportTable, accountId: string): Promise<Set<string | null>> {
@@ -114,25 +114,27 @@ export class StatementsStore {
 
   private async addToHistoryStart({ accountId, historyId, amount }: AddToHistoryStartInput): Promise<void> {
     const { transactions } = schema;
-    const where = startingBalanceOf(historyId);
+    const where = selectStartingBalance(historyId);
     const [existing] = await this.database.select().from(transactions).where(where);
     if (existing) {
       const total = existing.amount + amount;
       await this.database.update(transactions).set({ amount: total }).where(where);
       return;
     }
-    const date = await this.repository.accounts.firstDate(accountId, '');
-    await this.database.insert(transactions).values({ ...startingBalance(date, amount), id: id(), accountId: historyId, source: 'manual' });
+    const date = await this.repository.accounts.findFirstDate(accountId, '');
+    await this.database
+      .insert(transactions)
+      .values({ ...buildStartingBalance(date, amount), id: createId(), accountId: historyId, source: 'manual' });
   }
 
-  private async earlierPotsAccount(accountId: string): Promise<string> {
+  private async findEarlierPotsAccount(accountId: string): Promise<string> {
     const known = (await this.repository.settings.getSetting<Record<string, string>>(EARLIER_POTS)) ?? {};
-    const knownId = valueIfKnown(known, accountId);
+    const knownId = findValueIfKnown(known, accountId);
     if (hasText(knownId)) {
       return knownId;
     }
     const { name, currency } = await this.repository.accounts.getAccount(accountId);
-    const historyId = id();
+    const historyId = createId();
     await this.database.insert(schema.accounts).values({
       id: historyId,
       name: `${name}: earlier pot moves`,

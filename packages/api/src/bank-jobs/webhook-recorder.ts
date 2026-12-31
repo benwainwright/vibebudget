@@ -1,6 +1,6 @@
-import { hasText, messageOf } from '@budget/core';
+import { hasText, getMessage } from '@budget/core';
 import { logEvent } from '#src/log.ts';
-import { mapTransaction } from '#src/monzo/mapping.ts';
+import { toTransaction } from '#src/monzo/mapping.ts';
 import type { ImportedTransaction, LinkedAccount } from '#src/repository/shared.ts';
 import type { SyncResult } from '#src/bank-service/types.ts';
 import type { JobContext } from './context.ts';
@@ -8,8 +8,8 @@ import { repayFromPot } from './repay.ts';
 import {
   isComplete,
   isLeftOut,
-  loggedDetails,
-  transactionIn,
+  buildLoggedDetails,
+  findTransactionIn,
   type AccountMessage,
   type CompleteMessage,
   type MonzoWebhookMessage,
@@ -17,7 +17,7 @@ import {
 
 export type WebhookOutcome = { ignored: true } | { imported: number } | { error: string };
 
-type BeforeSync = Awaited<ReturnType<JobContext['autoBudgeter']['beforeSync']>>;
+type BeforeSync = Awaited<ReturnType<JobContext['autoBudgeter']['readBeforeSync']>>;
 
 const IGNORED = { ignored: true } as const;
 
@@ -50,7 +50,7 @@ export class WebhookRecorder {
   public constructor(private readonly context: JobContext) {}
 
   public async record(message: MonzoWebhookMessage, address: string): Promise<WebhookOutcome> {
-    const data = transactionIn(message);
+    const data = findTransactionIn(message);
     if (!data) {
       logEvent({
         area: 'webhook',
@@ -59,7 +59,7 @@ export class WebhookRecorder {
       });
       return IGNORED;
     }
-    const account = await this.accountFor(data);
+    const account = await this.findAccountFor(data);
     if (!account) {
       logEvent({ area: 'webhook', message: 'Ignored: no linked account has that Monzo id', details: { monzoAccount: data.account_id } });
       return IGNORED;
@@ -68,7 +68,7 @@ export class WebhookRecorder {
       return this.leaveOut({ account, data, type: message.type });
     }
     if (!isComplete(data)) {
-      const about = { type: message.type, ...loggedDetails(data) };
+      const about = { type: message.type, ...buildLoggedDetails(data) };
       logEvent({
         area: 'webhook',
         message: 'Ignored: the transaction’s details are missing; the next sync will bring it in',
@@ -79,8 +79,8 @@ export class WebhookRecorder {
     return this.recordOrExplain({ account, data, address });
   }
 
-  private async accountFor(data: AccountMessage): Promise<LinkedAccount | undefined> {
-    const linkedAccounts = await this.context.repository.bankLinks.linkedAccounts();
+  private async findAccountFor(data: AccountMessage): Promise<LinkedAccount | undefined> {
+    const linkedAccounts = await this.context.repository.bankLinks.listLinkedAccounts();
     return linkedAccounts.find((candidate) => candidate.externalId === data.account_id);
   }
 
@@ -88,7 +88,7 @@ export class WebhookRecorder {
     if (hasText(data.id)) {
       await this.context.repository.pending.drop(account.id, data.id);
     }
-    logEvent({ area: 'webhook', message: 'Ignored: a transaction the app leaves out', details: { type, ...loggedDetails(data) } });
+    logEvent({ area: 'webhook', message: 'Ignored: a transaction the app leaves out', details: { type, ...buildLoggedDetails(data) } });
     return IGNORED;
   }
 
@@ -99,21 +99,21 @@ export class WebhookRecorder {
       logEvent({
         area: 'webhook',
         message: 'Recording failed, so Monzo will try again',
-        details: { ...loggedDetails(data), error: messageOf(error) },
+        details: { ...buildLoggedDetails(data), error: getMessage(error) },
       });
-      return { error: messageOf(error) };
+      return { error: getMessage(error) };
     }
   }
 
   private async recordPayment({ account, data, origin }: RecordPaymentInput): Promise<WebhookOutcome> {
     const { bank, autoBudgeter } = this.context;
     const isSettled = Boolean(data.settled);
-    const before = await autoBudgeter.beforeSync();
-    const payment = mapTransaction(data);
+    const before = await autoBudgeter.readBeforeSync();
+    const payment = toTransaction(data);
     const result = await bank.recordFromBank({ accountId: account.id, payment, settled: isSettled });
     if (!result) {
       const why = 'Ignored: money moved to or from a pot the app doesn’t have yet; the next sync will bring it in';
-      logEvent({ area: 'webhook', message: why, details: loggedDetails(data) });
+      logEvent({ area: 'webhook', message: why, details: buildLoggedDetails(data) });
       return IGNORED;
     }
     await this.actOn({ result, payment, origin, before });
@@ -122,7 +122,7 @@ export class WebhookRecorder {
       message: isSettled ? 'Recorded in the ledger' : 'Recorded as pending',
       details: {
         account: account.id,
-        ...loggedDetails(data),
+        ...buildLoggedDetails(data),
         imported: result.imported,
       },
     });
@@ -131,7 +131,7 @@ export class WebhookRecorder {
 
   private async actOn({ result, payment, origin, before }: ActOnInput): Promise<void> {
     const { autoBudgeter, pots, warnings } = this.context;
-    const budgeted = await autoBudgeter.afterSync({ results: [result], via: 'webhook', origin, before });
+    const budgeted = await autoBudgeter.runAfterSync({ results: [result], via: 'webhook', origin, before });
     if (!budgeted && payment.amount < 0) {
       await repayFromPot({ pots, accountId: result.accountId, importedTransaction: payment });
     }

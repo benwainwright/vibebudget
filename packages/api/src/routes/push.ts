@@ -1,8 +1,8 @@
-import { responseEtag } from '#src/app/answer-not-modified.ts';
+import { declareResponseEtag } from '#src/app/answer-not-modified.ts';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { vapidKeys } from '#src/warnings/push-sender.ts';
+import { deriveVapidKeys } from '#src/warnings/push-sender.ts';
 import type { AppContext } from './context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
@@ -15,9 +15,11 @@ const pushSubscriptionSchema = z.object({
   keys: z.object({ p256dh: z.string().min(1).max(MAX_KEY_LENGTH), auth: z.string().min(1).max(MAX_AUTH_LENGTH) }),
 });
 
-export function pushRoutes({ deps, warnings }: AppContext) {
+export function createPushRoutes({ deps, warnings }: AppContext) {
   return new Hono()
-    .get('/push/key', responseEtag, (request) => request.json({ publicKey: vapidKeys(deps.authSecret).publicKey }, HttpStatus.Ok))
+    .get('/push/key', declareResponseEtag, (request) =>
+      request.json({ publicKey: deriveVapidKeys(deps.authSecret).publicKey }, HttpStatus.Ok),
+    )
 
     .post('/push/subscriptions', zValidator('json', pushSubscriptionSchema), async (request) => {
       await warnings.subscribe(request.req.valid('json'));

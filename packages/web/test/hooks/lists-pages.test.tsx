@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { toIsoDate, TRANSFER_CATEGORY_ID, type PayeeSummary, type RecurringSummary, type Rule, type Transaction } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
 import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
-import { mergedPayees, withMergedPayee } from '#src/pages/PayeesPage/MergeForm/merged.ts';
+import { listMergedPayees, withMergedPayee } from '#src/pages/PayeesPage/MergeForm/merged.ts';
 import { useMergeForm } from '#src/pages/PayeesPage/MergeForm/useMergeForm.ts';
 import { useDuplicates } from '#src/pages/PayeesPage/Payees/useDuplicates.ts';
 import { useMerging } from '#src/pages/PayeesPage/Payees/useMerging.ts';
@@ -67,7 +67,7 @@ describe('merging payees before the server has', () => {
       seen(cafe, { count: 3, lastDate: '2026-12-09' }),
       seen(tesco, { count: 4, lastDate: '2026-12-05' }),
     ];
-    expect(mergedPayees(before, merge)).toEqual([
+    expect(listMergedPayees(before, merge)).toEqual([
       { name: 'Tesco', count: 9, lastDate: '2026-12-09', renamedFrom: 1, tags: ['shop', 'treats'] },
       payee('Other'),
     ]);

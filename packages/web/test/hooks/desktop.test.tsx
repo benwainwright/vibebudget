@@ -1,6 +1,6 @@
 import type { Account } from '@budget/core';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { DASHBOARD_SECTIONS, inTextOrder } from '@budget/core';
+import { DASHBOARD_SECTIONS, compareText } from '@budget/core';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { Providers } from '#src/app/Providers/Providers.tsx';
@@ -11,13 +11,13 @@ import { useDateField } from '#src/components/core/DateField/useDateField.ts';
 import { FileField } from '#src/components/core/FileField/FileField.tsx';
 import { useFileField } from '#src/components/core/FileField/useFileField.ts';
 import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
-import { pageTitle } from '#src/components/features/frame/Layout/page-title.ts';
+import { describePageTitle } from '#src/components/features/frame/Layout/page-title.ts';
 import { usePageArrival } from '#src/components/features/frame/Layout/usePageArrival.ts';
 import { usePageTitle } from '#src/components/features/frame/Layout/usePageTitle.ts';
 import { PageTable } from '#src/components/core/PageTable/PageTable.tsx';
 import { usePageTable } from '#src/components/core/PageTable/usePageTable.ts';
 import { useRangePick } from '#src/lib/useRangePick.ts';
-import { computerOrder } from '#src/pages/DashboardPage/DashboardSections/computer-order.ts';
+import { listComputerOrder } from '#src/pages/DashboardPage/DashboardSections/computer-order.ts';
 import { FakeObserver, watchers } from '#test/support/fake-observer.ts';
 import { mockApi, onPhone } from '#test/support/harness.tsx';
 
@@ -49,7 +49,7 @@ describe('usePageTitle', () => {
     { path: '/pots/acc/other', title: 'Budget' },
     { path: '/nowhere', title: 'Budget' },
   ])('calls $path “$title”', ({ path, title }) => {
-    expect(pageTitle(path, [{ name: 'Holiday', pot: { accountId: 'acc', potId: 'pot' } } as Account])).toBe(title);
+    expect(describePageTitle(path, [{ name: 'Holiday', pot: { accountId: 'acc', potId: 'pot' } } as Account])).toBe(title);
   });
 });
 
@@ -218,14 +218,14 @@ describe('a panel’s buttons', () => {
 
 describe('the home page’s order on a computer', () => {
   it('starts with what’s recent and coming up', () => {
-    const order = computerOrder(DASHBOARD_SECTIONS);
+    const order = listComputerOrder(DASHBOARD_SECTIONS);
     expect(order.slice(0, 2)).toEqual(['uncategorised', 'upcoming']);
     expect(order.at(-1)).toBe('accounts');
-    expect([...order].toSorted(inTextOrder)).toEqual([...DASHBOARD_SECTIONS].toSorted(inTextOrder));
+    expect([...order].toSorted(compareText)).toEqual([...DASHBOARD_SECTIONS].toSorted(compareText));
   });
 
   it('is left alone once you’ve arranged it', () => {
     const own = DASHBOARD_SECTIONS.toReversed();
-    expect(computerOrder(own)).toBe(own);
+    expect(listComputerOrder(own)).toBe(own);
   });
 });

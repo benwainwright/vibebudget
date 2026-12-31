@@ -9,7 +9,7 @@ interface IncomeInInput {
   added: ReadonlySet<string>;
 }
 
-export async function incomeIn({ repository, booked, added }: IncomeInInput): Promise<IncomeArrived[]> {
+export async function listIncomeIn({ repository, booked, added }: IncomeInInput): Promise<IncomeArrived[]> {
   const schedules = await repository.schedules.listRecurring();
   const salaries = new Set(schedules.filter((schedule) => schedule.isSalary).map((schedule) => schedule.id));
   const isIncome = ({ categoryId, recurringId }: ImportedTransaction) =>
@@ -19,4 +19,4 @@ export async function incomeIn({ repository, booked, added }: IncomeInInput): Pr
     .map(({ date, payee, amount }) => ({ date, payee, amount }));
 }
 
-export const incomeResult = (income: IncomeArrived[]): { income?: IncomeArrived[] } => (income.length > 0 ? { income } : {});
+export const buildIncomeResult = (income: IncomeArrived[]): { income?: IncomeArrived[] } => (income.length > 0 ? { income } : {});

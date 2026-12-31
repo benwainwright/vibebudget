@@ -26,7 +26,7 @@ interface ShownColumnsInput {
   readonly hasBalance: boolean;
 }
 
-export function shownColumns({ layout, hidden, hasAccount, hasBalance }: ShownColumnsInput): readonly TransactionColumn[] {
+export function listShownColumns({ layout, hidden, hasAccount, hasBalance }: ShownColumnsInput): readonly TransactionColumn[] {
   if (layout === 'phone') {
     return PHONE_COLUMNS;
   }

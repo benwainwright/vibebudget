@@ -1,13 +1,13 @@
-import { currentMonth } from '@budget/core';
+import { getCurrentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'bun:test';
-import { categoryItems } from '#src/pages/BudgetPage/GroupRows/category-items.tsx';
+import { listCategoryItems } from '#src/pages/BudgetPage/GroupRows/category-items.tsx';
 import { account, mockApi, renderApp, transaction } from './support/harness.tsx';
 import { budgetOf, line, savedCategory, savedGroup } from './support/budget-lines.ts';
 import { rent, setup as setupSchedules } from './support/recurring-page.tsx';
 import { londis, setup as setupRules } from './support/rules-page.tsx';
 
-const month = currentMonth();
+const month = getCurrentMonth();
 
 const nothing = () => undefined;
 
@@ -137,7 +137,8 @@ describe('what can be undone', () => {
   });
 
   it('offers to delete a target only where there is one', () => {
-    const labels = (deleteTarget?: () => void) => categoryItems({ edit: nothing, remove: nothing, deleteTarget }).map(({ label }) => label);
+    const labels = (deleteTarget?: () => void) =>
+      listCategoryItems({ edit: nothing, remove: nothing, deleteTarget }).map(({ label }) => label);
     expect(labels()).toEqual(['Edit', 'Delete']);
     expect(labels(nothing)).toEqual(['Edit', 'Delete target', 'Delete']);
   });

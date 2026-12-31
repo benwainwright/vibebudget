@@ -17,7 +17,7 @@ export class ParseError extends Error {
 
 type Parse<Parsed> = ({ ok: true } & Parsed) | { ok: false; error: QueryError };
 
-export function parsedOrError<Parsed extends object>(parse: () => Parsed): Parse<Parsed> {
+export function parseOrError<Parsed extends object>(parse: () => Parsed): Parse<Parsed> {
   let result: Parse<Parsed>;
   try {
     result = { ok: true, ...parse() };

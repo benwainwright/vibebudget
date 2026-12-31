@@ -1,6 +1,6 @@
 import type { Forecast } from '@budget/core';
 import { Flex } from 'antd';
-import { formatDate, money } from '#src/lib/format.ts';
+import { formatDate, formatMoneyAmount } from '#src/lib/format.ts';
 
 interface ShortDetailsProperties {
   readonly forecast: Forecast;
@@ -14,8 +14,8 @@ export function ShortDetails({ forecast, firstShortDay }: ShortDetailsProperties
   return (
     <Flex vertical gap={4}>
       <span>
-        At its lowest, on {formatDate(lowest.date)}, you’d be {money(-lowest.balance)} short
-        {lowest.setAside > 0 ? `, with ${money(lowest.setAside)} set aside` : ''}.
+        At its lowest, on {formatDate(lowest.date)}, you’d be {formatMoneyAmount(-lowest.balance)} short
+        {lowest.setAside > 0 ? `, with ${formatMoneyAmount(lowest.setAside)} set aside` : ''}.
       </span>
       {isEmpty && firstShortDay < firstEmptyDay && (
         <span>You’d be using money set aside for longer targets from {formatDate(firstShortDay)}.</span>
@@ -23,7 +23,7 @@ export function ShortDetails({ forecast, firstShortDay }: ShortDetailsProperties
       {payments.length > 0 && (
         <span>
           {isEmpty ? 'Payments that couldn’t be covered' : 'Payments that would use it'}:{' '}
-          {payments.map((event) => `${event.name} on ${formatDate(event.date)} (${money(-event.amount)})`).join(', ')}.
+          {payments.map((event) => `${event.name} on ${formatDate(event.date)} (${formatMoneyAmount(-event.amount)})`).join(', ')}.
         </span>
       )}
     </Flex>

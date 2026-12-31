@@ -1,11 +1,11 @@
-import { valueFor, isAnyOf, isKeyOf } from '#src/lookup.ts';
+import { getValue, isAnyOf, isKeyOf } from '#src/lookup.ts';
 import { compareValue } from './compare-value.ts';
 import {
   canBeEmpty,
-  fieldOf,
+  findFieldOf,
   isKeyword,
-  lower,
-  operatorsFor,
+  toLowerCase,
+  listOperatorsFor,
   ORDER_FIELDS,
   QUERY_FIELDS,
   QUERY_OPERATORS,
@@ -17,7 +17,7 @@ import {
 import type { QueryNode, QueryValue } from './nodes.ts';
 import { readRelative } from './relative.ts';
 import { TokenReader } from './token-reader.ts';
-import { relativeWordsFrom } from './walk.ts';
+import { listRelativeWordsFrom } from './walk.ts';
 
 const ORDER_BY_TOKENS = 2;
 
@@ -41,7 +41,7 @@ export class QueryParser {
   }
 
   private isOrderNext(): boolean {
-    return this.reader.isNext('order') && isKeyword(this.reader.remaining()[1], 'by');
+    return this.reader.isNext('order') && isKeyword(this.reader.listRemaining()[1], 'by');
   }
 
   private isTermNext(): boolean {
@@ -118,7 +118,7 @@ export class QueryParser {
 
   private readClause(token: QueryToken): QueryNode {
     this.reader.skip();
-    const field = fieldOf(token);
+    const field = findFieldOf(token);
     const operator = this.reader.peek();
     if (field !== null && isKeyword(operator, 'in')) {
       this.takeOperator({ field, operator: 'in', token: operator });
@@ -153,7 +153,7 @@ export class QueryParser {
   }
 
   private takeOperator({ field, operator, token }: { field: QueryField; operator: QueryOperator; token: QueryToken | undefined }): void {
-    if (!operatorsFor(field).includes(operator)) {
+    if (!listOperatorsFor(field).includes(operator)) {
       this.reader.fail(`${field} can’t use ${operator}`, token);
     }
     this.reader.skip();
@@ -193,12 +193,12 @@ export class QueryParser {
   }
 
   private readRelativeDate(field: QueryField, value: QueryToken): string | null {
-    const { kind } = valueFor(QUERY_FIELDS, field);
+    const { kind } = getValue(QUERY_FIELDS, field);
     if (kind !== 'date' && kind !== 'month') {
       return null;
     }
     const isString = value.kind === 'string';
-    const words = isString ? lower(value.value).trim().split(/\s+/) : relativeWordsFrom(this.reader.remaining(), 0);
+    const words = isString ? toLowerCase(value.value).trim().split(/\s+/) : listRelativeWordsFrom(this.reader.listRemaining(), 0);
     const read = readRelative(words);
     if (!read || (isString && read.used !== words.length)) {
       return null;
@@ -210,7 +210,7 @@ export class QueryParser {
   private readOrder(): QueryOrder {
     this.reader.skip(ORDER_BY_TOKENS);
     const field = this.reader.peek();
-    const name = lower(field?.value ?? '');
+    const name = toLowerCase(field?.value ?? '');
     if (!isAnyOf(ORDER_FIELDS, name) || field?.kind !== 'word') {
       this.reader.fail(`Expected ${ORDER_FIELDS.join(', ')} to order by`, field);
     }

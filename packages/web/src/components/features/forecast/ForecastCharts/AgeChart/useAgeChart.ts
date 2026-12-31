@@ -15,21 +15,22 @@ export const AVERAGED_DAYS = 30;
 
 const isPaid = (event: ForecastEvent): event is Paid => event.age !== null;
 
-const averageAge = (paid: readonly Paid[]) => sum(paid.map(({ age, amount }) => age * amount)) / sum(paid.map(({ amount }) => amount));
+const computeAverageAge = (paid: readonly Paid[]) =>
+  sum(paid.map(({ age, amount }) => age * amount)) / sum(paid.map(({ amount }) => amount));
 
-const agesByDay = (events: readonly ForecastEvent[]): AgeDay[] => {
+const listAgesByDay = (events: readonly ForecastEvent[]): AgeDay[] => {
   const paid = events.filter((event) => isPaid(event));
   return Array.from(
     groupBy(paid, (event) => event.date),
     ([date, payments]) => {
       const since = addDays(date, 1 - AVERAGED_DAYS);
       const recent = paid.filter((event) => event.date >= since && event.date <= date);
-      return { date, time: Date.parse(date), paid: payments, age: averageAge(payments), average: averageAge(recent) };
+      return { date, time: Date.parse(date), paid: payments, age: computeAverageAge(payments), average: computeAverageAge(recent) };
     },
   );
 };
 
 export function useAgeChart(forecast: Forecast) {
   const ticks = useLabelledDays(forecast).map((date) => Date.parse(date));
-  return { ticks, ages: agesByDay(forecast.events), domain: [Date.parse(forecast.from), Date.parse(forecast.to)] };
+  return { ticks, ages: listAgesByDay(forecast.events), domain: [Date.parse(forecast.from), Date.parse(forecast.to)] };
 }

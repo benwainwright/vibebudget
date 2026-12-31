@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { Hono, type Context } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { MonzoWebhook } from '#src/monzo/types.ts';
@@ -9,11 +9,11 @@ const CLOSED_OPENED_DAYS_AGO = 900;
 const DEFAULT_PAGE = 30;
 const LATEST = '9999';
 
-const accountsOf = (monzo: MockMonzo) => [
+const listAccountsOf = (monzo: MockMonzo) => [
   {
     id: ACCOUNT_ID,
     description: 'user_mock',
-    created: monzo.daysFromNow(-OPENED_DAYS_AGO),
+    created: monzo.addDaysToNow(-OPENED_DAYS_AGO),
     closed: false,
     type: 'uk_retail',
     currency: 'GBP',
@@ -22,24 +22,24 @@ const accountsOf = (monzo: MockMonzo) => [
   {
     id: 'acc_mock_closed',
     description: 'user_mock',
-    created: monzo.daysFromNow(-CLOSED_OPENED_DAYS_AGO),
+    created: monzo.addDaysToNow(-CLOSED_OPENED_DAYS_AGO),
     closed: true,
     type: 'uk_retail',
     currency: 'GBP',
   },
 ];
 
-function pageOfTransactions(monzo: MockMonzo, { req: request }: Context) {
+function findPageOfTransactions(monzo: MockMonzo, { req: request }: Context) {
   const since = request.query('since') ?? '';
   const before = request.query('before') ?? LATEST;
-  const listed = monzo.transactionsOf(required(request.query('account_id')));
+  const listed = monzo.listTransactionsOf(requirePresent(request.query('account_id')));
   const position = listed.findIndex((transaction) => transaction.id === since);
   const after = position === -1 ? listed.filter((transaction) => transaction.created > since) : listed.slice(position + 1);
   return after.filter((transaction) => transaction.created < before).slice(0, Number(request.query('limit') ?? DEFAULT_PAGE));
 }
 
 async function movePot(monzo: MockMonzo, context: Context) {
-  const pot = monzo.potWith(context.req.param('id'));
+  const pot = monzo.findPot(context.req.param('id'));
   if (!pot) {
     return context.json({ code: 'not_found', message: 'Pot not found' }, HttpStatus.NotFound);
   }
@@ -55,7 +55,7 @@ async function movePot(monzo: MockMonzo, context: Context) {
   return context.json(pot, HttpStatus.Ok);
 }
 
-const webhookRoutes = (monzo: MockMonzo) =>
+const createWebhookRoutes = (monzo: MockMonzo) =>
   new Hono()
     .get('/webhooks', (context) => {
       const webhooks = monzo.webhooks.filter((webhook) => webhook.account_id === context.req.query('account_id'));
@@ -64,7 +64,7 @@ const webhookRoutes = (monzo: MockMonzo) =>
 
     .post('/webhooks', async (context) => {
       const { account_id: accountId, url } = await context.req.parseBody<Record<'account_id' | 'url', string>>();
-      const webhook: MonzoWebhook = { id: monzo.nextId('webhook_mock'), account_id: accountId, url };
+      const webhook: MonzoWebhook = { id: monzo.takeNextId('webhook_mock'), account_id: accountId, url };
       monzo.webhooks.push(webhook);
       return context.json({ webhook }, HttpStatus.Ok);
     })
@@ -74,9 +74,9 @@ const webhookRoutes = (monzo: MockMonzo) =>
       return context.json({}, HttpStatus.Ok);
     });
 
-export function monzoRoutes(monzo: MockMonzo) {
+export function createMonzoRoutes(monzo: MockMonzo) {
   return new Hono()
-    .get('/accounts', (context) => context.json({ accounts: accountsOf(monzo) }, HttpStatus.Ok))
+    .get('/accounts', (context) => context.json({ accounts: listAccountsOf(monzo) }, HttpStatus.Ok))
 
     .get('/balance', (context) =>
       context.json({ balance: monzo.balance, total_balance: monzo.totalBalance, currency: 'GBP', spend_today: 0 }, HttpStatus.Ok),
@@ -86,7 +86,7 @@ export function monzoRoutes(monzo: MockMonzo) {
 
     .put('/pots/:id/:direction{deposit|withdraw}', (context) => movePot(monzo, context))
 
-    .get('/transactions', (context) => context.json({ transactions: pageOfTransactions(monzo, context) }, HttpStatus.Ok))
+    .get('/transactions', (context) => context.json({ transactions: findPageOfTransactions(monzo, context) }, HttpStatus.Ok))
 
-    .route('/', webhookRoutes(monzo));
+    .route('/', createWebhookRoutes(monzo));
 }

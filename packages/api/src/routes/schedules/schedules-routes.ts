@@ -1,15 +1,15 @@
 import { Hono } from 'hono';
 import type { AppContext } from '#src/routes/context.ts';
 import { changeRoutes } from './changes.ts';
-import { paymentRoutes } from './payments.ts';
-import { seriesEditRoutes, seriesRoutes } from './series.ts';
-import { suggestionRoutes } from './suggestions.ts';
+import { createPaymentRoutes } from './payments.ts';
+import { createSeriesEditRoutes, createSeriesRoutes } from './series.ts';
+import { createSuggestionRoutes } from './suggestions.ts';
 
-export function schedulesRoutes(context: AppContext) {
+export function createSchedulesRoutes(context: AppContext) {
   return new Hono()
-    .route('/', seriesRoutes(context))
-    .route('/', seriesEditRoutes(context))
-    .route('/', suggestionRoutes(context))
-    .route('/', paymentRoutes(context))
+    .route('/', createSeriesRoutes(context))
+    .route('/', createSeriesEditRoutes(context))
+    .route('/', createSuggestionRoutes(context))
+    .route('/', createPaymentRoutes(context))
     .route('/', changeRoutes(context));
 }

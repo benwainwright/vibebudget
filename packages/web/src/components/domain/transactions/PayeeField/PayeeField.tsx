@@ -2,8 +2,8 @@ import { hasContent } from '#src/lib/has-content.ts';
 import { type FieldProperties, Field } from '#src/components/core/Field.tsx';
 
 import { AutoComplete } from 'antd';
-import { definedOnly, required } from '@budget/core';
-import { tabMovesOn } from '#src/lib/tab-moves-on.ts';
+import { pickDefined, requirePresent } from '@budget/core';
+import { moveOnWithTab } from '#src/lib/tab-moves-on.ts';
 import { usePayeeField } from './usePayeeField.ts';
 
 interface PayeeFieldProperties extends FieldProperties {
@@ -22,12 +22,12 @@ export function PayeeField({ value, onChange, placeholder, ...field }: PayeeFiel
           value={value}
           placeholder={placeholder}
           onChange={onChange}
-          {...definedOnly({ status: hasContent(field.error) ? ('error' as const) : undefined })}
+          {...pickDefined({ status: hasContent(field.error) ? ('error' as const) : undefined })}
           options={(payees.data ?? []).map((payee) => ({ value: payee.name }))}
           showSearch={{
-            filterOption: (typed, option) => required(option?.value).toLowerCase().includes(typed.trim().toLowerCase()),
+            filterOption: (typed, option) => requirePresent(option?.value).toLowerCase().includes(typed.trim().toLowerCase()),
           }}
-          onInputKeyDown={tabMovesOn}
+          onInputKeyDown={moveOnWithTab}
           style={{ width: '100%' }}
         />
       )}

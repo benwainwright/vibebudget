@@ -1,7 +1,7 @@
 import { sql, and, desc, eq, asc, inArray } from 'drizzle-orm';
 import * as schema from '#src/db/schema.ts';
 import {
-  required,
+  requirePresent,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   type Transaction,
@@ -12,24 +12,24 @@ import {
   type MergePayeesInput,
   TRANSFER_PAYEE,
   TRANSFER_PAYEE_FIXED,
-  similarPayees,
+  listSimilarPayees,
   type NotSamePayeesInput,
   pairKey,
   parseQuery,
-  inTextOrder,
+  compareText,
 } from '@budget/core';
 import { FIRST_KNOWN_PAYEE, SHOWN_PAYEE } from './shared.ts';
 import { BadRequestError } from '#src/errors.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
-const escaped = (text: string): string => text.replaceAll(/["\\]/g, (mark) => `\\${mark}`);
+const escapeText = (text: string): string => text.replaceAll(/["\\]/g, (mark) => `\\${mark}`);
 
-const quoted = (text: string): string => `"${escaped(text)}"`;
+const quoteText = (text: string): string => `"${escapeText(text)}"`;
 
-const textArray = (texts: readonly string[]): string => `{${texts.map((text) => quoted(text)).join(',')}}`;
+const formatTextArray = (texts: readonly string[]): string => `{${texts.map((text) => quoteText(text)).join(',')}}`;
 
-function payeesIn(query: string): string[] | null {
+function findPayeesIn(query: string): string[] | null {
   const parsed = parseQuery(query);
   const node = parsed.ok ? parsed.query : null;
   if (node?.type === 'compare' && node.field === 'payee' && node.operator === '=') {
@@ -49,7 +49,7 @@ export class PayeesStore {
     private readonly repository: Repository,
   ) {}
 
-  public async payeeCategories(payees: readonly string[]): Promise<Map<string, string>> {
+  public async findPayeeCategories(payees: readonly string[]): Promise<Map<string, string>> {
     const wanted = [...new Set(payees.map((payee) => payee.toLowerCase()).filter((payee) => payee !== ''))];
     if (wanted.length === 0) {
       return new Map();
@@ -63,14 +63,14 @@ export class PayeesStore {
       .where(
         and(
           sql`${schema.transactions.categoryId} is not null and ${schema.transactions.categoryId} not in (${SPLIT_CATEGORY_ID}, ${TRANSFER_CATEGORY_ID})`,
-          sql`lower(${schema.transactions.payee}) = any(${textArray(wanted)}::text[])`,
+          sql`lower(${schema.transactions.payee}) = any(${formatTextArray(wanted)}::text[])`,
         ),
       )
       .orderBy(sql`lower(${schema.transactions.payee})`, desc(schema.transactions.date), desc(schema.transactions.createdAt));
-    return new Map(rows.map((row) => [row.payee, required(row.categoryId)]));
+    return new Map(rows.map((row) => [row.payee, requirePresent(row.categoryId)]));
   }
 
-  public async previousPayeeCategory(transaction: Pick<Transaction, 'id' | 'payee' | 'date'>): Promise<string | null> {
+  public async findPreviousPayeeCategory(transaction: Pick<Transaction, 'id' | 'payee' | 'date'>): Promise<string | null> {
     const [row] = await this.database
       .select({ categoryId: schema.transactions.categoryId })
       .from(schema.transactions)
@@ -87,7 +87,7 @@ export class PayeesStore {
     return row?.categoryId ?? null;
   }
 
-  public async payeeTagMap(): Promise<Map<string, string[]>> {
+  public async readPayeeTagMap(): Promise<Map<string, string[]>> {
     const rows = await this.database.select().from(schema.payeeTags);
     return new Map(rows.map((row) => [row.payee, row.tags]));
   }
@@ -117,7 +117,7 @@ export class PayeesStore {
         .groupBy(SHOWN_PAYEE)
         .orderBy(desc(sql`count(*)`), asc(SHOWN_PAYEE)),
       this.repository.rules.listRules(),
-      this.payeeTagMap(),
+      this.readPayeeTagMap(),
     ]);
     return rows.map((row) => ({
       ...row,
@@ -144,9 +144,9 @@ export class PayeesStore {
     return { renamed, rules: [await this.renameRule(variants, name)] };
   }
 
-  public async similarPayees(): Promise<PayeeSummary[][]> {
+  public async listSimilarPayees(): Promise<PayeeSummary[][]> {
     const [payees, notSame] = await Promise.all([this.listPayees(), this.repository.settings.getSetting<string[]>(NOT_SAME)]);
-    return similarPayees(payees, new Set(notSame));
+    return listSimilarPayees(payees, new Set(notSame));
   }
 
   public async markNotSame(input: NotSamePayeesInput): Promise<void> {
@@ -167,10 +167,10 @@ export class PayeesStore {
     const ruleName = `Rename to ${name}`;
     const rules = await this.repository.rules.listRules();
     const existing = rules.find((rule) => rule.name === ruleName && rule.payee === name);
-    const earlier = existing ? payeesIn(existing.query) : null;
+    const earlier = existing ? findPayeesIn(existing.query) : null;
     const all = [...new Set([...(earlier ?? []), ...payees])];
     const query =
-      all.length === 1 ? `payee = ${quoteValue(required(all[0]))}` : `payee in [${all.map((payee) => quoteValue(payee)).join(', ')}]`;
+      all.length === 1 ? `payee = ${quoteValue(requirePresent(all[0]))}` : `payee in [${all.map((payee) => quoteValue(payee)).join(', ')}]`;
     return existing && earlier
       ? this.repository.rules.updateRule(existing.id, { query })
       : this.repository.rules.createRule(
@@ -201,8 +201,8 @@ export class PayeesStore {
   }
 
   private async mergeTags(payees: string[], name: string): Promise<void> {
-    const tagged = await this.payeeTagMap();
-    const tags = [...new Set([name, ...payees].flatMap((payee) => tagged.get(payee) ?? []))].toSorted(inTextOrder);
+    const tagged = await this.readPayeeTagMap();
+    const tags = [...new Set([name, ...payees].flatMap((payee) => tagged.get(payee) ?? []))].toSorted(compareText);
     await this.database.delete(schema.payeeTags).where(inArray(schema.payeeTags.payee, payees));
     if (tags.length > 0) {
       await this.setPayeeTags({ payee: name, tags });

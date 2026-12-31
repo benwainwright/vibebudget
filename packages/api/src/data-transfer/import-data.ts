@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import {
   addDays,
-  boundedQuery,
-  toleranceDays,
-  valueFor,
-  valueIfKnown,
+  formatBoundedQuery,
+  computeToleranceDays,
+  getValue,
+  findValueIfKnown,
   hasText,
-  keysOf,
+  listKeys,
   recordOf,
   frequencySchema,
-  messageOf,
+  getMessage,
 } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
@@ -27,16 +27,16 @@ const settingSchema = z.record(z.string(), z.unknown());
 const withPotSyncOff = (setting: Row): Row =>
   setting['key'] === POT_SETTINGS_KEY ? { ...setting, value: { ...settingSchema.parse(setting['value']), enabled: false } } : setting;
 
-const lastDay = (end: string, frequency: unknown): string => addDays(end, toleranceDays(frequencySchema.parse(frequency)));
+const toLastDay = (end: string, frequency: unknown): string => addDays(end, computeToleranceDays(frequencySchema.parse(frequency)));
 
 const withDatesInQuery = ({ matchFrom, endDate, ...schedule }: Row): Row => {
   const end = z.string().nullish().parse(endDate);
   return {
     ...schedule,
-    query: boundedQuery({
+    query: formatBoundedQuery({
       query: z.string().default('').parse(schedule['query']),
       from: z.string().nullable().default(null).parse(matchFrom),
-      to: hasText(end) ? lastDay(end, schedule['frequency']) : null,
+      to: hasText(end) ? toLastDay(end, schedule['frequency']) : null,
     }),
   };
 };
@@ -69,10 +69,10 @@ async function insertInBatches({ database, table, rows }: InsertInput): Promise<
 }
 
 async function insertAll(database: Database, tables: Rows): Promise<void> {
-  for (const name of keysOf(TABLES)) {
-    const convert = valueIfKnown(CONVERSIONS, name);
-    const rows = valueFor(tables, name);
-    await insertInBatches({ database, table: valueFor(TABLES, name), rows: convert ? rows.map((row) => convert(row)) : rows });
+  for (const name of listKeys(TABLES)) {
+    const convert = findValueIfKnown(CONVERSIONS, name);
+    const rows = getValue(tables, name);
+    await insertInBatches({ database, table: getValue(TABLES, name), rows: convert ? rows.map((row) => convert(row)) : rows });
   }
 }
 
@@ -92,7 +92,7 @@ export async function importData(database: Database, { tables }: ExportFile): Pr
       await convertConditions(tx);
     });
   } catch (error) {
-    throw new BadRequestError(`The file couldn’t be imported, so nothing was changed: ${String(messageOf(error).split('\n', 1)[0])}`);
+    throw new BadRequestError(`The file couldn’t be imported, so nothing was changed: ${String(getMessage(error).split('\n', 1)[0])}`);
   }
-  return recordOf(keysOf(TABLES), (name) => valueFor(tables, name).length);
+  return recordOf(listKeys(TABLES), (name) => getValue(tables, name).length);
 }

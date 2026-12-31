@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { currentMonth, type BudgetMonth } from '@budget/core';
+import { getCurrentMonth, type BudgetMonth } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
-import { assignedReset } from '#src/budget/reset-changes.ts';
+import { buildAssignedReset } from '#src/budget/reset-changes.ts';
 import { useBudgetChange } from '#src/budget/useBudgetChange.ts';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { useFundedOnly } from '#src/budget/useFundedOnly.ts';
@@ -153,7 +153,7 @@ describe('money moved out of a target', () => {
   };
   const start = () => {
     const hook = runHook(
-      () => ({ move: useMoveMoney(month), edits: useLineEdits(month), reset: useBudgetChange(month, assignedReset(month)) }),
+      () => ({ move: useMoveMoney(month), edits: useLineEdits(month), reset: useBudgetChange(month, buildAssignedReset(month)) }),
       { routes },
     );
     const shown = budget();
@@ -213,7 +213,7 @@ describe('money moved out of a target', () => {
 describe('usePanelMonth', () => {
   it('goes by the address, or today without one', () => {
     expect(runHook(usePanelMonth, { path: '/cover/rent?month=2026-11' }).current()).toEqual({ month: '2026-11', fromBudget: true });
-    expect(runHook(usePanelMonth).current()).toEqual({ month: currentMonth(), fromBudget: false });
+    expect(runHook(usePanelMonth).current()).toEqual({ month: getCurrentMonth(), fromBudget: false });
   });
 });
 

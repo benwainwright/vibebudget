@@ -35,7 +35,7 @@ export const COMPONENT_LAYERS = [
 
 const GENERAL_HELPERS = {
   name: '@budget/core',
-  allowImportNames: ['definedOnly', 'hasText', 'propertyOf', 'required', 'IsoDate', 'MIN_PASSWORD_LENGTH'],
+  allowImportNames: ['pickDefined', 'hasText', 'readProperty', 'requirePresent', 'IsoDate', 'MIN_PASSWORD_LENGTH'],
   message: 'Core components use only the general helpers from @budget/core. One that needs budgeting logic belongs in components/domain.',
 };
 
@@ -98,7 +98,7 @@ export const SHARED_PIECES = [
   },
   {
     names: ['Tooltip'],
-    use: 'tip from #src/lib/tip.ts on a control, or Explained for words, so that it opens from the keyboard and by touch',
+    use: 'addTip from #src/lib/tip.ts on a control, or Explained for words, so that it opens from the keyboard and by touch',
     homes: [],
   },
   {

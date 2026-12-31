@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { useHasMouse } from '#src/lib/useHasMouse.ts';
 import type { RowProperties } from './row-tools.ts';
 
@@ -6,7 +6,7 @@ export function useCategoryMenu({ category, tools: { onEdit, lineEdits, savedCat
   const hasMouse = useHasMouse();
   const saved = savedCategory(category.id);
   const edit = (isDeleting: boolean) => () => {
-    onEdit({ kind: 'category', category: required(saved), isDeleting });
+    onEdit({ kind: 'category', category: requirePresent(saved), isDeleting });
   };
   const deleteTarget = () => {
     lineEdits.deleteTarget(category);

@@ -1,6 +1,6 @@
-import { INCOME_CATEGORY_ID, inTextOrder } from '@budget/core';
+import { INCOME_CATEGORY_ID, compareText } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
-import { OWNER_ID, webhookSecret } from '#src/auth.ts';
+import { OWNER_ID, buildWebhookSecret } from '#src/auth.ts';
 import { AUTO_BUDGET_LOCK } from '#src/auto-budget/auto-budgeter.ts';
 import { assigned, runs, testApp } from '#test/support/autobudget-fixtures.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
@@ -25,7 +25,7 @@ const webhook = async ({
   amount: number;
   settled?: string;
 }) =>
-  await testApp.app.request(`/api/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`, {
+  await testApp.app.request(`/api/webhooks/monzo/${buildWebhookSecret('auth-secret', OWNER_ID)}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -151,7 +151,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
     const freed = updatedRuns.flatMap((run) =>
       run.outcome!.steps.filter((step) => step.amount < 0).map((step) => [step.categoryName, step.amount]),
     );
-    expect(freed.toSorted(([first], [second]) => inTextOrder(String(first), String(second)))).toEqual([
+    expect(freed.toSorted(([first], [second]) => compareText(String(first), String(second)))).toEqual([
       ['Gym', -500],
       ['Phone', -400],
     ]);

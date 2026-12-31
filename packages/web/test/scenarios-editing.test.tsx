@@ -2,8 +2,8 @@ import { formatDate } from '#src/lib/format.ts';
 import { INCOME_CATEGORY_ID, type RecurringTransaction } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { type Base, standIn } from '#src/pages/ForecastPage/scenario/scenario.ts';
-import { addedPayment } from '#src/pages/ForecastPage/ScenarioCell/edited-payment.ts';
+import { type Base, buildStandIn } from '#src/pages/ForecastPage/scenario/scenario.ts';
+import { buildAddedPayment } from '#src/pages/ForecastPage/ScenarioCell/edited-payment.ts';
 import { choose, closeDialog, onPhone } from './support/harness.tsx';
 import { base, existing, schedule, setUp, today } from './support/scenarios.tsx';
 
@@ -252,7 +252,7 @@ describe('scenarios editingx', () => {
   it('starts what stands in for a payment moved just once from its usual day', () => {
     const rent = schedule({ id: 'Rent bill', amount: -100_000, anchorDate: '2026-12-28' }) as unknown as RecurringTransaction;
     const from = ({ due, date, fields = {} }: { due: string; date: string; fields?: Partial<RecurringTransaction> }) =>
-      standIn({ schedule: { ...rent, ...fields }, paymentChange: { due, date, amount: -100_000, splits: [] }, today }).date;
+      buildStandIn({ schedule: { ...rent, ...fields }, paymentChange: { due, date, amount: -100_000, splits: [] }, today }).date;
     expect(from({ due: '2026-12-28', date: '2026-12-28' })).toBe('2026-12-28');
     expect(from({ due: '2026-12-28', date: '2026-12-30' })).toBe('2026-12-28');
     expect(from({ due: '2026-12-17', date: '2026-12-30' })).toBe('2026-12-17');
@@ -267,12 +267,12 @@ describe('adding a payment to a scenario', () => {
   const cell = { base, categoryId: 'food', rule: null };
 
   it('starts it today in the current month, and on the first in a later one', () => {
-    expect(addedPayment('one-off', { ...cell, month: '2026-12' }).payment.date).toBe('2026-12-17');
-    expect(addedPayment('one-off', { ...cell, month: '2027-02' }).payment.date).toBe('2027-02-01');
+    expect(buildAddedPayment('one-off', { ...cell, month: '2026-12' }).payment.date).toBe('2026-12-17');
+    expect(buildAddedPayment('one-off', { ...cell, month: '2027-02' }).payment.date).toBe('2027-02-01');
   });
 
   it('repeats a recurring one monthly', () => {
-    expect(addedPayment('recurring', { ...cell, month: '2027-02' })).toMatchObject({
+    expect(buildAddedPayment('recurring', { ...cell, month: '2027-02' })).toMatchObject({
       kind: 'recurring',
       payment: { frequency: 'monthly', categoryId: 'food' },
       replaces: null,

@@ -1,5 +1,5 @@
 import type { Rule } from '@budget/core';
-import { fromChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { buildFromChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import type { RuleStart } from './types.ts';
 
 export function startOf(rule: Rule | null, initial: RuleStart | undefined) {
@@ -10,5 +10,5 @@ export function startOf(rule: Rule | null, initial: RuleStart | undefined) {
     return { name: '', enabled: true, action: undefined };
   }
   const { name, query, payee = null, categoryId } = initial;
-  return { name, enabled: true, action: { query, payee, memo: null, ...fromChoice(categoryId) } };
+  return { name, enabled: true, action: { query, payee, memo: null, ...buildFromChoice(categoryId) } };
 }

@@ -1,4 +1,4 @@
-import { inTextOrder, type PayeeSummary } from '@budget/core';
+import { compareText, type PayeeSummary } from '@budget/core';
 
-export const tagsOf = (payees: readonly PayeeSummary[]): string[] =>
-  [...new Set(payees.flatMap((payee) => payee.tags))].toSorted(inTextOrder);
+export const listTagsOf = (payees: readonly PayeeSummary[]): string[] =>
+  [...new Set(payees.flatMap((payee) => payee.tags))].toSorted(compareText);

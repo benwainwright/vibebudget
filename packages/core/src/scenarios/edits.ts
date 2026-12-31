@@ -1,15 +1,15 @@
 import type { ScenarioOverlay } from '#src/schemas/scenarios.ts';
-import { type ScenarioTarget, inMonthOrder, type ScenarioPayment } from './types.ts';
-import { type Month, type IsoDate, monthOf, addDays } from '#src/month.ts';
+import { type ScenarioTarget, sortByMonth, type ScenarioPayment } from './types.ts';
+import { type Month, type IsoDate, getMonthOf, addDays } from '#src/month.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import { isSnoozed } from '#src/budget/target-in.ts';
-import { type RecurringTransaction, longestPeriod, toleranceDays } from '#src/matching.ts';
+import { type RecurringTransaction, computeLongestPeriod, computeToleranceDays } from '#src/matching.ts';
 
 import { SHORTEST_MONTH_DAYS } from '#src/units.ts';
 
 export function setScenarioTarget(overlay: ScenarioOverlay, target: ScenarioTarget): ScenarioOverlay {
   const others = overlay.targets.filter((each) => each.categoryId !== target.categoryId || each.month !== target.month);
-  return { ...overlay, targets: inMonthOrder([...others, target]) };
+  return { ...overlay, targets: sortByMonth([...others, target]) };
 }
 
 interface ScenarioTargetInInput {
@@ -18,11 +18,11 @@ interface ScenarioTargetInInput {
   month: Month;
 }
 
-export function scenarioTargetIn({ overlay, categoryId, month }: ScenarioTargetInInput): ScenarioTarget | null {
+export function findScenarioTargetIn({ overlay, categoryId, month }: ScenarioTargetInInput): ScenarioTarget | null {
   const own = overlay.targets.filter(
     (target) => target.categoryId === categoryId && target.month <= month && (target.until === null || target.until >= month),
   );
-  return inMonthOrder(own).at(-1) ?? null;
+  return sortByMonth(own).at(-1) ?? null;
 }
 
 export const removeScenarioTarget = (overlay: ScenarioOverlay, target: ScenarioTarget): ScenarioOverlay => ({
@@ -84,7 +84,9 @@ export function savePayment({ overlay, payment, replaces, month }: SavePaymentIn
   let from = ALWAYS;
   if (frequency !== 'once') {
     from =
-      longestPeriod(frequency) >= SHORTEST_MONTH_DAYS ? `${monthOf(payment.date)}-01` : addDays(payment.date, -toleranceDays(frequency));
+      computeLongestPeriod(frequency) >= SHORTEST_MONTH_DAYS
+        ? `${getMonthOf(payment.date)}-01`
+        : addDays(payment.date, -computeToleranceDays(frequency));
     if (month !== null && `${month}-01` < from) {
       from = `${month}-01`;
     }

@@ -1,12 +1,12 @@
 import type { BudgetCategoryLine, Month } from '@budget/core';
-import { activityWithCash } from '#src/budget/activity-with-cash.ts';
+import { computeActivityWithCash } from '#src/budget/activity-with-cash.ts';
 import { EmptyPage } from '#src/components/core/EmptyPage.tsx';
 import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Loading } from '#src/components/core/Loading.tsx';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { ActivityRow } from '#src/components/domain/transactions/ActivityRow.tsx';
 import { ActivityTable } from '#src/components/domain/transactions/ActivityTable.tsx';
-import { categoryMonthLink } from '#src/lib/search-link.ts';
+import { getCategoryMonthLink } from '#src/lib/search-link.ts';
 import { useCategoryActivity } from '#src/queries/use-queries.ts';
 import { PaidInCash } from './PaidInCash.tsx';
 
@@ -29,7 +29,7 @@ export function ActivityList({ month, category, title }: ActivityListProperties)
   }
   return (
     <>
-      <ActivityTable label={title} total={activityWithCash(category)} search={categoryMonthLink(category.name, month)}>
+      <ActivityTable label={title} total={computeActivityWithCash(category)} search={getCategoryMonthLink(category.name, month)}>
         {activity.data.map(({ split, amount, ...item }) => (
           <ActivityRow key={item.id} {...item} isSplit={split}>
             <Amount value={amount} />

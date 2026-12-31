@@ -12,12 +12,12 @@ export function useLeaving() {
     }
   };
   const leaving: Leaving = { report: setIsChanged, leave };
-  const stay = () => {
+  const keepOpen = () => {
     setWaiting(null);
   };
   const leaveAnyway = () => {
-    stay();
+    keepOpen();
     waiting?.go();
   };
-  return { leaving, isAsking: waiting !== null, stay, leaveAnyway };
+  return { leaving, isAsking: waiting !== null, stay: keepOpen, leaveAnyway };
 }

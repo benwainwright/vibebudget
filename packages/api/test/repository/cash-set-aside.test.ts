@@ -41,8 +41,8 @@ describe('money in cash accounts', () => {
   it('isn’t on hand in the forecast, now or in the days before', async () => {
     await spend({ accountId: seeded.current, amount: 7000, extra: { categoryId: 'income' } });
     await spend({ accountId: seeded.cash, amount: 2000, extra: { categoryId: 'income' } });
-    expect(await testApp.repository.accounts.budgetChangesSince('2026-12-01')).toEqual([{ date: '2026-12-10', amount: 7000 }]);
-    const { cash, transactions } = await testApp.repository.budget.budgetInput(TODAY);
+    expect(await testApp.repository.accounts.listBudgetChangesSince('2026-12-01')).toEqual([{ date: '2026-12-10', amount: 7000 }]);
+    const { cash, transactions } = await testApp.repository.budget.readBudgetInput(TODAY);
     expect({ cash, transactions }).toMatchObject({ cash: [{ amount: 2000 }], transactions: [{ amount: 7000 }] });
   });
 });

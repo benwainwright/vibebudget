@@ -1,10 +1,10 @@
-import type { billRisk } from '#src/budget/bill-risk.ts';
+import type { findBillRisk } from '#src/budget/bill-risk.ts';
 import { Typography } from 'antd';
 import { WarningOutlined, CheckCircleOutlined } from '@ant-design/icons';
-import { formatDate, money } from '#src/lib/format.ts';
+import { formatDate, formatMoneyAmount } from '#src/lib/format.ts';
 
 interface RiskNoteProperties {
-  readonly risk: NonNullable<ReturnType<typeof billRisk>>;
+  readonly risk: NonNullable<ReturnType<typeof findBillRisk>>;
 }
 
 export function RiskNote({ risk }: RiskNoteProperties) {
@@ -12,13 +12,14 @@ export function RiskNote({ risk }: RiskNoteProperties) {
     return (
       <Typography.Text type="warning" style={{ fontSize: '0.75rem' }}>
         <WarningOutlined aria-hidden /> Puts {risk.atRisk.name} at risk, due {formatDate(risk.atRisk.date)}: its bills would be{' '}
-        {money(risk.short)} short
+        {formatMoneyAmount(risk.short)} short
       </Typography.Text>
     );
   }
   return (
     <Typography.Text type="success" style={{ fontSize: '0.75rem' }}>
-      <CheckCircleOutlined aria-hidden /> Its {money(risk.needed)} of bills stay covered. {money(risk.spare)} is spare.
+      <CheckCircleOutlined aria-hidden /> Its {formatMoneyAmount(risk.needed)} of bills stay covered. {formatMoneyAmount(risk.spare)} is
+      spare.
     </Typography.Text>
   );
 }

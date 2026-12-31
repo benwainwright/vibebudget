@@ -1,6 +1,6 @@
 import {
   isMonth,
-  monthOf,
+  getMonthOf,
   DASHBOARD_SECTIONS,
   DEFAULT_NOTIFICATION_SETTINGS,
   DEFAULT_POT_SETTINGS,
@@ -27,8 +27,8 @@ import {
   TYPED_IN,
   YESTERDAY,
 } from './sample-money.ts';
-import { budgetIn, DASHBOARD, FORECAST, UPCOMING } from './sample-budget.ts';
-import { monthsAsked } from './budget-replies.ts';
+import { readBudget, DASHBOARD, FORECAST, UPCOMING } from './sample-budget.ts';
+import { listMonthsAsked } from './budget-replies.ts';
 import { HISTORY } from './sample-history.ts';
 import { PAYEE_REPORT, REPORT_ACTIVITY, SPENDING } from './sample-reports.ts';
 import { RUNS } from './sample-runs.ts';
@@ -167,17 +167,17 @@ const REPLIES_BY_SHAPE: readonly { shape: RegExp; reply: unknown }[] = [
   { shape: /^(?:POST|PUT|PATCH|DELETE) /, reply: { ok: true } },
 ];
 
-function budgetsFor(address: URL): unknown {
+function openBudgets(address: URL): unknown {
   const { pathname } = address;
   if (pathname === '/api/budgets') {
-    return monthsAsked(address).map((month) => budgetIn(month));
+    return listMonthsAsked(address).map((month) => readBudget(month));
   }
   const month = pathname.replace('/api/budget/', '');
-  return isMonth(month) ? budgetIn(monthOf(`${month}-01`)) : undefined;
+  return isMonth(month) ? readBudget(getMonthOf(`${month}-01`)) : undefined;
 }
 
-export function replyTo(method: string, address: URL): unknown {
+export function findReply(method: string, address: URL): unknown {
   const asked = `${method} ${address.pathname}`;
-  const budgets = method === 'GET' ? budgetsFor(address) : undefined;
+  const budgets = method === 'GET' ? openBudgets(address) : undefined;
   return budgets ?? REPLIES.get(asked) ?? REPLIES_BY_SHAPE.find(({ shape }) => shape.test(asked))?.reply;
 }

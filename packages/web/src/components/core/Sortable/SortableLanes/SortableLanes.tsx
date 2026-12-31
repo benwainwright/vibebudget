@@ -1,11 +1,11 @@
-import { type Lane, laneCollisions } from '#src/components/core/Sortable/lanes.ts';
+import { type Lane, createLaneCollisions } from '#src/components/core/Sortable/lanes.ts';
 import type { ReactNode } from 'react';
 
 import { DndContext, MeasuringStrategy, DragOverlay } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ListContext, LanesContext } from '#src/components/core/Sortable/contexts.ts';
 import { DRAG_HELP } from '#src/components/core/Sortable/drag-help.ts';
-import { stepper } from '#src/components/core/Sortable/stepper.ts';
+import { createStepper } from '#src/components/core/Sortable/stepper.ts';
 import { useSortableLanes } from './useSortableLanes.ts';
 
 export interface SortableLanesProperties {
@@ -22,11 +22,11 @@ export function SortableLanes({ lanes, onReorderLanes, onMoveItem, overlay, chil
     <DndContext
       {...dragging}
       accessibility={DRAG_HELP}
-      collisionDetection={laneCollisions(shown)}
+      collisionDetection={createLaneCollisions(shown)}
       measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
     >
       <SortableContext items={laneIds} strategy={verticalListSortingStrategy}>
-        <ListContext.Provider value={{ step: stepper(laneIds, onReorderLanes) }}>
+        <ListContext.Provider value={{ step: createStepper(laneIds, onReorderLanes) }}>
           <LanesContext.Provider value={{ lanes: shown, step }}>{children(shown)}</LanesContext.Provider>
         </ListContext.Provider>
       </SortableContext>

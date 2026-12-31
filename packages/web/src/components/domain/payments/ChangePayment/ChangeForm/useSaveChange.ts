@@ -1,4 +1,4 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import { formatDate } from '#src/lib/format.ts';
 import type { ExpectedPayment, PaymentChangeInput, RecurringSummary } from '@budget/core';
 import { client } from '#src/api/client.ts';
@@ -20,8 +20,8 @@ export function useSaveChange(payment: ExpectedPayment) {
       const parameter = { id: recurringId, due };
       const request = client.recurring[':id'].changes[':due'];
       return change
-        ? unwrap(request.$put({ param: parameter, json: change }, sentOnce()))
-        : unwrap(request.$delete({ param: parameter }, sentOnce()));
+        ? unwrap(request.$put({ param: parameter, json: change }, sendOnce()))
+        : unwrap(request.$delete({ param: parameter }, sendOnce()));
     },
     affects: SETTLING_AFFECTS,
     kept: () => ({ label: `Change ${payment.name}, due ${formatDate(due)}` }),

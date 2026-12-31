@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID as INCOME, inTextOrder } from '@budget/core';
+import { INCOME_CATEGORY_ID as INCOME, compareText } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { anyText } from '#test/support/matchers.ts';
 import { category, seeded, split, testApp } from '#test/support/review-fixes-fixtures.ts';
@@ -173,7 +173,7 @@ describe('spending report', () => {
     await addPayment({ date: '2026-12-20', amount: -300, payee: 'Kiosk', extra: { categoryId: fun.id } });
     const laterActivityResult = await activity('spending', fun.id);
     const kiosk = laterActivityResult.slice(0, 2).map((line) => line.id);
-    expect(kiosk).toEqual([...kiosk].toSorted(inTextOrder));
+    expect(kiosk).toEqual([...kiosk].toSorted(compareText));
   });
 
   it('refuses a list without categories, or of an unknown kind', async () => {

@@ -48,7 +48,7 @@ export class MonzoAccess {
     return tokens;
   }
 
-  public async whileApproved<Value>(linkId: string, call: (accessToken: string) => Promise<Value>): Promise<Value> {
+  public async runWhileApproved<Value>(linkId: string, call: (accessToken: string) => Promise<Value>): Promise<Value> {
     try {
       return await this.withToken(linkId, call);
     } catch (error) {
@@ -62,8 +62,8 @@ export class MonzoAccess {
   }
 
   public async withToken<Value>(linkId: string, call: (accessToken: string) => Promise<Value>): Promise<Value> {
-    let tokens = this.held.get(linkId) ?? (await this.stored(linkId));
-    if (this.expired(tokens)) {
+    let tokens = this.held.get(linkId) ?? (await this.readStored(linkId));
+    if (this.isExpired(tokens)) {
       tokens = await this.renew(linkId, tokens);
     }
     try {
@@ -86,11 +86,11 @@ export class MonzoAccess {
     };
   }
 
-  private expired(tokens: OAuthTokens): boolean {
+  private isExpired(tokens: OAuthTokens): boolean {
     return tokens.expiresAt - EXPIRY_MARGIN_MS <= this.now();
   }
 
-  private async stored(linkId: string): Promise<OAuthTokens> {
+  private async readStored(linkId: string): Promise<OAuthTokens> {
     const tokens = await this.tokens.load(linkId);
     if (!tokens) {
       throw new ReconnectRequiredError('Monzo access is missing. Reconnect Monzo to keep syncing.');
@@ -118,8 +118,8 @@ export class MonzoAccess {
   }
 
   private async replace(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
-    const stored = await this.stored(linkId);
-    if (stored.accessToken !== old.accessToken && !this.expired(stored)) {
+    const stored = await this.readStored(linkId);
+    if (stored.accessToken !== old.accessToken && !this.isExpired(stored)) {
       return stored;
     }
     let refreshed: OAuthTokens;

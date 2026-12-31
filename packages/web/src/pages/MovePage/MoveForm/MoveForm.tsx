@@ -7,7 +7,7 @@ import { MoneyField } from '#src/components/domain/money/MoneyField.tsx';
 import { CategoryChoices } from '#src/components/domain/categories/CategoryChoices.tsx';
 import { NoMatches } from '#src/components/core/NoMatches.tsx';
 import { FindCategory } from '#src/components/domain/categories/FindCategory.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { useMoveForm } from './useMoveForm.ts';
 
 export interface MoveFormProperties {
@@ -27,7 +27,7 @@ export function MoveForm(properties: MoveFormProperties) {
   return (
     <Flex vertical gap={16}>
       <Typography.Text>
-        {line.name} has {money(line.available)}.
+        {line.name} has {formatMoneyAmount(line.available)}.
       </Typography.Text>
       <MoneyField label="Amount to move" value={text} onChange={setText} error={problem} />
       <FindCategory found={places.length} value={find} onChange={setFind}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  autoBudget,
+  computeAutoBudget,
   type BudgetInput,
   type CategoryTarget,
   computeBudget,
@@ -13,7 +13,7 @@ import { income, simpleBudget, simpleSchedule, today } from '#test/support/fixtu
 const carSpending = { date: '2026-12-05', amount: -4000, categoryId: 'car' };
 
 const runForCar = (transactions: BudgetInput['transactions'], bills: RecurringTransaction[]) =>
-  autoBudget({
+  computeAutoBudget({
     budget: budget({
       targets: [
         {
@@ -62,7 +62,7 @@ describe('autoBudget, around the start of the next month', () => {
       income: number,
       targets: BudgetInput['targets'] = [weekly, target({ categoryId: 'phone', amount: 3000, month: '2027-01' })],
     ) =>
-      autoBudget({
+      computeAutoBudget({
         budget: budget({
           assignments: [],
           targets,
@@ -120,7 +120,7 @@ describe('autoBudget, around the start of the next month', () => {
     const pay = schedule('Salary', { amount: 300_000, anchorDate: '2026-12-21', isSalary: true, categoryId: INCOME_CATEGORY_ID });
     const income = { date: '2026-12-01', amount: 500_000, categoryId: INCOME_CATEGORY_ID };
     const gives = (overrides: Partial<BudgetInput>) =>
-      autoBudget({
+      computeAutoBudget({
         budget: budget({ assignments: [], transactions: [income], ...overrides }),
         schedules: [pay],
         paid: new Map(),
@@ -168,7 +168,7 @@ describe('autoBudget, around the start of the next month', () => {
 
     it('doesn’t pay next month’s bills with what it gives this month', () => {
       const targets = [target({ categoryId: 'car', amount: 5000 })];
-      const { assignments } = autoBudget({
+      const { assignments } = computeAutoBudget({
         budget: budget({ assignments: [], transactions: [income], targets }),
         schedules: [pay],
         paid: new Map(),
@@ -188,7 +188,7 @@ describe('autoBudget, around the start of the next month', () => {
   });
 
   it('doesn’t take this month’s spending off a longer target due in a later month', () => {
-    const result = autoBudget({
+    const result = computeAutoBudget({
       budget: budget({
         targets: [
           {
@@ -229,10 +229,10 @@ describe('money taken out of a month still to come', () => {
       paid: new Map(),
       today: '2026-12-24',
     };
-    const result = autoBudget(input);
+    const result = computeAutoBudget(input);
     const after = { ...input.budget, assignments: [...input.budget.assignments, ...result.assignments] };
     const at = (month: string) => computeBudget({ input: after, month, current: '2026-12' });
-    const again = autoBudget({ ...input, budget: after });
+    const again = computeAutoBudget({ ...input, budget: after });
     return { result, at, again };
   };
 
@@ -289,7 +289,7 @@ describe('money taken out of a month still to come', () => {
       paid: new Map(),
       today: '2026-12-24',
     };
-    const result = autoBudget(input);
+    const result = computeAutoBudget(input);
 
     expect(result.steps).toMatchObject([
       { month: '2027-01', categoryId: 'car', amount: 34_167, reason: { kind: 'target' } },
@@ -329,7 +329,7 @@ describe('money taken out of a month still to come', () => {
       paid: new Map(),
       today: '2026-12-24',
     };
-    expect(autoBudget(input).steps).toMatchObject([
+    expect(computeAutoBudget(input).steps).toMatchObject([
       { month: '2027-01', categoryId: 'fun', amount: 2000, reason: { kind: 'payment', cost: 3000, had: 1000 } },
     ]);
   });
@@ -356,7 +356,7 @@ const bill = ({ id, amount, query = '' }: { id: string; amount: number; query?: 
   schedule(id, { amount, anchorDate: '2026-12-27', query, categoryId: 'rent' });
 
 const gives = (input: BudgetInput, bills = [rent]) =>
-  autoBudget({ budget: input, schedules: [schedules[0]!, ...bills], paid: new Map(), today: '2026-12-15', maxPeriods: 3 })
+  computeAutoBudget({ budget: input, schedules: [schedules[0]!, ...bills], paid: new Map(), today: '2026-12-15', maxPeriods: 3 })
     .assignments.filter((entry) => entry.categoryId === 'rent')
     .map((entry) => [entry.month, entry.amount]);
 
@@ -400,7 +400,7 @@ describe('autoBudget, with money left over', () => {
         targetFunded: 20_000,
         leftoverNotCounted: 0,
       });
-      const { steps, freed } = autoBudget({ budget: input, schedules: [], paid: new Map(), today: '2027-01-01' });
+      const { steps, freed } = computeAutoBudget({ budget: input, schedules: [], paid: new Map(), today: '2027-01-01' });
       expect(freed).toBe(10_000);
       expect(steps[0]).toMatchObject({
         month: jan,
@@ -474,7 +474,7 @@ describe('autoBudget, with money left over', () => {
       const input = setup({ transactions: [income] });
       expect(gives(input, [late, january])).toEqual([[jan, 4000]]);
       const paid = new Map([['Late', ['2026-12-05']]]);
-      const { assignments } = autoBudget({ budget: input, schedules: [schedules[0]!, late, january], paid, today: '2026-12-15' });
+      const { assignments } = computeAutoBudget({ budget: input, schedules: [schedules[0]!, late, january], paid, today: '2026-12-15' });
       expect(assignments).toEqual([]);
     });
 
@@ -513,7 +513,7 @@ describe('autoBudget, with money left over', () => {
 });
 
 const plan = ({ input, schedules, on }: { input: BudgetInput; schedules: RecurringTransaction[]; on: string }) =>
-  autoBudget({ budget: input, schedules, paid: new Map(), today: on });
+  computeAutoBudget({ budget: input, schedules, paid: new Map(), today: on });
 
 const pay = (anchorDate: string) => simpleSchedule('Pay', { isSalary: true, amount: 100_000, anchorDate, categoryId: INCOME_CATEGORY_ID });
 

@@ -3,28 +3,28 @@ import {
   type IsoDate,
   type RecurringTransaction,
   type PaymentChange,
-  payments,
+  listPayments,
   isPaid,
   type PaymentChangeInput,
-  toleranceDays,
+  computeToleranceDays,
   addDays,
   type Transaction,
   OVERDUE_DAYS,
   pairDistance,
-  originalPayee,
+  getOriginalPayee,
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   fitSplits,
 } from '@budget/core';
-import { dayAndMonth } from '#src/day-and-month.ts';
+import { formatDayAndMonth } from '#src/day-and-month.ts';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, isNull, or, sql, lt, gt, gte, lte } from 'drizzle-orm';
-import { ON_BOOKS, STARTING_BALANCE_ID, toTransaction, wholePart } from './shared.ts';
+import { ON_BOOKS, STARTING_BALANCE_ID, toTransaction, toWholePart } from './shared.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
-function goingTheSameWay(amount: Minor | null) {
+function selectSameDirection(amount: Minor | null) {
   if (amount === null) {
     return;
   }
@@ -80,16 +80,16 @@ export class SchedulePaymentsStore {
     due: IsoDate;
     change: PaymentChangeInput;
   }): Promise<void> {
-    const { schedule, settled } = await this.changeable(recurringId, due);
+    const { schedule, settled } = await this.requireChangeable(recurringId, due);
     for (const { categoryId } of change.splits) {
       await this.repository.categories.requireCategory(categoryId, true);
     }
-    const tolerance = toleranceDays(schedule.frequency);
-    const clash = payments({ schedule, from: addDays(change.date, -tolerance), to: addDays(change.date, tolerance) }).find(
+    const tolerance = computeToleranceDays(schedule.frequency);
+    const clash = listPayments({ schedule, from: addDays(change.date, -tolerance), to: addDays(change.date, tolerance) }).find(
       (payment) => payment.due !== due,
     );
     if (clash) {
-      throw new BadRequestError(`That’s too close to the payment on ${dayAndMonth(clash.date)} to tell them apart`);
+      throw new BadRequestError(`That’s too close to the payment on ${formatDayAndMonth(clash.date)} to tell them apart`);
     }
     if (isPaid({ schedule, due: change.date, paid: settled })) {
       throw new BadRequestError('A payment has already arrived around that date');
@@ -101,24 +101,32 @@ export class SchedulePaymentsStore {
   }
 
   public async unchangePayment(recurringId: string, due: IsoDate): Promise<void> {
-    await this.changeable(recurringId, due);
+    await this.requireChangeable(recurringId, due);
     await this.database
       .delete(schema.paymentChanges)
       .where(and(eq(schema.paymentChanges.recurringId, recurringId), eq(schema.paymentChanges.due, due)));
   }
 
-  public async overdueOptions({ recurringId, due, today }: { recurringId: string; due: IsoDate; today: IsoDate }): Promise<Transaction[]> {
-    const { schedule, payment } = await this.overduePayment({ recurringId, date: due, today });
-    return this.couldPay({ schedule, payment, today });
+  public async listOverdueOptions({
+    recurringId,
+    due,
+    today,
+  }: {
+    recurringId: string;
+    due: IsoDate;
+    today: IsoDate;
+  }): Promise<Transaction[]> {
+    const { schedule, payment } = await this.readOverduePayment({ recurringId, date: due, today });
+    return this.listThatCouldPay({ schedule, payment, today });
   }
 
   public async settlePayment({ recurringId, due, today, transactionId }: SettlePaymentInput): Promise<void> {
-    const { schedule, payment } = await this.overduePayment({ recurringId, date: due, today });
+    const { schedule, payment } = await this.readOverduePayment({ recurringId, date: due, today });
     if (transactionId === null) {
       await this.database.insert(schema.settledPayments).values({ recurringId, date: due });
       return;
     }
-    const options = await this.couldPay({ schedule, payment, today });
+    const options = await this.listThatCouldPay({ schedule, payment, today });
     const transaction = options.find((option) => option.id === transactionId);
     if (!transaction) {
       throw new BadRequestError('That transaction can’t be matched to this payment');
@@ -141,13 +149,13 @@ export class SchedulePaymentsStore {
     return removed.transactionId;
   }
 
-  private async overduePayment({
+  private async readOverduePayment({
     recurringId,
     date,
     today,
   }: OverduePaymentInput): Promise<{ schedule: RecurringTransaction; payment: PaymentChange }> {
-    const { schedule, settled } = await this.repository.schedules.scheduleAndSettled(recurringId);
-    const [payment] = payments({ schedule, from: date, to: date });
+    const { schedule, settled } = await this.repository.schedules.getScheduleAndSettled(recurringId);
+    const [payment] = listPayments({ schedule, from: date, to: date });
     if (!payment || date >= today) {
       throw new BadRequestError(`${schedule.name} has no overdue payment on that date`);
     }
@@ -157,10 +165,10 @@ export class SchedulePaymentsStore {
     return { schedule, payment };
   }
 
-  private async changeable(recurringId: string, due: IsoDate): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
-    const found = await this.repository.schedules.scheduleAndSettled(recurringId);
+  private async requireChangeable(recurringId: string, due: IsoDate): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
+    const found = await this.repository.schedules.getScheduleAndSettled(recurringId);
     const { schedule, settled } = found;
-    const [usual] = payments({ schedule: { ...schedule, changes: [] }, from: due, to: due });
+    const [usual] = listPayments({ schedule: { ...schedule, changes: [] }, from: due, to: due });
     if (!usual) {
       throw new BadRequestError(`${schedule.name} has no payment on that date`);
     }
@@ -171,20 +179,22 @@ export class SchedulePaymentsStore {
     return found;
   }
 
-  private async couldPay({ schedule, payment, today }: CouldPayInput): Promise<Transaction[]> {
-    const candidates = await this.unusedTransactions({ schedule, payment, today });
-    const tolerance = toleranceDays(schedule.frequency);
+  private async listThatCouldPay({ schedule, payment, today }: CouldPayInput): Promise<Transaction[]> {
+    const candidates = await this.listUnusedTransactions({ schedule, payment, today });
+    const tolerance = computeToleranceDays(schedule.frequency);
     const isPayingNothing = ({ recurringId, date }: Transaction) =>
-      recurringId === null || payments({ schedule, from: addDays(date, -tolerance), to: addDays(date, tolerance) }).length === 0;
-    const distance = (transaction: Transaction) =>
+      recurringId === null || listPayments({ schedule, from: addDays(date, -tolerance), to: addDays(date, tolerance) }).length === 0;
+    const measureDistance = (transaction: Transaction) =>
       pairDistance(
         { date: payment.date, amount: payment.amount ?? transaction.amount, payee: schedule.name },
-        { ...transaction, payee: originalPayee(transaction) },
+        { ...transaction, payee: getOriginalPayee(transaction) },
       );
-    return candidates.filter((candidate) => isPayingNothing(candidate)).toSorted((first, second) => distance(first) - distance(second));
+    return candidates
+      .filter((candidate) => isPayingNothing(candidate))
+      .toSorted((first, second) => measureDistance(first) - measureDistance(second));
   }
 
-  private async unusedTransactions({ schedule, payment, today }: UnusedTransactionsInput): Promise<Transaction[]> {
+  private async listUnusedTransactions({ schedule, payment, today }: UnusedTransactionsInput): Promise<Transaction[]> {
     const { transactions, settledPayments } = schema;
     const unlinked = or(isNull(transactions.recurringId), eq(transactions.recurringId, schedule.id));
     const earliest = addDays(payment.date, -OVERDUE_DAYS);
@@ -198,7 +208,7 @@ export class SchedulePaymentsStore {
           isNull(settledPayments.transactionId),
           unlinked,
           sql`${transactions.importId} is distinct from ${STARTING_BALANCE_ID}`,
-          goingTheSameWay(payment.amount),
+          selectSameDirection(payment.amount),
           gte(transactions.date, earliest),
           lte(transactions.date, today),
         ),
@@ -215,7 +225,7 @@ export class SchedulePaymentsStore {
     if (parts) {
       await this.repository.splits.splitTransaction(
         id,
-        parts.map((part) => wholePart(part)),
+        parts.map((part) => toWholePart(part)),
       );
     } else if (categoryId !== null) {
       await this.repository.transactionEdits.updateTransaction(id, { categoryId });

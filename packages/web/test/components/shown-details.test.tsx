@@ -11,7 +11,7 @@ import { Key } from '#src/components/features/forecast/ForecastCharts/Key.tsx';
 import { LowestKeys } from '#src/components/features/forecast/ForecastCharts/LowestChart/LowestKeys.tsx';
 import { MonthDetails } from '#src/components/features/forecast/ForecastCharts/LowestChart/MonthDetails.tsx';
 import { useLowestChart } from '#src/components/features/forecast/ForecastCharts/LowestChart/useLowestChart.ts';
-import { pointing } from '#src/components/features/forecast/ForecastCharts/pointing.tsx';
+import { createPointing } from '#src/components/features/forecast/ForecastCharts/pointing.tsx';
 import { SettleOptions } from '#src/components/domain/payments/OverduePayment/Settle/SettleOptions.tsx';
 import { PlanSummary } from '#src/components/features/settings/PotsPanel/PlanSummary.tsx';
 import { PotProblems } from '#src/components/features/settings/PotsPanel/PotProblems.tsx';
@@ -205,7 +205,7 @@ describe('chart details', () => {
 
   it('are for the row pointed at', () => {
     const rows = [{ id: 'a' }, { id: 'b' }];
-    const tooltip = pointing(rows, ({ id }) => id);
+    const tooltip = createPointing(rows, ({ id }) => id);
     const point = (isActive: boolean, payload: unknown) =>
       tooltip({ active: isActive, payload: [{ payload }] } as unknown as Parameters<typeof tooltip>[0]);
     expect(point(true, rows[1])).toBe('b');

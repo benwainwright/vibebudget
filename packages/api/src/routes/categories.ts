@@ -1,4 +1,4 @@
-import { dataEtag } from '#src/app/data-etag.ts';
+import { declareDataEtag } from '#src/app/data-etag.ts';
 import {
   newCategorySchema,
   newGroupSchema,
@@ -32,12 +32,12 @@ function groupRoutes({ repository }: AppContext) {
     });
 }
 
-export function categoriesRoutes(context: AppContext) {
+export function createCategoriesRoutes(context: AppContext) {
   const { repository } = context;
   return new Hono()
     .route('/', groupRoutes(context))
 
-    .get('/categories', dataEtag(repository, { sources: ['category_groups', 'categories'] }), async (request) => {
+    .get('/categories', declareDataEtag(repository, { sources: ['category_groups', 'categories'] }), async (request) => {
       const [groups, categories] = await Promise.all([repository.categories.listGroups(), repository.categories.listCategories()]);
       return request.json({ groups, categories }, HttpStatus.Ok);
     })

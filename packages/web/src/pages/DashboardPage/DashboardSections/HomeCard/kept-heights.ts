@@ -7,10 +7,10 @@ interface CardPlace {
   readonly id: DashboardSection;
 }
 
-const keyOf = ({ columns, id }: CardPlace) => `budget.last.home-card.${columns}.${id}`;
+const getKeyOf = ({ columns, id }: CardPlace) => `budget.last.home-card.${columns}.${id}`;
 
-export const keptHeight = (place: CardPlace): number => Number(localStorage.getItem(keyOf(place)));
+export const computeKeptHeight = (place: CardPlace): number => Number(localStorage.getItem(getKeyOf(place)));
 
 export function keepHeight(place: CardPlace, height: number) {
-  localStorage.setItem(keyOf(place), String(height));
+  localStorage.setItem(getKeyOf(place), String(height));
 }

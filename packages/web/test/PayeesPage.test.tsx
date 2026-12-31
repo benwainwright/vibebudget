@@ -1,4 +1,4 @@
-import { type PayeeSummary, required } from '@budget/core';
+import { type PayeeSummary, requirePresent } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'bun:test';
 import { closeDialog, mockApi, renderApp } from './support/harness.tsx';
@@ -259,9 +259,9 @@ describe('PayeesPage', () => {
     const { user } = renderApp('/settings/payees');
     await screen.findByTestId('payee-Tesco');
     const boxes = screen.getAllByRole('checkbox');
-    await user.click(required(boxes[1]));
+    await user.click(requirePresent(boxes[1]));
     await user.keyboard('{Shift>}');
-    await user.click(required(boxes[3]));
+    await user.click(requirePresent(boxes[3]));
     await user.keyboard('{/Shift}');
     expect(boxes[2]).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Merge' }));

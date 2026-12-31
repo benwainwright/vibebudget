@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { type BudgetInput, forecast, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
+import { type BudgetInput, computeForecast, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
 import { schedule, setup, type Target, yearly } from '#test/support/forecast.ts';
 
 const funding = ({
@@ -9,14 +9,14 @@ const funding = ({
 }: {
   recurring: RecurringTransaction[];
   targets?: Target[];
-  fields?: Partial<Parameters<typeof forecast>[0]> & {
+  fields?: Partial<Parameters<typeof computeForecast>[0]> & {
     transactions?: BudgetInput['transactions'];
     assigned?: Record<string, number>;
   };
 }) => {
   const { transactions, assigned, ...rest } = fields;
   const categories = ['rent', 'food', 'car'];
-  return forecast({
+  return computeForecast({
     today: '2026-12-15',
     months: 0,
     opening: 20_000,
@@ -33,8 +33,8 @@ const funding = ({
   }).funding;
 };
 
-const play = (fields: Partial<Parameters<typeof forecast>[0]>) =>
-  forecast({
+const play = (fields: Partial<Parameters<typeof computeForecast>[0]>) =>
+  computeForecast({
     today: '2026-12-15',
     opening: 100_000,
     recurring: [schedule({ id: 'Gym', amount: -3000, anchorDate: '2026-12-20' })],

@@ -1,7 +1,7 @@
 import type { TransactionColumn } from '@budget/core';
 import { useState, type PointerEvent } from 'react';
-import { tradeWidth, type ColumnWidths } from './column-widths.ts';
-import { measuredWidths } from './measured-widths.ts';
+import { buildTradeWidth, type ColumnWidths } from './column-widths.ts';
+import { buildMeasuredWidths } from './measured-widths.ts';
 import { useHandleKeys } from './useHandleKeys.ts';
 
 export interface ColumnHandleInput {
@@ -21,14 +21,14 @@ export function useColumnHandle({ before, after, onDrag, onDone }: ColumnHandleI
   const keys = useHandleKeys({ before, after, onDone });
   const report = (tell: (widths: ColumnWidths) => void, { clientX }: PointerEvent) => {
     if (start) {
-      tell(tradeWidth({ widths: start.widths, before, after, by: clientX - start.left }));
+      tell(buildTradeWidth({ widths: start.widths, before, after, by: clientX - start.left }));
     }
   };
   return {
     ...keys,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       event.currentTarget.setPointerCapture(event.pointerId);
-      setStart({ left: event.clientX, widths: measuredWidths(event.currentTarget) });
+      setStart({ left: event.clientX, widths: buildMeasuredWidths(event.currentTarget) });
     },
     onPointerMove: (event: PointerEvent) => {
       report(onDrag, event);

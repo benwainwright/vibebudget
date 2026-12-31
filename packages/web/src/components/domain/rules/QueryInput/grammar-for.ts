@@ -17,7 +17,7 @@ function completeEither(text: string, cursor: number): QueryCompletion {
   return isFirst ? { ...completion, expect: 'start' } : completion;
 }
 
-export function grammarFor({ text, rule, canSet }: GrammarInput) {
+export function buildGrammarFor({ text, rule, canSet }: GrammarInput) {
   const isSetting = rule || (canSet && isSetStatement(text));
   const grammar = GRAMMARS[isSetting ? 'rule' : 'search'];
   return { isSetting, parse: grammar.parse, complete: canSet ? completeEither : grammar.complete };

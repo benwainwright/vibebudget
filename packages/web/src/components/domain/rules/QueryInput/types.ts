@@ -19,7 +19,7 @@ export interface QueryInputProperties {
   readonly onSet?: (statement: string) => void;
   readonly isFinding?: boolean;
   readonly onChange?: (text: string) => void;
-  readonly valuesFor: ValuesFor;
+  readonly listValues: ValuesFor;
   readonly label?: string;
   readonly placeholder?: string;
   readonly rule?: boolean;

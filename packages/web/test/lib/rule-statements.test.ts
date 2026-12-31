@@ -1,6 +1,6 @@
 import { type Account, type Category, INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
-import { readStatement, statementOf } from '#src/lib/rule-statements.ts';
+import { readStatement, getStatementOf } from '#src/lib/rule-statements.ts';
 
 const category = (id: string, name: string): Category => ({ id, groupId: 'g', name, sortOrder: 1, hidden: false, potId: null });
 
@@ -17,8 +17,8 @@ const accounts = [
 
 const read = (text: string, was?: Parameters<typeof readStatement>[0]['was']) => readStatement({ text, categories, accounts, was });
 
-const written = (changes: Partial<Parameters<typeof statementOf>[0]['rule']>) =>
-  statementOf({
+const written = (changes: Partial<Parameters<typeof getStatementOf>[0]['rule']>) =>
+  getStatementOf({
     rule: { query: 'payee = Shop', categoryId: null, transferAccountId: null, payee: null, memo: null, ...changes },
     categories,
     accounts,
@@ -41,7 +41,7 @@ describe('writing a rule as a statement', () => {
       { query: 'payee = Shop', categoryId: INCOME_CATEGORY_ID, transferAccountId: null, payee: null, memo: null },
       { query: 'payee = Shop', categoryId: null, transferAccountId: null, payee: 'Corner shop', memo: null },
     ]) {
-      expect(read(statementOf({ rule, categories, accounts }))).toEqual({ ok: true, rule });
+      expect(read(getStatementOf({ rule, categories, accounts }))).toEqual({ ok: true, rule });
     }
   });
 });

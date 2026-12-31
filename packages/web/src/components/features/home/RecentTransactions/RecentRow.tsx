@@ -1,7 +1,7 @@
 import type { Category, Account, Transaction } from '@budget/core';
 import { SettleButton } from '#src/components/domain/transactions/SettleButton.tsx';
 import { SlimRow } from '#src/components/domain/transactions/SlimRow/SlimRow.tsx';
-import { searchLink, clause } from '#src/lib/search-link.ts';
+import { searchLink, getClause } from '#src/lib/search-link.ts';
 import { RecentCategory } from './RecentCategory.tsx';
 import { RecentEdit } from './RecentEdit.tsx';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
@@ -19,7 +19,7 @@ export function RecentRow({ accounts, actions, setDialog, item, lists }: Readonl
         testId={`recent-${item.payee}`}
         date={item.date}
         name={item.payee}
-        to={searchLink(clause('payee', item.payee))}
+        to={searchLink(getClause('payee', item.payee))}
         category={<RecentCategory accounts={accounts} item={item} lists={lists} />}
         edit={
           <>

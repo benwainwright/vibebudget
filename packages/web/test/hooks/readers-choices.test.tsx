@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { useReadersChoices } from '#src/app/Providers/useReadersChoices.ts';
-import { themeFor } from '#src/app/theme.ts';
+import { buildTheme } from '#src/app/theme.ts';
 
 const PHONE_FONT = '-apple-system-body';
 
@@ -72,8 +72,8 @@ describe('useReadersChoices', () => {
 
 describe('themeFor', () => {
   it('grows text and controls together, and stops moving only when asked', () => {
-    expect(themeFor({ textScale: 1, isStill: false }).token).toMatchObject({ fontSize: 14, controlHeight: 32 });
-    expect(themeFor({ textScale: 1, isStill: false }).token).not.toHaveProperty('motion');
-    expect(themeFor({ textScale: 2, isStill: true }).token).toMatchObject({ fontSize: 28, controlHeight: 64, motion: false });
+    expect(buildTheme({ textScale: 1, isStill: false }).token).toMatchObject({ fontSize: 14, controlHeight: 32 });
+    expect(buildTheme({ textScale: 1, isStill: false }).token).not.toHaveProperty('motion');
+    expect(buildTheme({ textScale: 2, isStill: true }).token).toMatchObject({ fontSize: 28, controlHeight: 64, motion: false });
   });
 });

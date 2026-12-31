@@ -1,7 +1,7 @@
 import {
-  dayOfMonth as dayOfMonthOf,
+  computeDayOfMonth as dayOfMonthOf,
   LONGEST_MONTH_DAYS as LAST_DAY,
-  nextYearlyDate,
+  getNextYearlyDate,
   toDecimalString,
   type Month,
   type TargetKind,
@@ -11,18 +11,18 @@ import {
   hasText,
 } from '@budget/core';
 import { useState } from 'react';
-import { weekday } from '#src/components/domain/targets/TargetEditor/target-dates.ts';
+import { computeWeekday } from '#src/components/domain/targets/TargetEditor/target-dates.ts';
 import { blankTarget } from './blank-target.ts';
 
 const SATURDAY = 6;
 
-function startingDate(rule: TargetRule, month: Month) {
+function getStartingDate(rule: TargetRule, month: Month) {
   const { kind, dueDate } = rule;
   if (dueDate === null) {
     return '';
   }
   if (kind === 'yearly') {
-    return nextYearlyDate({ ...rule, dueDate }, month);
+    return getNextYearlyDate({ ...rule, dueDate }, month);
   }
   return kind === 'custom' ? dueDate : '';
 }
@@ -33,9 +33,9 @@ export function useTargetFields(rule: TargetRule | null, month: Month) {
   const [kind, setKind] = useState<TargetKind>(start.kind);
   const [mode, setMode] = useState<TargetMode>(start.mode);
   const [text, setText] = useState(rule ? toDecimalString(rule.amount) : '');
-  const [day, setDay] = useState(hasText(due) && start.kind === 'weekly' ? weekday(due) : SATURDAY);
+  const [day, setDay] = useState(hasText(due) && start.kind === 'weekly' ? computeWeekday(due) : SATURDAY);
   const [dayOfMonth, setDayOfMonth] = useState(hasText(due) && start.kind === 'monthly' ? dayOfMonthOf(due) : LAST_DAY);
-  const [date, setDate] = useState(() => startingDate(start, month));
+  const [date, setDate] = useState(() => getStartingDate(start, month));
   const [repeat, setRepeat] = useState(start.repeat);
   const [every, setEvery] = useState(start.every);
   const [unit, setUnit] = useState<TargetUnit>(start.kind === 'custom' ? start.unit : 'month');

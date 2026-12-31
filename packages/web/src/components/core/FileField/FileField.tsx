@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { FolderOpenOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import type { ReactNode } from 'react';
@@ -31,7 +31,7 @@ export function FileField({ label, description, accept, error, file, onChoose }:
             tabIndex={-1}
             className={styles['input']}
             onChange={(event) => {
-              onChoose(required(event.currentTarget.files).item(0));
+              onChoose(requirePresent(event.currentTarget.files).item(0));
             }}
           />
           <Button {...notes} icon={<FolderOpenOutlined aria-hidden />} onClick={open}>

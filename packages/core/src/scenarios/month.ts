@@ -1,24 +1,24 @@
-import { required } from '#src/lookup.ts';
+import { requirePresent } from '#src/lookup.ts';
 import type { RecurringTransaction } from '#src/matching.ts';
-import { type Month, lastDayOf, type IsoDate, monthOf } from '#src/month.ts';
-import { payments, startOf, shares } from '#src/payments.ts';
+import { type Month, getLastDayOf, type IsoDate, getMonthOf } from '#src/month.ts';
+import { listPayments, startOf, listShares } from '#src/payments.ts';
 import { type Minor, sum } from '#src/money.ts';
 import { addToTotal } from '#src/collections.ts';
 import type { BudgetCategoryLine } from '#src/types.ts';
-import { type ScenarioCell, type ScenarioBase, type ScenarioMonth, PREFIX, scenarioId } from './types.ts';
+import { type ScenarioCell, type ScenarioBase, type ScenarioMonth, PREFIX, buildScenarioId } from './types.ts';
 import { isShortTarget } from '#src/targets.ts';
 import type { ScenarioOverlay } from '#src/schemas/scenarios.ts';
 import { applyScenario } from './apply.ts';
-import { linesOf, computeBudget } from '#src/budget/compute-budget.ts';
+import { listLinesOf, computeBudget } from '#src/budget/compute-budget.ts';
 
-export const paymentsIn = (schedule: RecurringTransaction, month: Month) =>
-  payments({ schedule, from: `${month}-01`, to: lastDayOf(month) }).filter((payment) => payment.due >= startOf(schedule));
+export const listPaymentsIn = (schedule: RecurringTransaction, month: Month) =>
+  listPayments({ schedule, from: `${month}-01`, to: getLastDayOf(month) }).filter((payment) => payment.due >= startOf(schedule));
 
-function moneyInAndOut(recurring: readonly RecurringTransaction[], month: Month): { income: Minor; out: Map<string | null, Minor> } {
+function sumMoneyInAndOut(recurring: readonly RecurringTransaction[], month: Month): { income: Minor; out: Map<string | null, Minor> } {
   const out = new Map<string | null, Minor>();
   let income: Minor = 0;
   for (const schedule of recurring) {
-    const parts = paymentsIn(schedule, month).flatMap((payment) => shares(schedule, payment));
+    const parts = listPaymentsIn(schedule, month).flatMap((payment) => listShares(schedule, payment));
     for (const { categoryId, amount } of parts) {
       if (amount !== null && amount > 0) {
         income += amount;
@@ -30,17 +30,17 @@ function moneyInAndOut(recurring: readonly RecurringTransaction[], month: Month)
   return { income, out };
 }
 
-function targetAsk({ targetRule, targetSnoozed, targetLikely, target }: BudgetCategoryLine): Minor | null {
+function findTargetAsk({ targetRule, targetSnoozed, targetLikely, target }: BudgetCategoryLine): Minor | null {
   if (targetRule === null) {
     return null;
   }
   return targetSnoozed ? 0 : (targetLikely ?? target);
 }
 
-function scenarioCell(line: BudgetCategoryLine, due: Minor): ScenarioCell {
-  const target = targetAsk(line);
+function buildScenarioCell(line: BudgetCategoryLine, due: Minor): ScenarioCell {
+  const target = findTargetAsk(line);
   const isSaving = line.targetRule !== null && !isShortTarget(line.targetRule);
-  return { line, target, payments: due, need: isSaving ? required(target) : Math.max(target ?? 0, due) };
+  return { line, target, payments: due, need: isSaving ? requirePresent(target) : Math.max(target ?? 0, due) };
 }
 
 interface ScenarioMonthInput {
@@ -50,21 +50,21 @@ interface ScenarioMonthInput {
   today: IsoDate;
 }
 
-export function scenarioMonth({ base, overlay, month, today }: ScenarioMonthInput): ScenarioMonth {
+export function buildScenarioMonth({ base, overlay, month, today }: ScenarioMonthInput): ScenarioMonth {
   const { budget, recurring } = applyScenario({ input: { ...base, matches: [] }, overlay, today });
-  const { income, out } = moneyInAndOut(recurring, month);
-  const lines = linesOf(computeBudget({ input: budget, month, current: monthOf(today) }));
+  const { income, out } = sumMoneyInAndOut(recurring, month);
+  const lines = listLinesOf(computeBudget({ input: budget, month, current: getMonthOf(today) }));
   const cells = new Map(
-    lines.filter((line) => !line.id.startsWith(PREFIX)).map((line) => [line.id, scenarioCell(line, out.get(line.id) ?? 0)]),
+    lines.filter((line) => !line.id.startsWith(PREFIX)).map((line) => [line.id, buildScenarioCell(line, out.get(line.id) ?? 0)]),
   );
 
   for (const payment of overlay.payments) {
-    const due = out.get(scenarioId(payment));
+    const due = out.get(buildScenarioId(payment));
     if (due === undefined) {
       continue;
     }
 
-    const cell = required(cells.get(required(payment.categoryId)));
+    const cell = requirePresent(cells.get(requirePresent(payment.categoryId)));
     cells.set(cell.line.id, { ...cell, payments: cell.payments + due, need: cell.need + due });
   }
   const covered = sum(lines.map((line) => out.get(line.id) ?? 0));

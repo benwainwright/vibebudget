@@ -1,5 +1,5 @@
 import { Button, type ButtonProps } from 'antd';
-import { tip } from '#src/lib/tip.ts';
+import { addTip } from '#src/lib/tip.ts';
 import { useIsOnline } from '#src/lib/useIsOnline.ts';
 
 interface ConnectedButtonProperties extends ButtonProps {
@@ -9,6 +9,6 @@ interface ConnectedButtonProperties extends ButtonProps {
 export function ConnectedButton({ explains, disabled = false, ...button }: Readonly<ConnectedButtonProperties>) {
   const isOnline = useIsOnline();
   return (
-    <Button {...button} disabled={disabled || !isOnline} {...tip(isOnline ? explains : 'You’re offline, and this needs a connection')} />
+    <Button {...button} disabled={disabled || !isOnline} {...addTip(isOnline ? explains : 'You’re offline, and this needs a connection')} />
   );
 }

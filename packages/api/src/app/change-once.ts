@@ -26,7 +26,7 @@ export function changeOnce({ now, budgetOf }: ChangeOnceInput): MiddlewareHandle
     }
     await next();
     await (context.res.ok
-      ? receivedChanges.answered(key, { status: context.res.status, answer: await context.res.clone().text() })
+      ? receivedChanges.recordAnswer(key, { status: context.res.status, answer: await context.res.clone().text() })
       : receivedChanges.forget(key));
   };
 }

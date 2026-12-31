@@ -1,6 +1,6 @@
 import type { Minor } from '@budget/core';
 import { Muted } from '#src/components/core/Muted.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
 interface PaidInCashProperties {
   readonly amount: Minor;
@@ -13,8 +13,8 @@ export function PaidInCash({ amount }: PaidInCashProperties) {
   return (
     <p style={{ marginTop: 12 }}>
       <Muted>
-        {money(Math.abs(amount))} of this was in cash. It was paid for when you took the cash out, so it doesn’t lower what’s available
-        here.
+        {formatMoneyAmount(Math.abs(amount))} of this was in cash. It was paid for when you took the cash out, so it doesn’t lower what’s
+        available here.
       </Muted>
     </p>
   );

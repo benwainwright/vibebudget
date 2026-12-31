@@ -3,7 +3,7 @@ import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { notices, notifyError } from '#src/notify/notify.ts';
 import { reportApplied } from './report-applied.ts';
-import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
+import { requestPotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { parseRuleStatement } from '@budget/core';
 
@@ -32,7 +32,7 @@ export async function applyRules({ queryClient, ...recategorising }: Recategoris
   } catch (error) {
     notifyError(error);
   } finally {
-    schedulePotSync(queryClient);
+    requestPotSync(queryClient);
     await Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }
 }

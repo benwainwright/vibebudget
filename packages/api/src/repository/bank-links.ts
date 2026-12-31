@@ -1,5 +1,5 @@
-import { required } from '@budget/core';
-import { type NewLinkedAccount, id, type LinkedAccount, toIso, type NewBankLink, type BankLink } from './shared.ts';
+import { requirePresent } from '@budget/core';
+import { type NewLinkedAccount, createId, type LinkedAccount, toIso, type NewBankLink, type BankLink } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { eq, and, sql, isNull, or } from 'drizzle-orm';
 import type { Account } from '@budget/core';
@@ -25,7 +25,7 @@ export class BankLinksStore {
         .where(eq(schema.accounts.id, existing.id));
       return existing.id;
     }
-    const accountId = id();
+    const accountId = createId();
     await this.database.insert(schema.accounts).values({ id: accountId, type: 'current', ...input });
     return accountId;
   }
@@ -44,7 +44,7 @@ export class BankLinksStore {
     }
   }
 
-  public async linkedAccounts(): Promise<LinkedAccount[]> {
+  public async listLinkedAccounts(): Promise<LinkedAccount[]> {
     const rows = await this.database
       .select({
         id: schema.accounts.id,
@@ -55,7 +55,7 @@ export class BankLinksStore {
       .from(schema.accounts)
       .innerJoin(schema.bankLinks, eq(schema.accounts.bankLinkId, schema.bankLinks.id))
       .where(and(eq(schema.accounts.closed, false), sql`${schema.accounts.externalId} is not null`, isNull(schema.accounts.potOf)));
-    return rows.map((row) => ({ ...row, externalId: required(row.externalId), lastSyncedAt: toIso(row.lastSyncedAt) }));
+    return rows.map((row) => ({ ...row, externalId: requirePresent(row.externalId), lastSyncedAt: toIso(row.lastSyncedAt) }));
   }
 
   public async isLinked(accountId: string): Promise<boolean> {
@@ -63,7 +63,7 @@ export class BankLinksStore {
       .select({ bankLinkId: schema.accounts.bankLinkId })
       .from(schema.accounts)
       .where(eq(schema.accounts.id, accountId));
-    return required(account).bankLinkId !== null;
+    return requirePresent(account).bankLinkId !== null;
   }
 
   public async unlinkAccount(accountId: string): Promise<Account> {
@@ -79,7 +79,7 @@ export class BankLinksStore {
       .set({ bankLinkId: null })
       .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
     await this.repository.pending.settleAll(accountId);
-    const potAccounts = await this.repository.pots.potAccounts(accountId);
+    const potAccounts = await this.repository.pots.findPotAccounts(accountId);
     for (const pot of potAccounts.values()) {
       await this.repository.pending.settleAll(pot.id);
     }
@@ -104,7 +104,7 @@ export class BankLinksStore {
 
   public async createBankLink(link: NewBankLink): Promise<BankLink> {
     const [row] = await this.database.insert(schema.bankLinks).values(link).returning();
-    return required(row);
+    return requirePresent(row);
   }
 
   public async getBankLink(linkId: string): Promise<BankLink> {

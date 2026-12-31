@@ -5,7 +5,7 @@ import 'antd/dist/reset.css';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { AtAddress } from '#stories/support/AtAddress.tsx';
 import { chooseReplies } from '#stories/support/chosen-replies.ts';
-import { addressIn, repliesIn } from '#stories/support/on-page.ts';
+import { buildAddressIn, readReplies } from '#stories/support/on-page.ts';
 import '#src/styles/controls.css';
 import '#src/styles/page.css';
 import '#src/styles/tables.css';
@@ -18,12 +18,12 @@ const preview: Preview = {
     a11y: { options: { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] } },
   },
   beforeEach: ({ parameters }) => {
-    chooseReplies(repliesIn(parameters));
+    chooseReplies(readReplies(parameters));
   },
   decorators: [
     (Story, { parameters }) => (
       <Providers>
-        <AtAddress {...addressIn(parameters)}>
+        <AtAddress {...buildAddressIn(parameters)}>
           <div className={parameters['layout'] === 'fullscreen' ? undefined : 'without-top-bar'}>
             <Story />
           </div>

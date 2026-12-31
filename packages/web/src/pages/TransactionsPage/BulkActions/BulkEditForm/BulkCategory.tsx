@@ -1,4 +1,4 @@
-import { NONE, plainChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { NONE, buildPlainChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import { CategorySelect } from '#src/components/domain/categories/CategorySelect/CategorySelect.tsx';
 import type { BulkProperties } from '#src/pages/TransactionsPage/BulkActions/types.ts';
 import { KEEP } from './bulk-choices.ts';
@@ -9,7 +9,7 @@ interface BulkCategoryProperties
   readonly error: string | undefined;
 }
 
-const FIRST = [plainChoice({ id: KEEP, name: 'Leave as it is' }), NONE];
+const FIRST = [buildPlainChoice({ id: KEEP, name: 'Leave as it is' }), NONE];
 
 export function BulkCategory({ category, setCategory, context, error }: Readonly<BulkCategoryProperties>) {
   return (

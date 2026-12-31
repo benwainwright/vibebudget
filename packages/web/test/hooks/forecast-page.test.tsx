@@ -1,9 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { EMPTY_OVERLAY, scenarioMonth, type Scenario, type ScenarioOverlay, type ScenarioPayment } from '@budget/core';
+import { EMPTY_OVERLAY, buildScenarioMonth, type Scenario, type ScenarioOverlay, type ScenarioPayment } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { REAL } from '#src/pages/ForecastPage/real-budget.ts';
 import { useForecastPage } from '#src/pages/ForecastPage/useForecastPage.ts';
-import { blankPayment, type Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
+import { buildBlankPayment, type Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { useScenarioCell } from '#src/pages/ForecastPage/ScenarioCell/useScenarioCell.ts';
 import { useScenarioTarget } from '#src/pages/ForecastPage/ScenarioCell/ScenarioTarget/useScenarioTarget.ts';
 import { useScenarioGrid } from '#src/pages/ForecastPage/ScenarioGrid/useScenarioGrid.ts';
@@ -21,7 +21,7 @@ import { runHook, submitted } from '#test/support/run-hook.tsx';
 
 const base = savedBase as unknown as Base;
 const payment = (fields: Partial<ScenarioPayment> = {}): ScenarioPayment => ({
-  ...blankPayment({ categoryId: null, date: '2027-01-01', frequency: 'monthly' }),
+  ...buildBlankPayment({ categoryId: null, date: '2027-01-01', frequency: 'monthly' }),
   id: 'pay',
   name: 'New job',
   amount: 300_000,
@@ -86,7 +86,7 @@ describe('useScenarioCell', () => {
 
 const targeting = (overlay: ScenarioOverlay = EMPTY_OVERLAY) => {
   const onChange = vi.fn();
-  const cell = scenarioMonth({ base, overlay, month: '2026-12', today }).cells.get('food') as never;
+  const cell = buildScenarioMonth({ base, overlay, month: '2026-12', today }).cells.get('food') as never;
   const { result } = renderHook(() => useScenarioTarget({ overlay, cell, month: '2026-12', onChange }));
   return { result, onChange };
 };

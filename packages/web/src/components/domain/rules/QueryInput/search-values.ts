@@ -1,4 +1,4 @@
-import { type Account, type Transaction, inTextOrder, RELATIVE_DATES, currentMonth, valueIfKnown } from '@budget/core';
+import { type Account, type Transaction, compareText, RELATIVE_DATES, getCurrentMonth, findValueIfKnown } from '@budget/core';
 import type { ValueField } from './types.ts';
 
 interface Named {
@@ -14,26 +14,26 @@ export interface SearchData {
   readonly rows: readonly Transaction[];
 }
 
-const namesOf = (items: readonly Named[] = []) => items.map((item) => item.name);
+const listNamesOf = (items: readonly Named[] = []) => items.map((item) => item.name);
 
-const payeeNames = ({ payees }: SearchData) => namesOf(payees);
+const listPayeeNames = ({ payees }: SearchData) => listNamesOf(payees);
 
-const payeeTags = ({ payees = [] }: SearchData) => [...new Set(payees.flatMap((payee) => payee.tags ?? []))].toSorted(inTextOrder);
+const listPayeeTags = ({ payees = [] }: SearchData) => [...new Set(payees.flatMap((payee) => payee.tags ?? []))].toSorted(compareText);
 
 const VALUES: Partial<Record<ValueField, (data: SearchData) => string[]>> = {
-  payee: payeeNames,
-  text: payeeNames,
+  payee: listPayeeNames,
+  text: listPayeeNames,
   memo: ({ rows }) => rows.map((row) => row.memo).filter(Boolean),
   note: ({ rows }) => rows.map((row) => row.note).filter(Boolean),
-  category: ({ categories }) => ['none', 'Ready to Assign', 'Transfer', 'Split', ...namesOf(categories)],
-  account: ({ accounts }) => ['all', ...namesOf(accounts)],
-  transfer: ({ accounts = [] }) => namesOf(accounts.filter((account) => !account.closed)),
-  schedule: ({ schedules }) => ['none', ...namesOf(schedules)],
+  category: ({ categories }) => ['none', 'Ready to Assign', 'Transfer', 'Split', ...listNamesOf(categories)],
+  account: ({ accounts }) => ['all', ...listNamesOf(accounts)],
+  transfer: ({ accounts = [] }) => listNamesOf(accounts.filter((account) => !account.closed)),
+  schedule: ({ schedules }) => ['none', ...listNamesOf(schedules)],
   tag: ({ tags = [] }) => tags.map((tag) => tag.tag),
-  'payee.tag': payeeTags,
+  'payee.tag': listPayeeTags,
   direction: () => ['in', 'out'],
   date: () => [...RELATIVE_DATES],
-  month: () => ['this month', 'last month', 'next month', currentMonth()],
+  month: () => ['this month', 'last month', 'next month', getCurrentMonth()],
 };
 
-export const searchValues = (field: ValueField, data: SearchData): string[] => valueIfKnown(VALUES, field)?.(data) ?? [];
+export const searchValues = (field: ValueField, data: SearchData): string[] => findValueIfKnown(VALUES, field)?.(data) ?? [];

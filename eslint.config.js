@@ -26,6 +26,43 @@ const CLASS_MEMBER_ORDER = [
   'private-method',
 ];
 
+const FUNCTION_VERBS = [
+  'accept act add adjust announce answer apply approve arrange ask assign attempt authenticate authorize automate begin',
+  'bootstrap break bring build cancel categorise change check choose claim clear close collapse combine commit compare',
+  'compile complete compute confirm connect convert count cover create declare decode default delay delete derive describe',
+  'digest dismiss drag drop edit encode end ensure enter escape evaluate exchange expect expire explain export fail fetch',
+  'fill find finish fit focus fold follow forget format fund generate get give go group handle hash hear hide highlight',
+  'hold identify import insert issue join judge keep launch lay leave limit link list load locate log look make map mark',
+  'mask match measure merge migrate move mutate name narrow navigate normalise notify open pack pad pair parse pass pause',
+  'pay peek pick plan play prefetch prepare press preview propose put quote rank read recategorise reconcile reconnect',
+  'record reduce refit refresh refuse register regroup release relink reload remember remove rename render renew reorder',
+  'repay replace replan report request require reset resolve restore resume retry return review round run save scale scan',
+  'search select send serve set settle share shorten show sign skip snooze sort speak spend split squash start step stop',
+  'submit subscribe subtract suggest sum summarise swap switch sync take tick tidy time toggle tokenize track try type',
+  'unchange undo unlink unsettle unsnooze unsubscribe unwrap update upload validate wait walk warm watch wear wrap write',
+]
+  .join(' ')
+  .replaceAll(' ', '|');
+
+const QUESTION_WORDS = 'is|are|was|has|have|had|can|could|do|does|did|should';
+
+const NAMES_SET_ELSEWHERE = 'componentDidCatch|key';
+
+const VERB_FIRST = {
+  format: null,
+  custom: {
+    regex: `^(?:[A-Z]|(?:${NAMES_SET_ELSEWHERE})$|(?:${FUNCTION_VERBS}|${QUESTION_WORDS}|use|on|to|with|without)(?![a-z]))`,
+    match: true,
+  },
+};
+
+const VERB_FIRST_FUNCTIONS = [
+  'error',
+  { selector: ['function', 'classMethod'], ...VERB_FIRST },
+  { selector: 'variable', types: ['function'], ...VERB_FIRST },
+  { selector: 'variable', types: ['function'], modifiers: ['destructured'], format: null },
+];
+
 const NO_PARENT_IMPORTS = {
   regex: String.raw`^\.\./`,
   message: "Import from the package's root instead, such as '#src/lib/format.ts'.",
@@ -64,7 +101,7 @@ const WITH_A_TITLE = '/^([a-z].*|Button|Tag|Text|Paragraph|Link|PlainButton|Slim
 const HOVER_ONLY = {
   selector: `JSXOpeningElement[name.name=${WITH_A_TITLE}] > ${DOM_TITLE}, JSXOpeningElement[name.property.name=${WITH_A_TITLE}] > ${DOM_TITLE}`,
   message:
-    'Only a mouse can open a title. Use tip or nameTip from #src/lib/tip.ts on a control, Explained for words, or CutShort for a name that may not fit.',
+    'Only a mouse can open a title. Use addTip or nameTip from #src/lib/tip.ts on a control, Explained for words, or CutShort for a name that may not fit.',
 };
 
 const NAMELESS_TABLE = {
@@ -133,6 +170,11 @@ export default tseslint.config(
   {
     files: ['scripts/**', '**/test/**'],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },
+  },
+  {
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['**/test/**', '**/*.test.{ts,tsx}', 'e2e/**'],
+    rules: { '@typescript-eslint/naming-convention': VERB_FIRST_FUNCTIONS },
   },
   {
     files: ['**/*.{js,mjs}'],

@@ -1,4 +1,4 @@
-import { required, valueIfKnown } from '@budget/core';
+import { requirePresent, findValueIfKnown } from '@budget/core';
 import { expect, test } from '@playwright/test';
 import { daysFromToday } from './days.ts';
 import { prepare } from './prepare.ts';
@@ -10,7 +10,7 @@ const DESKTOP = { width: 1280, height: 720 };
 
 const monthsFromNow = (count: number): string => {
   const [year, month] = MONTH.split('-').map(Number);
-  return new Date(Date.UTC(required(year), required(month) - 1 + count, 1)).toISOString().slice(0, 7);
+  return new Date(Date.UTC(requirePresent(year), requirePresent(month) - 1 + count, 1)).toISOString().slice(0, 7);
 };
 
 const NEXT_MONTH = monthsFromNow(1);
@@ -23,7 +23,7 @@ const prepared = prepare(async ({ browser, playwright }) => {
   const app = await signedIn({ browser, api });
   await app.home.goto();
   await app.home.heading.waitFor();
-  const idOf = (name: string) => required(valueIfKnown(ids, name));
+  const idOf = (name: string) => requirePresent(findValueIfKnown(ids, name));
   return { app, api, current, idOf };
 });
 

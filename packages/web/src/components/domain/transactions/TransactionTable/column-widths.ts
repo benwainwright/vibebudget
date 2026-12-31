@@ -1,4 +1,4 @@
-import { sum, valueFor, type TransactionColumn } from '@budget/core';
+import { sum, getValue, type TransactionColumn } from '@budget/core';
 
 export type ColumnWidths = Partial<Record<TransactionColumn, number>>;
 
@@ -19,7 +19,8 @@ const USUAL_WIDTHS: Record<TransactionColumn, number> = {
 
 const KEEPS_ITS_WIDTH = new Set<TransactionColumn>(['date', 'amount', 'balance']);
 
-export const widthOf = (widths: ColumnWidths, column: TransactionColumn) => valueFor(widths, column) ?? valueFor(USUAL_WIDTHS, column);
+export const computeWidthOf = (widths: ColumnWidths, column: TransactionColumn) =>
+  getValue(widths, column) ?? getValue(USUAL_WIDTHS, column);
 
 interface ColumnStylesInput {
   readonly columns: readonly TransactionColumn[];
@@ -27,12 +28,12 @@ interface ColumnStylesInput {
   readonly hasMenu: boolean;
 }
 
-export function columnStyles({ columns, widths, hasMenu }: ColumnStylesInput) {
-  const total = (some: readonly TransactionColumn[]) => sum(some.map((column) => widthOf(widths, column)));
-  const taken = PICK_WIDTH + (hasMenu ? MENU_WIDTH : 0) + total(columns.filter((column) => KEEPS_ITS_WIDTH.has(column)));
-  const shared = total(columns.filter((column) => !KEEPS_ITS_WIDTH.has(column)));
+export function listColumnStyles({ columns, widths, hasMenu }: ColumnStylesInput) {
+  const sumTotal = (some: readonly TransactionColumn[]) => sum(some.map((column) => computeWidthOf(widths, column)));
+  const taken = PICK_WIDTH + (hasMenu ? MENU_WIDTH : 0) + sumTotal(columns.filter((column) => KEEPS_ITS_WIDTH.has(column)));
+  const shared = sumTotal(columns.filter((column) => !KEEPS_ITS_WIDTH.has(column)));
   return columns.map((column) => {
-    const width = widthOf(widths, column);
+    const width = computeWidthOf(widths, column);
     const share = `max(${String(NARROWEST)}px, calc((100cqw - ${String(taken)}px) * ${String(width / shared)}))`;
     return { column, width: KEEPS_ITS_WIDTH.has(column) ? `${String(width)}px` : share };
   });
@@ -45,8 +46,8 @@ interface TradeInput {
   readonly by: number;
 }
 
-export function tradeWidth({ widths, before, after, by }: TradeInput): ColumnWidths {
-  const [left, right] = [widthOf(widths, before), widthOf(widths, after)];
+export function buildTradeWidth({ widths, before, after, by }: TradeInput): ColumnWidths {
+  const [left, right] = [computeWidthOf(widths, before), computeWidthOf(widths, after)];
   const moved = Math.max(Math.min(by, right - NARROWEST), NARROWEST - left);
   return { ...widths, [before]: left + moved, [after]: right - moved };
 }

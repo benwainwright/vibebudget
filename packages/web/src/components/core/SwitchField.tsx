@@ -1,7 +1,7 @@
 import { hasContent } from '#src/lib/has-content.ts';
 import { type ReactNode, useId } from 'react';
 import { Switch } from 'antd';
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 import { Muted } from './Muted.tsx';
 import { SavedNote } from './SavedNote/SavedNote.tsx';
 import type { Saving } from './SavedNote/saving.ts';
@@ -25,7 +25,7 @@ export function SwitchField({ label, description, checked, onChange, disabled, s
         {checked === undefined ? (
           <UnknownSwitch />
         ) : (
-          <Switch id={id} checked={checked} {...definedOnly({ disabled })} onChange={onChange} />
+          <Switch id={id} checked={checked} {...pickDefined({ disabled })} onChange={onChange} />
         )}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>

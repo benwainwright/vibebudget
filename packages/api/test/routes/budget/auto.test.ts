@@ -164,7 +164,7 @@ describe('what auto budget did', () => {
   });
 
   it('notes what went wrong when it fails, and keeps only the latest runs', async () => {
-    const failing = vi.spyOn(testApp.repository.budget, 'budgetInput').mockRejectedValueOnce(new Error('Database is down'));
+    const failing = vi.spyOn(testApp.repository.budget, 'readBudgetInput').mockRejectedValueOnce(new Error('Database is down'));
     expect(await testApp.call.status('POST', '/budget/auto')).toBe(500);
     failing.mockRestore();
     const { runs: updatedRuns } = await runs();
@@ -177,7 +177,7 @@ describe('what auto budget did', () => {
         30,
       );
     }
-    const kept = await testApp.repository.autoBudgetRuns.recentAutoBudgetRuns(100);
+    const kept = await testApp.repository.autoBudgetRuns.listRecentAutoBudgetRuns(100);
     expect(kept).toHaveLength(30);
     expect(kept.at(-1)?.id).toBe('run-3');
     expect(await runs()).toHaveProperty('runs.length', 10);

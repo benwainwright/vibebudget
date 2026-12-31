@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { forecast } from '@budget/core';
+import { computeForecast } from '@budget/core';
 import { DashboardPage } from '#src/pages/DashboardPage/DashboardPage.tsx';
 import { BUDGET_DOWN, NEW_BUDGET, NOTHING, OVERSPENT } from '#stories/support/budget-replies.ts';
 import { onPage } from '#stories/support/on-page.ts';
@@ -17,7 +17,7 @@ const NEW = {
   'GET /api/recurring': [],
   'GET /api/recurring/upcoming': [],
   'GET /api/recurring/suggestions': [],
-  'GET /api/reports/forecast': forecast({ today: TODAY, months: 12, opening: 0, recurring: [], matches: [], budget: NOTHING }),
+  'GET /api/reports/forecast': computeForecast({ today: TODAY, months: 12, opening: 0, recurring: [], matches: [], budget: NOTHING }),
   'GET /api/budget/auto/runs': { running: false, unseen: 0, runs: [] },
 };
 

@@ -1,9 +1,9 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import { hasText } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
-import { inOrder } from '#src/cache/lists.ts';
-import { temporaryId } from '#src/cache/temporary-id.ts';
+import { listInOrder } from '#src/cache/lists.ts';
+import { getTemporaryId } from '#src/cache/temporary-id.ts';
 import type { OptimisticOptions } from '#src/queries/useOptimistic.ts';
 import { changeCategories } from './arrange-budget.ts';
 import { AFFECTED_BY_EDITS, AFFECTED_BY_REMOVALS, type Removal } from './category-edits.ts';
@@ -15,17 +15,17 @@ interface GroupChanges {
 }
 
 export const GROUP_ADDITION: OptimisticOptions<string, unknown> = {
-  mutationFn: (name) => unwrap(client.groups.$post({ json: { name } }, sentOnce())),
+  mutationFn: (name) => unwrap(client.groups.$post({ json: { name } }, sendOnce())),
   kept: (name) => ({ label: `Add the group ${name}` }),
   affects: AFFECTED_BY_EDITS,
   update: (queryClient, name) => {
-    const group = { id: temporaryId(), name, sortOrder: Number.MAX_SAFE_INTEGER, potId: null };
+    const group = { id: getTemporaryId(), name, sortOrder: Number.MAX_SAFE_INTEGER, potId: null };
     changeCategories(queryClient, (data) => ({ ...data, groups: [...data.groups, group] }));
   },
 };
 
 export const GROUP_CHANGE: OptimisticOptions<GroupChanges, unknown> = {
-  mutationFn: ({ id, ...changes }) => unwrap(client.groups[':id'].$patch({ param: { id }, json: changes }, sentOnce())),
+  mutationFn: ({ id, ...changes }) => unwrap(client.groups[':id'].$patch({ param: { id }, json: changes }, sendOnce())),
   kept: ({ name, potId }) => (potId === undefined ? { label: `Rename a group to ${String(name)}` } : undefined),
   affects: [...AFFECTED_BY_EDITS, ['pots']],
   update: (queryClient, { id, ...changes }) => {
@@ -48,13 +48,13 @@ export const GROUP_REMOVAL: OptimisticOptions<Removal, unknown> = {
 };
 
 export const GROUP_ORDER: OptimisticOptions<string[], unknown> = {
-  mutationFn: (ids) => unwrap(client.groups.order.$put({ json: { ids } }, sentOnce())),
+  mutationFn: (ids) => unwrap(client.groups.order.$put({ json: { ids } }, sendOnce())),
   kept: () => ({ label: 'Reorder the category groups' }),
   affects: AFFECTED_BY_EDITS,
   update: (queryClient, ids) => {
     changeCategories(queryClient, (data) => ({
       ...data,
-      groups: inOrder(data.groups, ids).map((group, index) => ({ ...group, sortOrder: index + 1 })),
+      groups: listInOrder(data.groups, ids).map((group, index) => ({ ...group, sortOrder: index + 1 })),
     }));
   },
 };

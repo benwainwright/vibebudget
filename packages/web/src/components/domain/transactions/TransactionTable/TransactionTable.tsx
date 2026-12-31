@@ -1,6 +1,6 @@
 import { SpokenHead } from '#src/components/core/SpokenHead/SpokenHead.tsx';
 import { COLUMN_LABELS } from './columns.ts';
-import { valueFor, type TransactionColumn } from '@budget/core';
+import { getValue, type TransactionColumn } from '@budget/core';
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import type { ColumnWidths } from './column-widths.ts';
@@ -30,12 +30,12 @@ export function TransactionTable({ layout, children, widths, onResize, ...headin
   const isTable = layout === 'table';
   return (
     <div className={clsx('app-table-wrap app-table-page', styles['around'])}>
-      <table aria-label="Transactions" className={clsx('app-table', styles['txTable'], valueFor(LAYOUT_CLASSES, layout))}>
+      <table aria-label="Transactions" className={clsx('app-table', styles['txTable'], getValue(LAYOUT_CLASSES, layout))}>
         {isTable && <TableColumns columns={columns} widths={resizing.widths} hasMenu={hasMenu} />}
         {isTable ? (
           <ColumnHeadings {...headings} onDrag={resizing.onDrag} onDone={resizing.onDone} />
         ) : (
-          <SpokenHead columns={['Choose', ...columns.map((column) => valueFor(COLUMN_LABELS, column)), ...(hasMenu ? ['Actions'] : [])]} />
+          <SpokenHead columns={['Choose', ...columns.map((column) => getValue(COLUMN_LABELS, column)), ...(hasMenu ? ['Actions'] : [])]} />
         )}
         <tbody>{children}</tbody>
       </table>

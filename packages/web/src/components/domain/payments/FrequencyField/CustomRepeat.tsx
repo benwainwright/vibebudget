@@ -2,7 +2,7 @@ import { type Frequency, type Repeat, MAX_REPEAT, type RepeatUnit, REPEAT_UNITS 
 import { Flex } from 'antd';
 import { NumberField } from '#src/components/core/NumberField/NumberField.tsx';
 import { SelectField } from '#src/components/core/SelectField.tsx';
-import { every } from './every.ts';
+import { describeRepeat } from './every.ts';
 
 interface CustomRepeatProperties {
   readonly onChange: (frequency: Frequency) => void;
@@ -21,7 +21,7 @@ export function CustomRepeat({ onChange, isCustomRepeat, repeat }: CustomRepeatP
           precision={0}
           value={repeat.count}
           onChange={(count) => {
-            onChange(every(count, repeat.unit));
+            onChange(describeRepeat(count, repeat.unit));
           }}
           style={{ flex: 1 }}
         />
@@ -30,7 +30,7 @@ export function CustomRepeat({ onChange, isCustomRepeat, repeat }: CustomRepeatP
           options={REPEAT_UNITS.map((unit) => ({ value: unit, label: `${unit.charAt(0).toUpperCase()}${unit.slice(1)}` }))}
           value={repeat.unit}
           onChange={(unit) => {
-            onChange(every(repeat.count, unit));
+            onChange(describeRepeat(repeat.count, unit));
           }}
           style={{ flex: 1 }}
         />

@@ -4,10 +4,10 @@ import { PayeeLine } from './PayeeLine.tsx';
 import type { usePayeeReport } from './usePayeeReport.ts';
 
 type PayeeTableProperties = Readonly<
-  Pick<ReturnType<typeof usePayeeReport>, 'shown' | 'what' | 'grouping' | 'months' | 'drawn' | 'transactionsOf'>
+  Pick<ReturnType<typeof usePayeeReport>, 'shown' | 'what' | 'grouping' | 'months' | 'drawn' | 'linkTo'>
 >;
 
-export function PayeeTable({ shown, what, grouping, months, drawn, transactionsOf }: PayeeTableProperties) {
+export function PayeeTable({ shown, what, grouping, months, drawn, linkTo }: PayeeTableProperties) {
   return (
     shown.length > 0 && (
       <ReportScroll months={months}>
@@ -23,7 +23,7 @@ export function PayeeTable({ shown, what, grouping, months, drawn, transactionsO
           </thead>
           <tbody>
             {shown.slice(0, drawn).map((line) => (
-              <PayeeLine key={line.name} what={what} transactionsOf={transactionsOf} line={line} />
+              <PayeeLine key={line.name} what={what} linkTo={linkTo} line={line} />
             ))}
           </tbody>
         </table>

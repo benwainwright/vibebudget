@@ -1,5 +1,5 @@
-import { required, type Category, type CategoryGroup } from '@budget/core';
-import { sorted } from '#src/budget/arrange-budget.ts';
+import { requirePresent, type Category, type CategoryGroup } from '@budget/core';
+import { sortItems } from '#src/budget/arrange-budget.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { Field } from '#src/components/core/Field.tsx';
 import { ChoiceList } from '#src/components/core/ChoiceList/ChoiceList.tsx';
@@ -13,11 +13,11 @@ interface MoveToSelectProperties {
 }
 
 export function MoveToSelect({ value, onChange, exclude, groups, categories }: MoveToSelectProperties) {
-  const options = sorted(groups)
+  const options = sortItems(groups)
     .map((group) => ({
       label: group.name,
       title: group.name,
-      options: sorted(categories)
+      options: sortItems(categories)
         .filter((category) => category.groupId === group.id && !exclude(category) && !isUnsaved(category.id))
         .map((category) => ({ value: category.id, label: category.name })),
     }))
@@ -36,7 +36,7 @@ export function MoveToSelect({ value, onChange, exclude, groups, categories }: M
           }}
           allowClear
           showSearch={{ optionFilterProp: 'label' }}
-          getPopupContainer={(node: HTMLElement) => required(node.parentElement)}
+          getPopupContainer={(node: HTMLElement) => requirePresent(node.parentElement)}
         />
       )}
     </Field>

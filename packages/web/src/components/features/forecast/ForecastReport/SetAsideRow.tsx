@@ -1,5 +1,5 @@
 import type { Forecast } from '@budget/core';
-import { formatDate, money } from '#src/lib/format.ts';
+import { formatDate, formatMoneyAmount } from '#src/lib/format.ts';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { SetAside } from './SetAside.tsx';
 
@@ -22,7 +22,7 @@ export function SetAsideRow({ data, isNarrow }: SetAsideRowProperties) {
           <Amount value={data.opening - data.setAside} />
           {isNarrow && <SetAside amount={data.setAside} />}
         </td>
-        {!isNarrow && <td className="num">{money(data.setAside)}</td>}
+        {!isNarrow && <td className="num">{formatMoneyAmount(data.setAside)}</td>}
       </tr>
     )
   );

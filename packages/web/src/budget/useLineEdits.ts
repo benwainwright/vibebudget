@@ -1,12 +1,12 @@
 import type { BudgetCategoryLine, Month } from '@budget/core';
 import { notifyUndoable } from '#src/notify/notify.ts';
-import { askingAgain, assignment, snoozing, targetChange, targetReset } from './line-changes.ts';
+import { buildAskingAgain, buildAssignment, buildSnoozing, buildTargetChange, buildTargetReset } from './line-changes.ts';
 import { useBudgetChange } from './useBudgetChange.ts';
 
 export function useLineEdits(month: Month) {
-  const targeting = useBudgetChange(month, targetChange(month));
+  const targeting = useBudgetChange(month, buildTargetChange(month));
   return {
-    assign: useBudgetChange(month, assignment(month)),
+    assign: useBudgetChange(month, buildAssignment(month)),
     setTarget: targeting,
     deleteTarget: ({ id: categoryId, name, targetRule: rule }: Pick<BudgetCategoryLine, 'id' | 'name' | 'targetRule'>) => {
       targeting.mutate({ categoryId, rule: null });
@@ -14,9 +14,9 @@ export function useLineEdits(month: Month) {
         targeting.mutate({ categoryId, rule });
       });
     },
-    resetTarget: useBudgetChange(month, targetReset(month)),
-    snooze: useBudgetChange(month, snoozing(month)),
-    askAgain: useBudgetChange(month, askingAgain(month)),
+    resetTarget: useBudgetChange(month, buildTargetReset(month)),
+    snooze: useBudgetChange(month, buildSnoozing(month)),
+    askAgain: useBudgetChange(month, buildAskingAgain(month)),
   };
 }
 

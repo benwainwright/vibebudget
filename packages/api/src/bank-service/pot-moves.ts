@@ -1,12 +1,12 @@
-import { required, MS_PER_DAY, TRANSFER_CATEGORY_ID, type IsoDate, hasText } from '@budget/core';
+import { requirePresent, MS_PER_DAY, TRANSFER_CATEGORY_ID, type IsoDate, hasText } from '@budget/core';
 import { claimEach } from '#src/repository/claim-each.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 
 export const POT_PAYMENT_DAYS = 3;
 
-export const fromPotId = (billId: string): string => `${billId}:from-pot`;
+export const buildFromPotId = (billId: string): string => `${billId}:from-pot`;
 
-const daysBetween = (first: IsoDate, second: IsoDate): number =>
+const computeDaysBetween = (first: IsoDate, second: IsoDate): number =>
   Math.abs(new Date(first).getTime() - new Date(second).getTime()) / MS_PER_DAY;
 
 export interface PotAccount {
@@ -21,7 +21,7 @@ export interface PotMovesInput {
   billsFrom?: IsoDate;
 }
 
-function asTransfer(
+function toTransfer(
   { potTransfer: _potTransfer, potAccountId: _potAccountId, ...move }: ImportedTransaction,
   { accountId, name }: PotAccount,
 ): ImportedTransaction {
@@ -35,7 +35,7 @@ function asTransfer(
 }
 
 const moveFor = ({ importId, date, amount, potId }: ImportedTransaction): ImportedTransaction => ({
-  importId: fromPotId(importId),
+  importId: buildFromPotId(importId),
   date,
   amount: -amount,
   payee: '',
@@ -44,12 +44,12 @@ const moveFor = ({ importId, date, amount, potId }: ImportedTransaction): Import
 });
 
 const isPaidBy = (bill: ImportedTransaction, move: ImportedTransaction): boolean =>
-  move.potId === bill.potId && move.amount === -bill.amount && daysBetween(move.date, bill.date) <= POT_PAYMENT_DAYS;
+  move.potId === bill.potId && move.amount === -bill.amount && computeDaysBetween(move.date, bill.date) <= POT_PAYMENT_DAYS;
 
-export function potMoves({ fetched, pots, covered = new Set(), billsFrom = '' }: PotMovesInput): ImportedTransaction[] {
+export function listPotMoves({ fetched, pots, covered = new Set(), billsFrom = '' }: PotMovesInput): ImportedTransaction[] {
   const throughPots = fetched.filter(({ potId }) => hasText(potId) && pots.has(potId));
   const moves = throughPots.filter((transaction) => transaction.potTransfer === true);
-  const bills = throughPots.filter((transaction) => transaction.potTransfer !== true && !covered.has(fromPotId(transaction.importId)));
+  const bills = throughPots.filter((transaction) => transaction.potTransfer !== true && !covered.has(buildFromPotId(transaction.importId)));
   const { rest: unpaid } = claimEach({
     arrived: bills,
     waiting: moves,
@@ -57,7 +57,7 @@ export function potMoves({ fetched, pots, covered = new Set(), billsFrom = '' }:
   });
   const made = unpaid.filter((bill) => bill.date >= billsFrom).map((item) => moveFor(item));
   return [...moves, ...made].map((move) => {
-    const potId = required(move.potId);
-    return asTransfer(move, required(pots.get(potId)));
+    const potId = requirePresent(move.potId);
+    return toTransfer(move, requirePresent(pots.get(potId)));
   });
 }

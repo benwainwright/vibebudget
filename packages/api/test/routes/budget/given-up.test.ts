@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, linesOf } from '@budget/core';
+import { INCOME_CATEGORY_ID, listLinesOf } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 
@@ -11,7 +11,7 @@ async function seed() {
   await testApp.call('PUT', rent, { amount: 10_000 });
   const line = async (month = '2026-12') => {
     const budget = await testApp.call.body('GET', `/budget/${month}`);
-    return linesOf(budget).find(({ id }) => id === seeded.rent.id);
+    return listLinesOf(budget).find(({ id }) => id === seeded.rent.id);
   };
   const move = ([fromCategoryId, toCategoryId]: [string, string], amount: number) =>
     testApp.call.status('POST', `${MONTH}/move`, { fromCategoryId, toCategoryId, amount });

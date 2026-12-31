@@ -7,7 +7,7 @@ import { CategoryChoices } from '#src/components/domain/categories/CategoryChoic
 import { FindCategory } from '#src/components/domain/categories/FindCategory.tsx';
 import { NoSources } from './NoSources.tsx';
 import { AllDone } from '#src/components/domain/categories/AllDone/AllDone.tsx';
-import { shortfallText } from '#src/pages/CoverPage/shortfall.ts';
+import { describeShortfallText } from '#src/pages/CoverPage/shortfall.ts';
 import { useCoverForm } from './useCoverForm.ts';
 
 export interface CoverFormProperties {
@@ -28,7 +28,7 @@ export function CoverForm(properties: CoverFormProperties) {
   }
   return (
     <Flex vertical gap={16}>
-      <Typography.Text data-testid="cover-need">{shortfallText(line, need)}</Typography.Text>
+      <Typography.Text data-testid="cover-need">{describeShortfallText(line, need)}</Typography.Text>
       <MoneyField label="Amount to move" value={text} onChange={setText} error={isWrong ? ENTER_AMOUNT : undefined} />
       <FindCategory found={sources.length} value={find} onChange={setFind}>
         Choose where it comes from. If that has less, it gives what it has.

@@ -1,6 +1,6 @@
-import { type Minor, definedOnly } from '@budget/core';
+import { type Minor, pickDefined } from '@budget/core';
 import { Typography } from 'antd';
-import { amountType, money } from '#src/lib/format.ts';
+import { getAmountType, formatMoneyAmount } from '#src/lib/format.ts';
 
 interface AmountProperties {
   readonly value: Minor;
@@ -9,9 +9,9 @@ interface AmountProperties {
   readonly show?: (amount: Minor, currency?: string) => string;
 }
 
-export function Amount({ value, currency, strong, show = money }: AmountProperties) {
+export function Amount({ value, currency, strong, show = formatMoneyAmount }: AmountProperties) {
   return (
-    <Typography.Text type={amountType(value)} {...definedOnly({ strong })} style={{ whiteSpace: 'nowrap' }}>
+    <Typography.Text type={getAmountType(value)} {...pickDefined({ strong })} style={{ whiteSpace: 'nowrap' }}>
       {show(value, currency)}
     </Typography.Text>
   );

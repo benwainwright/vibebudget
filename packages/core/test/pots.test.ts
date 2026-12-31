@@ -6,8 +6,8 @@ import {
   INCOME_CATEGORY_ID,
   LATER_SOURCE,
   planPots,
-  potMonth,
-  potOf,
+  getPotMonth,
+  findPotOf,
   potSettingsSchema,
 } from '#src/index.ts';
 
@@ -93,15 +93,15 @@ const holdSettings = { laterPotId: 'pot-later', rolloverDays: 0, keepInAccount: 
 
 describe('pots', () => {
   it('finds the pot of a category or its group', () => {
-    expect(potOf(category({ id: 'x', groupId: 'fun', potId: 'p' }), groups)).toBe('p');
-    expect(potOf(category({ id: 'x', groupId: 'bills' }), groups)).toBe('pot-bills');
-    expect(potOf(category({ id: 'x', groupId: 'fun' }), groups)).toBeNull();
-    expect(potOf(category({ id: 'x', groupId: 'gone' }), groups)).toBeNull();
+    expect(findPotOf(category({ id: 'x', groupId: 'fun', potId: 'p' }), groups)).toBe('p');
+    expect(findPotOf(category({ id: 'x', groupId: 'bills' }), groups)).toBe('pot-bills');
+    expect(findPotOf(category({ id: 'x', groupId: 'fun' }), groups)).toBeNull();
+    expect(findPotOf(category({ id: 'x', groupId: 'gone' }), groups)).toBeNull();
   });
 
   it('moves to the next month a number of days early', () => {
-    expect(potMonth('2026-12-20', 0)).toBe('2026-12');
-    expect(potMonth('2026-12-29', 3)).toBe('2027-01');
+    expect(getPotMonth('2026-12-20', 0)).toBe('2026-12');
+    expect(getPotMonth('2026-12-29', 3)).toBe('2027-01');
   });
 
   it('fills each pot with what its categories have available, and the later pot with future months', () => {

@@ -1,1 +1,1 @@
-export const idsOf = (items: readonly { readonly id: string }[]) => items.map(({ id }) => id);
+export const listIdsOf = (items: readonly { readonly id: string }[]) => items.map(({ id }) => id);

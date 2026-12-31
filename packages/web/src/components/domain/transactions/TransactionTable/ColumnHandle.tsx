@@ -1,6 +1,6 @@
 import { NARROWEST } from './column-widths.ts';
-import { tip } from '#src/lib/tip.ts';
-import { valueFor } from '@budget/core';
+import { addTip } from '#src/lib/tip.ts';
+import { getValue } from '@budget/core';
 import { PlainButton } from '#src/components/core/PlainButton.tsx';
 import { COLUMN_LABELS } from './columns.ts';
 import styles from './ColumnHandle.module.css';
@@ -12,7 +12,7 @@ interface ColumnHandleProperties extends ColumnHandleInput {
 
 export function ColumnHandle({ isFirst, ...properties }: Readonly<ColumnHandleProperties>) {
   const { width, ...handlers } = useColumnHandle(properties);
-  const label = valueFor(COLUMN_LABELS, properties.before).toLowerCase();
+  const label = getValue(COLUMN_LABELS, properties.before).toLowerCase();
   return (
     <PlainButton
       className={styles['handle']}
@@ -23,7 +23,7 @@ export function ColumnHandle({ isFirst, ...properties }: Readonly<ColumnHandlePr
       aria-valuemax={innerWidth}
       aria-valuenow={width}
       aria-valuetext={`${String(width)} pixels wide`}
-      {...tip('Drag to resize, or use the left and right arrow keys. Up and down go to the other columns.')}
+      {...addTip('Drag to resize, or use the left and right arrow keys. Up and down go to the other columns.')}
       {...handlers}
     />
   );

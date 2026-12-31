@@ -5,9 +5,9 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 
-const autoBudgetRunsRequest = () => unwrap(client.budget.auto.runs.$get());
+const requestAutoBudgetRuns = () => unwrap(client.budget.auto.runs.$get());
 
-export type AutoBudgetRuns = Awaited<ReturnType<typeof autoBudgetRunsRequest>>;
+export type AutoBudgetRuns = Awaited<ReturnType<typeof requestAutoBudgetRuns>>;
 
 export type AutoBudgetRunRecord = AutoBudgetRuns['runs'][number];
 
@@ -19,7 +19,7 @@ export function useAutoBudgetRuns() {
   const queryClient = useQueryClient();
   const runs = useQuery({
     queryKey: ['auto-budget-runs'],
-    queryFn: autoBudgetRunsRequest,
+    queryFn: requestAutoBudgetRuns,
     refetchInterval: (query) => (query.state.data?.running === true ? RUNNING_POLL_MS : false),
   });
   const newest = runs.data?.runs.find((run) => run.status !== 'running')?.id;

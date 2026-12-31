@@ -1,5 +1,5 @@
 import { useProblems } from '#src/lib/useProblems.ts';
-import { datePartOf } from '@budget/core';
+import { getDatePartOf } from '@budget/core';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { client } from '#src/api/client.ts';
@@ -9,7 +9,7 @@ import { download, packFile } from './export-file.ts';
 
 async function exportEverything() {
   const data = await unwrap(client.export.$get());
-  download.save(JSON.stringify(data), `budget-${datePartOf(data.exportedAt)}.json`);
+  download.save(JSON.stringify(data), `budget-${getDatePartOf(data.exportedAt)}.json`);
   return data.tables.transactions.length;
 }
 

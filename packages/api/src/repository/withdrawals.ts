@@ -1,4 +1,4 @@
-import { type AccountType, monthOf } from '@budget/core';
+import { type AccountType, getMonthOf } from '@budget/core';
 import { and, eq, gt, gte, isNull, or } from 'drizzle-orm';
 import * as schema from '#src/db/schema.ts';
 import type { Database } from '#src/db/client.ts';
@@ -32,7 +32,7 @@ export class WithdrawalsStore {
   public async takeFrom({ accountId, withdrawalsFrom, today }: WithdrawalsChange): Promise<void> {
     const { withdrawalCategories } = schema;
     const { fromMonth, untilMonth } = withdrawalCategories;
-    const month = monthOf(today);
+    const month = getMonthOf(today);
     const ofAccount = eq(withdrawalCategories.accountId, accountId);
     const stillGoing = or(isNull(untilMonth), gt(untilMonth, month));
     await this.database.transaction(async (tx) => {

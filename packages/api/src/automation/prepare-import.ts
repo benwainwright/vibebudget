@@ -25,7 +25,7 @@ export function prepareImport<Value extends ImportedTransaction>({
   };
 }
 
-export const payeesToLookUp = (transactions: readonly ImportedTransaction[]): string[] =>
+export const listPayeesToLookUp = (transactions: readonly ImportedTransaction[]): string[] =>
   transactions.filter((transaction) => transaction.categoryId === null).map((transaction) => transaction.payee);
 
 export function withPayeeCategory<Value extends ImportedTransaction>(transaction: Value, lastUsed: ReadonlyMap<string, string>): Value {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { boxOf } from './pages/box.ts';
 import { daysFromToday } from './days.ts';
 import { prepare } from './prepare.ts';
@@ -67,7 +67,7 @@ test('gives a split in the edit form as much room as the other fields', async ()
     expect(split.height).toBeGreaterThanOrEqual(memo.height);
     expect(split.width).toBeCloseTo(memo.width, 0);
   }
-  await page.setViewportSize(required(computer));
+  await page.setViewportSize(requirePresent(computer));
   await page.keyboard.press('Escape');
   await expect(form).toBeHidden();
 });

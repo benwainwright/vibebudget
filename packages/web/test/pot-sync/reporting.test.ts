@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import * as notify from '#src/notify/notify.ts';
-import { describeMoves, POT_NOTICE_ID, POT_SYNC_DELAY_MS, schedulePotSync, stopWaitingPotSync } from '#src/pot-sync/schedule-pot-sync.ts';
+import { describeMoves, POT_NOTICE_ID, POT_SYNC_DELAY_MS, requestPotSync, stopWaitingPotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { reportPotSync } from '#src/pot-sync/sync-pots.ts';
 import { mockApi } from '#test/support/harness.tsx';
 
@@ -94,14 +94,14 @@ describe('waiting to sort out the pots', () => {
     const api = mockApi({ 'POST /api/pots/payments': { imported: 0 }, 'GET /api/pots': { settings: { enabled: false }, pots: [] } });
     const asked = () => api.sent('POST', '/api/pots/payments').length;
     const queryClient = new QueryClient();
-    schedulePotSync(queryClient);
+    requestPotSync(queryClient);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
-    schedulePotSync(queryClient);
+    requestPotSync(queryClient);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
     expect(asked()).toBe(0);
     await vi.advanceTimersByTimeAsync(1);
     expect(asked()).toBe(1);
-    schedulePotSync(queryClient);
+    requestPotSync(queryClient);
     stopWaitingPotSync(queryClient);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
     expect(asked()).toBe(1);

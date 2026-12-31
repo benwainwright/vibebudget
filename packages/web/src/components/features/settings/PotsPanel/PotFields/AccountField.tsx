@@ -1,4 +1,4 @@
-import { savingOf } from '#src/components/core/SavedNote/saving.ts';
+import { buildSavingOf } from '#src/components/core/SavedNote/saving.ts';
 import { SelectField } from '#src/components/core/SelectField.tsx';
 import type { PotFieldsProperties } from './PotFields.tsx';
 
@@ -6,7 +6,7 @@ export function AccountField({ save, data, settings }: Readonly<PotFieldsPropert
   return (
     <SelectField
       label="Account"
-      saving={savingOf(save, 'accountId')}
+      saving={buildSavingOf(save, 'accountId')}
       options={data.accounts.map((account) => ({ value: account.id, label: account.name }))}
       value={settings.accountId}
       onChange={(accountId) => {

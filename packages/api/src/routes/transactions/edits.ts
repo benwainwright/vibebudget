@@ -1,5 +1,5 @@
-import { LEDGER, SCHEDULES, dataEtag } from '#src/app/data-etag.ts';
-import { etag } from '#src/app/answer-not-modified.ts';
+import { LEDGER, SCHEDULES, declareDataEtag } from '#src/app/data-etag.ts';
+import { declareEtag } from '#src/app/answer-not-modified.ts';
 import {
   isQueryMatch,
   type QueryNode,
@@ -38,8 +38,8 @@ interface IdsMatchingInput {
   filter: TransactionFilter;
 }
 
-async function idsMatching({ appContext: { repository, automation }, query, filter }: IdsMatchingInput): Promise<string[]> {
-  const [candidates, names] = await Promise.all([repository.transactions.searchable(filter), automation.names()]);
+async function listIdsMatching({ appContext: { repository, automation }, query, filter }: IdsMatchingInput): Promise<string[]> {
+  const [candidates, names] = await Promise.all([repository.transactions.listSearchable(filter), automation.readNames()]);
   return candidates.filter((transaction) => isQueryMatch({ query, item: transaction, names })).map((transaction) => transaction.id);
 }
 
@@ -47,9 +47,9 @@ async function searchTransactions(context: AppContext, search: TransactionSearch
   const { accountId, uncategorised, tag, potId, q: queryText, limit, cursor, ...ordered } = search;
   const filter: TransactionFilter = { accountId, uncategorised: uncategorised === 'true', tag, potId };
   const { query, order } = readQuery(queryText);
-  const ids = query ? await idsMatching({ appContext: context, query, filter }) : undefined;
+  const ids = query ? await listIdsMatching({ appContext: context, query, filter }) : undefined;
   const sorting = order ? { sort: order.field, order: order.direction } : ordered;
-  return context.repository.transactions.pageTransactions({
+  return context.repository.transactions.listTransactionPage({
     filter: { ...filter, ids },
     limit: Number(limit ?? DEFAULT_PAGE_SIZE),
     cursor,
@@ -62,10 +62,10 @@ export function editRoutes(context: AppContext) {
   return new Hono()
     .get(
       '/transactions',
-      etag(async (request) => {
+      declareEtag(async (request) => {
         const search = new URL(request.url).searchParams;
         const names = search.has('q') ? [...SCHEDULES, 'payee_tags'] : [];
-        return repository.copies.revisions([...LEDGER, 'categories', ...names]);
+        return repository.copies.listRevisions([...LEDGER, 'categories', ...names]);
       }),
       zValidator('query', transactionQuerySchema),
       async (request) => request.json(await searchTransactions(context, request.req.valid('query')), HttpStatus.Ok),
@@ -77,7 +77,7 @@ export function editRoutes(context: AppContext) {
 
     .get(
       '/transactions/:id/category-explanation',
-      dataEtag(repository, { sources: [...LEDGER, ...SCHEDULES, 'rules', 'payee_tags', 'categories'] }),
+      declareDataEtag(repository, { sources: [...LEDGER, ...SCHEDULES, 'rules', 'payee_tags', 'categories'] }),
       zValidator('param', idParameter),
       async (request) => request.json(await automation.explain(request.req.valid('param').id), HttpStatus.Ok),
     )
@@ -93,11 +93,11 @@ export function editRoutes(context: AppContext) {
 export function changeRoutes({ repository }: AppContext) {
   return new Hono()
     .post('/transactions/bulk', zValidator('json', bulkEditSchema), async (request) =>
-      request.json(await repository.transactionEdits.bulkEdit(request.req.valid('json')), HttpStatus.Ok),
+      request.json(await repository.transactionEdits.editInBulk(request.req.valid('json')), HttpStatus.Ok),
     )
 
     .post('/transactions/bulk-delete', zValidator('json', bulkDeleteSchema), async (request) =>
-      request.json(await repository.transactionEdits.bulkDelete(request.req.valid('json').ids), HttpStatus.Ok),
+      request.json(await repository.transactionEdits.deleteInBulk(request.req.valid('json').ids), HttpStatus.Ok),
     )
 
     .patch('/transactions/:id', zValidator('param', idParameter), zValidator('json', updateTransactionSchema), async (request) => {

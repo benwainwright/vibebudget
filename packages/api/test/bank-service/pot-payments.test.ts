@@ -204,7 +204,7 @@ describe('pot payments refused', () => {
     });
 
     it('passes on other failures, and has nothing to bring in without an account for pots', async () => {
-      vi.spyOn(MonzoProvider.prototype, 'potPayments').mockRejectedValue(new Error('offline'));
+      vi.spyOn(MonzoProvider.prototype, 'findPotPayments').mockRejectedValue(new Error('offline'));
       expect(await monzoApp.call.status('POST', '/pots/payments')).toBe(500);
       await monzoApp.call('DELETE', `/accounts/${seeded.monzo}`);
       expect(await monzoApp.call.body('POST', '/pots/payments')).toEqual({ imported: 0 });
@@ -212,7 +212,7 @@ describe('pot payments refused', () => {
 
     it('takes only card payments from the account behind a pot, stuck ones too', async () => {
       const client = {
-        transactions: () =>
+        listTransactions: () =>
           Promise.resolve([
             payment('paid', {}),
             payment('waiting', { settled: '' }),
@@ -228,7 +228,7 @@ describe('pot payments refused', () => {
         save: () => Promise.resolve(),
       };
       const provider = new MonzoProvider({ client, tokens, now: () => Date.parse('2026-12-14T12:00:00Z') });
-      const read = await provider.potPayments({
+      const read = await provider.findPotPayments({
         pot: { id: 'pot_1', potAccountId: 'acc_1' },
         since: '2026-11-01T00:00:00Z',
         linkId: 'link',
@@ -239,9 +239,9 @@ describe('pot payments refused', () => {
       ]);
       expect(read?.pending.map(({ importId }) => importId)).toEqual(['waiting']);
 
-      const offline = { transactions: () => Promise.reject(new Error('offline')) } as unknown as MonzoClient;
+      const offline = { listTransactions: () => Promise.reject(new Error('offline')) } as unknown as MonzoClient;
       await expect(
-        new MonzoProvider({ client: offline, tokens }).potPayments({
+        new MonzoProvider({ client: offline, tokens }).findPotPayments({
           pot: { id: 'pot_1', potAccountId: 'acc_1' },
           since: '2026-11-01T00:00:00Z',
           linkId: 'link',

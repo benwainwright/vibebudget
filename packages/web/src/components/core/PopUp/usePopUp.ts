@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
-import { focusableIn, isFocusLost } from '#src/lib/focusable.ts';
+import { listFocusableIn, isFocusLost } from '#src/lib/focusable.ts';
 
 interface PopUpInput {
   readonly isOpen: boolean;
@@ -10,7 +10,7 @@ interface PopUpInput {
 const isIn = (panel: HTMLElement | null) => panel?.contains(document.activeElement) ?? false;
 
 const isAtEdge = (panel: HTMLElement, isBackwards: boolean) => {
-  const stops = [panel, ...focusableIn(panel)];
+  const stops = [panel, ...listFocusableIn(panel)];
   return stops.findIndex((stop) => stop.matches(':focus')) === (isBackwards ? 0 : stops.length - 1);
 };
 

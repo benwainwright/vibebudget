@@ -1,7 +1,7 @@
 import {
   hasText,
-  originalPayee,
-  valueFor,
+  getOriginalPayee,
+  getValue,
   type CategoryExplanation,
   type RuleOutcome,
   type RuleStep,
@@ -44,9 +44,9 @@ const RULE_FINDINGS: Record<Exclude<RuleOutcome, 'no-category'>, (rule: string, 
   'same-account': (rule) => `“${rule}” is skipped, as it would be a transfer to this same account`,
 };
 
-const unused = (text: string): Finding => ({ key: text, text, isUsed: false });
+const markUnused = (text: string): Finding => ({ key: text, text, isUsed: false });
 
-const orNone = (findings: Finding[]): Finding[] => (findings.length === 0 ? [unused('None match')] : findings);
+const defaultToNone = (findings: Finding[]): Finding[] => (findings.length === 0 ? [markUnused('None match')] : findings);
 
 function renameText({ rename }: CategoryExplanation): string {
   if (rename === null) {
@@ -66,43 +66,48 @@ const nameStep = ({ why }: StepsInput): Step => ({
   findings: [{ key: 'rename', text: renameText(why), isUsed: why.rename !== null }],
 });
 
-const scheduleFinding = ({ id, name: schedule, categoryId, outcome }: ScheduleStep, name: NameCategory): Finding => ({
+const buildScheduleFinding = ({ id, name: schedule, categoryId, outcome }: ScheduleStep, name: NameCategory): Finding => ({
   key: id,
-  text: valueFor(SCHEDULE_FINDINGS, outcome)(schedule, name(categoryId)),
+  text: getValue(SCHEDULE_FINDINGS, outcome)(schedule, name(categoryId)),
   isUsed: outcome === 'sets-category',
 });
 
-const otherLink = ({ otherLinkedSchedule }: CategoryExplanation): Finding[] =>
-  hasText(otherLinkedSchedule) ? [unused(`Still linked to “${otherLinkedSchedule}”, from before`)] : [];
+const listOtherLink = ({ otherLinkedSchedule }: CategoryExplanation): Finding[] =>
+  hasText(otherLinkedSchedule) ? [markUnused(`Still linked to “${otherLinkedSchedule}”, from before`)] : [];
 
-const scheduleStep = ({ why, name }: StepsInput): Step => ({
+const buildScheduleStep = ({ why, name }: StepsInput): Step => ({
   label: 'Scheduled payment',
   isDecider: why.source === 'schedule',
-  findings: [...orNone(why.schedules.map((schedule) => scheduleFinding(schedule, name))), ...otherLink(why)],
+  findings: [...defaultToNone(why.schedules.map((schedule) => buildScheduleFinding(schedule, name))), ...listOtherLink(why)],
 });
 
-function ruleFindings({ id, name: rule, categoryId, transferAccountId, outcome }: RuleStep, name: NameCategory): Finding[] {
+function listRuleFindings({ id, name: rule, categoryId, transferAccountId, outcome }: RuleStep, name: NameCategory): Finding[] {
   if (outcome === 'no-category') {
     return [];
   }
-  const text = valueFor(RULE_FINDINGS, outcome)(rule, name(categoryId, transferAccountId));
+  const text = getValue(RULE_FINDINGS, outcome)(rule, name(categoryId, transferAccountId));
   return [{ key: id, text, isUsed: outcome === 'sets-category' }];
 }
 
-const ruleStep = ({ why, name }: StepsInput): Step => ({
+const buildRuleStep = ({ why, name }: StepsInput): Step => ({
   label: 'Rule',
   isDecider: why.source === 'rule',
-  findings: orNone(why.rules.flatMap((rule) => ruleFindings(rule, name))),
+  findings: defaultToNone(why.rules.flatMap((rule) => listRuleFindings(rule, name))),
 });
 
-const lastUsedStep = ({ why, transaction, name }: StepsInput): Step => ({
+const buildLastUsedStep = ({ why, transaction, name }: StepsInput): Step => ({
   label: 'Last used',
   isDecider: why.source === 'payee',
   findings: [
     hasText(why.payeeCategoryId)
-      ? { key: 'payee', text: `${name(why.payeeCategoryId)}, for “${originalPayee(transaction)}”`, isUsed: why.source === 'payee' }
-      : unused(`Nothing earlier for “${originalPayee(transaction)}”`),
+      ? { key: 'payee', text: `${name(why.payeeCategoryId)}, for “${getOriginalPayee(transaction)}”`, isUsed: why.source === 'payee' }
+      : markUnused(`Nothing earlier for “${getOriginalPayee(transaction)}”`),
   ],
 });
 
-export const stepsOf = (input: StepsInput): Step[] => [nameStep(input), scheduleStep(input), ruleStep(input), lastUsedStep(input)];
+export const listStepsOf = (input: StepsInput): Step[] => [
+  nameStep(input),
+  buildScheduleStep(input),
+  buildRuleStep(input),
+  buildLastUsedStep(input),
+];

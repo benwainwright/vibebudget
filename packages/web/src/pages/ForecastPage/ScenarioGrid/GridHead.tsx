@@ -1,5 +1,5 @@
 import type { Month } from '@budget/core';
-import { shortMonth } from '#src/lib/format.ts';
+import { formatShortMonth } from '#src/lib/format.ts';
 
 interface GridHeadProperties {
   readonly months: readonly Month[];
@@ -12,7 +12,7 @@ export function GridHead({ months }: GridHeadProperties) {
         <th className="sticky-left">Category</th>
         {months.map((month) => (
           <th key={month} className="num">
-            {shortMonth(month)}
+            {formatShortMonth(month)}
           </th>
         ))}
       </tr>

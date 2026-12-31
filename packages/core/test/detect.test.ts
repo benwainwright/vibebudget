@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import {
   findSchedules,
-  payeeKey,
+  normalisePayee,
   type RecurringTransaction,
   SPLIT_CATEGORY_ID,
   type Transaction,
   TRANSFER_CATEGORY_ID,
-  valueIfKnown,
+  findValueIfKnown,
 } from '#src/index.ts';
 import { today } from './support/fixtures.ts';
 
@@ -57,7 +57,7 @@ const regular = (payee: string, extra: Partial<Transaction> = {}) =>
 
 describe('finding schedules', () => {
   it('ignores card numbers, case and punctuation in payees', () => {
-    expect(payeeKey('NETFLIX.COM 1234*AB')).toBe('netflix com ab');
+    expect(normalisePayee('NETFLIX.COM 1234*AB')).toBe('netflix com ab');
   });
 
   it('spots a monthly payment of about the same amount, with its category and next date', () => {
@@ -67,7 +67,7 @@ describe('finding schedules', () => {
         date,
         payee: 'NETFLIX.COM 1234',
         amount: -1099,
-        extra: { categoryId: valueIfKnown(categories, date) ?? 'fun' },
+        extra: { categoryId: findValueIfKnown(categories, date) ?? 'fun' },
       }),
     );
     const [found, ...rest] = findSchedules({ transactions: netflix, schedules: [], today });

@@ -12,7 +12,7 @@ function stubMonzo(reading: Partial<AccountReading> = {}) {
     startLink: () => ({ url: 'https://monzo.test', externalId: 'redirect', accessExpiresAt: '2027-03-14T12:00:00.000Z', historyDays: 90 }),
     completeLink: () =>
       Promise.resolve({ externalId: 'user', accounts: [{ externalId: 'ext-1', name: 'Monzo Current Account', currency: 'GBP' }] }),
-    allPots: () => Promise.resolve([]),
+    listAllPots: () => Promise.resolve([]),
     read: ({ dateFrom }: ReadInput) => {
       asked.push(dateFrom);
       return Promise.resolve({ transactions: [], pending: [], balance: 0, ...reading });
@@ -89,9 +89,9 @@ describe('BankService', () => {
     const service = new BankService({ repository: held.repository, monzo: null });
     expect(service.enabled).toBe(false);
     expect(await service.ensureWebhooks('https://budget.test')).toEqual([]);
-    expect(await service.potAccountIds()).toEqual([]);
-    expect(await service.accountsWithPots()).toEqual([]);
-    await expect(service.pots(accountIds[0]!)).rejects.toThrow('That account has no pots the app can use.');
+    expect(await service.listPotAccountIds()).toEqual([]);
+    expect(await service.listAccountsWithPots()).toEqual([]);
+    await expect(service.listPots(accountIds[0]!)).rejects.toThrow('That account has no pots the app can use.');
     expect(await service.syncAll()).toEqual<unknown>([{ accountId: accountIds[0], imported: 0, error: textMatching(/MONZO_CLIENT_ID/) }]);
   });
 

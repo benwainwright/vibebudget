@@ -1,4 +1,4 @@
-import { currentMonth } from '@budget/core';
+import { getCurrentMonth } from '@budget/core';
 import { screen, within } from '@testing-library/react';
 import { vi } from 'bun:test';
 import { line as budgetLine } from './budget-lines.ts';
@@ -40,7 +40,7 @@ const categories = [
 
 const line = (id: string, available: number) => budgetLine(id, { available });
 
-const budget = { month: currentMonth(), groups: [{ categories: [line('food', 30_000), line('eat', -500), line('fun', 5000)] }] };
+const budget = { month: getCurrentMonth(), groups: [{ categories: [line('food', 30_000), line('eat', -500), line('fun', 5000)] }] };
 
 export const bankAccount = account({
   id: 'bank',
@@ -72,7 +72,7 @@ export const base = (extra: Record<string, unknown> = {}) =>
   mockApi({
     'GET /api/accounts': [account({ id: 'closed', closed: true }), cash, bankAccount],
     'GET /api/categories': { groups, categories },
-    [`GET /api/budget/${currentMonth()}`]: budget,
+    [`GET /api/budget/${getCurrentMonth()}`]: budget,
     'GET /api/payees': [],
     'GET /api/dashboard': {
       period: { from: '2026-12-01', to: '2026-12-31', fromPay: false },

@@ -13,7 +13,7 @@ export function useSignOutWarning(onSignOut: () => void) {
         setToLose(length);
       }
     },
-    stay: () => {
+    keepOpen: () => {
       setToLose(0);
     },
   };

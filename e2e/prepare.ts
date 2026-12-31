@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { test, type PlaywrightWorkerArgs } from '@playwright/test';
 import type { App } from './pages/app.ts';
 import type { Api } from './support.ts';
@@ -19,5 +19,5 @@ export function prepare<Prepared extends { api: Api; app: App }>(start: (fixture
     }
   });
 
-  return () => required(started.at(-1));
+  return () => requirePresent(started.at(-1));
 }

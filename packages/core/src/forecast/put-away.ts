@@ -13,11 +13,11 @@ export class PutAway {
     this.held = new Map(starting);
   }
 
-  public total(): Minor {
+  public sumTotal(): Minor {
     return sum(this.held.values());
   }
 
-  public in(categoryId: string): Minor {
+  public getAmountIn(categoryId: string): Minor {
     return this.held.get(categoryId) ?? 0;
   }
 
@@ -29,13 +29,13 @@ export class PutAway {
     this.add(categoryId, -amount);
   }
 
-  public stillToPutAway(line: BudgetCategoryLine, month: Month): Minor {
-    const more = Math.max(line.available, 0) - this.in(line.id);
+  public computeStillToPutAway(line: BudgetCategoryLine, month: Month): Minor {
+    const more = Math.max(line.available, 0) - this.getAmountIn(line.id);
     return more > 0 ? Math.max(more - this.stillDueFrom(line.id, month), 0) : more;
   }
 
-  public neededFor({ amount, categoryId, available }: { amount: Minor; categoryId: string; available: Minor }): Minor {
-    const held = this.in(categoryId);
+  public computeNeededFor({ amount, categoryId, available }: { amount: Minor; categoryId: string; available: Minor }): Minor {
+    const held = this.getAmountIn(categoryId);
     return held === 0 ? 0 : Math.min(held, Math.max(amount - (available - held), 0));
   }
 }

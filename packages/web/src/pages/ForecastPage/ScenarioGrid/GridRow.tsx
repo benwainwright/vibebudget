@@ -1,6 +1,6 @@
 import { CutShort } from '#src/components/core/CutShort.tsx';
 import styles from './ScenarioGrid.module.css';
-import { required, type Minor } from '@budget/core';
+import { requirePresent, type Minor } from '@budget/core';
 import { GridCell } from './GridCell.tsx';
 import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
 import type { PlannedMonth } from './useScenarioGrid.ts';
@@ -17,16 +17,16 @@ interface GridRowProperties extends Pick<ScenarioGridProperties, 'onOpen'> {
   readonly planned: readonly PlannedMonth[];
 }
 
-const neededIn = ({ cells, other }: PlannedMonth, id: string | null): Needed => {
+const buildNeededIn = ({ cells, other }: PlannedMonth, id: string | null): Needed => {
   if (id === null) {
     return { need: other, asked: false };
   }
-  const { need, target } = required(cells.get(id));
+  const { need, target } = requirePresent(cells.get(id));
   return { need, asked: target !== null };
 };
 
 export function GridRow({ id, name, real, planned, onOpen }: GridRowProperties) {
-  const usual = real.map((month) => neededIn(month, id).need);
+  const usual = real.map((month) => buildNeededIn(month, id).need);
   return (
     <tr>
       <th scope="row" className="sticky-left">
@@ -37,8 +37,8 @@ export function GridRow({ id, name, real, planned, onOpen }: GridRowProperties) 
           key={plan.month}
           name={name}
           month={plan.month}
-          was={required(usual.at(index))}
-          {...neededIn(plan, id)}
+          was={requirePresent(usual.at(index))}
+          {...buildNeededIn(plan, id)}
           onOpen={() => {
             onOpen(id, plan.month);
           }}

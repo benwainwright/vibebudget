@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { hasLostRace, isPassingProblem, reasonOf } from '#src/db/problems.ts';
+import { hasLostRace, isPassingProblem, describeReason } from '#src/db/problems.ts';
 import { Clients, registrationSchema } from '#src/oauth/clients.ts';
 import { isAllowedRedirect, isSameRedirect } from '#src/oauth/redirects.ts';
-import { bearer, publicUrl } from '#src/routes/context.ts';
+import { readBearer, resolvePublicUrl } from '#src/routes/context.ts';
 
 const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
 
@@ -14,17 +14,17 @@ describe('the address the app was asked at', () => {
     ['gopher', 'http://budget.test/x'],
     [undefined, 'http://budget.test/x'],
   ])('goes by the proxy’s “%s”', (forwarded, address) => {
-    expect(publicUrl('http://budget.test/x', forwarded)).toBe(address);
+    expect(resolvePublicUrl('http://budget.test/x', forwarded)).toBe(address);
   });
 
   it('can become http again', () => {
-    expect(publicUrl('https://budget.test/x', 'http')).toBe('http://budget.test/x');
+    expect(resolvePublicUrl('https://budget.test/x', 'http')).toBe('http://budget.test/x');
   });
 
   it('has a token only after “Bearer”', () => {
-    expect(bearer('Bearer abc')).toBe('abc');
-    expect(bearer('Basic abc')).toBe('');
-    expect(bearer(undefined)).toBe('');
+    expect(readBearer('Bearer abc')).toBe('abc');
+    expect(readBearer('Basic abc')).toBe('');
+    expect(readBearer(undefined)).toBe('');
   });
 });
 
@@ -56,8 +56,8 @@ describe('a database problem', () => {
     const lost = new Error('Failed query', { cause: { code: '23505', message: 'duplicate key' } });
     expect(hasLostRace(lost)).toBe(true);
     expect(hasLostRace(new Error('Failed query'))).toBe(false);
-    expect(reasonOf(lost)).toBe('duplicate key');
+    expect(describeReason(lost)).toBe('duplicate key');
     expect(isPassingProblem(lost)).toBe(false);
-    expect(reasonOf(new Error('Failed query', { cause: { code: 42, message: 7 } }))).toBe('Failed query');
+    expect(describeReason(new Error('Failed query', { cause: { code: 42, message: 7 } }))).toBe('Failed query');
   });
 });

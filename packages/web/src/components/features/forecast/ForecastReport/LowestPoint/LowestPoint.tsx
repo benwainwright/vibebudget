@@ -1,6 +1,6 @@
 import type { Forecast } from '@budget/core';
 import { Notice } from '#src/components/core/Notice.tsx';
-import { formatDate, money } from '#src/lib/format.ts';
+import { formatDate, formatMoneyAmount } from '#src/lib/format.ts';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { ShortDetails } from './ShortDetails.tsx';
 
@@ -13,8 +13,8 @@ export function LowestPoint({ forecast }: LowestPointProperties) {
   if (firstShortDay === null) {
     return (
       <Muted>
-        At its lowest in the days shown, on {formatDate(lowest.date)}, you’d have {money(lowest.balance)} on hand
-        {lowest.setAside > 0 ? `, and ${money(lowest.setAside)} more set aside for longer targets` : ''}.
+        At its lowest in the days shown, on {formatDate(lowest.date)}, you’d have {formatMoneyAmount(lowest.balance)} on hand
+        {lowest.setAside > 0 ? `, and ${formatMoneyAmount(lowest.setAside)} more set aside for longer targets` : ''}.
       </Muted>
     );
   }

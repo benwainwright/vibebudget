@@ -42,10 +42,10 @@ function stubBank() {
         externalId: 'user',
         accounts: bank.accounts.map((externalId) => ({ externalId, name: externalId, currency: 'GBP' })),
       }),
-    allPots: () => Promise.resolve(bank.pots),
+    listAllPots: () => Promise.resolve(bank.pots),
     read: ({ accountId }: ReadInput) =>
       Promise.resolve(accountId === 'main' ? bank.reading : { transactions: [], pending: [], balance: 0 }),
-    potPayments: () => Promise.resolve(bank.potPayments),
+    findPotPayments: () => Promise.resolve(bank.potPayments),
   };
   return { bank, monzo: monzo as unknown as MonzoProvider };
 }
@@ -266,10 +266,10 @@ describe('the accounts with pots', () => {
   it('leave out those with none', async () => {
     held.bank.accounts = ['main', 'joint'];
     const id = await link();
-    expect(await held.service.accountsWithPots()).toEqual([]);
-    const [linked] = await held.repository.bankLinks.linkedAccounts();
+    expect(await held.service.listAccountsWithPots()).toEqual([]);
+    const [linked] = await held.repository.bankLinks.listLinkedAccounts();
     await held.repository.pots.savePotAccount({ id, bankLinkId: linked!.bankLinkId, currency: 'GBP' }, pot());
-    const accounts = await held.service.accountsWithPots();
+    const accounts = await held.service.listAccountsWithPots();
     expect(accounts.map((found) => found.id)).toEqual([id]);
   });
 });

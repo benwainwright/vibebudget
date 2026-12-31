@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { badgeCount, DEFAULT_NOTIFICATION_SETTINGS, isBadgeUsed, NOTIFICATION_KINDS } from '#src/notifications.ts';
+import { computeBadgeCount, DEFAULT_NOTIFICATION_SETTINGS, isBadgeUsed, NOTIFICATION_KINDS } from '#src/notifications.ts';
 import { recordOf } from '#src/lookup.ts';
 
 const counts = { overspent: 2, bills: 1, forecast: 1, uncategorised: 5, autoBudget: 3 };
 
 describe('the app icon’s badge', () => {
   it('adds up every kind to start with', () => {
-    expect(badgeCount(DEFAULT_NOTIFICATION_SETTINGS, counts)).toBe(12);
+    expect(computeBadgeCount(DEFAULT_NOTIFICATION_SETTINGS, counts)).toBe(12);
     expect(isBadgeUsed(DEFAULT_NOTIFICATION_SETTINGS)).toBe(true);
   });
 
@@ -16,12 +16,12 @@ describe('the app icon’s badge', () => {
       uncategorised: { notify: true, badge: false },
       overspent: { notify: false, badge: true },
     };
-    expect(badgeCount(settings, counts)).toBe(7);
+    expect(computeBadgeCount(settings, counts)).toBe(7);
   });
 
   it('isn’t used once every kind’s badge is off', () => {
     const settings = recordOf(NOTIFICATION_KINDS, () => ({ notify: true, badge: false }));
     expect(isBadgeUsed(settings)).toBe(false);
-    expect(badgeCount(settings, counts)).toBe(0);
+    expect(computeBadgeCount(settings, counts)).toBe(0);
   });
 });

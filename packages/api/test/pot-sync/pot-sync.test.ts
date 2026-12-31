@@ -82,7 +82,7 @@ describe('pots', () => {
       [30_440, 'done'],
     ]);
     expect(changed.plan!.heldBack).toBe(39_560);
-    expect(await monzoApp.bank.mainBalance(accountId)).toBe(10_000);
+    expect(await monzoApp.bank.getMainBalance(accountId)).toBe(10_000);
   });
 
   it('stops at the first failure', async () => {
@@ -208,8 +208,10 @@ describe('unlinking and deleting accounts', () => {
     expect(await potBalances()).toHaveProperty('Holiday', 25_000);
 
     const { settings } = await monzoApp.call.body('GET', '/pots');
-    const pots = await monzoApp.bank.pots(settings.accountId!);
-    vi.spyOn(monzoApp.bank, 'pots').mockResolvedValueOnce(pots.map((pot) => (pot.name === 'Holiday' ? { ...pot, balance: 20_000 } : pot)));
+    const pots = await monzoApp.bank.listPots(settings.accountId!);
+    vi.spyOn(monzoApp.bank, 'listPots').mockResolvedValueOnce(
+      pots.map((pot) => (pot.name === 'Holiday' ? { ...pot, balance: 20_000 } : pot)),
+    );
     expect(await monzoApp.call.body('POST', '/pots/sync')).toHaveProperty('made[0].dedupeId', expect.stringMatching(/:20000:25000#3$/));
     expect(await potBalances()).toHaveProperty('Holiday', 25_000);
   });

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { forecast, INCOME_CATEGORY_ID } from '#src/index.ts';
+import { computeForecast, INCOME_CATEGORY_ID } from '#src/index.ts';
 import { budget, category, schedule } from '#test/support/forecast.ts';
 
 const saving = (fields: { rent?: number; saved?: boolean; bill?: number } = {}) =>
-  forecast({
+  computeForecast({
     today: '2026-12-21',
     months: 12,
     opening: 200_000,
@@ -76,7 +76,7 @@ describe('forecast, saving for something later', () => {
       fields?: { today?: string; months?: number; income?: number };
     }) => {
       const total = Object.values(assigned).reduce((sum, amount) => sum + amount, 0);
-      return forecast({
+      return computeForecast({
         today: fields.today ?? '2026-12-22',
         months: fields.months ?? 0,
         opening: 100_000,

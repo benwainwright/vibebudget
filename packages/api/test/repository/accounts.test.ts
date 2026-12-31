@@ -38,7 +38,7 @@ describe('accounts', () => {
     await add({ ...payment, accountId: seeded.current, date: '2026-12-03' });
     await add({ ...payment, accountId: seeded.cash, date: '2026-12-03' });
     await add({ ...payment, accountId: seeded.current, date: '2026-12-01' });
-    expect(await testApp.repository.accounts.budgetChangesSince('2026-12-01')).toEqual([
+    expect(await testApp.repository.accounts.listBudgetChangesSince('2026-12-01')).toEqual([
       { date: '2026-12-01', amount: -100 },
       { date: '2026-12-03', amount: -100 },
     ]);
@@ -57,19 +57,19 @@ describe('the budget’s own records', () => {
   it('begin with the first month money was assigned in, or this one', async () => {
     const { assignments } = testApp.repository;
     const food = await category('Food');
-    expect(await assignments.budgetStart('2026-12-14')).toBe('2026-12');
+    expect(await assignments.loadBudgetStart('2026-12-14')).toBe('2026-12');
     await assignments.assign({ month: '2027-02', categoryId: food.id, amount: 100 });
-    expect(await assignments.budgetStart('2026-12-14')).toBe('2026-12');
+    expect(await assignments.loadBudgetStart('2026-12-14')).toBe('2026-12');
     await assignments.assign({ month: '2026-10', categoryId: food.id, amount: 100 });
-    expect(await assignments.budgetStart('2026-12-14')).toBe('2026-10');
+    expect(await assignments.loadBudgetStart('2026-12-14')).toBe('2026-10');
   });
 
   it('count money from before it began as income, only when there is some', async () => {
     const { budget } = testApp.repository;
-    expect(await budget.budgetInput('2026-12-14')).toHaveProperty('transactions', []);
+    expect(await budget.readBudgetInput('2026-12-14')).toHaveProperty('transactions', []);
     await add({ accountId: seeded.current, date: '2026-11-01', amount: 500, payee: 'Gift' });
     await add({ accountId: seeded.current, date: '2026-10-01', amount: 200, payee: 'Gift' });
-    expect(await budget.budgetInput('2026-12-14')).toHaveProperty('transactions', [
+    expect(await budget.readBudgetInput('2026-12-14')).toHaveProperty('transactions', [
       { date: '2026-12-01', categoryId: INCOME_CATEGORY_ID, amount: 700, count: 1 },
     ]);
   });

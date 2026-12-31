@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  autoBudget,
+  computeAutoBudget,
   type BudgetInput,
   type CategoryTarget,
   computeBudget,
-  forecast,
+  computeForecast,
   INCOME_CATEGORY_ID,
   type RecurringTransaction,
-  targetMonth,
+  buildTargetMonth,
   type TargetRule,
 } from '#src/index.ts';
 
@@ -21,7 +21,7 @@ const rule = (overrides: Partial<TargetRule>): TargetRule => ({
   unit: 'week',
   ...overrides,
 });
-const nothing = { assignedIn: () => 0, leftover: 0 };
+const nothing = { computeAssignedIn: () => 0, leftover: 0 };
 
 const input = (targets: CategoryTarget[], income = 100_000): BudgetInput => ({
   groups: [{ id: 'g', name: 'Everything', sortOrder: 1, potId: null }],
@@ -57,7 +57,7 @@ describe('targets on the budget and in auto budget', () => {
   });
 
   it('funds weekly targets a week at a time, in date order, then shares of longer ones', () => {
-    const result = autoBudget({
+    const result = computeAutoBudget({
       budget: input(
         [
           weekly({ categoryId: 'food', amount: 4600, dueDate: '2026-12-05' }),
@@ -84,7 +84,7 @@ describe('targets on the budget and in auto budget', () => {
   });
 
   it('gives a longer target its share once the weekly ones are funded', () => {
-    const result = autoBudget({
+    const result = computeAutoBudget({
       budget: input([
         weekly({ categoryId: 'food', amount: 1000, dueDate: '2026-12-05' }),
         { ...weekly({ categoryId: 'holiday', amount: 60_000, dueDate: '2027-05-31' }), month: '2026-12', unit: 'year' },
@@ -107,7 +107,7 @@ describe('targets on the budget and in auto budget', () => {
       unit: 'year' as const,
     };
     const run = (assignments: BudgetInput['assignments']) =>
-      autoBudget({ budget: { ...input([holiday]), assignments }, schedules: [], paid: new Map(), today: '2026-12-01' }).assignments;
+      computeAutoBudget({ budget: { ...input([holiday]), assignments }, schedules: [], paid: new Map(), today: '2026-12-01' }).assignments;
 
     expect(run([{ month: '2026-09', categoryId: 'holiday', amount: 30_000 }])).toEqual([
       { month: '2026-12', categoryId: 'holiday', amount: 5000 },
@@ -120,7 +120,7 @@ const line = (budget: BudgetInput, month: string) =>
   computeBudget({ input: budget, month }).groups[0]!.categories.find((found) => found.id === 'holiday')!;
 
 const run = (budget: BudgetInput, schedules: RecurringTransaction[] = []) =>
-  autoBudget({ budget, schedules, paid: new Map(), today: '2026-12-01' });
+  computeAutoBudget({ budget, schedules, paid: new Map(), today: '2026-12-01' });
 
 const budget = (categoryId: string, target: CategoryTarget): BudgetInput => ({
   ...input([target]),
@@ -171,7 +171,12 @@ describe('snoozing a target', () => {
 
     const once = rule({ repeat: false, dueDate: '2026-12-20' });
     expect(
-      targetMonth({ rule: once, setIn: '2026-12', month: '2026-12', funding: { ...nothing, snoozedIn: () => true, givenUpIn: () => 0 } }),
+      buildTargetMonth({
+        rule: once,
+        setIn: '2026-12',
+        month: '2026-12',
+        funding: { ...nothing, isSnoozedIn: () => true, computeGivenUpIn: () => 0 },
+      }),
     ).toEqual({
       need: 0,
       funded: 0,
@@ -222,7 +227,7 @@ describe('snoozing a target', () => {
   });
 
   const events = (snoozes: NonNullable<BudgetInput['snoozes']> = []) =>
-    forecast({
+    computeForecast({
       today: '2026-12-20',
       months: 0,
       opening: 100_000,

@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import type { ExportFile, ImportSummary } from '#src/data-transfer/tables.ts';
 import { exportData } from '#src/data-transfer/export-data.ts';
@@ -8,14 +8,14 @@ import type { Database } from '#src/db/client.ts';
 export class CopiesStore {
   public constructor(private readonly database: Database) {}
 
-  public async dataVersion(): Promise<number> {
+  public async getDataVersion(): Promise<number> {
     const [row] = await this.database.select({ version: schema.dataVersion.version }).from(schema.dataVersion);
-    return required(row).version;
+    return requirePresent(row).version;
   }
 
-  public async revisions(sources: readonly string[]): Promise<number[]> {
+  public async listRevisions(sources: readonly string[]): Promise<number[]> {
     const [row] = await this.database.select({ revisions: schema.dataVersion.revisions }).from(schema.dataVersion);
-    const { revisions } = required(row);
+    const { revisions } = requirePresent(row);
     const bySource = new Map(Object.entries(revisions));
     return sources.map((source) => bySource.get(source) ?? 0);
   }

@@ -1,4 +1,4 @@
-import { HISTORY_SHOWS, valueFor, type HistoryShow } from '@budget/core';
+import { HISTORY_SHOWS, getValue, type HistoryShow } from '@budget/core';
 import { Segmented } from 'antd';
 import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import type { useHistoryPage } from './useHistoryPage.ts';
@@ -15,7 +15,7 @@ export function HistoryHeader({ show, choose }: HistoryHeaderProperties) {
         <Segmented
           aria-label="Show"
           value={show}
-          options={HISTORY_SHOWS.map((value) => ({ value, label: valueFor(LABELS, value) }))}
+          options={HISTORY_SHOWS.map((value) => ({ value, label: getValue(LABELS, value) }))}
           onChange={choose}
         />
       }

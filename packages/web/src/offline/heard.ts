@@ -1,11 +1,11 @@
-import { heardTimesSchema, hasText, valueIfKnown } from '@budget/core';
+import { heardTimesSchema, hasText, findValueIfKnown } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 
 const HEARD_KEY = 'budget.last.heard';
 
 const FIGURES = new Set<unknown>(['budget', 'dashboard', 'transactions', 'accounts', 'recurring', 'reports', 'history']);
 
-function heardTimes() {
+function readHeardTimes() {
   const saved = localStorage.getItem(HEARD_KEY);
   return hasText(saved) ? heardTimesSchema.parse(JSON.parse(saved)) : {};
 }
@@ -17,7 +17,7 @@ function hear(queryClient: QueryClient, queryHash: string) {
       .getAll()
       .map((query) => query.queryHash),
   );
-  const others = Object.entries(heardTimes()).filter(([hash]) => known.has(hash));
+  const others = Object.entries(readHeardTimes()).filter(([hash]) => known.has(hash));
   localStorage.setItem(HEARD_KEY, JSON.stringify({ ...Object.fromEntries(others), [queryHash]: Date.now() }));
 }
 
@@ -28,12 +28,12 @@ export const watchWhatIsHeard = (queryClient: QueryClient): (() => void) =>
     }
   });
 
-export function oldestShown(queryClient: QueryClient): number | null {
-  const times = heardTimes();
+export function findOldestShown(queryClient: QueryClient): number | null {
+  const times = readHeardTimes();
   const shown = queryClient
     .getQueryCache()
     .findAll({ type: 'active', predicate: ({ queryKey, state }) => FIGURES.has(queryKey[0]) && state.data !== undefined });
   return shown.length === 0
     ? null
-    : Math.min(...shown.map(({ queryHash, state }) => valueIfKnown(times, queryHash) ?? state.dataUpdatedAt));
+    : Math.min(...shown.map(({ queryHash, state }) => findValueIfKnown(times, queryHash) ?? state.dataUpdatedAt));
 }

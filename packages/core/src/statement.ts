@@ -1,7 +1,7 @@
 import { hasText } from '#src/text.ts';
 import { parseCsv } from './csv.ts';
 import { parseMoney, type Minor } from './money.ts';
-import { twoDigits, type IsoDate } from './month.ts';
+import { padToTwoDigits, type IsoDate } from './month.ts';
 
 export interface StatementRow {
   importId: string;
@@ -35,18 +35,18 @@ export function parseMonzoExport(text: string): StatementRow[] {
     throw new Error('That isn’t a Monzo export. In the Monzo app, export your transactions as a CSV file.');
   }
   return rows.map((cells, line) => {
-    const cell = (name: (typeof MONZO_COLUMNS)[number] | typeof NOTES) => (cells[header.indexOf(name)] ?? '').trim();
-    const [day, month, year] = cell('Date').split('/', PARTS_IN_A_DATE);
+    const readCell = (name: (typeof MONZO_COLUMNS)[number] | typeof NOTES) => (cells[header.indexOf(name)] ?? '').trim();
+    const [day, month, year] = readCell('Date').split('/', PARTS_IN_A_DATE);
     if (!hasText(day) || !hasText(month) || !hasText(year)) {
       throw new Error(`Row ${String(line + FIRST_ROW)} has no date`);
     }
     return {
-      importId: cell('Transaction ID'),
-      date: `${year}-${twoDigits(month)}-${twoDigits(day)}`,
-      amount: parseMoney(cell('Amount')),
-      payee: cell('Name') || cell('Description'),
-      memo: cell(NOTES),
-      potTransfer: cell('Type') === 'Pot transfer',
+      importId: readCell('Transaction ID'),
+      date: `${year}-${padToTwoDigits(month)}-${padToTwoDigits(day)}`,
+      amount: parseMoney(readCell('Amount')),
+      payee: readCell('Name') || readCell('Description'),
+      memo: readCell(NOTES),
+      potTransfer: readCell('Type') === 'Pot transfer',
     };
   });
 }

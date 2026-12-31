@@ -121,11 +121,11 @@ in IndexedDB, and keeps changes in `localStorage` until they can be sent. All of
 it is kept per person. The code is in
 [`packages/web/src/offline`](../packages/web/src/offline).
 
-- A change is only kept if its request is sent with `sentOnce()` and its
+- A change is only kept if its request is sent with `sendOnce()` and its
   `useOptimistic` has a `kept` label. Otherwise it's refused while offline.
 - Leave out anything that moves real money, or whose result only the server can
   work out.
-- `sentOnce()` gives a request a key, so the server makes a change once however
+- `sendOnce()` gives a request a key, so the server makes a change once however
   often it's sent. `was` says what was changed from, so the server can refuse to
   overwrite a change made elsewhere.
 - The service worker only runs in a production build. To try one, run

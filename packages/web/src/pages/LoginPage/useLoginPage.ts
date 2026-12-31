@@ -1,4 +1,4 @@
-import { messageOf } from '@budget/core';
+import { getMessage } from '@budget/core';
 import { useState, type SubmitEvent } from 'react';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
@@ -18,7 +18,7 @@ export function useLoginPage({ onSignedIn }: LoginPageProperties) {
       tokenStore.set(token);
       onSignedIn();
     } catch (error_) {
-      setError(messageOf(error_));
+      setError(getMessage(error_));
       setBusy(false);
     }
   };

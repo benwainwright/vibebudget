@@ -18,6 +18,7 @@ export function groupBy<Item, Key>(items: readonly Item[], keyOf: (item: Item) =
   return groups;
 }
 
-export const inTextOrder = (first: string, second: string): number => first.localeCompare(second);
+export const compareText = (first: string, second: string): number => first.localeCompare(second);
 
-export const firstDifference = (...differences: readonly number[]): number => differences.find((difference) => difference !== 0) ?? 0;
+export const computeFirstDifference = (...differences: readonly number[]): number =>
+  differences.find((difference) => difference !== 0) ?? 0;

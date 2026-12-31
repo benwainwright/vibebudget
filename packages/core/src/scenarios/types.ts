@@ -1,7 +1,7 @@
 import type { ScenarioOverlay } from '#src/schemas/scenarios.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import type { RecurringTransaction } from '#src/matching.ts';
-import { inTextOrder } from '#src/collections.ts';
+import { compareText } from '#src/collections.ts';
 import type { BudgetCategoryLine } from '#src/types.ts';
 import type { Minor } from '#src/money.ts';
 import type { Month } from '#src/month.ts';
@@ -25,10 +25,10 @@ export const EMPTY_OVERLAY: ScenarioOverlay = { targets: [], snoozes: [], paymen
 
 export const PREFIX = 'scenario:';
 
-export const scenarioId = (payment: Pick<ScenarioPayment, 'id'>) => `${PREFIX}${payment.id}`;
+export const buildScenarioId = (payment: Pick<ScenarioPayment, 'id'>) => `${PREFIX}${payment.id}`;
 
-export const inMonthOrder = (targets: readonly ScenarioTarget[]) =>
-  targets.toSorted((first, second) => inTextOrder(first.month, second.month));
+export const sortByMonth = (targets: readonly ScenarioTarget[]) =>
+  targets.toSorted((first, second) => compareText(first.month, second.month));
 
 export interface ScenarioCell {
   line: BudgetCategoryLine;

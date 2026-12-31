@@ -3,7 +3,7 @@ import { Button } from 'antd';
 import { SelectionBar } from '#src/components/core/SelectionBar/SelectionBar.tsx';
 import { PickAll } from '#src/components/core/PickAll.tsx';
 import { isKeptByBank } from '#src/components/domain/transactions/is-kept-by-bank.ts';
-import { idsOf } from '#src/lib/ids-of.ts';
+import { listIdsOf } from '#src/lib/ids-of.ts';
 import { BulkDelete } from './BulkDelete.tsx';
 import { BulkEditPanel } from './BulkEditPanel.tsx';
 import type { BulkProperties } from './types.ts';
@@ -27,7 +27,7 @@ export function BulkActions({ selected, shownRows, pick, context, onClear }: Rea
       label="Chosen transactions"
       count={selected.length}
       onClear={onClear}
-      pickAll={context.layout !== 'table' && <PickAll shown={idsOf(shownRows)} picked={idsOf(selected)} pick={pick} />}
+      pickAll={context.layout !== 'table' && <PickAll shown={listIdsOf(shownRows)} picked={listIdsOf(selected)} pick={pick} />}
     >
       <Button icon={<EditOutlined aria-hidden />} onClick={openEditor}>
         Edit

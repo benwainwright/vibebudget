@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
+import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, requestPotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { queries } from '#src/queries/queries.ts';
 import { choose, mockApi, renderApp } from './support/harness.tsx';
 
@@ -147,7 +147,7 @@ async function noticeOnScreen() {
   });
   renderApp('/settings/pots');
   await screen.findByTestId('pots');
-  schedulePotSync(enabled());
+  requestPotSync(enabled());
   await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
   const message = await screen.findByText('Moving money between pots in 15 seconds');
   const notice = message.closest<HTMLElement>('[role="alert"]')!;
@@ -164,16 +164,16 @@ describe('syncing pots after budget changes', () => {
       'POST /api/pots/sync': { live: true, plan: null, made: [] },
       'GET /api/pots': () => status({ settings: { ...settings, enabled: isSwitchedOn } }),
     });
-    schedulePotSync(new QueryClient());
+    requestPotSync(new QueryClient());
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
 
     isSwitchedOn = true;
     const on = enabled();
-    schedulePotSync(on);
+    requestPotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
-    schedulePotSync(on);
+    requestPotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS - 1);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
     const { promise, resolve: finish } = Promise.withResolvers<undefined>();
@@ -204,14 +204,14 @@ describe('syncing pots after budget changes', () => {
     const on = enabled();
     on.setQueryData(['accounts'], []);
     const stale = () => on.getQueryState(['accounts'])?.isInvalidated;
-    schedulePotSync(on);
+    requestPotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
     expect(api.sent('POST', '/api/pots/payments')).toHaveLength(1);
     expect(stale()).toBe(true);
 
     imported = 0;
     on.setQueryData(['accounts'], []);
-    schedulePotSync(on);
+    requestPotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
     expect(api.sent('POST', '/api/pots/payments')).toHaveLength(2);
     expect(stale()).toBe(false);
@@ -223,7 +223,7 @@ describe('syncing pots after budget changes', () => {
       'POST /api/pots/sync': { live: true, plan: null, made: [] },
       'GET /api/pots': { status: 500, body: { error: 'Down' } },
     });
-    schedulePotSync(enabled());
+    requestPotSync(enabled());
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots').length).toBeGreaterThan(0);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
@@ -235,7 +235,7 @@ describe('syncing pots after budget changes', () => {
       'POST /api/pots/sync': { live: true, plan: null, made: [] },
       'GET /api/pots': status({ settings: { ...settings, enabled: true }, plan: null }),
     });
-    schedulePotSync(enabled());
+    requestPotSync(enabled());
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
     expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
@@ -247,13 +247,13 @@ describe('syncing pots after budget changes', () => {
     let reply = status({ settings: { ...settings, enabled: true }, plan: { ...status().plan, transfers: [] } });
     const api = mockApi({ 'POST /api/pots/sync': { live: true, plan: null, made: [] }, 'GET /api/pots': () => reply });
     const on = enabled();
-    schedulePotSync(on);
+    requestPotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + POT_CONFIRM_MS);
     expect(api.sent('GET', '/api/pots')).toHaveLength(1);
     expect(show).not.toHaveBeenCalled();
 
     reply = status({ settings: { ...settings, enabled: true } });
-    schedulePotSync(on);
+    requestPotSync(on);
     await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
     expect(show).toHaveBeenCalledTimes(1);
     vi.useRealTimers();

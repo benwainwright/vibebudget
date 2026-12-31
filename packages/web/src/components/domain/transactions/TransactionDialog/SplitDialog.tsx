@@ -1,6 +1,6 @@
 import type { Transaction } from '@budget/core';
 import { SplitEditor } from '#src/components/domain/transactions/SplitEditor/SplitEditor.tsx';
-import { transferTargets } from '#src/components/domain/transactions/TransactionRow/transfer-targets.ts';
+import { listTransferTargets } from '#src/components/domain/transactions/TransactionRow/transfer-targets.ts';
 import { notifyUndoable } from '#src/notify/notify.ts';
 import type { TransactionDialogProperties } from './TransactionDialog.tsx';
 
@@ -12,7 +12,7 @@ export function SplitDialog({ transaction, accounts, onSplit, onClose }: SplitDi
   return (
     <SplitEditor
       transaction={transaction}
-      transferAccounts={transferTargets(accounts, transaction.accountId)}
+      transferAccounts={listTransferTargets(accounts, transaction.accountId)}
       onCancel={onClose}
       onSave={(splits) => {
         onSplit(transaction.id, splits);

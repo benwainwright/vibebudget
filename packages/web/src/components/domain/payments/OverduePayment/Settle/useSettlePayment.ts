@@ -1,4 +1,4 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import type { ScheduledPayment } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -14,7 +14,7 @@ export function useSettlePayment({ recurringId, date, name }: ScheduledPayment) 
   return useOptimistic({
     mutationFn: async (transactionId: string | null) => {
       const settled = await unwrap(
-        client.recurring[':id'].payments[':date'].$post({ param: { id: recurringId, date }, json: { transactionId } }, sentOnce()),
+        client.recurring[':id'].payments[':date'].$post({ param: { id: recurringId, date }, json: { transactionId } }, sendOnce()),
       );
       const done = transactionId === null ? 'Dismissed' : 'Matched';
       notifyUndoable(`${done} ${name}, due ${formatDate(date)}`, () => {

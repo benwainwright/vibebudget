@@ -5,7 +5,7 @@ import { act, render } from '@testing-library/react';
 import { describe, expect, test, vi } from 'bun:test';
 import preview from '#storybook/preview.tsx';
 import { chooseReplies } from '#stories/support/chosen-replies.ts';
-import { repliesIn } from '#stories/support/on-page.ts';
+import { readReplies } from '#stories/support/on-page.ts';
 
 type StoryFile = { default: Meta } & Record<string, StoryObj>;
 
@@ -47,7 +47,7 @@ describe('Storybook', () => {
   test.each(stories)('draws $name with made-up data', async ({ Story }) => {
     const complaints = vi.spyOn(console, 'error');
     const asked = vi.spyOn(globalThis, 'fetch');
-    chooseReplies(repliesIn(Story.parameters));
+    chooseReplies(readReplies(Story.parameters));
     render(<Story />);
     await act(async () => {
       await new Promise((resolve) => {

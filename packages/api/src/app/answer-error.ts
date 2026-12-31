@@ -6,7 +6,7 @@ import { ApprovalPendingError, BadRequestError, ChangedElsewhereError, NotFoundE
 import { HttpStatus } from '#src/http-status.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 
-function conflictCode(error: Error): string | null {
+function findConflictCode(error: Error): string | null {
   if (error instanceof ApprovalPendingError) {
     return 'approval_pending';
   }
@@ -26,7 +26,7 @@ export function answerError(error: Error, context: Context) {
   if (error instanceof BadRequestError) {
     return context.json({ error: error.message }, HttpStatus.BadRequest);
   }
-  const conflict = conflictCode(error);
+  const conflict = findConflictCode(error);
   if (conflict !== null) {
     return context.json({ error: error.message, code: conflict }, HttpStatus.Conflict);
   }

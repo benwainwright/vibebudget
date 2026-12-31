@@ -4,7 +4,7 @@ interface SavedEntry {
   source: string;
 }
 
-export function savedText({ pending, awaitingBank, source }: SavedEntry): string {
+export function describeSavedText({ pending, awaitingBank, source }: SavedEntry): string {
   if (pending === true) {
     return 'Added, and paired with the bank’s pending payment';
   }

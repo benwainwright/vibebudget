@@ -1,4 +1,4 @@
-import { required, messageOf } from '@budget/core';
+import { requirePresent, getMessage } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import type { PGlite, Transaction as PGliteTransaction } from '@electric-sql/pglite';
@@ -8,16 +8,16 @@ import type { Database } from './client.ts';
 
 const NAME = /^budget_[0-9a-f]{32}$/;
 
-function checked(name: string): string {
+function requireSafeName(name: string): string {
   if (!NAME.test(name)) {
     throw new Error(`“${name}” isn’t the name of a budget’s schema`);
   }
   return name;
 }
 
-export const budgetSchemaName = (userId: string) => checked(`budget_${userId.replaceAll('-', '')}`);
+export const getBudgetSchemaName = (userId: string) => requireSafeName(`budget_${userId.replaceAll('-', '')}`);
 
-const lookIn = (name: string) => `set local search_path to "${checked(name)}"`;
+const lookIn = (name: string) => `set local search_path to "${requireSafeName(name)}"`;
 
 class BudgetPool {
   public constructor(
@@ -36,7 +36,7 @@ class BudgetPool {
     };
   }
 
-  public async query(query: QueryConfig, values?: unknown[]) {
+  public async runQuery(query: QueryConfig, values?: unknown[]) {
     const client: PoolClient = await this.pool.connect();
     let broken: Error | null = null;
     try {
@@ -50,7 +50,7 @@ class BudgetPool {
           await client.query('rollback');
           return null;
         },
-        (problem) => new Error(messageOf(problem), { cause: problem }),
+        (problem) => new Error(getMessage(problem), { cause: problem }),
       );
       throw error;
     } finally {
@@ -62,23 +62,23 @@ class BudgetPool {
 const withMethods = <Client extends object>(client: Client, methods: object): Client =>
   new Proxy(client, { get: (original, key): unknown => Reflect.get(Object.hasOwn(methods, key) ? methods : original, key) });
 
-export function poolIn(pool: Pool, name: string): Pool {
+export function wrapPoolIn(pool: Pool, name: string): Pool {
   const budget = new BudgetPool(pool, name);
   return withMethods(pool, {
     connect: () => budget.connect(),
-    query: (query: QueryConfig, values?: unknown[]) => budget.query(query, values),
+    query: (query: QueryConfig, values?: unknown[]) => budget.runQuery(query, values),
   });
 }
 
-export function pgliteIn(client: PGlite, name: string): PGlite {
-  const transaction = <Value>(work: (tx: PGliteTransaction) => Promise<Value>) =>
+export function wrapPgliteIn(client: PGlite, name: string): PGlite {
+  const runTransaction = <Value>(work: (tx: PGliteTransaction) => Promise<Value>) =>
     client.transaction(async (tx) => {
       await tx.exec(lookIn(name));
       return work(tx);
     });
   return withMethods(client, {
-    transaction,
-    query: (...query: Parameters<PGlite['query']>) => transaction((tx) => tx.query(...query)),
+    transaction: runTransaction,
+    query: (...query: Parameters<PGlite['query']>) => runTransaction((tx) => tx.query(...query)),
   });
 }
 
@@ -89,14 +89,14 @@ interface MigrateBudgetInput {
 }
 
 export async function migrateBudget({ database, name, migrationsFolder }: MigrateBudgetInput): Promise<void> {
-  const schema = sql.identifier(checked(name));
+  const schema = sql.identifier(requireSafeName(name));
   const table = sql`${schema}."__migrations"`;
   await database.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${name}))`);
     await tx.execute(sql`create schema if not exists ${schema}`);
     await tx.execute(sql`create table if not exists ${table} (created_at bigint primary key)`);
     const applied = await tx.execute<{ last: string | null }>(sql`select max(created_at) as last from ${table}`);
-    const last = Number(required(applied.rows[0]).last ?? 0);
+    const last = Number(requirePresent(applied.rows[0]).last ?? 0);
     const migrations = readMigrationFiles({ migrationsFolder });
     for (const migration of migrations) {
       if (migration.folderMillis <= last) {
@@ -111,5 +111,5 @@ export async function migrateBudget({ database, name, migrationsFolder }: Migrat
 }
 
 export async function dropBudget(database: Database, name: string): Promise<void> {
-  await database.execute(sql`drop schema if exists ${sql.identifier(checked(name))} cascade`);
+  await database.execute(sql`drop schema if exists ${sql.identifier(requireSafeName(name))} cascade`);
 }

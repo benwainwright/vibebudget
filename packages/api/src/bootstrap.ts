@@ -1,7 +1,7 @@
 import { createApp } from './app.ts';
 import { BankService } from './bank-service/bank-service.ts';
 import { BankWatch } from './bank-watch/bank-watch.ts';
-import { memoryStore, type WatchStore } from './bank-watch/store.ts';
+import { createMemoryStore, type WatchStore } from './bank-watch/store.ts';
 import type { Config } from './config.ts';
 import { openDatabase } from './db/open-database.ts';
 import { MonzoClient } from './monzo/client.ts';
@@ -20,8 +20,8 @@ interface MonzoForInput {
   config: Config;
 }
 
-function monzoFor({ person, people, repository, config }: MonzoForInput): MonzoProvider | null {
-  const own = people.me(person).ownMonzoClient === null ? config.monzo : people.monzoClientOf(person);
+function createMonzoFor({ person, people, repository, config }: MonzoForInput): MonzoProvider | null {
+  const own = people.describeMe(person).ownMonzoClient === null ? config.monzo : people.findMonzoClient(person);
   if (!own) {
     return null;
   }
@@ -35,7 +35,7 @@ interface BootstrapInput {
   watch?: BankWatch | null;
 }
 
-export async function bootstrap({ config, migrationsFolder, watch = createWatch(config, memoryStore()) }: BootstrapInput) {
+export async function bootstrap({ config, migrationsFolder, watch = createWatch(config, createMemoryStore()) }: BootstrapInput) {
   const database = await openDatabase(config.databaseUrl, migrationsFolder);
   const people = new People({ db: database.db, appPassword: config.appPassword, authSecret: config.authSecret });
   await people.ensureOwner(config.adminName);
@@ -44,7 +44,7 @@ export async function bootstrap({ config, migrationsFolder, watch = createWatch(
     openBudget: async (person) => {
       const schema = findBudgetSchema(person);
       const repository = new Repository(schema === null ? database.db : await database.openBudget(schema));
-      return { repository, bank: new BankService({ repository, monzo: monzoFor({ person, people, repository, config }) }) };
+      return { repository, bank: new BankService({ repository, monzo: createMonzoFor({ person, people, repository, config }) }) };
     },
     watch,
     authSecret: config.authSecret,

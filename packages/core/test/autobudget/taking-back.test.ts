@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { autoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
+import { computeAutoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
 import { budget, run, schedule, target, transactions } from '#test/support/auto-budget.ts';
 import { december, takenBack } from '#test/support/taking-back.ts';
 
@@ -120,11 +120,11 @@ describe('autoBudget, taking money back', () => {
     });
     for (const snoozes of [[], [{ categoryId: 'car', month: '2026-12' }]]) {
       const run = { budget: { ...input, snoozes }, schedules: [], paid: new Map(), today: '2026-12-15' };
-      const result = autoBudget(run);
+      const result = computeAutoBudget(run);
       expect(result.assignments).toEqual([{ month: '2026-12', categoryId: 'car', amount: -11_000 }]);
 
       const after = { ...run.budget, assignments: [...assignments, ...result.assignments] };
-      expect(autoBudget({ ...run, budget: after }).assignments).toEqual([]);
+      expect(computeAutoBudget({ ...run, budget: after }).assignments).toEqual([]);
     }
   });
 
@@ -176,7 +176,7 @@ describe('autoBudget, taking money back', () => {
 
   it('covers overspending this month first, top to bottom, and counts it towards the target', () => {
     const overspent = budget({ transactions: transactions(500_000) });
-    const result = autoBudget({ budget: overspent, schedules: [], paid: new Map(), today: '2026-12-15' });
+    const result = computeAutoBudget({ budget: overspent, schedules: [], paid: new Map(), today: '2026-12-15' });
     expect(result.steps).toEqual<unknown>([
       { month: '2026-12', categoryId: 'groceries', amount: 15_000, reason: { kind: 'overspend', overspent: 15_000 } },
       { month: '2026-12', categoryId: 'fun', amount: 2000, reason: { kind: 'overspend', overspent: 2000 } },
@@ -193,7 +193,7 @@ describe('autoBudget, taking money back', () => {
     const after = { ...overspent, assignments: [...overspent.assignments, ...result.assignments] };
     expect(computeBudget({ input: after, month: '2027-01' }).readyToAssign).toBe(result.left);
 
-    const short = autoBudget({
+    const short = computeAutoBudget({
       budget: budget({ transactions: transactions(30_000) }),
       schedules: [],
       paid: new Map(),

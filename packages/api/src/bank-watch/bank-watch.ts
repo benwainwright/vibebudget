@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { valueIfKnown, messageOf } from '@budget/core';
+import { findValueIfKnown, getMessage } from '@budget/core';
 import { HttpStatus } from '#src/http-status.ts';
 import { logEvent } from '#src/log.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
@@ -54,18 +54,18 @@ export class BankWatch {
     this.seal = new Seal('bank-watch', secret);
   }
 
-  public async due(): Promise<Due | null> {
-    const people = await this.kept();
+  public async findDue(): Promise<Due | null> {
+    const people = await this.readKept();
     if (!people) {
       return () => NOTHING_KEPT;
     }
-    const answers = await Promise.all(Object.entries(people).map(async ([id, kept]) => [id, await this.why(kept)] as const));
+    const answers = await Promise.all(Object.entries(people).map(async ([id, kept]) => [id, await this.findWhy(kept)] as const));
     if (answers.every(([, reason]) => reason === null)) {
       return null;
     }
     const reasons = new Map(answers);
     return (personId) => {
-      const kept = valueIfKnown(people, personId);
+      const kept = findValueIfKnown(people, personId);
       if (!kept) {
         return NOTHING_KEPT;
       }
@@ -74,32 +74,32 @@ export class BankWatch {
   }
 
   public async look(accounts: WatchedAccount[]): Promise<Seen> {
-    const holding = await Promise.all(accounts.map((account) => this.held(account)));
+    const holding = await Promise.all(accounts.map((account) => this.listHeld(account)));
     return { accounts, holding: JSON.stringify(holding) };
   }
 
   public async remember({ personId, seen, waitMs }: { personId: string; seen: Seen | null; waitMs: number }): Promise<void> {
     await this.save({
-      ...(await this.kept()),
+      ...(await this.readKept()),
       [personId]: { ...(seen ?? { accounts: [], holding: '[]' }), syncBy: this.now() + waitMs },
     });
   }
 
   public async keepOnly(personIds: readonly string[]): Promise<void> {
-    const people = (await this.kept()) ?? {};
+    const people = (await this.readKept()) ?? {};
     const left = Object.entries(people).filter(([id]) => personIds.includes(id));
     if (left.length < Object.keys(people).length) {
       await this.save(Object.fromEntries(left));
     }
   }
 
-  private async kept(): Promise<Kept['people'] | null> {
+  private async readKept(): Promise<Kept['people'] | null> {
     const stored = await this.store.get();
     const opened = stored === null ? null : this.seal.open(stored);
     return opened === null ? null : keptSchema.parse(JSON.parse(opened)).people;
   }
 
-  private async why({ accounts, holding, syncBy }: KeptFor): Promise<string | null> {
+  private async findWhy({ accounts, holding, syncBy }: KeptFor): Promise<string | null> {
     if (this.now() >= syncBy) {
       return 'none for a while';
     }
@@ -110,15 +110,15 @@ export class BankWatch {
       if (hasAccessRunOut(error)) {
         return 'access ran out';
       }
-      logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: messageOf(error) } });
+      logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: getMessage(error) } });
       return null;
     }
   }
 
-  private async held({ externalId, accessToken }: WatchedAccount) {
+  private async listHeld({ externalId, accessToken }: WatchedAccount) {
     const [{ balance }, pots] = await Promise.all([
-      this.client.balance(accessToken, externalId),
-      this.client.pots(accessToken, externalId),
+      this.client.getBalance(accessToken, externalId),
+      this.client.listPots(accessToken, externalId),
     ]);
     return [balance, ...pots.filter((pot) => !pot.deleted).map((pot) => [pot.id, pot.balance])];
   }

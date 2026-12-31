@@ -1,9 +1,9 @@
 import { useSearchParams } from 'react-router';
-import { rangeFromParameters, type ReportRange, type RangePreset } from '#src/lib/report-range.ts';
+import { readRange, type ReportRange, type RangePreset } from '#src/lib/report-range.ts';
 
 export function useReportRange() {
   const [parameters, setParameters] = useSearchParams();
-  const range = rangeFromParameters(parameters);
+  const range = readRange(parameters);
   const change = (next: ReportRange | { preset: RangePreset }) => {
     const updated = new URLSearchParams(parameters);
     for (const key of ['range', 'from', 'to']) {

@@ -18,7 +18,7 @@ export async function potBalances() {
 
 export async function token(): Promise<string> {
   const { EncryptedTokenStore } = await import('#src/token-store.ts');
-  const linkedAccountsResult = await monzoApp.repository.bankLinks.linkedAccounts();
+  const linkedAccountsResult = await monzoApp.repository.bankLinks.listLinkedAccounts();
   const [link] = linkedAccountsResult.map((account) => account.bankLinkId);
   return ((await new EncryptedTokenStore(monzoApp.repository.bankLinks, 'auth-secret').load(link as string)) as { accessToken: string })
     .accessToken;

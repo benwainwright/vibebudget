@@ -4,7 +4,7 @@ export interface Pausable {
   readonly stop: () => void;
 }
 
-export function pausable(then: () => void, ms: number): Pausable {
+export function buildPausable(then: () => void, ms: number): Pausable {
   let left = ms;
   let startedAt = Date.now();
   let timer: ReturnType<typeof setTimeout> | null = setTimeout(then, ms);

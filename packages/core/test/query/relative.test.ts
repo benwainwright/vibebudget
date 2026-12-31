@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import {
   completeQuery,
-  dateBounds,
-  dateRange,
+  findDateBounds,
+  findDateRange,
   highlightQuery,
   isQueryMatch,
   parseQuery,
@@ -10,7 +10,7 @@ import {
   type Searchable,
   toIsoDate,
 } from '#src/index.ts';
-import { canStartRelative, currentDay, readRelative } from '#src/query/relative.ts';
+import { canStartRelative, getCurrentDay, readRelative } from '#src/query/relative.ts';
 
 const today = '2026-12-18';
 const names = { accounts: new Map(), categories: new Map(), today };
@@ -23,7 +23,7 @@ const query = (text: string) => {
   return parsed.query as QueryNode;
 };
 const matching = (text: string, dates: string[]) => dates.filter((date) => isQueryMatch({ query: query(text), item: item(date), names }));
-const range = (value: string) => dateRange(value, today);
+const range = (value: string) => findDateRange(value, today);
 
 describe('relative dates', () => {
   it('covers the days each one means, with weeks from Monday', () => {
@@ -47,9 +47,9 @@ describe('relative dates', () => {
 
     expect(range('last 3 months')).toBe(range('last 3 months'));
 
-    expect(dateRange('last month', '2026-03-31')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(findDateRange('last month', '2026-03-31')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
 
-    expect(dateRange('last week', '2026-12-20')).toEqual({ from: '2026-12-07', to: '2026-12-13' });
+    expect(findDateRange('last week', '2026-12-20')).toEqual({ from: '2026-12-07', to: '2026-12-13' });
   });
 
   it('reads words, numbers or a string, and says when they aren’t a date', () => {
@@ -85,10 +85,10 @@ describe('relative dates', () => {
     const now = item(toIsoDate(new Date()));
     expect(isQueryMatch({ query: query('date = today'), item: now, names: noDay })).toBe(true);
     expect(isQueryMatch({ query: query('month = this month'), item: now, names: noDay })).toBe(true);
-    expect(currentDay(5000)).toBe('1970-01-01');
-    expect(currentDay(5500)).toBe('1970-01-01');
+    expect(getCurrentDay(5000)).toBe('1970-01-01');
+    expect(getCurrentDay(5500)).toBe('1970-01-01');
 
-    expect(dateBounds('date >= last week and date <= 2027-01-01')).toEqual({ from: null, to: '2027-01-01' });
+    expect(findDateBounds('date >= last week and date <= 2027-01-01')).toEqual({ from: null, to: '2027-01-01' });
   });
 
   it('colours and completes a relative date as one value', () => {

@@ -1,7 +1,7 @@
-import { required } from '#src/lookup.ts';
+import { requirePresent } from '#src/lookup.ts';
 import { sum, type Minor } from '#src/money.ts';
-import { monthOf, monthRange, type Month } from '#src/month.ts';
-import { addToTotal, inTextOrder } from '#src/collections.ts';
+import { getMonthOf, listMonths, type Month } from '#src/month.ts';
+import { addToTotal, compareText } from '#src/collections.ts';
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '#src/types.ts';
 import type { BudgetInput } from './types.ts';
 
@@ -38,45 +38,45 @@ export class Ledger {
     }
   }
 
-  public timeline(): Month[] {
-    const sorted = [...this.months].toSorted(inTextOrder);
-    return monthRange(required(sorted[0]), required(sorted.at(-1)));
+  public listTimeline(): Month[] {
+    const sorted = [...this.months].toSorted(compareText);
+    return listMonths(requirePresent(sorted[0]), requirePresent(sorted.at(-1)));
   }
 
-  public assignedIn(month: Month, categoryId: string): Minor {
+  public computeAssignedIn(month: Month, categoryId: string): Minor {
     return this.assigned.get(month)?.get(categoryId) ?? 0;
   }
 
-  public activityIn(month: Month, categoryId: string): Minor {
+  public computeActivityIn(month: Month, categoryId: string): Minor {
     return this.activity.get(month)?.get(categoryId) ?? 0;
   }
 
-  public cashActivityIn(month: Month, categoryId: string): Minor {
+  public computeCashActivityIn(month: Month, categoryId: string): Minor {
     return this.cashActivity.get(month)?.get(categoryId) ?? 0;
   }
 
-  public cashIncomeIn(month: Month): Minor {
+  public computeCashIncomeIn(month: Month): Minor {
     return this.cashIncome.get(month) ?? 0;
   }
 
-  public cashSetAsideBy(month: Month): Minor {
+  public computeCashSetAsideBy(month: Month): Minor {
     return sum([...this.cash].filter(([each]) => each <= month).map(([, amount]) => amount));
   }
 
-  public incomeIn(month: Month): Minor {
+  public computeIncomeIn(month: Month): Minor {
     return this.income.get(month) ?? 0;
   }
 
-  public readyMoneyIn(month: Month): Minor {
-    return this.incomeIn(month) + (this.unassignedMoney.get(month) ?? 0);
+  public computeReadyMoneyIn(month: Month): Minor {
+    return this.computeIncomeIn(month) + (this.unassignedMoney.get(month) ?? 0);
   }
 
-  public uncategorisedIn(month: Month): number {
+  public computeUncategorisedIn(month: Month): number {
     return this.uncategorised.get(month) ?? 0;
   }
 
   private enter({ date, amount, categoryId, count = 1 }: Entry): void {
-    const month = monthOf(date);
+    const month = getMonthOf(date);
     this.months.add(month);
     if (categoryId === INCOME_CATEGORY_ID) {
       addToTotal({ totals: this.income, key: month, amount });
@@ -92,7 +92,7 @@ export class Ledger {
   }
 
   private enterCash({ date, amount, categoryId, count = 1 }: Entry): void {
-    const month = monthOf(date);
+    const month = getMonthOf(date);
     this.months.add(month);
     addToTotal({ totals: this.cash, key: month, amount });
     if (categoryId === null) {

@@ -1,6 +1,6 @@
 import { cellsIn } from '#test/support/finding.ts';
 import { formatDate } from '#src/lib/format.ts';
-import { addMonths, currentMonth } from '@budget/core';
+import { addMonths, getCurrentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
@@ -305,11 +305,11 @@ describe('forecast report', () => {
 
   it('forecasts any dates you pick, and keeps them in the address', async () => {
     const api = mockApi({ 'GET /api/accounts': [], 'GET /api/reports/forecast': short });
-    const [start, end] = [`${addMonths(currentMonth(), 2)}-01`, `${addMonths(currentMonth(), 4)}-10`];
+    const [start, end] = [`${addMonths(getCurrentMonth(), 2)}-01`, `${addMonths(getCurrentMonth(), 4)}-10`];
     const { user } = renderApp(`/forecast?start=${start}&end=${end}`);
     expect(await screen.findByText('Your own dates')).toBeInTheDocument();
     expect(await screen.findByRole('table', { name: 'Ledger' })).toBeInTheDocument();
-    const day = `${addMonths(currentMonth(), 3)}-10`;
+    const day = `${addMonths(getCurrentMonth(), 3)}-10`;
     const input = screen.getByLabelText('From');
     await user.click(input);
     await user.clear(input);

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
-import { ruleOf } from '@budget/core';
+import { buildRuleOf } from '@budget/core';
 import { TargetEditor } from '#src/components/domain/targets/TargetEditor/TargetEditor.tsx';
 import { THIS_MONTH } from '#stories/support/sample-money.ts';
 
@@ -9,7 +9,7 @@ const meta = {
   args: {
     name: 'Food',
     month: THIS_MONTH,
-    rule: ruleOf({ amount: 35_000 }),
+    rule: buildRuleOf({ amount: 35_000 }),
     need: 5000,
     funded: 30_000,
     setHere: false,

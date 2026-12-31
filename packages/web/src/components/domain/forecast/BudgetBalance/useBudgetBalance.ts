@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { byName } from './balance-text.ts';
+import { groupByName } from './balance-text.ts';
 import type { BudgetBalanceProperties } from './BudgetBalance.tsx';
 
 export function useBudgetBalance({ funding }: Pick<BudgetBalanceProperties, 'funding'>) {
@@ -7,5 +7,5 @@ export function useBudgetBalance({ funding }: Pick<BudgetBalanceProperties, 'fun
   const toggleList = () => {
     setIsListed(!isListed);
   };
-  return { isListed, toggleList, short: byName(funding.gaps) };
+  return { isListed, toggleList, short: groupByName(funding.gaps) };
 }

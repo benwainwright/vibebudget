@@ -1,4 +1,4 @@
-import { autoBudget, type BudgetInput, type Category, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
+import { computeAutoBudget, type BudgetInput, type Category, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
 
 export const category = ({ id, sortOrder, hidden = false }: { id: string; sortOrder: number; hidden?: boolean }): Category => ({
   id,
@@ -64,8 +64,8 @@ export const schedules = [
 
 export const paid = new Map([['Netflix', ['2026-12-15']]]);
 
-export const run = (overrides: Partial<BudgetInput>, more: Partial<Parameters<typeof autoBudget>[0]> = {}) =>
-  autoBudget({ budget: budget(overrides), schedules: [], paid: new Map(), today: '2026-12-15', ...more });
+export const run = (overrides: Partial<BudgetInput>, more: Partial<Parameters<typeof computeAutoBudget>[0]> = {}) =>
+  computeAutoBudget({ budget: budget(overrides), schedules: [], paid: new Map(), today: '2026-12-15', ...more });
 
 export const spent = (amount: number) => ({ date: '2026-12-15', amount: -amount, categoryId: 'phone' });
 
@@ -76,5 +76,5 @@ export const transactions = (income: number) => [
   { date: '2026-12-06', amount: -2000, categoryId: 'fun' },
 ];
 
-export const steps = (result: ReturnType<typeof autoBudget>) =>
+export const steps = (result: ReturnType<typeof computeAutoBudget>) =>
   result.steps.map((step) => [step.categoryId, step.amount, step.reason.kind]);

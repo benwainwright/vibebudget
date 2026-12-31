@@ -1,4 +1,4 @@
-import { opensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
+import { buildOpensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -13,7 +13,7 @@ import { useTitleFocus } from '#src/components/features/frame/Layout/useTitleFoc
 import { PopUp } from '#src/components/core/PopUp/PopUp.tsx';
 import { usePopUp } from '#src/components/core/PopUp/usePopUp.ts';
 import { usePopUpOpener } from '#src/components/core/PopUp/usePopUpOpener.ts';
-import { tabMovesOn } from '#src/lib/tab-moves-on.ts';
+import { moveOnWithTab } from '#src/lib/tab-moves-on.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { announce } from '#src/notify/announce.ts';
 import { useAnnounced } from '#src/notify/useAnnounced.ts';
@@ -120,7 +120,7 @@ function Opener({ content }: { readonly content: React.ReactNode }) {
   return (
     <>
       <PopUp label="More" content={content} placement="bottom" isOpen={isOpen} setIsOpen={setIsOpen} opener={opener}>
-        <button type="button" {...opensPopUp(isOpen)} ref={opener}>
+        <button type="button" {...buildOpensPopUp(isOpen)} ref={opener}>
           Open
         </button>
       </PopUp>
@@ -195,7 +195,7 @@ describe('tabMovesOn', () => {
     const onKeyDown = vi.fn();
     render(
       <div role="group" onKeyDown={onKeyDown}>
-        <input aria-label="Payee" onKeyDown={tabMovesOn} />
+        <input aria-label="Payee" onKeyDown={moveOnWithTab} />
       </div>,
     );
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Tab' });
@@ -389,7 +389,7 @@ describe('useAnnounced', () => {
 });
 
 const described = (value: unknown, describedBy?: string) => {
-  const { describedBy: ids, idOf } = renderHook(() => useChoiceList({ value, describedBy })).result.current;
+  const { describedBy: ids, getIdOf: idOf } = renderHook(() => useChoiceList({ value, describedBy })).result.current;
   return { ids: ids?.split(' '), idOf };
 };
 

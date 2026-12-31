@@ -12,7 +12,7 @@ interface PotChoiceProperties {
   readonly toggle: (potId: string) => void;
 }
 
-const potItem = (pot: Pot, isShown: boolean) => ({
+const buildPotItem = (pot: Pot, isShown: boolean) => ({
   key: pot.id,
   role: 'menuitemcheckbox',
   'aria-checked': isShown,
@@ -36,7 +36,7 @@ export function PotChoice({ choosing, setChoosing, allPots, hidden, toggle }: Po
         }
       }}
       menu={{
-        items: [{ type: 'group', label: 'Show in the sidebar' }, ...allPots.map((pot) => potItem(pot, !hidden.has(pot.id)))],
+        items: [{ type: 'group', label: 'Show in the sidebar' }, ...allPots.map((pot) => buildPotItem(pot, !hidden.has(pot.id)))],
         onClick: ({ key, domEvent }) => {
           domEvent.preventDefault();
           toggle(key);

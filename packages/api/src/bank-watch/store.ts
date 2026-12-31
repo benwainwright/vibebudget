@@ -3,7 +3,7 @@ export interface WatchStore {
   set(value: string): Promise<void>;
 }
 
-export function memoryStore(): WatchStore {
+export function createMemoryStore(): WatchStore {
   let kept: string | null = null;
   return {
     get: () => Promise.resolve(kept),

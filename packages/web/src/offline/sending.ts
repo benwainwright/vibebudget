@@ -5,8 +5,8 @@ export const sending = {
   isSending: () => state.isSending,
   set: (isSending: boolean) => {
     state.isSending = isSending;
-    for (const listener of listeners) {
-      listener();
+    for (const handleChange of listeners) {
+      handleChange();
     }
   },
   subscribe: (listener: () => void) => {

@@ -1,12 +1,12 @@
 import { describeOverspent, type BudgetCategoryLine, formatMoney, type BillAtRisk, type Forecast, hasText } from '@budget/core';
-import { dayAndMonth } from '#src/day-and-month.ts';
+import { formatDayAndMonth } from '#src/day-and-month.ts';
 import type { Warning } from './types.ts';
 
 const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${String(names.at(-1))}`);
 
 const count = ({ amount, one, many }: { amount: number; one: string; many: string }) => `${String(amount)} ${amount === 1 ? one : many}`;
 
-export function overspentWarning(over: readonly BudgetCategoryLine[]): Warning {
+export function describeOverspentWarning(over: readonly BudgetCategoryLine[]): Warning {
   const names = over.map((line) => `${line.name} by ${formatMoney({ amount: -line.available })}`);
   return {
     keys: over.map((line) => line.id),
@@ -15,7 +15,7 @@ export function overspentWarning(over: readonly BudgetCategoryLine[]): Warning {
   };
 }
 
-export function billsWarning(risks: readonly BillAtRisk[]): Warning {
+export function describeBills(risks: readonly BillAtRisk[]): Warning {
   const names = risks.map((risk) => `${risk.name} is ${formatMoney({ amount: risk.short })} short`);
   return {
     keys: risks.map((risk) => risk.categoryId),
@@ -24,10 +24,10 @@ export function billsWarning(risks: readonly BillAtRisk[]): Warning {
   };
 }
 
-export function forecastWarning({ firstShortDay, firstEmptyDay }: Pick<Forecast, 'firstShortDay' | 'firstEmptyDay'>): Warning {
+export function describeForecast({ firstShortDay, firstEmptyDay }: Pick<Forecast, 'firstShortDay' | 'firstEmptyDay'>): Warning {
   const shortDay = firstShortDay === firstEmptyDay ? null : firstShortDay;
-  const dipping = hasText(shortDay) ? `You’d be using money set aside for longer targets from ${dayAndMonth(shortDay)}. ` : '';
-  const emptying = hasText(firstEmptyDay) ? `Your money drops below zero on ${dayAndMonth(firstEmptyDay)}. ` : '';
+  const dipping = hasText(shortDay) ? `You’d be using money set aside for longer targets from ${formatDayAndMonth(shortDay)}. ` : '';
+  const emptying = hasText(firstEmptyDay) ? `Your money drops below zero on ${formatDayAndMonth(firstEmptyDay)}. ` : '';
   return {
     keys: [...(hasText(shortDay) ? [`set-aside:${shortDay}`] : []), ...(hasText(firstEmptyDay) ? [firstEmptyDay] : [])],
     title: hasText(firstEmptyDay) ? 'Money runs out' : 'Bills are forecast to need money you set aside',
@@ -35,7 +35,7 @@ export function forecastWarning({ firstShortDay, firstEmptyDay }: Pick<Forecast,
   };
 }
 
-export const uncategorisedWarning = (keys: string[]): Warning => ({
+export const describeUncategorised = (keys: string[]): Warning => ({
   keys,
   title: `${count({ amount: keys.length, one: 'transaction needs', many: 'transactions need' })} a category`,
   body: 'No rule matched them. Tap to categorise them.',

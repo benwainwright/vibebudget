@@ -2,7 +2,7 @@ import { Announced } from '#src/components/core/Announced/Announced.tsx';
 import { Loading } from '#src/components/core/Loading.tsx';
 import { MoreRows } from '#src/components/core/MoreRows/MoreRows.tsx';
 import { EmptyList } from './EmptyList.tsx';
-import { foundText } from './found-text.ts';
+import { describeFoundText } from './found-text.ts';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 
 type EndOfListProperties = Readonly<
@@ -15,7 +15,7 @@ type EndOfListProperties = Readonly<
 export function EndOfList({ transactions, isLoading, rows, hasMore, drawMore, ...list }: EndOfListProperties) {
   return (
     <>
-      <Announced text={foundText({ isLoading, count: rows.length, hasMore, queryText: list.queryText })} />
+      <Announced text={describeFoundText({ isLoading, count: rows.length, hasMore, queryText: list.queryText })} />
       {isLoading && <Loading />}
       <MoreRows more={hasMore} loading={transactions.isFetchingNextPage} onMore={drawMore} />
       {transactions.data && !isLoading && rows.length === 0 && <EmptyList {...list} />}

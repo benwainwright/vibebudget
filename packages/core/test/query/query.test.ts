@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { dateBounds, parseRuleStatement, similarPayments } from '#src/index.ts';
+import { findDateBounds, parseRuleStatement, getSimilarPayments } from '#src/index.ts';
 import { completeQuery, highlightQuery, quoteValue } from '#src/query/complete.ts';
-import { operatorsFor, tokenize } from '#src/query/language.ts';
+import { listOperatorsFor, tokenize } from '#src/query/language.ts';
 import { isQueryMatch, isQueryTextMatch, type Searchable } from '#src/query/match.ts';
 import type { QueryNode } from '#src/query/nodes.ts';
 import { parseQuery, withOrder } from '#src/query/parse.ts';
@@ -41,10 +41,10 @@ const error = (text: string) => {
 
 describe('helpers', () => {
   it('lists the operators a field can use', () => {
-    expect(operatorsFor('payee')).toContain('~~');
-    expect(operatorsFor('amount')).toContain('>=');
-    expect(operatorsFor('direction')).toEqual(['=', '!=', 'in']);
-    expect(operatorsFor('settled')).toEqual(['=', '!=']);
+    expect(listOperatorsFor('payee')).toContain('~~');
+    expect(listOperatorsFor('amount')).toContain('>=');
+    expect(listOperatorsFor('direction')).toEqual(['=', '!=', 'in']);
+    expect(listOperatorsFor('settled')).toEqual(['=', '!=']);
   });
 
   it('quotes a value only when it needs it', () => {
@@ -262,15 +262,15 @@ describe('queries', () => {
 
 describe('queries, at their edges', () => {
   it('takes the latest of several first days', () => {
-    expect(dateBounds('date >= 2026-12-01 and date >= 2026-12-10 and date <= 2026-12-31 and date <= 2026-12-20')).toEqual({
+    expect(findDateBounds('date >= 2026-12-01 and date >= 2026-12-10 and date <= 2026-12-31 and date <= 2026-12-20')).toEqual({
       from: '2026-12-10',
       to: '2026-12-20',
     });
   });
 
   it('writes one for payments like some seen, from the smallest to the largest, whichever way they go', () => {
-    expect(similarPayments(' Shop ', [-2000, -1000])).toBe('payee ~~ Shop and direction = out and amount >= 9.00 and amount <= 22.00');
-    expect(similarPayments(' ', [1000])).toBe('direction = in and amount >= 9.00 and amount <= 11.00');
+    expect(getSimilarPayments(' Shop ', [-2000, -1000])).toBe('payee ~~ Shop and direction = out and amount >= 9.00 and amount <= 22.00');
+    expect(getSimilarPayments(' ', [1000])).toBe('direction = in and amount >= 9.00 and amount <= 11.00');
   });
 
   it('counts only up to three figures in a relative date', () => {

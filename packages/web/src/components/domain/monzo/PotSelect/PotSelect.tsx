@@ -1,6 +1,6 @@
 import { ChoiceList } from '#src/components/core/ChoiceList/ChoiceList.tsx';
 import type { FieldControl } from '#src/components/core/field-control.ts';
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 import type { PotStatus } from './pot-problem.ts';
 import { usePotSelect } from './usePotSelect.ts';
 
@@ -20,7 +20,7 @@ export function PotSelect({ control, label, value, placeholder, pots, problem = 
   return (
     <ChoiceList
       {...control}
-      {...definedOnly({
+      {...pickDefined({
         status: problem === 'Couldn’t load pots' ? 'error' : undefined,
         value: pots.some((pot) => pot.id === value) ? value : undefined,
       })}

@@ -7,7 +7,7 @@ interface TransfersMenuInput extends Pick<TransfersRowProperties, 'transfers' | 
   readonly toggleAll: () => void;
 }
 
-export const transfersMenu = ({ transfers, open, onToggle, isAllChosen, toggleAll }: Readonly<TransfersMenuInput>): RowMenuItem[] => [
+export const listTransfersMenu = ({ transfers, open, onToggle, isAllChosen, toggleAll }: Readonly<TransfersMenuInput>): RowMenuItem[] => [
   open
     ? { key: 'show', icon: <RightOutlined aria-hidden />, label: 'Hide these transfers', onClick: onToggle }
     : { key: 'show', icon: <DownOutlined aria-hidden />, label: 'Show these transfers', onClick: onToggle },

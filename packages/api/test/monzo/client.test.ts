@@ -13,7 +13,7 @@ describe('MonzoClient', () => {
     const fetch = vi.fn(() => Promise.resolve(json({ accounts: [], transactions: [] })));
     const client = new MonzoClient({ clientId: 'cid', clientSecret: 'secret', fetch });
     const since = new Date(Date.now() + 2 * 86_400_000).toISOString();
-    expect(await client.transactions({ accessToken: 'token', accountId: 'acc', since })).toEqual([]);
+    expect(await client.listTransactions({ accessToken: 'token', accountId: 'acc', since })).toEqual([]);
     const url = new URL(client.authorizeUrl({ redirectUri: 'https://app.test/bank/callback', state: 'ref-1' }));
     expect(url.origin).toBe('https://auth.monzo.com');
     expect(Object.fromEntries(url.searchParams)).toEqual({
@@ -22,7 +22,7 @@ describe('MonzoClient', () => {
       response_type: 'code',
       state: 'ref-1',
     });
-    await client.accounts('token');
+    await client.listAccounts('token');
     expect(fetch).toHaveBeenCalledWith('https://api.monzo.com/accounts?', expect.objectContaining({ method: 'GET' }));
     expect(new MonzoClient({ clientId: 'c', clientSecret: 's' })).toBeInstanceOf(MonzoClient);
   });
@@ -47,7 +47,7 @@ describe('MonzoClient', () => {
       .mockResolvedValueOnce(json({ transactions: page(100) }))
       .mockResolvedValueOnce(json({ transactions: [] }));
     const client = new MonzoClient({ clientId: 'c', clientSecret: 's', apiUrl: 'http://monzo.test/', fetch, now: inJune2015 });
-    const all = await client.transactions({ accessToken: 'token', accountId: 'acc', since: '2015-01-01T00:00:00Z' });
+    const all = await client.listTransactions({ accessToken: 'token', accountId: 'acc', since: '2015-01-01T00:00:00Z' });
     expect(all).toHaveLength(200);
     const urls = fetch.mock.calls.map(([url]) => new URL(url as string));
     expect(urls.map((url) => url.searchParams.get('since'))).toEqual(['2015-01-01T00:00:00.000Z', 'tx_99', 'tx_199']);
@@ -58,7 +58,7 @@ describe('MonzoClient', () => {
   it('fetches long histories in windows of under a year, as Monzo requires', async () => {
     const fetch = vi.fn((_url: string | URL | Request) => Promise.resolve(json({ transactions: [tx()] })));
     const client = new MonzoClient({ clientId: 'c', clientSecret: 's', apiUrl: 'http://monzo.test', fetch, now: inJanuary2026 });
-    expect(await client.transactions({ accessToken: 'token', accountId: 'acc', since: '2024-01-01T00:00:00Z' })).toHaveLength(3);
+    expect(await client.listTransactions({ accessToken: 'token', accountId: 'acc', since: '2024-01-01T00:00:00Z' })).toHaveLength(3);
     const windows = fetch.mock.calls.map(([url]) => {
       const parameters = new URL(url as string).searchParams;
       return [parameters.get('since'), parameters.get('before')];
@@ -71,7 +71,7 @@ describe('MonzoClient', () => {
     for (const [since, before] of windows) {
       expect(Date.parse(before as string) - Date.parse(since as string)).toBeLessThan(8760 * 3_600_000);
     }
-    expect(await client.transactions({ accessToken: 'token', accountId: 'acc', since: '2026-01-02T00:00:00Z' })).toEqual([]);
+    expect(await client.listTransactions({ accessToken: 'token', accountId: 'acc', since: '2026-01-02T00:00:00Z' })).toEqual([]);
   });
 
   it('explains errors', () => {

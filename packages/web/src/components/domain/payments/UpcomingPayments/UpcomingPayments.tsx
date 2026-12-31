@@ -1,6 +1,6 @@
 import type { ExpectedPayment } from '@budget/core';
 import { SlimList } from '#src/components/domain/transactions/SlimRow/SlimList.tsx';
-import { dividerBetween } from '#src/lib/date-dividers.ts';
+import { findDividerBetween } from '#src/lib/date-dividers.ts';
 import { UpcomingRow } from './UpcomingRow.tsx';
 import { useUpcomingPayments } from './useUpcomingPayments.ts';
 
@@ -18,7 +18,7 @@ export function UpcomingPayments({ payments, isDivided = false }: UpcomingPaymen
           key={`${payment.recurringId}-${payment.due}`}
           payment={payment}
           category={categoryOf(payment)}
-          starts={isDivided ? dividerBetween(payments[index - 1]?.date, payment.date) : undefined}
+          starts={isDivided ? findDividerBetween(payments[index - 1]?.date, payment.date) : undefined}
         />
       ))}
     </SlimList>

@@ -153,7 +153,7 @@ describe('pairing with pending payments', () => {
   });
 });
 
-const spentOn = (importId: string) => testApp.repository.pending.spentCategories(seeded.bankAccount, importId);
+const spentOn = (importId: string) => testApp.repository.pending.listSpentCategories(seeded.bankAccount, importId);
 
 describe('what’s known of pending payments', () => {
   it('finds the categories a payment was spent on, whether pending or settled, in its own account', async () => {

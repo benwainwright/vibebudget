@@ -1,4 +1,4 @@
-import { scenarioTargetIn, type TargetRule, setScenarioTarget, isShortTarget } from '@budget/core';
+import { findScenarioTargetIn, type TargetRule, setScenarioTarget, isShortTarget } from '@budget/core';
 import { useState } from 'react';
 import type { ScenarioTargetProperties } from './ScenarioTarget.tsx';
 
@@ -8,7 +8,7 @@ export function useScenarioTarget({
   month,
   onChange,
 }: Pick<ScenarioTargetProperties, 'overlay' | 'cell' | 'month' | 'onChange'>) {
-  const own = scenarioTargetIn({ overlay, categoryId: line.id, month });
+  const own = findScenarioTargetIn({ overlay, categoryId: line.id, month });
   const [just, setJust] = useState(own?.until === month);
   const save = (rule: TargetRule | { amount: null }) => {
     onChange(

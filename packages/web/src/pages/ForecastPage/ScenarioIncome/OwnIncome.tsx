@@ -1,6 +1,6 @@
 import { removePayment, restoreSchedule, type PaymentChange, type ScenarioPayment } from '@budget/core';
 import { formatDate } from '#src/lib/format.ts';
-import { frequencyLabel } from '#src/lib/labels.ts';
+import { describeFrequencyLabel } from '#src/lib/labels.ts';
 import { Income } from './Income/Income.tsx';
 import type { ScenarioIncomeProperties } from './ScenarioIncome.tsx';
 import type { useScenarioIncome } from './useScenarioIncome.ts';
@@ -23,7 +23,7 @@ export function OwnIncome({ payment, next, base, overlay, edit, onChange }: Read
       name={name}
       amount={amount}
       changed
-      detail={next ? `${frequencyLabel(frequency)}, from ${formatDate(next.date)}` : 'Nothing more to come'}
+      detail={next ? `${describeFrequencyLabel(frequency)}, from ${formatDate(next.date)}` : 'Nothing more to come'}
       onEdit={() => {
         edit({ payment, replaces: base.recurring.find((each) => each.id === recurringId) ?? null });
       }}

@@ -1,9 +1,9 @@
 import { notifySuccess } from '#src/notify/notify.ts';
 
-export const sayRuleAdded = (name: string) => {
+export const announceRuleAdded = (name: string) => {
   notifySuccess(`Added the rule ${name}`);
 };
 
-export const sayScheduleAdded = (name: string) => {
+export const announceScheduleAdded = (name: string) => {
   notifySuccess(`Added the scheduled payment ${name}`);
 };

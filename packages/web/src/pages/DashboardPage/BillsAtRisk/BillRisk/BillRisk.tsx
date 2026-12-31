@@ -1,7 +1,7 @@
 import type { Dashboard } from '@budget/core';
 import { Flex } from 'antd';
 import { Muted } from '#src/components/core/Muted.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { BillPayment } from './BillPayment.tsx';
 import { RiskHeading } from './RiskHeading.tsx';
 
@@ -15,8 +15,8 @@ export function BillRisk({ risk }: BillRiskProperties) {
       <RiskHeading risk={risk} />
       <Muted small>
         {risk.available < 0
-          ? `Overspent by ${money(-risk.available)}, with ${money(risk.needed)} of bills to pay`
-          : `Has ${money(risk.available)} for ${money(risk.needed)} of bills`}
+          ? `Overspent by ${formatMoneyAmount(-risk.available)}, with ${formatMoneyAmount(risk.needed)} of bills to pay`
+          : `Has ${formatMoneyAmount(risk.available)} for ${formatMoneyAmount(risk.needed)} of bills`}
       </Muted>
       {risk.payments.map((payment) => (
         <BillPayment key={`${payment.recurringId}-${payment.date}`} payment={payment} />

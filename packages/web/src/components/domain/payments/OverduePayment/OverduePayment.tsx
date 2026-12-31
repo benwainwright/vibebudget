@@ -1,5 +1,5 @@
 import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
-import { tip } from '#src/lib/tip.ts';
+import { addTip } from '#src/lib/tip.ts';
 import { SettlePanel } from './SettlePanel.tsx';
 import type { ScheduledPayment } from '@budget/core';
 
@@ -18,7 +18,7 @@ export function OverduePayment({ payment }: OverduePaymentProperties) {
   return (
     <>
       <PlainButton
-        {...tip('Its date has passed and no transaction has matched it yet. Match or dismiss it')}
+        {...addTip('Its date has passed and no transaction has matched it yet. Match or dismiss it')}
         onClick={() => {
           setOpen(true);
         }}

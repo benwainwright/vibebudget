@@ -1,7 +1,7 @@
-import { required, MS_PER_DAY, sum, toIsoDate, hasText } from '@budget/core';
+import { requirePresent, MS_PER_DAY, sum, toIsoDate, hasText } from '@budget/core';
 import type { MonzoPot, MonzoTransaction, MonzoWebhook } from '#src/monzo/types.ts';
-import { potAccountId, potMove } from './pot-accounts.ts';
-import { startingPots, startingTransactions } from './starting-data.ts';
+import { buildPotAccountId, buildPotMove } from './pot-accounts.ts';
+import { buildStartingPots, buildStartingTransactions } from './starting-data.ts';
 
 export const ACCOUNT_ID = 'acc_mock_monzo';
 
@@ -18,10 +18,10 @@ export interface NewPotPayment {
   pending: boolean;
 }
 
-export const inPence = (pounds: string): number => Math.round(Number(pounds) * PENCE);
+export const toPence = (pounds: string): number => Math.round(Number(pounds) * PENCE);
 
 export class MockMonzo {
-  public readonly pots: MonzoPot[] = startingPots();
+  public readonly pots: MonzoPot[] = buildStartingPots();
   public balance = STARTING_BALANCE;
   public webhooks: MonzoWebhook[] = [];
   private counter = 0;
@@ -33,7 +33,7 @@ export class MockMonzo {
 
   public constructor(today: () => Date) {
     this.today = today;
-    const starting = startingTransactions((days) => this.daysFromNow(days));
+    const starting = buildStartingTransactions((days) => this.addDaysToNow(days));
     for (const transaction of starting) {
       this.add(transaction);
     }
@@ -43,20 +43,20 @@ export class MockMonzo {
     return this.balance + sum(this.pots.map((pot) => pot.balance));
   }
 
-  public now(): string {
+  public readNow(): string {
     return this.today().toISOString();
   }
 
-  public daysFromNow(days: number): string {
+  public addDaysToNow(days: number): string {
     return `${toIsoDate(new Date(this.today().getTime() + days * MS_PER_DAY))}T09:00:00.000Z`;
   }
 
-  public nextId(prefix: string): string {
+  public takeNextId(prefix: string): string {
     this.counter += 1;
     return `${prefix}_${String(this.counter)}`;
   }
 
-  public potWith(potId: string | undefined): MonzoPot | undefined {
+  public findPot(potId: string | undefined): MonzoPot | undefined {
     return this.pots.find((pot) => pot.id === potId);
   }
 
@@ -65,7 +65,7 @@ export class MockMonzo {
     if (!hasText(transaction.decline_reason)) {
       this.balance += transaction.amount;
     }
-    const added = { id: this.nextId('tx_mock'), currency: 'GBP', notes: '', ...transaction, settled };
+    const added = { id: this.takeNextId('tx_mock'), currency: 'GBP', notes: '', ...transaction, settled };
     this.transactions.push(added);
     return added;
   }
@@ -79,15 +79,15 @@ export class MockMonzo {
   }
 
   public addPotMove(pot: MonzoPot, amount: number): void {
-    const created = this.daysFromNow(0);
-    this.add({ created, amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: potMove(pot.id) });
+    const created = this.addDaysToNow(0);
+    this.add({ created, amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: buildPotMove(pot.id) });
   }
 
   public addPotPayment({ pot, amount, name, created, pending }: NewPotPayment): void {
     this.changePotBalance(pot.id, amount);
-    const account = potAccountId(pot.id);
+    const account = buildPotAccountId(pot.id);
     const payment: MonzoTransaction = {
-      id: this.nextId('tx_mock'),
+      id: this.takeNextId('tx_mock'),
       created,
       amount,
       currency: 'GBP',
@@ -104,7 +104,7 @@ export class MockMonzo {
     const fromPots = [...this.potPayments].flatMap(([, payments]) => payments);
     for (const transaction of [...this.transactions, ...fromPots]) {
       if (!hasText(transaction.settled) && !hasText(transaction.decline_reason)) {
-        transaction.settled = this.now();
+        transaction.settled = this.readNow();
       }
     }
   }
@@ -127,12 +127,12 @@ export class MockMonzo {
     this.addPotMove(pot, amount);
   }
 
-  public transactionsOf(accountId: string): readonly MonzoTransaction[] {
-    return accountId.startsWith(potAccountId('pot_')) ? (this.potPayments.get(accountId) ?? []) : this.transactions;
+  public listTransactionsOf(accountId: string): readonly MonzoTransaction[] {
+    return accountId.startsWith(buildPotAccountId('pot_')) ? (this.potPayments.get(accountId) ?? []) : this.transactions;
   }
 
   private changePotBalance(potId: string, amount: number): void {
-    const pot = required(this.potWith(potId));
+    const pot = requirePresent(this.findPot(potId));
     pot.balance += amount;
   }
 }

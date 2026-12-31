@@ -1,4 +1,4 @@
-import { type AccessToken, datePartOf, hasText } from '@budget/core';
+import { type AccessToken, getDatePartOf, hasText } from '@budget/core';
 import { Flex, Typography, Tag } from 'antd';
 import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx';
 import { Muted } from '#src/components/core/Muted.tsx';
@@ -18,8 +18,8 @@ export function TokenRow({ token, onRevoke }: TokenRowProperties) {
           <Tag color={token.canChange ? 'orange' : 'blue'}>{token.canChange ? 'Can change data' : 'Read only'}</Tag>
         </Flex>
         <Muted small>
-          Made {formatDate(datePartOf(token.createdAt))} ·{' '}
-          {hasText(token.lastUsedAt) ? `last used ${formatDate(datePartOf(token.lastUsedAt))}` : 'never used'}
+          Made {formatDate(getDatePartOf(token.createdAt))} ·{' '}
+          {hasText(token.lastUsedAt) ? `last used ${formatDate(getDatePartOf(token.lastUsedAt))}` : 'never used'}
         </Muted>
       </Flex>
       <DeleteButton

@@ -7,7 +7,7 @@ interface LabelledTable {
 
 const labelledTables = new Map<string, LabelledTable>();
 
-export function tableLabel(label: string) {
+export function buildTableLabel(label: string) {
   let components = labelledTables.get(label);
   if (!components) {
     components = { table: (properties) => <table {...properties} aria-label={label} /> };

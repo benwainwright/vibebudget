@@ -3,7 +3,7 @@ import type { IncomeArrived } from '#src/bank-service/types.ts';
 import type { PushMessage } from '#src/warnings/types.ts';
 import type { AutoBudgetRun, OverfundedCategory } from './types.ts';
 
-function whatItDid({ assigned, freed }: AutoBudgetRun): string {
+function describeWhatItDid({ assigned, freed }: AutoBudgetRun): string {
   if (assigned > 0) {
     return `Auto budget assigned ${formatMoney({ amount: assigned })}`;
   }
@@ -13,7 +13,7 @@ function whatItDid({ assigned, freed }: AutoBudgetRun): string {
   return 'Auto budget had nothing to assign';
 }
 
-function whatCameIn(income: readonly IncomeArrived[]): string[] {
+function describeWhatCameIn(income: readonly IncomeArrived[]): string[] {
   const [first] = income;
   if (!first) {
     return [];
@@ -21,7 +21,7 @@ function whatCameIn(income: readonly IncomeArrived[]): string[] {
   return [income.length === 1 ? `${first.payee} came in.` : `${String(income.length)} payments came in.`];
 }
 
-function whatWasOverfunded(categories: readonly OverfundedCategory[]): string[] {
+function describeWhatWasOverfunded(categories: readonly OverfundedCategory[]): string[] {
   const [first] = categories;
   if (!first) {
     return [];
@@ -37,10 +37,10 @@ interface RunNoticeInput {
 }
 
 export function runNotice({ run, income, categories }: RunNoticeInput): PushMessage {
-  const why = [...whatCameIn(income), ...whatWasOverfunded(categories)].join(' ') || 'A new month has started.';
+  const why = [...describeWhatCameIn(income), ...describeWhatWasOverfunded(categories)].join(' ') || 'A new month has started.';
   return {
     card: 'autoBudget',
-    title: whatItDid(run),
+    title: describeWhatItDid(run),
     body: `${why} Tap to see what it did and why.`,
     url: `/history?show=auto&run=${run.id}`,
   };

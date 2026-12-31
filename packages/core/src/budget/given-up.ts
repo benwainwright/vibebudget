@@ -1,10 +1,10 @@
 import type { Minor } from '#src/money.ts';
-import { isShortTarget, lessGivenUp } from '#src/targets.ts';
+import { isShortTarget, subtractGivenUp } from '#src/targets.ts';
 import type { BudgetCategoryLine } from '#src/types.ts';
 
 type FundedLine = Pick<BudgetCategoryLine, 'target' | 'targetFunded' | 'targetGivenUp'>;
 
-export function givenUpAfterTaking({ target, targetFunded, targetGivenUp = 0 }: FundedLine, taken: Minor): Minor {
+export function computeGivenUpAfterTaking({ target, targetFunded, targetGivenUp = 0 }: FundedLine, taken: Minor): Minor {
   if (target === null) {
     return targetGivenUp;
   }
@@ -12,7 +12,7 @@ export function givenUpAfterTaking({ target, targetFunded, targetGivenUp = 0 }: 
   return targetGivenUp + Math.max(short + taken, 0) - Math.max(short, 0);
 }
 
-export const givenUpAfterAdding = ({ targetGivenUp = 0 }: Pick<BudgetCategoryLine, 'targetGivenUp'>, added: Minor): Minor =>
+export const computeGivenUpAfterAdding = ({ targetGivenUp = 0 }: Pick<BudgetCategoryLine, 'targetGivenUp'>, added: Minor): Minor =>
   Math.max(targetGivenUp - Math.max(added, 0), 0);
 
 export function withGivenUp(line: BudgetCategoryLine, givenUp: Minor): BudgetCategoryLine {
@@ -20,7 +20,7 @@ export function withGivenUp(line: BudgetCategoryLine, givenUp: Minor): BudgetCat
   if (more === 0 || line.target === null || line.targetRule === null) {
     return line;
   }
-  const { need, funded } = lessGivenUp({ need: line.target, funded: line.targetFunded }, more);
+  const { need, funded } = subtractGivenUp({ need: line.target, funded: line.targetFunded }, more);
   return {
     ...line,
     target: need,

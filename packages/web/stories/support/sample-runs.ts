@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import type { InferResponseType } from 'hono/client';
 import type { client } from '#src/api/client.ts';
 import { PERIOD } from './sample-budget.ts';
@@ -42,4 +42,4 @@ export const RUNS: InferResponseType<typeof client.budget.auto.runs.$get> = {
   ],
 };
 
-export const AUTO_BUDGET_RUN = required(RUNS.runs[0]);
+export const AUTO_BUDGET_RUN = requirePresent(RUNS.runs[0]);

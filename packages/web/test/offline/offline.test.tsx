@@ -1,4 +1,4 @@
-import { CHANGED_ELSEWHERE, currentMonth } from '@budget/core';
+import { CHANGED_ELSEWHERE, getCurrentMonth } from '@budget/core';
 import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'bun:test';
@@ -9,7 +9,7 @@ import { budget as budgetOf } from '#test/support/budget-page.tsx';
 import { choose, mockApi, renderApp } from '#test/support/harness.tsx';
 import { goOffline, kept } from '#test/support/offline.ts';
 
-const month = currentMonth();
+const month = getCurrentMonth();
 const RENT = `/api/budget/${month}/categories/rent`;
 const BUDGET = { [`GET /api/budget/${month}`]: () => ({ ...budgetOf(), month }), 'GET /api/accounts': [] };
 const HEALTHY = { 'GET /api/health': { ok: true } };

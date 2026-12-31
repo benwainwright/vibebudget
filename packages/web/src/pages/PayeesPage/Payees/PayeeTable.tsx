@@ -1,12 +1,12 @@
 import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import type { PayeeSummary } from '@budget/core';
-import { pressableRow } from '#src/lib/pressable-row.ts';
-import { rowTestId } from '#src/lib/row-test-id.ts';
+import { buildPressableRow } from '#src/lib/pressable-row.ts';
+import { createRowTestId } from '#src/lib/row-test-id.ts';
 import { NoPayees } from './NoPayees.tsx';
-import { payeeColumns } from './payee-columns.tsx';
+import { listPayeeColumns } from './payee-columns.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 
-const payeeTestId = rowTestId<PayeeSummary>(({ name }) => `payee-${name}`);
+const buildPayeeTestId = createRowTestId<PayeeSummary>(({ name }) => `payee-${name}`);
 
 interface PayeeTableProperties {
   readonly list: PayeeList;
@@ -25,13 +25,13 @@ export function PayeeTable({ list }: PayeeTableProperties) {
       isLoading={payees.isPending}
       onChange={list.onChange}
       onRow={(payee) => ({
-        ...payeeTestId(payee),
-        ...pressableRow((isRange) => {
+        ...buildPayeeTestId(payee),
+        ...buildPressableRow((isRange) => {
           toggle(payee.name, isRange);
         }),
       })}
       empty={<NoPayees isAny={payees.data?.length !== 0} search={list.search} onSearch={list.searchFor} />}
-      columns={payeeColumns(list)}
+      columns={listPayeeColumns(list)}
     />
   );
 }

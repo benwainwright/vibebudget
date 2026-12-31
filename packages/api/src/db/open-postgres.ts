@@ -3,12 +3,12 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { log } from '#src/log.ts';
-import { poolIn, migrateBudget } from './budget-schema.ts';
+import { wrapPoolIn, migrateBudget } from './budget-schema.ts';
 import type { DatabaseHandle } from './client.ts';
 import { convertConditions } from './convert-conditions.ts';
-import { databaseProblem, hasLostRace, isPassingProblem, reasonOf } from './problems.ts';
+import { describeProblem, hasLostRace, isPassingProblem, describeReason } from './problems.ts';
 import * as schema from './schema.ts';
-import { sharedMigrations } from './shared-migrations.ts';
+import { locateSharedMigrations } from './shared-migrations.ts';
 
 const FIRST_WAIT_MS = 250;
 const SECOND_WAIT_MS = 1000;
@@ -43,9 +43,9 @@ async function retrySetUp(setUp: () => Promise<void>, attempt = 0): Promise<void
   } catch (error) {
     const wait = SETUP_RETRY_MS.at(attempt);
     if (wait === undefined || !(isPassingProblem(error) || hasLostRace(error))) {
-      throw databaseProblem(error);
+      throw describeProblem(error);
     }
-    log.info({ area: 'database', reason: reasonOf(error), waitMs: wait }, 'The database wasn’t ready, so trying again');
+    log.info({ area: 'database', reason: describeReason(error), waitMs: wait }, 'The database wasn’t ready, so trying again');
     await new Promise((resolve) => setTimeout(resolve, wait));
     await retrySetUp(setUp, attempt + 1);
   }
@@ -57,7 +57,7 @@ export async function openPostgres(url: string, migrationsFolder: string): Promi
   try {
     await retrySetUp(async () => {
       await migrate(database, { migrationsFolder });
-      await migrate(database, sharedMigrations(migrationsFolder));
+      await migrate(database, locateSharedMigrations(migrationsFolder));
     });
   } catch (error) {
     await pool.end();
@@ -65,7 +65,7 @@ export async function openPostgres(url: string, migrationsFolder: string): Promi
   }
   await convertConditions(database);
   const openBudget = async (name: string) => {
-    const budget = drizzle(poolIn(pool, name), { schema });
+    const budget = drizzle(wrapPoolIn(pool, name), { schema });
     await migrateBudget({ database: budget, name, migrationsFolder });
     return budget;
   };

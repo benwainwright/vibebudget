@@ -70,7 +70,7 @@ describe('the newest transactions', () => {
       { ...payment, importId: 'p1', payee: 'pending, sorted', categoryId: food.id },
       { ...payment, importId: 'p2', payee: 'pending, unsorted' },
     ]);
-    const recent = await transactions.recentTransactions(1, '2026-12-14');
+    const recent = await transactions.listRecentTransactions(1, '2026-12-14');
     expect(recent.map(({ payee }) => payee)).toEqual(['newest', 'pending, unsorted', 'old, unsorted']);
   });
 });

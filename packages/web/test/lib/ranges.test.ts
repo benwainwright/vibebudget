@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'bun:test';
-import { forecastRange, lastForecastDay } from '#src/lib/forecast-range.ts';
-import { chosenRange, stepRange, stepWithin } from '#src/lib/report-range.ts';
-import { lastUpcomingDay, upcomingRange } from '#src/lib/upcoming-range.ts';
+import { buildForecastRange, getLastForecastDay } from '#src/lib/forecast-range.ts';
+import { findChosenRange, stepRange, stepWithin } from '#src/lib/report-range.ts';
+import { getLastUpcomingDay, buildUpcomingRange } from '#src/lib/upcoming-range.ts';
 
 const TODAY = '2026-12-17';
 const now = new Date(`${TODAY}T12:00:00Z`);
 
-const upcoming = (query: string) => upcomingRange(new URLSearchParams(query), now);
+const upcoming = (query: string) => buildUpcomingRange(new URLSearchParams(query), now);
 
-const forecasting = (query: string) => forecastRange(new URLSearchParams(query), now);
+const forecasting = (query: string) => buildForecastRange(new URLSearchParams(query), now);
 
 describe('the dates of the coming up page', () => {
   it('uses your own dates, starting no earlier than today', () => {
@@ -25,8 +25,8 @@ describe('the dates of the coming up page', () => {
   });
 
   it('goes up to the last day it can be asked for', () => {
-    expect(lastUpcomingDay(TODAY)).toBe('2031-11-30');
-    expect(upcoming(`from=${TODAY}&to=${lastUpcomingDay(TODAY)}`)).toHaveProperty('preset', null);
+    expect(getLastUpcomingDay(TODAY)).toBe('2031-11-30');
+    expect(upcoming(`from=${TODAY}&to=${getLastUpcomingDay(TODAY)}`)).toHaveProperty('preset', null);
   });
 });
 
@@ -35,9 +35,9 @@ describe('the dates of the forecast', () => {
     expect(forecasting(`start=2027-01-10&end=${TODAY}`)).toHaveProperty('preset', '12');
     expect(forecasting(`start=2026-12-01&end=${TODAY}`)).toEqual({ from: TODAY, to: TODAY, preset: null });
     expect(forecasting('start=2026-12-01&end=2026-12-16')).toHaveProperty('preset', '12');
-    expect(forecasting(`start=2027-01-10&end=${lastForecastDay(now)}`)).toEqual({
+    expect(forecasting(`start=2027-01-10&end=${getLastForecastDay(now)}`)).toEqual({
       from: '2027-01-10',
-      to: lastForecastDay(now),
+      to: getLastForecastDay(now),
       preset: null,
     });
   });
@@ -63,11 +63,11 @@ describe('the dates of a report', () => {
   });
 
   it('needs two real dates in order', () => {
-    expect(chosenRange('2026-02-01', '2026-02-01')).toEqual({ from: '2026-02-01', to: '2026-02-01' });
-    expect(chosenRange('2026-02-02', '2026-02-01')).toBeNull();
-    expect(chosenRange('2026-02-01', null)).toBeNull();
-    expect(chosenRange(null, '2026-02-01')).toBeNull();
-    expect(chosenRange('2026-02-01', 'soon')).toBeNull();
-    expect(chosenRange('2026-02-31', '2026-03-01')).toBeNull();
+    expect(findChosenRange('2026-02-01', '2026-02-01')).toEqual({ from: '2026-02-01', to: '2026-02-01' });
+    expect(findChosenRange('2026-02-02', '2026-02-01')).toBeNull();
+    expect(findChosenRange('2026-02-01', null)).toBeNull();
+    expect(findChosenRange(null, '2026-02-01')).toBeNull();
+    expect(findChosenRange('2026-02-01', 'soon')).toBeNull();
+    expect(findChosenRange('2026-02-31', '2026-03-01')).toBeNull();
   });
 });

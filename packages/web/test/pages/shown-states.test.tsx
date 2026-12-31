@@ -1,4 +1,4 @@
-import { addMonths, type BudgetMonth, currentMonth, type Dashboard, type RecurringSummary, required } from '@budget/core';
+import { addMonths, type BudgetMonth, getCurrentMonth, type Dashboard, type RecurringSummary, requirePresent } from '@budget/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -26,7 +26,7 @@ const textOf = (element: ReactNode) => {
   return textContent;
 };
 
-const NOW = currentMonth();
+const NOW = getCurrentMonth();
 
 const tick = () => screen.getByRole('checkbox');
 
@@ -203,8 +203,8 @@ describe('where money to cover overspending can come from', () => {
     Home: [line('sofa', { available: 60 }), line('lamp', { available: 5 })],
   });
   const sources = (readyToAssign: number, billsDue: object[] = []) => {
-    const home = required(budget.groups.at(-1));
-    const lamp = required(home.categories.at(-1));
+    const home = requirePresent(budget.groups.at(-1));
+    const lamp = requirePresent(home.categories.at(-1));
     const known = { billsDue } as unknown as Dashboard;
     return coverSources({ budget: { ...budget, readyToAssign }, group: home, line: lamp, known, taking: 50, find: '' }).map(
       ({ name }) => name,

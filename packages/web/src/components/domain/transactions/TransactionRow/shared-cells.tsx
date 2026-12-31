@@ -10,17 +10,17 @@ interface SharedCellsInput {
   readonly context: Pick<RowContext, 'layout' | 'accountName'>;
 }
 
-export const runningBalance = (balance: number | undefined) =>
+export const buildRunningBalance = (balance: number | undefined) =>
   balance !== undefined && (
     <span data-testid="balance">
       <Amount value={balance} />
     </span>
   );
 
-export const sharedCells = ({ item, balance, context }: SharedCellsInput) => ({
+export const buildSharedCells = ({ item, balance, context }: SharedCellsInput) => ({
   date: formatDate(item.date),
   account: context.accountName.get(item.accountId),
   memo: <QuietText kind="memo" text={item.memo} />,
   amount: <Amount value={item.amount} strong />,
-  balance: runningBalance(balance),
+  balance: buildRunningBalance(balance),
 });

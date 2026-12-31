@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { addMonths, currentMonth, formatMonth } from '@budget/core';
+import { addMonths, getCurrentMonth, formatMonth } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
 import { account, emptyBudget, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 import { month, budget, setup } from './support/budget-page.tsx';
@@ -36,7 +36,7 @@ describe('BudgetPage', () => {
   });
 
   it('says what overspending will come out of next month, until the month is over', async () => {
-    const now = currentMonth();
+    const now = getCurrentMonth();
     const last = addMonths(now, -1);
     mockApi({
       [`GET /api/budget/${now}`]: budget({ month: now }),
@@ -218,7 +218,7 @@ describe('BudgetPage', () => {
   });
 
   it('says what’s still in cash, by the category that pays for it, and goes to the account', async () => {
-    const now = currentMonth();
+    const now = getCurrentMonth();
     const wallet = account({ id: 'wallet', name: 'Wallet', type: 'cash', balance: 2500, withdrawalsFrom: 'phone' });
     mockApi({ [`GET /api/budget/${now}`]: budget({ month: now, cashSetAside: 2500 }), 'GET /api/accounts': [account(), wallet] });
     const { user } = renderApp(`/budget/${now}`);
@@ -546,7 +546,7 @@ describe('auto budget', () => {
     const order: string[] = [];
     const pots = { live: true, plan: null, made: [] };
     const api = setup(budget(), {
-      [`POST /api/budget/${currentMonth()}/reset-onwards`]: () => {
+      [`POST /api/budget/${getCurrentMonth()}/reset-onwards`]: () => {
         order.push('reset');
         return { ok: true };
       },
@@ -575,7 +575,7 @@ describe('auto budget', () => {
 
   it('doesn’t run auto budget when re-budget couldn’t reset', async () => {
     const api = setup(budget(), {
-      [`POST /api/budget/${currentMonth()}/reset-onwards`]: { status: 500, body: { error: 'Database is down' } },
+      [`POST /api/budget/${getCurrentMonth()}/reset-onwards`]: { status: 500, body: { error: 'Database is down' } },
     });
     const { user } = renderApp(`/budget/${month}`);
     await pressOnceReady(user, 'Re-budget');

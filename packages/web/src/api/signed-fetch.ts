@@ -4,7 +4,7 @@ import { tokenStore, SIGNED_OUT_EVENT } from './token-store.ts';
 
 const UNAUTHORISED = 401;
 
-export async function signedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+export async function fetchSigned(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers);
   const token = tokenStore.get();
   if (hasText(token)) {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  billsAtRisk,
-  billsDue,
+  listBillsAtRisk,
+  listBillsDue,
   type BudgetMonth,
   computeBudget,
   payPeriod,
   type RecurringTransaction,
-  upcomingPayments,
+  listUpcomingPayments,
 } from '#src/index.ts';
 import { simpleBudget, simpleSchedule, today } from './support/fixtures.ts';
 
@@ -66,7 +66,13 @@ describe('billsAtRisk', () => {
       schedule({ id: 'Gone', categoryId: 'deleted', amount: -500, anchorDate: '2026-12-10' }),
       schedule({ id: 'Vague', categoryId: 'fun', amount: null, anchorDate: '2026-12-10' }),
     ];
-    const risks = billsAtRisk({ budget, recurring, matches: [{ recurringId: 'Paid', date: '2026-12-02' }], period, today: '2026-12-16' });
+    const risks = listBillsAtRisk({
+      budget,
+      recurring,
+      matches: [{ recurringId: 'Paid', date: '2026-12-02' }],
+      period,
+      today: '2026-12-16',
+    });
     expect(risks).toEqual([
       {
         categoryId: 'phone',
@@ -94,7 +100,7 @@ describe('billsAtRisk', () => {
     ]);
 
     recurring.push(schedule({ id: 'paid Jan', categoryId: 'paid', amount: -5000, anchorDate: '2027-01-08', frequency: 'once' }));
-    const risks = billsAtRisk({
+    const risks = listBillsAtRisk({
       budget: month({ covered: 1000, part: 1000, over: -9000, leftover: 6000, taken: 1000, paid: 0 }),
       recurring,
       matches: [],
@@ -112,7 +118,7 @@ describe('billsAtRisk', () => {
 
   it('leaves out payments from before a schedule starts', () => {
     const recurring = [schedule({ id: 'New', categoryId: 'fun', amount: -500, anchorDate: '2027-01-10' })];
-    expect(billsAtRisk({ budget, recurring, matches: [], period, today: '2026-12-16' })).toEqual([]);
+    expect(listBillsAtRisk({ budget, recurring, matches: [], period, today: '2026-12-16' })).toEqual([]);
   });
 
   it('orders payments in a category, and categories with the same first date by name', () => {
@@ -124,7 +130,7 @@ describe('billsAtRisk', () => {
       schedule({ id: 'E', categoryId: 'gym', amount: -100, anchorDate: '2026-12-18', frequency: 'weekly' }),
       schedule({ id: 'F', categoryId: 'rent', amount: -60_000, anchorDate: '2026-12-18' }),
     ];
-    const risks = billsAtRisk({ budget, recurring, matches: [], period, today: '2026-12-16' });
+    const risks = listBillsAtRisk({ budget, recurring, matches: [], period, today: '2026-12-16' });
     expect(risks.map((risk) => [risk.name, risk.payments.map((payment) => payment.name)])).toEqual([
       ['fun', ['C', 'A', 'B']],
       ['phone', ['D']],
@@ -150,7 +156,7 @@ describe('upcomingPayments', () => {
       { recurringId: 'Phone', date: '2026-11-20' },
     ];
     expect(
-      upcomingPayments({ recurring, matches, today: '2026-12-15' }).map((payment) => [payment.date, payment.name, payment.status]),
+      listUpcomingPayments({ recurring, matches, today: '2026-12-15' }).map((payment) => [payment.date, payment.name, payment.status]),
     ).toEqual([
       ['2026-11-18', 'Bins', 'late'],
       ['2026-11-18', 'Gym', 'late'],
@@ -165,7 +171,7 @@ describe('upcomingPayments', () => {
     const changes = [{ due: '2027-02-18', date: '2027-02-10', amount: -4000, splits: [] }];
     const recurring = [schedule({ id: 'Gym', amount: -3500, anchorDate: '2026-11-18', changes })];
     const dates = (from: string, to: string) =>
-      upcomingPayments({ recurring, matches: [], today: '2026-12-15', from, to }).map((payment) => [payment.date, payment.status]);
+      listUpcomingPayments({ recurring, matches: [], today: '2026-12-15', from, to }).map((payment) => [payment.date, payment.status]);
     expect(dates('2026-12-15', '2027-01-18')).toEqual([
       ['2026-11-18', 'late'],
       ['2026-12-18', 'due'],
@@ -188,7 +194,7 @@ const bill = ({ id, anchorDate, fields = {} }: { id: string; anchorDate: string;
   simpleSchedule(id, { categoryId: 'bills', amount: -10_000, anchorDate, frequency: 'once', ...fields });
 
 const due = ({ recurring, later }: { recurring: RecurringTransaction[]; later: number }) =>
-  billsDue({
+  listBillsDue({
     budget: lines({ bills: 0 }, '2026-12'),
     recurring,
     matches: [],

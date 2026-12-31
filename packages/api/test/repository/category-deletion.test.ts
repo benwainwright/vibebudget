@@ -1,4 +1,4 @@
-import { inTextOrder, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { compareText, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
@@ -86,7 +86,7 @@ const inCategory = async (categoryId: string) => {
   return inAccountResult
     .filter((tx) => tx.categoryId === categoryId)
     .map((tx) => tx.id)
-    .toSorted(inTextOrder);
+    .toSorted(compareText);
 };
 
 describe('a category that goes from under a transaction', () => {
@@ -105,7 +105,7 @@ describe('a category that goes from under a transaction', () => {
     const rule = { name: 'Shop', enabled: true, query: 'payee = Supermarket', categoryId: food.id };
     const { id: ruleId } = await testApp.call.body('POST', '/rules', rule);
     await testApp.call('POST', '/rules/apply');
-    const ids = [deleted, lostAccount, unsplit].toSorted(inTextOrder);
+    const ids = [deleted, lostAccount, unsplit].toSorted(compareText);
     expect(await inCategory(food.id)).toEqual(ids);
     const fun = await category('Fun');
     await testApp.call('PATCH', `/rules/${ruleId}`, { categoryId: fun.id });

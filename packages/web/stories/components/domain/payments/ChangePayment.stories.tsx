@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { ChangePayment } from '#src/components/domain/payments/ChangePayment/ChangePayment.tsx';
 import { UPCOMING } from '#stories/support/sample-budget.ts';
 
 const meta = {
   component: ChangePayment,
-  args: { payment: required(UPCOMING[0]) },
+  args: { payment: requirePresent(UPCOMING[0]) },
 } satisfies Meta<typeof ChangePayment>;
 
 export default meta;

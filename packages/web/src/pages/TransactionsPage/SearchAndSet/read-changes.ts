@@ -3,7 +3,7 @@ import {
   hasText,
   isSameText,
   parseRuleStatement,
-  required,
+  requirePresent,
   TRANSFER_PAYEE_FIXED,
   type Account,
   type BulkEditInput,
@@ -58,5 +58,5 @@ export function readChanges(input: ReadChangesInput): Read<{ wanted: WantedChang
   const checked = changesSchema.safeParse({ ...found.target, payee, memo });
   return checked.success
     ? { ok: true, wanted: { changes: checked.data, set, where } }
-    : { ok: false, message: required(checked.error.issues[0]).message };
+    : { ok: false, message: requirePresent(checked.error.issues[0]).message };
 }

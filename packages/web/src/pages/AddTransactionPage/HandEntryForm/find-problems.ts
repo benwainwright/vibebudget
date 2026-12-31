@@ -1,7 +1,7 @@
 import { CHOOSE_CATEGORY, ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
 import type { Minor } from '@budget/core';
 import { isTransferChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
-import { partProblems, type Part } from '#src/components/domain/transactions/SplitParts/parts.ts';
+import { listPartProblems, type Part } from '#src/components/domain/transactions/SplitParts/parts.ts';
 
 interface EntryInput {
   total: Minor | null;
@@ -21,6 +21,6 @@ export function findProblems({ total, payee, choice, accountId, parts }: EntryIn
       category: isWhole && choice === null ? CHOOSE_CATEGORY : undefined,
       account: accountId === null ? 'Choose an account' : undefined,
     },
-    parts: partProblems({ parts, total }),
+    parts: listPartProblems({ parts, total }),
   };
 }

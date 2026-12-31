@@ -32,8 +32,8 @@ export interface AppDependencies {
 export interface AppContext extends Budget {
   deps: AppDependencies;
   person: Person;
-  now: () => Date;
-  today: () => IsoDate;
+  readNow: () => Date;
+  readToday: () => IsoDate;
   automation: Automation;
   pots: PotSync;
   autoBudgeter: AutoBudgeter;
@@ -44,7 +44,7 @@ export interface AppContext extends Budget {
 export const monthParameter = z.object({ month: monthSchema });
 export const idParameter = z.object({ id: z.string().min(1) });
 
-export function publicUrl(requestUrl: string, forwardedPrototype: string | undefined): string {
+export function resolvePublicUrl(requestUrl: string, forwardedPrototype: string | undefined): string {
   const url = new URL(requestUrl);
   const prototype = forwardedPrototype?.split(',', 1)[0]?.trim();
   if (prototype === 'https' || prototype === 'http') {
@@ -53,9 +53,9 @@ export function publicUrl(requestUrl: string, forwardedPrototype: string | undef
   return url.href;
 }
 
-export const appAddress = (dependencies: AppDependencies, context: Context) =>
-  dependencies.publicUrl ?? publicUrl(context.req.url, context.req.header('x-forwarded-proto'));
+export const findAppAddress = (dependencies: AppDependencies, context: Context) =>
+  dependencies.publicUrl ?? resolvePublicUrl(context.req.url, context.req.header('x-forwarded-proto'));
 
-export function bearer(header: string | undefined): string {
+export function readBearer(header: string | undefined): string {
   return header?.startsWith('Bearer ') === true ? header.slice('Bearer '.length) : '';
 }

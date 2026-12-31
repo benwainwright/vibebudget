@@ -1,12 +1,12 @@
-import { propertyOf } from '@budget/core';
+import { readProperty } from '@budget/core';
 import { type ClientResponse, parseResponse } from 'hono/client';
 import { ApiError } from './api-error.ts';
 
 type Answer = Pick<Response, 'status' | 'json'>;
 
-const textOr = <Fallback>(value: unknown, fallback: Fallback) => (typeof value === 'string' ? value : fallback);
+const readTextOr = <Fallback>(value: unknown, fallback: Fallback) => (typeof value === 'string' ? value : fallback);
 
-async function bodyOf(response: Answer): Promise<unknown> {
+async function readBody(response: Answer): Promise<unknown> {
   try {
     return await response.json();
   } catch {
@@ -14,10 +14,10 @@ async function bodyOf(response: Answer): Promise<unknown> {
   }
 }
 
-export async function problemIn(response: Answer): Promise<ApiError> {
-  const problem = await bodyOf(response);
-  const message = textOr(propertyOf(problem, 'error'), 'That didn’t work. Please check what you entered and try again.');
-  return new ApiError({ status: response.status, message, code: textOr(propertyOf(problem, 'code'), undefined) });
+export async function readProblem(response: Answer): Promise<ApiError> {
+  const problem = await readBody(response);
+  const message = readTextOr(readProperty(problem, 'error'), 'That didn’t work. Please check what you entered and try again.');
+  return new ApiError({ status: response.status, message, code: readTextOr(readProperty(problem, 'code'), undefined) });
 }
 
 export async function unwrap<Value extends ClientResponse<unknown>>(request: Promise<Value>): ReturnType<typeof parseResponse<Value>> {
@@ -25,5 +25,5 @@ export async function unwrap<Value extends ClientResponse<unknown>>(request: Pro
   if (response.ok) {
     return parseResponse(response);
   }
-  throw await problemIn(response);
+  throw await readProblem(response);
 }

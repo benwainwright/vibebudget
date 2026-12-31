@@ -1,3 +1,3 @@
 const WHOLE = 100;
 
-export const asPercent = (share: number) => `${String(share * WHOLE)}%`;
+export const toPercent = (share: number) => `${String(share * WHOLE)}%`;

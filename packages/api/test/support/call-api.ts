@@ -1,4 +1,4 @@
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 import type { createApp } from '#src/app.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import type { BodyOf, Method } from './response-types.ts';
@@ -26,7 +26,7 @@ interface RequestInput {
 const requestFor = ({ method, token, body }: RequestInput): RequestInit => ({
   method,
   headers: { authorization: `Bearer ${token}`, ...(body !== undefined && { 'content-type': 'application/json' }) },
-  ...definedOnly({ body: body === undefined ? undefined : JSON.stringify(body) }),
+  ...pickDefined({ body: body === undefined ? undefined : JSON.stringify(body) }),
 });
 
 export function errorIn({ body }: Answer<unknown>): string {

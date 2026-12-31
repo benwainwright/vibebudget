@@ -1,8 +1,8 @@
 import { cellsIn } from '#test/support/finding.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'bun:test';
-import { byTag, UNTAGGED } from '#src/components/features/reports/PayeeReport/by-tag.ts';
-import { presetRange } from '#src/lib/report-range.ts';
+import { groupByTag, UNTAGGED } from '#src/components/features/reports/PayeeReport/by-tag.ts';
+import { buildPresetRange } from '#src/lib/report-range.ts';
 import { mockApi, renderApp } from './support/harness.tsx';
 
 const row = ({ payee, amounts, count = 1 }: { payee: string; amounts: number[]; count?: number }) => ({
@@ -24,7 +24,7 @@ describe('spending by payee', () => {
     });
     const { user } = renderApp('/reports?tab=payees&range=last-month');
     const table = await screen.findByRole('table', { name: 'Spending by payee and month' });
-    const { from, to } = presetRange('last-month');
+    const { from, to } = buildPresetRange('last-month');
     expect(api.sent('GET', '/api/reports/payees').some((request) => request.query.toString() === `from=${from}&to=${to}`)).toBe(true);
     const cells = (payee: string) => cellsIn(within(table).getByTestId(`payee-${payee}`)).map((cell) => cell.textContent);
     expect(cells('Tesco')).toEqual(['Tesco', '£30.00', '£5.00', '£35.00', '£17.50', '3']);
@@ -51,7 +51,7 @@ describe('spending by payee', () => {
       ['Pub', ['social', 'food']],
     ]);
     expect(
-      byTag(
+      groupByTag(
         [
           row({ payee: 'Tesco', amounts: [100, 200], count: 2 }),
           row({ payee: 'Pub', amounts: [0, 50] }),
@@ -68,7 +68,7 @@ describe('spending by payee', () => {
       ].toSorted((first, second) => second.total - first.total),
     );
     expect(
-      byTag(
+      groupByTag(
         [row({ payee: 'A', amounts: [10] }), row({ payee: 'B', amounts: [10] })],
         new Map([
           ['A', ['y']],
@@ -102,7 +102,7 @@ describe('spending by payee', () => {
     expect(screen.getByText('No tags match “nothing”.')).toBeInTheDocument();
     await user.clear(screen.getByLabelText('Search tags'));
     await user.click(within(await screen.findByRole('table', { name: 'Spending by tag and month' })).getByRole('link', { name: 'food' }));
-    const { from, to } = presetRange('this-month');
+    const { from, to } = buildPresetRange('this-month');
     await waitFor(() => {
       expect(screen.getByRole('combobox', { name: 'Search transactions' })).toHaveValue(
         `payee.tag = food and date >= ${from} and date <= ${to}`,

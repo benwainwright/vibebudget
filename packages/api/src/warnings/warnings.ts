@@ -1,28 +1,28 @@
 import {
-  badgeCount,
-  linesOf,
+  computeBadgeCount,
+  listLinesOf,
   onHand,
-  messageOf,
+  getMessage,
   type NotificationCounts,
   type NotificationSettings,
-  propertyOf,
-  valueFor,
-  valueIfKnown,
+  readProperty,
+  getValue,
+  findValueIfKnown,
   toIsoDate,
-  monthOf,
+  getMonthOf,
   addMonths,
   computeBudget,
   payPeriod,
-  billsAtRisk,
-  forecast,
+  listBillsAtRisk,
+  computeForecast,
 } from '@budget/core';
 import { attempt } from '#src/attempt.ts';
-import { recentRuns } from '#src/auto-budget/recent-runs.ts';
+import { readRecentRuns } from '#src/auto-budget/recent-runs.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import { type PushSender, type PushSubscriptionRecord, type PushMessage, type WarningCard, WARNING_CARDS, type Warning } from './types.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { logEvent } from '#src/log.ts';
-import { overspentWarning, billsWarning, forecastWarning, uncategorisedWarning } from './describe.ts';
+import { describeOverspentWarning, describeBills, describeForecast, describeUncategorised } from './describe.ts';
 import { withLock } from '#src/lock.ts';
 import { withoutNewPending } from './still-arriving.ts';
 
@@ -58,7 +58,7 @@ interface CheckInput {
   paymentsStillArriving?: boolean;
 }
 
-const countsOf = (warnings: Record<WarningCard, Warning>, autoBudget: number): NotificationCounts => ({
+const countWarnings = (warnings: Record<WarningCard, Warning>, autoBudget: number): NotificationCounts => ({
   overspent: warnings.overspent.keys.length,
   bills: warnings.bills.keys.length,
   forecast: Math.min(warnings.forecast.keys.length, 1),
@@ -77,47 +77,47 @@ export class Warnings {
     this.send = send;
   }
 
-  public async current(): Promise<Record<WarningCard, Warning>> {
+  public async readCurrent(): Promise<Record<WarningCard, Warning>> {
     const today = toIsoDate(this.now());
-    const month = monthOf(today);
+    const month = getMonthOf(today);
     const [input, recurring, matches, accounts, recent, toCategorise] = await Promise.all([
-      this.repository.budget.budgetInput(today),
+      this.repository.budget.readBudgetInput(today),
       this.repository.schedules.listRecurring(),
-      this.repository.schedules.recurringMatches(),
+      this.repository.schedules.listRecurringMatches(),
       this.repository.accounts.listAccounts(),
-      this.repository.accounts.budgetChangesSince(`${addMonths(month, -1)}-01`),
+      this.repository.accounts.listBudgetChangesSince(`${addMonths(month, -1)}-01`),
       this.repository.transactions.toCategorise(month),
     ]);
     const budget = computeBudget({ input, month });
 
     const period = payPeriod(recurring, today);
-    const later = computeBudget({ input, month: monthOf(period.to), current: month });
+    const later = computeBudget({ input, month: getMonthOf(period.to), current: month });
     const opening = onHand(accounts);
     return {
-      overspent: overspentWarning(linesOf(budget).filter((line) => line.available < 0)),
-      bills: billsWarning(billsAtRisk({ budget, recurring, matches, period, today, later })),
-      forecast: forecastWarning(forecast({ today, months: FORECAST_MONTHS, opening, recurring, matches, budget: input, recent })),
-      uncategorised: uncategorisedWarning(toCategorise.map((item) => item.key)),
+      overspent: describeOverspentWarning(listLinesOf(budget).filter((line) => line.available < 0)),
+      bills: describeBills(listBillsAtRisk({ budget, recurring, matches, period, today, later })),
+      forecast: describeForecast(computeForecast({ today, months: FORECAST_MONTHS, opening, recurring, matches, budget: input, recent })),
+      uncategorised: describeUncategorised(toCategorise.map((item) => item.key)),
     };
   }
 
-  public async counts(): Promise<NotificationCounts> {
-    const [warnings, { unseen }] = await Promise.all([this.current(), recentRuns(this.repository, this.now())]);
-    return countsOf(warnings, unseen);
+  public async readCounts(): Promise<NotificationCounts> {
+    const [warnings, { unseen }] = await Promise.all([this.readCurrent(), readRecentRuns(this.repository, this.now())]);
+    return countWarnings(warnings, unseen);
   }
 
-  public async subscriptions(): Promise<PushSubscriptionRecord[]> {
+  public async listSubscriptions(): Promise<PushSubscriptionRecord[]> {
     return (await this.repository.settings.getSetting<PushSubscriptionRecord[]>(SUBSCRIPTIONS_KEY)) ?? [];
   }
 
   public async subscribe(subscription: PushSubscriptionRecord): Promise<void> {
-    const subscriptionsResult = await this.subscriptions();
+    const subscriptionsResult = await this.listSubscriptions();
     const others = subscriptionsResult.filter((saved) => saved.endpoint !== subscription.endpoint);
     await this.repository.settings.setSetting(SUBSCRIPTIONS_KEY, [...others, subscription]);
   }
 
   public async unsubscribe(endpoint: string): Promise<void> {
-    const subscriptionsResult = await this.subscriptions();
+    const subscriptionsResult = await this.listSubscriptions();
     await this.repository.settings.setSetting(
       SUBSCRIPTIONS_KEY,
       subscriptionsResult.filter((saved) => saved.endpoint !== endpoint),
@@ -125,11 +125,11 @@ export class Warnings {
   }
 
   public async notify(message: PushMessage, origin: string): Promise<void> {
-    const [subscriptions, settings] = await Promise.all([this.subscriptions(), this.repository.settings.notificationSettings()]);
-    if (subscriptions.length === 0 || !valueFor(settings, message.card).notify) {
+    const [subscriptions, settings] = await Promise.all([this.listSubscriptions(), this.repository.settings.getNotificationSettings()]);
+    if (subscriptions.length === 0 || !getValue(settings, message.card).notify) {
       return;
     }
-    await this.sendAll({ subscriptions, message, badge: await this.badgeIfKnown(settings), origin });
+    await this.sendAll({ subscriptions, message, badge: await this.countBadgeIfKnown(settings), origin });
   }
 
   public async check({ origin, paymentsStillArriving = false }: CheckInput): Promise<WarningCard[]> {
@@ -143,16 +143,16 @@ export class Warnings {
         busy: () => [],
       });
     } catch (error) {
-      logEvent({ area: 'push', message: 'Couldn’t check the warnings', details: { error: messageOf(error) } });
+      logEvent({ area: 'push', message: 'Couldn’t check the warnings', details: { error: getMessage(error) } });
       return [];
     }
   }
 
-  private badgeIfKnown(settings: NotificationSettings): Promise<number | null> {
+  private countBadgeIfKnown(settings: NotificationSettings): Promise<number | null> {
     return attempt(
-      async () => badgeCount(settings, await this.counts()),
+      async () => computeBadgeCount(settings, await this.readCounts()),
       (error) => {
-        logEvent({ area: 'push', message: 'Couldn’t count what needs a look', details: { error: messageOf(error) } });
+        logEvent({ area: 'push', message: 'Couldn’t count what needs a look', details: { error: getMessage(error) } });
         return null;
       },
     );
@@ -166,7 +166,7 @@ export class Warnings {
         await this.send({ subscription, payload, origin });
         kept.push(subscription);
       } catch (error) {
-        const status = propertyOf(error, 'statusCode');
+        const status = readProperty(error, 'statusCode');
         if (status === HttpStatus.NotFound || status === HttpStatus.Gone) {
           await this.unsubscribe(subscription.endpoint);
         } else {
@@ -174,7 +174,7 @@ export class Warnings {
           logEvent({
             area: 'push',
             message: 'Couldn’t send a notification',
-            details: { card: message.card, error: messageOf(error) },
+            details: { card: message.card, error: getMessage(error) },
           });
         }
       }
@@ -184,11 +184,11 @@ export class Warnings {
 
   private async checkLocked({ origin, paymentsStillArriving }: Required<CheckInput>): Promise<WarningCard[]> {
     const [current, before, subscriptions, settings, { unseen }, pending] = await Promise.all([
-      this.current(),
+      this.readCurrent(),
       this.repository.settings.getSetting<Partial<Record<WarningCard, string[]>>>(STATE_KEY),
-      this.subscriptions(),
-      this.repository.settings.notificationSettings(),
-      recentRuns(this.repository, this.now()),
+      this.listSubscriptions(),
+      this.repository.settings.getNotificationSettings(),
+      readRecentRuns(this.repository, this.now()),
       this.repository.pending.listPending(),
     ]);
     const warnings = paymentsStillArriving
@@ -196,17 +196,18 @@ export class Warnings {
       : current;
     await this.repository.settings.setSetting(
       STATE_KEY,
-      Object.fromEntries(WARNING_CARDS.map((card) => [card, valueFor(warnings, card).keys])),
+      Object.fromEntries(WARNING_CARDS.map((card) => [card, getValue(warnings, card).keys])),
     );
     if (before === null) {
       return [];
     }
     const turned = WARNING_CARDS.filter(
       (card) =>
-        valueFor(settings, card).notify && valueFor(warnings, card).keys.some((key) => !(valueIfKnown(before, card) ?? []).includes(key)),
+        getValue(settings, card).notify &&
+        getValue(warnings, card).keys.some((key) => !(findValueIfKnown(before, card) ?? []).includes(key)),
     );
-    const badge = badgeCount(settings, countsOf(warnings, unseen));
-    await this.sendTurned({ subscriptions, messages: turned.map((card) => ({ ...valueFor(warnings, card), card })), badge, origin });
+    const badge = computeBadgeCount(settings, countWarnings(warnings, unseen));
+    await this.sendTurned({ subscriptions, messages: turned.map((card) => ({ ...getValue(warnings, card), card })), badge, origin });
     return turned;
   }
 

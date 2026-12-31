@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { ruleOf, type ExpectedPayment, type RecurringSummary, type Rule, type TargetRule } from '@budget/core';
+import { buildRuleOf, type ExpectedPayment, type RecurringSummary, type Rule, type TargetRule } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
 import { useChangeFields } from '#src/components/domain/payments/ChangePayment/ChangeForm/useChangeFields.ts';
 import { useChangeForm } from '#src/components/domain/payments/ChangePayment/ChangeForm/useChangeForm.ts';
@@ -401,7 +401,7 @@ describe('useTargetEditor', () => {
     { need: 500, funded: 200, snoozed: true, toGo: 0 },
     { need: null, funded: 200, snoozed: false, toGo: 0 },
   ])('has $toGo to go', ({ toGo, ...input }) => {
-    const saved = ruleOf({ amount: 500 });
+    const saved = buildRuleOf({ amount: 500 });
     const onSave = vi.fn();
     const { result } = renderHook(() => useTargetEditor({ ...input, onSave }));
     expect(result.current.toGo).toBe(toGo);

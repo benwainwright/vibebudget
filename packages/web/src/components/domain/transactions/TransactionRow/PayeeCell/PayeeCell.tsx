@@ -1,6 +1,6 @@
 import { Muted } from '#src/components/core/Muted.tsx';
 import { hasText, type Transaction } from '@budget/core';
-import { cameAs } from '#src/components/domain/transactions/TransactionRow/came-as.ts';
+import { getCameAs } from '#src/components/domain/transactions/TransactionRow/came-as.ts';
 import { PayeeLine } from '#src/components/domain/transactions/TransactionRow/PayeeLine/PayeeLine.tsx';
 import { PayeeName } from '#src/components/domain/transactions/TransactionRow/PayeeName/PayeeName.tsx';
 import { PayeeTagButtons } from '#src/components/domain/transactions/TransactionRow/PayeeTagButtons.tsx';
@@ -25,7 +25,7 @@ export function PayeeCell({ transaction, context }: PayeeCellProperties) {
       />
     );
   }
-  const came = { kind: 'came-as', text: cameAs(transaction, context) } as const;
+  const came = { kind: 'came-as', text: getCameAs(transaction, context) } as const;
   return (
     <PayeeLine
       name={<PayeeName payee={payee} context={context} />}

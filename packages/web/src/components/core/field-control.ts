@@ -1,4 +1,4 @@
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 
 export interface FieldControl {
   readonly id: string;
@@ -8,19 +8,19 @@ export interface FieldControl {
 
 export type Note = 'error' | 'optional' | 'description';
 
-export const noteId = (id: string, note: Note | 'label') => `${id}-${note}`;
+export const getNoteId = (id: string, note: Note | 'label') => `${id}-${note}`;
 
-export function fieldControl(id: string, notes: readonly Note[]): FieldControl {
+export function buildFieldControl(id: string, notes: readonly Note[]): FieldControl {
   return {
     id,
-    ...definedOnly({
-      'aria-describedby': notes.length > 0 ? notes.map((note) => noteId(id, note)).join(' ') : undefined,
+    ...pickDefined({
+      'aria-describedby': notes.length > 0 ? notes.map((note) => getNoteId(id, note)).join(' ') : undefined,
       'aria-invalid': notes.includes('error') ? (true as const) : undefined,
     }),
   };
 }
 
-export const namedWithContent = (control: FieldControl) => ({
+export const buildNamedWithContent = (control: FieldControl) => ({
   ...control,
-  'aria-labelledby': `${noteId(control.id, 'label')} ${control.id}`,
+  'aria-labelledby': `${getNoteId(control.id, 'label')} ${control.id}`,
 });

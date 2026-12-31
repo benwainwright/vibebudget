@@ -162,10 +162,10 @@ even after approval, so:
 - Declare an ETag policy on every GET. Install `requireEtag` once per independently dispatched Hono router. Missing declarations must fail before the handler runs. Complete authentication and authorisation before permitting an early 304.
 - **Depend only on data used by this route.** Trace the response through queries, joins, filters, sorting and derived values. Use the narrowest reliable revisions available. Include optional dependencies only when selected. Never use a global write counter or the current timestamp as a shortcut.
 - Include the current day or month only when that boundary can change the result. The middleware already scopes tags by URL including query string, build and supplied owner. Isolate private data by authenticated owner and any other representation dimensions.
-- Prefer `etag` with a cheap revision lookup so a match skips the handler. Keep revisions transactionally consistent across every write path, including deletes, imports and background jobs. Use `responseEtag` when hashing the successful response is the most accurate choice. Use `noEtag` explicitly for live external reads or operations that must always run.
+- Prefer `declareEtag` with a cheap revision lookup so a match skips the handler. Keep revisions transactionally consistent across every write path, including deletes, imports and background jobs. Use `declareResponseEtag` when hashing the successful response is the most accurate choice. Use `declareNoEtag` explicitly for live external reads or operations that must always run.
 - Keep browser GETs on the shared client. Let the HTTP cache send `If-None-Match` and reuse the saved body on 304. Test unchanged reads, relevant changes, unrelated changes and error responses. Update the generator and tests whenever the route's inputs change.
 
-Use `dataEtag` for database dependencies in the budget router. Check
+Use `declareDataEtag` for database dependencies in the budget router. Check
 `packages/api/src/app/data-etag.ts` and the database triggers together.
 For example, an ordinary forecast depends on budget inputs and history.
 Only a forecast with a scenario should depend on scenario changes.
@@ -179,6 +179,14 @@ Only a forecast with a scenario should depend on scenario changes.
 - Write self-documenting code. Do not add code comments.
 - Function names and signatures must communicate their intent
   without requiring the caller to inspect the implementation.
+- Start the name of every function and method with a verb, such as
+  `findAccount` or `createApp`, not `account` or `headersFor`. The
+  exceptions are React components, `use` hooks, yes-or-no questions
+  (`isBusy`, `hasText`), event handlers (`onVisible`), conversions
+  (`toWords`) and wrappers (`withGivenUp`). ESLint enforces this in CI for
+  TypeScript outside tests, from the verbs in `FUNCTION_VERBS` in
+  `eslint.config.js`. Prefer a verb from that list. Adding one is a
+  protected configuration change.
 - Prefer explicit, descriptive names over short, vague names.
 - Consider decomposing functions whose names become unwieldy.
 - Preserve type safety. Do not weaken types merely to satisfy
@@ -194,7 +202,7 @@ Only a forecast with a scenario should depend on scenario changes.
     everything that it claims;
   - parse data from outside the app, such as JSON or a request,
     with a Zod schema;
-  - use `required` from `@budget/core` for a value that is always
+  - use `requirePresent` from `@budget/core` for a value that is always
     there but that the compiler can't tell is, such as a map entry
     that was just set. It throws if the value is missing;
   - otherwise correct the type where the value comes from.
@@ -340,7 +348,7 @@ The same thing looks, works and is worded the same everywhere.
   get past the rule. That is a config change, so it needs the user's
   approval.
 - Write dates, times and money with `packages/web/src/lib/format.ts`,
-  and counts with `counted`. Dates this year leave the year out.
+  and counts with `formatCount`. Dates this year leave the year out.
 - Forms open in `SlideIn`. They check with the schemas in
   `packages/core/src/schemas`, show each problem under its field when
   the form is submitted, and are a `PanelForm`, which keeps its
@@ -460,7 +468,7 @@ reader, voice control or tired eyes.
   `styles/controls.css`.
 - Never explain something only on hover. ESLint refuses `title` on
   elements, as only a mouse can open it:
-  - on a control, spread `tip('What it does')`, or `nameTip('Its name')`
+  - on a control, spread `addTip('What it does')`, or `nameTip('Its name')`
     for an icon. It shows for the mouse and the keyboard, and is read
     out;
   - for words that aren't a control, use `Explained`, which opens by

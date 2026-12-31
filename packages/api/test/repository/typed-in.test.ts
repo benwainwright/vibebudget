@@ -1,4 +1,4 @@
-import { inTextOrder, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { compareText, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
 import { textContaining } from '#test/support/matchers.ts';
@@ -117,7 +117,7 @@ describe('transactions typed in by hand', () => {
     const paired = await testApp.call.body('POST', `/transactions/${typed.id}/pair`, { bankTransactionId: options[0]!.id });
     expect(paired).toMatchObject({ id: typed.id, payee: 'Lunch', amount: -1990, date: '2026-12-16', awaitingBank: false });
     const inAccountResult = await inAccount();
-    expect(inAccountResult.map((tx) => tx.payee).toSorted(inTextOrder)).toEqual([
+    expect(inAccountResult.map((tx) => tx.payee).toSorted(compareText)).toEqual([
       'Lunch',
       'PRET A MANGER',
       'PRET A MANGER',

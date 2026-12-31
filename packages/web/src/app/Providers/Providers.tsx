@@ -2,7 +2,7 @@ import { Tips } from '#src/components/core/Tips/Tips.tsx';
 import type { ReactNode } from 'react';
 import type { PersistOptions } from '#src/app/query-client.ts';
 import { ConfigProvider, App as AntApp } from 'antd';
-import { themeFor } from '#src/app/theme.ts';
+import { buildTheme } from '#src/app/theme.ts';
 import enGB from 'antd/locale/en_GB';
 import 'dayjs/locale/en-gb';
 import { NotificationHolder } from '#src/notify/NotificationHolder/NotificationHolder.tsx';
@@ -23,7 +23,7 @@ export function Providers({ children, env: environment = 'default', persist }: P
   const { textScale, isStill } = useReadersChoices();
   const isTest = environment === 'test';
   return (
-    <ConfigProvider theme={themeFor({ textScale, isStill: isStill || isTest })} locale={enGB} virtual={!isTest}>
+    <ConfigProvider theme={buildTheme({ textScale, isStill: isStill || isTest })} locale={enGB} virtual={!isTest}>
       <AntApp>
         <NotificationHolder />
         <Tips />

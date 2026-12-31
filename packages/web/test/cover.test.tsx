@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { billRisk } from '#src/budget/bill-risk.ts';
+import { findBillRisk } from '#src/budget/bill-risk.ts';
 import { emptyBudget, mockApi, renderApp } from './support/harness.tsx';
 
 const line = ({ id, name, available, extra = {} }: { id: string; name: string; available: number; extra?: Record<string, unknown> }) => ({
@@ -218,10 +218,10 @@ describe('covering a category from the home page', () => {
       bill({ name: 'Water', date: '2026-12-20', amount: 1000 }),
       bill({ name: 'Rent', date: '2026-12-28', amount: 2000 }),
     );
-    expect(billRisk({ available: 5000, taking: 1000, due: undefined })).toBeNull();
-    expect(billRisk({ available: 5000, taking: 2000, due: bills })).toEqual({ needed: 3000, spare: 2000, short: 0, atRisk: undefined });
-    expect(billRisk({ available: 5000, taking: 2500, due: bills })).toMatchObject({ short: 500, atRisk: { name: 'Rent' } });
-    expect(billRisk({ available: 5000, taking: 9000, due: bills })).toMatchObject({ short: 3000, atRisk: { name: 'Water' } });
+    expect(findBillRisk({ available: 5000, taking: 1000, due: undefined })).toBeNull();
+    expect(findBillRisk({ available: 5000, taking: 2000, due: bills })).toEqual({ needed: 3000, spare: 2000, short: 0, atRisk: undefined });
+    expect(findBillRisk({ available: 5000, taking: 2500, due: bills })).toMatchObject({ short: 500, atRisk: { name: 'Rent' } });
+    expect(findBillRisk({ available: 5000, taking: 9000, due: bills })).toMatchObject({ short: 3000, atRisk: { name: 'Water' } });
   });
 
   it('shows, for each category, whether taking from it would leave its own bills short', async () => {

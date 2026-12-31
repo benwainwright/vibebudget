@@ -1,4 +1,4 @@
-import { propertyOf } from '@budget/core';
+import { readProperty } from '@budget/core';
 
 export type Replies = Readonly<Record<string, unknown>>;
 
@@ -8,7 +8,7 @@ export function chooseReplies(replies: Replies) {
   chosen.replies = replies;
 }
 
-export function chosenReply(asked: string, address: URL): unknown {
-  const reply = propertyOf(chosen.replies, asked);
+export function findChosenReply(asked: string, address: URL): unknown {
+  const reply = readProperty(chosen.replies, asked);
   return typeof reply === 'function' ? Reflect.apply(reply, undefined, [address]) : reply;
 }

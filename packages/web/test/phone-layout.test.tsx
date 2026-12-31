@@ -1,11 +1,11 @@
 import { cellsIn, findByTip } from '#test/support/finding.ts';
-import { currentMonth } from '@budget/core';
+import { getCurrentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { budget } from './support/budget-page.tsx';
 import { account, mockApi, onPhone, renderApp } from './support/harness.tsx';
 
-const month = currentMonth();
+const month = getCurrentMonth();
 
 const setup = () =>
   mockApi({

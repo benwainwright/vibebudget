@@ -2,8 +2,8 @@ import {
   type NamedFrequency,
   type Frequency,
   isCustom,
-  valueFor,
-  repeatOf,
+  getValue,
+  findRepeat,
   type Category,
   type Account,
   TRANSFER_CATEGORY_ID,
@@ -21,11 +21,11 @@ export const FREQUENCY_LABELS: Record<NamedFrequency, string> = {
   yearly: 'Yearly',
 };
 
-export function frequencyLabel(frequency: Frequency): string {
+export function describeFrequencyLabel(frequency: Frequency): string {
   if (!isCustom(frequency)) {
-    return valueFor(FREQUENCY_LABELS, frequency);
+    return getValue(FREQUENCY_LABELS, frequency);
   }
-  const { count, unit } = repeatOf(frequency);
+  const { count, unit } = findRepeat(frequency);
   return count === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${String(count)} ${unit}`;
 }
 
@@ -35,7 +35,7 @@ interface CategoryNameInput {
   accounts?: Account[] | undefined;
 }
 
-export function categoryName({ categoryId, categories, accounts = [] }: CategoryNameInput): string {
+export function getCategoryName({ categoryId, categories, accounts = [] }: CategoryNameInput): string {
   if (categoryId === null) {
     return 'Uncategorised';
   }
@@ -62,7 +62,7 @@ export const splitNames = ({ splits, categories, accounts }: SplitNamesInput) =>
   splits
     .map(
       (part) =>
-        categoryName({
+        getCategoryName({
           categoryId: hasText(part.transferAccountId) ? `${TRANSFER_CATEGORY_ID}:${part.transferAccountId}` : part.categoryId,
           categories,
           accounts,

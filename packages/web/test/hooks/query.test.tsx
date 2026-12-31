@@ -122,7 +122,7 @@ describe('useSearchText', () => {
 
 describe('useSuggestions', () => {
   it('steps round the suggestions, until they’re dismissed', () => {
-    const { result } = renderHook(() => useSuggestions({ completion: completeQuery('direction = ', 12), valuesFor: () => ['in', 'out'] }));
+    const { result } = renderHook(() => useSuggestions({ completion: completeQuery('direction = ', 12), listValues: () => ['in', 'out'] }));
     expect(result.current.isShowing).toBe(false);
     act(() => {
       result.current.track(true);
@@ -199,7 +199,7 @@ describe('useCompletion', () => {
 describe('useQueryInput', () => {
   it('types, takes a suggestion and searches', () => {
     const onSearch = vi.fn();
-    const { result } = renderHook(() => useQueryInput({ value: '', valuesFor: NOTHING_KNOWN, onSearch }));
+    const { result } = renderHook(() => useQueryInput({ value: '', listValues: NOTHING_KNOWN, onSearch }));
     act(() => {
       result.current.choices.track(true);
       result.current.type({ target: { value: 'pay', selectionStart: 3 } } as never);

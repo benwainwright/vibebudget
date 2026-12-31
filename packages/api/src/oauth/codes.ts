@@ -28,12 +28,12 @@ export interface CodeExchange {
   redirect_uri?: string | undefined;
 }
 
-const challengeOf = (verifier: string) => createHash('sha256').update(verifier).digest('base64url');
+const hashChallenge = (verifier: string) => createHash('sha256').update(verifier).digest('base64url');
 
 const isFor = (grant: Grant, exchange: CodeExchange): boolean =>
   grant.clientId === exchange.client_id &&
   grant.redirect === (exchange.redirect_uri ?? grant.redirect) &&
-  areSecretsEqual(challengeOf(exchange.code_verifier), grant.challenge);
+  areSecretsEqual(hashChallenge(exchange.code_verifier), grant.challenge);
 
 export class Codes {
   private readonly seal: Seal;

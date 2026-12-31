@@ -2,7 +2,7 @@ import { hasText } from '@budget/core';
 import { SpokenHead } from '#src/components/core/SpokenHead/SpokenHead.tsx';
 import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 import { Subtitle } from '#src/components/core/Subtitle.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import styles from './AmountsTable.module.css';
 
 export interface AmountRow {
@@ -26,7 +26,7 @@ export function AmountsTable({ title, columns, rows, total }: AmountsTableProper
         <Subtitle>{title}</Subtitle>
         {total !== undefined && (
           <span>
-            {money(total)}
+            {formatMoneyAmount(total)}
             <SpokenOnly> in all</SpokenOnly>
           </span>
         )}
@@ -39,7 +39,7 @@ export function AmountsTable({ title, columns, rows, total }: AmountsTableProper
               <th scope="row">{name}</th>
               {hasText(detail) && <td className={styles['detail']}>{detail}</td>}
               <td className={styles['amount']}>
-                {money(amount)}
+                {formatMoneyAmount(amount)}
                 {hasText(warning) && <div className={styles['warning']}>{warning}</div>}
               </td>
             </tr>

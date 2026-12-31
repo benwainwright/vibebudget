@@ -1,4 +1,4 @@
-import { required, type PotSettings } from '@budget/core';
+import { requirePresent, type PotSettings } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { queries } from './queries.ts';
@@ -11,7 +11,7 @@ export const useSavePotSettings = () =>
     affects: [['pots'], ['budget']],
     update: (cache, changes) =>
       cache.setQueryData(queries.pots().queryKey, (data) => {
-        const current = required(data);
+        const current = requirePresent(data);
         return { ...current, settings: { ...current.settings, ...changes } };
       }),
   });

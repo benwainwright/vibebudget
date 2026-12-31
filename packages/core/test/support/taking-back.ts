@@ -1,7 +1,7 @@
-import type { autoBudget, RecurringTransaction } from '#src/index.ts';
+import type { computeAutoBudget, RecurringTransaction } from '#src/index.ts';
 import { schedule } from './auto-budget.ts';
 
-export const takenBack = (result: ReturnType<typeof autoBudget>) =>
+export const takenBack = (result: ReturnType<typeof computeAutoBudget>) =>
   result.steps.filter((step) => step.reason.kind === 'overfunded').map((step) => [step.categoryId, step.amount]);
 
 export const december = (categoryId: string, amount: number) => ({ month: '2026-12', categoryId, amount });

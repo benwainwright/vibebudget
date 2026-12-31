@@ -1,10 +1,10 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
-import { categoryNamed } from '#src/offline/describe-change.ts';
-import { inTurn } from '#src/offline/in-turn.ts';
-import { hasText, required, type Category } from '@budget/core';
+import { sendOnce } from '#src/offline/sent-once.ts';
+import { getCategoryNamed } from '#src/offline/describe-change.ts';
+import { runInTurn } from '#src/offline/in-turn.ts';
+import { hasText, requirePresent, type Category } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
-import { temporaryId } from '#src/cache/temporary-id.ts';
+import { getTemporaryId } from '#src/cache/temporary-id.ts';
 import type { OptimisticOptions } from '#src/queries/useOptimistic.ts';
 import { changeCategories } from './arrange-budget.ts';
 
@@ -31,19 +31,19 @@ interface CategoryMove {
 type CategoryChanges = { readonly id: string } & Partial<Pick<Category, 'name' | 'hidden' | 'potId'>>;
 
 export const CATEGORY_ADDITION: OptimisticOptions<NewCategory, unknown> = {
-  mutationFn: (json) => unwrap(client.categories.$post({ json }, sentOnce())),
+  mutationFn: (json) => unwrap(client.categories.$post({ json }, sendOnce())),
   kept: ({ name }) => ({ label: `Add the category ${name}` }),
   affects: AFFECTED_BY_EDITS,
   update: (queryClient, { groupId, name }) => {
-    const category = { id: temporaryId(), groupId, name, sortOrder: Number.MAX_SAFE_INTEGER, hidden: false, potId: null };
+    const category = { id: getTemporaryId(), groupId, name, sortOrder: Number.MAX_SAFE_INTEGER, hidden: false, potId: null };
     changeCategories(queryClient, (data) => ({ ...data, categories: [...data.categories, category] }));
   },
 };
 
 export const CATEGORY_CHANGE: OptimisticOptions<CategoryChanges, unknown> = {
-  mutationFn: ({ id, ...changes }) => unwrap(client.categories[':id'].$patch({ param: { id }, json: changes }, sentOnce())),
+  mutationFn: ({ id, ...changes }) => unwrap(client.categories[':id'].$patch({ param: { id }, json: changes }, sendOnce())),
   kept: ({ id, potId }, queryClient) =>
-    potId === undefined ? { label: `Change the category ${categoryNamed(queryClient, id)}` } : undefined,
+    potId === undefined ? { label: `Change the category ${getCategoryNamed(queryClient, id)}` } : undefined,
   affects: [...AFFECTED_BY_EDITS, ['pots']],
   update: (queryClient, { id, ...changes }) => {
     changeCategories(queryClient, (data) => ({
@@ -61,7 +61,7 @@ export const CATEGORY_REMOVAL: OptimisticOptions<Removal, unknown> = {
   },
 };
 
-function moved(categories: readonly Category[], { id, groupId, ids }: CategoryMove): Category[] {
+function moveCategories(categories: readonly Category[], { id, groupId, ids }: CategoryMove): Category[] {
   const order = new Map(ids.map((categoryId, index) => [categoryId, index + 1]));
   return categories.map((category) => ({
     ...category,
@@ -72,13 +72,14 @@ function moved(categories: readonly Category[], { id, groupId, ids }: CategoryMo
 
 export const CATEGORY_MOVE: OptimisticOptions<CategoryMove, unknown> = {
   mutationFn: ({ id, groupId, ids }) => {
-    const regroup = () => unwrap(client.categories[':id'].$patch({ param: { id }, json: { groupId: required(groupId) } }, sentOnce()));
-    const reorder = () => unwrap(client.categories.order.$put({ json: { ids } }, sentOnce()));
-    return inTurn(hasText(groupId) ? [regroup, reorder] : [reorder]);
+    const regroup = () =>
+      unwrap(client.categories[':id'].$patch({ param: { id }, json: { groupId: requirePresent(groupId) } }, sendOnce()));
+    const reorder = () => unwrap(client.categories.order.$put({ json: { ids } }, sendOnce()));
+    return runInTurn(hasText(groupId) ? [regroup, reorder] : [reorder]);
   },
-  kept: ({ id }, queryClient) => ({ label: `Move the category ${categoryNamed(queryClient, id)}` }),
+  kept: ({ id }, queryClient) => ({ label: `Move the category ${getCategoryNamed(queryClient, id)}` }),
   affects: [...AFFECTED_BY_EDITS, ['pots']],
   update: (queryClient, move) => {
-    changeCategories(queryClient, (data) => ({ ...data, categories: moved(data.categories, move) }));
+    changeCategories(queryClient, (data) => ({ ...data, categories: moveCategories(data.categories, move) }));
   },
 };

@@ -23,7 +23,7 @@ export class AutoBudgetRunsStore {
     await this.database.update(schema.autoBudgetRuns).set(finish).where(eq(schema.autoBudgetRuns.id, id));
   }
 
-  public async lastCompletedRunStart(): Promise<string | null> {
+  public async findLastCompletedRunStart(): Promise<string | null> {
     const [last] = await this.database
       .select({ startedAt: schema.autoBudgetRuns.startedAt })
       .from(schema.autoBudgetRuns)
@@ -33,7 +33,7 @@ export class AutoBudgetRunsStore {
     return last?.startedAt ?? null;
   }
 
-  public async recentAutoBudgetRuns(limit: number) {
+  public async listRecentAutoBudgetRuns(limit: number) {
     return this.database
       .select()
       .from(schema.autoBudgetRuns)

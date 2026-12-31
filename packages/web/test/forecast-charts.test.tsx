@@ -1,5 +1,5 @@
 import { formatDate } from '#src/lib/format.ts';
-import { monthRange } from '@budget/core';
+import { listMonths } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { scale } from '#src/components/features/forecast/ForecastCharts/scale.ts';
@@ -170,7 +170,7 @@ describe('forecast report', () => {
   });
 
   it('leaves out some of the labels when there are too many months to fit', async () => {
-    const months = monthRange('2027-01', '2031-12');
+    const months = listMonths('2027-01', '2031-12');
     mockApi({
       'GET /api/accounts': [],
       'GET /api/reports/forecast': {

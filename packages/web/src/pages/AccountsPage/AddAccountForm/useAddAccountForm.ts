@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
-import { required, type AccountType } from '@budget/core';
+import { requirePresent, type AccountType } from '@budget/core';
 import type { AddAccountFormProperties } from './AddAccountForm.tsx';
 import { useWithdrawalsFrom } from '#src/pages/AccountsPage/useWithdrawalsFrom.ts';
 import { useCreateAccount } from './useCreateAccount.ts';
@@ -24,7 +24,7 @@ export function useAddAccountForm({ onDone, preset }: AddAccountFormProperties) 
     if (!isRight()) {
       return;
     }
-    create.mutate({ name, type, startingBalance: required(startingBalance), onBudget, withdrawalsFrom: saving });
+    create.mutate({ name, type, startingBalance: requirePresent(startingBalance), onBudget, withdrawalsFrom: saving });
     onDone();
   };
   return { name, setName, type, setType, balance, setBalance, onBudget, setOnBudget, withdrawals, problems, show, submit };

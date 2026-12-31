@@ -1,4 +1,4 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import { DASHBOARD_SECTIONS, type DashboardLayout } from '@budget/core';
 import { useState } from 'react';
 import { client } from '#src/api/client.ts';
@@ -14,7 +14,7 @@ export function useDashboardPage() {
   const { data, isLoadingError } = useDashboardLayout();
   const [customising, setCustomising] = useState(false);
   const save = useOptimistic({
-    mutationFn: (next: DashboardLayout) => unwrap(client.settings.dashboard.$put({ json: next }, sentOnce())),
+    mutationFn: (next: DashboardLayout) => unwrap(client.settings.dashboard.$put({ json: next }, sendOnce())),
     kept: () => ({ label: 'Rearrange the home page' }),
     scope: 'dashboard-layout',
     affects: [LAYOUT_KEY],

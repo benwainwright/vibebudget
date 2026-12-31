@@ -1,5 +1,5 @@
 import type { ImportedTransaction } from '#src/repository/shared.ts';
-import { asPending } from '#src/repository/pending.ts';
+import { toPending } from '#src/repository/pending.ts';
 import type { Repository } from '#src/repository/repository.ts';
 
 export async function replacePending(
@@ -14,6 +14,6 @@ export async function replacePending(
   });
   await repository.imports.importNew(
     accountId,
-    payments.map((payment) => asPending(payment)),
+    payments.map((payment) => toPending(payment)),
   );
 }

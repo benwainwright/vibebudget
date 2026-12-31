@@ -1,10 +1,10 @@
 import {
   type BudgetCategoryLine,
-  billsShort,
+  computeBillsShort,
   type BudgetMonth,
-  currentMonth,
-  givenUpAfterAdding,
-  givenUpAfterTaking,
+  getCurrentMonth,
+  computeGivenUpAfterAdding,
+  computeGivenUpAfterTaking,
   type Minor,
 } from '@budget/core';
 import { changeGivenUp } from './given-up-in-budget.ts';
@@ -15,7 +15,7 @@ interface Assignment {
   readonly amount: Minor;
 }
 
-function assignedLine(category: BudgetCategoryLine, { budget, amount }: Assignment): BudgetCategoryLine {
+function assignToLine(category: BudgetCategoryLine, { budget, amount }: Assignment): BudgetCategoryLine {
   const delta = amount - category.assigned;
   const available = category.available + delta;
   return {
@@ -25,9 +25,9 @@ function assignedLine(category: BudgetCategoryLine, { budget, amount }: Assignme
     targetFunded: category.target === null ? category.targetFunded : category.targetFunded + delta,
     ...(typeof category.surplus === 'number' && { surplus: category.surplus + delta }),
     billsShort:
-      budget.month < currentMonth()
+      budget.month < getCurrentMonth()
         ? 0
-        : billsShort({ scheduled: category.scheduled, available: available - (category.owedBefore ?? 0), until: budget.billsUntil }),
+        : computeBillsShort({ scheduled: category.scheduled, available: available - (category.owedBefore ?? 0), until: budget.billsUntil }),
   };
 }
 
@@ -45,7 +45,7 @@ export function assignInBudget(assignment: Assignment): BudgetMonth {
           ...group,
           assigned: group.assigned + delta,
           available: group.available + delta,
-          categories: group.categories.map((category) => (isAssigned(category) ? assignedLine(category, assignment) : category)),
+          categories: group.categories.map((category) => (isAssigned(category) ? assignToLine(category, assignment) : category)),
         }
       : group,
   );
@@ -58,13 +58,13 @@ export function assignInBudget(assignment: Assignment): BudgetMonth {
   };
 }
 
-const lineIn = (budget: BudgetMonth, categoryId: string) =>
+const findLineIn = (budget: BudgetMonth, categoryId: string) =>
   budget.groups.flatMap((group) => group.categories).find((category) => category.id === categoryId);
 
 export function assignByHandInBudget(assignment: Assignment): BudgetMonth {
   const { budget, categoryId, amount } = assignment;
-  const added = amount - (lineIn(budget, categoryId)?.assigned ?? 0);
-  return changeGivenUp({ budget: assignInBudget(assignment), categoryId, givenUpIn: (line) => givenUpAfterAdding(line, added) });
+  const added = amount - (findLineIn(budget, categoryId)?.assigned ?? 0);
+  return changeGivenUp({ budget: assignInBudget(assignment), categoryId, givenUpIn: (line) => computeGivenUpAfterAdding(line, added) });
 }
 
 interface MoneyMove {
@@ -74,13 +74,13 @@ interface MoneyMove {
 }
 
 export function moveInBudget(budget: BudgetMonth, { fromCategoryId, toCategoryId, amount }: MoneyMove): BudgetMonth {
-  const from = lineIn(budget, fromCategoryId);
+  const from = findLineIn(budget, fromCategoryId);
   const taken = assignInBudget({ budget, categoryId: fromCategoryId, amount: (from?.assigned ?? 0) - amount });
-  const givenUp = from ? givenUpAfterTaking(from, amount) : 0;
+  const givenUp = from ? computeGivenUpAfterTaking(from, amount) : 0;
   return assignByHandInBudget({
     budget: changeGivenUp({ budget: taken, categoryId: fromCategoryId, givenUpIn: () => givenUp }),
     categoryId: toCategoryId,
-    amount: (lineIn(budget, toCategoryId)?.assigned ?? 0) + amount,
+    amount: (findLineIn(budget, toCategoryId)?.assigned ?? 0) + amount,
   });
 }
 

@@ -7,7 +7,7 @@ export function toCategorise({ toCategorise: waiting, recent }: Pick<Dashboard, 
   return [...waiting, ...others];
 }
 
-export function nextToCategorise(list: readonly ToCategorise[], item: ToCategorise): ToCategorise | undefined {
+export function findNextToCategorise(list: readonly ToCategorise[], item: ToCategorise): ToCategorise | undefined {
   const rest = list.filter((other) => other !== item);
   return rest.at(list.indexOf(item)) ?? rest[0];
 }

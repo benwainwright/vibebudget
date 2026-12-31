@@ -76,7 +76,7 @@ describe('the sync that runs every minute', () => {
   it('syncs when Monzo’s access runs out, which renews it', async () => {
     await quickSync();
     const refresh = vi.spyOn(MonzoClient.prototype, 'refresh');
-    const balance = vi.spyOn(MonzoClient.prototype, 'balance');
+    const balance = vi.spyOn(MonzoClient.prototype, 'getBalance');
     for (let time = 0; time < 3; time++) {
       balance.mockRejectedValueOnce(new MonzoError(401, '{}'));
     }
@@ -108,7 +108,7 @@ describe('the sync that runs every minute', () => {
 
   it('waits for the next minute when Monzo can’t be reached', async () => {
     await quickSync();
-    vi.spyOn(MonzoClient.prototype, 'pots').mockRejectedValueOnce(new Error('offline'));
+    vi.spyOn(MonzoClient.prototype, 'listPots').mockRejectedValueOnce(new Error('offline'));
     later(MINUTE);
     expect(await quickSync()).toEqual([]);
     expect(seeded.logs).toContain('[sync] Couldn’t check the bank for changes {"error":"offline"}');
@@ -119,7 +119,7 @@ describe('the sync that runs every minute', () => {
 
   it('stops asking for an hour once Monzo wants you to reconnect', async () => {
     await quickSync();
-    const balance = vi.spyOn(MonzoClient.prototype, 'balance').mockRejectedValue(new MonzoError(401, '{}'));
+    const balance = vi.spyOn(MonzoClient.prototype, 'getBalance').mockRejectedValue(new MonzoError(401, '{}'));
     vi.spyOn(MonzoClient.prototype, 'refresh').mockRejectedValue(new MonzoError(401, '{}'));
     later(MINUTE);
     const [first] = await quickSync();
@@ -151,7 +151,7 @@ describe('the sync that runs every minute', () => {
 describe('a quick sync before it knows what Monzo holds', () => {
   it('tries again in ten minutes when it can’t see what Monzo holds before a sync', async () => {
     await link();
-    vi.spyOn(MonzoClient.prototype, 'balance').mockRejectedValueOnce(new Error('offline'));
+    vi.spyOn(MonzoClient.prototype, 'getBalance').mockRejectedValueOnce(new Error('offline'));
     expect(await quickSync()).toHaveLength(1);
     expect(seeded.logs).toContain('[sync] Couldn’t check the bank for changes {"error":"offline"}');
     later(9 * MINUTE);

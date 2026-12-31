@@ -1,4 +1,4 @@
-import { messageOf } from '@budget/core';
+import { getMessage } from '@budget/core';
 import { attempt } from '#src/attempt.ts';
 import type { JobContext } from './context.ts';
 import type { WebhookRegistration } from './webhook-registration.ts';
@@ -9,14 +9,14 @@ interface DailySyncInput {
   address: string;
 }
 
-export async function dailySync({ jobContext: { bank, autoBudgeter, pots, warnings }, webhooks, address }: DailySyncInput) {
+export async function runDailySync({ jobContext: { bank, autoBudgeter, pots, warnings }, webhooks, address }: DailySyncInput) {
   if (!bank.enabled) {
     return { results: [] };
   }
   const { origin } = new URL(address);
-  const before = await autoBudgeter.beforeSync();
+  const before = await autoBudgeter.readBeforeSync();
   const results = await bank.syncAll({ full: true });
-  const autoBudget = await autoBudgeter.afterSync({ results, via: 'daily sync', origin, before });
+  const autoBudget = await autoBudgeter.runAfterSync({ results, via: 'daily sync', origin, before });
   const potResult = autoBudget ? autoBudget.pots : await syncPots(pots);
   const registered = await webhooks.register(address, 'daily sync');
   const warned = await warnings.check({ origin });
@@ -26,5 +26,5 @@ export async function dailySync({ jobContext: { bank, autoBudgeter, pots, warnin
 const syncPots = (pots: JobContext['pots']) =>
   attempt(
     () => pots.run({ justSynced: true }),
-    (error) => ({ error: messageOf(error) }),
+    (error) => ({ error: getMessage(error) }),
   );

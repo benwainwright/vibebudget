@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { useIsReturning } from '#src/app/AppRoutes/useIsReturning.ts';
-import { firstRows } from '#src/components/core/FirstRows/first-rows.ts';
+import { listFirstRows } from '#src/components/core/FirstRows/first-rows.ts';
 import { Returning } from '#src/components/core/FirstRows/returning-context.ts';
 import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
 import { useIsAllDrawn } from '#src/components/core/FirstRows/useIsAllDrawn.ts';
@@ -28,9 +28,9 @@ function drawnBy(wrapper?: typeof Back) {
 
 describe('firstRows', () => {
   it('takes as many as fill the screen', () => {
-    expect(firstRows({ items, count: 3 })).toEqual(['a', 'b', 'c']);
-    expect(firstRows({ items, count: 10 })).toEqual(items);
-    expect(firstRows({ items, count: 5, rowsIn: () => 3 })).toEqual(['a', 'b']);
+    expect(listFirstRows({ items, count: 3 })).toEqual(['a', 'b', 'c']);
+    expect(listFirstRows({ items, count: 10 })).toEqual(items);
+    expect(listFirstRows({ items, count: 5, rowsIn: () => 3 })).toEqual(['a', 'b']);
   });
 });
 

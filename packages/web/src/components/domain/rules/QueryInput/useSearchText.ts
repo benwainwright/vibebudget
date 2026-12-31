@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { grammarFor } from './grammar-for.ts';
+import { buildGrammarFor } from './grammar-for.ts';
 import type { QueryInputProperties } from './types.ts';
 
 const PAUSE_MS = 400;
@@ -18,7 +18,7 @@ function searchFor({ isWanted, text, onSearch }: SearchRequest) {
   }
 }
 
-function afterPause(work: () => void) {
+function runAfterPause(work: () => void) {
   const timer = setTimeout(work, PAUSE_MS);
   return () => {
     clearTimeout(timer);
@@ -40,12 +40,12 @@ function useTypedText(value: string) {
 export function useSearchText({ value, onSearch, onSet, onChange, rule = false }: SearchTextInput) {
   const [text, setTyped] = useTypedText(value);
   const [paused, setPaused] = useState(true);
-  const { isSetting, ...grammar } = grammarFor({ text, rule, canSet: onSet !== undefined });
+  const { isSetting, ...grammar } = buildGrammarFor({ text, rule, canSet: onSet !== undefined });
   const parsed = grammar.parse(text);
 
   useEffect(
     () =>
-      afterPause(() => {
+      runAfterPause(() => {
         setPaused(true);
         searchFor({ isWanted: parsed.ok && !isSetting && text.trim() !== value, text, onSearch });
       }),

@@ -1,15 +1,15 @@
-import { foundText } from '#src/pages/TransactionsPage/found-text.ts';
-import { inTextOrder, type Category, INCOME_CATEGORY_ID, type Account, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { describeFoundText } from '#src/pages/TransactionsPage/found-text.ts';
+import { compareText, type Category, INCOME_CATEGORY_ID, type Account, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { MouseEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { headline, triggerText } from '#src/auto-budget/run-text.ts';
+import { describeHeadline, describeTriggerText } from '#src/auto-budget/run-text.ts';
 import { forgetEverything } from '#src/api/forget-everything.ts';
 import { isTokenChange } from '#src/api/token-store.ts';
 import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
-import { ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
-import { categoryName } from '#src/lib/labels.ts';
-import { pressableRow } from '#src/lib/pressable-row.ts';
-import { tableLabel } from '#src/components/core/DataTable/table-parts.tsx';
+import { toRule, buildScheduleFrom } from '#src/lib/from-transaction.ts';
+import { getCategoryName } from '#src/lib/labels.ts';
+import { buildPressableRow } from '#src/lib/pressable-row.ts';
+import { buildTableLabel } from '#src/components/core/DataTable/table-parts.tsx';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -20,7 +20,7 @@ const presses = ({ target, except, isShift = false }: { target: string; except?:
     <div id="row"><span id="text">Text</span><button><i id="icon"></i></button><em class="menu"><b id="choice"></b></em></div>
     <div id="elsewhere"></div>`;
   const onPress = vi.fn();
-  const row = pressableRow(onPress, except);
+  const row = buildPressableRow(onPress, except);
   row.onClick({
     target: document.querySelector(target),
     currentTarget: document.querySelector('#row'),
@@ -31,7 +31,7 @@ const presses = ({ target, except, isShift = false }: { target: string; except?:
 
 const mouseDown = (selector: string, isShift: boolean) => {
   const preventDefault = vi.fn();
-  pressableRow(vi.fn()).onMouseDown({
+  buildPressableRow(vi.fn()).onMouseDown({
     target: document.querySelector(selector),
     shiftKey: isShift,
     preventDefault,
@@ -65,14 +65,14 @@ describe('pressing a row', () => {
   });
 
   it('is marked for its styles', () => {
-    expect(pressableRow(vi.fn())).toHaveProperty('data-pressable', true);
+    expect(buildPressableRow(vi.fn())).toHaveProperty('data-pressable', true);
   });
 });
 
 describe('a table’s label', () => {
   it('uses the same table each time, so it isn’t drawn again', () => {
-    expect(tableLabel('Payees')).toBe(tableLabel('Payees'));
-    expect(tableLabel('Payees')).not.toBe(tableLabel('Rules'));
+    expect(buildTableLabel('Payees')).toBe(buildTableLabel('Payees'));
+    expect(buildTableLabel('Payees')).not.toBe(buildTableLabel('Rules'));
   });
 });
 
@@ -86,7 +86,7 @@ describe('a category’s name', () => {
       { id: 'main', name: 'Main' },
       { id: 'isa', name: 'ISA' },
     ] as Account[];
-    const named = (categoryId: string | null) => categoryName({ categoryId, categories, accounts });
+    const named = (categoryId: string | null) => getCategoryName({ categoryId, categories, accounts });
     expect(named('fun')).toBe('Fun');
     expect(named('gone')).toBe('Unknown category');
     expect(named(null)).toBe('Uncategorised');
@@ -100,7 +100,7 @@ describe('a category’s name', () => {
 const transaction = (fields: Partial<Transaction>) =>
   ({ payee: 'ACME', date: '2026-12-01', amount: 100, categoryId: null, transferAccountId: null, ...fields }) as Transaction;
 
-const isSalary = (fields: Partial<Transaction>) => scheduleFrom(transaction(fields)).isSalary;
+const isSalary = (fields: Partial<Transaction>) => buildScheduleFrom(transaction(fields)).isSalary;
 
 describe('starting from a transaction', () => {
   it('makes a schedule a salary only when it’s money in, for Ready to Assign', () => {
@@ -110,8 +110,8 @@ describe('starting from a transaction', () => {
   });
 
   it('names a rule after the payee, without the spaces around it', () => {
-    expect(ruleFrom(transaction({ payee: '  ACME ' }))).toMatchObject({ name: 'ACME', query: 'payee = ACME' });
-    expect(ruleFrom(transaction({ payee: '  ' }))).toHaveProperty('name', 'New rule');
+    expect(toRule(transaction({ payee: '  ACME ' }))).toMatchObject({ name: 'ACME', query: 'payee = ACME' });
+    expect(toRule(transaction({ payee: '  ' }))).toHaveProperty('name', 'New rule');
   });
 });
 
@@ -120,19 +120,19 @@ const run = (fields: object) => ({ status: 'done', outcome: { assigned: 0, steps
 describe('what an auto budget run says', () => {
   it('is whether it finished, and what it assigned or took back', () => {
     const overfunded = { amount: -300, reason: { kind: 'overfunded' } };
-    expect(headline(run({ status: 'running', outcome: null }))).toBe('Auto budget is running');
-    expect(headline(run({ status: 'failed' }))).toBe('Auto budget didn’t finish');
-    expect(headline(run({ outcome: null }))).toBe('Auto budget didn’t finish');
-    expect(headline(run({ outcome: { assigned: 500, steps: [overfunded] } }))).toBe('Auto budget assigned £5.00');
-    expect(headline(run({ outcome: { assigned: 0, steps: [overfunded, { amount: 900, reason: { kind: 'target' } }] } }))).toBe(
+    expect(describeHeadline(run({ status: 'running', outcome: null }))).toBe('Auto budget is running');
+    expect(describeHeadline(run({ status: 'failed' }))).toBe('Auto budget didn’t finish');
+    expect(describeHeadline(run({ outcome: null }))).toBe('Auto budget didn’t finish');
+    expect(describeHeadline(run({ outcome: { assigned: 500, steps: [overfunded] } }))).toBe('Auto budget assigned £5.00');
+    expect(describeHeadline(run({ outcome: { assigned: 0, steps: [overfunded, { amount: 900, reason: { kind: 'target' } }] } }))).toBe(
       'Auto budget put £3.00 back in Ready to Assign',
     );
-    expect(headline(run({}))).toBe('Auto budget had nothing to assign');
+    expect(describeHeadline(run({}))).toBe('Auto budget had nothing to assign');
   });
 
   it('is what started it', () => {
-    expect(triggerText({ kind: 'manual' })).toBe('You pressed Auto budget');
-    expect(triggerText({ kind: 'month', month: '2027-01' })).toBe('January 2027 started');
+    expect(describeTriggerText({ kind: 'manual' })).toBe('You pressed Auto budget');
+    expect(describeTriggerText({ kind: 'month', month: '2027-01' })).toBe('January 2027 started');
   });
 });
 
@@ -144,7 +144,7 @@ describe('what the browser keeps', () => {
       localStorage.setItem(key, 'x');
     }
     forgetEverything();
-    expect(Object.keys(localStorage).toSorted(inTextOrder)).toEqual(['budget.cached', 'budget.theme', 'other']);
+    expect(Object.keys(localStorage).toSorted(compareText)).toEqual(['budget.cached', 'budget.theme', 'other']);
   });
 
   it('is a change of session when the token changes, or everything is cleared', () => {
@@ -157,10 +157,10 @@ describe('what the browser keeps', () => {
 describe('foundText', () => {
   it('says how many a search found, once there are some', () => {
     const found = { isLoading: false, count: 2, hasMore: false, queryText: 'tesco' };
-    expect(foundText(found)).toBe('Showing 2 transactions');
-    expect(foundText({ ...found, hasMore: true })).toBe('Showing the first 2 transactions');
-    expect(foundText({ ...found, isLoading: true })).toBe('');
-    expect(foundText({ ...found, count: 0 })).toBe('');
-    expect(foundText({ ...found, queryText: '' })).toBe('');
+    expect(describeFoundText(found)).toBe('Showing 2 transactions');
+    expect(describeFoundText({ ...found, hasMore: true })).toBe('Showing the first 2 transactions');
+    expect(describeFoundText({ ...found, isLoading: true })).toBe('');
+    expect(describeFoundText({ ...found, count: 0 })).toBe('');
+    expect(describeFoundText({ ...found, queryText: '' })).toBe('');
   });
 });

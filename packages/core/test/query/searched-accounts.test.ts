@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { searchedAccounts } from '#src/query/searched-accounts.ts';
+import { buildSearchedAccounts } from '#src/query/searched-accounts.ts';
 
 describe('searchedAccounts', () => {
   it.each(['', 'payee = Cafe', 'account', 'account =', 'payee is empty'])('finds no account in “%s”', (text) => {
-    expect(searchedAccounts(text)).toEqual({ isNamed: false, names: [], isNothingElse: false });
+    expect(buildSearchedAccounts(text)).toEqual({ isNamed: false, names: [], isNothingElse: false });
   });
 
   it.each([
@@ -18,6 +18,6 @@ describe('searchedAccounts', () => {
     { text: 'account != Bills', names: [], isNothingElse: false },
     { text: 'account in [Bills, Fun]', names: [], isNothingElse: false },
   ])('reads “$text”', ({ text, names, isNothingElse }) => {
-    expect(searchedAccounts(text)).toEqual<unknown>({ isNamed: true, names, isNothingElse });
+    expect(buildSearchedAccounts(text)).toEqual<unknown>({ isNamed: true, names, isNothingElse });
   });
 });

@@ -1,4 +1,4 @@
-import { valueFor, type SortOrder, type TransactionSort } from '@budget/core';
+import { getValue, type SortOrder, type TransactionSort } from '@budget/core';
 import { PlainButton } from '#src/components/core/PlainButton.tsx';
 import { SortArrows } from '#src/components/core/SortArrows.tsx';
 import { COLUMN_LABELS } from './columns.ts';
@@ -16,7 +16,7 @@ interface SortButtonProperties extends Sorting {
 const ARROWS = { asc: 'up', desc: 'down' } as const;
 
 export function SortButton({ column, sort, order, onSort }: SortButtonProperties) {
-  const label = valueFor(COLUMN_LABELS, column);
+  const label = getValue(COLUMN_LABELS, column);
   return (
     <PlainButton
       onClick={() => {
@@ -26,7 +26,7 @@ export function SortButton({ column, sort, order, onSort }: SortButtonProperties
       style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 'inherit' }}
     >
       {label}
-      <SortArrows direction={column === sort ? valueFor(ARROWS, order) : null} />
+      <SortArrows direction={column === sort ? getValue(ARROWS, order) : null} />
     </PlainButton>
   );
 }

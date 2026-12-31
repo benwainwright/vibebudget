@@ -1,10 +1,10 @@
 import { hasText } from '@budget/core';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { shownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
+import { listShownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
 import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 import { useTransactionActions } from '#src/components/domain/transactions/TransactionRow/useTransactionActions.ts';
-import { clause, payeeLink } from '#src/lib/search-link.ts';
+import { getClause, getPayeeLink } from '#src/lib/search-link.ts';
 import type { useColumnChoice } from '#src/components/domain/transactions/TransactionTable/useColumnChoice.ts';
 import type { usePicked } from './usePicked.ts';
 import type { useTransactionNames } from './useTransactionNames.ts';
@@ -25,17 +25,17 @@ interface RowContextInput
 
 type Searches = Pick<RowContext, 'onTag' | 'onPayeeTag' | 'onPayee'>;
 
-function searchesFor({ list, accountClause }: Pick<RowContextInput, 'list' | 'accountClause'>): Searches {
-  const inAccount = (query: string) => (hasText(accountClause) ? `${accountClause} and ${query}` : query);
+function buildSearchesFor({ list, accountClause }: Pick<RowContextInput, 'list' | 'accountClause'>): Searches {
+  const getInAccount = (query: string) => (hasText(accountClause) ? `${accountClause} and ${query}` : query);
   return {
     onTag: (tag) => {
-      list.search(inAccount(clause('tag', tag)));
+      list.search(getInAccount(getClause('tag', tag)));
     },
     onPayeeTag: (tag) => {
-      list.search(inAccount(clause('payee.tag', tag)));
+      list.search(getInAccount(getClause('payee.tag', tag)));
     },
     onPayee: (payee) => {
-      const query = inAccount(clause('payee', payee));
+      const query = getInAccount(getClause('payee', payee));
       if (query !== list.queryText.trim()) {
         list.search(query);
       }
@@ -50,7 +50,7 @@ export function useRowContext({ accountId, isReady, known, list, accountClause, 
   const { names, ...lists } = known;
   return {
     ...row,
-    columns: shownColumns({ layout: row.layout, hidden, hasAccount: isReady && !hasText(accountId), hasBalance }),
+    columns: listShownColumns({ layout: row.layout, hidden, hasAccount: isReady && !hasText(accountId), hasBalance }),
     ...lists,
     accountName: names.accounts,
     scheduleName: names.schedules,
@@ -59,8 +59,8 @@ export function useRowContext({ accountId, isReady, known, list, accountClause, 
     tagging,
     onTagPayee,
     openPayee: (payee) => {
-      void navigate(payeeLink(payee));
+      void navigate(getPayeeLink(payee));
     },
-    ...searchesFor({ list, accountClause }),
+    ...buildSearchesFor({ list, accountClause }),
   };
 }

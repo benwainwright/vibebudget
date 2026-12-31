@@ -1,7 +1,7 @@
 import type { Account, Category } from '@budget/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { isTransferChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
-import { categoryName } from '#src/lib/labels.ts';
+import { getCategoryName } from '#src/lib/labels.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { isFocusLost } from '#src/lib/focusable.ts';
 import type { CategorySelectProperties } from '#src/components/domain/categories/CategorySelect/types.ts';
@@ -37,7 +37,7 @@ export function useLazyCategorySelect({ value, categories, accounts, onChange, o
     isListOpen,
     field,
     isTransfer: isTransferChoice(value),
-    name: value === null ? '' : categoryName({ categoryId: value, categories, accounts }),
+    name: value === null ? '' : getCategoryName({ categoryId: value, categories, accounts }),
     open: () => {
       setActive(true);
     },

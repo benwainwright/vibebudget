@@ -1,5 +1,12 @@
-import { hasText, type RecurringTransaction, type RecurringInput, type UpdateRecurringInput, type IsoDate, required } from '@budget/core';
-import { RECURRING_COLUMNS, id, ON_BOOKS } from './shared.ts';
+import {
+  hasText,
+  type RecurringTransaction,
+  type RecurringInput,
+  type UpdateRecurringInput,
+  type IsoDate,
+  requirePresent,
+} from '@budget/core';
+import { RECURRING_COLUMNS, createId, ON_BOOKS } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq, isNotNull, and, notInArray, desc, isNull } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
@@ -44,9 +51,9 @@ export class SchedulesStore {
       .from(schema.recurringTransactions);
     const [row] = await this.database
       .insert(schema.recurringTransactions)
-      .values({ id: id(), ...input, sortOrder: required(last).next })
+      .values({ id: createId(), ...input, sortOrder: requirePresent(last).next })
       .returning(RECURRING_COLUMNS);
-    return required(row);
+    return requirePresent(row);
   }
 
   public async updateRecurring(recurringId: string, changes: UpdateRecurringInput): Promise<RecurringTransaction> {
@@ -96,8 +103,8 @@ export class SchedulesStore {
       .where(and(eq(schema.transactions.recurringId, recurringId), notInArray(schema.transactions.id, byHand)));
   }
 
-  public async scheduleAndSettled(recurringId: string): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
-    const [schedules, matches] = await Promise.all([this.listRecurring(), this.recurringMatches()]);
+  public async getScheduleAndSettled(recurringId: string): Promise<{ schedule: RecurringTransaction; settled: IsoDate[] }> {
+    const [schedules, matches] = await Promise.all([this.listRecurring(), this.listRecurringMatches()]);
     const schedule = schedules.find((candidate) => candidate.id === recurringId);
     if (!schedule) {
       throw new NotFoundError('Scheduled payment', recurringId);
@@ -105,7 +112,7 @@ export class SchedulesStore {
     return { schedule, settled: matches.filter((match) => match.recurringId === recurringId).map((match) => match.date) };
   }
 
-  public async recurringMatches(): Promise<RecurringMatch[]> {
+  public async listRecurringMatches(): Promise<RecurringMatch[]> {
     const [seen, dismissed] = await Promise.all([
       this.database
         .select({

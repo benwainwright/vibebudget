@@ -3,7 +3,7 @@ const FOCUSABLE = 'a[href], button:enabled, input:enabled, select:enabled, texta
 const isReachable = (element: HTMLElement) =>
   element.tabIndex >= 0 && element.closest('[inert]') === null && element.checkVisibility({ visibilityProperty: true });
 
-export const focusableIn = (place: ParentNode) =>
+export const listFocusableIn = (place: ParentNode) =>
   [...place.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => isReachable(element));
 
 export const isFocusLost = () => document.activeElement === null || document.activeElement === document.body;

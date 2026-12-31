@@ -1,5 +1,5 @@
-import { type BudgetGroupLine, required } from '@budget/core';
-import { sorted } from '#src/budget/arrange-budget.ts';
+import { type BudgetGroupLine, requirePresent } from '@budget/core';
+import { sortItems } from '#src/budget/arrange-budget.ts';
 import { moveAmongShown } from '#src/budget/move-among-shown.ts';
 import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
@@ -23,18 +23,18 @@ export function useBudgetTable({ found, lines, list, edits, isSearching }: Budge
   );
   const { mutate: saveGroupOrder } = edits.reorderGroups;
   const { mutate: saveMove } = edits.moveCategory;
-  const nameOf = (id: string) => required(byId.get(id)).name;
-  const inLane = (group: BudgetGroupLine, shown: readonly Lane[]): BudgetGroupLine => {
-    const { items } = required(shown.find((lane) => lane.id === group.id));
+  const nameOf = (id: string) => requirePresent(byId.get(id)).name;
+  const keepInLane = (group: BudgetGroupLine, shown: readonly Lane[]): BudgetGroupLine => {
+    const { items } = requirePresent(shown.find((lane) => lane.id === group.id));
     return { ...group, categories: items.map((id) => byId.get(id)).filter((line) => line !== undefined) };
   };
   const reorderGroups = (order: string[]) => {
-    const all = sorted(required(list).groups).map((group) => group.id);
+    const all = sortItems(requirePresent(list).groups).map((group) => group.id);
     saveGroupOrder(fillShown(all, order).filter((id) => !isUnsaved(id)));
   };
   const moveCategory = (id: string, shown: Lane[]) => {
-    saveMove(moveAmongShown({ categoriesData: required(list), id, shown }));
+    saveMove(moveAmongShown({ categoriesData: requirePresent(list), id, shown }));
   };
   const isExpanded = (id: string) => isSearching || !collapsed.has(id);
-  return { drawn, lanes, nameOf, inLane, reorderGroups, moveCategory, isExpanded, toggleGroup };
+  return { drawn, lanes, nameOf, inLane: keepInLane, reorderGroups, moveCategory, isExpanded, toggleGroup };
 }

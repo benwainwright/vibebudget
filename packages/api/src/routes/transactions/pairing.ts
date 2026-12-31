@@ -1,23 +1,23 @@
-import { dataEtag } from '#src/app/data-etag.ts';
+import { declareDataEtag } from '#src/app/data-etag.ts';
 import { handEntrySchema, pairSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { type AppContext, idParameter } from '#src/routes/context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
-export function pairingRoutes({ repository }: AppContext) {
+export function createPairingRoutes({ repository }: AppContext) {
   return new Hono()
     .post('/transactions/by-hand', zValidator('json', handEntrySchema), async (request) =>
       request.json(await repository.typedIn.addByHand(request.req.valid('json')), HttpStatus.Created),
     )
 
-    .get('/transactions/awaiting', dataEtag(repository, { sources: ['transactions', 'transaction_splits'] }), async (request) =>
-      request.json(await repository.typedIn.awaitingBank(), HttpStatus.Ok),
+    .get('/transactions/awaiting', declareDataEtag(repository, { sources: ['transactions', 'transaction_splits'] }), async (request) =>
+      request.json(await repository.typedIn.listAwaitingBank(), HttpStatus.Ok),
     )
 
     .get(
       '/transactions/:id/pair-options',
-      dataEtag(repository, { sources: ['transactions', 'accounts'] }),
+      declareDataEtag(repository, { sources: ['transactions', 'accounts'] }),
       zValidator('param', idParameter),
       async (request) => request.json(await repository.typedIn.pairOptions(request.req.valid('param').id), HttpStatus.Ok),
     )

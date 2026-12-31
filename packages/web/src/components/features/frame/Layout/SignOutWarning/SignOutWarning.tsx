@@ -1,5 +1,5 @@
 import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx';
-import { counted } from '#src/lib/counted.ts';
+import { formatCount } from '#src/lib/counted.ts';
 
 interface SignOutWarningProperties {
   readonly toLose: number;
@@ -17,7 +17,7 @@ export function SignOutWarning({ toLose, onSignOut, onStay }: SignOutWarningProp
       onConfirm={onSignOut}
       onClose={onStay}
     >
-      {counted(toLose, 'change')} made offline still to be saved. Signing out now loses {toLose === 1 ? 'it' : 'them'}.
+      {formatCount(toLose, 'change')} made offline still to be saved. Signing out now loses {toLose === 1 ? 'it' : 'them'}.
     </ConfirmPanel>
   );
 }

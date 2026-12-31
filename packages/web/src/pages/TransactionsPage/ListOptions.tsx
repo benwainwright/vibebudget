@@ -1,4 +1,4 @@
-import { opensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
+import { buildOpensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
 import { MoreOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
 import type { ReactNode } from 'react';
@@ -36,7 +36,7 @@ export function ListOptions({ canCollapse, collapse, setCollapse, context, colum
         ref={opener}
         type="text"
         aria-label="List options"
-        {...opensPopUp(isOpen)}
+        {...buildOpensPopUp(isOpen)}
         icon={<MoreOutlined aria-hidden />}
         style={{ color: 'inherit' }}
       />

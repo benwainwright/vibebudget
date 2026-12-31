@@ -14,7 +14,7 @@ const NO_WORKER = {
   },
 };
 
-const ownDatabases = (databases: IDBFactory) => ({
+const buildOwnDatabases = (databases: IDBFactory) => ({
   open: (name: string, version?: number) => databases.open(`storybook.${name}`, version),
 });
 
@@ -22,7 +22,7 @@ export function keepApartFromApp() {
   replace(globalThis, {
     localStorage: new ForgottenStorage(),
     fetch: answerFromSamples(fetch.bind(globalThis)),
-    indexedDB: ownDatabases(indexedDB),
+    indexedDB: buildOwnDatabases(indexedDB),
   });
   replace(navigator, { serviceWorker: NO_WORKER });
   Reflect.deleteProperty(Navigator.prototype, 'setAppBadge');

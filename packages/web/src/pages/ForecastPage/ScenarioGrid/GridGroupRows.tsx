@@ -1,8 +1,8 @@
 import { AmountOrDash } from '#src/components/domain/money/AmountOrDash.tsx';
 import styles from './ScenarioGrid.module.css';
 import { DownOutlined, RightOutlined } from '@ant-design/icons';
-import { required, sum } from '@budget/core';
-import { whole } from '#src/lib/format.ts';
+import { requirePresent, sum } from '@budget/core';
+import { formatWhole } from '#src/lib/format.ts';
 import { GridRow } from './GridRow.tsx';
 import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
 import type { Grid, GridGroup } from './useScenarioGrid.ts';
@@ -31,7 +31,7 @@ export function GridGroupRows({ group, closed, toggle, real, planned, onOpen }: 
         </th>
         {planned.map(({ month, cells }) => (
           <td key={month} className="num">
-            <AmountOrDash amount={sum(group.categories.map(({ id }) => required(cells.get(id)).need))} show={whole} />
+            <AmountOrDash amount={sum(group.categories.map(({ id }) => requirePresent(cells.get(id)).need))} show={formatWhole} />
           </td>
         ))}
       </tr>

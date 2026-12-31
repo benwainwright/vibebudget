@@ -23,7 +23,7 @@ export interface LayoutProperties {
 
 export function Layout({ onSignOut }: LayoutProperties) {
   const { opened, setOpened, shownAccount, titleSlot, setTitleSlot, canAdd, ...layout } = useLayout();
-  const { toLose, askToSignOut, stay } = useSignOutWarning(onSignOut);
+  const { toLose, askToSignOut, keepOpen } = useSignOutWarning(onSignOut);
   const { isNarrow, close, page } = layout;
   const isInstalled = useIsInstalledWithMouse();
   const isMenuOver = isNarrow && opened;
@@ -34,7 +34,7 @@ export function Layout({ onSignOut }: LayoutProperties) {
       <AppLayout style={{ minHeight: '100vh' }}>
         <TopBar isBehind={isMenuOver} isNarrow={isNarrow} page={page} setTitleSlot={setTitleSlot} onSignOut={askToSignOut} />
         <NotLoadedNotice />
-        <SignOutWarning toLose={toLose} onSignOut={onSignOut} onStay={stay} />
+        <SignOutWarning toLose={toLose} onSignOut={onSignOut} onStay={keepOpen} />
         <AppLayout hasSider>
           <Sidebar {...layout} opened={opened} shownAccount={shownAccount} onSignOut={askToSignOut} />
           {isMenuOver && <button type="button" aria-label="Close menu" className={styles['navBackdrop']} onClick={close} />}

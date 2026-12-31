@@ -1,13 +1,13 @@
-import { required } from '#src/lookup.ts';
+import { requirePresent } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
-import { addMonths, monthRange, type Month } from '#src/month.ts';
-import { targetMonth } from '#src/targets.ts';
-import { askedLessIn, ruleFrom, targetIn } from './target-in.ts';
+import { addMonths, listMonths, type Month } from '#src/month.ts';
+import { buildTargetMonth } from '#src/targets.ts';
+import { readAskedLessIn, toRule, findTargetIn } from './target-in.ts';
 import type { BudgetInput } from './types.ts';
 
 export interface CategoryHistory {
   opening: Minor;
-  assignedIn: (month: Month) => Minor;
+  computeAssignedIn: (month: Month) => Minor;
   activityIn: (month: Month) => Minor;
 }
 
@@ -15,28 +15,28 @@ interface AskOfInput {
   budgetInput: BudgetInput;
   categoryId: string;
   month: Month;
-  assignedIn: (month: Month) => Minor;
+  computeAssignedIn: (month: Month) => Minor;
   leftover: Minor;
 }
 
-function askOf({ budgetInput, categoryId, month, assignedIn, leftover }: AskOfInput): {
+function askOf({ budgetInput, categoryId, month, computeAssignedIn, leftover }: AskOfInput): {
   need: Minor;
   funded: Minor;
   due: Minor;
 } {
-  const set = targetIn({ targets: budgetInput.targets, categoryId, month });
-  const rule = ruleFrom(set);
+  const set = findTargetIn({ targets: budgetInput.targets, categoryId, month });
+  const rule = toRule(set);
   if (rule === null) {
     return { need: 0, funded: 0, due: 0 };
   }
-  const { need, funded, dates } = targetMonth({
+  const { need, funded, dates } = buildTargetMonth({
     rule,
-    setIn: required(set).month,
+    setIn: requirePresent(set).month,
     month,
     funding: {
-      assignedIn,
+      computeAssignedIn,
       leftover,
-      ...askedLessIn(budgetInput, categoryId),
+      ...readAskedLessIn(budgetInput, categoryId),
     },
   });
   return { need, funded, due: rule.amount * dates.length };
@@ -50,17 +50,17 @@ interface LikelyNeedInput {
   history: CategoryHistory;
 }
 
-export function likelyNeed({ input, categoryId, month, current, history }: LikelyNeedInput): Minor {
+export function computeLikelyNeed({ input, categoryId, month, current, history }: LikelyNeedInput): Minor {
   const given = new Map<Month, Minor>();
-  const assignedIn = (earlier: Month) => given.get(earlier) ?? history.assignedIn(earlier);
+  const computeAssignedIn = (earlier: Month) => given.get(earlier) ?? history.computeAssignedIn(earlier);
   let leftover = history.opening;
-  const monthsBefore = monthRange(current, addMonths(month, -1));
+  const monthsBefore = listMonths(current, addMonths(month, -1));
   for (const each of monthsBefore) {
-    const { need, funded, due } = askOf({ budgetInput: input, categoryId, month: each, assignedIn, leftover });
-    const assigned = history.assignedIn(each) + Math.max(need - funded, 0);
+    const { need, funded, due } = askOf({ budgetInput: input, categoryId, month: each, computeAssignedIn, leftover });
+    const assigned = history.computeAssignedIn(each) + Math.max(need - funded, 0);
     given.set(each, assigned);
 
     leftover = Math.max(leftover + assigned - Math.max(due, -history.activityIn(each)), 0);
   }
-  return askOf({ budgetInput: input, categoryId, month, assignedIn, leftover }).need;
+  return askOf({ budgetInput: input, categoryId, month, computeAssignedIn, leftover }).need;
 }

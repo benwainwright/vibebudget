@@ -1,6 +1,6 @@
-import { valueIfKnown } from '@budget/core';
+import { findValueIfKnown } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
-import { refuse, toolAnswer, LONGEST_ANSWER } from '#src/mcp/tool-answer.ts';
+import { refuse, readToolAnswer, LONGEST_ANSWER } from '#src/mcp/tool-answer.ts';
 import { connectMcp } from '#test/support/mcp-client.ts';
 import { testApp } from '#test/support/people-fixtures.ts';
 
@@ -9,7 +9,7 @@ async function hinted(hint: 'readOnlyHint' | 'destructiveHint' | 'idempotentHint
   const { client } = await connectMcp({ app: testApp.app, token });
   const { tools } = await client.listTools();
   const names = tools
-    .filter(({ annotations }) => annotations !== undefined && valueIfKnown(annotations, hint) === true)
+    .filter(({ annotations }) => annotations !== undefined && findValueIfKnown(annotations, hint) === true)
     .map(({ name }) => name);
   return { all: tools.map(({ name }) => name), names };
 }
@@ -45,8 +45,8 @@ describe('what each tool says of itself', () => {
 describe('an answer to a tool', () => {
   it('is sent up to the longest there can be', async () => {
     const longest = 'x'.repeat(LONGEST_ANSWER);
-    expect(await toolAnswer(new Response(longest))).toEqual({ content: [{ type: 'text', text: longest }] });
-    expect(await toolAnswer(new Response(`${longest}x`))).toMatchObject({ isError: true });
+    expect(await readToolAnswer(new Response(longest))).toEqual({ content: [{ type: 'text', text: longest }] });
+    expect(await readToolAnswer(new Response(`${longest}x`))).toMatchObject({ isError: true });
     expect(refuse('No')).toEqual({ content: [{ type: 'text', text: 'No' }], isError: true });
   });
 });

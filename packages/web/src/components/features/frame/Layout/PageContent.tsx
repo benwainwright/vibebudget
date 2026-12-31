@@ -22,7 +22,7 @@ const narrowPadding = (canAdd: boolean) => ({
 const PADDING = 24;
 const WIDEST_PAGE = 1400;
 
-const widePadding = (isFullWidth: boolean) => ({
+const buildWidePadding = (isFullWidth: boolean) => ({
   padding: PADDING,
   ...(!isFullWidth && ({ boxSizing: 'border-box', maxWidth: WIDEST_PAGE + PADDING + PADDING } as const)),
 });
@@ -33,7 +33,7 @@ export function PageContent({ isBehind, isNarrow, canAdd, pathname, isFullWidth,
       id={MAIN}
       tabIndex={-1}
       inert={isBehind}
-      style={{ minWidth: 0, ...(isNarrow ? narrowPadding(canAdd) : widePadding(isFullWidth)) }}
+      style={{ minWidth: 0, ...(isNarrow ? narrowPadding(canAdd) : buildWidePadding(isFullWidth)) }}
     >
       <ErrorBoundary fallback={null}>
         <AutoBudgetNotice />

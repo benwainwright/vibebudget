@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { ReactNode } from 'react';
-import { valueFor } from '@budget/core';
+import { getValue } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
 import { useAnnouncer } from '#src/components/core/Announcer/useAnnouncer.ts';
 import { DRAG_HELP } from '#src/components/core/Sortable/drag-help.ts';
@@ -102,7 +102,7 @@ const dragging = () => {
   const { result } = renderHook(() => useLaneDragging({ lanes, onMoveItem, onReorderLanes }));
   const fire = (name: 'onDragStart' | 'onDragOver' | 'onDragEnd', event: never) => {
     act(() => {
-      valueFor(result.current.handlers, name)(event);
+      getValue(result.current.handlers, name)(event);
     });
   };
   return { result, fire, onMoveItem, onReorderLanes };

@@ -1,5 +1,5 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
-import { addMonths, formatMonth, MAX_FORECAST_MONTHS, monthRange, type Month } from '@budget/core';
+import { addMonths, formatMonth, MAX_FORECAST_MONTHS, listMonths, type Month } from '@budget/core';
 import { Button, Flex } from 'antd';
 import { SelectField } from '#src/components/core/SelectField.tsx';
 
@@ -11,7 +11,7 @@ interface MonthPickerProperties {
 
 export function MonthPicker({ first, value, onChange }: MonthPickerProperties) {
   const last = addMonths(first, MAX_FORECAST_MONTHS);
-  const options = monthRange(first, last).map((month) => ({ value: month, label: formatMonth(month) }));
+  const options = listMonths(first, last).map((month) => ({ value: month, label: formatMonth(month) }));
   const step = (by: -1 | 1) => () => {
     onChange(addMonths(value, by));
   };

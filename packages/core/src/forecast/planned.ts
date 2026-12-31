@@ -1,12 +1,12 @@
-import { firstDifference } from '#src/collections.ts';
+import { computeFirstDifference } from '#src/collections.ts';
 import { hasText } from '#src/text.ts';
-import { isSnoozed, ruleFrom, targetIn } from '#src/budget/target-in.ts';
+import { isSnoozed, toRule, findTargetIn } from '#src/budget/target-in.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
-import { LATE_DAYS, longestPeriod, type PaymentChange, type RecurringTransaction } from '#src/matching.ts';
+import { LATE_DAYS, computeLongestPeriod, type PaymentChange, type RecurringTransaction } from '#src/matching.ts';
 import type { Minor } from '#src/money.ts';
-import { addDays, lastDayOf, monthOf, monthRange, type IsoDate, type Month } from '#src/month.ts';
-import { payments, shares, unpaidPayments } from '#src/payments.ts';
-import { isShortTarget, shareDate, targetDates, type TargetRule } from '#src/targets.ts';
+import { addDays, getLastDayOf, getMonthOf, listMonths, type IsoDate, type Month } from '#src/month.ts';
+import { listPayments, listShares, listUnpaidPayments } from '#src/payments.ts';
+import { isShortTarget, shareDate, listTargetDates, type TargetRule } from '#src/targets.ts';
 import type { ForecastInput } from './types.ts';
 
 export interface Planned {
@@ -21,7 +21,7 @@ export interface Planned {
 }
 
 const ORDER_IN_DAY = { in: 0, out: 1, final: 2 };
-function orderInDay({ kind, amount }: Planned): number {
+function rankInDay({ kind, amount }: Planned): number {
   if (kind === 'final') {
     return ORDER_IN_DAY.final;
   }
@@ -30,10 +30,10 @@ function orderInDay({ kind, amount }: Planned): number {
 
 const FOREVER: IsoDate = '9999-12-31';
 
-const later = (first: IsoDate, second: IsoDate): IsoDate => (first > second ? first : second);
-const earlier = (first: IsoDate, second: IsoDate): IsoDate => (first < second ? first : second);
+const pickLater = (first: IsoDate, second: IsoDate): IsoDate => (first > second ? first : second);
+const pickEarlier = (first: IsoDate, second: IsoDate): IsoDate => (first < second ? first : second);
 
-const paidDatesOf = ({ matches }: ForecastInput, schedule: RecurringTransaction): IsoDate[] =>
+const listPaidDatesOf = ({ matches }: ForecastInput, schedule: RecurringTransaction): IsoDate[] =>
   matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
 
 interface LastPaymentDateInput {
@@ -43,23 +43,23 @@ interface LastPaymentDateInput {
   to: IsoDate;
 }
 
-function lastPaymentDate({ schedule, paid, today, to }: LastPaymentDateInput): IsoDate | undefined {
-  const ahead = schedule.frequency === 'once' ? FOREVER : addDays(to, longestPeriod(schedule.frequency));
+function findLastPaymentDate({ schedule, paid, today, to }: LastPaymentDateInput): IsoDate | undefined {
+  const ahead = schedule.frequency === 'once' ? FOREVER : addDays(to, computeLongestPeriod(schedule.frequency));
   return [
-    ...unpaidPayments({ schedule, paid, from: addDays(today, -LATE_DAYS), to: today }).map(() => today),
-    ...payments({ schedule, from: `${monthOf(today)}-01`, to: ahead }).map((payment) => payment.date),
+    ...listUnpaidPayments({ schedule, paid, from: addDays(today, -LATE_DAYS), to: today }).map(() => today),
+    ...listPayments({ schedule, from: `${getMonthOf(today)}-01`, to: ahead }).map((payment) => payment.date),
   ].at(-1);
 }
 
-function lastPaymentByCategory(input: ForecastInput, to: IsoDate): Map<string, IsoDate> {
+function findLastPaymentByCategory(input: ForecastInput, to: IsoDate): Map<string, IsoDate> {
   const until = new Map<string, IsoDate>();
   for (const schedule of input.recurring) {
     if (schedule.categoryId === null || schedule.amount === null || schedule.amount >= 0) {
       continue;
     }
-    const last = lastPaymentDate({ schedule, paid: paidDatesOf(input, schedule), today: input.today, to });
+    const last = findLastPaymentDate({ schedule, paid: listPaidDatesOf(input, schedule), today: input.today, to });
     if (hasText(last)) {
-      until.set(schedule.categoryId, later(last, until.get(schedule.categoryId) ?? ''));
+      until.set(schedule.categoryId, pickLater(last, until.get(schedule.categoryId) ?? ''));
     }
   }
   return until;
@@ -72,10 +72,10 @@ interface PlannedPaymentInput {
   today: IsoDate;
 }
 
-const plannedPayment = ({ schedule, payment, amount, today }: PlannedPaymentInput): Planned => ({
-  date: later(payment.date, today),
+const planPayment = ({ schedule, payment, amount, today }: PlannedPaymentInput): Planned => ({
+  date: pickLater(payment.date, today),
   expected: payment.date,
-  parts: shares(schedule, { ...payment, amount }),
+  parts: listShares(schedule, { ...payment, amount }),
   name: schedule.name,
   amount,
   kind: 'scheduled',
@@ -83,15 +83,15 @@ const plannedPayment = ({ schedule, payment, amount, today }: PlannedPaymentInpu
   categoryId: schedule.categoryId,
 });
 
-const plannedPayments = (input: ForecastInput, to: IsoDate): Planned[] =>
+const planPayments = (input: ForecastInput, to: IsoDate): Planned[] =>
   input.recurring.flatMap((schedule) =>
-    unpaidPayments({ schedule, paid: paidDatesOf(input, schedule), from: addDays(input.today, -LATE_DAYS), to }).flatMap((payment) =>
-      payment.amount === null ? [] : [plannedPayment({ schedule, payment, amount: payment.amount, today: input.today })],
+    listUnpaidPayments({ schedule, paid: listPaidDatesOf(input, schedule), from: addDays(input.today, -LATE_DAYS), to }).flatMap(
+      (payment) => (payment.amount === null ? [] : [planPayment({ schedule, payment, amount: payment.amount, today: input.today })]),
     ),
   );
 
-const ruleIn = ({ budget, categoryId, month }: { budget: BudgetInput; categoryId: string; month: Month }): TargetRule | null =>
-  ruleFrom(targetIn({ targets: budget.targets, categoryId, month }));
+const findRuleIn = ({ budget, categoryId, month }: { budget: BudgetInput; categoryId: string; month: Month }): TargetRule | null =>
+  toRule(findTargetIn({ targets: budget.targets, categoryId, month }));
 
 interface TargetDueDatesInput {
   budget: BudgetInput;
@@ -101,15 +101,15 @@ interface TargetDueDatesInput {
   scheduledUntil: IsoDate;
 }
 
-function targetDueDates({ budget, categoryId, rule, days, scheduledUntil }: TargetDueDatesInput): IsoDate[] {
-  if (days.month <= monthOf(scheduledUntil)) {
+function listTargetDueDates({ budget, categoryId, rule, days, scheduledUntil }: TargetDueDatesInput): IsoDate[] {
+  if (days.month <= getMonthOf(scheduledUntil)) {
     return [];
   }
 
   if (isShortTarget(rule) && isSnoozed({ snoozes: budget.snoozes, categoryId, month: days.month })) {
     return [];
   }
-  return targetDates({ rule, start: days.start, to: days.end });
+  return listTargetDates({ rule, start: days.start, to: days.end });
 }
 
 interface MonthDays {
@@ -124,16 +124,16 @@ interface PlannedTargetsInput {
   scheduledUntil: ReadonlyMap<string, IsoDate>;
 }
 
-function plannedTargets({ budget, days, scheduledUntil }: PlannedTargetsInput): Planned[] {
+function planTargets({ budget, days, scheduledUntil }: PlannedTargetsInput): Planned[] {
   return budget.categories.flatMap(({ id, name }): Planned[] => {
-    const rule = ruleIn({ budget, categoryId: id, month: days.month });
+    const rule = findRuleIn({ budget, categoryId: id, month: days.month });
     if (rule === null) {
       return [];
     }
     const item = { parts: [], name, amount: -rule.amount, recurringId: null, categoryId: id };
     const share = isShortTarget(rule) ? null : shareDate(rule, days.month);
     const kind = isShortTarget(rule) ? 'target' : 'final';
-    const due = targetDueDates({ budget, categoryId: id, rule, days, scheduledUntil: scheduledUntil.get(id) ?? '' });
+    const due = listTargetDueDates({ budget, categoryId: id, rule, days, scheduledUntil: scheduledUntil.get(id) ?? '' });
     return [
       ...(share !== null && share >= days.start && share <= days.end
         ? [{ ...item, date: share, expected: share, kind: 'share' as const }]
@@ -145,12 +145,20 @@ function plannedTargets({ budget, days, scheduledUntil }: PlannedTargetsInput): 
 
 export function planUntil(input: ForecastInput, to: IsoDate): Planned[] {
   const { today, budget } = input;
-  const scheduledUntil = lastPaymentByCategory(input, to);
-  const targets = monthRange(monthOf(today), monthOf(to)).flatMap((month) =>
-    plannedTargets({ budget, days: { month, start: later(`${month}-01`, today), end: earlier(lastDayOf(month), to) }, scheduledUntil }),
+  const scheduledUntil = findLastPaymentByCategory(input, to);
+  const targets = listMonths(getMonthOf(today), getMonthOf(to)).flatMap((month) =>
+    planTargets({
+      budget,
+      days: { month, start: pickLater(`${month}-01`, today), end: pickEarlier(getLastDayOf(month), to) },
+      scheduledUntil,
+    }),
   );
 
-  return [...plannedPayments(input, to), ...targets].toSorted((first, second) =>
-    firstDifference(first.date.localeCompare(second.date), orderInDay(first) - orderInDay(second), first.name.localeCompare(second.name)),
+  return [...planPayments(input, to), ...targets].toSorted((first, second) =>
+    computeFirstDifference(
+      first.date.localeCompare(second.date),
+      rankInDay(first) - rankInDay(second),
+      first.name.localeCompare(second.name),
+    ),
   );
 }

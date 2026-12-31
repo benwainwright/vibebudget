@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { fn } from 'storybook/test';
 import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 import { useTransactionActions } from '#src/components/domain/transactions/TransactionRow/useTransactionActions.ts';
-import { shownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
+import { listShownColumns } from '#src/components/domain/transactions/TransactionTable/columns.ts';
 import { TransactionTable } from '#src/components/domain/transactions/TransactionTable/TransactionTable.tsx';
 import { useListLayout } from '#src/components/domain/transactions/TransactionTable/useListLayout.ts';
 import { useHasMouse } from '#src/lib/useHasMouse.ts';
@@ -37,7 +37,7 @@ export function SampleRows({ children }: SampleRowsProperties) {
   const layout = useListLayout();
   const hasMouse = useHasMouse();
   const actions = useTransactionActions();
-  const columns = shownColumns({ layout, hidden: [], hasAccount: false, hasBalance: true });
+  const columns = listShownColumns({ layout, hidden: [], hasAccount: false, hasBalance: true });
   return (
     <TransactionTable
       layout={layout}

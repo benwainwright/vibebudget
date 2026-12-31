@@ -2,7 +2,7 @@ import type { Transaction } from '@budget/core';
 import { Flex } from 'antd';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { formatDate } from '#src/lib/format.ts';
-import { payeeName } from '#src/lib/payee-name.ts';
+import { getPayeeName } from '#src/lib/payee-name.ts';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import type { useSettle } from './useSettle.ts';
 
@@ -19,10 +19,10 @@ export function SettleOption({ choose, accountName, option }: Readonly<SettleOpt
         onClick={() => {
           choose(option.id);
         }}
-        data-testid={`option-${payeeName(option)}`}
+        data-testid={`option-${getPayeeName(option)}`}
       >
         <Flex vertical gap={0}>
-          <span>{payeeName(option)}</span>
+          <span>{getPayeeName(option)}</span>
           <Muted small>
             {formatDate(option.date)} · {accountName(option.accountId)}
           </Muted>

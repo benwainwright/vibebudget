@@ -1,6 +1,6 @@
 import { WalletOutlined } from '@ant-design/icons';
-import { formatMonth, monthOf, required } from '@budget/core';
-import { money } from '#src/lib/format.ts';
+import { formatMonth, getMonthOf, requirePresent } from '@budget/core';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import type { DescribedEntry } from './described-entry.ts';
 import { PutBack } from './PutBack.tsx';
@@ -12,7 +12,7 @@ const UNASSIGNED = 'Ready to Assign';
 function describeMove(changes: BudgetEntry['changes']): string {
   const from = changes.find((change) => change.amount < 0);
   const to = changes.find((change) => change.amount > 0);
-  const moved = money(Math.abs(required(from ?? to).amount));
+  const moved = formatMoneyAmount(Math.abs(requirePresent(from ?? to).amount));
   return `Moved ${moved} from ${from?.name ?? UNASSIGNED} to ${to?.name ?? UNASSIGNED}`;
 }
 
@@ -20,7 +20,7 @@ export function describeBudget({ at, changes, how, month }: BudgetEntry): Descri
   const icon = <WalletOutlined aria-hidden />;
   const monthName = formatMonth(month);
   if (how === 'assign' || how === 'move') {
-    return { icon, title: describeMove(changes), more: month === monthOf(at) ? undefined : `${monthName} budget` };
+    return { icon, title: describeMove(changes), more: month === getMonthOf(at) ? undefined : `${monthName} budget` };
   }
   return {
     icon,

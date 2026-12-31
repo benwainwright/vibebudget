@@ -169,8 +169,8 @@ describe('usePayeeReport', () => {
   });
 
   it('links to the transactions behind a payee', () => {
-    const { transactionsOf } = runHook(usePayeeReport, { path: '/?from=2026-01-01&to=2026-01-31' }).current();
-    expect(decodeURIComponent(transactionsOf('payee = Cafe')).replaceAll('+', ' ')).toContain(
+    const { linkTo } = runHook(usePayeeReport, { path: '/?from=2026-01-01&to=2026-01-31' }).current();
+    expect(decodeURIComponent(linkTo('payee = Cafe')).replaceAll('+', ' ')).toContain(
       'payee = Cafe and date >= 2026-01-01 and date <= 2026-01-31',
     );
   });

@@ -1,4 +1,4 @@
-import { valueFor } from '@budget/core';
+import { getValue } from '@budget/core';
 import { Flex } from 'antd';
 import type { ReactNode } from 'react';
 
@@ -18,7 +18,7 @@ export function Key({ colour, shape = 'line', children }: KeyProperties) {
   const tint = shape === 'dashed' ? { borderTopColor: colour } : { background: colour };
   return (
     <Flex align="center" gap={6}>
-      <span aria-hidden style={{ ...valueFor(MARKS, shape), ...tint }} />
+      <span aria-hidden style={{ ...getValue(MARKS, shape), ...tint }} />
       <span>{children}</span>
     </Flex>
   );

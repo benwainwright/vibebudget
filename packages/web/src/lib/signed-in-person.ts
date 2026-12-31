@@ -4,7 +4,7 @@ import { tokenStore } from '#src/api/token-store.ts';
 const NOBODY = '';
 const CLAIMS_AT = 1;
 
-function claimsIn(token: string): unknown {
+function buildClaimsIn(token: string): unknown {
   const [, claims = ''] = token.split('.', CLAIMS_AT + 1);
   try {
     return JSON.parse(atob(claims.replaceAll('-', '+').replaceAll('_', '/')));
@@ -13,4 +13,4 @@ function claimsIn(token: string): unknown {
   }
 }
 
-export const signedInPerson = (): string => sessionOwnerSchema.safeParse(claimsIn(tokenStore.get() ?? '')).data?.sub ?? NOBODY;
+export const getSignedInPerson = (): string => sessionOwnerSchema.safeParse(buildClaimsIn(tokenStore.get() ?? '')).data?.sub ?? NOBODY;

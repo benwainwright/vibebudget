@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { firstDifference } from '#src/collections.ts';
-import { definedOnly } from '#src/defined.ts';
-import { isAnyOf, isKeyOf, keysOf, narrowed, required, valueFor, valueIfKnown } from '#src/lookup.ts';
+import { computeFirstDifference } from '#src/collections.ts';
+import { pickDefined } from '#src/defined.ts';
+import { isAnyOf, isKeyOf, listKeys, requireNarrowed, requirePresent, getValue, findValueIfKnown } from '#src/lookup.ts';
 
 describe('definedOnly', () => {
   it('drops what has no value, and keeps nulls and other empty values', () => {
-    const kept = definedOnly({ missing: undefined, none: null, empty: '', zero: 0, off: false });
+    const kept = pickDefined({ missing: undefined, none: null, empty: '', zero: 0, off: false });
     expect(Object.entries(kept)).toEqual([
       ['none', null],
       ['empty', ''],
@@ -17,20 +17,20 @@ describe('definedOnly', () => {
 
 describe('lookups', () => {
   it('reads the value of a key every record of its kind has', () => {
-    expect(valueFor({ day: 1, week: 7 }, 'week')).toBe(7);
+    expect(getValue({ day: 1, week: 7 }, 'week')).toBe(7);
   });
 
   it('gives nothing for a key that isn’t there, or that only objects have', () => {
     const lengths: Record<string, number> = { week: 7 };
-    expect(valueIfKnown(lengths, 'week')).toBe(7);
-    expect(valueIfKnown(lengths, 'month')).toBeUndefined();
-    expect(valueIfKnown(lengths, 'toString')).toBeUndefined();
+    expect(findValueIfKnown(lengths, 'week')).toBe(7);
+    expect(findValueIfKnown(lengths, 'month')).toBeUndefined();
+    expect(findValueIfKnown(lengths, 'toString')).toBeUndefined();
   });
 
   it('stops at a value that should be there and isn’t', () => {
-    expect(required(0)).toBe(0);
-    expect(() => required(undefined)).toThrow('A value that should always be there is missing');
-    expect(() => required(null)).toThrow('A value that should always be there is missing');
+    expect(requirePresent(0)).toBe(0);
+    expect(() => requirePresent(undefined)).toThrow('A value that should always be there is missing');
+    expect(() => requirePresent(null)).toThrow('A value that should always be there is missing');
   });
 });
 
@@ -48,18 +48,18 @@ describe('type guards', () => {
   it('knows an object’s own keys, and not those that every object has', () => {
     expect(isKeyOf(lengths, 'week')).toBe(true);
     expect(isKeyOf(lengths, 'toString')).toBe(false);
-    expect(keysOf(lengths)).toEqual(['day', 'week']);
+    expect(listKeys(lengths)).toEqual(['day', 'week']);
   });
 
   it('stops at a value that isn’t of the type it should be', () => {
-    expect(narrowed('week', isText)).toBe('week');
-    expect(() => narrowed(7, isText)).toThrow('A value is not of the type it should always be');
+    expect(requireNarrowed('week', isText)).toBe('week');
+    expect(() => requireNarrowed(7, isText)).toThrow('A value is not of the type it should always be');
   });
 });
 
 describe('firstDifference', () => {
   it('is the first that isn’t nothing, or nothing when there is no difference', () => {
-    expect(firstDifference(0, -2, 5)).toBe(-2);
-    expect(firstDifference(0, 0)).toBe(0);
+    expect(computeFirstDifference(0, -2, 5)).toBe(-2);
+    expect(computeFirstDifference(0, 0)).toBe(0);
   });
 });

@@ -4,7 +4,7 @@ import { MoreRows } from '#src/components/core/MoreRows/MoreRows.tsx';
 import { ActivityTable } from '#src/components/domain/transactions/ActivityTable.tsx';
 import type { ActivityOf } from '#src/components/features/reports/ActivityPanel/ActivityPanel.tsx';
 import { ActivitySection } from './ActivitySection.tsx';
-import { activityLink } from './activity-link.ts';
+import { getActivityLink } from './activity-link.ts';
 import { sum } from './sum.ts';
 import { useActivity } from './useActivity.ts';
 
@@ -24,7 +24,7 @@ export function Activity({ of }: ActivityProperties) {
     <ActivityTable
       label={of.title}
       total={sum(items)}
-      search={activityLink(of)}
+      search={getActivityLink(of)}
       more={<MoreRows more={drawn < items.length} onMore={showMore} />}
     >
       {sections.map((section) => (

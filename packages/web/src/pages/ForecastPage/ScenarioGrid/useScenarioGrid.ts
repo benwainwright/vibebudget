@@ -1,18 +1,18 @@
 import { useState } from 'react';
-import { scenarioMonth, EMPTY_OVERLAY, firstDifference } from '@budget/core';
+import { buildScenarioMonth, EMPTY_OVERLAY, computeFirstDifference } from '@budget/core';
 import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
 
-const inOrder = <Value extends { sortOrder: number; name: string }>(items: readonly Value[]) =>
-  items.toSorted((first, second) => firstDifference(first.sortOrder - second.sortOrder, first.name.localeCompare(second.name)));
+const listInOrder = <Value extends { sortOrder: number; name: string }>(items: readonly Value[]) =>
+  items.toSorted((first, second) => computeFirstDifference(first.sortOrder - second.sortOrder, first.name.localeCompare(second.name)));
 
 export function useScenarioGrid({ base, overlay, months }: Pick<ScenarioGridProperties, 'base' | 'overlay' | 'months'>) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const real = months.map((month) => scenarioMonth({ base, overlay: EMPTY_OVERLAY, month, today: base.today }));
-  const planned = months.map((month) => scenarioMonth({ base, overlay, month, today: base.today }));
-  const groups = inOrder(base.budget.groups)
+  const real = months.map((month) => buildScenarioMonth({ base, overlay: EMPTY_OVERLAY, month, today: base.today }));
+  const planned = months.map((month) => buildScenarioMonth({ base, overlay, month, today: base.today }));
+  const groups = listInOrder(base.budget.groups)
     .map((group) => ({
       ...group,
-      categories: inOrder(base.budget.categories.filter((category) => category.groupId === group.id)),
+      categories: listInOrder(base.budget.categories.filter((category) => category.groupId === group.id)),
     }))
     .filter((group) => group.categories.length > 0);
   const toggle = (id: string) => {

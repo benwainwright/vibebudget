@@ -11,7 +11,7 @@ interface KeyActions {
   readonly onSearch: () => void;
 }
 
-const showingActions = ({ step }: KeyActions) =>
+const buildShowingActions = ({ step }: KeyActions) =>
   new Map([
     [
       'ArrowDown',
@@ -32,12 +32,12 @@ function actFor(key: string, actions: KeyActions) {
     return actions.isChosen ? actions.onAccept : actions.onSearch;
   }
   if (actions.isShowing) {
-    return showingActions(actions).get(key);
+    return buildShowingActions(actions).get(key);
   }
   return key === 'ArrowDown' && !actions.isPicking ? actions.restart : undefined;
 }
 
-export const suggestionKeys = (actions: KeyActions) => (event: KeyboardEvent<HTMLInputElement>) => {
+export const createSuggestionKeys = (actions: KeyActions) => (event: KeyboardEvent<HTMLInputElement>) => {
   const { isShowing, isPicking, dismiss } = actions;
   if (event.key === 'Escape') {
     if (isShowing || isPicking) {

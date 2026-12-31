@@ -14,7 +14,7 @@ const HANDLE_WIDTH = '2.5rem';
 const SWITCH_WIDTH = '5rem';
 const BUTTONS_WIDTH = '6.5rem';
 
-const wideColumns = (rules: Rules): Columns => [
+const listWideColumns = (rules: Rules): Columns => [
   { title: 'On', key: 'on', width: SWITCH_WIDTH, render: (_item, rule) => <RuleSwitch rule={rule} {...rules} /> },
   {
     title: <SpokenOnly>Actions</SpokenOnly>,
@@ -25,7 +25,7 @@ const wideColumns = (rules: Rules): Columns => [
   },
 ];
 
-export const ruleColumns = (rules: Rules): Columns => [
+export const listRuleColumns = (rules: Rules): Columns => [
   {
     title: <SpokenOnly>Move</SpokenOnly>,
     key: 'order',
@@ -33,5 +33,5 @@ export const ruleColumns = (rules: Rules): Columns => [
     render: (_item, rule) => <DragHandle name={rule.name} disabled={isUnsaved(rule.id)} />,
   },
   { title: 'Rule', key: 'rule', rowScope: 'row', render: (_item, rule) => <RuleSummary rule={rule} rules={rules} /> },
-  ...(rules.isNarrow ? [] : wideColumns(rules)),
+  ...(rules.isNarrow ? [] : listWideColumns(rules)),
 ];

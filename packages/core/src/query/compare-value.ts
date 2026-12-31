@@ -1,15 +1,15 @@
-import { required, valueFor, valueIfKnown } from '#src/lookup.ts';
+import { requirePresent, getValue, findValueIfKnown } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import type { IsoDate, Month } from '#src/month.ts';
 import { LONGEST_MONTH_DAYS, PENCE_DIGITS, PENCE_PER_POUND } from '#src/units.ts';
-import { lower, QUERY_FIELDS, type QueryField, type QueryFieldKind, type QueryToken } from './language.ts';
+import { toLowerCase, QUERY_FIELDS, type QueryField, type QueryFieldKind, type QueryToken } from './language.ts';
 import type { QueryValue } from './nodes.ts';
 import { ParseError } from './parse-error.ts';
 
 function readMoney(text: string): Minor | null {
   const match = /^£?(\d[\d,]*)(?:\.(\d{1,2})$|$)/.exec(text);
   return match
-    ? Number(required(match[1]).replaceAll(',', '')) * PENCE_PER_POUND + Number((match[2] ?? '0').padEnd(PENCE_DIGITS, '0'))
+    ? Number(requirePresent(match[1]).replaceAll(',', '')) * PENCE_PER_POUND + Number((match[2] ?? '0').padEnd(PENCE_DIGITS, '0'))
     : null;
 }
 
@@ -28,33 +28,33 @@ function readDay(text: string): number | null {
   return day >= 1 && day <= LONGEST_MONTH_DAYS ? day : null;
 }
 
-const readDirection = (text: string): string | null => (['in', 'out'].includes(lower(text)) ? lower(text) : null);
+const readDirection = (text: string): string | null => (['in', 'out'].includes(toLowerCase(text)) ? toLowerCase(text) : null);
 
 const FLAGS: Partial<Record<string, boolean>> = { yes: true, true: true, no: false, false: false };
 
-const readFlag = (text: string): boolean | null => valueIfKnown(FLAGS, lower(text)) ?? null;
+const readFlag = (text: string): boolean | null => findValueIfKnown(FLAGS, toLowerCase(text)) ?? null;
 
 interface ValueReader {
   read: (text: string) => QueryValue | null;
-  expected: (field: QueryField) => string;
+  getExpected: (field: QueryField) => string;
 }
 
 const READERS: Record<QueryFieldKind, ValueReader> = {
-  text: { read: String, expected: String },
-  money: { read: readMoney, expected: (field) => `an amount for ${field}, like 12.50` },
-  date: { read: readDate, expected: (field) => `a date for ${field}, like 2026-12-31 or last month` },
-  month: { read: readMonth, expected: (field) => `a month for ${field}, like 2026-12 or last month` },
-  day: { read: readDay, expected: () => 'a day of the month, 1 to 31' },
-  direction: { read: readDirection, expected: () => 'in or out' },
-  flag: { read: readFlag, expected: (field) => `yes or no for ${field}` },
+  text: { read: String, getExpected: String },
+  money: { read: readMoney, getExpected: (field) => `an amount for ${field}, like 12.50` },
+  date: { read: readDate, getExpected: (field) => `a date for ${field}, like 2026-12-31 or last month` },
+  month: { read: readMonth, getExpected: (field) => `a month for ${field}, like 2026-12 or last month` },
+  day: { read: readDay, getExpected: () => 'a day of the month, 1 to 31' },
+  direction: { read: readDirection, getExpected: () => 'in or out' },
+  flag: { read: readFlag, getExpected: (field) => `yes or no for ${field}` },
 };
 
 export function compareValue(field: QueryField, { value, start, end }: QueryToken): QueryValue {
-  const { kind } = valueFor(QUERY_FIELDS, field);
-  const { read, expected } = valueFor(READERS, kind);
+  const { kind } = getValue(QUERY_FIELDS, field);
+  const { read, getExpected } = getValue(READERS, kind);
   const result = read(value);
   if (result === null) {
-    throw new ParseError({ message: `Expected ${expected(field)}`, start, end });
+    throw new ParseError({ message: `Expected ${getExpected(field)}`, start, end });
   }
   return result;
 }

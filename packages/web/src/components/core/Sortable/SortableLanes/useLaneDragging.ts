@@ -1,14 +1,14 @@
 import type { DragEndEvent, DragOverEvent, DragStartEvent, UniqueIdentifier } from '@dnd-kit/core';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { useState } from 'react';
-import { draggedOver, droppedOn, type Lane } from '#src/components/core/Sortable/lanes.ts';
-import { reordered } from '#src/components/core/Sortable/reorder.ts';
+import { listDraggedOver, listDroppedOn, type Lane } from '#src/components/core/Sortable/lanes.ts';
+import { listReordered } from '#src/components/core/Sortable/reorder.ts';
 import type { SortableLanesProperties } from './SortableLanes.tsx';
 
 export type LanesInput = Pick<SortableLanesProperties, 'lanes' | 'onMoveItem' | 'onReorderLanes'>;
 
 const isMoved = (before: readonly Lane[], after: readonly Lane[]) =>
-  after.some((lane, index) => lane.items.join(',') !== required(before.at(index)).items.join(','));
+  after.some((lane, index) => lane.items.join(',') !== requirePresent(before.at(index)).items.join(','));
 
 interface LaneDrop extends Pick<LanesInput, 'onReorderLanes'> {
   laneIds: string[];
@@ -16,7 +16,7 @@ interface LaneDrop extends Pick<LanesInput, 'onReorderLanes'> {
 }
 
 function dropLane({ laneIds, event, onReorderLanes }: LaneDrop) {
-  const next = reordered(laneIds, event);
+  const next = listReordered(laneIds, event);
   if (next.some((id, index) => id !== laneIds.at(index))) {
     onReorderLanes(next);
   }
@@ -32,17 +32,17 @@ function dropItem({ lanes, shown, event, onMoveItem }: ItemDrop) {
   if (!over) {
     return;
   }
-  const next = droppedOn({ lanes: shown, item: active.id, over: over.id });
+  const next = listDroppedOn({ lanes: shown, item: active.id, over: over.id });
   if (isMoved(lanes, next)) {
     onMoveItem(String(active.id), next);
   }
 }
 
-const copyLanes = (lanes: readonly Lane[]): Lane[] => lanes.map((lane) => ({ ...lane, items: [...lane.items] }));
+const listCopyLanes = (lanes: readonly Lane[]): Lane[] => lanes.map((lane) => ({ ...lane, items: [...lane.items] }));
 
 const dragAfter = (lanes: readonly Lane[], { active, over }: DragOverEvent) => ({
   item: String(active.id),
-  lanes: draggedOver({ lanes, item: active.id, over: over?.id ?? null }),
+  lanes: listDraggedOver({ lanes, item: active.id, over: over?.id ?? null }),
 });
 
 export function useLaneDragging({ lanes, onMoveItem, onReorderLanes }: LanesInput) {
@@ -52,7 +52,7 @@ export function useLaneDragging({ lanes, onMoveItem, onReorderLanes }: LanesInpu
   const isLane = (id: UniqueIdentifier) => laneIds.includes(String(id));
   const onDragStart = ({ active }: DragStartEvent) => {
     if (!isLane(active.id)) {
-      setDrag({ item: String(active.id), lanes: copyLanes(lanes) });
+      setDrag({ item: String(active.id), lanes: listCopyLanes(lanes) });
     }
   };
   const onDragOver = (event: DragOverEvent) => {

@@ -1,9 +1,9 @@
 import { cellsIn } from '#test/support/finding.ts';
-import { formatDate, shortMonth } from '#src/lib/format.ts';
+import { formatDate, formatShortMonth } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'bun:test';
 import { queries } from '#src/queries/queries.ts';
-import { DEFAULT_PRESET, presetRange } from '#src/lib/report-range.ts';
+import { DEFAULT_PRESET, buildPresetRange } from '#src/lib/report-range.ts';
 import { arrange } from '#src/pages/ReportsPage/SpendingTable/arrange.ts';
 import { account, choose, closeDialog, mockApi, page, renderApp } from './support/harness.tsx';
 
@@ -378,7 +378,7 @@ describe('spending report', () => {
       ['Other', ['Uncategorised', 'A deleted category']],
     ]);
     expect(arrange({ rows: [], groups, categories })).toEqual([]);
-    expect(shortMonth('2026-12')).toBe('Dec 2026');
+    expect(formatShortMonth('2026-12')).toBe('Dec 2026');
   });
 
   it('shows spending by category and month, with totals and averages, over the months chosen', async () => {
@@ -399,7 +399,7 @@ describe('spending report', () => {
     });
     const { user } = renderApp('/reports');
     const table = await screen.findByRole('table', { name: 'Spending by category and month' });
-    const { from, to } = presetRange(DEFAULT_PRESET);
+    const { from, to } = buildPresetRange(DEFAULT_PRESET);
     expect(api.sent('GET', '/api/reports/spending')[0]?.query.toString()).toBe(`from=${from}&to=${to}`);
     const cells = (testId: string) => cellsIn(within(table).getByTestId(testId)).map((cell) => cell.textContent);
     expect(cells('group-Bills')).toEqual(['Bills', '£1,000.00', '£1,000.00', '£2,000.00', '£1,000.00']);
@@ -417,7 +417,7 @@ describe('spending report', () => {
 
     await choose({ user, container: document.body, label: 'Dates shown', option: 'Last 6 months' });
     await waitFor(() => {
-      expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(presetRange('6').from);
+      expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(buildPresetRange('6').from);
     });
     await user.click(screen.getByRole('tab', { name: 'Spending by category' }));
     expect(screen.getByRole('tab', { name: 'Spending by category' })).toHaveAttribute('aria-selected', 'true');

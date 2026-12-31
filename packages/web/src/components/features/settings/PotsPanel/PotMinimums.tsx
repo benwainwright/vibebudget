@@ -3,7 +3,7 @@ import type { PotPlan, PotSettings } from '@budget/core';
 import { Flex } from 'antd';
 import { HowThisWorks } from '#src/components/core/HowThisWorks/HowThisWorks.tsx';
 import { SavedNote } from '#src/components/core/SavedNote/SavedNote.tsx';
-import { savingOf } from '#src/components/core/SavedNote/saving.ts';
+import { buildSavingOf } from '#src/components/core/SavedNote/saving.ts';
 import { MinimumField } from './MinimumField.tsx';
 import type { usePotsPanel } from './usePotsPanel.ts';
 
@@ -17,7 +17,7 @@ export function PotMinimums({ save, plan, settings }: Readonly<PotMinimumsProper
     <Flex vertical gap={4} data-testid="pot-minimums">
       <Flex gap={8}>
         <Subtitle isUnderPage>Minimum balances</Subtitle>
-        <SavedNote saving={savingOf(save, 'potMinimums')} />
+        <SavedNote saving={buildSavingOf(save, 'potMinimums')} />
       </Flex>
       <HowThisWorks>
         Some pots, like savings pots, won’t let you take out everything. Syncs leave at least this much in each. When Monzo refuses a

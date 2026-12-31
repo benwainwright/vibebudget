@@ -1,4 +1,4 @@
-import { inTextOrder } from '@budget/core';
+import { compareText } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { MonzoProvider } from '#src/monzo/provider.ts';
 import { link, monzoApp, seeded, sync } from '#test/support/quick-sync-fixtures.ts';
@@ -26,7 +26,7 @@ describe('a bill paid from a pot, on a quick sync', () => {
       return { ...reading, transactions: [...reading.transactions, bill('early', '2026-12-10'), bill('late', '2026-12-13')] };
     });
     await sync();
-    const imports = await monzoApp.repository.imports.knownImports(seeded.monzo, ['early', 'early:from-pot', 'late', 'late:from-pot']);
-    expect([...imports].toSorted(inTextOrder)).toEqual(['early', 'late', 'late:from-pot']);
+    const imports = await monzoApp.repository.imports.findKnownImports(seeded.monzo, ['early', 'early:from-pot', 'late', 'late:from-pot']);
+    expect([...imports].toSorted(compareText)).toEqual(['early', 'late', 'late:from-pot']);
   });
 });

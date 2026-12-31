@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { currentMonth } from '@budget/core';
+import { getCurrentMonth } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
 import { useAccessTokens } from '#src/components/features/settings/AccessTokens/useAccessTokens.ts';
 import { useActivity } from '#src/components/features/reports/ActivityPanel/Activity/useActivity.ts';
@@ -134,7 +134,7 @@ describe('useLayout', () => {
     await hook.act(({ warm }) => {
       warm('/budget')();
     });
-    expect(hook.api.requests.map(({ path }) => path)).toContain(`/api/budget/${currentMonth()}`);
+    expect(hook.api.requests.map(({ path }) => path)).toContain(`/api/budget/${getCurrentMonth()}`);
   });
 });
 

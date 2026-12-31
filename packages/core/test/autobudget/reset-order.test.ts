@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { autoBudget, computeBudget, INCOME_CATEGORY_ID, linesOf, type BudgetInput, type Month } from '#src/index.ts';
+import { computeAutoBudget, computeBudget, INCOME_CATEGORY_ID, listLinesOf, type BudgetInput, type Month } from '#src/index.ts';
 import { budget, schedule, target } from '#test/support/auto-budget.ts';
 
 const DECEMBER = '2026-12';
@@ -21,7 +21,7 @@ const resetAvailable = (input: BudgetInput, month: Month): BudgetInput => ({
   ...input,
   assignments: [
     ...input.assignments,
-    ...linesOf(computeBudget({ input, month })).map(({ id, available }) => ({ month, categoryId: id, amount: -available })),
+    ...listLinesOf(computeBudget({ input, month })).map(({ id, available }) => ({ month, categoryId: id, amount: -available })),
   ],
 });
 
@@ -30,7 +30,7 @@ function autoBudgetAfterResetting(...months: Month[]) {
   for (const month of months) {
     input = resetAvailable(input, month);
   }
-  return autoBudget({
+  return computeAutoBudget({
     budget: input,
     schedules: [schedule('Salary', { amount: 300_000, anchorDate: '2026-12-28', isSalary: true, categoryId: INCOME_CATEGORY_ID })],
     paid: new Map(),
@@ -63,7 +63,7 @@ describe('what auto budget says it assigned after "Reset available"', () => {
 
   it('leaves out what was taken from a category that’s gone', () => {
     const gone = { month: JANUARY, categoryId: 'deleted', amount: -40_000 };
-    const result = autoBudget({
+    const result = computeAutoBudget({
       budget: { ...start, assignments: [gone] },
       schedules: [],
       paid: new Map(),

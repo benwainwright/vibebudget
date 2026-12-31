@@ -2,7 +2,7 @@ import { SplitPill } from '#src/components/domain/transactions/SlimRow/SplitPill
 import { type Category, type Account, SPLIT_CATEGORY_ID, type Transaction } from '@budget/core';
 import { PanelLink } from '#src/components/core/PanelLink.tsx';
 import { SlimPill } from '#src/components/domain/transactions/SlimRow/SlimPill.tsx';
-import { splitNames, categoryName } from '#src/lib/labels.ts';
+import { splitNames, getCategoryName } from '#src/lib/labels.ts';
 import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
 
 interface CategoryPillProperties {
@@ -23,5 +23,5 @@ export function CategoryPill({ item, categories, accounts }: CategoryPillPropert
   if (item.categoryId === SPLIT_CATEGORY_ID) {
     return <SplitPill parts={splitNames({ splits: item.splits, categories, accounts })} />;
   }
-  return <SlimPill color="blue">{categoryName({ categoryId: item.categoryId, categories })}</SlimPill>;
+  return <SlimPill color="blue">{getCategoryName({ categoryId: item.categoryId, categories })}</SlimPill>;
 }

@@ -1,7 +1,7 @@
-import { definedOnly, hasText } from '@budget/core';
+import { pickDefined, hasText } from '@budget/core';
 import { Field } from '#src/components/core/Field.tsx';
 import { AutoComplete } from 'antd';
-import { tabMovesOn } from '#src/lib/tab-moves-on.ts';
+import { moveOnWithTab } from '#src/lib/tab-moves-on.ts';
 import type { useMergeForm } from './useMergeForm.ts';
 import type { MergeFormProperties } from './MergeForm.tsx';
 
@@ -20,9 +20,9 @@ export function NameToKeep({ name, setName, payees, error }: NameToKeepPropertie
           options={payees.map((payee) => ({ value: payee.name }))}
           value={name}
           onChange={setName}
-          {...definedOnly({ status: hasText(error) ? ('error' as const) : undefined })}
+          {...pickDefined({ status: hasText(error) ? ('error' as const) : undefined })}
           showSearch={{ filterOption: true }}
-          onInputKeyDown={tabMovesOn}
+          onInputKeyDown={moveOnWithTab}
           style={{ width: '100%' }}
         />
       )}

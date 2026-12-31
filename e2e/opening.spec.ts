@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { signedIn } from './signed-in.ts';
 import { openApp } from './open-app.ts';
@@ -29,7 +29,7 @@ async function holdTheApp(page: Page) {
 }
 
 async function edgesOf(bar: Locator) {
-  const box = required(await bar.boundingBox());
+  const box = requirePresent(await bar.boundingBox());
   return { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
 }
 

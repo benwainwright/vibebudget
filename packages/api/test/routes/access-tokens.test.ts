@@ -1,4 +1,4 @@
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { anyText, textMatching } from '#test/support/matchers.ts';
 import { NOW } from '#test/support/now.ts';
@@ -11,7 +11,7 @@ const withToken = async ({ token, method, path, body }: { token: string; method:
   const response = await testApp.app.request(`/api${path}`, {
     method,
     headers: { authorization: `Bearer ${token}`, ...(body !== undefined && { 'content-type': 'application/json' }) },
-    ...definedOnly({ body: body === undefined ? undefined : JSON.stringify(body) }),
+    ...pickDefined({ body: body === undefined ? undefined : JSON.stringify(body) }),
   });
   return { status: response.status, body: await response.json() };
 };

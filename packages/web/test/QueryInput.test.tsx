@@ -138,7 +138,7 @@ function Harness({ onSearch }: { readonly onSearch: (query: string) => void }) {
     <>
       <QueryInput
         value={value}
-        valuesFor={values}
+        listValues={values}
         onSearch={(query) => {
           onSearch(query);
           setValue(query);
@@ -293,7 +293,7 @@ describe('QueryInput', () => {
   it('takes a set statement where one is allowed, sending it only when asked to', async () => {
     const [onSearch, onSet] = [vi.fn(), vi.fn()];
     const user = userEvent.setup();
-    render(<QueryInput value="" valuesFor={values} onSearch={onSearch} onSet={onSet} />);
+    render(<QueryInput value="" listValues={values} onSearch={onSearch} onSet={onSet} />);
     const box = screen.getByRole('combobox', { name: 'Search transactions' });
     const take = async (label: string) => {
       fireEvent.mouseDown(screen.getByText(label, { selector: '[role="option"] > span:first-child' }));
@@ -335,7 +335,7 @@ describe('QueryInput', () => {
   it('edits a query for a form, with a label of its own', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<QueryInput value="" label="Query" valuesFor={values} onChange={onChange} />);
+    render(<QueryInput value="" label="Query" listValues={values} onChange={onChange} />);
     const box = screen.getByRole('combobox', { name: 'Query' });
     await user.type(box, 'bee ');
     await user.keyboard('{Escape}{Enter}');

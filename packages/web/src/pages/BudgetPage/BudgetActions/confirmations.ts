@@ -1,4 +1,4 @@
-import { currentMonth, formatMonth, type Month } from '@budget/core';
+import { getCurrentMonth, formatMonth, type Month } from '@budget/core';
 
 export type Confirming = 'rebudget' | 'assigned' | 'available';
 
@@ -8,9 +8,9 @@ interface Confirmation {
   readonly confirmText: string;
 }
 
-export const confirmations = (month: Month): Record<Confirming, Confirmation> => ({
+export const buildConfirmations = (month: Month): Record<Confirming, Confirmation> => ({
   rebudget: {
-    title: `Re-budget from ${formatMonth(currentMonth())}?`,
+    title: `Re-budget from ${formatMonth(getCurrentMonth())}?`,
     description:
       'Puts the money not yet spent back in Ready to Assign, with everything assigned in later months, and covers any overspending from it. Then runs auto budget to share it out again by your targets and scheduled payments, so amounts you typed in yourself aren’t kept.',
     confirmText: 'Re-budget',

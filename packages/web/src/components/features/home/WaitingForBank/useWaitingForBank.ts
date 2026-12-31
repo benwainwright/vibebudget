@@ -13,10 +13,10 @@ export function useWaitingForBank() {
   const accounts = useAccounts().data;
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const categoryName = (id: string | null) =>
+  const getCategoryName = (id: string | null) =>
     NAMES.get(String(id)) ?? categories?.find((category) => category.id === id)?.name ?? 'Uncategorised';
   const describe = ({ categoryId, accountId }: Transaction) => ({
-    category: categoryName(categoryId),
+    category: getCategoryName(categoryId),
     account: accounts?.find((account) => account.id === accountId)?.name ?? '',
   });
   return {

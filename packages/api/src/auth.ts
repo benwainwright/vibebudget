@@ -14,7 +14,7 @@ export function areSecretsEqual(provided: string, expected: string): boolean {
   return timingSafeEqual(hash(provided), hash(expected));
 }
 
-export function webhookSecret(authSecret: string, personId: string): string {
+export function buildWebhookSecret(authSecret: string, personId: string): string {
   const about = personId === OWNER_ID ? 'monzo-webhook' : `monzo-webhook:${personId}`;
   return createHmac('sha256', authSecret).update(about).digest('hex').slice(0, WEBHOOK_SECRET_LENGTH);
 }

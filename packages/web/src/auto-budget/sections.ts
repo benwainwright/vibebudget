@@ -1,8 +1,8 @@
 import type { Kind, Step } from './types.ts';
 import { joinPayments } from './join-payments.ts';
-import { datesIn, joinWeeks } from './target-dates.ts';
-import { formatMonth, groupBy, inTextOrder, type Month, valueFor, required } from '@budget/core';
-import { row } from './step-row.ts';
+import { listDatesIn, joinWeeks } from './target-dates.ts';
+import { formatMonth, groupBy, compareText, type Month, getValue, requirePresent } from '@budget/core';
+import { buildRow } from './step-row.ts';
 
 export interface Section {
   key: string;
@@ -29,7 +29,7 @@ const WHY: Record<Kind | 'savings', string> = {
 const ORDER = { payment: 1, target: 2, savings: 3 };
 
 const groupOf = ({ month, reason }: Step) =>
-  reason.kind === 'target' && (reason.snoozed || datesIn(reason.rule, month).length === 0) ? 'savings' : reason.kind;
+  reason.kind === 'target' && (reason.snoozed || listDatesIn(reason.rule, month).length === 0) ? 'savings' : reason.kind;
 
 type Group = ReturnType<typeof groupOf>;
 
@@ -38,10 +38,10 @@ function rankOf(step: Step): string {
   if (group === 'overfunded') {
     return '0';
   }
-  return group === 'overspend' ? '1' : `${step.month}${String(valueFor(ORDER, group))}`;
+  return group === 'overspend' ? '1' : `${step.month}${String(getValue(ORDER, group))}`;
 }
 
-function titleOf(group: Group, month: Month): string {
+function getTitleOf(group: Group, month: Month): string {
   const name = formatMonth(month);
   const titles: Record<Group, string> = {
     overfunded: 'Took back from overfunded categories',
@@ -50,20 +50,20 @@ function titleOf(group: Group, month: Month): string {
     target: `Targets for ${name}`,
     savings: `Savings targets in ${name}`,
   };
-  return valueFor(titles, group);
+  return getValue(titles, group);
 }
 
-export function sections(steps: Step[]): Section[] {
-  const ranked = joinPayments(joinWeeks(steps)).toSorted((first, second) => inTextOrder(rankOf(first), rankOf(second)));
+export function listSections(steps: Step[]): Section[] {
+  const ranked = joinPayments(joinWeeks(steps)).toSorted((first, second) => compareText(rankOf(first), rankOf(second)));
   return [...groupBy(ranked, rankOf)].map(([key, own]) => {
-    const first = required(own[0]);
+    const first = requirePresent(own[0]);
     const group = groupOf(first);
     return {
       key,
       kind: first.reason.kind,
-      title: titleOf(group, first.month),
-      why: valueFor(WHY, group),
-      rows: own.map((step) => row(step)),
+      title: getTitleOf(group, first.month),
+      why: getValue(WHY, group),
+      rows: own.map((step) => buildRow(step)),
     };
   });
 }

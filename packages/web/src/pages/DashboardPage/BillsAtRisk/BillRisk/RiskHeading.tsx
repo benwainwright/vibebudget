@@ -1,7 +1,7 @@
 import { WarningTwoTone } from '@ant-design/icons';
 import { Flex, Typography } from 'antd';
 import { PanelLink } from '#src/components/core/PanelLink.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import type { BillRiskProperties } from './BillRisk.tsx';
 
 export function RiskHeading({ risk }: BillRiskProperties) {
@@ -12,7 +12,7 @@ export function RiskHeading({ risk }: BillRiskProperties) {
         <Typography.Text strong>{risk.name}</Typography.Text>
       </Flex>
       <Flex gap={12} align="center">
-        <Typography.Text type="warning">{money(risk.short)} short</Typography.Text>
+        <Typography.Text type="warning">{formatMoneyAmount(risk.short)} short</Typography.Text>
         <PanelLink to={`/cover/${risk.categoryId}`} aria-label={`Cover ${risk.name}`}>
           Cover
         </PanelLink>

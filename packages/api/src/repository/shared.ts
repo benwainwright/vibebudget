@@ -88,7 +88,7 @@ export const RECURRING_COLUMNS = withoutConditions(getTableColumns(schema.recurr
 
 export const TRANSFER_MATCH_DAYS = 5;
 
-export const daysApart = (first: string, second: string) => Math.abs(Date.parse(first) - Date.parse(second)) / MS_PER_DAY;
+export const measureDaysApart = (first: string, second: string) => Math.abs(Date.parse(first) - Date.parse(second)) / MS_PER_DAY;
 
 export interface LinkedAccount {
   id: string;
@@ -112,16 +112,16 @@ export interface NewLinkedAccount {
   externalId: string;
 }
 
-export const id = () => crypto.randomUUID();
+export const createId = () => crypto.randomUUID();
 
 export function toIso<Time extends string | null>(value: Time): string | Extract<Time, null>;
 export function toIso(value: string | null): string | null {
   return value === null ? null : new Date(value.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString();
 }
 
-const asLiteral = (text: string): SQL => sql.raw(`'${text}'`);
+const toLiteral = (text: string): SQL => sql.raw(`'${text}'`);
 
-export const SHOWN_PAYEE = sql<string>`case when ${schema.transactions.categoryId} = ${asLiteral(TRANSFER_CATEGORY_ID)} then ${asLiteral(TRANSFER_PAYEE)} else ${schema.transactions.payee} end`;
+export const SHOWN_PAYEE = sql<string>`case when ${schema.transactions.categoryId} = ${toLiteral(TRANSFER_CATEGORY_ID)} then ${toLiteral(TRANSFER_PAYEE)} else ${schema.transactions.payee} end`;
 
 export function toTransaction(row: TransactionRow): Transaction {
   return withShownPayee({
@@ -165,7 +165,7 @@ const isNewestFirstCursor = (parts: unknown[]): parts is NewestFirstCursor =>
 const isOffsetCursor = (parts: unknown[]): parts is OffsetCursor =>
   parts.length === 1 && Number.isSafeInteger(parts[0]) && Number(parts[0]) > 0;
 
-function cursorParts(cursor: string): unknown[] {
+function listCursorParts(cursor: string): unknown[] {
   try {
     const parts: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString());
     return Array.isArray(parts) ? parts : [];
@@ -175,7 +175,7 @@ function cursorParts(cursor: string): unknown[] {
 }
 
 export function decodeCursor(cursor: string, isKeyed: boolean): Cursor {
-  const parts = cursorParts(cursor);
+  const parts = listCursorParts(cursor);
   if (isKeyed && isNewestFirstCursor(parts)) {
     return parts;
   }
@@ -211,4 +211,4 @@ export const FIRST_KNOWN_PAYEE = sql<string>`coalesce(${schema.transactions.bank
 
 export const PART_PAYEE = sql<string>`coalesce(nullif(${schema.transactionSplits.payee}, ''), ${schema.transactions.payee})`;
 
-export const wholePart = (part: PaymentPart): Split => ({ ...part, payee: '', transferAccountId: null });
+export const toWholePart = (part: PaymentPart): Split => ({ ...part, payee: '', transferAccountId: null });

@@ -1,5 +1,5 @@
 import {
-  required,
+  requirePresent,
   type Month,
   type BudgetMoveKind,
   INCOME_CATEGORY_ID,
@@ -8,11 +8,11 @@ import {
   type HistoryCursor,
   type Budgeted,
   APP_TIME_ZONE,
-  valueFor,
+  getValue,
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { inArray, type SQL, sql } from 'drizzle-orm';
-import { id } from './shared.ts';
+import { createId } from './shared.ts';
 import type { SavedRun } from '#src/auto-budget/run-record.ts';
 import type { Database } from '#src/db/client.ts';
 
@@ -73,7 +73,7 @@ interface NewestOfInput {
   after: HistoryCursor | null;
 }
 
-function newestOf({ historySource: { kind, from, data, id: rowId, at }, where, limit, after }: NewestOfInput): SQL {
+function selectNewest({ historySource: { kind, from, data, id: rowId, at }, where, limit, after }: NewestOfInput): SQL {
   const afterCursor = after ? sql`(${at}, ${rowId}) < (${after.before}::timestamptz, ${after.beforeId})` : EVERYTHING;
   return sql`(
     select ${sql.raw(`'${kind}'`)} as kind, ${rowId} as id, ${at} as at, ${data} as data
@@ -106,19 +106,27 @@ export class HistoryStore {
       .from(categories)
       .where(inArray(categories.id, ids));
     const names = new Map(rows.map((row) => [row.id, row.name]));
-    const changes = moved.map(([categoryId, amount]): BudgetChange => ({ name: required(names.get(categoryId)), amount }));
-    await this.database.insert(schema.budgetMoves).values({ id: id(), month, how, changes, createdAt: now.toISOString() });
+    const changes = moved.map(([categoryId, amount]): BudgetChange => ({ name: requirePresent(names.get(categoryId)), amount }));
+    await this.database.insert(schema.budgetMoves).values({ id: createId(), month, how, changes, createdAt: now.toISOString() });
   }
 
-  public async history({ show, limit, after }: { show: HistoryShow; limit: number; after: HistoryCursor | null }): Promise<HistoryRow[]> {
+  public async listHistory({
+    show,
+    limit,
+    after,
+  }: {
+    show: HistoryShow;
+    limit: number;
+    after: HistoryCursor | null;
+  }): Promise<HistoryRow[]> {
     const shown =
       show === 'all'
         ? [
-            newestOf({ historySource: SOURCES.auto, where: EVERYTHING, limit, after }),
-            newestOf({ historySource: SOURCES.budget, where: EVERYTHING, limit, after }),
-            newestOf({ historySource: SOURCES.pots, where: MOVED_BY_NO_RUN, limit, after }),
+            selectNewest({ historySource: SOURCES.auto, where: EVERYTHING, limit, after }),
+            selectNewest({ historySource: SOURCES.budget, where: EVERYTHING, limit, after }),
+            selectNewest({ historySource: SOURCES.pots, where: MOVED_BY_NO_RUN, limit, after }),
           ]
-        : [newestOf({ historySource: valueFor(SOURCES, show), where: EVERYTHING, limit, after })];
+        : [selectNewest({ historySource: getValue(SOURCES, show), where: EVERYTHING, limit, after })];
     const result = await this.database.execute<HistoryRow>(sql`
       select kind, id, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at, data
       from (${sql.join(shown, sql` union all `)}) as history
@@ -128,7 +136,7 @@ export class HistoryStore {
     return result.rows;
   }
 
-  public async budgetedSince(from: Month): Promise<Budgeted[]> {
+  public async listBudgetedSince(from: Month): Promise<Budgeted[]> {
     const { categories } = schema;
     const result = await this.database.execute<Pick<Budgeted, keyof Budgeted>>(sql`
       select to_char(at at time zone ${APP_TIME_ZONE}, 'YYYY-MM-DD') as date, month, category_id as "categoryId", sum(amount)::int as amount

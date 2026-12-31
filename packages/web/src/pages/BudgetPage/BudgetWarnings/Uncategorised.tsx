@@ -1,4 +1,4 @@
-import { tip } from '#src/lib/tip.ts';
+import { addTip } from '#src/lib/tip.ts';
 import type { Month } from '@budget/core';
 import { Tag } from 'antd';
 import { clsx } from 'clsx';
@@ -13,7 +13,7 @@ interface UncategorisedProperties {
 
 export function Uncategorised({ month, count }: UncategorisedProperties) {
   return (
-    <Link to={searchLink(`category = none and month = ${month}`)} {...tip('Categorise these transactions')}>
+    <Link to={searchLink(`category = none and month = ${month}`)} {...addTip('Categorise these transactions')}>
       <Tag color="blue" className={clsx(styles['warning'])}>
         {count} {count === 1 ? 'needs' : 'need'} a category
       </Tag>

@@ -1,5 +1,5 @@
 import styles from './SectionRow.module.css';
-import { type DashboardSection, type DashboardLayout, valueFor, definedOnly } from '@budget/core';
+import { type DashboardSection, type DashboardLayout, getValue, pickDefined } from '@budget/core';
 import { SECTION_NAMES } from '#src/components/features/home/DashboardCustomiser/section-names.ts';
 import { SortableItem } from '#src/components/core/Sortable/SortableItem/SortableItem.tsx';
 import { DragHandle } from '#src/components/core/Sortable/DragHandle/DragHandle.tsx';
@@ -12,12 +12,12 @@ interface SectionRowProperties {
 }
 
 export function SectionRow({ id, layout, onChange }: SectionRowProperties) {
-  const name = valueFor(SECTION_NAMES, id);
+  const name = getValue(SECTION_NAMES, id);
   const isShown = !layout.hidden.includes(id);
   return (
     <SortableItem id={id} role="listitem" className={styles['customiseRow']} data-testid={`section-${id}`}>
       <DragHandle name={name} />
-      <Typography.Text style={{ flex: 1 }} {...definedOnly({ type: isShown ? undefined : 'secondary' })}>
+      <Typography.Text style={{ flex: 1 }} {...pickDefined({ type: isShown ? undefined : 'secondary' })}>
         {name}
       </Typography.Text>
       <Switch

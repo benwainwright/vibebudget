@@ -5,7 +5,7 @@ import { useProblems } from '#src/lib/useProblems.ts';
 import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
 import type { EditTransactionFormProperties } from './EditTransactionForm.tsx';
 import { isKeptByBank as isKeptByBankIn } from '#src/components/domain/transactions/is-kept-by-bank.ts';
-import { transactionChanges } from './transaction-changes.ts';
+import { buildTransactionChanges } from './transaction-changes.ts';
 import { useSaveTransaction } from './useSaveTransaction.ts';
 import { useTransactionFields } from './useTransactionFields.ts';
 
@@ -25,7 +25,7 @@ export function useEditTransactionForm({ transaction, accounts, onDone }: EditIn
     if (!isRight()) {
       return;
     }
-    save.mutate(transactionChanges({ transaction, fields, size, isKeptByBank }));
+    save.mutate(buildTransactionChanges({ transaction, fields, size, isKeptByBank }));
     onDone();
   };
   return {

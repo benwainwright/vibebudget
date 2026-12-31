@@ -1,5 +1,5 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
-import { DEFAULT_NOTIFICATION_SETTINGS, required, valueFor, type NotificationChoice, type NotificationKind } from '@budget/core';
+import { sendOnce } from '#src/offline/sent-once.ts';
+import { DEFAULT_NOTIFICATION_SETTINGS, requirePresent, getValue, type NotificationChoice, type NotificationKind } from '@budget/core';
 import { useQuery } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -18,11 +18,12 @@ export function useNotificationChoices() {
   const settings = data ?? DEFAULT_NOTIFICATION_SETTINGS;
   const save = useOptimistic({
     mutationFn: ({ kind, choice }: ChangedChoice) =>
-      unwrap(client.settings.notifications[':kind'].$put({ param: { kind }, json: choice }, sentOnce())),
+      unwrap(client.settings.notifications[':kind'].$put({ param: { kind }, json: choice }, sendOnce())),
     kept: () => ({ label: 'Change which notifications you get' }),
     scope: 'notification-settings',
     affects: [queryKey],
-    update: (queryClient, { kind, choice }) => queryClient.setQueryData(queryKey, (current) => ({ ...required(current), [kind]: choice })),
+    update: (queryClient, { kind, choice }) =>
+      queryClient.setQueryData(queryKey, (current) => ({ ...requirePresent(current), [kind]: choice })),
   });
   return {
     settings,
@@ -30,7 +31,7 @@ export function useNotificationChoices() {
     error,
     saving: save,
     change: (kind: NotificationKind, changes: Partial<NotificationChoice>) => {
-      save.mutate({ kind, choice: { ...valueFor(settings, kind), ...changes } });
+      save.mutate({ kind, choice: { ...getValue(settings, kind), ...changes } });
     },
   };
 }

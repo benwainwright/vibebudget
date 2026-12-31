@@ -1,4 +1,4 @@
-import { whole } from '#src/lib/format.ts';
+import { formatWhole } from '#src/lib/format.ts';
 
 export const ON_HAND = '#0f63e6';
 
@@ -40,4 +40,4 @@ export const SMALL_DOT = { [RADIUS]: 2, stroke: 'none', fillOpacity: 0.35 };
 
 export const SOLID_LINE = { strokeWidth: 2, strokeLinejoin: 'round', dot: false, isAnimationActive: false } as const;
 
-export const pounds = (amount: number) => whole(Math.round(amount / POUND) * POUND);
+export const formatPounds = (amount: number) => formatWhole(Math.round(amount / POUND) * POUND);

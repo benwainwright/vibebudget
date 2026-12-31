@@ -1,5 +1,5 @@
 import {
-  definedOnly,
+  pickDefined,
   type Rule,
   TRANSFER_CATEGORY_ID,
   TRANSFER_NEEDS_ACCOUNT,
@@ -7,9 +7,9 @@ import {
   type UpdateRuleInput,
   RULE_DOES_NOTHING,
   hasText,
-  required,
+  requirePresent,
 } from '@budget/core';
-import { FIRST_KNOWN_PAYEE, RULE_COLUMNS, id, type TransactionLinks } from './shared.ts';
+import { FIRST_KNOWN_PAYEE, RULE_COLUMNS, createId, type TransactionLinks } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
@@ -29,7 +29,7 @@ export class RulesStore {
 
   public async createRule(input: RuleInput, { first = false } = {}): Promise<Rule> {
     await this.repository.categories.requireCategory(input.categoryId, true);
-    const transferAccountId = await this.ruleTransfer(input.categoryId, input.transferAccountId);
+    const transferAccountId = await this.findRuleTransfer(input.categoryId, input.transferAccountId);
     const [last] = await this.database
       .select({
         next: first
@@ -39,9 +39,9 @@ export class RulesStore {
       .from(schema.rules);
     const [rule] = await this.database
       .insert(schema.rules)
-      .values({ id: id(), ...input, transferAccountId, sortOrder: required(last).next })
+      .values({ id: createId(), ...input, transferAccountId, sortOrder: requirePresent(last).next })
       .returning(RULE_COLUMNS);
-    return required(rule);
+    return requirePresent(rule);
   }
 
   public async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
@@ -50,16 +50,16 @@ export class RulesStore {
     if (!current) {
       throw new NotFoundError('Rule', ruleId);
     }
-    const next = { ...current, ...definedOnly(changes) };
+    const next = { ...current, ...pickDefined(changes) };
     const saved =
       changes.categoryId === undefined && changes.transferAccountId === undefined
         ? changes
-        : { ...changes, transferAccountId: await this.ruleTransfer(next.categoryId, next.transferAccountId) };
+        : { ...changes, transferAccountId: await this.findRuleTransfer(next.categoryId, next.transferAccountId) };
     if (next.categoryId === null && next.payee === null && next.memo === null) {
       throw new BadRequestError(RULE_DOES_NOTHING);
     }
     const [rule] = await this.database.update(schema.rules).set(saved).where(eq(schema.rules.id, ruleId)).returning(RULE_COLUMNS);
-    return required(rule);
+    return requirePresent(rule);
   }
 
   public async deleteRule(ruleId: string): Promise<void> {
@@ -83,7 +83,7 @@ export class RulesStore {
       }
       await this.saveTogether(waiting);
       waiting = [];
-      await this.transferUnlessTransferred(link.id, link.transferAccountId);
+      await this.setTransferUnlessTransferred(link.id, link.transferAccountId);
     }
     await this.saveTogether(waiting);
   }
@@ -108,14 +108,14 @@ export class RulesStore {
       .where(sql`${transactions.id} = link."id"`);
   }
 
-  private async transferUnlessTransferred(transactionId: string, transferAccountId: string): Promise<void> {
-    const { transferId } = await this.repository.transactions.transactionRow(transactionId);
+  private async setTransferUnlessTransferred(transactionId: string, transferAccountId: string): Promise<void> {
+    const { transferId } = await this.repository.transactions.getTransactionRow(transactionId);
     if (transferId === null) {
       await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
     }
   }
 
-  private async ruleTransfer(categoryId: string | null, transferAccountId: string | null | undefined): Promise<string | null> {
+  private async findRuleTransfer(categoryId: string | null, transferAccountId: string | null | undefined): Promise<string | null> {
     if (categoryId !== TRANSFER_CATEGORY_ID) {
       return null;
     }

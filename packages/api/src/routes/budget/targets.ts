@@ -7,7 +7,7 @@ import { categoryMonthParameter } from './category-month.ts';
 
 const TARGET_PATH = '/budget/:month/categories/:id/target';
 
-export function targetRoutes({ repository }: AppContext) {
+export function createTargetRoutes({ repository }: AppContext) {
   return new Hono()
     .put(TARGET_PATH, zValidator('param', categoryMonthParameter), zValidator('json', targetSchema), async (request) => {
       const { month, id } = request.req.valid('param');

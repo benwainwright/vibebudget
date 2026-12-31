@@ -1,9 +1,9 @@
-import { required } from './lookup.ts';
+import { requirePresent } from './lookup.ts';
 const squash = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, '');
 
 const CHARACTERS_PER_TYPO = 4;
 
-export const allowedTypos = (length: number) => Math.floor((length - 1) / CHARACTERS_PER_TYPO);
+export const computeAllowedTypos = (length: number) => Math.floor((length - 1) / CHARACTERS_PER_TYPO);
 
 const SWAP = 2;
 
@@ -21,20 +21,20 @@ function editCost({ haystack, needle, column, row, above, twoAbove, left }: Edit
   const isSame = needle[row - 1] === haystack[column - 1];
   const isSwapped = row > 1 && column > 1 && needle[row - 1] === haystack[column - SWAP] && needle[row - SWAP] === haystack[column - 1];
   return Math.min(
-    required(above.at(column)) + 1,
+    requirePresent(above.at(column)) + 1,
     left + 1,
-    required(above.at(column - 1)) + (isSame ? 0 : 1),
-    isSwapped ? required(twoAbove.at(column - SWAP)) + 1 : Infinity,
+    requirePresent(above.at(column - 1)) + (isSame ? 0 : 1),
+    isSwapped ? requirePresent(twoAbove.at(column - SWAP)) + 1 : Infinity,
   );
 }
 
-export function substringDistance(haystack: string, needle: string): number {
+export function computeSubstringDistance(haystack: string, needle: string): number {
   let twoAbove: number[] = [];
   let above = Array.from({ length: haystack.length + 1 }, () => 0);
   for (let row = 1; row <= needle.length; row++) {
     const costs = [row];
     for (let column = 1; column <= haystack.length; column++) {
-      const left = required(costs.at(-1));
+      const left = requirePresent(costs.at(-1));
       costs.push(editCost({ haystack, needle, column, row, above, twoAbove, left }));
     }
     twoAbove = above;
@@ -49,5 +49,5 @@ export function hasSimilarText(haystack: string, needle: string): boolean {
     return haystack.toLowerCase().includes(needle.toLowerCase());
   }
   const text = squash(haystack);
-  return text.includes(target) || substringDistance(text, target) <= allowedTypos(target.length);
+  return text.includes(target) || computeSubstringDistance(text, target) <= computeAllowedTypos(target.length);
 }

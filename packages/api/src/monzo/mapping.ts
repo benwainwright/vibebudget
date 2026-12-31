@@ -1,4 +1,4 @@
-import { toIsoDate, hasText, valueIfKnown } from '@budget/core';
+import { toIsoDate, hasText, findValueIfKnown } from '@budget/core';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { MonzoAccount, MonzoTransaction } from './types.ts';
 
@@ -25,25 +25,25 @@ export function isCardPayment(transaction: MonzoTransaction): boolean {
 
 export const POT_TRANSFER_PAYEE = 'Monzo pot';
 
-function payee(transaction: MonzoTransaction): string {
+function getPayee(transaction: MonzoTransaction): string {
   const { merchant, counterparty, description } = transaction;
   const merchantName = typeof merchant === 'object' ? merchant?.name : undefined;
   return [merchantName, counterparty?.name].find((name) => hasText(name)) ?? description;
 }
 
-const textIn = (transaction: MonzoTransaction, key: string): string | null => {
-  const value = valueIfKnown(transaction.metadata ?? {}, key);
+const readText = (transaction: MonzoTransaction, key: string): string | null => {
+  const value = findValueIfKnown(transaction.metadata ?? {}, key);
   return typeof value === 'string' && value !== '' ? value : null;
 };
 
-export function mapTransaction(transaction: MonzoTransaction): ImportedTransaction {
-  const potId = textIn(transaction, 'pot_id');
-  const potAccountId = textIn(transaction, 'pot_account_id');
+export function toTransaction(transaction: MonzoTransaction): ImportedTransaction {
+  const potId = readText(transaction, 'pot_id');
+  const potAccountId = readText(transaction, 'pot_account_id');
   return {
     importId: transaction.id,
     date: toIsoDate(new Date(transaction.created)),
     amount: transaction.amount,
-    payee: payee(transaction),
+    payee: getPayee(transaction),
     memo: transaction.notes ?? '',
     ...(potId !== null && { potId }),
     ...(isPotTransfer(transaction) && { potTransfer: true }),
@@ -53,7 +53,7 @@ export function mapTransaction(transaction: MonzoTransaction): ImportedTransacti
 
 const SHOWN_DIGITS = 4;
 
-export function accountName(account: MonzoAccount): string {
+export function getAccountName(account: MonzoAccount): string {
   const name = account.type === 'uk_retail_joint' ? 'Monzo Joint Account' : 'Monzo Current Account';
   return hasText(account.account_number) ? `${name} ••${account.account_number.slice(-SHOWN_DIGITS)}` : name;
 }

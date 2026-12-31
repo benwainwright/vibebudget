@@ -9,7 +9,7 @@ type PotSyncResult = Awaited<ReturnType<typeof syncPotsRequest>>;
 
 const syncPotsRequest = () => unwrap(client.pots.sync.$post());
 
-function whyHeld({ live, plan }: PotSyncResult): string | null {
+function findWhyHeld({ live, plan }: PotSyncResult): string | null {
   const overspent = plan?.overspent ?? [];
   return live && overspent.length > 0 ? `Pot moves are waiting: ${describeOverspent(overspent)}. They carry on once that’s covered.` : null;
 }
@@ -34,7 +34,7 @@ export function reportPotSync(result: PotSyncResult | { error: string }) {
     notifyInfo('Another pot sync is still moving money. Try again in a minute.');
     return;
   }
-  const held = whyHeld(result);
+  const held = findWhyHeld(result);
   if (hasText(held)) {
     notifyInfo(held);
     return;

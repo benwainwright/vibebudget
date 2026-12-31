@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'bun:test';
 import { DragHandle } from '#src/components/core/Sortable/DragHandle/DragHandle.tsx';
-import { draggedOver, droppedOn, laneCollisions, laneOf, steppedBy } from '#src/components/core/Sortable/lanes.ts';
-import { movedBy, reordered } from '#src/components/core/Sortable/reorder.ts';
+import { listDraggedOver, listDroppedOn, createLaneCollisions, findLaneOf, findSteppedBy } from '#src/components/core/Sortable/lanes.ts';
+import { findMovedBy, listReordered } from '#src/components/core/Sortable/reorder.ts';
 import { SortableItem } from '#src/components/core/Sortable/SortableItem/SortableItem.tsx';
 import { SortableLane } from '#src/components/core/Sortable/SortableLane/SortableLane.tsx';
 import { SortableLanes } from '#src/components/core/Sortable/SortableLanes/SortableLanes.tsx';
@@ -31,16 +31,16 @@ const DOWN = 'y';
 describe('sortable lists', () => {
   it('works out where a dragged item lands', () => {
     const order = ['a', 'b', 'c'] as const;
-    expect(reordered(order, { active: { id: 'c' }, over: { id: 'a' } } as never)).toEqual(['c', 'a', 'b']);
-    expect(reordered(order, { active: { id: 'c' }, over: { id: 'c' } } as never)).toEqual([...order]);
-    expect(reordered(order, { active: { id: 'c' }, over: null } as never)).toEqual([...order]);
+    expect(listReordered(order, { active: { id: 'c' }, over: { id: 'a' } } as never)).toEqual(['c', 'a', 'b']);
+    expect(listReordered(order, { active: { id: 'c' }, over: { id: 'c' } } as never)).toEqual([...order]);
+    expect(listReordered(order, { active: { id: 'c' }, over: null } as never)).toEqual([...order]);
   });
 
   it('moves an item a place, but not past either end', () => {
-    expect(movedBy({ ids: ['a', 'b', 'c'], id: 'b', by: -1 })).toEqual(['b', 'a', 'c']);
-    expect(movedBy({ ids: ['a', 'b', 'c'], id: 'b', by: 1 })).toEqual(['a', 'c', 'b']);
-    expect(movedBy({ ids: ['a', 'b', 'c'], id: 'a', by: -1 })).toBeNull();
-    expect(movedBy({ ids: ['a', 'b', 'c'], id: 'c', by: 1 })).toBeNull();
+    expect(findMovedBy({ ids: ['a', 'b', 'c'], id: 'b', by: -1 })).toEqual(['b', 'a', 'c']);
+    expect(findMovedBy({ ids: ['a', 'b', 'c'], id: 'b', by: 1 })).toEqual(['a', 'c', 'b']);
+    expect(findMovedBy({ ids: ['a', 'b', 'c'], id: 'a', by: -1 })).toBeNull();
+    expect(findMovedBy({ ids: ['a', 'b', 'c'], id: 'c', by: 1 })).toBeNull();
   });
 
   it('moves items with the arrow keys on their handles', async () => {
@@ -101,30 +101,30 @@ describe('sortable lanes', () => {
   ];
 
   it('finds the lane an item is in', () => {
-    expect(laneOf(lanes, 'c')?.id).toBe('g3');
-    expect(laneOf(lanes, 'x')).toBeUndefined();
+    expect(findLaneOf(lanes, 'c')?.id).toBe('g3');
+    expect(findLaneOf(lanes, 'x')).toBeUndefined();
   });
 
   it('steps an item within its lane, and over the end into the next', () => {
-    expect(steppedBy({ lanes, item: 'b', by: -1 })?.[0]?.items).toEqual(['b', 'a']);
-    expect(steppedBy({ lanes, item: 'b', by: 1 })?.map((lane) => lane.items)).toEqual([['a'], ['b'], ['c']]);
-    expect(steppedBy({ lanes, item: 'c', by: -1 })?.map((lane) => lane.items)).toEqual([['a', 'b'], ['c'], []]);
-    expect(steppedBy({ lanes, item: 'a', by: -1 })).toBeNull();
-    expect(steppedBy({ lanes, item: 'c', by: 1 })).toBeNull();
+    expect(findSteppedBy({ lanes, item: 'b', by: -1 })?.[0]?.items).toEqual(['b', 'a']);
+    expect(findSteppedBy({ lanes, item: 'b', by: 1 })?.map((lane) => lane.items)).toEqual([['a'], ['b'], ['c']]);
+    expect(findSteppedBy({ lanes, item: 'c', by: -1 })?.map((lane) => lane.items)).toEqual([['a', 'b'], ['c'], []]);
+    expect(findSteppedBy({ lanes, item: 'a', by: -1 })).toBeNull();
+    expect(findSteppedBy({ lanes, item: 'c', by: 1 })).toBeNull();
   });
 
   it('moves a dragged item into the lane it is over', () => {
-    expect(draggedOver({ lanes, item: 'a', over: 'c' }).map((lane) => lane.items)).toEqual([['b'], [], ['a', 'c']]);
-    expect(draggedOver({ lanes, item: 'a', over: 'g2' }).map((lane) => lane.items)).toEqual([['b'], ['a'], ['c']]);
-    expect(draggedOver({ lanes, item: 'a', over: 'b' })).toEqual(lanes);
-    expect(draggedOver({ lanes, item: 'a', over: null })).toEqual(lanes);
-    expect(draggedOver({ lanes, item: 'a', over: 'nowhere' })).toEqual(lanes);
-    expect(draggedOver({ lanes, item: 'g1', over: 'g3' })).toEqual(lanes);
+    expect(listDraggedOver({ lanes, item: 'a', over: 'c' }).map((lane) => lane.items)).toEqual([['b'], [], ['a', 'c']]);
+    expect(listDraggedOver({ lanes, item: 'a', over: 'g2' }).map((lane) => lane.items)).toEqual([['b'], ['a'], ['c']]);
+    expect(listDraggedOver({ lanes, item: 'a', over: 'b' })).toEqual(lanes);
+    expect(listDraggedOver({ lanes, item: 'a', over: null })).toEqual(lanes);
+    expect(listDraggedOver({ lanes, item: 'a', over: 'nowhere' })).toEqual(lanes);
+    expect(listDraggedOver({ lanes, item: 'g1', over: 'g3' })).toEqual(lanes);
   });
 
   it('drops an item in the place of the one it is over, in its lane', () => {
-    expect(droppedOn({ lanes, item: 'b', over: 'a' })[0]?.items).toEqual(['b', 'a']);
-    expect(droppedOn({ lanes, item: 'b', over: 'g1' })).toEqual(lanes);
+    expect(listDroppedOn({ lanes, item: 'b', over: 'a' })[0]?.items).toEqual(['b', 'a']);
+    expect(listDroppedOn({ lanes, item: 'b', over: 'g1' })).toEqual(lanes);
   });
 
   it('works out what a lane or an item is dragged over', () => {
@@ -137,7 +137,7 @@ describe('sortable lanes', () => {
       ['c', rect(65)],
     ]);
     const containers = Array.from(droppableRects.keys(), (id) => ({ id }));
-    const detect = laneCollisions(lanes);
+    const detect = createLaneCollisions(lanes);
     const over = (active: string, pointerY: number | null) =>
       detect({
         active: { id: active },

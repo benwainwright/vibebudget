@@ -2,7 +2,7 @@ import { dashboardLayoutSchema, hasText, type DashboardLayout } from '@budget/co
 
 const LAYOUT_KEY = 'budget.last.home-layout';
 
-export function lastLayout(): DashboardLayout | undefined {
+export function findLastLayout(): DashboardLayout | undefined {
   const saved = localStorage.getItem(LAYOUT_KEY);
   return hasText(saved) ? dashboardLayoutSchema.safeParse(JSON.parse(saved)).data : undefined;
 }

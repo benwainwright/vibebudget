@@ -6,7 +6,7 @@ import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { usePageArrival } from './usePageArrival.ts';
 import { useShownPlace } from './useShownPlace.ts';
 import { isPageAt } from './is-page-at.ts';
-import { pageAt } from './page-at.ts';
+import { findPageAt } from './page-at.ts';
 import { FULL_WIDTH } from './menu-pages.ts';
 
 export function useLayout() {
@@ -15,7 +15,7 @@ export function useLayout() {
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const queryClient = useQueryClient();
   const { pathname, path, shownAccount } = useShownPlace();
-  const page = pageAt(path);
+  const page = findPageAt(path);
   usePageArrival(pathname, path);
   useEffect(() => {
     void prefetchEverything(queryClient);

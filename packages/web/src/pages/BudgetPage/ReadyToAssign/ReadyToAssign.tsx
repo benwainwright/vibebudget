@@ -4,7 +4,7 @@ import type { Minor } from '@budget/core';
 import { Card, Typography } from 'antd';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
 const BLANK = '\u{A0}';
 const LEFT = { type: 'success', background: '#f6ffed', caption: 'Give these pounds a job' } as const;
@@ -35,7 +35,7 @@ export function ReadyToAssign({ amount, isOutdated, hasFailed }: ReadyToAssignPr
   return (
     <Card size="small" style={{ background }} className={clsx(styles['readyToAssign'])} data-testid="ready-to-assign">
       <Typography.Text type={type} strong style={{ fontSize: '1.25rem', display: 'block' }}>
-        <Outdated isOutdated={isOutdated}>{amount === undefined ? unknown : money(amount)}</Outdated>
+        <Outdated isOutdated={isOutdated}>{amount === undefined ? unknown : formatMoneyAmount(amount)}</Outdated>
       </Typography.Text>
       <Typography.Text strong style={{ display: 'block' }}>
         Ready to Assign

@@ -18,8 +18,8 @@ import * as schema from '#src/db/schema.ts';
 import { eq, type SQL, isNull, arrayContains, sql, asc, and, or, gte, lte, desc, getTableColumns, inArray, like } from 'drizzle-orm';
 import { NotFoundError } from '#src/errors.ts';
 import {
-  required,
-  definedOnly,
+  requirePresent,
+  pickDefined,
   type SortOrder,
   type TransactionSort,
   type Transaction,
@@ -28,7 +28,7 @@ import {
   SPLIT_CATEGORY_ID,
   type Month,
   type ToCategorise,
-  valueFor,
+  getValue,
   withShownPayee,
   hasText,
 } from '@budget/core';
@@ -40,7 +40,7 @@ interface Sorting {
   order: SortOrder;
 }
 
-function transactionConditions(filter: TransactionFilter): SQL[] {
+function buildTransactionConditions(filter: TransactionFilter): SQL[] {
   const { transactions } = schema;
   return [
     ON_BOOKS,
@@ -52,7 +52,7 @@ function transactionConditions(filter: TransactionFilter): SQL[] {
   ];
 }
 
-function pageStart(cursor: string | undefined, { sort, order }: Sorting) {
+function readPageStart(cursor: string | undefined, { sort, order }: Sorting) {
   const { transactions } = schema;
   const isKeyed = sort === 'date' && order === 'desc';
   const parts = hasText(cursor) ? decodeCursor(cursor, isKeyed) : null;
@@ -64,12 +64,12 @@ function pageStart(cursor: string | undefined, { sort, order }: Sorting) {
   return { keyed: isKeyed, position: undefined, offset: parts?.[0] ?? 0 };
 }
 
-function orderingBy({ sort, order }: Sorting) {
+function buildOrdering({ sort, order }: Sorting) {
   const { transactions } = schema;
-  const direction = order === 'asc' ? asc : desc;
+  const chooseDirection = order === 'asc' ? asc : desc;
   return sort === 'date'
-    ? [direction(transactions.date), direction(transactions.createdAt), direction(transactions.id)]
-    : [sql`${direction(valueFor(SORT_COLUMNS, sort))} nulls last`, ...NEWEST_FIRST];
+    ? [chooseDirection(transactions.date), chooseDirection(transactions.createdAt), chooseDirection(transactions.id)]
+    : [sql`${chooseDirection(getValue(SORT_COLUMNS, sort))} nulls last`, ...NEWEST_FIRST];
 }
 
 const { id, accountId, date, amount, payee, bankPayee, memo, memoByHand, note, tags, pending } = schema.transactions;
@@ -92,7 +92,7 @@ export class TransactionsStore {
     private readonly repository: Repository,
   ) {}
 
-  public async transactionRow(transactionId: string): Promise<TransactionRow> {
+  public async getTransactionRow(transactionId: string): Promise<TransactionRow> {
     const [row] = await this.database.select().from(schema.transactions).where(eq(schema.transactions.id, transactionId));
     if (!row) {
       throw new NotFoundError('Transaction', transactionId);
@@ -111,12 +111,12 @@ export class TransactionsStore {
     return rows;
   }
 
-  public async searchable(filter: TransactionFilter): Promise<Transaction[]> {
+  public async listSearchable(filter: TransactionFilter): Promise<Transaction[]> {
     return this.repository.splits.withSplits(await this.listTransactions(filter));
   }
 
   public async listTransactions(filter: TransactionFilter = {}): Promise<Transaction[]> {
-    const conditions = transactionConditions(filter);
+    const conditions = buildTransactionConditions(filter);
     const rows = await this.database
       .select()
       .from(schema.transactions)
@@ -125,7 +125,7 @@ export class TransactionsStore {
     return rows.map((row) => toTransaction(row));
   }
 
-  public async transferPayeesAndMemos(): Promise<PayeeAndMemo[]> {
+  public async listTransferPayeesAndMemos(): Promise<PayeeAndMemo[]> {
     const rows = await this.database
       .selectDistinct({ payee, bankPayee, memo, categoryId })
       .from(schema.transactions)
@@ -133,7 +133,7 @@ export class TransactionsStore {
     return rows.map((row) => withShownPayee(row));
   }
 
-  public async forRules({ transfersNamed }: { transfersNamed?: readonly string[] } = {}): Promise<RuledTransaction[]> {
+  public async listForRules({ transfersNamed }: { transfersNamed?: readonly string[] } = {}): Promise<RuledTransaction[]> {
     const wanted = transfersNamed && or(sql`${categoryId} is distinct from ${TRANSFER_CATEGORY_ID}`, inArray(payee, [...transfersNamed]));
     const rows = await this.database
       .select(RULED_COLUMNS)
@@ -143,7 +143,7 @@ export class TransactionsStore {
     return rows.map((row) => withShownPayee(row));
   }
 
-  public async scheduleCandidates(from: IsoDate, to: IsoDate): Promise<Transaction[]> {
+  public async listScheduleCandidates(from: IsoDate, to: IsoDate): Promise<Transaction[]> {
     const rows = await this.database
       .select()
       .from(schema.transactions)
@@ -164,20 +164,20 @@ export class TransactionsStore {
     return rows.map((row) => toTransaction(row));
   }
 
-  public async pageTransactions({
+  public async listTransactionPage({
     filter,
     limit,
     cursor,
     transactionOrder: { sort = 'date', order = 'desc' },
   }: PageTransactionsInput): Promise<TransactionPage> {
-    const { keyed, position, offset } = pageStart(cursor, { sort, order });
+    const { keyed, position, offset } = readPageStart(cursor, { sort, order });
     const rows = await this.database
       .select(getTableColumns(schema.transactions))
       .from(schema.transactions)
       .innerJoin(schema.accounts, eq(schema.transactions.accountId, schema.accounts.id))
       .leftJoin(schema.categories, eq(schema.transactions.categoryId, schema.categories.id))
-      .where(and(...transactionConditions(filter), position))
-      .orderBy(...orderingBy({ sort, order }))
+      .where(and(...buildTransactionConditions(filter), position))
+      .orderBy(...buildOrdering({ sort, order }))
       .limit(limit + 1)
       .offset(offset);
     const items = rows.slice(0, limit);
@@ -187,11 +187,11 @@ export class TransactionsStore {
   }
 
   public async getTransaction(transactionId: string): Promise<Transaction> {
-    const [first] = await this.repository.splits.withSplits([toTransaction(await this.transactionRow(transactionId))]);
-    return required(first);
+    const [first] = await this.repository.splits.withSplits([toTransaction(await this.getTransactionRow(transactionId))]);
+    return requirePresent(first);
   }
 
-  public async ledgerSince(
+  public async listLedgerSince(
     accountId: string,
     date: string,
   ): Promise<{ importId: string | null; date: string; amount: number; payee: string }[]> {
@@ -207,13 +207,13 @@ export class TransactionsStore {
   }
 
   public async toCategorise(month: Month): Promise<ToCategorise[]> {
-    const rows = await this.uncategorised(month);
+    const rows = await this.selectUncategorised(month);
     return rows.map(({ id: key, ...row }) => ({ key, ...row }));
   }
 
-  public async recentTransactions(limit: number, today: IsoDate): Promise<Transaction[]> {
-    const start = await this.repository.assignments.budgetStart(today);
-    const [latest, waiting] = await Promise.all([this.latest(limit), this.uncategorisedSince(`${start}-01`)]);
+  public async listRecentTransactions(limit: number, today: IsoDate): Promise<Transaction[]> {
+    const start = await this.repository.assignments.loadBudgetStart(today);
+    const [latest, waiting] = await Promise.all([this.listLatest(limit), this.listUncategorisedSince(`${start}-01`)]);
     const listed = new Set(latest.map((row) => row.id));
     const rows = [...latest, ...waiting.filter((row) => !listed.has(row.id))];
     return this.repository.splits.withSplits(rows.map((row) => toTransaction(row)));
@@ -221,13 +221,13 @@ export class TransactionsStore {
 
   private async withBalances(rows: readonly TransactionRow[]): Promise<Transaction[]> {
     const [balances, transactions] = await Promise.all([
-      this.runningBalances(rows.map((row) => row.id)),
+      this.readRunningBalances(rows.map((row) => row.id)),
       this.repository.splits.withSplits(rows.map((row) => toTransaction(row))),
     ]);
-    return transactions.map((transaction) => ({ ...transaction, ...definedOnly({ balance: balances.get(transaction.id) }) }));
+    return transactions.map((transaction) => ({ ...transaction, ...pickDefined({ balance: balances.get(transaction.id) }) }));
   }
 
-  private async runningBalances(transactionIds: string[]): Promise<Map<string, number>> {
+  private async readRunningBalances(transactionIds: string[]): Promise<Map<string, number>> {
     if (transactionIds.length === 0) {
       return new Map();
     }
@@ -241,7 +241,7 @@ export class TransactionsStore {
     return new Map(rows.map((row) => [row.id, Number(row.balance)]));
   }
 
-  private uncategorised(month: Month) {
+  private selectUncategorised(month: Month) {
     const { transactions, accounts } = schema;
     const { id, accountId, date, amount, payee, memo, pending } = transactions;
     return this.database
@@ -252,7 +252,7 @@ export class TransactionsStore {
       .orderBy(asc(date), asc(id));
   }
 
-  private latest(limit: number): Promise<TransactionRow[]> {
+  private listLatest(limit: number): Promise<TransactionRow[]> {
     return this.database
       .select()
       .from(schema.transactions)
@@ -261,7 +261,7 @@ export class TransactionsStore {
       .limit(limit);
   }
 
-  private uncategorisedSince(date: IsoDate): Promise<TransactionRow[]> {
+  private listUncategorisedSince(date: IsoDate): Promise<TransactionRow[]> {
     return this.database
       .select()
       .from(schema.transactions)

@@ -1,4 +1,4 @@
-import { definedOnly, hasText } from '@budget/core';
+import { pickDefined, hasText } from '@budget/core';
 import { ChoiceList } from '#src/components/core/ChoiceList/ChoiceList.tsx';
 import type { FieldControl } from '#src/components/core/field-control.ts';
 import { OptionLine } from './OptionLine.tsx';
@@ -26,7 +26,7 @@ export function CategoryList({ control, label, error, onClose, ...choosing }: Ca
       {...LOOK}
       ref={list}
       {...control}
-      {...definedOnly({ 'aria-label': label, value: choosing.value ?? undefined, status: hasText(error) ? 'error' : undefined })}
+      {...pickDefined({ 'aria-label': label, value: choosing.value ?? undefined, status: hasText(error) ? 'error' : undefined })}
       defaultOpen={isOpened}
       size={isOpened ? 'small' : 'middle'}
       allowClear={choosing.isRequired !== true}

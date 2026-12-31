@@ -135,7 +135,7 @@ describe('payments as they’re imported', () => {
     const { id: savings } = await testApp.call.body('POST', '/accounts', { name: 'Savings', type: 'savings' });
     await rule('Gym', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: savings });
     await rule('Cafe', { categoryId: snacks });
-    const prepared = await automation.forImport(account.id, [
+    const prepared = await automation.prepareForImport(account.id, [
       imported(),
       imported({ categoryId: groceries }),
       imported({ payee: 'Cafe' }),
@@ -153,7 +153,7 @@ describe('payments as they’re imported', () => {
     const { automation, account, snacks, groceries, spend } = held;
     const earlier = await spend('Gym', -500);
     await testApp.call('PATCH', `/transactions/${earlier.id}`, { categoryId: snacks });
-    const prepared = await automation.forImport(account.id, [imported({ payee: 'GYM' }), imported({ categoryId: groceries })]);
+    const prepared = await automation.prepareForImport(account.id, [imported({ payee: 'GYM' }), imported({ categoryId: groceries })]);
     expect(prepared.map(({ categoryId }) => categoryId)).toEqual([snacks, groceries]);
   });
 });
@@ -167,7 +167,7 @@ describe('a schedule’s summary', () => {
     await dismiss('2026-09-01');
     await dismiss('2026-10-01');
     await imports.importNew(account.id, [imported({ date: '2026-11-01', recurringId: id })]);
-    const [summary] = await automation.recurringSummaries('2026-12-14');
+    const [summary] = await automation.summariseRecurring('2026-12-14');
     expect(summary).toMatchObject({
       matched: 1,
       lastDate: '2026-11-01',
@@ -183,7 +183,7 @@ describe('a schedule’s summary', () => {
     const id = await schedule('Gym', { anchorDate: '2026-01-01', frequency: 'once' });
     const { schedulePayments } = testApp.repository;
     await schedulePayments.settlePayment({ recurringId: id, due: '2026-01-01', today: '2026-12-14', transactionId: null });
-    const [summary] = await automation.recurringSummaries('2026-12-14');
+    const [summary] = await automation.summariseRecurring('2026-12-14');
     expect(summary).toMatchObject({ next: null, nextDue: null });
   });
 

@@ -1,5 +1,5 @@
-import { noEtag } from '#src/app/answer-not-modified.ts';
-import { hasText, messageOf } from '@budget/core';
+import { declareNoEtag } from '#src/app/answer-not-modified.ts';
+import { hasText, getMessage } from '@budget/core';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { areSecretsEqual } from '#src/auth.ts';
 import type { BankJobs } from '#src/bank-jobs/bank-jobs.ts';
@@ -8,13 +8,13 @@ import type { BankWatch } from '#src/bank-watch/bank-watch.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { logEvent } from '#src/log.ts';
 import type { People, Person } from '#src/people.ts';
-import { type AppDependencies, appAddress, bearer } from '#src/routes/context.ts';
+import { type AppDependencies, findAppAddress, readBearer } from '#src/routes/context.ts';
 import type { JobsOf } from './jobs-of.ts';
 
 const requireCronSecret =
   (cronSecret: string | undefined): MiddlewareHandler =>
   async (request, next) =>
-    hasText(cronSecret) && areSecretsEqual(bearer(request.req.header('authorization')), cronSecret)
+    hasText(cronSecret) && areSecretsEqual(readBearer(request.req.header('authorization')), cronSecret)
       ? next()
       : request.json({ error: 'Forbidden' }, HttpStatus.Forbidden);
 
@@ -22,8 +22,8 @@ async function runFor({ person, name, job }: { person: Person; name: string; job
   try {
     return { person: person.id, ...(await job()) };
   } catch (error) {
-    logEvent({ area: 'sync', message: `${name} sync failed`, details: { person: person.id, error: messageOf(error) } });
-    return { person: person.id, error: messageOf(error) };
+    logEvent({ area: 'sync', message: `${name} sync failed`, details: { person: person.id, error: getMessage(error) } });
+    return { person: person.id, error: getMessage(error) };
   }
 }
 
@@ -51,12 +51,12 @@ interface QuickSyncForInput {
   address: string;
 }
 
-async function quickSyncFor({ person, jobsOf, watch, why, address }: QuickSyncForInput) {
+async function runQuickSyncFor({ person, jobsOf, watch, why, address }: QuickSyncForInput) {
   try {
     const jobs = await jobsOf(person);
     return await jobs.quickSync({ watch, why, address });
   } catch (error) {
-    logEvent({ area: 'sync', message: 'Quick sync failed', details: { person: person.id, error: messageOf(error) } });
+    logEvent({ area: 'sync', message: 'Quick sync failed', details: { person: person.id, error: getMessage(error) } });
     await watch.remember({ personId: person.id, seen: null, waitMs: RETRY_MS });
     return [];
   }
@@ -68,43 +68,46 @@ interface QuickSyncDueInput {
   address: string;
 }
 
-async function quickSyncDue({ appDependencies: { people, watch }, jobsOf, address }: QuickSyncDueInput) {
-  const due = watch && (await watch.due());
-  if (!due) {
+async function runQuickSyncDue({ appDependencies: { people, watch }, jobsOf, address }: QuickSyncDueInput) {
+  const findReason = watch && (await watch.findDue());
+  if (!findReason) {
     return [];
   }
   const everyone = await people.list();
   await watch.keepOnly(everyone.map((person) => person.id));
   const results = [];
   for (const person of everyone) {
-    const why = due(person.id);
+    const why = findReason(person.id);
     if (hasText(why)) {
-      results.push(...(await quickSyncFor({ person, jobsOf, watch, why, address })));
+      results.push(...(await runQuickSyncFor({ person, jobsOf, watch, why, address })));
     }
   }
   return results;
 }
 
-export function cronRoutes(dependencies: AppDependencies, jobsOf: JobsOf) {
+export function createCronRoutes(dependencies: AppDependencies, jobsOf: JobsOf) {
   const { people } = dependencies;
-  const address = (request: Context) => appAddress(dependencies, request);
+  const findAddress = (request: Context) => findAppAddress(dependencies, request);
   return new Hono()
     .use('/cron/*', requireCronSecret(dependencies.cronSecret))
 
-    .get('/cron/quick-sync', noEtag, async (request) =>
-      request.json({ results: await quickSyncDue({ appDependencies: dependencies, jobsOf, address: address(request) }) }, HttpStatus.Ok),
-    )
-
-    .get('/cron/sync', noEtag, async (request) =>
+    .get('/cron/quick-sync', declareNoEtag, async (request) =>
       request.json(
-        { people: await runForEveryone({ people, jobsOf, name: 'Daily', job: (jobs) => jobs.dailySync(address(request)) }) },
+        { results: await runQuickSyncDue({ appDependencies: dependencies, jobsOf, address: findAddress(request) }) },
         HttpStatus.Ok,
       ),
     )
 
-    .get('/cron/midnight', noEtag, async (request) =>
+    .get('/cron/sync', declareNoEtag, async (request) =>
       request.json(
-        { people: await runForEveryone({ people, jobsOf, name: 'Midnight', job: (jobs) => jobs.midnightSync(address(request)) }) },
+        { people: await runForEveryone({ people, jobsOf, name: 'Daily', job: (jobs) => jobs.dailySync(findAddress(request)) }) },
+        HttpStatus.Ok,
+      ),
+    )
+
+    .get('/cron/midnight', declareNoEtag, async (request) =>
+      request.json(
+        { people: await runForEveryone({ people, jobsOf, name: 'Midnight', job: (jobs) => jobs.midnightSync(findAddress(request)) }) },
         HttpStatus.Ok,
       ),
     );

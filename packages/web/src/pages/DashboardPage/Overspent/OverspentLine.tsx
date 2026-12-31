@@ -2,7 +2,7 @@ import { WarningTwoTone } from '@ant-design/icons';
 import type { BudgetCategoryLine } from '@budget/core';
 import { Flex, Typography } from 'antd';
 import { PanelLink } from '#src/components/core/PanelLink.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
 interface OverspentLineProperties {
   readonly line: BudgetCategoryLine;
@@ -16,7 +16,7 @@ export function OverspentLine({ line }: OverspentLineProperties) {
         <Typography.Text>{line.name}</Typography.Text>
       </Flex>
       <Flex gap={12} align="center">
-        <Typography.Text type="danger">{money(-line.available)} overspent</Typography.Text>
+        <Typography.Text type="danger">{formatMoneyAmount(-line.available)} overspent</Typography.Text>
         <PanelLink to={`/cover/${line.id}`} aria-label={`Cover ${line.name}`}>
           Cover
         </PanelLink>

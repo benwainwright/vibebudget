@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { type Location, useLocation, useNavigate } from 'react-router';
 import { notifySuccess } from '#src/notify/notify.ts';
 import { useAccounts } from '#src/queries/use-queries.ts';
-import { nextToCategorise } from '#src/pages/CategorisePage/to-categorise.ts';
+import { findNextToCategorise } from '#src/pages/CategorisePage/to-categorise.ts';
 import { useCategorise } from '#src/pages/CategorisePage/useCategorise.ts';
 import type { CategoriseFormProperties } from './CategoriseForm.tsx';
-import { type CategoryOptionDetails, categoryOptionsFor } from './category-options.ts';
+import { type CategoryOptionDetails, listCategoryOptionsFor } from './category-options.ts';
 
 interface WaysOn extends Pick<CategoriseFormProperties, 'onClose'> {
   readonly open: (next: ToCategorise) => void;
@@ -26,7 +26,7 @@ export function useCategoriseForm({ dashboard, budget, list, item, onClose }: Ca
   const navigate = useNavigate();
   const location: Location<unknown> = useLocation();
   const categorise = useCategorise();
-  const next = nextToCategorise(list, item);
+  const next = findNextToCategorise(list, item);
   const isOnBudget = account?.onBudget !== false;
   const isCash = account !== undefined && isCashSetAside(account);
   const open = (other: ToCategorise) => {
@@ -42,7 +42,7 @@ export function useCategoriseForm({ dashboard, budget, list, item, onClose }: Ca
     find,
     setFind,
     accountName: account?.name,
-    options: categoryOptionsFor({ budget, billsDue: dashboard.billsDue, item, isOnBudget: isOnBudget && !isCash, find }),
+    options: listCategoryOptionsFor({ budget, billsDue: dashboard.billsDue, item, isOnBudget: isOnBudget && !isCash, find }),
     choose,
     next,
     open,

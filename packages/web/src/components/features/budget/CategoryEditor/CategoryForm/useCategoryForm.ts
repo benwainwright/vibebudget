@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { moveAmongShown } from '#src/budget/move-among-shown.ts';
-import { sorted } from '#src/budget/arrange-budget.ts';
+import { sortItems } from '#src/budget/arrange-budget.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import type { CategoryFormProperties } from './CategoryForm.tsx';
 
@@ -22,6 +22,6 @@ export function useCategoryForm({ category, data, edits }: Pick<CategoryFormProp
       edits.moveCategory.mutate(moveAmongShown({ categoriesData: data, id: category.id, shown: [{ id: groupId, items: [category.id] }] }));
     }
   };
-  const groups = sorted(data.groups).filter((group) => !isUnsaved(group.id));
+  const groups = sortItems(data.groups).filter((group) => !isUnsaved(group.id));
   return { name, setName, groupId, setGroupId, potId, setPotId, hidden, setHidden, save, groups };
 }

@@ -47,7 +47,7 @@ describe('pots as accounts', () => {
     await monzoApp.call('POST', `/accounts/${accountId}/sync`);
     expect(await balances()).toEqual({ main: 120_790, Holiday: 10_000, Bills: 0, Later: 0 });
     const cash = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash' });
-    expect(await monzoApp.repository.accounts.firstDate(cash.id, '2027-03-25')).toBe('2027-03-25');
+    expect(await monzoApp.repository.accounts.findFirstDate(cash.id, '2027-03-25')).toBe('2027-03-25');
   });
 
   it('counts a new account’s pots out of its starting balance, and keeps a deleted pot money moved through, closed', async () => {

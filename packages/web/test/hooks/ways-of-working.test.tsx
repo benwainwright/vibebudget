@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from 'bun:test';
 import { useCategoryActivityPanel } from '#src/components/features/budget/CategoryActivity/useCategoryActivityPanel.ts';
 import { useDeleteButton } from '#src/components/core/DeleteButton/useDeleteButton.ts';
 import { useMoreMenu } from '#src/components/core/MoreMenu/useMoreMenu.ts';
-import { savingOf } from '#src/components/core/SavedNote/saving.ts';
-import { drawerPlace } from '#src/components/core/SlideIn/drawer-place.ts';
-import { leftTone } from '#src/lib/left-tone.ts';
-import { positiveAmount } from '#src/lib/positive-amount.ts';
-import { inPayeeOrder } from '#src/pages/PayeesPage/Payees/arrange-payees.ts';
+import { buildSavingOf } from '#src/components/core/SavedNote/saving.ts';
+import { buildDrawerPlace } from '#src/components/core/SlideIn/drawer-place.ts';
+import { getLeftTone } from '#src/lib/left-tone.ts';
+import { findPositiveAmount } from '#src/lib/positive-amount.ts';
+import { arrangePayees } from '#src/pages/PayeesPage/Payees/arrange-payees.ts';
 import { usePayeeSearch } from '#src/pages/PayeesPage/Payees/usePayeeSearch.ts';
 
 describe('useMoreMenu', () => {
@@ -86,20 +86,20 @@ interface Settings {
 describe('savingOf', () => {
   it('says something was saved only for the setting that was sent', () => {
     const saved = { isSuccess: true, submittedAt: 5, variables: { early: 3 } as Settings };
-    expect(savingOf(saved, 'early')).toEqual({ isSuccess: true, submittedAt: 5 });
-    expect(savingOf(saved, 'late')).toEqual({ isSuccess: false, submittedAt: 5 });
-    expect(savingOf<Settings>({ ...saved, variables: undefined }, 'early').isSuccess).toBe(false);
-    expect(savingOf({ ...saved, isSuccess: false }, 'early').isSuccess).toBe(false);
+    expect(buildSavingOf(saved, 'early')).toEqual({ isSuccess: true, submittedAt: 5 });
+    expect(buildSavingOf(saved, 'late')).toEqual({ isSuccess: false, submittedAt: 5 });
+    expect(buildSavingOf<Settings>({ ...saved, variables: undefined }, 'early').isSuccess).toBe(false);
+    expect(buildSavingOf({ ...saved, isSuccess: false }, 'early').isSuccess).toBe(false);
   });
 });
 
 describe('drawerPlace', () => {
   it('slides up on a phone, and in from the side on a computer, wider for lists', () => {
-    expect(drawerPlace({ isNarrow: true })).toEqual({ placement: 'bottom', size: '85%' });
-    expect(drawerPlace({ isNarrow: true, short: true })).toEqual({ placement: 'bottom', size: 'auto' });
-    expect(drawerPlace({ isNarrow: false })).toEqual({ placement: 'right', size: '26.25rem' });
-    expect(drawerPlace({ isNarrow: false, isWide: true })).toEqual({ placement: 'right', size: '35rem' });
-    expect(drawerPlace({ isNarrow: false, isWide: true, width: '90%' })).toEqual({ placement: 'right', size: '90%' });
+    expect(buildDrawerPlace({ isNarrow: true })).toEqual({ placement: 'bottom', size: '85%' });
+    expect(buildDrawerPlace({ isNarrow: true, short: true })).toEqual({ placement: 'bottom', size: 'auto' });
+    expect(buildDrawerPlace({ isNarrow: false })).toEqual({ placement: 'right', size: '26.25rem' });
+    expect(buildDrawerPlace({ isNarrow: false, isWide: true })).toEqual({ placement: 'right', size: '35rem' });
+    expect(buildDrawerPlace({ isNarrow: false, isWide: true, width: '90%' })).toEqual({ placement: 'right', size: '90%' });
   });
 });
 
@@ -111,7 +111,7 @@ describe('inPayeeOrder', () => {
       { name: 'c', count: 2, lastDate: '2026-12-02' },
     ] as unknown as PayeeSummary[];
     const names = (key: 'name' | 'count' | 'lastDate', order: 'ascend' | 'descend') =>
-      inPayeeOrder(payees, { key, order })
+      arrangePayees(payees, { key, order })
         .map(({ name }) => name)
         .join('');
     expect([names('name', 'ascend'), names('name', 'descend')]).toEqual(['abc', 'cba']);
@@ -122,10 +122,15 @@ describe('inPayeeOrder', () => {
 
 describe('what amounts mean', () => {
   it('colours what is left by whether it is enough', () => {
-    expect([leftTone(-1, 0), leftTone(5, 3), leftTone(5, 0), leftTone(0, 0)]).toEqual(['danger', 'warning', 'success', 'secondary']);
+    expect([getLeftTone(-1, 0), getLeftTone(5, 3), getLeftTone(5, 0), getLeftTone(0, 0)]).toEqual([
+      'danger',
+      'warning',
+      'success',
+      'secondary',
+    ]);
   });
 
   it('takes only amounts above nothing', () => {
-    expect(['12.50', '0', '-3', 'x', ''].map((text) => positiveAmount(text))).toEqual([1250, null, null, null, null]);
+    expect(['12.50', '0', '-3', 'x', ''].map((text) => findPositiveAmount(text))).toEqual([1250, null, null, null, null]);
   });
 });

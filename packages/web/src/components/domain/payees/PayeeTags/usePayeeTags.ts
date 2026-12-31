@@ -1,4 +1,4 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
@@ -8,7 +8,7 @@ import type { PayeeTagsProperties } from './PayeeTags.tsx';
 
 export function usePayeeTags({ payee }: Pick<PayeeTagsProperties, 'payee'>) {
   const save = useOptimistic({
-    mutationFn: (tags: string[]) => unwrap(client.payees.tags.$put({ json: { payee: payee.name, tags } }, sentOnce())),
+    mutationFn: (tags: string[]) => unwrap(client.payees.tags.$put({ json: { payee: payee.name, tags } }, sendOnce())),
     kept: () => ({ label: `Change the tags for ${payee.name}` }),
     scope: 'payee-tags',
     affects: [['payees'], ['transactions']],

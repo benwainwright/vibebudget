@@ -6,7 +6,7 @@ interface TargetInBudgetInput {
   rule: TargetRule | null;
 }
 
-export function targetInBudget({ budget, categoryId, rule }: TargetInBudgetInput): BudgetMonth {
+export function setTargetInBudget({ budget, categoryId, rule }: TargetInBudgetInput): BudgetMonth {
   return {
     ...budget,
     groups: budget.groups.map((group) => ({

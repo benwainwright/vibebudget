@@ -21,7 +21,7 @@ interface OAuthProblem {
 
 const refuse = (request: Context, problem: OAuthProblem) => request.json(problem, HttpStatus.BadRequest);
 
-async function bodyOf(request: Context): Promise<unknown> {
+async function readBody(request: Context): Promise<unknown> {
   try {
     return await request.req.json();
   } catch {
@@ -29,7 +29,7 @@ async function bodyOf(request: Context): Promise<unknown> {
   }
 }
 
-async function accessFor(exchange: CodeExchange, { people, authSecret, now, budgetOf }: SignInCheck) {
+async function giveAccessFor(exchange: CodeExchange, { people, authSecret, now, budgetOf }: SignInCheck) {
   const grant = new Codes(authSecret, now).open(exchange);
   if (!grant) {
     return null;
@@ -45,7 +45,7 @@ async function accessFor(exchange: CodeExchange, { people, authSecret, now, budg
 
 const registerRoutes = ({ authSecret }: SignInCheck) =>
   new Hono().post('/oauth/register', async (request) => {
-    const { data } = registrationSchema.safeParse(await bodyOf(request));
+    const { data } = registrationSchema.safeParse(await readBody(request));
     if (!data) {
       return refuse(request, {
         error: 'invalid_redirect_uri',
@@ -64,7 +64,7 @@ const registerRoutes = ({ authSecret }: SignInCheck) =>
     return request.json(registered, HttpStatus.Created);
   });
 
-const tokenRoutes = (check: SignInCheck) =>
+const createTokenRoutes = (check: SignInCheck) =>
   new Hono().post('/oauth/token', async (request) => {
     request.header('Cache-Control', 'no-store');
     const form = await request.req.parseBody();
@@ -75,10 +75,10 @@ const tokenRoutes = (check: SignInCheck) =>
     if (!data) {
       return refuse(request, { error: 'invalid_request', error_description: 'code, code_verifier and client_id are needed' });
     }
-    const access = await accessFor(data, check);
+    const access = await giveAccessFor(data, check);
     return access
       ? request.json({ access_token: access.token, token_type: 'Bearer' }, HttpStatus.Ok)
       : refuse(request, { error: 'invalid_grant', error_description: 'This code isn’t right, was used already or ran out' });
   });
 
-export const oauthRoutes = (check: SignInCheck) => new Hono().route('/', registerRoutes(check)).route('/', tokenRoutes(check));
+export const createOauthRoutes = (check: SignInCheck) => new Hono().route('/', registerRoutes(check)).route('/', createTokenRoutes(check));

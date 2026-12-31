@@ -1,7 +1,7 @@
 import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
-import { definedOnly, type Minor } from '@budget/core';
+import { pickDefined, type Minor } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
 interface SummaryLineProperties {
   readonly label: string;
@@ -10,12 +10,12 @@ interface SummaryLineProperties {
   readonly show?: (amount: Minor) => string;
 }
 
-export function SummaryLine({ label, amount, strong = false, show = money }: SummaryLineProperties) {
+export function SummaryLine({ label, amount, strong = false, show = formatMoneyAmount }: SummaryLineProperties) {
   return (
     <Flex justify="space-between" gap={12}>
       <dt>{label}</dt>
       <dd>
-        <Typography.Text strong={strong} {...definedOnly({ type: strong && amount !== null && amount < 0 ? 'danger' : undefined })}>
+        <Typography.Text strong={strong} {...pickDefined({ type: strong && amount !== null && amount < 0 ? 'danger' : undefined })}>
           {amount === null ? (
             <>
               <span aria-hidden>–</span>

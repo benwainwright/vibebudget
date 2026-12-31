@@ -2,47 +2,47 @@ import { Hono } from 'hono';
 import type { BlankEnv, ExtractSchema } from 'hono/types';
 import { answerError } from './app/answer-error.ts';
 import { requireEtag } from './app/answer-not-modified.ts';
-import type { budgetRoutesFor } from './app/budget-routes.ts';
+import type { createBudgetRoutesFor } from './app/budget-routes.ts';
 import { changeOnce } from './app/change-once.ts';
 import { openBudgets } from './app/open-budgets.ts';
 import { requireSignIn } from './app/require-sign-in.ts';
-import { mcpRoutes } from './mcp/mcp-routes.ts';
-import { connectionRoutes } from './oauth/connection-routes.ts';
-import { discoveryRoutes } from './oauth/discovery-routes.ts';
-import { oauthRoutes } from './oauth/oauth-routes.ts';
-import { authRoutes } from './routes/auth.ts';
-import { backgroundRoutes } from './routes/background/background-routes.ts';
+import { createMcpRoutes } from './mcp/mcp-routes.ts';
+import { createConnectionRoutes } from './oauth/connection-routes.ts';
+import { createDiscoveryRoutes } from './oauth/discovery-routes.ts';
+import { createOauthRoutes } from './oauth/oauth-routes.ts';
+import { createAuthRoutes } from './routes/auth.ts';
+import { createBackgroundRoutes } from './routes/background/background-routes.ts';
 import type { AppDependencies } from './routes/context.ts';
-import { peopleRoutes, type SignedIn } from './routes/people.ts';
+import { createPeopleRoutes, type SignedIn } from './routes/people.ts';
 
 export type { AppDependencies } from './routes/context.ts';
 export { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from './routes/auth.ts';
 
 export function createApp(dependencies: AppDependencies) {
   const { people, authSecret } = dependencies;
-  const now = dependencies.now ?? (() => new Date());
-  const budgetOf = openBudgets(dependencies, now);
+  const readNow = dependencies.now ?? (() => new Date());
+  const openBudget = openBudgets(dependencies, readNow);
 
-  const site = new Hono<SignedIn>().use(requireEtag(dependencies.buildId)).route('/', discoveryRoutes());
+  const site = new Hono<SignedIn>().use(requireEtag(dependencies.buildId)).route('/', createDiscoveryRoutes());
   const app = site.basePath('/api').onError(answerError);
-  const oauth = { people, authSecret, now, budgetOf };
-  app.route('/', mcpRoutes({ people, authSecret, now, budgetOf, callApi: (request) => app.fetch(request) }));
+  const oauth = { people, authSecret, now: readNow, budgetOf: openBudget };
+  app.route('/', createMcpRoutes({ people, authSecret, now: readNow, budgetOf: openBudget, callApi: (request) => app.fetch(request) }));
   const account = app
-    .route('/', authRoutes({ people, authSecret, now }))
-    .route('/', oauthRoutes(oauth))
+    .route('/', createAuthRoutes({ people, authSecret, now: readNow }))
+    .route('/', createOauthRoutes(oauth))
     .route(
       '/',
-      backgroundRoutes(dependencies, async (person) => {
-        const { jobs } = await budgetOf(person);
+      createBackgroundRoutes(dependencies, async (person) => {
+        const { jobs } = await openBudget(person);
         return jobs;
       }),
     )
-    .use('*', requireSignIn({ people, authSecret, now, budgetOf }))
-    .route('/', connectionRoutes(oauth))
-    .route('/', peopleRoutes(dependencies, now));
-  app.use('*', changeOnce({ now, budgetOf }));
+    .use('*', requireSignIn({ people, authSecret, now: readNow, budgetOf: openBudget }))
+    .route('/', createConnectionRoutes(oauth))
+    .route('/', createPeopleRoutes(dependencies, readNow));
+  app.use('*', changeOnce({ now: readNow, budgetOf: openBudget }));
   app.all('*', async (request) => {
-    const { routes } = await budgetOf(request.get('person'));
+    const { routes } = await openBudget(request.get('person'));
     return routes.fetch(request.req.raw);
   });
   return account;
@@ -50,6 +50,6 @@ export function createApp(dependencies: AppDependencies) {
 
 export type AppType = Hono<
   BlankEnv,
-  ExtractSchema<ReturnType<typeof createApp>> & ExtractSchema<ReturnType<typeof budgetRoutesFor>>,
+  ExtractSchema<ReturnType<typeof createApp>> & ExtractSchema<ReturnType<typeof createBudgetRoutesFor>>,
   '/api'
 >;

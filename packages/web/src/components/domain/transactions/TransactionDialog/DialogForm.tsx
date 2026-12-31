@@ -1,11 +1,11 @@
-import { ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
+import { toRule, buildScheduleFrom } from '#src/lib/from-transaction.ts';
 import { RecurringForm } from '#src/components/domain/payments/RecurringForm/RecurringForm.tsx';
 import { RuleForm } from '#src/components/domain/rules/RuleForm/RuleForm.tsx';
 import { WhyCategory } from '#src/components/domain/transactions/WhyCategory/WhyCategory.tsx';
 import { DeleteDialog } from './DeleteDialog.tsx';
 import { EditDialog } from './EditDialog.tsx';
 import { SplitDialog } from './SplitDialog.tsx';
-import { sayRuleAdded, sayScheduleAdded } from './say-added.ts';
+import { announceRuleAdded, announceScheduleAdded } from './say-added.ts';
 import type { DialogChoice, TransactionDialogProperties } from './TransactionDialog.tsx';
 
 interface DialogFormProperties extends Omit<TransactionDialogProperties, 'dialog'> {
@@ -22,7 +22,7 @@ export function DialogForm({ dialog, onSplit, onDialog, ...properties }: DialogF
       return <EditDialog {...properties} transaction={transaction} onDialog={onDialog} />;
     }
     case 'rule': {
-      return <RuleForm rule={null} initial={ruleFrom(transaction)} onAdded={sayRuleAdded} onDone={properties.onClose} />;
+      return <RuleForm rule={null} initial={toRule(transaction)} onAdded={announceRuleAdded} onDone={properties.onClose} />;
     }
     case 'why': {
       return <WhyCategory {...properties} transaction={transaction} />;
@@ -31,7 +31,9 @@ export function DialogForm({ dialog, onSplit, onDialog, ...properties }: DialogF
       return <DeleteDialog transaction={transaction} accounts={properties.accounts} onClose={properties.onClose} />;
     }
     case 'schedule': {
-      return <RecurringForm series={null} initial={scheduleFrom(transaction)} onAdded={sayScheduleAdded} onDone={properties.onClose} />;
+      return (
+        <RecurringForm series={null} initial={buildScheduleFrom(transaction)} onAdded={announceScheduleAdded} onDone={properties.onClose} />
+      );
     }
   }
 }

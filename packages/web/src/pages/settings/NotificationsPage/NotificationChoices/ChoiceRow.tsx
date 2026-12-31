@@ -1,4 +1,4 @@
-import { valueFor } from '@budget/core';
+import { getValue } from '@budget/core';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { ChoiceCell } from './ChoiceCell.tsx';
 import type { KINDS } from './kinds.ts';
@@ -9,7 +9,7 @@ interface ChoiceRowProperties extends Readonly<Pick<ReturnType<typeof useNotific
 }
 
 export function ChoiceRow({ described: { kind, label, about }, settings, isReady, change }: ChoiceRowProperties) {
-  const { notify, badge } = valueFor(settings, kind);
+  const { notify, badge } = getValue(settings, kind);
   return (
     <tr>
       <th scope="row">

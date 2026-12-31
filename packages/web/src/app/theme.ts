@@ -61,7 +61,7 @@ export interface ReadersChoices {
   readonly isStill: boolean;
 }
 
-export const themeFor = ({ textScale, isStill }: ReadersChoices): ThemeConfig => ({
+export const buildTheme = ({ textScale, isStill }: ReadersChoices): ThemeConfig => ({
   algorithm: withReadableTags,
   token: {
     ...READABLE,

@@ -2,7 +2,7 @@ import type { Editing, FormProperties } from './types.ts';
 import { EditorForm } from './EditorForm.tsx';
 import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 
-const title = (editing: Editing) => {
+const getTitle = (editing: Editing) => {
   if (editing.kind === 'category') {
     return `Edit ${editing.category.name}`;
   }
@@ -21,7 +21,7 @@ interface CategoryEditorProperties extends FormProperties {
 
 export function CategoryEditor({ editing, ...properties }: CategoryEditorProperties) {
   return (
-    <SlideIn open={editing !== null} title={editing && title(editing)} onClose={properties.onClose}>
+    <SlideIn open={editing !== null} title={editing && getTitle(editing)} onClose={properties.onClose}>
       {editing && <EditorForm {...properties} editing={editing} />}
     </SlideIn>
   );

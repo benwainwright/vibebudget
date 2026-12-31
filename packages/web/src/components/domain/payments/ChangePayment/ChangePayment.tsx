@@ -1,4 +1,4 @@
-import { tip } from '#src/lib/tip.ts';
+import { addTip } from '#src/lib/tip.ts';
 import { ChangePanel } from './ChangePanel.tsx';
 import { CalendarOutlined } from '@ant-design/icons';
 import type { ExpectedPayment } from '@budget/core';
@@ -19,7 +19,7 @@ export function ChangePayment({ payment }: ChangePaymentProperties) {
         type="text"
         className="row-action"
         icon={<CalendarOutlined aria-hidden />}
-        {...tip('Change just this payment')}
+        {...addTip('Change just this payment')}
         aria-label={`Change ${payment.name}, due ${formatDate(payment.date)}`}
         onClick={() => {
           setOpen(true);

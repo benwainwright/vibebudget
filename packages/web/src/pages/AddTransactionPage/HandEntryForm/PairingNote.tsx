@@ -1,5 +1,5 @@
 import { Notice } from '#src/components/core/Notice.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import type { Pairing } from './types.ts';
 
 interface PairingNoteProperties {
@@ -7,8 +7,8 @@ interface PairingNoteProperties {
 }
 
 export function PairingNote({ pairing }: PairingNoteProperties) {
-  const said = money(Math.abs(pairing.bank.amount));
-  const typed = money(Math.abs(pairing.typed.amount));
+  const said = formatMoneyAmount(Math.abs(pairing.bank.amount));
+  const typed = formatMoneyAmount(Math.abs(pairing.typed.amount));
   return (
     <Notice
       type="info"

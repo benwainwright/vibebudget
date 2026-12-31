@@ -1,4 +1,4 @@
-import { propertyOf } from '@budget/core';
+import { readProperty } from '@budget/core';
 import type { Replies } from './chosen-replies.ts';
 
 export interface PageSetting {
@@ -15,14 +15,14 @@ const isText = (value: unknown): value is string => typeof value === 'string';
 
 export const onPage = (page: PageSetting) => ({ page, docs: { story: { inline: false, height: HEIGHT_IN_DOCS } } });
 
-export function repliesIn(parameters: unknown): Replies {
-  const replies = propertyOf(propertyOf(parameters, 'page'), 'replies');
+export function readReplies(parameters: unknown): Replies {
+  const replies = readProperty(readProperty(parameters, 'page'), 'replies');
   return isReplies(replies) ? replies : {};
 }
 
-export function addressIn(parameters: unknown) {
-  const page = propertyOf(parameters, 'page');
-  const [at, path] = [propertyOf(page, 'at'), propertyOf(page, 'path')];
+export function buildAddressIn(parameters: unknown) {
+  const page = readProperty(parameters, 'page');
+  const [at, path] = [readProperty(page, 'at'), readProperty(page, 'path')];
   if (!isText(at)) {
     return { at: '/', path: null };
   }

@@ -1,7 +1,7 @@
-import { messageOf } from '@budget/core';
+import { getMessage } from '@budget/core';
 import type { NotificationInstance } from 'antd/es/notification/interface';
 import { createElement, type ReactNode } from 'react';
-import { pausable } from '#src/lib/pausable.ts';
+import { buildPausable } from '#src/lib/pausable.ts';
 import { isUnreachable } from '#src/offline/unreachable-error.ts';
 import { UndoButton } from './UndoButton.tsx';
 
@@ -18,7 +18,7 @@ export function notifyError(error: unknown) {
     holder.notification?.info({ title: 'You’re offline', description: error.message, placement: 'topRight' });
     return;
   }
-  holder.notification?.error({ title: 'Something went wrong', description: messageOf(error), placement: 'topRight' });
+  holder.notification?.error({ title: 'Something went wrong', description: getMessage(error), placement: 'topRight' });
 }
 
 export function notifySuccess(message: string) {
@@ -30,7 +30,7 @@ export function notifyUndoable(message: string, undo: () => void) {
   const close = () => {
     holder.notification?.destroy(key);
   };
-  const timer = pausable(close, UNDO_MS);
+  const timer = buildPausable(close, UNDO_MS);
   const onUndo = () => {
     timer.stop();
     close();

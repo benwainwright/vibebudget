@@ -6,11 +6,11 @@ import {
   type BudgetInput,
   type CategoryTarget,
   EMPTY_OVERLAY,
-  forecast,
-  givenUpAfterAdding,
-  givenUpAfterTaking,
-  linesOf,
-  required,
+  computeForecast,
+  computeGivenUpAfterAdding,
+  computeGivenUpAfterTaking,
+  listLinesOf,
+  requirePresent,
   withGivenUp,
 } from '#src/index.ts';
 import { income, simpleBudget } from '#test/support/fixtures.ts';
@@ -28,7 +28,7 @@ const withFun = ({ target, assigned, givenUp }: { target: CategoryTarget; assign
   });
 
 const funIn = (input: BudgetInput, { month = '2026-12', current = '2026-12' } = {}): BudgetCategoryLine =>
-  required(linesOf(computeBudget({ input, month, current })).find((line) => line.id === 'fun'));
+  requirePresent(listLinesOf(computeBudget({ input, month, current })).find((line) => line.id === 'fun'));
 
 describe('a target whose category had money moved out', () => {
   it('asks for that much less, in that month only', () => {
@@ -41,7 +41,7 @@ describe('a target whose category had money moved out', () => {
       targetRule: { amount: 10_000 },
     });
     expect(funIn(budget, { month: '2027-01' })).toMatchObject({ target: 10_000, targetGivenUp: 0 });
-    expect(linesOf(computeBudget({ input: budget, month: '2026-12' }))[0]).toMatchObject({ targetGivenUp: 0 });
+    expect(listLinesOf(computeBudget({ input: budget, month: '2026-12' }))[0]).toMatchObject({ targetGivenUp: 0 });
   });
 
   it('is funded, not short, when more was moved out than it asks for', () => {
@@ -66,7 +66,7 @@ describe('a target whose category had money moved out', () => {
   });
 
   it('comes off a weekly target’s first times in the forecast, and no more than once', () => {
-    const { events } = forecast({
+    const { events } = computeForecast({
       today: '2026-12-01',
       months: 0,
       opening: 0,
@@ -111,17 +111,17 @@ describe('givenUpAfterTaking', () => {
     { name: 'no more than was taken when already short', target: 10_000, targetFunded: 5000, taken: 3000, givenUp: 3000 },
     { name: 'none without a target', target: null, targetFunded: 0, taken: 3000, givenUp: 0 },
   ])('remembers $name', ({ taken, givenUp, ...line }) => {
-    expect(givenUpAfterTaking(line, taken)).toBe(givenUp);
-    expect(givenUpAfterTaking({ ...line, targetGivenUp: 200 }, taken)).toBe(givenUp + 200);
+    expect(computeGivenUpAfterTaking(line, taken)).toBe(givenUp);
+    expect(computeGivenUpAfterTaking({ ...line, targetGivenUp: 200 }, taken)).toBe(givenUp + 200);
   });
 });
 
 describe('givenUpAfterAdding', () => {
   it('takes off what was added, and nothing for money taken away', () => {
-    expect(givenUpAfterAdding({ targetGivenUp: 3000 }, 1000)).toBe(2000);
-    expect(givenUpAfterAdding({ targetGivenUp: 3000 }, 5000)).toBe(0);
-    expect(givenUpAfterAdding({ targetGivenUp: 3000 }, -1000)).toBe(3000);
-    expect(givenUpAfterAdding({}, 1000)).toBe(0);
+    expect(computeGivenUpAfterAdding({ targetGivenUp: 3000 }, 1000)).toBe(2000);
+    expect(computeGivenUpAfterAdding({ targetGivenUp: 3000 }, 5000)).toBe(0);
+    expect(computeGivenUpAfterAdding({ targetGivenUp: 3000 }, -1000)).toBe(3000);
+    expect(computeGivenUpAfterAdding({}, 1000)).toBe(0);
   });
 });
 

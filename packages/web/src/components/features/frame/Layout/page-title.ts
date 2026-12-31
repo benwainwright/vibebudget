@@ -1,5 +1,5 @@
 import type { Account } from '@budget/core';
-import { potPath } from '#src/lib/pot-path.ts';
+import { getPotPath } from '#src/lib/pot-path.ts';
 import { SETTINGS, USERS } from '#src/pages/settings/sections.tsx';
 import { isPageAt } from './is-page-at.ts';
 import { PAGES } from './menu-pages.ts';
@@ -15,10 +15,10 @@ const UNLISTED = [
 
 const NAMED = [...UNLISTED, ...SETTINGS, USERS, ...PAGES];
 
-const potName = (pathname: string, accounts: readonly Account[]) =>
-  accounts.find(({ pot }) => pot !== null && pathname === potPath(pot))?.name;
+const findPotName = (pathname: string, accounts: readonly Account[]) =>
+  accounts.find(({ pot }) => pot !== null && pathname === getPotPath(pot))?.name;
 
-export function pageTitle(pathname: string, accounts: readonly Account[]): string {
-  const label = NAMED.find((page) => isPageAt(page.to, pathname))?.label ?? potName(pathname, accounts) ?? APP_NAME;
+export function describePageTitle(pathname: string, accounts: readonly Account[]): string {
+  const label = NAMED.find((page) => isPageAt(page.to, pathname))?.label ?? findPotName(pathname, accounts) ?? APP_NAME;
   return label === APP_NAME ? APP_NAME : `${label} · ${APP_NAME}`;
 }

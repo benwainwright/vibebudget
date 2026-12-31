@@ -1,15 +1,15 @@
-import { currentMonth, type BudgetCategoryLine } from '@budget/core';
+import { getCurrentMonth, type BudgetCategoryLine } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'bun:test';
 import { reportApplied } from '#src/pages/RulesPage/report-applied.ts';
-import { byDay } from '#src/pages/HistoryPage/by-day.ts';
+import { groupByDay } from '#src/pages/HistoryPage/by-day.ts';
 import { budgetOf, line, savedCategory, savedGroup } from './support/budget-lines.ts';
 import { account, chooseMore, mockApi, renderApp, transaction, openMore } from './support/harness.tsx';
 import { setup as setupSchedules } from './support/recurring-page.tsx';
 import { setup as setupRules } from './support/rules-page.tsx';
 import { existing, setUp as setupScenarios } from './support/scenarios.tsx';
 
-const month = currentMonth();
+const month = getCurrentMonth();
 
 interface PressIn {
   user: ReturnType<typeof renderApp>['user'];
@@ -125,7 +125,7 @@ describe('pages with nothing on them yet', () => {
 
 describe('what’s said', () => {
   it('leaves the year out of a day in this one', () => {
-    expect(byDay([potMove('2026-12-14T12:00:00Z'), potMove('2025-12-14T12:00:00Z')]).map(({ day }) => day)).toEqual<unknown>([
+    expect(groupByDay([potMove('2026-12-14T12:00:00Z'), potMove('2025-12-14T12:00:00Z')]).map(({ day }) => day)).toEqual<unknown>([
       'Monday 14 December',
       expect.stringMatching(/^Sunday,? 14 December 2025$/),
     ]);

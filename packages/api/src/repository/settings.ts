@@ -13,7 +13,7 @@ import type { Database } from '#src/db/client.ts';
 
 const NOTIFICATIONS_KEY = 'notifications';
 
-const known = (list: readonly string[]) => list.filter((id) => isAnyOf(DASHBOARD_SECTIONS, id));
+const keepKnown = (list: readonly string[]) => list.filter((id) => isAnyOf(DASHBOARD_SECTIONS, id));
 
 export class SettingsStore {
   public constructor(private readonly database: Database) {}
@@ -30,30 +30,30 @@ export class SettingsStore {
     await this.database.insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } });
   }
 
-  public async dashboardLayout(): Promise<DashboardLayout> {
+  public async getDashboardLayout(): Promise<DashboardLayout> {
     const saved = await this.getSetting<DashboardLayout>('dashboard');
     if (!saved) {
       return { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
     }
-    const order = known(saved.order);
+    const order = keepKnown(saved.order);
     return {
       order: [...order, ...DASHBOARD_SECTIONS.filter((id) => !order.includes(id))],
-      hidden: known(saved.hidden),
+      hidden: keepKnown(saved.hidden),
       categories: saved.categories,
     };
   }
 
   public async setDashboardLayout(layout: DashboardLayout): Promise<DashboardLayout> {
     await this.setSetting('dashboard', layout);
-    return this.dashboardLayout();
+    return this.getDashboardLayout();
   }
 
-  public async notificationSettings(): Promise<NotificationSettings> {
+  public async getNotificationSettings(): Promise<NotificationSettings> {
     return { ...DEFAULT_NOTIFICATION_SETTINGS, ...(await this.getSetting<Partial<NotificationSettings>>(NOTIFICATIONS_KEY)) };
   }
 
   public async setNotificationChoice(kind: NotificationKind, choice: NotificationChoice): Promise<NotificationSettings> {
-    const settings = { ...(await this.notificationSettings()), [kind]: choice };
+    const settings = { ...(await this.getNotificationSettings()), [kind]: choice };
     await this.setSetting(NOTIFICATIONS_KEY, settings);
     return settings;
   }

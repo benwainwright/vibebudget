@@ -1,4 +1,4 @@
-import { valueFor, type TransactionColumn } from '@budget/core';
+import { getValue, type TransactionColumn } from '@budget/core';
 import { clsx } from 'clsx';
 import styles from './TransactionTable.module.css';
 
@@ -13,4 +13,4 @@ const CLASSES: Record<TransactionColumn, string | undefined> = {
   balance: clsx('num', styles['cBal']),
 };
 
-export const cellClass = (column: TransactionColumn) => valueFor(CLASSES, column);
+export const findCellClass = (column: TransactionColumn) => getValue(CLASSES, column);

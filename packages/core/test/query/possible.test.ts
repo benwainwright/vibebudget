@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { NO_NAMES } from '#src/query/match.ts';
-import { possibleMatches } from '#src/query/possible.ts';
+import { createPossibleMatcher } from '#src/query/possible.ts';
 
 const names = { ...NO_NAMES, payeeTags: new Map([['Tesco Stores', ['food']]]) };
 
-const isPossible = (query: string) => possibleMatches([{ query }], names)([{ payee: 'Tesco Stores', memo: 'weekly shop' }]).length === 1;
+const isPossible = (query: string) =>
+  createPossibleMatcher([{ query }], names)([{ payee: 'Tesco Stores', memo: 'weekly shop' }]).length === 1;
 
 const paidTo = (payee: string) => ({ payee, memo: '' });
 
@@ -53,7 +54,7 @@ describe('possibleMatches', () => {
 
   it('keeps candidates in order when any version could match, whatever was asked before', () => {
     const [asda, tesco, lidl] = [{ query: 'payee = Asda' }, { query: 'payee = Tesco' }, { query: 'payee = Lidl' }];
-    const possible = possibleMatches([asda, tesco, lidl], NO_NAMES);
+    const possible = createPossibleMatcher([asda, tesco, lidl], NO_NAMES);
     expect(possible([paidTo('Lidl')])).toEqual([lidl]);
     expect(possible([paidTo('Tesco'), paidTo('Asda')])).toEqual([asda, tesco]);
     expect(possible([paidTo('Lidl')])).toEqual([lidl]);
@@ -61,7 +62,7 @@ describe('possibleMatches', () => {
   });
 
   it('goes by a transfer’s own payee and the payees of a split', () => {
-    const possible = possibleMatches([{ query: 'payee = Savings' }], NO_NAMES);
+    const possible = createPossibleMatcher([{ query: 'payee = Savings' }], NO_NAMES);
     expect(possible([{ payee: 'Transfer', originalPayee: 'Savings', memo: '' }])).toHaveLength(1);
     expect(possible([{ payee: 'Shop', memo: '', splits: [{ categoryId: 'food', payee: 'Savings' }] }])).toHaveLength(1);
     expect(possible([{ payee: 'Transfer', memo: '' }])).toHaveLength(0);

@@ -1,7 +1,7 @@
 import { AmountOrDash } from '#src/components/domain/money/AmountOrDash.tsx';
 import styles from './AmountCell.module.css';
 import { Typography } from 'antd';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { PlainButton } from '#src/components/core/PlainButton.tsx';
 
 const STRONG_WEIGHT = 600;
@@ -20,11 +20,11 @@ export function AmountCell({ amount, strong, press }: AmountCellProperties) {
       </td>
     );
   }
-  const text = amount < 0 ? <Typography.Text type="danger">{money(amount)}</Typography.Text> : money(amount);
+  const text = amount < 0 ? <Typography.Text type="danger">{formatMoneyAmount(amount)}</Typography.Text> : formatMoneyAmount(amount);
   return (
     <td className="num" style={{ fontWeight: strong ? STRONG_WEIGHT : undefined }}>
       {press ? (
-        <PlainButton className={styles['reportAmount']} aria-label={`${press.label}: ${money(amount)}`} onClick={press.open}>
+        <PlainButton className={styles['reportAmount']} aria-label={`${press.label}: ${formatMoneyAmount(amount)}`} onClick={press.open}>
           {text}
         </PlainButton>
       ) : (

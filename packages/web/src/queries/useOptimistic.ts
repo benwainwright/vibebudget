@@ -3,7 +3,7 @@ import { type QueryKey, type QueryClient, useQueryClient, useMutation } from '@t
 import { notifyError } from '#src/notify/notify.ts';
 import { wasKeptForLater, type KeptNote } from '#src/offline/keep-for-later.ts';
 import { isUnreachable } from '#src/offline/unreachable-error.ts';
-import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
+import { requestPotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { queries } from './queries.ts';
 import { refreshOnceQuiet } from './refresh-once-quiet.ts';
 
@@ -29,7 +29,7 @@ function refresh(queryClient: QueryClient, { affects, error }: { affects: QueryK
     void queryClient.invalidateQueries({ queryKey: queries.pots().queryKey, exact: true, refetchType: 'none' });
   }
   if (isBudgetChanged && !isUnreachable(error)) {
-    schedulePotSync(queryClient);
+    requestPotSync(queryClient);
   }
   refreshOnceQuiet(queryClient, isBudgetChanged ? [...affects, ['history']] : affects);
 }

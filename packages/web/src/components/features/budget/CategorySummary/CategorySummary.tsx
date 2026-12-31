@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import type { BudgetCategoryLine, BudgetMonth } from '@budget/core';
 import { Announced } from '#src/components/core/Announced/Announced.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { BudgetOverview } from './BudgetOverview.tsx';
 import styles from './CategorySummary.module.css';
 import { SummaryHeading } from './SummaryHeading.tsx';
@@ -27,7 +27,7 @@ export function CategorySummary({ budget, categories, onClear }: CategorySummary
   }
   return (
     <>
-      <Announced atOnce text={`${String(categories.length)} chosen, ${money(totals.available)} available`} />
+      <Announced atOnce text={`${String(categories.length)} chosen, ${formatMoneyAmount(totals.available)} available`} />
       <section
         data-hides-add
         aria-label="Summary"

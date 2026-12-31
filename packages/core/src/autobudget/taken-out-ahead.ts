@@ -1,4 +1,4 @@
-import { monthBalances } from '#src/budget/balances.ts';
+import { computeMonthBalances } from '#src/budget/balances.ts';
 import type { BudgetInput } from '#src/budget/types.ts';
 import { groupBy } from '#src/collections.ts';
 import { sum, type Minor } from '#src/money.ts';
@@ -10,8 +10,8 @@ interface ShortfallInput {
   assignments: BudgetInput['assignments'];
 }
 
-function shortfallIn({ budget, month, assignments }: ShortfallInput): Minor {
-  const { available } = monthBalances(budget, month);
+function computeShortfallIn({ budget, month, assignments }: ShortfallInput): Minor {
+  const { available } = computeMonthBalances(budget, month);
   return sum(
     [...groupBy(assignments, ({ categoryId }) => categoryId)].map(([categoryId, own]) => {
       const takenOut = -sum(own.map(({ amount }) => amount));
@@ -21,12 +21,12 @@ function shortfallIn({ budget, month, assignments }: ShortfallInput): Minor {
   );
 }
 
-export function takenOutAhead(budget: BudgetInput, startMonth: Month): Minor {
+export function computeTakenOutAhead(budget: BudgetInput, startMonth: Month): Minor {
   const ahead = budget.assignments.filter(({ month }) => month > startMonth);
   const byMonth = groupBy(ahead, ({ month }) => month);
   return sum(
     [...byMonth]
       .filter(([, assignments]) => assignments.some(({ amount }) => amount < 0))
-      .map(([month, assignments]) => shortfallIn({ budget, month, assignments })),
+      .map(([month, assignments]) => computeShortfallIn({ budget, month, assignments })),
   );
 }

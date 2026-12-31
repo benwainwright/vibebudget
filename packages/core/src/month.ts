@@ -19,52 +19,52 @@ export function isMonth(value: string): boolean {
 }
 
 export function isIsoDate(value: string): boolean {
-  return DATE.test(value) && dayOfMonth(value) <= dayOfMonth(lastDayOf(monthOf(value)));
+  return DATE.test(value) && computeDayOfMonth(value) <= computeDayOfMonth(getLastDayOf(getMonthOf(value)));
 }
 
-export function monthOf(date: IsoDate): Month {
+export function getMonthOf(date: IsoDate): Month {
   return date.slice(0, MONTH_LENGTH);
 }
 
-export const dayOfMonth = (date: IsoDate): number => Number(date.slice(DAY_START));
+export const computeDayOfMonth = (date: IsoDate): number => Number(date.slice(DAY_START));
 
-export const dayPartOf = (date: IsoDate): string => date.slice(DAY_START);
+export const getDayPartOf = (date: IsoDate): string => date.slice(DAY_START);
 
-export const yearOf = (date: string): string => date.slice(0, YEAR_DIGITS);
+export const getYearOf = (date: string): string => date.slice(0, YEAR_DIGITS);
 
-export const monthNumberOf = (date: string): number => Number(date.slice(YEAR_DIGITS + 1, MONTH_LENGTH));
+export const computeMonthNumberOf = (date: string): number => Number(date.slice(YEAR_DIGITS + 1, MONTH_LENGTH));
 
-export const datePartOf = (timestamp: string): IsoDate => timestamp.slice(0, ISO_DATE_LENGTH);
+export const getDatePartOf = (timestamp: string): IsoDate => timestamp.slice(0, ISO_DATE_LENGTH);
 
-export const utcDateOf = (date: Date): IsoDate => datePartOf(date.toISOString());
+export const getUtcDateOf = (date: Date): IsoDate => getDatePartOf(date.toISOString());
 
 const datesByTime = new Map<number, IsoDate>();
 
-function dateAt(time: number): IsoDate {
+function toDate(time: number): IsoDate {
   const known = datesByTime.get(time);
   if (known !== undefined) {
     return known;
   }
-  const date = utcDateOf(new Date(time));
+  const date = getUtcDateOf(new Date(time));
   datesByTime.set(time, date);
   return date;
 }
 
-export const addDays = (date: IsoDate, days: number): IsoDate => dateAt(Date.parse(date) + days * MS_PER_DAY);
+export const addDays = (date: IsoDate, days: number): IsoDate => toDate(Date.parse(date) + days * MS_PER_DAY);
 
-export const daysBetween = (from: IsoDate, to: IsoDate): number => (Date.parse(to) - Date.parse(from)) / MS_PER_DAY;
+export const computeDaysBetween = (from: IsoDate, to: IsoDate): number => (Date.parse(to) - Date.parse(from)) / MS_PER_DAY;
 
 export function addMonthsToDate(date: IsoDate, months: number): IsoDate {
-  const month = addMonths(monthOf(date), months);
-  const sameDay = `${month}-${dayPartOf(date)}`;
-  const last = lastDayOf(month);
+  const month = addMonths(getMonthOf(date), months);
+  const sameDay = `${month}-${getDayPartOf(date)}`;
+  const last = getLastDayOf(month);
   return sameDay < last ? sameDay : last;
 }
 
-export const twoDigits = (value: number | string): string => String(value).padStart(MONTH_AND_DAY_DIGITS, '0');
+export const padToTwoDigits = (value: number | string): string => String(value).padStart(MONTH_AND_DAY_DIGITS, '0');
 
-export function currentMonth(now: Date = new Date()): Month {
-  return monthOf(toIsoDate(now));
+export function getCurrentMonth(now: Date = new Date()): Month {
+  return getMonthOf(toIsoDate(now));
 }
 
 export const APP_TIME_ZONE = 'Europe/London';
@@ -79,7 +79,7 @@ type MonthParts = readonly [year: number, monthNumber: number];
 
 const partsByMonth = new Map<Month, MonthParts>();
 
-function parts(month: Month): MonthParts {
+function splitMonth(month: Month): MonthParts {
   const known = partsByMonth.get(month);
   if (known) {
     return known;
@@ -95,42 +95,42 @@ function parts(month: Month): MonthParts {
 
 const monthsByIndex = new Map<number, Month>();
 
-function monthAt(index: number): Month {
+function toMonth(index: number): Month {
   const known = monthsByIndex.get(index);
   if (known !== undefined) {
     return known;
   }
   const year = Math.floor(index / MONTHS_PER_YEAR);
-  const month = `${String(year).padStart(YEAR_DIGITS, '0')}-${twoDigits((index % MONTHS_PER_YEAR) + 1)}`;
+  const month = `${String(year).padStart(YEAR_DIGITS, '0')}-${padToTwoDigits((index % MONTHS_PER_YEAR) + 1)}`;
   monthsByIndex.set(index, month);
   return month;
 }
 
 export function addMonths(month: Month, delta: number): Month {
-  const [year, monthNumber] = parts(month);
-  return monthAt(year * MONTHS_PER_YEAR + (monthNumber - 1) + delta);
+  const [year, monthNumber] = splitMonth(month);
+  return toMonth(year * MONTHS_PER_YEAR + (monthNumber - 1) + delta);
 }
 
-export function monthsBetween(from: Month, to: Month): number {
-  const [fromYear, fromMonth] = parts(from);
-  const [toYear, toMonth] = parts(to);
+export function computeMonthsBetween(from: Month, to: Month): number {
+  const [fromYear, fromMonth] = splitMonth(from);
+  const [toYear, toMonth] = splitMonth(to);
   return (toYear - fromYear) * MONTHS_PER_YEAR + toMonth - fromMonth;
 }
 
 const lastDays = new Map<Month, IsoDate>();
 
-export function lastDayOf(month: Month): IsoDate {
+export function getLastDayOf(month: Month): IsoDate {
   const known = lastDays.get(month);
   if (known !== undefined) {
     return known;
   }
-  const [year, monthNumber] = parts(month);
-  const last = `${month}-${twoDigits(new Date(Date.UTC(year, monthNumber, 0)).getUTCDate())}`;
+  const [year, monthNumber] = splitMonth(month);
+  const last = `${month}-${padToTwoDigits(new Date(Date.UTC(year, monthNumber, 0)).getUTCDate())}`;
   lastDays.set(month, last);
   return last;
 }
 
-export function monthRange(start: Month, end: Month): Month[] {
+export function listMonths(start: Month, end: Month): Month[] {
   const months: Month[] = [];
   for (let month = start; month <= end; month = addMonths(month, 1)) {
     months.push(month);
@@ -141,6 +141,6 @@ export function monthRange(start: Month, end: Month): Month[] {
 const monthFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export function formatMonth(month: Month): string {
-  const [year, monthNumber] = parts(month);
+  const [year, monthNumber] = splitMonth(month);
   return monthFormat.format(new Date(Date.UTC(year, monthNumber - 1, 1)));
 }

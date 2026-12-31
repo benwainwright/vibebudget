@@ -9,18 +9,18 @@ export interface ShownTip {
   readonly place: DOMRect;
 }
 
-const tipAt = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(TIP) : null);
+const findTipAt = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(TIP) : null);
 
 const isOnBubble = (target: EventTarget | null) => target instanceof Element && target.closest(BUBBLE) !== null;
 
 type Show = (tip: ShownTip | null) => void;
 
-function tipTimer(show: Show) {
+function buildTipTimer(show: Show) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stop = () => {
     clearTimeout(timer);
   };
-  const after = (ms: number, element: HTMLElement | null) => {
+  const runAfter = (ms: number, element: HTMLElement | null) => {
     stop();
     timer = setTimeout(() => {
       const text = element?.isConnected === true ? element.dataset['tip'] : undefined;
@@ -31,19 +31,19 @@ function tipTimer(show: Show) {
     stop();
     show(null);
   };
-  return { after, hide, stop };
+  return { after: runAfter, hide, stop };
 }
 
 function watchTips(show: Show) {
-  const { after, hide, stop } = tipTimer(show);
+  const { after, hide, stop } = buildTipTimer(show);
   return {
     pointerover: ({ target, pointerType }: PointerEvent) => {
       if (pointerType === 'mouse' && !isOnBubble(target)) {
-        after(WAIT_MS, tipAt(target));
+        after(WAIT_MS, findTipAt(target));
       }
     },
     focusin: ({ target }: FocusEvent) => {
-      const element = tipAt(target);
+      const element = findTipAt(target);
       after(0, element?.matches(':focus-visible') === true ? element : null);
     },
     pointerdown: hide,

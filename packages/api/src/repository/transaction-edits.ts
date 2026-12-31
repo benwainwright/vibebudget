@@ -1,8 +1,8 @@
-import { requireOnBooks, id, type TransactionRow, toTransaction, STARTING_BALANCE_ID } from './shared.ts';
+import { requireOnBooks, createId, type TransactionRow, toTransaction, STARTING_BALANCE_ID } from './shared.ts';
 import {
   BANK_KEEPS_TRANSACTIONS,
   BANK_SETS_AMOUNT_AND_DATE,
-  definedOnly,
+  pickDefined,
   type IsoDate,
   type Minor,
   type PossiblyUndefined,
@@ -17,7 +17,7 @@ import {
   type BulkEditInput,
   type BulkResult,
   hasText,
-  required,
+  requirePresent,
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
@@ -47,7 +47,7 @@ function withoutTransferPayee(current: TransactionRow, changes: UpdateTransactio
   return rest;
 }
 
-function chosenByHand(current: TransactionRow, changes: UpdateTransactionInput): Partial<TransactionRow> {
+function pickChosenByHand(current: TransactionRow, changes: UpdateTransactionInput): Partial<TransactionRow> {
   const { categoryId, memo } = changes;
   const isRetyped = memo !== undefined && memo !== current.memo;
   return {
@@ -89,14 +89,14 @@ export class TransactionEditsStore {
     const [created] = await this.database
       .insert(schema.transactions)
       .values({
-        id: id(),
+        id: createId(),
         ...fields,
         categoryByHand: Boolean(fields.categoryId ?? transferAccountId),
         memoByHand: fields.memo !== '',
         source: 'manual',
       })
       .returning();
-    const row = required(created);
+    const row = requirePresent(created);
     if (!hasText(transferAccountId)) {
       return toTransaction(row);
     }
@@ -106,7 +106,7 @@ export class TransactionEditsStore {
 
   public async updateTransaction(transactionId: string, changes: UpdateTransactionInput): Promise<Transaction> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
-    const current = await this.repository.transactions.transactionRow(transactionId);
+    const current = await this.repository.transactions.getTransactionRow(transactionId);
     await this.requireCanChange(current, changes);
     const { transferAccountId, ...fields } = withoutTransferPayee(current, changes);
     if (isRecategorised(changes)) {
@@ -114,11 +114,11 @@ export class TransactionEditsStore {
     } else if (current.categoryId === SPLIT_CATEGORY_ID && fields.date !== undefined) {
       await this.moveSplitTransfers(current.id, fields.date);
     }
-    const isStopsTransfer = shouldStopTransfer(changes) && !(await this.repository.transfers.spentInPot(current));
+    const isStopsTransfer = shouldStopTransfer(changes) && !(await this.repository.transfers.isSpentInPot(current));
     if (isStopsTransfer) {
       await this.repository.transfers.breakTransfer(current);
     }
-    await this.save(transactionId, { ...fields, ...chosenByHand(current, changes) });
+    await this.save(transactionId, { ...fields, ...pickChosenByHand(current, changes) });
     if (hasText(transferAccountId)) {
       await this.repository.transfers.makeTransfer(transactionId, transferAccountId);
     }
@@ -129,25 +129,25 @@ export class TransactionEditsStore {
     return this.repository.transactions.getTransaction(transactionId);
   }
 
-  public async bulkEdit({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
+  public async editInBulk({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
     return changeEach(ids, async (transactionId) => {
       if (!addTags && !removeTags) {
         await this.updateTransaction(transactionId, changes);
         return;
       }
-      const { tags } = await this.repository.transactions.transactionRow(transactionId);
+      const { tags } = await this.repository.transactions.getTransactionRow(transactionId);
       const kept = tags.filter((tag) => removeTags?.includes(tag) !== true);
       await this.updateTransaction(transactionId, { ...changes, tags: [...new Set([...kept, ...(addTags ?? [])])] });
     });
   }
 
-  public async bulkDelete(ids: string[]): Promise<BulkResult> {
+  public async deleteInBulk(ids: string[]): Promise<BulkResult> {
     return changeEach(ids, (transactionId) => this.deleteTransaction(transactionId));
   }
 
   public async deleteTransaction(transactionId: string): Promise<void> {
-    const row = await this.repository.transactions.transactionRow(transactionId);
+    const row = await this.repository.transactions.getTransactionRow(transactionId);
     await this.requireNotKeptByBank(row, BANK_KEEPS_TRANSACTIONS);
     await this.repository.transfers.breakTransfer(row);
     if (row.categoryId === SPLIT_CATEGORY_ID) {
@@ -210,7 +210,7 @@ export class TransactionEditsStore {
     if (transferId === null) {
       return false;
     }
-    const other = await this.repository.transactions.transactionRow(transferId);
+    const other = await this.repository.transactions.getTransactionRow(transferId);
     return other.categoryId === SPLIT_CATEGORY_ID;
   }
 
@@ -218,7 +218,7 @@ export class TransactionEditsStore {
     if (Object.keys(fields).length === 0) {
       return;
     }
-    await this.database.update(schema.transactions).set(definedOnly(fields)).where(eq(schema.transactions.id, transactionId));
+    await this.database.update(schema.transactions).set(pickDefined(fields)).where(eq(schema.transactions.id, transactionId));
   }
 
   private async moveSplitTransfers(transactionId: string, date: IsoDate): Promise<void> {

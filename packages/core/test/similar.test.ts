@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { pairKey, similarityKey, similarPayees } from '#src/similar.ts';
+import { pairKey, normaliseForSimilarity, listSimilarPayees } from '#src/similar.ts';
 
 const payees = (...names: (string | [string, number])[]) =>
   names.map((name) => (typeof name === 'string' ? { name, count: 1 } : { name: name[0], count: name[1] }));
@@ -7,18 +7,18 @@ const names = (groups: { name: string }[][]) => groups.map((group) => group.map(
 
 describe('similarityKey', () => {
   it('keeps what tells a payee apart', () => {
-    expect(similarityKey('SQ *FOX & HOUND LTD 4471')).toBe('foxhound');
-    expect(similarityKey('Fox and Hound')).toBe('foxhound');
-    expect(similarityKey('SumUp *Joe’s Coffee')).toBe('joescoffee');
-    expect(similarityKey('TESCO STORES 3321 LONDON GB')).toBe('tesco');
-    expect(similarityKey('Amazon.co.uk*AB12CD')).toBe('amazon');
-    expect(similarityKey('1234')).toBe('');
+    expect(normaliseForSimilarity('SQ *FOX & HOUND LTD 4471')).toBe('foxhound');
+    expect(normaliseForSimilarity('Fox and Hound')).toBe('foxhound');
+    expect(normaliseForSimilarity('SumUp *Joe’s Coffee')).toBe('joescoffee');
+    expect(normaliseForSimilarity('TESCO STORES 3321 LONDON GB')).toBe('tesco');
+    expect(normaliseForSimilarity('Amazon.co.uk*AB12CD')).toBe('amazon');
+    expect(normaliseForSimilarity('1234')).toBe('');
   });
 });
 
 describe('similarPayees', () => {
   it('groups names for one payee, most used first, and the busiest groups first', () => {
-    const found = similarPayees(
+    const found = listSimilarPayees(
       payees(
         ['Tesco', 5],
         'TESCO STORES 3321',
@@ -46,7 +46,7 @@ describe('similarPayees', () => {
 
   it('breaks ties between groups by name', () => {
     const shops = payees('Zara', 'ZARA UK', 'Argos', 'ARGOS LTD');
-    const all = similarPayees(shops, new Set());
+    const all = listSimilarPayees(shops, new Set());
     expect(names(all)).toEqual([
       ['Argos', 'ARGOS LTD'],
       ['Zara', 'ZARA UK'],
@@ -56,16 +56,16 @@ describe('similarPayees', () => {
   it('leaves apart those said not to be the same', () => {
     const notSame = new Set([pairKey('Starbucks', 'Starbuks'), pairKey('Tesco', 'Tesco Express')]);
     const shops = payees('Starbuks', 'Starbucks', 'Tesco', 'Tesco Express');
-    expect(names(similarPayees(shops, notSame))).toEqual([]);
+    expect(names(listSimilarPayees(shops, notSame))).toEqual([]);
     expect(pairKey('b', 'a')).toBe(pairKey('a', 'b'));
   });
 });
 
-const grouped = (...shops: string[]) => names(similarPayees(payees(...shops), new Set()));
+const grouped = (...shops: string[]) => names(listSimilarPayees(payees(...shops), new Set()));
 
 describe('names that only look alike', () => {
   it('leaves out letters on their own', () => {
-    expect(similarityKey('Marks & Spencer M')).toBe('marksspencer');
+    expect(normaliseForSimilarity('Marks & Spencer M')).toBe('marksspencer');
   });
 
   it('stay apart when one has much more to it, whichever comes first', () => {

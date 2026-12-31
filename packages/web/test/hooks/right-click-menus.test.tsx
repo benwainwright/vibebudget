@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { ruleOf } from '@budget/core';
+import { buildRuleOf } from '@budget/core';
 import { onlineManager } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { useWayBack } from '#src/components/domain/categories/AllDone/useWayBack.ts';
@@ -21,7 +21,7 @@ const RENT = { id: 'rent', name: 'Rent' };
 const menuOf = ({ isSaved = true, hasTarget = false } = {}) => {
   const [onEdit, deleteTarget] = [vi.fn(), vi.fn()];
   const tools = { onEdit, lineEdits: { deleteTarget }, savedCategory: () => (isSaved ? RENT : undefined) };
-  const category = { ...RENT, targetRule: hasTarget ? ruleOf({ amount: 500 }) : null };
+  const category = { ...RENT, targetRule: hasTarget ? buildRuleOf({ amount: 500 }) : null };
   const { result } = renderHook(() => useCategoryMenu({ category, tools } as never));
   return { menu: result.current, onEdit, deleteTarget, category };
 };

@@ -1,5 +1,5 @@
 import { cellsIn, getByTip } from '#test/support/finding.ts';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'bun:test';
 import { account, mockApi, onPhone, openListOptions, openMenu, page, pendingPayment, renderApp, transaction } from './support/harness.tsx';
@@ -96,7 +96,7 @@ describe('a transaction’s menu', () => {
     const { user } = setup();
     const row = await screen.findByTestId('transaction-Cafe');
     await user.click(within(row).getByRole('button', { name: /^Category for Cafe:/ }));
-    const list = await waitFor(() => required(document.querySelector('.ant-select-dropdown')));
+    const list = await waitFor(() => requirePresent(document.querySelector('.ant-select-dropdown')));
     expect(row).not.toContainElement(list as HTMLElement);
     expect(fireEvent.contextMenu(list)).toBe(true);
   });

@@ -9,9 +9,9 @@ export const UNITS: { value: TargetUnit; label: string }[] = [
   { value: 'year', label: 'Year' },
 ];
 
-export const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+export const computeWeekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
-export function firstWeekday(month: Month, day: number): IsoDate {
+export function getFirstWeekday(month: Month, day: number): IsoDate {
   const first = `${month}-01`;
-  return addDays(first, (day - weekday(first) + DAYS_PER_WEEK) % DAYS_PER_WEEK);
+  return addDays(first, (day - computeWeekday(first) + DAYS_PER_WEEK) % DAYS_PER_WEEK);
 }

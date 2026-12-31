@@ -1,9 +1,9 @@
-import { required, conditionsToQuery, parseQuery } from '@budget/core';
+import { requirePresent, convertConditionsToQuery, parseQuery } from '@budget/core';
 import { eq, isNotNull } from 'drizzle-orm';
 import type { Database } from './client.ts';
 import * as schema from './schema.ts';
 
-const bracketed = (query: string) => {
+const addBrackets = (query: string) => {
   const parsed = parseQuery(query);
   return parsed.ok && parsed.query?.type === 'or' ? `(${query})` : query;
 };
@@ -21,8 +21,8 @@ export async function convertConditions(database: Database): Promise<number> {
     const accountRows = await database.select({ id: schema.accounts.id, name: schema.accounts.name }).from(schema.accounts);
     const accounts = new Map(accountRows.map((row) => [row.id, row.name]));
     for (const row of rows) {
-      const fromConditions = conditionsToQuery(required(row.conditions), (id) => accounts.get(id) ?? id);
-      const query = row.query === '' ? fromConditions : `${bracketed(fromConditions)} and ${row.query}`;
+      const fromConditions = convertConditionsToQuery(requirePresent(row.conditions), (id) => accounts.get(id) ?? id);
+      const query = row.query === '' ? fromConditions : `${addBrackets(fromConditions)} and ${row.query}`;
       await database.update(table).set({ query, conditions: null }).where(eq(table.id, row.id));
       converted++;
     }

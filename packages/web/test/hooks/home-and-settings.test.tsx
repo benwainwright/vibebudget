@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { addDays, currentMonth, toIsoDate } from '@budget/core';
+import { addDays, getCurrentMonth, toIsoDate } from '@budget/core';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { tokenStore } from '#src/api/token-store.ts';
 import { useBalances } from '#src/pages/DashboardPage/Balances/useBalances.ts';
@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 const ok = { ok: true };
-const THIS_MONTH = `GET /api/budget/${currentMonth()}`;
+const THIS_MONTH = `GET /api/budget/${getCurrentMonth()}`;
 
 describe('useBalances', () => {
   it('splits what’s on the budget from the rest, without closed accounts and hidden pots', async () => {

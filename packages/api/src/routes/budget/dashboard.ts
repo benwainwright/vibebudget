@@ -1,13 +1,13 @@
-import { MONTH, dataEtag } from '#src/app/data-etag.ts';
+import { MONTH, declareDataEtag } from '#src/app/data-etag.ts';
 import {
   RECENT_COUNT,
-  billsAtRisk,
-  billsDue,
+  listBillsAtRisk,
+  listBillsDue,
   computeBudget,
   dashboardLayoutSchema,
-  monthOf,
+  getMonthOf,
   payPeriod,
-  upcomingPayments,
+  listUpcomingPayments,
   type Dashboard,
   type IsoDate,
 } from '@budget/core';
@@ -19,34 +19,34 @@ import type { AppContext } from '#src/routes/context.ts';
 import { readBudgetData } from './budget-data.ts';
 
 async function readDashboard(repository: Repository, today: IsoDate): Promise<Dashboard> {
-  const month = monthOf(today);
+  const month = getMonthOf(today);
   const [{ input, recurring, matches }, toCategorise, recent] = await Promise.all([
     readBudgetData(repository, today),
     repository.transactions.toCategorise(month),
-    repository.transactions.recentTransactions(RECENT_COUNT, today),
+    repository.transactions.listRecentTransactions(RECENT_COUNT, today),
   ]);
   const period = payPeriod(recurring, today);
   const thisMonth = computeBudget({ input, month });
-  const later = computeBudget({ input, month: monthOf(period.to), current: month });
+  const later = computeBudget({ input, month: getMonthOf(period.to), current: month });
   return {
     period,
-    billsAtRisk: billsAtRisk({ budget: thisMonth, recurring, matches, period, today, later }),
-    billsDue: billsDue({ budget: thisMonth, recurring, matches, period, today, later }),
-    upcoming: upcomingPayments({ recurring, matches, today }),
+    billsAtRisk: listBillsAtRisk({ budget: thisMonth, recurring, matches, period, today, later }),
+    billsDue: listBillsDue({ budget: thisMonth, recurring, matches, period, today, later }),
+    upcoming: listUpcomingPayments({ recurring, matches, today }),
     toCategorise,
     recent,
     month,
   };
 }
 
-export function dashboardRoutes({ repository, today }: AppContext) {
+export function createDashboardRoutes({ repository, readToday: today }: AppContext) {
   return new Hono()
-    .get('/dashboard', dataEtag(repository, { sources: MONTH, today }), async (request) =>
+    .get('/dashboard', declareDataEtag(repository, { sources: MONTH, today }), async (request) =>
       request.json(await readDashboard(repository, today()), HttpStatus.Ok),
     )
 
-    .get('/settings/dashboard', dataEtag(repository, { sources: ['settings', 'dashboard'] }), async (request) =>
-      request.json(await repository.settings.dashboardLayout(), HttpStatus.Ok),
+    .get('/settings/dashboard', declareDataEtag(repository, { sources: ['settings', 'dashboard'] }), async (request) =>
+      request.json(await repository.settings.getDashboardLayout(), HttpStatus.Ok),
     )
 
     .put('/settings/dashboard', zValidator('json', dashboardLayoutSchema), async (request) =>

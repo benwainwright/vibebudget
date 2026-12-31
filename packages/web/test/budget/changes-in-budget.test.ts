@@ -1,16 +1,16 @@
-import { addDays, addMonths, currentMonth, type ScheduledPayment } from '@budget/core';
+import { addDays, addMonths, getCurrentMonth, type ScheduledPayment } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { assignByHandInBudget, assignEach, assignInBudget, moveInBudget } from '#src/budget/assign-in-budget.ts';
 import { withNothingGivenUp } from '#src/budget/given-up-in-budget.ts';
-import { availableReset, chosenAvailableReset, chosenOverfundedReset } from '#src/budget/reset-changes.ts';
-import { partlyFundedBy } from '#src/budget/shown-groups.ts';
+import { buildAvailableReset, buildChosenAvailableReset, buildChosenOverfundedReset } from '#src/budget/reset-changes.ts';
+import { computePartlyFundedBy } from '#src/budget/shown-groups.ts';
 import { snoozeInBudget } from '#src/budget/snooze-in-budget.ts';
-import { resetTargetInBudget, targetInBudget } from '#src/budget/target-in-budget.ts';
+import { resetTargetInBudget, setTargetInBudget } from '#src/budget/target-in-budget.ts';
 import { searchGroups } from '#src/budget/budget-groups.ts';
-import { billRisk, billsLeft } from '#src/budget/bill-risk.ts';
+import { findBillRisk, findBillsLeft } from '#src/budget/bill-risk.ts';
 import { budgetOf, line, lineIn, MONTHLY } from '#test/support/budget-lines.ts';
 
-const MONTH = currentMonth();
+const MONTH = getCurrentMonth();
 
 const bill = (amount: number): ScheduledPayment => ({
   recurringId: 'bill',
@@ -79,20 +79,20 @@ describe('showing money moved before it’s saved', () => {
 
 describe('showing a reset before it’s saved', () => {
   it('leaves nothing available', () => {
-    const after = availableReset(MONTH).show(shown());
+    const after = buildAvailableReset(MONTH).show(shown());
     expect(lineIn(after, 'rent')).toMatchObject({ assigned: 200, available: 0 });
     expect(lineIn(after, 'games')).toMatchObject({ assigned: 10, available: 0 });
     expect(after).toMatchObject({ available: 0, readyToAssign: 10_540 });
   });
 
   it('changes only the categories chosen', () => {
-    const after = chosenAvailableReset(MONTH).show(shown(), ['rent']);
+    const after = buildChosenAvailableReset(MONTH).show(shown(), ['rent']);
     expect(lineIn(after, 'rent')).toHaveProperty('available', 0);
     expect(lineIn(after, 'power')).toHaveProperty('available', 200);
     const budget = budgetOf(MONTH, {
       Bills: [line('rent', { assigned: 500, surplus: 120 }), line('power', { assigned: 200, surplus: 50 }), line('gym', { assigned: 5 })],
     });
-    const trimmed = chosenOverfundedReset(MONTH).show(budget, ['rent', 'gym']);
+    const trimmed = buildChosenOverfundedReset(MONTH).show(budget, ['rent', 'gym']);
     expect(trimmed.groups[0]?.categories.map(({ assigned }) => assigned)).toEqual([380, 200, 5]);
   });
 
@@ -108,7 +108,7 @@ describe('showing a target before it’s saved', () => {
 
   it('changes that category’s alone, and remembers what it was', () => {
     const before = shown();
-    const after = targetInBudget({ budget: before, categoryId: 'rent', rule });
+    const after = setTargetInBudget({ budget: before, categoryId: 'rent', rule });
     expect(lineIn(after, 'rent')).toMatchObject({
       target: 900,
       targetRule: rule,
@@ -117,13 +117,13 @@ describe('showing a target before it’s saved', () => {
       targetBefore: MONTHLY,
     });
     expect(lineIn(after, 'games')).toBe(lineIn(before, 'games'));
-    const again = targetInBudget({ budget: after, categoryId: 'rent', rule: null });
+    const again = setTargetInBudget({ budget: after, categoryId: 'rent', rule: null });
     expect(lineIn(again, 'rent')).toMatchObject({ target: null, targetRule: null, targetBefore: MONTHLY });
   });
 
   it('puts back what it was', () => {
     const before = shown();
-    const changed = targetInBudget({ budget: before, categoryId: 'rent', rule });
+    const changed = setTargetInBudget({ budget: before, categoryId: 'rent', rule });
     const after = resetTargetInBudget({ budget: changed, categoryId: 'rent', before: MONTHLY });
     expect(lineIn(after, 'rent')).toMatchObject({ target: 1000, targetRule: MONTHLY, targetSetHere: false, targetBefore: null });
     expect(lineIn(after, 'games')).toBe(lineIn(before, 'games'));
@@ -138,19 +138,19 @@ describe('showing a target before it’s saved', () => {
 describe('what a category still needs', () => {
   it('counts bills only until the month is over', () => {
     const power = line('power', { available: 200, scheduled: [bill(600)] });
-    expect(partlyFundedBy(power, MONTH)).toBe(400);
-    expect(partlyFundedBy(power, addMonths(MONTH, -1))).toBe(0);
-    expect(partlyFundedBy({ ...power, available: 0 }, MONTH)).toBe(0);
-    expect(partlyFundedBy({ ...power, target: 1000, targetFunded: 100 }, MONTH)).toBe(900);
+    expect(computePartlyFundedBy(power, MONTH)).toBe(400);
+    expect(computePartlyFundedBy(power, addMonths(MONTH, -1))).toBe(0);
+    expect(computePartlyFundedBy({ ...power, available: 0 }, MONTH)).toBe(0);
+    expect(computePartlyFundedBy({ ...power, target: 1000, targetFunded: 100 }, MONTH)).toBe(900);
   });
 
   it('is what’s left once its bills are paid', () => {
     const payments = [bill(300), { ...bill(200), date: addDays(`${MONTH}-15`, 1) }];
-    const due = { needed: 500, payments } as unknown as NonNullable<Parameters<typeof billsLeft>[1]>;
-    expect(billsLeft(700, due)).toEqual({ needed: 500, spare: 200, short: -200, atRisk: undefined });
-    expect(billsLeft(400, due)).toEqual({ needed: 500, spare: -100, short: 100, atRisk: payments[1] });
-    expect(billsLeft(-50, due)).toMatchObject({ spare: -550, short: 500, atRisk: payments[0] });
-    expect(billRisk({ available: 700, taking: 250, due })).toMatchObject({ spare: 200, short: 50 });
+    const due = { needed: 500, payments } as unknown as NonNullable<Parameters<typeof findBillsLeft>[1]>;
+    expect(findBillsLeft(700, due)).toEqual({ needed: 500, spare: 200, short: -200, atRisk: undefined });
+    expect(findBillsLeft(400, due)).toEqual({ needed: 500, spare: -100, short: 100, atRisk: payments[1] });
+    expect(findBillsLeft(-50, due)).toMatchObject({ spare: -550, short: 500, atRisk: payments[0] });
+    expect(findBillRisk({ available: 700, taking: 250, due })).toMatchObject({ spare: 200, short: 50 });
   });
 });
 

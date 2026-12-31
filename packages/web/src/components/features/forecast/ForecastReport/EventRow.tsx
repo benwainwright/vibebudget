@@ -2,7 +2,7 @@ import { DashCell } from './DashCell.tsx';
 import type { Forecast, ForecastEvent } from '@budget/core';
 import { EventTags } from './EventTags.tsx';
 import { Muted } from '#src/components/core/Muted.tsx';
-import { days, formatDate } from '#src/lib/format.ts';
+import { formatDays, formatDate } from '#src/lib/format.ts';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { SetAside } from './SetAside.tsx';
 
@@ -21,14 +21,14 @@ export function EventRow({ data, isNarrow, event }: EventRowProperties) {
         {event.name} <EventTags event={event} isShort={isShort} />
         {isNarrow && event.age !== null && (
           <div>
-            <Muted small>{days(event.age)} old</Muted>
+            <Muted small>{formatDays(event.age)} old</Muted>
           </div>
         )}
       </th>
       <td className="num">
         <Amount value={event.amount} />
       </td>
-      {!isNarrow && <td className="num">{event.age !== null && <Muted>{days(event.age)}</Muted>}</td>}
+      {!isNarrow && <td className="num">{event.age !== null && <Muted>{formatDays(event.age)}</Muted>}</td>}
       <td className="num">
         <Amount value={event.balance} />
         {isNarrow && event.setAside > 0 && <SetAside amount={event.setAside} />}

@@ -1,17 +1,17 @@
 import {
-  wholePart,
+  toWholePart,
   type ImportedTransaction,
   IMPORT_BATCH,
-  id,
+  createId,
   ON_BOOKS,
-  daysApart,
+  measureDaysApart,
   TRANSFER_MATCH_DAYS,
   type TransactionRow,
 } from './shared.ts';
 import { claimEach } from './claim-each.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, inArray, sql, notInArray } from 'drizzle-orm';
-import { required, isPaid, fitSplits, hasText } from '@budget/core';
+import { requirePresent, isPaid, fitSplits, hasText } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -22,7 +22,7 @@ export interface ArrivedPayment {
   amount: number;
 }
 
-function arrivedPayments(
+function listArrivedPayments(
   imported: readonly ImportedTransaction[],
   inserted: readonly { id: string; importId: string }[],
 ): ArrivedPayment[] {
@@ -30,18 +30,18 @@ function arrivedPayments(
   return imported
     .filter(({ importId, recurringId, categoryByHand }) => idByImport.has(importId) && hasText(recurringId) && categoryByHand !== true)
     .map(({ importId, recurringId, date, amount }) => ({
-      id: required(idByImport.get(importId)),
-      recurringId: required(recurringId),
+      id: requirePresent(idByImport.get(importId)),
+      recurringId: requirePresent(recurringId),
       date,
       amount,
     }));
 }
 
-function closestSide(transaction: ImportedTransaction, sides: readonly TransactionRow[]): TransactionRow | undefined {
-  const distance = (side: TransactionRow) => daysApart(side.date, transaction.date);
+function findClosestSide(transaction: ImportedTransaction, sides: readonly TransactionRow[]): TransactionRow | undefined {
+  const measureDistance = (side: TransactionRow) => measureDaysApart(side.date, transaction.date);
   return sides
-    .filter((side) => side.amount === transaction.amount && distance(side) <= TRANSFER_MATCH_DAYS)
-    .toSorted((first, second) => distance(first) - distance(second))[0];
+    .filter((side) => side.amount === transaction.amount && measureDistance(side) <= TRANSFER_MATCH_DAYS)
+    .toSorted((first, second) => measureDistance(first) - measureDistance(second))[0];
 }
 
 export class ImportsStore {
@@ -50,7 +50,7 @@ export class ImportsStore {
     private readonly repository: Repository,
   ) {}
 
-  public async knownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
+  public async findKnownImports(accountId: string, importIds: readonly string[]): Promise<Set<string>> {
     if (importIds.length === 0) {
       return new Set();
     }
@@ -58,7 +58,7 @@ export class ImportsStore {
       .select({ importId: schema.transactions.importId })
       .from(schema.transactions)
       .where(and(eq(schema.transactions.accountId, accountId), inArray(schema.transactions.importId, [...importIds])));
-    return new Set(rows.map((row) => required(row.importId)));
+    return new Set(rows.map((row) => requirePresent(row.importId)));
   }
 
   public async importTransactions(accountId: string, imported: readonly ImportedTransaction[]): Promise<number> {
@@ -83,7 +83,7 @@ export class ImportsStore {
       .insert(schema.transactions)
       .values(
         transactions.map(({ transferAccountId: _transferAccountId, ...transaction }) => ({
-          id: id(),
+          id: createId(),
           accountId,
           source: 'bank' as const,
           ...transaction,
@@ -93,14 +93,14 @@ export class ImportsStore {
       )
       .onConflictDoNothing({ target: [schema.transactions.accountId, schema.transactions.importId] })
       .returning({ id: schema.transactions.id, importId: schema.transactions.importId });
-    return inserted.map((row) => ({ id: row.id, importId: required(row.importId) }));
+    return inserted.map((row) => ({ id: row.id, importId: requirePresent(row.importId) }));
   }
 
   public async splitAsPlanned(arrived: readonly ArrivedPayment[]): Promise<void> {
     if (arrived.length === 0) {
       return;
     }
-    const planned = await this.plannedSplits(arrived);
+    const planned = await this.planSplits(arrived);
     for (const { change, frequency } of planned) {
       const isPaidBy = (transaction: { date: string }) => isPaid({ schedule: { frequency }, due: change.date, paid: [transaction.date] });
       const payment = arrived.find((transaction) => transaction.recurringId === change.recurringId && isPaidBy(transaction));
@@ -108,12 +108,12 @@ export class ImportsStore {
       if (!splits) {
         continue;
       }
-      const earlier = await this.earlierPayments(change.recurringId, arrived);
+      const earlier = await this.selectEarlierPayments(change.recurringId, arrived);
       const isUnpaid = earlier.every((transaction) => !isPaidBy(transaction));
       if (isUnpaid) {
         await this.repository.splits.splitTransaction(
           payment.id,
-          splits.map((part) => wholePart(part)),
+          splits.map((part) => toWholePart(part)),
         );
       }
     }
@@ -131,11 +131,11 @@ export class ImportsStore {
   private async importTransfers(accountId: string, transfers: readonly ImportedTransaction[]): Promise<string[]> {
     const added: string[] = [];
     for (const transfer of transfers) {
-      await this.repository.atOnce(async (repository) => {
+      await this.repository.runAtOnce(async (repository) => {
         const inserted = await repository.imports.insertFromBank(accountId, [transfer]);
         for (const row of inserted) {
           added.push(row.importId);
-          await repository.transfers.makeTransfer(row.id, required(transfer.transferAccountId));
+          await repository.transfers.makeTransfer(row.id, requirePresent(transfer.transferAccountId));
         }
       });
     }
@@ -148,12 +148,12 @@ export class ImportsStore {
       const batch = transactions.slice(start, start + IMPORT_BATCH);
       const inserted = await this.insertFromBank(accountId, batch);
       added.push(...inserted.map((row) => row.importId));
-      await this.splitAsPlanned(arrivedPayments(batch, inserted));
+      await this.splitAsPlanned(listArrivedPayments(batch, inserted));
     }
     return added;
   }
 
-  private plannedSplits(arrived: readonly ArrivedPayment[]) {
+  private planSplits(arrived: readonly ArrivedPayment[]) {
     const { paymentChanges, recurringTransactions } = schema;
     const recurringIds = arrived.map((transaction) => transaction.recurringId);
     return this.database
@@ -163,7 +163,7 @@ export class ImportsStore {
       .where(and(inArray(paymentChanges.recurringId, recurringIds), sql`${paymentChanges.splits} <> '[]'::jsonb`));
   }
 
-  private earlierPayments(recurringId: string, arrived: readonly ArrivedPayment[]) {
+  private selectEarlierPayments(recurringId: string, arrived: readonly ArrivedPayment[]) {
     const { transactions } = schema;
     const arrivedIds = arrived.map((transaction) => transaction.id);
     return this.database
@@ -181,14 +181,14 @@ export class ImportsStore {
     if (waiting.length === 0) {
       return [...imported];
     }
-    const known = await this.knownImports(
+    const known = await this.findKnownImports(
       accountId,
       imported.map((transaction) => transaction.importId),
     );
     const { claimed, rest } = claimEach({
       arrived: imported,
       waiting,
-      findMatch: (transaction, left) => (known.has(transaction.importId) ? undefined : closestSide(transaction, left)),
+      findMatch: (transaction, left) => (known.has(transaction.importId) ? undefined : findClosestSide(transaction, left)),
     });
     for (const { transaction, row } of claimed) {
       const { importId, date, payee, bankPayee, pending } = transaction;

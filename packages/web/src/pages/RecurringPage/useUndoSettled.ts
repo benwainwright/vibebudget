@@ -1,4 +1,4 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import { formatDate } from '#src/lib/format.ts';
 import type { RecurringSummary } from '@budget/core';
 import { client } from '#src/api/client.ts';
@@ -9,7 +9,7 @@ import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
 export function useUndoSettled(id: string) {
   return useOptimistic({
-    mutationFn: (date: string) => unwrap(client.recurring[':id'].payments[':date'].$delete({ param: { id, date } }, sentOnce())),
+    mutationFn: (date: string) => unwrap(client.recurring[':id'].payments[':date'].$delete({ param: { id, date } }, sendOnce())),
     kept: (date) => ({ label: `Undo settling the payment due ${formatDate(date)}` }),
     affects: SETTLING_AFFECTS,
     update: (queryClient) => {

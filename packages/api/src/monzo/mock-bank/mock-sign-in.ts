@@ -16,7 +16,7 @@ export class MockSignIn {
     this.nextId = nextId;
   }
 
-  public newCode(): string {
+  public createCode(): string {
     const code = this.nextId('code');
     this.codes.add(code);
     return code;
@@ -37,7 +37,7 @@ export class MockSignIn {
     return this.issue(access);
   }
 
-  public accessOf(authorization = ''): Access | undefined {
+  public findAccessOf(authorization = ''): Access | undefined {
     const token = authorization.replace(/^Bearer /, '');
     return this.wornOut.has(token) ? undefined : this.tokens.get(token);
   }

@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'bun:test';
 import {
   automate,
-  automator,
-  boundedQuery,
+  createAutomator,
+  formatBoundedQuery,
   type Condition,
-  conditionsToQuery,
+  convertConditionsToQuery,
   isRecognised,
   type Matchable,
-  nextDue,
-  occurrences,
+  findNextDue,
+  listOccurrences,
   payDays,
   type RecurringTransaction,
   type Rule,
-  targetDates,
+  listTargetDates,
   TRANSFER_CATEGORY_ID,
 } from '#src/index.ts';
 import { simpleSchedule, today } from './support/fixtures.ts';
@@ -41,7 +41,7 @@ const rule = ({
   name: id,
   sortOrder: 0,
   enabled,
-  query: conditionsToQuery(conditions, (id) => id),
+  query: convertConditionsToQuery(conditions, (id) => id),
   categoryId,
   transferAccountId: null,
   payee: null,
@@ -70,7 +70,7 @@ const series = ({
   nextDate: null,
   frequency: 'monthly',
   categoryId,
-  query: conditionsToQuery(conditions, (id) => id),
+  query: convertConditionsToQuery(conditions, (id) => id),
   sortOrder: 0,
   amount: null,
   anchorDate: null,
@@ -223,23 +223,27 @@ describe('automate', () => {
 
   it('only matches a recurring transaction from the first date in its query', () => {
     const fromJan = { ...series({ id: 'rent', categoryId: 'bills', conditions: [londis] }) };
-    fromJan.query = boundedQuery({ query: fromJan.query, from: '2027-01-01', to: null });
+    fromJan.query = formatBoundedQuery({ query: fromJan.query, from: '2027-01-01', to: null });
     expect(automate({ transaction: tx(), rules: [], recurring: [fromJan] }).recurringId).toBeNull();
     expect(automate({ transaction: tx({ date: '2027-01-02' }), rules: [], recurring: [fromJan] }).recurringId).toBe('rent');
   });
 
   it('stops at the last date in a schedule’s query', () => {
     const ends = { ...series({ id: 'loan', categoryId: 'bills', conditions: [londis] }) };
-    ends.query = boundedQuery({ query: ends.query, from: null, to: '2026-12-10' });
+    ends.query = formatBoundedQuery({ query: ends.query, from: null, to: '2026-12-10' });
     expect(automate({ transaction: tx({ date: '2026-12-10' }), rules: [], recurring: [ends] }).recurringId).toBe('loan');
     expect(automate({ transaction: tx({ date: '2026-12-11' }), rules: [], recurring: [ends] }).recurringId).toBeNull();
     const monthly = { frequency: 'monthly' as const, anchorDate: '2026-10-10', query: 'date <= 2026-12-10' };
-    expect(occurrences({ schedule: monthly, from: '2026-10-01', to: '2027-03-01' })).toEqual(['2026-10-10', '2026-11-10', '2026-12-10']);
-    expect(nextDue(monthly, '2026-11-10')).toBe('2026-12-10');
-    expect(nextDue(monthly, '2026-12-10')).toBeNull();
-    expect(nextDue({ frequency: 'monthly', anchorDate: null, query: 'date <= 2026-12-10' }, '2026-11-10')).toBe('2026-12-10');
-    expect(nextDue({ frequency: 'monthly', anchorDate: null, query: 'date < 2026-12-02' }, '2026-11-10')).toBeNull();
-    expect(nextDue({ frequency: 'monthly', anchorDate: null }, '2026-11-10')).toBe('2026-12-10');
+    expect(listOccurrences({ schedule: monthly, from: '2026-10-01', to: '2027-03-01' })).toEqual([
+      '2026-10-10',
+      '2026-11-10',
+      '2026-12-10',
+    ]);
+    expect(findNextDue(monthly, '2026-11-10')).toBe('2026-12-10');
+    expect(findNextDue(monthly, '2026-12-10')).toBeNull();
+    expect(findNextDue({ frequency: 'monthly', anchorDate: null, query: 'date <= 2026-12-10' }, '2026-11-10')).toBe('2026-12-10');
+    expect(findNextDue({ frequency: 'monthly', anchorDate: null, query: 'date < 2026-12-02' }, '2026-11-10')).toBeNull();
+    expect(findNextDue({ frequency: 'monthly', anchorDate: null }, '2026-11-10')).toBe('2026-12-10');
   });
 
   it('turns a match into a transfer, unless it is already in the account it would go to', () => {
@@ -288,8 +292,8 @@ describe('schedules and rules', () => {
 
   it('keeps a first payment with its own date inside the days asked for', () => {
     const late = { frequency: 'monthly' as const, anchorDate: '2026-12-10', nextDate: '2027-01-14' };
-    expect(occurrences({ schedule: late, from: '2026-11-01', to: '2026-12-09' })).toEqual([]);
-    expect(occurrences({ schedule: late, from: '2026-12-10', to: '2027-01-14' })).toEqual(['2026-12-10', '2027-01-14']);
+    expect(listOccurrences({ schedule: late, from: '2026-11-01', to: '2026-12-09' })).toEqual([]);
+    expect(listOccurrences({ schedule: late, from: '2026-12-10', to: '2027-01-14' })).toEqual(['2026-12-10', '2027-01-14']);
   });
 
   it('recognises a changed payment by its new amount, up to a tenth out, only when there’s a usual one', () => {
@@ -312,11 +316,11 @@ describe('schedules and rules', () => {
 
   it('gives target dates only up to the day asked for, over many years', () => {
     const rule = { kind: 'custom' as const, dueDate: '2027-03-31', repeat: false, every: 1, unit: 'month' as const };
-    expect(targetDates({ rule, start: '2026-12-01', to: '2026-12-31' })).toEqual([]);
-    expect(targetDates({ rule: { ...rule, kind: 'yearly', repeat: true, unit: 'year' }, start: '2036-01-01', to: '2036-12-31' })).toEqual([
-      '2036-03-31',
-    ]);
-    expect(targetDates({ rule: { ...rule, repeat: true }, start: '2029-02-01', to: '2029-04-30' })).toEqual([
+    expect(listTargetDates({ rule, start: '2026-12-01', to: '2026-12-31' })).toEqual([]);
+    expect(
+      listTargetDates({ rule: { ...rule, kind: 'yearly', repeat: true, unit: 'year' }, start: '2036-01-01', to: '2036-12-31' }),
+    ).toEqual(['2036-03-31']);
+    expect(listTargetDates({ rule: { ...rule, repeat: true }, start: '2029-02-01', to: '2029-04-30' })).toEqual([
       '2029-02-28',
       '2029-03-31',
       '2029-04-30',
@@ -325,7 +329,7 @@ describe('schedules and rules', () => {
 });
 
 const within = (query: string) =>
-  occurrences({ schedule: simpleSchedule('Gym', { anchorDate: '2026-10-05', query }), from: '2026-11-01', to: '2027-01-31' });
+  listOccurrences({ schedule: simpleSchedule('Gym', { anchorDate: '2026-10-05', query }), from: '2026-11-01', to: '2027-01-31' });
 
 describe('when a schedule’s query stops', () => {
   it('expects nothing after that, nor after the days asked for', () => {
@@ -365,11 +369,11 @@ describe('canChangeTransfer', () => {
       can: false,
     },
   ])('is $can for $what', ({ rules, recurring, can }) => {
-    expect(automator({ rules, recurring }).canChangeTransfer(transfer)).toBe(can);
+    expect(createAutomator({ rules, recurring }).canChangeTransfer(transfer)).toBe(can);
   });
 
   it('goes by the bank’s name too', () => {
-    const { canChangeTransfer } = automator({ rules: [], recurring: [monthly('payee ~ monzo')] });
+    const { canChangeTransfer } = createAutomator({ rules: [], recurring: [monthly('payee ~ monzo')] });
     expect(canChangeTransfer({ ...transfer, bankPayee: 'MONZO SAVINGS' })).toBe(true);
   });
 });

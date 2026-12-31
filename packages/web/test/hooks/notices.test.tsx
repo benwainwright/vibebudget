@@ -6,7 +6,7 @@ import { useAnnouncedText } from '#src/components/core/Announced/useAnnouncedTex
 import { Announcer } from '#src/components/core/Announcer/Announcer.tsx';
 import { useKeptFocus } from '#src/components/features/frame/Layout/useKeptFocus.ts';
 import { SearchBox } from '#src/components/core/SearchBox.tsx';
-import { pausable } from '#src/lib/pausable.ts';
+import { buildPausable } from '#src/lib/pausable.ts';
 import { useNoticeButtons } from '#src/notify/NoticeButtons/useNoticeButtons.ts';
 import { useNoticeKey } from '#src/notify/NotificationHolder/useNoticeKey.ts';
 import { notifyUndoable, UNDO_MS } from '#src/notify/notify.ts';
@@ -29,7 +29,7 @@ const wait = (ms: number) =>
 describe('pausable', () => {
   it('waits only while it isn’t paused, however often it’s asked to', () => {
     const then = vi.fn();
-    const timer = pausable(then, 100);
+    const timer = buildPausable(then, 100);
     vi.advanceTimersByTime(60);
     timer.pause();
     timer.pause();
@@ -44,7 +44,7 @@ describe('pausable', () => {
 
   it('never starts again once stopped', () => {
     const then = vi.fn();
-    const timer = pausable(then, 100);
+    const timer = buildPausable(then, 100);
     timer.stop();
     timer.resume();
     vi.advanceTimersByTime(500);

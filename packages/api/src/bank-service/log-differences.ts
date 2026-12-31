@@ -8,9 +8,9 @@ interface BankReading {
   balance: Minor;
 }
 
-type LedgerRow = Awaited<ReturnType<Repository['transactions']['ledgerSince']>>[number];
+type LedgerRow = Awaited<ReturnType<Repository['transactions']['listLedgerSince']>>[number];
 
-function differencesBetween(ledger: readonly LedgerRow[], booked: readonly ImportedTransaction[]) {
+function findDifferences(ledger: readonly LedgerRow[], booked: readonly ImportedTransaction[]) {
   const bank = new Map<string | null, ImportedTransaction>(booked.map((transaction) => [transaction.importId, transaction]));
   const kept = new Set(ledger.map((row) => row.importId));
   const inLedger = ledger
@@ -43,8 +43,8 @@ export async function logDifferences({
   since,
   bankReading: { booked, balance: bankBalance },
 }: LogDifferencesInput): Promise<void> {
-  const ledger = await repository.transactions.ledgerSince(accountId, since);
-  const differences = differencesBetween(
+  const ledger = await repository.transactions.listLedgerSince(accountId, since);
+  const differences = findDifferences(
     ledger,
     booked.filter((transaction) => transaction.date >= since),
   );

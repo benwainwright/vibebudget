@@ -1,6 +1,6 @@
-import { valueFor } from '#src/lookup.ts';
+import { getValue } from '#src/lookup.ts';
 import type { QueryField } from './language.ts';
-import { isClauseMatch, parseOnce, payees, type PayeeAndMemo, type QueryClause, type QueryNames } from './match.ts';
+import { isClauseMatch, parseOnce, listPayees, type PayeeAndMemo, type QueryClause, type QueryNames } from './match.ts';
 import type { QueryNode } from './parse.ts';
 
 type Verdict = 'yes' | 'no' | 'depends';
@@ -19,20 +19,20 @@ interface VerdictInput {
   names: QueryNames;
 }
 
-function verdictOfBoth({ sides, deciding }: { sides: readonly Verdict[]; deciding: 'yes' | 'no' }): Verdict {
+function combineVerdicts({ sides, deciding }: { sides: readonly Verdict[]; deciding: 'yes' | 'no' }): Verdict {
   if (sides.includes(deciding)) {
     return deciding;
   }
-  return sides.includes('depends') ? 'depends' : valueFor(OPPOSITE, deciding);
+  return sides.includes('depends') ? 'depends' : getValue(OPPOSITE, deciding);
 }
 
-function verdictByPayeeAndMemo({ query, item, names }: VerdictInput): Verdict {
+function judgeByPayeeAndMemo({ query, item, names }: VerdictInput): Verdict {
   if ('left' in query) {
-    const sides = [query.left, query.right].map((side) => verdictByPayeeAndMemo({ query: side, item, names }));
-    return verdictOfBoth({ sides, deciding: query.type === 'or' ? 'yes' : 'no' });
+    const sides = [query.left, query.right].map((side) => judgeByPayeeAndMemo({ query: side, item, names }));
+    return combineVerdicts({ sides, deciding: query.type === 'or' ? 'yes' : 'no' });
   }
   if (query.type === 'not') {
-    return valueFor(OPPOSITE, verdictByPayeeAndMemo({ query: query.node, item, names }));
+    return getValue(OPPOSITE, judgeByPayeeAndMemo({ query: query.node, item, names }));
   }
   if (!isOnPayeeOrMemo(query)) {
     return 'depends';
@@ -42,15 +42,18 @@ function verdictByPayeeAndMemo({ query, item, names }: VerdictInput): Verdict {
 
 function isPossible({ text, item, names }: { text: string; item: PayeeAndMemo; names: QueryNames }): boolean {
   const query = parseOnce(text);
-  return query !== null && verdictByPayeeAndMemo({ query, item, names }) !== 'no';
+  return query !== null && judgeByPayeeAndMemo({ query, item, names }) !== 'no';
 }
 
 export type PossibleMatches<Value> = (versions: readonly PayeeAndMemo[]) => readonly Value[];
 
-export function possibleMatches<Value extends { query: string }>(candidates: readonly Value[], names: QueryNames): PossibleMatches<Value> {
+export function createPossibleMatcher<Value extends { query: string }>(
+  candidates: readonly Value[],
+  names: QueryNames,
+): PossibleMatches<Value> {
   const known = new Map<string, readonly Value[]>();
   return (versions) => {
-    const key = JSON.stringify(versions.map((item) => [payees(item), item.memo]));
+    const key = JSON.stringify(versions.map((item) => [listPayees(item), item.memo]));
     const possible = known.get(key) ?? candidates.filter(({ query }) => versions.some((item) => isPossible({ text: query, item, names })));
     known.set(key, possible);
     return possible;

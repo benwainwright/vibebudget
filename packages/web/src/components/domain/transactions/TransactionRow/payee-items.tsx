@@ -4,7 +4,7 @@ import type { RowContext } from './row-context.ts';
 
 export type PayeeItemsContext = Pick<RowContext, 'payees' | 'openPayee' | 'onTagPayee'>;
 
-export function payeeItems(payee: string, { payees, openPayee, onTagPayee }: PayeeItemsContext): RowMenuItem[] {
+export function listPayeeItems(payee: string, { payees, openPayee, onTagPayee }: PayeeItemsContext): RowMenuItem[] {
   if (!payees.has(payee)) {
     return [];
   }

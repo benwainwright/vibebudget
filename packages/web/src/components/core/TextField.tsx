@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { hasContent } from '#src/lib/has-content.ts';
 import { type FieldProperties, Field } from './Field.tsx';
 import { Input } from 'antd';
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 
 export interface TextFieldProperties extends FieldProperties {
   readonly value: string;
@@ -15,7 +15,7 @@ export interface TextFieldProperties extends FieldProperties {
   readonly prefix?: string;
 }
 
-const problemStatus = (error: ReactNode) => (hasContent(error) ? 'error' : undefined);
+const findProblemStatus = (error: ReactNode) => (hasContent(error) ? 'error' : undefined);
 
 export function TextField({ value, onChange, type, placeholder, disabled, inputMode, maxLength, prefix, ...field }: TextFieldProperties) {
   return (
@@ -23,14 +23,14 @@ export function TextField({ value, onChange, type, placeholder, disabled, inputM
       {(control) => (
         <Input
           {...control}
-          {...definedOnly({
+          {...pickDefined({
             type,
             placeholder,
             disabled,
             inputMode,
             maxLength,
             prefix,
-            status: problemStatus(field.error),
+            status: findProblemStatus(field.error),
           })}
           value={value}
 

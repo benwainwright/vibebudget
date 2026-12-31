@@ -1,4 +1,4 @@
-import { opensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
+import { buildOpensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from 'antd';
 import { useRef } from 'react';
@@ -18,7 +18,7 @@ function Opened() {
           setIsOpen={setIsOpen}
           opener={opener}
         >
-          <Button ref={opener} {...opensPopUp(isOpen)}>
+          <Button ref={opener} {...buildOpensPopUp(isOpen)}>
             Why this amount?
           </Button>
         </PopUp>

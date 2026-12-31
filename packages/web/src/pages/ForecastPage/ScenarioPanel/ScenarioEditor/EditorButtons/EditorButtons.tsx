@@ -1,7 +1,7 @@
 import styles from './EditorButtons.module.css';
 import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx';
 import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
-import { scenarioWarning } from '#src/pages/ForecastPage/scenario/scenario-warning.ts';
+import { describeScenarioWarning } from '#src/pages/ForecastPage/scenario/scenario-warning.ts';
 import type { useScenarioEditor } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/useScenarioEditor.ts';
 import type { ScenarioEditorProperties } from '#src/pages/ForecastPage/ScenarioPanel/ScenarioEditor/types.ts';
 
@@ -25,7 +25,7 @@ export function EditorButtons({ remove, save, submit, name, overlay, scenario, o
             <DeleteButton
               hasLabel
               label={`Delete ${scenario.name}`}
-              warning={scenarioWarning(scenario)}
+              warning={describeScenarioWarning(scenario)}
               onConfirm={() => {
                 remove(scenario);
               }}

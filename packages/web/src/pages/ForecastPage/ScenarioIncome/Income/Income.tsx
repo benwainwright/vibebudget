@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import styles from './Income.module.css';
 import { IncomeButtons } from './IncomeButtons.tsx';
 import { Flex, Typography } from 'antd';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { Muted } from '#src/components/core/Muted.tsx';
 
 export interface IncomeProperties {
@@ -24,7 +24,7 @@ export function Income({ name, amount, detail, changed = false, gone = false, on
     >
       <Flex vertical style={{ minWidth: 0, flex: 1 }}>
         <Typography.Text delete={gone}>
-          {name} <strong>{amount === null ? 'any amount' : money(amount)}</strong>
+          {name} <strong>{amount === null ? 'any amount' : formatMoneyAmount(amount)}</strong>
         </Typography.Text>
         <Muted small>{detail}</Muted>
       </Flex>

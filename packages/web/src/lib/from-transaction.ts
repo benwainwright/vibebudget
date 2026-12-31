@@ -1,7 +1,7 @@
 import {
   type Transaction,
-  similarPayments,
-  originalPayee,
+  getSimilarPayments,
+  getOriginalPayee,
   SPLIT_CATEGORY_ID,
   quoteValue,
   TRANSFER_CATEGORY_ID,
@@ -11,28 +11,28 @@ import type { RuleStart } from '#src/components/domain/rules/RuleForm/types.ts';
 import { toChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import type { RecurringInput } from '#src/components/domain/payments/RecurringForm/recurring-input.ts';
 
-export function queryFor(transaction: Transaction): string {
-  return similarPayments(originalPayee(transaction), [transaction.amount]);
+export function getQueryFor(transaction: Transaction): string {
+  return getSimilarPayments(getOriginalPayee(transaction), [transaction.amount]);
 }
 
-const usableCategory = (categoryId: string | null) => (categoryId === SPLIT_CATEGORY_ID ? null : categoryId);
+const findUsableCategory = (categoryId: string | null) => (categoryId === SPLIT_CATEGORY_ID ? null : categoryId);
 
-export function ruleFrom(transaction: Transaction): RuleStart {
-  const payee = originalPayee(transaction).trim();
+export function toRule(transaction: Transaction): RuleStart {
+  const payee = getOriginalPayee(transaction).trim();
   return {
     name: payee || 'New rule',
-    query: payee === '' ? queryFor(transaction) : `payee = ${quoteValue(payee)}`,
-    categoryId: toChoice(usableCategory(transaction.categoryId), transaction.transferAccountId),
+    query: payee === '' ? getQueryFor(transaction) : `payee = ${quoteValue(payee)}`,
+    categoryId: toChoice(findUsableCategory(transaction.categoryId), transaction.transferAccountId),
   };
 }
 
-export function scheduleFrom(transaction: Transaction): RecurringInput {
-  const categoryId = transaction.categoryId === TRANSFER_CATEGORY_ID ? null : usableCategory(transaction.categoryId);
+export function buildScheduleFrom(transaction: Transaction): RecurringInput {
+  const categoryId = transaction.categoryId === TRANSFER_CATEGORY_ID ? null : findUsableCategory(transaction.categoryId);
   return {
-    name: originalPayee(transaction) || 'New scheduled payment',
+    name: getOriginalPayee(transaction) || 'New scheduled payment',
     frequency: 'monthly',
     categoryId,
-    query: queryFor(transaction),
+    query: getQueryFor(transaction),
     amount: transaction.amount,
     anchorDate: transaction.date,
     nextDate: null,

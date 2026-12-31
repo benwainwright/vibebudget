@@ -1,5 +1,5 @@
 import { useMoneyInput } from './useMoneyInput.ts';
-import { type Minor, definedOnly } from '@budget/core';
+import { type Minor, pickDefined } from '@budget/core';
 
 import { Input } from 'antd';
 
@@ -18,7 +18,7 @@ export function MoneyInput({ label, value, onCommit, disabled }: Properties) {
       aria-label={label}
       data-money
       value={text}
-      {...definedOnly({ disabled })}
+      {...pickDefined({ disabled })}
       size="small"
       inputMode="decimal"
       style={{ textAlign: 'right' }}

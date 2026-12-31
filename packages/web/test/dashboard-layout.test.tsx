@@ -1,5 +1,5 @@
 import type * as DndCore from '@dnd-kit/core';
-import { currentMonth, DASHBOARD_SECTIONS } from '@budget/core';
+import { getCurrentMonth, DASHBOARD_SECTIONS } from '@budget/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
@@ -65,7 +65,7 @@ const line = ({ id, name, available, extra = {} }: { id: string; name: string; a
   ...extra,
 });
 const budget = {
-  month: currentMonth(),
+  month: getCurrentMonth(),
   groups: [
     {
       categories: [
@@ -92,7 +92,7 @@ const base = (extra: Record<string, unknown> = {}) => {
     'GET /api/accounts': [account()],
     'GET /api/dashboard': dashboard,
     'GET /api/categories': { groups, categories },
-    [`GET /api/budget/${currentMonth()}`]: budget,
+    [`GET /api/budget/${getCurrentMonth()}`]: budget,
     'GET /api/transactions/awaiting': [],
     'GET /api/recurring/suggestions': [],
     'GET /api/reports/forecast': forecast(),
@@ -134,7 +134,7 @@ describe('the home page’s sections', () => {
         firstEmptyDay: '2027-02-01',
         lowest: { date: '2027-02-03', balance: -500, setAside: 0 },
       }),
-      [`GET /api/budget/${currentMonth()}`]: {
+      [`GET /api/budget/${getCurrentMonth()}`]: {
         ...budget,
         groups: [{ categories: [line({ id: 'food', name: 'Groceries', available: 100 })] }],
       },
@@ -186,7 +186,7 @@ describe('the home page’s sections', () => {
   it('shows why the forecast or budget couldn’t load', async () => {
     base({
       'GET /api/reports/forecast': { status: 500, body: { error: 'Forecast failed' } },
-      [`GET /api/budget/${currentMonth()}`]: { status: 500, body: { error: 'Budget failed' } },
+      [`GET /api/budget/${getCurrentMonth()}`]: { status: 500, body: { error: 'Budget failed' } },
       'GET /api/settings/dashboard': layout({ categories: ['food'] }),
     });
     renderApp('/');
@@ -279,7 +279,7 @@ describe('the home page’s sections', () => {
   it('waits for the budget before showing the summary', async () => {
     base({
       'GET /api/settings/dashboard': layout({ categories: ['food'] }),
-      [`GET /api/budget/${currentMonth()}`]: () => new Promise(() => undefined),
+      [`GET /api/budget/${getCurrentMonth()}`]: () => new Promise(() => undefined),
     });
     renderApp('/');
     await waitFor(() => {

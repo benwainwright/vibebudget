@@ -6,7 +6,7 @@ export function useTargetPanel({ setOpened, setShown, save, rule, onSnooze, onDe
   const close = () => {
     setOpened(false);
   };
-  const closed = () => {
+  const handleClosed = () => {
     setShown(false);
   };
   const snooze = (isSnoozed: boolean) => {
@@ -21,5 +21,5 @@ export function useTargetPanel({ setOpened, setShown, save, rule, onSnooze, onDe
     close();
     onDelete();
   };
-  return { close, closed, snooze, askAgain, remove: rule ? removeTarget : undefined, save, setOpened };
+  return { close, closed: handleClosed, snooze, askAgain, remove: rule ? removeTarget : undefined, save, setOpened };
 }

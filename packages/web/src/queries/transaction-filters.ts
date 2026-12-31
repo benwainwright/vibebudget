@@ -1,4 +1,4 @@
-import { hasText, propertyOf, type TransactionSort, type SortOrder } from '@budget/core';
+import { hasText, readProperty, type TransactionSort, type SortOrder } from '@budget/core';
 
 export const TRANSACTION_PAGE_SIZE = 100;
 
@@ -22,4 +22,4 @@ export const normalise = (filters: TransactionFilters): TransactionFilters => ({
   ...sortParameters(filters),
 });
 
-export const isSearch = (queryKey: readonly unknown[]) => propertyOf(queryKey[2], 'query') !== undefined;
+export const isSearch = (queryKey: readonly unknown[]) => readProperty(queryKey[2], 'query') !== undefined;

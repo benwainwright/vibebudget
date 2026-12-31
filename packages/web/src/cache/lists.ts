@@ -22,6 +22,6 @@ export function updateList<Value>({
   queryClient.setQueryData<Value[]>(queryKey, (list) => (list ? change(list) : list));
 }
 
-export function inOrder<Value extends { id: string }>(items: readonly Value[], ids: readonly string[]): Value[] {
+export function listInOrder<Value extends { id: string }>(items: readonly Value[], ids: readonly string[]): Value[] {
   return ids.flatMap((id) => items.filter((item) => item.id === id));
 }

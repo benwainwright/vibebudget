@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Loading } from '#src/components/core/Loading.tsx';
 import { SortArrows } from '#src/components/core/SortArrows.tsx';
 import styles from './DataTable.module.css';
-import { SPOKEN_HEAD, tableLabel } from './table-parts.tsx';
+import { SPOKEN_HEAD, buildTableLabel } from './table-parts.tsx';
 
 interface DataTableProperties<Row> extends Omit<TableProps<Row>, 'loading' | 'locale' | 'columns'> {
   readonly label: string;
@@ -36,7 +36,7 @@ export function DataTable<Row extends object>({
       className={clsx(styles['dataTable'], className)}
       columns={columns.map((column) => ({ ...column, sortIcon }))}
       locale={{ emptyText: isLoading ? <Loading /> : empty }}
-      components={{ ...components, ...tableLabel(label), ...(isHeadSpoken && { header: SPOKEN_HEAD }) }}
+      components={{ ...components, ...buildTableLabel(label), ...(isHeadSpoken && { header: SPOKEN_HEAD }) }}
     />
   );
 }

@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
-import { pageOf } from './page-of.ts';
+import { getPageOf } from './page-of.ts';
 import { MAIN } from './main-id.ts';
 
 const isPlaced = () => document.activeElement?.matches(`[role="dialog"] *, [role="dialog"], #${MAIN} *`) === true;
 
 export function useTitleFocus(pathname: string) {
-  const page = pageOf(pathname);
+  const page = getPageOf(pathname);
   const last = useRef(page);
   useLayoutEffect(() => {
     if (last.current === page) {

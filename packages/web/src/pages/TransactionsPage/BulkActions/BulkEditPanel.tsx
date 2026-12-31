@@ -1,6 +1,6 @@
 import { SlideIn } from '#src/components/core/SlideIn/SlideIn.tsx';
 import { BulkEditForm } from './BulkEditForm/BulkEditForm.tsx';
-import { plural } from './plural.ts';
+import { formatPlural } from './plural.ts';
 import type { BulkProperties } from './types.ts';
 
 interface BulkEditPanelProperties extends Pick<BulkProperties, 'selected' | 'context'> {
@@ -11,7 +11,7 @@ interface BulkEditPanelProperties extends Pick<BulkProperties, 'selected' | 'con
 
 export function BulkEditPanel({ open, selected, context, onClose, onDone }: BulkEditPanelProperties) {
   return (
-    <SlideIn isWide open={open} onClose={onClose} title={`Edit ${plural(selected.length)}`}>
+    <SlideIn isWide open={open} onClose={onClose} title={`Edit ${formatPlural(selected.length)}`}>
       {open && <BulkEditForm selected={selected} context={context} onDone={onDone} onCancel={onClose} />}
     </SlideIn>
   );

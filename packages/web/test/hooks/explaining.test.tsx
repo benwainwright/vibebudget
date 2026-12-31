@@ -2,11 +2,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { useButtonLink } from '#src/components/core/ButtonLink/useButtonLink.ts';
-import { plainChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { buildPlainChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import { useOptionKeys } from '#src/components/domain/categories/CategorySheet/useOptionKeys.ts';
-import { tipPlace } from '#src/components/core/Tips/tip-place.ts';
+import { buildTipPlace } from '#src/components/core/Tips/tip-place.ts';
 import { useTips } from '#src/components/core/Tips/useTips.ts';
-import { nameTip, tip } from '#src/lib/tip.ts';
+import { nameTip, addTip } from '#src/lib/tip.ts';
 
 const pass = (ms: number) => {
   act(() => {
@@ -18,11 +18,11 @@ function Page() {
   const { shown } = useTips();
   return (
     <>
-      <button type="button" {...tip('Funds everything')}>
+      <button type="button" {...addTip('Funds everything')}>
         <span>Auto budget</span>
       </button>
       <button type="button" {...nameTip('Settings')} />
-      <button type="button" {...tip(undefined)}>
+      <button type="button" {...addTip(undefined)}>
         Plain
       </button>
       <div role="tooltip" data-bubble>
@@ -98,8 +98,8 @@ describe('useTips', () => {
 
 describe('tipPlace', () => {
   it('goes under what it explains, or over it near the bottom, and stays on the screen', () => {
-    expect(tipPlace(new DOMRect(400, 100, 40, 20))).toEqual({ left: 420, top: 126 });
-    expect(tipPlace(new DOMRect(0, innerHeight - 30, 40, 20))).toEqual({ left: 140, bottom: 36 });
+    expect(buildTipPlace(new DOMRect(400, 100, 40, 20))).toEqual({ left: 420, top: 126 });
+    expect(buildTipPlace(new DOMRect(0, innerHeight - 30, 40, 20))).toEqual({ left: 140, bottom: 36 });
   });
 });
 
@@ -135,7 +135,7 @@ const press = (key: string) => {
 const stops = () => screen.queryAllByRole('option').filter((option) => option.tabIndex === 0);
 
 describe('useOptionKeys', () => {
-  const choices = ['Food', 'Rent', 'Fun'].map((name) => plainChoice({ id: name, name }));
+  const choices = ['Food', 'Rent', 'Fun'].map((name) => buildPlainChoice({ id: name, name }));
 
   function Sheet({ names }: { readonly names: readonly string[] }) {
     const shown = choices.filter(({ name }) => names.includes(name));

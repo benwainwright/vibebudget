@@ -2,9 +2,9 @@ import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import type { Rule } from '@budget/core';
 import { SortableList } from '#src/components/core/Sortable/SortableList.tsx';
 import { SortableRow } from '#src/components/core/Sortable/SortableRow/SortableRow.tsx';
-import { rowTestId } from '#src/lib/row-test-id.ts';
+import { createRowTestId } from '#src/lib/row-test-id.ts';
 import { NoRules } from './NoRules.tsx';
-import { ruleColumns } from './rule-columns.tsx';
+import { listRuleColumns } from './rule-columns.tsx';
 import type { Rules } from './useRulesPage.ts';
 
 interface RuleTableProperties {
@@ -26,9 +26,9 @@ export function RuleTable({ page }: RuleTableProperties) {
         tableLayout="fixed"
         isLoading={isLoading}
         size={isNarrow ? 'small' : undefined}
-        onRow={rowTestId((rule) => `rule-${rule.name}`)}
+        onRow={createRowTestId((rule) => `rule-${rule.name}`)}
         empty={<NoRules setEditing={page.setEditing} />}
-        columns={ruleColumns(page)}
+        columns={listRuleColumns(page)}
       />
     </SortableList>
   );

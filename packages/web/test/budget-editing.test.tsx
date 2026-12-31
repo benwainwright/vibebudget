@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'bun:test';
 import { assignInBudget, moveInBudget } from '#src/budget/assign-in-budget.ts';
-import { partlyFundedBy, shownGroups } from '#src/budget/shown-groups.ts';
+import { computePartlyFundedBy, listShownGroups } from '#src/budget/shown-groups.ts';
 import { evaluateMoneyInput } from '#src/lib/money-input.ts';
 import { closeDialog, emptyBudget, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 
@@ -28,7 +28,7 @@ const budget = (month: string, categories: ReturnType<typeof line>[]) => ({
   groups: [{ id: 'g1', name: 'Bills', assigned: 0, activity: 0, available: 0, categories }],
 });
 
-const needs = (extra: Record<string, unknown>, month = '2099-01') => partlyFundedBy(line({ id: 'a', name: 'A', extra }), month);
+const needs = (extra: Record<string, unknown>, month = '2099-01') => computePartlyFundedBy(line({ id: 'a', name: 'A', extra }), month);
 
 describe('amounts typed as changes or sums', () => {
   it('adds, takes away, and works out sums', () => {
@@ -91,7 +91,7 @@ describe('the budget', () => {
       available: 999,
       categories,
     });
-    const groups = shownGroups([
+    const groups = listShownGroups([
       group('mixed', [
         line({ id: 'rent', name: 'Rent', extra: { assigned: 500, activity: -200, available: 300 } }),
         line({ id: 'power', name: 'Power', extra: { assigned: 100, activity: -150, available: -50 } }),

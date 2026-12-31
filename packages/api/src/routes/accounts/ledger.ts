@@ -1,15 +1,15 @@
-import { dataEtag } from '#src/app/data-etag.ts';
+import { declareDataEtag } from '#src/app/data-etag.ts';
 import { newAccountSchema, updateAccountSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import { type AppContext, idParameter } from '#src/routes/context.ts';
 
-export function ledgerRoutes({ repository, today }: AppContext) {
+export function createLedgerRoutes({ repository, readToday: today }: AppContext) {
   return new Hono()
     .get(
       '/accounts',
-      dataEtag(repository, { sources: ['accounts', 'bank_links', 'transactions', 'withdrawal_categories'] }),
+      declareDataEtag(repository, { sources: ['accounts', 'bank_links', 'transactions', 'withdrawal_categories'] }),
       async (request) => request.json(await repository.accounts.listAccounts(), HttpStatus.Ok),
     )
 

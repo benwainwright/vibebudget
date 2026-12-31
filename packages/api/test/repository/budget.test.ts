@@ -29,9 +29,9 @@ describe('when budgeting starts', () => {
     expect(budget.groups[0]!.categories[0]).toMatchObject({ name: 'Rent', activity: -100_000, available: -100_000 });
 
     await testApp.call('PUT', `/budget/2027-01/categories/${rent.id}`, { amount: 1000 });
-    expect(await testApp.repository.assignments.budgetStart('2026-12-14')).toBe('2026-12');
+    expect(await testApp.repository.assignments.loadBudgetStart('2026-12-14')).toBe('2026-12');
     await testApp.call('PUT', `/budget/2026-11/categories/${rent.id}`, { amount: 100_000 });
-    expect(await testApp.repository.assignments.budgetStart('2026-12-14')).toBe('2026-11');
+    expect(await testApp.repository.assignments.loadBudgetStart('2026-12-14')).toBe('2026-11');
     budget = await testApp.call.body('GET', '/budget/2026-11');
     expect(budget.groups[0]!.categories[0]).toMatchObject({ name: 'Rent', activity: -100_000, available: 0 });
   });

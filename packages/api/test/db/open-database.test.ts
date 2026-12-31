@@ -70,7 +70,7 @@ describe('openDatabase', () => {
 
   it('says why it couldn’t reach Postgres, and closes the pool', async () => {
     const { openDatabase } = await import('#src/db/open-database.ts');
-    const { databaseProblem } = await import('#src/db/problems.ts');
+    const { describeProblem: databaseProblem } = await import('#src/db/problems.ts');
     migrate.mockRejectedValueOnce(failed({ message: 'password authentication failed for user "budget"' }));
     await expect(openDatabase('postgresql://user:pass@host/db', migrationsFolder)).rejects.toThrow(
       'Couldn’t connect to and set up the database (check DATABASE_URL): password authentication failed for user "budget"',

@@ -10,7 +10,7 @@ interface LoadFailedProperties {
 
 const FIRST_SERVER_FAULT = 500;
 
-const reasonToShow = (error: unknown) => (error instanceof ApiError && error.status < FIRST_SERVER_FAULT ? error.message : undefined);
+const findReasonToShow = (error: unknown) => (error instanceof ApiError && error.status < FIRST_SERVER_FAULT ? error.message : undefined);
 
 export function LoadFailed({ what, error }: LoadFailedProperties) {
   const { isTrying, tryAgain } = useTryAgain();
@@ -18,7 +18,7 @@ export function LoadFailed({ what, error }: LoadFailedProperties) {
     <Notice
       type="error"
       showIcon
-      description={reasonToShow(error)}
+      description={findReasonToShow(error)}
       title={`Couldn’t load ${what}`}
       action={
         <Button size="small" loading={isTrying} onClick={tryAgain}>

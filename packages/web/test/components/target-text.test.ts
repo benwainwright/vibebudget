@@ -1,11 +1,12 @@
 import type { TargetRule } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
-import { shortTargetText } from '#src/components/domain/targets/TargetEditor/TargetButton/target-text.ts';
+import { describeShortTargetText } from '#src/components/domain/targets/TargetEditor/TargetButton/target-text.ts';
 
 const rule = (changes: object) =>
   ({ kind: 'monthly', amount: 95_000, dueDate: '2027-03-01', repeat: true, every: 1, unit: 'month', ...changes }) as TargetRule;
 
-const text = (changes: object, rest: object = {}) => shortTargetText({ rule: rule(changes), snoozed: false, toGo: 0, givenUp: 0, ...rest });
+const text = (changes: object, rest: object = {}) =>
+  describeShortTargetText({ rule: rule(changes), snoozed: false, toGo: 0, givenUp: 0, ...rest });
 
 describe('shortTargetText', () => {
   it('says how much and how often', () => {

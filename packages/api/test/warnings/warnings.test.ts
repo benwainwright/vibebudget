@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { sendNotification } from 'web-push';
-import { vapidKeys, webPushSender } from '#src/warnings/push-sender.ts';
+import { deriveVapidKeys, createWebPushSender } from '#src/warnings/push-sender.ts';
 import { Warnings } from '#src/warnings/warnings.ts';
 import { captureLog } from '#test/support/captured-log.ts';
 import { NOW } from '#test/support/now.ts';
@@ -49,10 +49,10 @@ async function seed() {
 describe('push subscriptions', () => {
   it('gives out the app’s key, and keeps one subscription per device', async () => {
     const { publicKey } = await monzoApp.call.body('GET', '/push/key');
-    expect(publicKey).toBe(vapidKeys('auth-secret').publicKey);
+    expect(publicKey).toBe(deriveVapidKeys('auth-secret').publicKey);
     expect(Buffer.from(publicKey, 'base64url')).toHaveLength(65);
-    expect(vapidKeys('auth-secret')).toEqual(vapidKeys('auth-secret'));
-    expect(vapidKeys('other').publicKey).not.toBe(publicKey);
+    expect(deriveVapidKeys('auth-secret')).toEqual(deriveVapidKeys('auth-secret'));
+    expect(deriveVapidKeys('other').publicKey).not.toBe(publicKey);
 
     expect(await monzoApp.call.status('POST', '/push/subscriptions', { ...phone, endpoint: 'http://push.example/x' })).toBe(400);
     expect(await monzoApp.call.status('POST', '/push/subscriptions', phone)).toBe(201);
@@ -343,10 +343,10 @@ describe('a notice about auto budget', () => {
 describe('sending with the Web Push protocol', () => {
   it('signs with the app’s keys, naming the app’s https address or else a placeholder', async () => {
     const send = vi.mocked(sendNotification);
-    const sender = webPushSender('auth-secret');
+    const sender = createWebPushSender('auth-secret');
     await sender({ subscription: phone, payload: 'hello', origin: 'https://budget.test' });
     await sender({ subscription: phone, payload: 'hello', origin: 'http://localhost:5173' });
-    const { publicKey, privateKey } = vapidKeys('auth-secret');
+    const { publicKey, privateKey } = deriveVapidKeys('auth-secret');
     expect(send.mock.calls.map((call) => call[2]?.vapidDetails)).toEqual([
       { subject: 'https://budget.test', publicKey, privateKey },
       { subject: 'mailto:budget@example.com', publicKey, privateKey },

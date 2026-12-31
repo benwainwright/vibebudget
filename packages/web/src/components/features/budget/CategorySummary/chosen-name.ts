@@ -1,4 +1,4 @@
-import { type BudgetCategoryLine, required } from '@budget/core';
+import { type BudgetCategoryLine, requirePresent } from '@budget/core';
 
-export const chosenName = (categories: readonly BudgetCategoryLine[]): string =>
-  categories.length === 1 ? required(categories[0]).name : `${String(categories.length)} categories`;
+export const getChosenName = (categories: readonly BudgetCategoryLine[]): string =>
+  categories.length === 1 ? requirePresent(categories[0]).name : `${String(categories.length)} categories`;

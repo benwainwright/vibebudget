@@ -1,12 +1,12 @@
-import { required } from './lookup.ts';
-import { firstDifference } from '#src/collections.ts';
+import { requirePresent } from './lookup.ts';
+import { computeFirstDifference } from '#src/collections.ts';
 import { hasText } from '#src/text.ts';
-import { toleranceDays, type RecurringTransaction } from './matching.ts';
-import { linesOf } from './budget/compute-budget.ts';
+import { computeToleranceDays, type RecurringTransaction } from './matching.ts';
+import { listLinesOf } from './budget/compute-budget.ts';
 import { groupBy } from './collections.ts';
 import type { Minor } from './money.ts';
-import { addDays, lastDayOf, monthOf, type IsoDate } from './month.ts';
-import { expectedPayment, payDays, shares, unpaidPayments } from './payments.ts';
+import { addDays, getLastDayOf, getMonthOf, type IsoDate } from './month.ts';
+import { buildExpectedPayment, payDays, listShares, listUnpaidPayments } from './payments.ts';
 import type { ScheduleMatch } from './scheduled.ts';
 import type { BudgetMonth, ExpectedPayment, ScheduledPayment, Transaction } from './types.ts';
 
@@ -22,10 +22,10 @@ export function payPeriod(recurring: readonly RecurringTransaction[], today: Iso
   const [next] = payDays({ schedules: recurring, from: addDays(today, 1), to: addDays(today, PAY_LOOKAROUND_DAYS) });
 
   const last = payDays({ schedules: recurring, from: addDays(today, -PAY_LOOKAROUND_DAYS), to: today }).at(-1);
-  const month = monthOf(today);
+  const month = getMonthOf(today);
   return {
     from: last ?? `${month}-01`,
-    to: hasText(next) ? addDays(next, -1) : lastDayOf(month),
+    to: hasText(next) ? addDays(next, -1) : getLastDayOf(month),
     fromPay: last !== undefined || next !== undefined,
   };
 }
@@ -51,11 +51,11 @@ interface FromThisMonthInput {
   own: Minor;
 }
 
-function fromThisMonth({ bills, monthEnd, own }: FromThisMonthInput): ScheduledPayment[] {
+function listFromThisMonth({ bills, monthEnd, own }: FromThisMonthInput): ScheduledPayment[] {
   let left = Math.max(own, 0);
   return bills
     .map((bill) => {
-      const cost = -required(bill.amount);
+      const cost = -requirePresent(bill.amount);
       const covered = bill.date <= monthEnd ? 0 : Math.min(cost, left);
       left -= covered;
       return { ...bill, amount: covered - cost };
@@ -72,12 +72,12 @@ interface UnpaidBillsInput {
   today: IsoDate;
 }
 
-function unpaidBills({ schedule, matches, period, today }: UnpaidBillsInput): CategoryBill[] {
+function listUnpaidBills({ schedule, matches, period, today }: UnpaidBillsInput): CategoryBill[] {
   const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-  return unpaidPayments({ schedule, paid, from: period.from, to: period.to }).flatMap((payment) => {
+  return listUnpaidPayments({ schedule, paid, from: period.from, to: period.to }).flatMap((payment) => {
     const { date } = payment;
-    const status = addDays(date, toleranceDays(schedule.frequency)) < today ? 'late' : 'due';
-    return shares(schedule, payment).flatMap(({ categoryId, amount }): CategoryBill[] =>
+    const status = addDays(date, computeToleranceDays(schedule.frequency)) < today ? 'late' : 'due';
+    return listShares(schedule, payment).flatMap(({ categoryId, amount }): CategoryBill[] =>
       categoryId === null || amount === null || amount >= 0
         ? []
         : [{ categoryId, recurringId: schedule.id, name: schedule.name, date, amount, status }],
@@ -85,7 +85,7 @@ function unpaidBills({ schedule, matches, period, today }: UnpaidBillsInput): Ca
   });
 }
 
-const availableByCategory = (budget: BudgetMonth) => new Map(linesOf(budget).map((line) => [line.id, line.available]));
+const mapAvailableByCategory = (budget: BudgetMonth) => new Map(listLinesOf(budget).map((line) => [line.id, line.available]));
 
 interface BillsDueInput {
   budget: BudgetMonth;
@@ -96,19 +96,19 @@ interface BillsDueInput {
   later?: BudgetMonth;
 }
 
-export function billsDue({ budget, recurring, matches, period, today, later = budget }: BillsDueInput): BillsDue[] {
-  const available = availableByCategory(budget);
-  const availableLater = availableByCategory(later);
+export function listBillsDue({ budget, recurring, matches, period, today, later = budget }: BillsDueInput): BillsDue[] {
+  const available = mapAvailableByCategory(budget);
+  const availableLater = mapAvailableByCategory(later);
   const unpaid = recurring
-    .flatMap((schedule) => unpaidBills({ schedule, matches, period, today }))
+    .flatMap((schedule) => listUnpaidBills({ schedule, matches, period, today }))
     .filter((bill) => available.has(bill.categoryId));
   return [...groupBy(unpaid, (bill) => bill.categoryId)].flatMap(([categoryId, bills]) => {
-    const own = required(availableLater.get(categoryId)) - Math.max(required(available.get(categoryId)), 0);
-    const sorted = bills.map(({ categoryId: _categoryId, ...bill }) => bill).toSorted(soonestFirst);
-    const payments = fromThisMonth({ bills: sorted, monthEnd: lastDayOf(monthOf(today)), own });
+    const own = requirePresent(availableLater.get(categoryId)) - Math.max(requirePresent(available.get(categoryId)), 0);
+    const sorted = bills.map(({ categoryId: _categoryId, ...bill }) => bill).toSorted(compareSoonestFirst);
+    const payments = listFromThisMonth({ bills: sorted, monthEnd: getLastDayOf(getMonthOf(today)), own });
     return payments.length === 0
       ? []
-      : { categoryId, needed: payments.reduce((total, payment) => total - required(payment.amount), 0), payments };
+      : { categoryId, needed: payments.reduce((total, payment) => total - requirePresent(payment.amount), 0), payments };
   });
 }
 
@@ -121,12 +121,12 @@ interface BillsAtRiskInput {
   later?: BudgetMonth;
 }
 
-export function billsAtRisk({ budget, recurring, matches, period, today, later = budget }: BillsAtRiskInput): BillAtRisk[] {
-  const lines = new Map(linesOf(budget).map((line) => [line.id, line]));
+export function listBillsAtRisk({ budget, recurring, matches, period, today, later = budget }: BillsAtRiskInput): BillAtRisk[] {
+  const lines = new Map(listLinesOf(budget).map((line) => [line.id, line]));
   const risks: BillAtRisk[] = [];
-  const due = billsDue({ budget, recurring, matches, period, today, later });
+  const due = listBillsDue({ budget, recurring, matches, period, today, later });
   for (const { categoryId, needed, payments } of due) {
-    const line = required(lines.get(categoryId));
+    const line = requirePresent(lines.get(categoryId));
     const short = needed - Math.max(0, line.available);
     if (short <= 0) {
       continue;
@@ -134,8 +134,8 @@ export function billsAtRisk({ budget, recurring, matches, period, today, later =
     risks.push({ categoryId, name: line.name, available: line.available, needed, short, payments });
   }
   return risks.toSorted((first, second) =>
-    firstDifference(
-      required(first.payments[0]).date.localeCompare(required(second.payments[0]).date),
+    computeFirstDifference(
+      requirePresent(first.payments[0]).date.localeCompare(requirePresent(second.payments[0]).date),
       first.name.localeCompare(second.name),
     ),
   );
@@ -145,8 +145,8 @@ export const UPCOMING_DAYS = 7;
 
 export const OVERDUE_DAYS = 31;
 
-export const soonestFirst = (first: Pick<ExpectedPayment, 'date' | 'name'>, second: Pick<ExpectedPayment, 'date' | 'name'>) =>
-  firstDifference(first.date.localeCompare(second.date), first.name.localeCompare(second.name));
+export const compareSoonestFirst = (first: Pick<ExpectedPayment, 'date' | 'name'>, second: Pick<ExpectedPayment, 'date' | 'name'>) =>
+  computeFirstDifference(first.date.localeCompare(second.date), first.name.localeCompare(second.name));
 
 interface UpcomingPaymentsInput {
   recurring: readonly RecurringTransaction[];
@@ -156,7 +156,7 @@ interface UpcomingPaymentsInput {
   to?: IsoDate;
 }
 
-export function upcomingPayments({
+export function listUpcomingPayments({
   recurring,
   matches,
   today,
@@ -167,12 +167,12 @@ export function upcomingPayments({
   const upcoming: ExpectedPayment[] = [];
   for (const schedule of recurring) {
     const paid = matches.filter((match) => match.recurringId === schedule.id).map((match) => match.date);
-    const unpaid = unpaidPayments({ schedule, paid, from: start, to });
+    const unpaid = listUnpaidPayments({ schedule, paid, from: start, to });
     for (const payment of unpaid) {
-      upcoming.push(expectedPayment({ schedule, payment, today }));
+      upcoming.push(buildExpectedPayment({ schedule, payment, today }));
     }
   }
-  return upcoming.toSorted(soonestFirst);
+  return upcoming.toSorted(compareSoonestFirst);
 }
 
 export interface Dashboard {

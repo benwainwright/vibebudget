@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { type BudgetInput, forecast, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
+import { type BudgetInput, computeForecast, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
 import { schedule, setup, yearly } from '#test/support/forecast.ts';
 
 const paying = (
@@ -8,7 +8,7 @@ const paying = (
 ) => {
   const assigned = fields.assigned ?? { 'car 2026-11': 55_000, 'car 2026-12': 5000 };
   const total = Object.values(assigned).reduce((sum, amount) => sum + amount, 0);
-  return forecast({
+  return computeForecast({
     today: fields.today ?? '2026-12-10',
     months: fields.months ?? 0,
     opening: 100_000,
@@ -23,7 +23,7 @@ const paying = (
   });
 };
 
-const example = (fields: Partial<Parameters<typeof forecast>[0]> & { toAssign?: number } = {}) => {
+const example = (fields: Partial<Parameters<typeof computeForecast>[0]> & { toAssign?: number } = {}) => {
   type Target = BudgetInput['targets'][number];
   const { toAssign = 100_000, ...rest } = fields;
   const target = (categoryId: string, more: Partial<Target>): Target => ({
@@ -33,7 +33,7 @@ const example = (fields: Partial<Parameters<typeof forecast>[0]> & { toAssign?: 
     mode: 'add',
     ...more,
   });
-  return forecast({
+  return computeForecast({
     today: '2026-12-15',
     months: 0,
     opening: 100_000,
@@ -58,14 +58,15 @@ const example = (fields: Partial<Parameters<typeof forecast>[0]> & { toAssign?: 
 const weekly = (categoryId: string, amount: number) =>
   ({ categoryId, month: '2027-01', amount, kind: 'weekly', dueDate: '2027-01-02', unit: 'week', mode: 'refill' }) as const;
 
-const ledger = (result: ReturnType<typeof forecast>) => result.events.map((event) => [event.date, event.name, event.amount, event.balance]);
+const ledger = (result: ReturnType<typeof computeForecast>) =>
+  result.events.map((event) => [event.date, event.name, event.amount, event.balance]);
 
-const lines = (result: ReturnType<typeof forecast>) =>
+const lines = (result: ReturnType<typeof computeForecast>) =>
   result.events.map((event) => [event.date, event.name, event.amount, event.fromSetAside, event.balance]);
 
 describe('forecast, playing the budget forward', () => {
   it('shares out last month’s leftovers on the 1st, before the next pay day', () => {
-    const { events, funding } = forecast({
+    const { events, funding } = computeForecast({
       today: '2026-12-26',
       months: 1,
       opening: 25_000,
@@ -85,8 +86,8 @@ describe('forecast, playing the budget forward', () => {
 
   it('doesn’t set money aside again for a payment already made', () => {
     const rent = schedule({ id: 'Rent', categoryId: 'rent', amount: -10_000, anchorDate: '2026-12-17' });
-    const events = (matches: Parameters<typeof forecast>[0]['matches']) =>
-      forecast({
+    const events = (matches: Parameters<typeof computeForecast>[0]['matches']) =>
+      computeForecast({
         today: '2026-12-17',
         months: 0,
         opening: 10_000,
@@ -107,7 +108,7 @@ describe('forecast, playing the budget forward', () => {
   });
 
   it('shares out money due in that has no category, as income', () => {
-    const { events } = forecast({
+    const { events } = computeForecast({
       today: '2026-12-17',
       months: 0,
       opening: 0,
@@ -122,7 +123,7 @@ describe('forecast, playing the budget forward', () => {
   });
 
   it('leaves out a target paid with what was saved for it, even with too little on hand', () => {
-    const result = forecast({
+    const result = computeForecast({
       today: '2026-12-17',
       months: 0,
 
@@ -146,7 +147,7 @@ describe('forecast, playing the budget forward', () => {
   });
 
   it('leaves what was set aside then out of the days already gone, a month at a time', () => {
-    const result = forecast({
+    const result = computeForecast({
       today: '2026-12-17',
       months: 0,
       opening: 50_000,
@@ -246,7 +247,7 @@ describe('forecast, playing the budget forward', () => {
   });
 
   it('puts money back on hand when auto budget takes back what a longer target has too much of', () => {
-    const result = forecast({
+    const result = computeForecast({
       today: '2026-12-10',
       months: 0,
       opening: 100_000,
@@ -277,7 +278,7 @@ describe('forecast, playing the budget forward', () => {
       income: 28_000,
     });
     const play = (isHidden: boolean) =>
-      forecast({
+      computeForecast({
         today: '2026-12-10',
         opening: 100_000,
         recurring: [schedule({ id: 'Pay', amount: 90_000, anchorDate: '2026-12-22', categoryId: INCOME_CATEGORY_ID })],
@@ -291,7 +292,7 @@ describe('forecast, playing the budget forward', () => {
 });
 
 const datesOf = (refund: Partial<RecurringTransaction>) =>
-  forecast({
+  computeForecast({
     today: '2026-12-17',
     months: 1,
     opening: 100_000,
@@ -312,7 +313,7 @@ describe('forecast, with more than one thing going on in a category', () => {
   });
 
   it('makes up each category’s own missed share when money comes in', () => {
-    const result = forecast({
+    const result = computeForecast({
       today: '2026-12-10',
       months: 0,
       opening: 0,
@@ -349,7 +350,7 @@ describe('forecast, with more than one thing going on in a category', () => {
   });
 
   it('never has less than nothing set aside for a category that was overspent', () => {
-    const result = forecast({
+    const result = computeForecast({
       today: '2026-12-10',
       months: 0,
       opening: 10_000,

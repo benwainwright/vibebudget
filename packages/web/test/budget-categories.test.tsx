@@ -1,5 +1,5 @@
 import type * as DndCore from '@dnd-kit/core';
-import { type Category, type CategoryGroup, valueIfKnown } from '@budget/core';
+import { type Category, type CategoryGroup, findValueIfKnown } from '@budget/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { createElement } from 'react';
@@ -139,7 +139,7 @@ const shown = (...items: string[][]) => [
 
 const send = (name: string, event: unknown) => {
   act(() => {
-    valueIfKnown(lanes.current!, name)!(event);
+    findValueIfKnown(lanes.current!, name)!(event);
   });
 };
 

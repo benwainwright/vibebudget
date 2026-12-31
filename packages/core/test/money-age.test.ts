@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { type Budgeted, type BudgetInput, forecast, INCOME_CATEGORY_ID, MoneyAges, type RecurringTransaction } from '#src/index.ts';
+import { type Budgeted, type BudgetInput, computeForecast, INCOME_CATEGORY_ID, MoneyAges, type RecurringTransaction } from '#src/index.ts';
 import { today } from './support/fixtures.ts';
 
 const schedule = (fields: Partial<RecurringTransaction> & { id: string }): RecurringTransaction => ({
@@ -84,7 +84,7 @@ describe('how old money is', () => {
         lot({ date: '2026-12-12', amount: -50 }),
       ],
     });
-    ages.budget('food', { month: '2026-12', date: '2026-12-15', amount: -50 });
+    ages.addBudget('food', { month: '2026-12', date: '2026-12-15', amount: -50 });
     expect(age({ ages, date: '2026-12-21', amount: 500, onHand: 100 })).toEqual([100, 20]);
 
     const less = of({
@@ -126,7 +126,7 @@ describe('how old the money for each payment in the forecast is', () => {
     assignments: [{ month: '2026-12', categoryId: 'food', amount: 4000 }],
     transactions: [{ date: '2026-12-01', amount: 4000, categoryId: INCOME_CATEGORY_ID }],
   };
-  const result = forecast({
+  const result = computeForecast({
     today: '2026-12-16',
     months: 1,
     opening: 4000,
@@ -171,8 +171,8 @@ describe('how old money is, by month and date', () => {
     expect(ages.spend({ categoryId: 'a', date: '2026-12-01', amount: 100, onHand: 100 }).amount).toBe(50);
 
     const later = new MoneyAges({ assignments: [], budgeted: [], today });
-    later.budget('a', { month: '2026-12', date: '2026-12-10', amount: 100 });
-    later.budget('a', { month: '2026-11', date: '2026-11-30', amount: 100 });
+    later.addBudget('a', { month: '2026-12', date: '2026-12-10', amount: 100 });
+    later.addBudget('a', { month: '2026-11', date: '2026-11-30', amount: 100 });
     expect(later.spend({ categoryId: 'a', date: '2026-12-20', amount: 100, onHand: 200 })).toEqual({ amount: 100, pennyDays: 2000 });
 
     expect(later.spend({ categoryId: 'a', date: '2026-12-20', amount: 500, onHand: 100 })).toEqual({ amount: 100, pennyDays: 1000 });
@@ -180,9 +180,9 @@ describe('how old money is, by month and date', () => {
 
   it('takes money back only from its own month and earlier ones', () => {
     const ages = new MoneyAges({ assignments: [], budgeted: [], today });
-    ages.budget('a', { month: '2026-12', date: '2026-12-01', amount: 100 });
-    ages.budget('a', { month: '2027-01', date: '2026-12-02', amount: 100 });
-    ages.budget('a', { month: '2026-12', date: '2026-12-03', amount: -60 });
+    ages.addBudget('a', { month: '2026-12', date: '2026-12-01', amount: 100 });
+    ages.addBudget('a', { month: '2027-01', date: '2026-12-02', amount: 100 });
+    ages.addBudget('a', { month: '2026-12', date: '2026-12-03', amount: -60 });
     expect(ages.spend({ categoryId: 'a', date: '2026-12-31', amount: 500, onHand: 100 }).amount).toBe(40);
     expect(ages.spend({ categoryId: 'a', date: '2027-01-01', amount: 500, onHand: 100 }).amount).toBe(100);
   });

@@ -2,7 +2,7 @@ import type { HistoryShow } from '@budget/core';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { queries } from './queries.ts';
 import { RUNNING_POLL_MS } from '#src/auto-budget/useAutoBudgetRuns.ts';
-import type { historyRequest } from './history-request.ts';
+import type { requestHistory } from './history-request.ts';
 
 export const useHistory = (show: HistoryShow) =>
   useInfiniteQuery({
@@ -15,4 +15,4 @@ export const useHistory = (show: HistoryShow) =>
 
 export type HistoryEntry = InferHistory['entries'][number];
 
-type InferHistory = Awaited<ReturnType<typeof historyRequest>>;
+type InferHistory = Awaited<ReturnType<typeof requestHistory>>;

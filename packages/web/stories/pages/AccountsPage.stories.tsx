@@ -5,7 +5,7 @@ import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';
 import { ACCOUNTS, CURRENT_ACCOUNT, TODAY } from '#stories/support/sample-money.ts';
 
-const linkedAs = (status: LinkedBank['status']) => [
+const listLinkedAs = (status: LinkedBank['status']) => [
   { ...CURRENT_ACCOUNT, bank: { status, lastSyncedAt: `${TODAY}T08:00:00Z`, accessExpiresAt: null } },
   ...ACCOUNTS.slice(1),
 ];
@@ -18,9 +18,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Usual: Story = {};
 
-export const MonzoLinked: Story = { parameters: onPage({ replies: { 'GET /api/accounts': linkedAs('linked') } }) };
+export const MonzoLinked: Story = { parameters: onPage({ replies: { 'GET /api/accounts': listLinkedAs('linked') } }) };
 
-export const MonzoNeedsReconnecting: Story = { parameters: onPage({ replies: { 'GET /api/accounts': linkedAs('expired') } }) };
+export const MonzoNeedsReconnecting: Story = { parameters: onPage({ replies: { 'GET /api/accounts': listLinkedAs('expired') } }) };
 
 export const Empty: Story = { parameters: onPage({ replies: { 'GET /api/accounts': [] } }) };
 

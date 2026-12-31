@@ -1,4 +1,4 @@
-import { hasText, messageOf } from '@budget/core';
+import { hasText, getMessage } from '@budget/core';
 import { QUIET_MS, RETRY_MS } from '#src/bank-watch/timing.ts';
 import type { BankWatch, Seen } from '#src/bank-watch/bank-watch.ts';
 import type { LinkedAccount } from '#src/repository/shared.ts';
@@ -19,11 +19,11 @@ interface GlanceInput {
   watch: BankWatch;
 }
 
-async function glance({ jobContext: { bank }, accounts, watch }: GlanceInput): Promise<Glance> {
+async function takeGlance({ jobContext: { bank }, accounts, watch }: GlanceInput): Promise<Glance> {
   try {
-    return { seen: await watch.look(await bank.watched(accounts)) };
+    return { seen: await watch.look(await bank.listWatched(accounts)) };
   } catch (error) {
-    logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: messageOf(error) } });
+    logEvent({ area: 'sync', message: 'Couldn’t check the bank for changes', details: { error: getMessage(error) } });
     return { seen: null, waitMs: error instanceof ReconnectRequiredError ? QUIET_MS : RETRY_MS };
   }
 }
@@ -53,13 +53,13 @@ interface SyncWhatsNewInput {
 
 async function syncWhatsNew({ context, watch, address }: SyncWhatsNewInput): Promise<SyncResult[]> {
   const { bank, autoBudgeter, warnings } = context;
-  const accounts = await bank.accountsWithPots();
-  const glanced = await glance({ jobContext: context, accounts, watch });
-  const before = await autoBudgeter.beforeSync();
+  const accounts = await bank.listAccountsWithPots();
+  const glanced = await takeGlance({ jobContext: context, accounts, watch });
+  const before = await autoBudgeter.readBeforeSync();
   const synced = await bank.syncAll({ only: accounts.map((account) => account.id) });
   await rememberFor({ jobContext: context, watch, glanced, synced });
   const { origin } = new URL(address);
-  await autoBudgeter.afterSync({ results: synced, via: 'quick sync', origin, before });
+  await autoBudgeter.runAfterSync({ results: synced, via: 'quick sync', origin, before });
   await warnings.check({ origin });
   return synced;
 }
@@ -71,13 +71,13 @@ export interface QuickSyncInput {
   address: string;
 }
 
-export async function quickSync({ context, watch, why, address }: QuickSyncInput): Promise<SyncResult[]> {
+export async function runQuickSync({ context, watch, why, address }: QuickSyncInput): Promise<SyncResult[]> {
   const started = Date.now();
   const results = await withLock({
     repository: context.repository,
     key: QUICK_SYNC_KEY,
     times: QUICK_SYNC_LOCK,
-    now: context.now,
+    now: context.readNow,
     work: () => syncWhatsNew({ context, watch, address }),
     busy: () => [],
   });

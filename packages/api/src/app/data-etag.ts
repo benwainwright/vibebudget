@@ -1,6 +1,6 @@
 import type * as schema from '#src/db/schema.ts';
 import type { Repository } from '#src/repository/repository.ts';
-import { etag } from './answer-not-modified.ts';
+import { declareEtag } from './answer-not-modified.ts';
 
 type Table = (typeof schema)[keyof typeof schema]['_']['name'];
 type Source = Table | 'payees-not-same' | 'dismissedScheduleSuggestions' | 'dashboard' | 'notifications';
@@ -21,6 +21,6 @@ export const BUDGET = [
 export const MONTH = [...BUDGET, ...SCHEDULES, 'settled_payments'] as const;
 export const PAYEES = ['transactions', 'payee_tags', 'rules'] as const;
 
-export function dataEtag(repository: Repository, { sources, today }: { sources: readonly Source[]; today?: () => string }) {
-  return etag(async () => [today?.(), await repository.copies.revisions(sources)]);
+export function declareDataEtag(repository: Repository, { sources, today }: { sources: readonly Source[]; today?: () => string }) {
+  return declareEtag(async () => [today?.(), await repository.copies.listRevisions(sources)]);
 }

@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx';
 import type { useUsersPage } from './useUsersPage.ts';
 
@@ -13,7 +13,7 @@ export function ConfirmRemoval({ asked, close, remove }: ConfirmRemovalPropertie
       danger
       onClose={close}
       onConfirm={() => {
-        remove.mutate(required(asked).about);
+        remove.mutate(requirePresent(asked).about);
       }}
     >
       This deletes their whole budget as well. If they want to keep it, they can export it first, in Settings under Import and export. This

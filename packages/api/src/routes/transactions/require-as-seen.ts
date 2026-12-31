@@ -1,4 +1,4 @@
-import { valueFor, type Transaction, type updateTransactionSchema } from '@budget/core';
+import { getValue, type Transaction, type updateTransactionSchema } from '@budget/core';
 import type { z } from 'zod';
 import { ChangedElsewhereError } from '#src/errors.ts';
 
@@ -22,9 +22,9 @@ const isSame = (first: unknown, second: unknown) => JSON.stringify(first) === JS
 export function requireAsSeen(transaction: Transaction, { was, ...wanted }: SeenChanges): void {
   const changed = DETAILS.filter(
     ([detail]) =>
-      valueFor(was, detail) !== undefined &&
-      !isSame(valueFor(transaction, detail), valueFor(was, detail)) &&
-      !isSame(valueFor(transaction, detail), valueFor(wanted, detail)),
+      getValue(was, detail) !== undefined &&
+      !isSame(getValue(transaction, detail), getValue(was, detail)) &&
+      !isSame(getValue(transaction, detail), getValue(wanted, detail)),
   );
   if (changed.length > 0) {
     throw new ChangedElsewhereError(`These were changed in the meantime: ${changed.map(([, name]) => name).join(', ')}`);

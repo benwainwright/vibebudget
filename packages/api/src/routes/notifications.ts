@@ -1,15 +1,15 @@
-import { dataEtag } from '#src/app/data-etag.ts';
-import { responseEtag } from '#src/app/answer-not-modified.ts';
+import { declareDataEtag } from '#src/app/data-etag.ts';
+import { declareResponseEtag } from '#src/app/answer-not-modified.ts';
 import { notificationChoiceSchema, notificationKindParameterSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import type { AppContext } from './context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
-export function notificationsRoutes({ repository, warnings }: AppContext) {
+export function createNotificationsRoutes({ repository, warnings }: AppContext) {
   return new Hono()
-    .get('/settings/notifications', dataEtag(repository, { sources: ['settings', 'notifications'] }), async (request) =>
-      request.json(await repository.settings.notificationSettings(), HttpStatus.Ok),
+    .get('/settings/notifications', declareDataEtag(repository, { sources: ['settings', 'notifications'] }), async (request) =>
+      request.json(await repository.settings.getNotificationSettings(), HttpStatus.Ok),
     )
 
     .put(
@@ -23,5 +23,5 @@ export function notificationsRoutes({ repository, warnings }: AppContext) {
         ),
     )
 
-    .get('/notifications/counts', responseEtag, async (request) => request.json(await warnings.counts(), HttpStatus.Ok));
+    .get('/notifications/counts', declareResponseEtag, async (request) => request.json(await warnings.readCounts(), HttpStatus.Ok));
 }

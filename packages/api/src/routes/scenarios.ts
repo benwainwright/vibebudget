@@ -1,19 +1,19 @@
-import { BUDGET, SCHEDULES, dataEtag } from '#src/app/data-etag.ts';
+import { BUDGET, SCHEDULES, declareDataEtag } from '#src/app/data-etag.ts';
 import { scenarioSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { idParameter, type AppContext } from './context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
-export function scenariosRoutes({ repository, today: readToday }: AppContext) {
+export function createScenariosRoutes({ repository, readToday }: AppContext) {
   return new Hono()
-    .get('/scenarios', dataEtag(repository, { sources: ['scenarios'] }), async (request) =>
+    .get('/scenarios', declareDataEtag(repository, { sources: ['scenarios'] }), async (request) =>
       request.json(await repository.scenarios.listScenarios(), HttpStatus.Ok),
     )
 
-    .get('/scenarios/base', dataEtag(repository, { sources: [...BUDGET, ...SCHEDULES], today: readToday }), async (request) => {
+    .get('/scenarios/base', declareDataEtag(repository, { sources: [...BUDGET, ...SCHEDULES], today: readToday }), async (request) => {
       const today = readToday();
-      const [budget, recurring] = await Promise.all([repository.budget.budgetInput(today), repository.schedules.listRecurring()]);
+      const [budget, recurring] = await Promise.all([repository.budget.readBudgetInput(today), repository.schedules.listRecurring()]);
       return request.json({ today, budget, recurring }, HttpStatus.Ok);
     })
 

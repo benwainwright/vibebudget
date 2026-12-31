@@ -1,6 +1,6 @@
 import type { Section } from '#src/auto-budget/sections.ts';
 import { AmountsTable, type AmountRow } from '#src/components/features/history/AmountsTable/AmountsTable.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
 const DETAIL = { overfunded: 'Why', overspend: 'Why', payment: 'Payment', target: 'Target' } as const;
 
@@ -8,15 +8,15 @@ interface StepSectionProperties {
   readonly section: Section;
 }
 
-const amountRow = ({ step, short, detail }: Section['rows'][number]): AmountRow => ({
+const buildAmountRow = ({ step, short, detail }: Section['rows'][number]): AmountRow => ({
   name: step.categoryName,
   detail,
   amount: Math.abs(step.amount),
-  warning: step.amount < short ? `${money(short - step.amount)} still short` : undefined,
+  warning: step.amount < short ? `${formatMoneyAmount(short - step.amount)} still short` : undefined,
 });
 
 export function StepSection({ section }: StepSectionProperties) {
-  const rows = section.rows.map((row) => amountRow(row));
+  const rows = section.rows.map((row) => buildAmountRow(row));
   return (
     <AmountsTable
       title={section.title}

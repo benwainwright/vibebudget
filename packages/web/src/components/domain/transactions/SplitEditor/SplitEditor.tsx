@@ -1,7 +1,7 @@
 import { PanelForm } from '#src/components/core/PanelForm/PanelForm.tsx';
 import { Typography } from 'antd';
 import { SplitParts } from '#src/components/domain/transactions/SplitParts/SplitParts.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { SplitButtons } from './SplitButtons.tsx';
 import type { Properties } from './types.ts';
 import { useSplitEditor } from './useSplitEditor.ts';
@@ -17,7 +17,7 @@ export function SplitEditor({ transaction, transferAccounts, onSave, onCancel }:
       buttons={<SplitButtons parts={parts} transaction={transaction} onSave={onSave} onCancel={onCancel} />}
     >
       <Typography.Text>
-        {transaction.payee}: {money(transaction.amount)}
+        {transaction.payee}: {formatMoneyAmount(transaction.amount)}
       </Typography.Text>
       <SplitParts
         parts={parts}

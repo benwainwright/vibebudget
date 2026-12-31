@@ -1,4 +1,4 @@
-import { dataEtag } from '#src/app/data-etag.ts';
+import { declareDataEtag } from '#src/app/data-etag.ts';
 import { previewMatchSchema, reorderSchema, ruleSchema, updateRuleSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -18,12 +18,12 @@ function applyRuleRoutes({ automation }: AppContext) {
     );
 }
 
-export function rulesRoutes(context: AppContext) {
+export function createRulesRoutes(context: AppContext) {
   const { repository } = context;
   return new Hono()
     .route('/', applyRuleRoutes(context))
 
-    .get('/rules', dataEtag(repository, { sources: ['rules'] }), async (request) =>
+    .get('/rules', declareDataEtag(repository, { sources: ['rules'] }), async (request) =>
       request.json(await repository.rules.listRules(), HttpStatus.Ok),
     )
 

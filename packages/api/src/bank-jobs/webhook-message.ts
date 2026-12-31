@@ -31,7 +31,7 @@ export type AccountMessage = MessageData & { account_id: string };
 
 const TRANSACTION_MESSAGES = new Set(['transaction.created', 'transaction.updated']);
 
-export function transactionIn({ type, data }: MonzoWebhookMessage): AccountMessage | null {
+export function findTransactionIn({ type, data }: MonzoWebhookMessage): AccountMessage | null {
   return TRANSACTION_MESSAGES.has(type) && hasText(data?.account_id) ? { ...data, account_id: data.account_id } : null;
 }
 
@@ -44,7 +44,7 @@ export type CompleteMessage = Omit<AccountMessage, Known> & { [Name in Known]: N
 export const isComplete = (data: AccountMessage): data is CompleteMessage =>
   hasText(data.id) && hasText(data.created) && hasText(data.description) && data.amount !== undefined;
 
-export const loggedDetails = ({ account_id, id, amount, settled }: AccountMessage) => ({
+export const buildLoggedDetails = ({ account_id, id, amount, settled }: AccountMessage) => ({
   monzoAccount: account_id,
   transaction: id ?? null,
   amount: amount ?? null,

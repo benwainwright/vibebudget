@@ -1,8 +1,8 @@
-import { formatDate, days, whole } from '#src/lib/format.ts';
+import { formatDate, formatDays, formatWhole } from '#src/lib/format.ts';
 import type { TargetRule } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { describeTarget } from '#src/lib/describe-target.ts';
-import { categoryName, frequencyLabel } from '#src/lib/labels.ts';
+import { getCategoryName, describeFrequencyLabel } from '#src/lib/labels.ts';
 import { evaluateMoneyInput } from '#src/lib/money-input.ts';
 
 const rule = (changes: Partial<TargetRule>): TargetRule => ({
@@ -34,15 +34,15 @@ describe('describing a target', () => {
 
 describe('words for amounts, days and repeats', () => {
   it('leaves off pence only when there are none', () => {
-    expect([whole(1000), whole(1050), whole(100_000)]).toEqual(['£10', '£10.50', '£1,000']);
+    expect([formatWhole(1000), formatWhole(1050), formatWhole(100_000)]).toEqual(['£10', '£10.50', '£1,000']);
   });
 
   it('counts one day as a day', () => {
-    expect([days(0), days(1), days(2)]).toEqual(['0 days', '1 day', '2 days']);
+    expect([formatDays(0), formatDays(1), formatDays(2)]).toEqual(['0 days', '1 day', '2 days']);
   });
 
   it('names a repeat', () => {
-    expect([frequencyLabel('monthly'), frequencyLabel('every 1 weeks'), frequencyLabel('every 3 months')]).toEqual([
+    expect([describeFrequencyLabel('monthly'), describeFrequencyLabel('every 1 weeks'), describeFrequencyLabel('every 3 months')]).toEqual([
       'Monthly',
       'Every week',
       'Every 3 months',
@@ -54,7 +54,7 @@ describe('words for amounts, days and repeats', () => {
       { id: 'cash', name: 'Cash' },
       { id: 'isa', name: 'ISA' },
     ] as never;
-    expect(categoryName({ categoryId: 'transfer:isa', categories: [], accounts })).toBe('Transfer: ISA');
+    expect(getCategoryName({ categoryId: 'transfer:isa', categories: [], accounts })).toBe('Transfer: ISA');
   });
 });
 

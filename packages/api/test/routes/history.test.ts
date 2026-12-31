@@ -169,9 +169,9 @@ describe('history', () => {
           amount: step.amount,
         }));
 
-    const all = await testApp.repository.history.budgetedSince('2026-12');
+    const all = await testApp.repository.history.listBudgetedSince('2026-12');
     expect(all[0]).toEqual({ date: '2026-12-14', month: '2026-12', categoryId: food, amount: 3000 });
     expect(inOrder(all.slice(1))).toEqual(inOrder([...steps('2026-12'), ...steps('2027-01')]));
-    expect(await testApp.repository.history.budgetedSince('2027-02')).toEqual([]);
+    expect(await testApp.repository.history.listBudgetedSince('2027-02')).toEqual([]);
   });
 });

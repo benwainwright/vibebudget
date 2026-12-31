@@ -1,21 +1,21 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'bun:test';
 import dayjs from 'dayjs';
-import { pickedRange } from '#src/lib/picked-range.ts';
-import { presetRange, rangeFromParameters, stepRange } from '#src/lib/report-range.ts';
+import { buildPickedRange } from '#src/lib/picked-range.ts';
+import { buildPresetRange, readRange, stepRange } from '#src/lib/report-range.ts';
 import { choose, mockApi, renderApp } from './support/harness.tsx';
 
 const now = new Date('2026-12-18T12:00:00Z');
 
-const read = (query: string) => rangeFromParameters(new URLSearchParams(query), now);
+const read = (query: string) => readRange(new URLSearchParams(query), now);
 
 describe('report ranges', () => {
   it('covers whole months for each preset', () => {
-    expect(presetRange('this-month', now)).toEqual({ from: '2026-12-01', to: '2026-12-31' });
-    expect(presetRange('last-month', now)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
-    expect(presetRange('3', now)).toEqual({ from: '2026-10-01', to: '2026-12-31' });
-    expect(presetRange('this-year', now)).toEqual({ from: '2026-01-01', to: '2026-12-31' });
-    expect(presetRange('last-year', now)).toEqual({ from: '2025-01-01', to: '2025-12-31' });
+    expect(buildPresetRange('this-month', now)).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(buildPresetRange('last-month', now)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(buildPresetRange('3', now)).toEqual({ from: '2026-10-01', to: '2026-12-31' });
+    expect(buildPresetRange('this-year', now)).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+    expect(buildPresetRange('last-year', now)).toEqual({ from: '2025-01-01', to: '2025-12-31' });
   });
 
   it('steps whole months by months, and other ranges by days', () => {
@@ -27,9 +27,9 @@ describe('report ranges', () => {
 
   it('takes the days picked in the calendar once both ends are', () => {
     const before = { from: '2026-10-01', to: '2026-10-31' };
-    expect(pickedRange([dayjs('2026-11-03'), dayjs('2026-11-09')], before)).toEqual({ from: '2026-11-03', to: '2026-11-09' });
-    expect(pickedRange([dayjs('2026-11-03'), null], before)).toEqual(before);
-    expect(pickedRange(null, { ...before, preset: null } as never)).toEqual(before);
+    expect(buildPickedRange([dayjs('2026-11-03'), dayjs('2026-11-09')], before)).toEqual({ from: '2026-11-03', to: '2026-11-09' });
+    expect(buildPickedRange([dayjs('2026-11-03'), null], before)).toEqual(before);
+    expect(buildPickedRange(null, { ...before, preset: null } as never)).toEqual(before);
   });
 
   it('reads the range from the address, a preset when its days are one', () => {
@@ -53,7 +53,7 @@ describe('the reports’ dates', () => {
     });
     const { user } = renderApp('/reports?range=this-year');
     await screen.findByText(/^Nothing was spent or paid in between these dates/);
-    const year = presetRange('this-year');
+    const year = buildPresetRange('this-year');
     expect(api.sent('GET', '/api/reports/spending').at(-1)?.query.get('from')).toBe(year.from);
 
     await user.click(screen.getByRole('button', { name: 'Previous' }));
@@ -73,7 +73,7 @@ describe('the reports’ dates', () => {
     });
     await choose({ user, container: document.body, label: 'Dates shown', option: 'This month' });
     await waitFor(() => {
-      expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(presetRange('this-month').from);
+      expect(api.sent('GET', '/api/reports/payees').at(-1)?.query.get('from')).toBe(buildPresetRange('this-month').from);
     });
   });
 

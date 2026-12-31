@@ -1,9 +1,9 @@
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 import { createApp } from '#src/app.ts';
 import { BankService } from '#src/bank-service/bank-service.ts';
 import { BankWatch } from '#src/bank-watch/bank-watch.ts';
-import { quietMinute } from '#src/bank-watch/quiet-minute.ts';
-import { memoryStore } from '#src/bank-watch/store.ts';
+import { answerQuietMinute } from '#src/bank-watch/quiet-minute.ts';
+import { createMemoryStore } from '#src/bank-watch/store.ts';
 import type { DatabaseHandle } from '#src/db/client.ts';
 import type { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';
@@ -61,7 +61,7 @@ function budgetsOf({ repository, bank, database, people, bankFor }: BudgetsParts
       return { repository, bank };
     }
     const theirs = new Repository(await database.openBudget(schema));
-    return { repository: theirs, bank: bankFor(theirs, people.monzoClientOf(person) !== null) };
+    return { repository: theirs, bank: bankFor(theirs, people.findMonzoClient(person) !== null) };
   };
 }
 
@@ -90,7 +90,7 @@ async function openTestBudgets(clock: { now: Date }, hasMonzo: boolean) {
   const people = new People({ db: database.db, appPassword: 'secret', authSecret: AUTH_SECRET });
   await people.ensureOwner('admin');
   const watch = hasMonzo
-    ? new BankWatch({ store: memoryStore(), secret: AUTH_SECRET, client: monzo.client, now: () => clock.now.getTime() })
+    ? new BankWatch({ store: createMemoryStore(), secret: AUTH_SECRET, client: monzo.client, now: () => clock.now.getTime() })
     : null;
   return { repository, database, people, watch, monzoMock: monzo.bank, bank: bankFor(repository), bankFor };
 }
@@ -110,7 +110,7 @@ export async function createTestApp({ monzo = true, cronSecret, publicUrl, build
     authSecret: AUTH_SECRET,
     cronSecret,
     now,
-    ...definedOnly({ publicUrl, buildId }),
+    ...pickDefined({ publicUrl, buildId }),
   });
   const send = apiCaller(app, '');
   const callAs = (token: string) => apiCaller(app, token);
@@ -120,7 +120,7 @@ export async function createTestApp({ monzo = true, cronSecret, publicUrl, build
   };
   const cron = async (path: string, secret = cronSecret) => {
     const request = new Request(`http://localhost/api/cron/${path}`, { headers: { authorization: `Bearer ${String(secret)}` } });
-    const quiet = await quietMinute({ request, cronSecret, watch });
+    const quiet = await answerQuietMinute({ request, cronSecret, watch });
     return { quiet: quiet !== null, response: quiet ?? (await app.request(request)) };
   };
   const setNow = (value: Date) => {

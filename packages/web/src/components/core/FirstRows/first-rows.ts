@@ -4,9 +4,9 @@ export interface FirstRowsInput<Value> {
   readonly rowsIn?: (item: Value) => number;
 }
 
-const oneRow = () => 1;
+const computeOneRow = () => 1;
 
-export function firstRows<Value>({ items, count, rowsIn = oneRow }: FirstRowsInput<Value>): readonly Value[] {
+export function listFirstRows<Value>({ items, count, rowsIn = computeOneRow }: FirstRowsInput<Value>): readonly Value[] {
   let rows = 0;
   let taken = 0;
   for (const item of items) {

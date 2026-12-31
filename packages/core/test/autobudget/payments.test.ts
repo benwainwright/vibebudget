@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { autoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, periodMonth, type RecurringTransaction } from '#src/index.ts';
+import {
+  computeAutoBudget,
+  type BudgetInput,
+  computeBudget,
+  INCOME_CATEGORY_ID,
+  findPeriodMonth,
+  type RecurringTransaction,
+} from '#src/index.ts';
 import { budget, paid, run, schedule, schedules, steps, target } from '#test/support/auto-budget.ts';
 import { bill, december, january, takenBack } from '#test/support/taking-back.ts';
 
@@ -118,19 +125,19 @@ describe('bills and pay days around today', () => {
       schedule('Netflix', { amount: -1000, anchorDate: '2026-12-20', categoryId: 'subs' }),
     ];
     const assignments = [{ month: '2026-12', categoryId: 'subs', amount: 2000 }];
-    const result = autoBudget({ budget: plain({ assignments }), schedules: bills, paid: new Map(), today, maxPeriods: 1 });
+    const result = computeAutoBudget({ budget: plain({ assignments }), schedules: bills, paid: new Map(), today, maxPeriods: 1 });
     expect(result.steps).toEqual<unknown>([
       expect.objectContaining({ amount: 3000, reason: { kind: 'payment', name: 'Water', date: '2026-12-11', cost: 5000, had: 2000 } }),
       expect.objectContaining({ amount: 1000, reason: { kind: 'payment', name: 'Netflix', date: '2026-12-20', cost: 1000, had: 0 } }),
     ]);
 
     const paidWater = new Map([['Water', ['2026-12-12']]]);
-    expect(autoBudget({ budget: plain({ assignments }), schedules: bills, paid: paidWater, today, maxPeriods: 1 }).assigned).toBe(0);
+    expect(computeAutoBudget({ budget: plain({ assignments }), schedules: bills, paid: paidWater, today, maxPeriods: 1 }).assigned).toBe(0);
   });
 
   it('has no pay days before a new job starts', () => {
     const job = schedule('New job', { amount: 300_000, anchorDate: '2027-02-28', isSalary: true, categoryId: INCOME_CATEGORY_ID });
-    const { periods } = autoBudget({
+    const { periods } = computeAutoBudget({
       budget: plain({ targets: [target({ categoryId: 'fun', amount: 100 })] }),
       schedules: [job],
       paid: new Map(),
@@ -149,14 +156,14 @@ describe('bills and pay days around today', () => {
       snoozes: [{ categoryId: 'subs', month: '2026-12' }],
     });
     const bill = schedule('Netflix', { amount: -1000, anchorDate: '2026-12-20', categoryId: 'subs' });
-    const result = autoBudget({ budget: snoozed, schedules: [bill], paid: new Map(), today, maxPeriods: 1 });
+    const result = computeAutoBudget({ budget: snoozed, schedules: [bill], paid: new Map(), today, maxPeriods: 1 });
     expect(steps(result)).toEqual([]);
   });
 });
 
 describe('autoBudget, a pay period at a time', () => {
   it('funds payments day by day, then targets, one pay period at a time until the money runs out', () => {
-    const result = autoBudget({ budget: budget(), schedules, paid, today: '2026-12-15' });
+    const result = computeAutoBudget({ budget: budget(), schedules, paid, today: '2026-12-15' });
     expect(result.periods).toEqual([
       { start: '2026-12-15', end: '2026-12-27', month: '2026-12' },
       { start: '2026-12-28', end: '2027-01-27', month: '2027-01' },
@@ -203,7 +210,7 @@ describe('autoBudget, a pay period at a time', () => {
 
   it('counts money already assigned to later months', () => {
     const later = budget({ assignments: [{ month: '2027-01', categoryId: 'rent', amount: 60_000 }] });
-    const result = autoBudget({
+    const result = computeAutoBudget({
       budget: later,
       schedules: schedules.slice(0, 2),
       paid,
@@ -228,7 +235,7 @@ describe('autoBudget, a pay period at a time', () => {
   });
 
   it('counts money left over from last month towards the target', () => {
-    const result = autoBudget({
+    const result = computeAutoBudget({
       budget: budget({ assignments: [{ month: '2026-11', categoryId: 'groceries', amount: 25_000 }] }),
       schedules: [],
       paid: new Map(),
@@ -247,7 +254,13 @@ describe('autoBudget, a pay period at a time', () => {
       target({ categoryId: 'groceries', amount: 10_000, month: '2027-01' }),
       target({ categoryId: 'groceries', amount: null, month: '2027-02' }),
     ];
-    const result = autoBudget({ budget: budget({ targets }), schedules: schedules.slice(0, 1), paid, today: '2026-12-15', maxPeriods: 3 });
+    const result = computeAutoBudget({
+      budget: budget({ targets }),
+      schedules: schedules.slice(0, 1),
+      paid,
+      today: '2026-12-15',
+      maxPeriods: 3,
+    });
     expect(result.assignments.filter((entry) => entry.categoryId === 'groceries')).toEqual([
       { month: '2026-12', categoryId: 'groceries', amount: 10_000 },
 
@@ -276,7 +289,7 @@ describe('autoBudget, a pay period at a time', () => {
       schedule('Insurance', { amount: -4000, anchorDate: '2027-02-20', categoryId: 'car' }),
       schedule('Class', { amount: -3000, anchorDate: '2026-11-22', query: 'date >= 2027-02-01', categoryId: 'fun' }),
     ];
-    const { steps } = autoBudget({
+    const { steps } = computeAutoBudget({
       budget: budget({ targets: [] }),
       schedules: [schedules[0]!, ...later],
       paid: new Map(),
@@ -293,7 +306,7 @@ describe('autoBudget, a pay period at a time', () => {
 
   it('funds a payment due the day before pay day out of the money there is now', () => {
     const eve = schedule('Eve', { frequency: 'once', amount: -7000, anchorDate: '2026-12-27', categoryId: 'fun' });
-    const result = autoBudget({
+    const result = computeAutoBudget({
       budget: budget({ targets: [target({ categoryId: 'groceries', amount: 20_000 })] }),
       schedules: [schedules[0]!, eve],
       paid: new Map(),
@@ -304,7 +317,7 @@ describe('autoBudget, a pay period at a time', () => {
   });
 
   it('without a salary, fills one period to the end of the month', () => {
-    const result = autoBudget({ budget: budget(), schedules: [], paid: new Map(), today: '2026-12-15' });
+    const result = computeAutoBudget({ budget: budget(), schedules: [], paid: new Map(), today: '2026-12-15' });
     expect(result.periods).toEqual([{ start: '2026-12-15', end: '2026-12-31', month: '2026-12' }]);
     expect(result.assigned).toBe(13_000);
     expect(result.left).toBe(480_000 - 13_000);
@@ -312,25 +325,25 @@ describe('autoBudget, a pay period at a time', () => {
 
   it('does nothing without money to assign', () => {
     const overspent = budget({ assignments: [{ month: '2026-12', categoryId: 'fun', amount: 900_000 }] });
-    const result = autoBudget({ budget: overspent, schedules, paid, today: '2026-12-15' });
+    const result = computeAutoBudget({ budget: overspent, schedules, paid, today: '2026-12-15' });
     expect(result).toEqual({ assignments: [], steps: [], periods: [], putBack: 0, freed: 0, available: 0, assigned: 0, left: -400_000 });
   });
 
   it('leaves a payment the category already has the money for', () => {
     const shop = schedule('Shop', { amount: -5000, anchorDate: '2026-12-20', frequency: 'once', categoryId: 'groceries' });
-    const result = autoBudget({ budget: budget(), schedules: [shop], paid: new Map(), today: '2026-12-15' });
+    const result = computeAutoBudget({ budget: budget(), schedules: [shop], paid: new Map(), today: '2026-12-15' });
 
     expect(result.steps.map((step) => step.reason.kind)).toEqual(['target', 'target']);
   });
 
   it('names the month a period spends most of its days in', () => {
-    expect(periodMonth('2026-12-15', '2027-01-14')).toBe('2026-12');
-    expect(periodMonth('2026-12-28', '2027-01-27')).toBe('2027-01');
-    expect(periodMonth('2027-01-30', '2027-02-02')).toBe('2027-02');
+    expect(findPeriodMonth('2026-12-15', '2027-01-14')).toBe('2026-12');
+    expect(findPeriodMonth('2026-12-28', '2027-01-27')).toBe('2027-01');
+    expect(findPeriodMonth('2027-01-30', '2027-02-02')).toBe('2027-02');
   });
 });
 
-const given = (result: ReturnType<typeof autoBudget>) => result.steps.map((step) => [step.categoryId, step.amount]);
+const given = (result: ReturnType<typeof computeAutoBudget>) => result.steps.map((step) => [step.categoryId, step.amount]);
 
 describe('what a payment to come counts on', () => {
   const income = { date: '2026-12-01', amount: 100_000, categoryId: INCOME_CATEGORY_ID };

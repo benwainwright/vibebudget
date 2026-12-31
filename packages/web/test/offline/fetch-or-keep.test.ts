@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'bun:test';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { fetchOrKeep } from '#src/offline/fetch-or-keep.ts';
-import { inTurn } from '#src/offline/in-turn.ts';
+import { runInTurn } from '#src/offline/in-turn.ts';
 import type { NotSentError } from '#src/offline/not-sent-error.ts';
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import { UnreachableError } from '#src/offline/unreachable-error.ts';
 import { mockApi } from '#test/support/harness.tsx';
 import { goOffline, signInAs } from '#test/support/offline.ts';
@@ -27,7 +27,7 @@ const failure = async (work: Promise<unknown>): Promise<unknown> => {
 
 const accounts = () => unwrap(client.accounts.$get());
 
-const addGroup = () => unwrap(client.groups.$post({ json: { name: 'Bills' } }, sentOnce()));
+const addGroup = () => unwrap(client.groups.$post({ json: { name: 'Bills' } }, sendOnce()));
 
 describe('asking the server', () => {
   it('asks the browser to revalidate API reads and leaves writes alone', async () => {
@@ -106,16 +106,16 @@ describe('changes made in turn', () => {
   it('are kept together when offline', async () => {
     signInAs('ben');
     goOffline();
-    const error = await failure(inTurn([addGroup, addGroup]));
+    const error = await failure(runInTurn([addGroup, addGroup]));
     expect((error as NotSentError).changes).toHaveLength(2);
   });
 
   it('are done one after another when online, stopping at a refusal', async () => {
     mockApi({ 'POST /api/groups': { id: 'g1' } });
     signInAs('ben');
-    await expect(inTurn([addGroup, addGroup])).resolves.toBeUndefined();
+    await expect(runInTurn([addGroup, addGroup])).resolves.toBeUndefined();
     const second = vi.fn(addGroup);
-    await expect(inTurn([() => Promise.reject(new Error('Refused')), second])).rejects.toThrow('Refused');
+    await expect(runInTurn([() => Promise.reject(new Error('Refused')), second])).rejects.toThrow('Refused');
     expect(second).not.toHaveBeenCalled();
   });
 });

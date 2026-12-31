@@ -63,7 +63,7 @@ describe('pots', () => {
   it('says when the bank lists no pots', async () => {
     await linkMonzo(monzoApp);
     const warn = captureLog('warn');
-    const none = vi.spyOn(MonzoClient.prototype, 'pots').mockResolvedValue([]);
+    const none = vi.spyOn(MonzoClient.prototype, 'listPots').mockResolvedValue([]);
     expect(await monzoApp.call.body('GET', '/pots/all')).toHaveProperty('accounts[0].pots', []);
     expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('pots', []);
     expect(warn).toHaveLength(4);
@@ -135,7 +135,7 @@ describe('pots', () => {
   it('refuses pots for an account without them, and passes on what the bank refuses', async () => {
     const accountId = await linkMonzo(monzoApp);
     const manual = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash', balance: 0 });
-    await expect(monzoApp.bank.pots(manual.id)).rejects.toThrow('That account has no pots the app can use.');
+    await expect(monzoApp.bank.listPots(manual.id)).rejects.toThrow('That account has no pots the app can use.');
     await expect(monzoApp.bank.movePot({ accountId, potId: 'pot_missing', amount: 100, dedupeId: 'a' })).rejects.toBeInstanceOf(MonzoError);
     await expect(monzoApp.bank.movePot({ accountId, potId: 'pot_mock_bills', amount: -100, dedupeId: 'b' })).rejects.toThrow(
       /Insufficient funds/,

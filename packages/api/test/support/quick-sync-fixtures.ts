@@ -22,7 +22,7 @@ export const holiday = async () =>
   ((await monzoApp.call.body('GET', '/accounts')) as { id: string; name: string }[]).find((first) => first.name === 'Holiday')!;
 
 export async function asked(work: () => unknown): Promise<Record<string, string>> {
-  const transactions = vi.spyOn(MonzoClient.prototype, 'transactions');
+  const transactions = vi.spyOn(MonzoClient.prototype, 'listTransactions');
   await work();
   const since = Object.fromEntries(transactions.mock.calls.map(([{ accountId, since: from }]) => [accountId, from.slice(0, 10)]));
   expect(Object.keys(since)).toHaveLength(transactions.mock.calls.length);

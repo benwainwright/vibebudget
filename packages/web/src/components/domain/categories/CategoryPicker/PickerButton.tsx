@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import { hasText } from '@budget/core';
 import type { ReactNode } from 'react';
 import { RightOutlined } from '@ant-design/icons';
-import { type FieldControl, namedWithContent } from '#src/components/core/field-control.ts';
+import { type FieldControl, buildNamedWithContent } from '#src/components/core/field-control.ts';
 
 interface PickerButtonProperties {
   readonly control: FieldControl;
@@ -15,7 +15,7 @@ export function PickerButton({ control, error, onOpen, children }: PickerButtonP
   return (
     <button
       type="button"
-      {...namedWithContent(control)}
+      {...buildNamedWithContent(control)}
       className={clsx('picker-button', hasText(error) && 'picker-button-error')}
       aria-haspopup="dialog"
       onClick={onOpen}

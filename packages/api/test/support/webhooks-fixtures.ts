@@ -1,12 +1,12 @@
 import { expect } from 'bun:test';
-import { OWNER_ID, webhookSecret } from '#src/auth.ts';
+import { OWNER_ID, buildWebhookSecret } from '#src/auth.ts';
 import { captureLog } from './captured-log.ts';
 import { perTest } from './per-test.ts';
 import { createTestApp } from './test-app.ts';
 
 export const SITE = 'https://budget.test';
 
-export const hookPath = `/api/webhooks/monzo/${webhookSecret('auth-secret', OWNER_ID)}`;
+export const hookPath = `/api/webhooks/monzo/${buildWebhookSecret('auth-secret', OWNER_ID)}`;
 
 export const pot = (potId: string) => ({ description: potId, scheme: 'uk_retail_pot', metadata: { pot_id: potId } });
 

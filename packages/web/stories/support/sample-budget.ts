@@ -1,10 +1,10 @@
 import {
-  billsAtRisk,
-  billsDue,
+  listBillsAtRisk,
+  listBillsDue,
   computeBudget,
-  forecast,
+  computeForecast,
   payPeriod,
-  upcomingPayments,
+  listUpcomingPayments,
   withScheduled,
   type Dashboard,
   type ToCategorise,
@@ -15,11 +15,12 @@ const MATCHES = [{ recurringId: 'rent', date: `${THIS_MONTH}-01` }];
 export const PERIOD = payPeriod(SCHEDULES, TODAY);
 const DUE = { recurring: SCHEDULES, matches: MATCHES, period: PERIOD, today: TODAY };
 
-export const budgetIn = (month: string) => withScheduled({ ...DUE, budget: computeBudget({ input: BUDGET, month, current: THIS_MONTH }) });
+export const readBudget = (month: string) =>
+  withScheduled({ ...DUE, budget: computeBudget({ input: BUDGET, month, current: THIS_MONTH }) });
 
-export const THIS_BUDGET = budgetIn(THIS_MONTH);
+export const THIS_BUDGET = readBudget(THIS_MONTH);
 
-export const FORECAST = forecast({
+export const FORECAST = computeForecast({
   today: TODAY,
   months: 12,
   opening: CURRENT_ACCOUNT.balance,
@@ -28,12 +29,12 @@ export const FORECAST = forecast({
   budget: BUDGET,
 });
 
-export const UPCOMING = upcomingPayments(DUE);
+export const UPCOMING = listUpcomingPayments(DUE);
 
 export const DASHBOARD: Dashboard = {
   period: PERIOD,
-  billsAtRisk: billsAtRisk({ ...DUE, budget: THIS_BUDGET }),
-  billsDue: billsDue({ ...DUE, budget: THIS_BUDGET }),
+  billsAtRisk: listBillsAtRisk({ ...DUE, budget: THIS_BUDGET }),
+  billsDue: listBillsDue({ ...DUE, budget: THIS_BUDGET }),
   upcoming: UPCOMING,
   toCategorise: [],
   recent: [PENDING, ...TRANSACTIONS],

@@ -1,4 +1,4 @@
-import { messageOf } from '@budget/core';
+import { getMessage } from '@budget/core';
 import { attempt } from '#src/attempt.ts';
 import type { Minor, Pot } from '@budget/core';
 import { Automation } from '#src/automation/automation.ts';
@@ -74,7 +74,7 @@ export class BankService {
 
   public async syncAll({ only, ...options }: SyncOptions & { only?: readonly string[] } = {}): Promise<SyncResult[]> {
     const results: SyncResult[] = [];
-    const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
+    const linkedAccounts = await this.repository.bankLinks.listLinkedAccounts();
     for (const { id } of linkedAccounts) {
       if (only && !only.includes(id)) {
         continue;
@@ -82,7 +82,7 @@ export class BankService {
       results.push(
         await attempt(
           () => this.syncAccount(id, options),
-          (error) => ({ accountId: id, imported: 0, error: messageOf(error) }),
+          (error) => ({ accountId: id, imported: 0, error: getMessage(error) }),
         ),
       );
     }
@@ -91,44 +91,44 @@ export class BankService {
 
   public async syncPotPayments(accountId: string): Promise<number> {
     const { account } = await this.linked.withPots(accountId);
-    const [pots, waiting] = await Promise.all([this.repository.pots.potAccounts(accountId), this.repository.pending.listPending()]);
+    const [pots, waiting] = await Promise.all([this.repository.pots.findPotAccounts(accountId), this.repository.pending.listPending()]);
     const { imported } = await this.potPayments.import({ account, pots, waiting, quick: account.lastSyncedAt !== null });
     return imported;
   }
 
-  public async potAccountIds(): Promise<string[]> {
-    const linkedAccounts = await this.linked.accounts();
+  public async listPotAccountIds(): Promise<string[]> {
+    const linkedAccounts = await this.linked.listAccounts();
     return linkedAccounts.map((account) => account.id);
   }
 
-  public async accountsWithPots(): Promise<LinkedAccount[]> {
-    const accounts = await this.linked.accounts();
+  public async listAccountsWithPots(): Promise<LinkedAccount[]> {
+    const accounts = await this.linked.listAccounts();
     const potCounts = await Promise.all(
       accounts.map(async ({ id }) => {
-        const { size } = await this.repository.pots.potAccounts(id);
+        const { size } = await this.repository.pots.findPotAccounts(id);
         return size;
       }),
     );
     return accounts.filter((_item, index) => potCounts.at(index) !== 0);
   }
 
-  public async watched(accounts: readonly LinkedAccount[]): Promise<WatchedAccount[]> {
+  public async listWatched(accounts: readonly LinkedAccount[]): Promise<WatchedAccount[]> {
     return Promise.all(
       accounts.map(async ({ externalId, bankLinkId }) => ({
         externalId,
-        accessToken: await this.linked.require().accessToken(externalId, bankLinkId),
+        accessToken: await this.linked.require().getAccessToken(externalId, bankLinkId),
       })),
     );
   }
 
-  public async pots(accountId: string): Promise<Pot[]> {
+  public async listPots(accountId: string): Promise<Pot[]> {
     const { account, monzo } = await this.linked.withPots(accountId);
-    return this.linked.ask(account.bankLinkId, () => monzo.pots(account.externalId, account.bankLinkId));
+    return this.linked.ask(account.bankLinkId, () => monzo.listPots(account.externalId, account.bankLinkId));
   }
 
-  public async mainBalance(accountId: string): Promise<Minor> {
+  public async getMainBalance(accountId: string): Promise<Minor> {
     const { account, monzo } = await this.linked.withPots(accountId);
-    return this.linked.ask(account.bankLinkId, () => monzo.mainBalance(account.externalId, account.bankLinkId));
+    return this.linked.ask(account.bankLinkId, () => monzo.getMainBalance(account.externalId, account.bankLinkId));
   }
 
   public async movePot({ accountId, potId, amount, dedupeId }: MovePotInput): Promise<void> {
@@ -144,7 +144,7 @@ export class BankService {
 
   public async ensureWebhooks(url: string): Promise<WebhookResult[]> {
     const results: WebhookResult[] = [];
-    const linkedAccounts = await this.linked.accounts();
+    const linkedAccounts = await this.linked.listAccounts();
     for (const account of linkedAccounts) {
       results.push(await this.ensureWebhook(account, url));
     }
@@ -158,7 +158,7 @@ export class BankService {
       );
       return { accountId: id, ...changes };
     } catch (error) {
-      return { accountId: id, error: messageOf(error) };
+      return { accountId: id, error: getMessage(error) };
     }
   }
 }

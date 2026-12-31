@@ -1,4 +1,4 @@
-import { narrowed } from '@budget/core';
+import { requireNarrowed } from '@budget/core';
 import { fromJsonSchema, type JsonSchemaType } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { Tool } from './tool.ts';
@@ -14,7 +14,7 @@ const NO_FIELDS: Fields = { properties: {}, required: [] };
 
 const TEXT = { type: 'string', minLength: 1 } as const;
 
-const together = (parts: readonly Fields[]): Fields => ({
+const mergeFields = (parts: readonly Fields[]): Fields => ({
   properties: Object.fromEntries(parts.flatMap((part) => Object.entries(part.properties))),
   required: parts.flatMap((part) => part.required),
 });
@@ -22,9 +22,9 @@ const together = (parts: readonly Fields[]): Fields => ({
 const areFields = (properties: Record<string, unknown>): properties is Fields['properties'] =>
   Object.values(properties).every((field) => typeof field === 'object');
 
-function fieldsOf(schema: z.ZodType | undefined): Fields {
+function readFields(schema: z.ZodType | undefined): Fields {
   const written = schema && z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' });
-  return { properties: narrowed(written?.properties ?? {}, areFields), required: written?.required ?? [] };
+  return { properties: requireNarrowed(written?.properties ?? {}, areFields), required: written?.required ?? [] };
 }
 
 const uploadFields = (upload: string | undefined): Fields =>
@@ -36,10 +36,10 @@ export interface ToolInput {
   inputSchema: ReturnType<typeof fromJsonSchema<ToolArguments>>;
 }
 
-export function toolInput({ params, query, body, upload }: Tool): ToolInput {
-  const queryFields = fieldsOf(query);
-  const bodyFields = fieldsOf(body);
-  const { properties, required } = together([fieldsOf(params), queryFields, bodyFields, uploadFields(upload)]);
+export function buildToolInput({ params, query, body, upload }: Tool): ToolInput {
+  const queryFields = readFields(query);
+  const bodyFields = readFields(body);
+  const { properties, required } = mergeFields([readFields(params), queryFields, bodyFields, uploadFields(upload)]);
   return {
     queryNames: Object.keys(queryFields.properties),
     bodyNames: Object.keys(bodyFields.properties),

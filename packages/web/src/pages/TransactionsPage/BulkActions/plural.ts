@@ -1,1 +1,1 @@
-export const plural = (count: number) => `${String(count)} transaction${count === 1 ? '' : 's'}`;
+export const formatPlural = (count: number) => `${String(count)} transaction${count === 1 ? '' : 's'}`;

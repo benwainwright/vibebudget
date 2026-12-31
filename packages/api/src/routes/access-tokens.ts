@@ -1,13 +1,13 @@
-import { dataEtag } from '#src/app/data-etag.ts';
+import { declareDataEtag } from '#src/app/data-etag.ts';
 import { newAccessTokenSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { idParameter, type AppContext } from './context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
-export function accessTokenRoutes({ person, repository, now }: AppContext) {
+export function createAccessTokenRoutes({ person, repository, readNow: now }: AppContext) {
   return new Hono()
-    .get('/access-tokens', dataEtag(repository, { sources: ['access_tokens'] }), async (request) =>
+    .get('/access-tokens', declareDataEtag(repository, { sources: ['access_tokens'] }), async (request) =>
       request.json(await repository.accessTokens.listAccessTokens(), HttpStatus.Ok),
     )
 

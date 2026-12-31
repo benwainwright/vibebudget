@@ -22,7 +22,7 @@ interface FormatMoneyInput {
 
 const moneyFormats = new Map<string, Intl.NumberFormat>();
 
-function moneyFormat(locale: string, currency: string): Intl.NumberFormat {
+function getMoneyFormat(locale: string, currency: string): Intl.NumberFormat {
   const key = `${locale} ${currency}`;
   const known = moneyFormats.get(key);
   if (known) {
@@ -34,7 +34,7 @@ function moneyFormat(locale: string, currency: string): Intl.NumberFormat {
 }
 
 export function formatMoney({ amount, currency = 'GBP', locale = 'en-GB' }: FormatMoneyInput): string {
-  return moneyFormat(locale, currency).format(amount / PENCE_PER_POUND);
+  return getMoneyFormat(locale, currency).format(amount / PENCE_PER_POUND);
 }
 
 export function toDecimalString(amount: Minor): string {

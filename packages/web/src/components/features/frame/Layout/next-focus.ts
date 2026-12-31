@@ -1,4 +1,4 @@
-import { focusableIn } from '#src/lib/focusable.ts';
+import { listFocusableIn } from '#src/lib/focusable.ts';
 
 interface Lost {
   readonly element: HTMLElement;
@@ -7,30 +7,30 @@ interface Lost {
 
 const TYPED_IN = 'input:not([type="checkbox"], [type="radio"]), textarea';
 
-const tookAway = (element: HTMLElement) => (record: MutationRecord) =>
+const createTookAway = (element: HTMLElement) => (record: MutationRecord) =>
   [...record.removedNodes].some((node) => node.contains(element)) && record.target.isConnected;
 
-const comesAfter = (place: Node) => (element: HTMLElement) => {
+const createComesAfter = (place: Node) => (element: HTMLElement) => {
   const position = place.compareDocumentPosition(element);
   return (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && (position & Node.DOCUMENT_POSITION_CONTAINED_BY) === 0;
 };
 
-function nearestIn(place: Node | null, isWanted: (element: HTMLElement) => boolean): HTMLElement[] {
+function listNearestIn(place: Node | null, isWanted: (element: HTMLElement) => boolean): HTMLElement[] {
   if (place === null) {
     return [];
   }
-  const found = place instanceof Element ? focusableIn(place).filter((element) => isWanted(element)) : [];
-  return found.length > 0 ? found : nearestIn(place.parentNode, isWanted);
+  const found = place instanceof Element ? listFocusableIn(place).filter((element) => isWanted(element)) : [];
+  return found.length > 0 ? found : listNearestIn(place.parentNode, isWanted);
 }
 
-function twinOf(lost: HTMLElement): HTMLElement | undefined {
+function findTwinOf(lost: HTMLElement): HTMLElement | undefined {
   const name = lost.getAttribute('aria-label');
-  const twins = focusableIn(document).filter((element) => name !== null && element.getAttribute('aria-label') === name);
+  const twins = listFocusableIn(document).filter((element) => name !== null && element.getAttribute('aria-label') === name);
   return twins.length === 1 ? twins[0] : undefined;
 }
 
-export function nextFocus({ element, isRinged }: Lost, records: readonly MutationRecord[]): HTMLElement | undefined {
-  const record = records.findLast(tookAway(element));
+export function findNextFocus({ element, isRinged }: Lost, records: readonly MutationRecord[]): HTMLElement | undefined {
+  const record = records.findLast(createTookAway(element));
   if (record === undefined) {
     return undefined;
   }
@@ -38,7 +38,7 @@ export function nextFocus({ element, isRinged }: Lost, records: readonly Mutatio
     return element;
   }
   const { previousSibling, target } = record;
-  const near = nearestIn(target, (candidate) => isRinged || !candidate.matches(TYPED_IN));
-  const after = previousSibling?.isConnected === true ? near.find(comesAfter(previousSibling)) : near[0];
-  return twinOf(element) ?? after ?? near.at(-1);
+  const near = listNearestIn(target, (candidate) => isRinged || !candidate.matches(TYPED_IN));
+  const after = previousSibling?.isConnected === true ? near.find(createComesAfter(previousSibling)) : near[0];
+  return findTwinOf(element) ?? after ?? near.at(-1);
 }

@@ -1,12 +1,12 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'bun:test';
-import { currentMonth, hasText } from '@budget/core';
+import { getCurrentMonth, hasText } from '@budget/core';
 import { SIGNED_OUT_EVENT, tokenStore } from '#src/api/token-store.ts';
 import { notices } from '#src/notify/notify.ts';
 import { POT_NOTICE_ID } from '#src/pot-sync/schedule-pot-sync.ts';
 import { account, emptyBudget, mockApi, renderApp, type ApiRequest } from './support/harness.tsx';
 
-const month = currentMonth();
+const month = getCurrentMonth();
 
 describe('signing in', () => {
   it('shows an error for a wrong password, then signs in', async () => {

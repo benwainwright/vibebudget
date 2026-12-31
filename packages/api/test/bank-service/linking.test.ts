@@ -1,4 +1,4 @@
-import { INCOME_CATEGORY_ID, inTextOrder } from '@budget/core';
+import { INCOME_CATEGORY_ID, compareText } from '@budget/core';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { errorIn } from '#test/support/call-api.ts';
 import { createTestApp, type TestApp } from '#test/support/test-app.ts';
@@ -70,7 +70,7 @@ describe('Monzo', () => {
     ]);
     const { items } = await monzoApp.call.body('GET', `/transactions?accountId=${account!.id}`);
     const payees = items.map((transaction) => transaction.payee);
-    expect(payees.toSorted(inTextOrder)).toEqual([
+    expect(payees.toSorted(compareText)).toEqual([
       'ACME Payroll',
       'Coffee Cart',
       'Grocer & Co',

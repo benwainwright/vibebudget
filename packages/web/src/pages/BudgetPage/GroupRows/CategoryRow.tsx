@@ -1,7 +1,7 @@
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { CategoryActivity } from '#src/components/features/budget/CategoryActivity/CategoryActivity.tsx';
 import { SortableRow } from '#src/components/core/Sortable/SortableRow/SortableRow.tsx';
-import { pressableRow } from '#src/lib/pressable-row.ts';
+import { buildPressableRow } from '#src/lib/pressable-row.ts';
 import { AssignCell } from './AssignCell.tsx';
 import { AvailableCell } from './AvailableCell/AvailableCell.tsx';
 import { CategoryNameCell } from './CategoryNameCell.tsx';
@@ -17,7 +17,7 @@ export function CategoryRow(properties: RowProperties) {
       watch={watch}
       data-row-key={category.id}
       data-testid={`category-${category.name}`}
-      {...pressableRow((isRange) => {
+      {...buildPressableRow((isRange) => {
         onPick(category.id, { isOn: !ticked.has(category.id), isRange });
       })}
     >

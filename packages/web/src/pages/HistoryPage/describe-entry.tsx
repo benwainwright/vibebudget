@@ -1,9 +1,9 @@
 import { hasText } from '@budget/core';
 import { BankOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { Tag } from 'antd';
-import { headline, triggerText } from '#src/auto-budget/run-text.ts';
+import { describeHeadline, describeTriggerText } from '#src/auto-budget/run-text.ts';
 import { RunDetails } from '#src/components/features/history/RunDetails/RunDetails.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { describeBudget } from './describe-budget.tsx';
 import type { DescribedEntry } from './described-entry.ts';
@@ -16,15 +16,15 @@ const STATUS = {
 
 const describeRun = ({ run }: Extract<HistoryEntry, { kind: 'auto' }>): DescribedEntry => ({
   icon: <ThunderboltOutlined aria-hidden />,
-  title: headline(run),
-  more: triggerText(run.trigger),
+  title: describeHeadline(run),
+  more: describeTriggerText(run.trigger),
   tag: STATUS[run.status],
   details: <RunDetails run={run} />,
 });
 
 function describePotMove({ amount, name, error }: Extract<HistoryEntry, { kind: 'pot' }>): DescribedEntry {
   const pot = hasText(name) ? `the ${name} pot` : 'a pot';
-  const what = `${money(Math.abs(amount))} ${amount > 0 ? 'into' : 'out of'} ${pot}`;
+  const what = `${formatMoneyAmount(Math.abs(amount))} ${amount > 0 ? 'into' : 'out of'} ${pot}`;
   return {
     icon: <BankOutlined aria-hidden />,
     title: hasText(error) ? `Couldn’t move ${what}` : `Moved ${what}`,

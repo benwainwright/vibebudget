@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { OWNER_ID, webhookSecret } from '#src/auth.ts';
+import { OWNER_ID, buildWebhookSecret } from '#src/auth.ts';
 import { ownersReport } from '#test/support/owners-report.ts';
 import { createTestApp } from '#test/support/test-app.ts';
 import { cron, hookPath, link, monzoApp, registered, seeded, SITE } from '#test/support/webhooks-fixtures.ts';
@@ -33,7 +33,7 @@ describe('Monzo webhooks', () => {
     expect(seeded.logs).toContain(
       '[webhook] Not registering webhooks (daily sync): Monzo can only reach a public https address {"address":"http://budget.test"}',
     );
-    expect(seeded.logs.join('\n')).not.toContain(webhookSecret('auth-secret', OWNER_ID));
+    expect(seeded.logs.join('\n')).not.toContain(buildWebhookSecret('auth-secret', OWNER_ID));
   });
 
   it('keeps the webhook at the app’s lasting address, whichever address the sync came in at', async () => {

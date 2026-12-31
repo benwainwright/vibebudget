@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { type FieldProperties, Field } from './Field.tsx';
 import { ChoiceList } from '#src/components/core/ChoiceList/ChoiceList.tsx';
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 
 export interface Option<Value extends string = string> {
   value: Value;
@@ -29,7 +29,7 @@ export function SelectField<Value extends string>({
       {(control) => (
         <ChoiceList<Value>
           {...control}
-          {...definedOnly({
+          {...pickDefined({
             value: value ?? undefined,
             placeholder,
             disabled,

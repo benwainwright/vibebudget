@@ -7,14 +7,15 @@ import { TextField } from '#src/components/core/TextField.tsx';
 
 const LABELS = ['Name', 'Street', 'Town', 'County', 'Postcode', 'Country', 'Phone', 'Email', 'Website', 'Notes'];
 
-const fieldsFor = (labels: readonly string[]) => labels.map((label) => <TextField key={label} label={label} value="" onChange={fn()} />);
+const listFieldsFor = (labels: readonly string[]) =>
+  labels.map((label) => <TextField key={label} label={label} value="" onChange={fn()} />);
 
 const meta = {
   component: PanelForm,
   args: {
     'aria-label': 'Address',
     buttons: <FormButtons save="Save" entered={[]} onCancel={fn()} onSave={fn()} />,
-    children: fieldsFor(LABELS),
+    children: listFieldsFor(LABELS),
   },
   render: (form) => (
     <SlideIn open title="Edit address" onClose={fn()}>
@@ -29,6 +30,6 @@ type Story = StoryObj<typeof meta>;
 
 export const LongerThanThePanel: Story = {};
 
-export const Short: Story = { args: { children: fieldsFor(LABELS.slice(0, 2)) } };
+export const Short: Story = { args: { children: listFieldsFor(LABELS.slice(0, 2)) } };
 
 export const WithAnIntroduction: Story = { args: { intro: <p>Where letters go.</p> } };

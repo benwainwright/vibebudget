@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
 const IV_BYTES = 12;
@@ -20,9 +20,9 @@ export class Seal {
   public open(sealed: string): string | null {
     try {
       const [iv, tag, data] = sealed.split('.').map((part) => Buffer.from(part, 'base64url'));
-      const decipher = createDecipheriv('aes-256-gcm', this.key, required(iv));
-      decipher.setAuthTag(required(tag));
-      return Buffer.concat([decipher.update(required(data)), decipher.final()]).toString('utf8');
+      const decipher = createDecipheriv('aes-256-gcm', this.key, requirePresent(iv));
+      decipher.setAuthTag(requirePresent(tag));
+      return Buffer.concat([decipher.update(requirePresent(data)), decipher.final()]).toString('utf8');
     } catch {
       return null;
     }

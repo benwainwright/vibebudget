@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PotPage } from '#src/pages/PotPage/PotPage.tsx';
 import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';
-import { ACCOUNTS, CURRENT_ACCOUNT, transaction } from '#stories/support/sample-money.ts';
+import { ACCOUNTS, CURRENT_ACCOUNT, buildTransaction } from '#stories/support/sample-money.ts';
 
-const SPENDING = transaction({
+const SPENDING = buildTransaction({
   id: 'power',
   accountId: 'bills-pot',
   payee: 'Power Company',

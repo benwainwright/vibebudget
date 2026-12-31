@@ -1,21 +1,21 @@
-import { required } from '#src/lookup.ts';
-import { addDays, lastDayOf, monthOf, type IsoDate, type Month } from '#src/month.ts';
+import { requirePresent } from '#src/lookup.ts';
+import { addDays, getLastDayOf, getMonthOf, type IsoDate, type Month } from '#src/month.ts';
 import type { RecurringTransaction } from '#src/matching.ts';
 import { payDays } from '#src/payments.ts';
 
 export const MAX_PERIODS = 12;
 export const HORIZON_DAYS = 400;
 
-export const lastDayOfMonthWith = (date: IsoDate): IsoDate => lastDayOf(monthOf(date));
+export const findLastDayOfMonth = (date: IsoDate): IsoDate => getLastDayOf(getMonthOf(date));
 
-export function periodMonth(start: IsoDate, end: IsoDate): Month {
+export function findPeriodMonth(start: IsoDate, end: IsoDate): Month {
   const days = new Map<Month, number>();
   for (let day = start; day <= end; day = addDays(day, 1)) {
-    days.set(monthOf(day), (days.get(monthOf(day)) ?? 0) + 1);
+    days.set(getMonthOf(day), (days.get(getMonthOf(day)) ?? 0) + 1);
   }
-  let best = monthOf(start);
+  let best = getMonthOf(start);
   for (const [month, count] of days) {
-    if (count >= required(days.get(best))) {
+    if (count >= requirePresent(days.get(best))) {
       best = month;
     }
   }

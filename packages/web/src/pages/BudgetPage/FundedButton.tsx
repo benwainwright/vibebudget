@@ -1,6 +1,6 @@
 import { FilterOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { tip } from '#src/lib/tip.ts';
+import { addTip } from '#src/lib/tip.ts';
 import type { BudgetView } from './useBudgetView.ts';
 
 type FundedButtonProperties = Readonly<Pick<BudgetView, 'isFundedOnly' | 'setIsFundedOnly'>>;
@@ -10,7 +10,7 @@ export function FundedButton({ isFundedOnly, setIsFundedOnly }: FundedButtonProp
     <Button
       type={isFundedOnly ? 'primary' : 'default'}
       icon={<FilterOutlined aria-hidden />}
-      {...tip('Shows only categories with money available')}
+      {...addTip('Shows only categories with money available')}
       aria-pressed={isFundedOnly}
       onClick={() => {
         setIsFundedOnly(!isFundedOnly);

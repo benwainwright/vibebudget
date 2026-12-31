@@ -1,10 +1,10 @@
 import type { Locator } from '@playwright/test';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 
 export type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 
 export async function boxOf(locator: Locator): Promise<Box> {
-  return required(await locator.boundingBox());
+  return requirePresent(await locator.boundingBox());
 }
 
 export const middleOf = ({ x: left, y: top, width, height }: Box) => ({ left: left + width / 2, top: top + height / 2 });

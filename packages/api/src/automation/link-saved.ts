@@ -2,7 +2,7 @@ import {
   SPLIT_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
   isQueryTextMatch,
-  underEachName,
+  listUnderEachName,
   type Automation,
   type Automator,
   type QueryNames,
@@ -34,18 +34,18 @@ const isTheirsToChange = (transaction: RuledTransaction): boolean =>
   (transaction.categoryId === null ||
     (!transaction.categoryByHand && transaction.categoryId !== SPLIT_CATEGORY_ID && transaction.categoryId !== TRANSFER_CATEGORY_ID));
 
-const newPayee = (transaction: RuledTransaction, { payee }: Automation): string | undefined =>
+const findNewPayee = (transaction: RuledTransaction, { payee }: Automation): string | undefined =>
   payee === null || payee === transaction.payee || transaction.categoryId === TRANSFER_CATEGORY_ID ? undefined : payee;
 
-const newMemo = (transaction: RuledTransaction, { memo }: Automation): string | undefined =>
+const findNewMemo = (transaction: RuledTransaction, { memo }: Automation): string | undefined =>
   memo === null || transaction.memoByHand || memo === transaction.memo ? undefined : memo;
 
 function changeTo(transaction: RuledTransaction, { automate }: Automator): SavedChange[] {
   const result = automate(transaction);
   const categoryId = isTheirsToChange(transaction) ? (result.categoryId ?? transaction.categoryId) : transaction.categoryId;
   const recurringId = transaction.recurringId ?? result.recurringId;
-  const payee = newPayee(transaction, result);
-  const memo = newMemo(transaction, result);
+  const payee = findNewPayee(transaction, result);
+  const memo = findNewMemo(transaction, result);
   const isRecategorised = categoryId !== transaction.categoryId;
   if (!isRecategorised && payee === undefined && memo === undefined && recurringId === transaction.recurringId) {
     return [];
@@ -54,7 +54,7 @@ function changeTo(transaction: RuledTransaction, { automate }: Automator): Saved
   return [{ before: transaction, after: { id: transaction.id, categoryId, recurringId, transferAccountId, payee, memo } }];
 }
 
-export const changesToSaved = (transactions: readonly RuledTransaction[], rulesAndSchedules: Automator): SavedChange[] =>
+export const findChangesToSaved = (transactions: readonly RuledTransaction[], rulesAndSchedules: Automator): SavedChange[] =>
   transactions.flatMap((transaction) => changeTo(transaction, rulesAndSchedules));
 
 export function countChanges(saved: readonly SavedChange[]): ApplyResult {
@@ -84,12 +84,12 @@ interface RecategorisedByInput {
   names: QueryNames;
 }
 
-export function recategorisedBy({ rule, transactions, names }: RecategorisedByInput): TransactionLinks[] {
+export function findRecategorisedBy({ rule, transactions, names }: RecategorisedByInput): TransactionLinks[] {
   return transactions
     .filter(
       (transaction) =>
         canRecategorise(transaction, rule) &&
-        underEachName(transaction).some((item) => isQueryTextMatch({ text: rule.query, item, names })),
+        listUnderEachName(transaction).some((item) => isQueryTextMatch({ text: rule.query, item, names })),
     )
     .map(({ id, recurringId }) => ({ id, categoryId: rule.categoryId, recurringId, transferAccountId: rule.transferAccountId }));
 }

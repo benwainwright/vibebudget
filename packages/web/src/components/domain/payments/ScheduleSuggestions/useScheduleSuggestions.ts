@@ -1,4 +1,4 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import { useState } from 'react';
 import type { ScheduleSuggestion } from '@budget/core';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
@@ -9,7 +9,7 @@ import { updateList } from '#src/cache/lists.ts';
 export function useScheduleSuggestions() {
   const [creating, setCreating] = useState<ScheduleSuggestion | null>(null);
   const dismiss = useOptimistic({
-    mutationFn: ({ key }: ScheduleSuggestion) => unwrap(client.recurring.suggestions.dismiss.$post({ json: { key } }, sentOnce())),
+    mutationFn: ({ key }: ScheduleSuggestion) => unwrap(client.recurring.suggestions.dismiss.$post({ json: { key } }, sendOnce())),
     kept: ({ name }) => ({ label: `Dismiss the possible scheduled payment ${name}` }),
     affects: [['recurring', 'suggestions']],
     update: (queryClient, { key }) => {

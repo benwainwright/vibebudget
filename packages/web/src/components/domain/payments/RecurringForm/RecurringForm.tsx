@@ -2,7 +2,7 @@ import { PanelForm } from '#src/components/core/PanelForm/PanelForm.tsx';
 import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import { RecurringAmount } from './RecurringAmount.tsx';
 import { NameAndDates } from './NameAndDates.tsx';
-import { definedOnly, type RecurringSummary } from '@budget/core';
+import { pickDefined, type RecurringSummary } from '@budget/core';
 import type { RecurringInput } from './recurring-input.ts';
 
 import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.tsx';
@@ -10,7 +10,7 @@ import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.
 import { QueryEditor } from '#src/components/domain/rules/QueryEditor/QueryEditor.tsx';
 import { CategorySelect } from '#src/components/domain/categories/CategorySelect/CategorySelect.tsx';
 import { DeleteButton } from '#src/components/core/DeleteButton/DeleteButton.tsx';
-import { scheduleWarning } from '#src/pages/RecurringPage/schedule-warning.ts';
+import { describeScheduleWarning } from '#src/pages/RecurringPage/schedule-warning.ts';
 import { useRecurringForm } from './useRecurringForm.ts';
 
 export interface RecurringFormProperties {
@@ -22,7 +22,7 @@ export interface RecurringFormProperties {
 }
 
 export function RecurringForm({ series, initial, onDone, onAdded, onDelete }: RecurringFormProperties) {
-  const { submit, ...form } = useRecurringForm({ series, initial, onDone, ...definedOnly({ onAdded }) });
+  const { submit, ...form } = useRecurringForm({ series, initial, onDone, ...pickDefined({ onAdded }) });
   return (
     <PanelForm
       onSubmit={submit}
@@ -34,7 +34,9 @@ export function RecurringForm({ series, initial, onDone, onAdded, onDelete }: Re
           onCancel={onDone}
           extra={
             series &&
-            onDelete && <DeleteButton hasLabel label={`Delete ${series.name}`} warning={scheduleWarning(series)} onConfirm={onDelete} />
+            onDelete && (
+              <DeleteButton hasLabel label={`Delete ${series.name}`} warning={describeScheduleWarning(series)} onConfirm={onDelete} />
+            )
           }
         />
       }

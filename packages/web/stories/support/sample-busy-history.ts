@@ -1,4 +1,4 @@
-import { addMonths, type IsoDate, type Month, monthOf } from '@budget/core';
+import { addMonths, type IsoDate, type Month, getMonthOf } from '@budget/core';
 import type { Outcome, Step } from '#src/auto-budget/types.ts';
 import type { HistoryEntry } from '#src/queries/useHistory.ts';
 import { PERIOD } from './sample-budget.ts';
@@ -14,7 +14,7 @@ const NINE_MONTHS = 9;
 const IN_SIX_MONTHS = addMonths(THIS_MONTH, HALF_A_YEAR);
 const IN_NINE_MONTHS = addMonths(THIS_MONTH, NINE_MONTHS);
 
-const rule = (fields: Partial<Rule>): Rule => ({
+const buildRule = (fields: Partial<Rule>): Rule => ({
   kind: 'monthly',
   mode: 'add',
   amount: 30_000,
@@ -41,29 +41,29 @@ interface Paid {
   readonly amount?: number;
 }
 
-const payment = ({ name, payee, date, cost, amount = cost }: Paid): Step =>
-  step({ name, amount, month: monthOf(date) }, { kind: 'payment', name: payee, date, cost, had: 0 });
+const buildPayment = ({ name, payee, date, cost, amount = cost }: Paid): Step =>
+  step({ name, amount, month: getMonthOf(date) }, { kind: 'payment', name: payee, date, cost, had: 0 });
 
-const target = ({ name, amount, rule: asked = rule({ amount }) }: { name: string; amount: number; rule?: Rule }): Step =>
+const buildTarget = ({ name, amount, rule: asked = buildRule({ amount }) }: { name: string; amount: number; rule?: Rule }): Step =>
   step({ name, amount }, { kind: 'target', rule: asked, goal: amount, had: 0 });
 
 const YEARLY = { kind: 'yearly', unit: 'year' } as const;
-const WEEKLY = rule({ kind: 'weekly', unit: 'week', amount: 6000, dueDate: `${THIS_MONTH}-05` });
+const WEEKLY = buildRule({ kind: 'weekly', unit: 'week', amount: 6000, dueDate: `${THIS_MONTH}-05` });
 
 const STEPS: Step[] = [
-  step({ name: 'Phone', amount: -1450 }, { kind: 'overfunded', rule: rule({ amount: 1800 }), goal: 1800, had: 3250 }),
+  step({ name: 'Phone', amount: -1450 }, { kind: 'overfunded', rule: buildRule({ amount: 1800 }), goal: 1800, had: 3250 }),
   step({ name: 'Parking', amount: -1200 }, { kind: 'overfunded', rule: null, goal: 0, had: 1200 }),
   step({ name: 'Going out', amount: 2375 }, { kind: 'overspend', overspent: 2375 }),
-  payment({ name: 'Rent', payee: 'Landlord', date: `${THIS_MONTH}-28`, cost: 95_000 }),
-  payment({ name: 'Gas and electricity', payee: 'Power Company', date: `${THIS_MONTH}-29`, cost: 8500 }),
-  payment({ name: 'Subscriptions', payee: 'Streaming Service', date: `${THIS_MONTH}-30`, cost: 1099 }),
-  target({ name: 'Food', amount: 24_000, rule: WEEKLY }),
-  target({ name: 'Going out', amount: 8000 }),
-  target({ name: 'Holidays', amount: 10_000, rule: rule({ ...YEARLY, amount: 120_000, dueDate: `${IN_SIX_MONTHS}-01` }) }),
-  target({ name: 'Car insurance', amount: 4200, rule: rule({ ...YEARLY, amount: 50_400, dueDate: `${IN_NINE_MONTHS}-14` }) }),
-  payment({ name: 'Council tax', payee: 'City Council', date: `${NEXT_MONTH}-05`, cost: 16_200 }),
-  ...['05', '12', '19', '26'].map((day) => payment({ name: 'Home', payee: 'Cleaner', date: `${NEXT_MONTH}-${day}`, cost: 2500 })),
-  payment({ name: 'Gym', payee: 'Gym', date: `${NEXT_MONTH}-08`, cost: 3500, amount: 2000 }),
+  buildPayment({ name: 'Rent', payee: 'Landlord', date: `${THIS_MONTH}-28`, cost: 95_000 }),
+  buildPayment({ name: 'Gas and electricity', payee: 'Power Company', date: `${THIS_MONTH}-29`, cost: 8500 }),
+  buildPayment({ name: 'Subscriptions', payee: 'Streaming Service', date: `${THIS_MONTH}-30`, cost: 1099 }),
+  buildTarget({ name: 'Food', amount: 24_000, rule: WEEKLY }),
+  buildTarget({ name: 'Going out', amount: 8000 }),
+  buildTarget({ name: 'Holidays', amount: 10_000, rule: buildRule({ ...YEARLY, amount: 120_000, dueDate: `${IN_SIX_MONTHS}-01` }) }),
+  buildTarget({ name: 'Car insurance', amount: 4200, rule: buildRule({ ...YEARLY, amount: 50_400, dueDate: `${IN_NINE_MONTHS}-14` }) }),
+  buildPayment({ name: 'Council tax', payee: 'City Council', date: `${NEXT_MONTH}-05`, cost: 16_200 }),
+  ...['05', '12', '19', '26'].map((day) => buildPayment({ name: 'Home', payee: 'Cleaner', date: `${NEXT_MONTH}-${day}`, cost: 2500 })),
+  buildPayment({ name: 'Gym', payee: 'Gym', date: `${NEXT_MONTH}-08`, cost: 3500, amount: 2000 }),
 ];
 
 const OUTCOME: Outcome = {
@@ -85,7 +85,7 @@ const OUTCOME: Outcome = {
   },
 };
 
-const pot = (move: { id: string; at: string; name: string; amount: number; error?: string }): HistoryEntry => ({
+const buildPot = (move: { id: string; at: string; name: string; amount: number; error?: string }): HistoryEntry => ({
   kind: 'pot',
   error: null,
   ...move,
@@ -113,7 +113,7 @@ export const BUSY_HISTORY: { entries: HistoryEntry[]; next: null } = {
         { name: 'Food', amount: 1500 },
       ],
     },
-    pot({ id: 'p1', at: `${TODAY}T15:10:00Z`, name: 'Everyday', amount: -1240 }),
+    buildPot({ id: 'p1', at: `${TODAY}T15:10:00Z`, name: 'Everyday', amount: -1240 }),
     { id: 'busy', at: `${TODAY}T14:05:00Z`, kind: 'auto', run: { ...AUTO_BUDGET_RUN, id: 'busy', outcome: OUTCOME } },
     {
       id: 'manual',
@@ -122,7 +122,7 @@ export const BUSY_HISTORY: { entries: HistoryEntry[]; next: null } = {
       run: { ...AUTO_BUDGET_RUN, id: 'manual', trigger: { kind: 'manual' }, outcome: nothingLeft },
     },
     { id: 'a1', at: `${TODAY}T09:12:00Z`, kind: 'budget', month: THIS_MONTH, how: 'assign', changes: [{ name: 'Holidays', amount: 5000 }] },
-    pot({ id: 'p2', at: `${TODAY}T08:00:03Z`, name: 'Bills', amount: 8000 }),
+    buildPot({ id: 'p2', at: `${TODAY}T08:00:03Z`, name: 'Bills', amount: 8000 }),
     {
       id: 'reset',
       at: `${YESTERDAY}T18:05:00Z`,
@@ -134,8 +134,8 @@ export const BUSY_HISTORY: { entries: HistoryEntry[]; next: null } = {
         { name: 'Holidays', amount: -4000 },
       ],
     },
-    pot({ id: 'p3', at: `${YESTERDAY}T12:30:00Z`, name: 'Bills', amount: 2500 }),
-    pot({ id: 'p4', at: `${YESTERDAY}T09:00:00Z`, name: 'Holidays', amount: -5000, error: 'Monzo is having trouble.' }),
+    buildPot({ id: 'p3', at: `${YESTERDAY}T12:30:00Z`, name: 'Bills', amount: 2500 }),
+    buildPot({ id: 'p4', at: `${YESTERDAY}T09:00:00Z`, name: 'Holidays', amount: -5000, error: 'Monzo is having trouble.' }),
   ],
   next: null,
 };

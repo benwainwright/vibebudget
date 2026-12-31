@@ -1,6 +1,6 @@
 import { Button, Flex } from 'antd';
 import { Notice } from '#src/components/core/Notice.tsx';
-import { headline, triggerText } from '#src/auto-budget/run-text.ts';
+import { describeHeadline, describeTriggerText } from '#src/auto-budget/run-text.ts';
 import { formatDayAndTime } from '#src/lib/format.ts';
 import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
 
@@ -24,10 +24,10 @@ export function RanNotice({ newest, unseen, onOpen, onDismiss }: RanNoticeProper
       kind="news"
       type={newest.status === 'failed' ? 'warning' : 'success'}
       showIcon
-      title={isOnlyOne ? headline(newest) : `Auto budget ran ${String(unseen)} times since you last looked`}
+      title={isOnlyOne ? describeHeadline(newest) : `Auto budget ran ${String(unseen)} times since you last looked`}
       description={
         <Flex vertical align="flex-start" gap={8}>
-          {`${isOnlyOne ? '' : 'Last: '}${triggerText(newest.trigger)}, ${formatDayAndTime(newest.startedAt)}.`}
+          {`${isOnlyOne ? '' : 'Last: '}${describeTriggerText(newest.trigger)}, ${formatDayAndTime(newest.startedAt)}.`}
           <Button size="small" onClick={open}>
             See what it did
           </Button>

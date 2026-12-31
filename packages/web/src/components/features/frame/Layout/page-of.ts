@@ -1,1 +1,1 @@
-export const pageOf = (pathname: string) => (pathname.startsWith('/budget/') ? '/budget' : pathname);
+export const getPageOf = (pathname: string) => (pathname.startsWith('/budget/') ? '/budget' : pathname);

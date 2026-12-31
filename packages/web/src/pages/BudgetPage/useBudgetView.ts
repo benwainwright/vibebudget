@@ -1,5 +1,5 @@
 import type { BudgetGroupLine } from '@budget/core';
-import { shownGroups } from '#src/budget/shown-groups.ts';
+import { listShownGroups } from '#src/budget/shown-groups.ts';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { useTicked } from '#src/budget/useTicked.ts';
 import { useRangePick } from '#src/lib/useRangePick.ts';
@@ -11,7 +11,7 @@ export function useBudgetView(groups: BudgetGroupLine[]) {
   const { ticked, tick, clear } = useTicked();
   const edits = useCategoryEdits();
   const list = useCategories().data;
-  const visible = shownGroups(groups);
+  const visible = listShownGroups(groups);
   const shown = useFoundCategories(visible);
   const editor = useEditing({
     onAdd: () => {

@@ -7,8 +7,8 @@ import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts'
 import { Muted } from '#src/components/core/Muted.tsx';
 import { Flex, Typography } from 'antd';
 import { Notice } from '#src/components/core/Notice.tsx';
-import { whyNothing } from '#src/auto-budget/run-text.ts';
-import { sections } from '#src/auto-budget/sections.ts';
+import { describeWhyNothing } from '#src/auto-budget/run-text.ts';
+import { listSections } from '#src/auto-budget/sections.ts';
 
 interface RunDetailsProperties {
   readonly run: AutoBudgetRunRecord;
@@ -22,10 +22,10 @@ export function RunDetails({ run }: RunDetailsProperties) {
   if (!outcome) {
     return <Notice type="warning" title={`It stopped part of the way through: ${String(run.error)}`} />;
   }
-  const steps = sections(outcome.steps);
+  const steps = listSections(outcome.steps);
   return (
     <Flex vertical gap={16}>
-      {outcome.assigned > 0 ? <RunFigures outcome={outcome} /> : <Typography.Text>{whyNothing(outcome)}</Typography.Text>}
+      {outcome.assigned > 0 ? <RunFigures outcome={outcome} /> : <Typography.Text>{describeWhyNothing(outcome)}</Typography.Text>}
       {steps.map((section) => (
         <StepSection key={section.key} section={section} />
       ))}

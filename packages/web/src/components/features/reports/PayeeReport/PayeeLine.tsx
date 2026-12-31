@@ -4,16 +4,16 @@ import { Link } from 'react-router';
 import { TotalCells } from '#src/components/features/reports/ReportTable/TotalCells.tsx';
 import type { usePayeeReport } from './usePayeeReport.ts';
 
-interface PayeeLineProperties extends Pick<ReturnType<typeof usePayeeReport>, 'what' | 'transactionsOf'> {
+interface PayeeLineProperties extends Pick<ReturnType<typeof usePayeeReport>, 'what' | 'linkTo'> {
   readonly line: Line;
 }
 
-export function PayeeLine({ what, transactionsOf, line }: Readonly<PayeeLineProperties>) {
+export function PayeeLine({ what, linkTo, line }: Readonly<PayeeLineProperties>) {
   return (
     <tr data-testid={`${what}-${line.name}`}>
       <th scope="row" className="sticky-left">
         {hasText(line.query) ? (
-          <Link to={transactionsOf(line.query)} className="category-link">
+          <Link to={linkTo(line.query)} className="category-link">
             {line.name}
           </Link>
         ) : (

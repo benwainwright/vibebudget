@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ruleOf } from '@budget/core';
+import { buildRuleOf } from '@budget/core';
 import { TargetProgressBar } from '#src/components/features/budget/TargetProgressBar/TargetProgressBar.tsx';
 
 const meta = {
   component: TargetProgressBar,
   args: {
     name: 'Holidays',
-    rule: ruleOf({ kind: 'custom', amount: 60_000, dueDate: '2027-06-01' }),
+    rule: buildRuleOf({ kind: 'custom', amount: 60_000, dueDate: '2027-06-01' }),
     progress: { saved: 30_000, total: 60_000, steps: 6, step: 3, due: 30_000 },
   },
 } satisfies Meta<typeof TargetProgressBar>;

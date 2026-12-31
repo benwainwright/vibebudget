@@ -1,8 +1,8 @@
 import type { QueryNode } from './nodes.ts';
 
-export function requiredClauses(node: QueryNode | null): QueryNode[] {
+export function listRequiredClauses(node: QueryNode | null): QueryNode[] {
   if (node === null) {
     return [];
   }
-  return node.type === 'and' ? [...requiredClauses(node.left), ...requiredClauses(node.right)] : [node];
+  return node.type === 'and' ? [...listRequiredClauses(node.left), ...listRequiredClauses(node.right)] : [node];
 }

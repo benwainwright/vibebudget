@@ -1,7 +1,7 @@
 import type { PayeeSummary } from '@budget/core';
 import { Flex, Tag } from 'antd';
 import { Link } from 'react-router';
-import { clause, searchLink } from '#src/lib/search-link.ts';
+import { getClause, searchLink } from '#src/lib/search-link.ts';
 
 interface PayeeNameCellProperties {
   readonly payee: PayeeSummary;
@@ -10,7 +10,7 @@ interface PayeeNameCellProperties {
 export function PayeeNameCell({ payee }: PayeeNameCellProperties) {
   return (
     <Flex gap="0 8px" align="center" wrap>
-      <Link to={searchLink(clause('payee', payee.name))} className="category-link">
+      <Link to={searchLink(getClause('payee', payee.name))} className="category-link">
         {payee.name}
       </Link>
       {payee.renamedFrom > 0 && (

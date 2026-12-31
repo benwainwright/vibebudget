@@ -9,7 +9,7 @@ interface OpensMenuInput {
   };
 }
 
-export function opensMenu({ items, context }: OpensMenuInput) {
+export function buildOpensMenu({ items, context }: OpensMenuInput) {
   if (!context.hasMouse) {
     return {};
   }

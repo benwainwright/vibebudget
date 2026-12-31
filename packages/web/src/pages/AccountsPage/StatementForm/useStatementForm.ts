@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
@@ -31,7 +31,7 @@ export function useStatementForm({ account }: UseStatementFormInput) {
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (isRight()) {
-      fill.mutate(required(file));
+      fill.mutate(requirePresent(file));
     }
   };
   return { file, setFile, potMoves, setPotMoves, fill, problems, show, submit };

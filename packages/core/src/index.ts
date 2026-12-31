@@ -12,17 +12,27 @@ export {
   LONGEST_MONTH_DAYS,
   LONGEST_YEAR_DAYS,
 } from './units.ts';
-export { addToTotal, groupBy, inTextOrder, firstDifference } from './collections.ts';
-export { messageOf } from './errors.ts';
-export { valueFor, valueIfKnown, required, narrowed, isAnyOf, isKeyOf, keysOf, propertyOf, recordOf } from './lookup.ts';
-export { type PossiblyUndefined, definedOnly } from './defined.ts';
+export { addToTotal, groupBy, compareText, computeFirstDifference } from './collections.ts';
+export { getMessage } from './errors.ts';
+export {
+  getValue,
+  findValueIfKnown,
+  requirePresent,
+  requireNarrowed,
+  isAnyOf,
+  isKeyOf,
+  listKeys,
+  readProperty,
+  recordOf,
+} from './lookup.ts';
+export { type PossiblyUndefined, pickDefined } from './defined.ts';
 export { hasText, describeOverspent } from './text.ts';
-export { computeBudget, linesOf } from './budget/compute-budget.ts';
-export { amountGivenUp, isSnoozed, ruleFrom, targetIn } from './budget/target-in.ts';
-export { givenUpAfterTaking, withGivenUp, givenUpAfterAdding } from './budget/given-up.ts';
+export { computeBudget, listLinesOf } from './budget/compute-budget.ts';
+export { computeAmountGivenUp, isSnoozed, toRule, findTargetIn } from './budget/target-in.ts';
+export { computeGivenUpAfterTaking, withGivenUp, computeGivenUpAfterAdding } from './budget/given-up.ts';
 export type { BudgetInput } from './budget/types.ts';
 export {
-  conditionsToQuery,
+  convertConditionsToQuery,
   type TextField,
   type TextOperator,
   type Direction,
@@ -34,18 +44,18 @@ export {
   type AccountCondition,
   type Condition,
 } from './conditions.ts';
-export { substringDistance, hasSimilarText, allowedTypos } from './fuzzy.ts';
-export { similarityKey, similarPayees, pairKey } from './similar.ts';
-export { addRepeats, repeatDates, REPEAT_UNITS, type RepeatUnit, type Repeat, longestRepeatDays } from './repeats.ts';
+export { computeSubstringDistance, hasSimilarText, computeAllowedTypos } from './fuzzy.ts';
+export { normaliseForSimilarity, listSimilarPayees, pairKey } from './similar.ts';
+export { addRepeats, listRepeatDates, REPEAT_UNITS, type RepeatUnit, type Repeat, computeLongestRepeatDays } from './repeats.ts';
 export {
-  underEachName,
-  repeatOf,
-  occurrences,
+  listUnderEachName,
+  findRepeat,
+  listOccurrences,
   addPeriod,
-  toleranceDays,
+  computeToleranceDays,
   isPaid,
   isRecognised,
-  automator,
+  createAutomator,
   LATE_DAYS,
   type Matchable,
   type NamedPayment,
@@ -62,19 +72,19 @@ export {
   type PaymentChange,
   type RecurringSummary,
   stepDate,
-  longestPeriod,
+  computeLongestPeriod,
   type Automation,
   type Automator,
   automate,
 } from './matching.ts';
 export {
-  payments,
-  unpaidPayments,
-  owedBefore,
-  shares,
-  nextPayment,
-  nextDue,
-  expectedPayment,
+  listPayments,
+  listUnpaidPayments,
+  sumOwedBefore,
+  listShares,
+  findNextPayment,
+  findNextDue,
+  buildExpectedPayment,
   fitSplits,
   startOf,
   payDays,
@@ -95,26 +105,26 @@ export { parseMoney, formatMoney, toDecimalString, sum, type Minor } from './mon
 export {
   isMonth,
   isIsoDate,
-  monthOf,
+  getMonthOf,
   addMonthsToDate,
-  currentMonth,
+  getCurrentMonth,
   toIsoDate,
   addMonths,
-  monthsBetween,
-  lastDayOf,
-  monthRange,
+  computeMonthsBetween,
+  getLastDayOf,
+  listMonths,
   formatMonth,
   type Month,
   type IsoDate,
-  dayOfMonth,
-  dayPartOf,
-  yearOf,
-  monthNumberOf,
-  datePartOf,
-  utcDateOf,
+  computeDayOfMonth,
+  getDayPartOf,
+  getYearOf,
+  computeMonthNumberOf,
+  getDatePartOf,
+  getUtcDateOf,
   addDays,
-  daysBetween,
-  twoDigits,
+  computeDaysBetween,
+  padToTwoDigits,
   APP_TIME_ZONE,
 } from './month.ts';
 export {
@@ -214,7 +224,7 @@ export {
   type UpdateTransactionInput,
 } from './schemas/transactions.ts';
 export { CHANGE_KEY_HEADER, CHANGED_ELSEWHERE, STILL_SAVING } from './kept-changes.ts';
-export { withShownPayee, originalPayee } from './transfers.ts';
+export { withShownPayee, getOriginalPayee } from './transfers.ts';
 export {
   INCOME_CATEGORY_ID,
   TRANSFER_CATEGORY_ID,
@@ -262,8 +272,8 @@ export {
   type Me,
 } from './types.ts';
 export {
-  potOf,
-  potMonth,
+  findPotOf,
+  getPotMonth,
   planPots,
   type Pot,
   type PotSettings,
@@ -274,23 +284,23 @@ export {
   type PotPlanInput,
   LATER_SOURCE,
 } from './pots.ts';
-export { autoBudget } from './autobudget/auto-budget.ts';
-export { periodMonth } from './autobudget/horizon.ts';
-export { newlyOverfunded, withSurplus } from './autobudget/overfunded.ts';
-export { paidDates } from './autobudget/paid-dates.ts';
+export { computeAutoBudget } from './autobudget/auto-budget.ts';
+export { findPeriodMonth } from './autobudget/horizon.ts';
+export { listNewlyOverfunded, withSurplus } from './autobudget/overfunded.ts';
+export { buildPaidDates } from './autobudget/paid-dates.ts';
 export type { AutoBudgetInput, AutoBudgetStep, AutoBudgetReason, AutoBudgetPeriod, AutoBudgetResult } from './autobudget/types.ts';
-export { billsShort, withScheduled, type ScheduleMatch } from './scheduled.ts';
+export { computeBillsShort, withScheduled, type ScheduleMatch } from './scheduled.ts';
 export {
   payPeriod,
-  billsDue,
-  billsAtRisk,
-  upcomingPayments,
+  listBillsDue,
+  listBillsAtRisk,
+  listUpcomingPayments,
   type PayPeriod,
   type BillAtRisk,
   type BillsDue,
   UPCOMING_DAYS,
   OVERDUE_DAYS,
-  soonestFirst,
+  compareSoonestFirst,
   type Dashboard,
   RECENT_COUNT,
   type ToCategorise,
@@ -303,18 +313,18 @@ export {
   type NotificationCounts,
   DEFAULT_NOTIFICATION_SETTINGS,
   isBadgeUsed,
-  badgeCount,
+  computeBadgeCount,
 } from './notifications.ts';
-export { payeeKey, findSchedules, type ScheduleSuggestion } from './detect.ts';
+export { normalisePayee, findSchedules, type ScheduleSuggestion } from './detect.ts';
 export {
-  ruleOf,
-  targetDates,
-  nextYearlyDate,
+  buildRuleOf,
+  listTargetDates,
+  getNextYearlyDate,
   isShortTarget,
   isLeftoverCounted,
   shareDate,
-  lessGivenUp,
-  targetMonth,
+  subtractGivenUp,
+  buildTargetMonth,
   TARGET_KINDS,
   type TargetKind,
   TARGET_MODES,
@@ -327,7 +337,7 @@ export {
   type TargetMonth,
   type TargetFunding,
 } from './targets.ts';
-export { forecast } from './forecast/forecast.ts';
+export { computeForecast } from './forecast/forecast.ts';
 export { onHand } from './forecast/on-hand.ts';
 export {
   type MadeUp,
@@ -355,7 +365,7 @@ export {
 export {
   canBeEmpty,
   EMPTY_TESTS,
-  operatorsFor,
+  listOperatorsFor,
   ORDER_FIELDS,
   QUERY_FIELDS,
   QUERY_KEYWORDS,
@@ -381,10 +391,10 @@ export {
   type ParsedStatement,
   type RuleStatement,
 } from './query/statement.ts';
-export { searchedAccounts, type SearchedAccounts } from './query/searched-accounts.ts';
-export { amountClauses, similarPayments } from './query/build.ts';
-export { boundedQuery, dateBounds, type DateBounds } from './query/bounds.ts';
-export { dateRange, isRelative, RELATIVE_DATES } from './query/relative.ts';
+export { buildSearchedAccounts, type SearchedAccounts } from './query/searched-accounts.ts';
+export { listAmountClauses, getSimilarPayments } from './query/build.ts';
+export { formatBoundedQuery, findDateBounds, type DateBounds } from './query/bounds.ts';
+export { findDateRange, isRelative, RELATIVE_DATES } from './query/relative.ts';
 export { parseCsv } from './csv.ts';
 export { parseMonzoExport, type StatementRow, type StatementFill } from './statement.ts';
 export { REVALIDATE_CACHE_CONTROL } from './caching.ts';
@@ -403,15 +413,15 @@ export {
   removeScenarioTarget,
   restoreSchedule,
   savePayment,
-  scenarioTargetIn,
+  findScenarioTargetIn,
   setScenarioSnooze,
   setScenarioTarget,
   stopSchedule,
 } from './scenarios/edits.ts';
-export { paymentsIn, scenarioMonth } from './scenarios/month.ts';
+export { listPaymentsIn, buildScenarioMonth } from './scenarios/month.ts';
 export {
   EMPTY_OVERLAY,
-  scenarioId,
+  buildScenarioId,
   type Scenario,
   type ScenarioBase,
   type ScenarioCell,

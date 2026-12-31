@@ -1,14 +1,14 @@
-import { type AccountRow, type PotAccountRow, toIso, id, ON_BOOKS, type PotTransferRecord } from './shared.ts';
+import { type AccountRow, type PotAccountRow, toIso, createId, ON_BOOKS, type PotTransferRecord } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { eq, and, isNotNull, asc, inArray, like, desc, or, sql } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
-import { required, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { requirePresent, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
 
 export class PotsStore {
   public constructor(private readonly database: Database) {}
 
-  public async potAccounts(accountId: string): Promise<Map<string, PotAccountRow>> {
+  public async findPotAccounts(accountId: string): Promise<Map<string, PotAccountRow>> {
     const rows = await this.database
       .select({
         id: schema.accounts.id,
@@ -21,13 +21,13 @@ export class PotsStore {
       .where(eq(schema.accounts.potOf, accountId));
     return new Map(
       rows.map((row) => {
-        const potId = required(row.potId);
+        const potId = requirePresent(row.potId);
         return [potId, { ...row, potId, createdAt: toIso(row.createdAt) }];
       }),
     );
   }
 
-  public async accountWithItsPots(accountId: string): Promise<string[]> {
+  public async listAccountWithItsPots(accountId: string): Promise<string[]> {
     const { accounts } = schema;
     const main = sql`(select coalesce(own.pot_of, own.id) from ${accounts} own where own.id = ${accountId})`;
     const rows = await this.database
@@ -50,7 +50,7 @@ export class PotsStore {
       await this.database.update(schema.accounts).set(values).where(eq(schema.accounts.id, existing.id));
       return existing.id;
     }
-    const accountId = id();
+    const accountId = createId();
     await this.database
       .insert(schema.accounts)
       .values({ id: accountId, type: 'savings', currency: parent.currency, externalId: pot.id, potOf: parent.id, ...values });
@@ -87,12 +87,12 @@ export class PotsStore {
   public async recordPotTransfer(transfer: Omit<PotTransferRecord, 'id' | 'createdAt'>): Promise<PotTransferRecord> {
     const [row] = await this.database
       .insert(schema.potTransfers)
-      .values({ id: id(), ...transfer })
+      .values({ id: createId(), ...transfer })
       .returning();
-    return required(row);
+    return requirePresent(row);
   }
 
-  public async donePotMoves(potId: string, start: string): Promise<string[]> {
+  public async listDonePotMoves(potId: string, start: string): Promise<string[]> {
     const { potTransfers } = schema;
     const rows = await this.database
       .select({ dedupeId: potTransfers.dedupeId })
@@ -116,7 +116,7 @@ export class PotsStore {
     await this.database.update(accounts).set({ spentOn: categoryId, onBudget: false }).where(eq(accounts.id, pot.id));
     const moved =
       pot.spentOn === null
-        ? and(eq(transactions.categoryId, TRANSFER_CATEGORY_ID), inArray(transactions.transferId, await this.movesSinceEmpty(pot.id)))
+        ? and(eq(transactions.categoryId, TRANSFER_CATEGORY_ID), inArray(transactions.transferId, await this.listMovesSinceEmpty(pot.id)))
         : eq(transactions.categoryId, pot.spentOn);
     await this.database
       .update(transactions)
@@ -126,7 +126,7 @@ export class PotsStore {
 
   private async requireHoldsNothing(pot: AccountRow): Promise<void> {
     const { categories, categoryGroups } = schema;
-    const potId = required(pot.externalId);
+    const potId = requirePresent(pot.externalId);
     const holding = [
       ...(await this.database.select({ name: categoryGroups.name }).from(categoryGroups).where(eq(categoryGroups.potId, potId))),
       ...(await this.database.select({ name: categories.name }).from(categories).where(eq(categories.potId, potId))),
@@ -138,7 +138,7 @@ export class PotsStore {
     throw new BadRequestError(`${pot.name} holds the money budgeted for ${names}. Choose another pot for that first.`);
   }
 
-  private async movesSinceEmpty(accountId: string): Promise<string[]> {
+  private async listMovesSinceEmpty(accountId: string): Promise<string[]> {
     const { transactions } = schema;
     const ledger = await this.database
       .select({ id: transactions.id, amount: transactions.amount })

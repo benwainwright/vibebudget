@@ -4,12 +4,12 @@ import type { QueryClient } from '@tanstack/react-query';
 import { notifySuccess } from '#src/notify/notify.ts';
 import { IMPORTED_DATA } from '#src/queries/imported-data.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
-import { plural } from './plural.ts';
+import { formatPlural } from './plural.ts';
 
 function report(done: string, { changed, skipped }: BulkResult) {
   const reasons = [...new Set(skipped.map((skip) => skip.reason))];
   notifySuccess(
-    `${done} ${plural(changed)}` + (skipped.length > 0 ? `; left ${String(skipped.length)} as they were: ${reasons.join(' ')}` : ''),
+    `${done} ${formatPlural(changed)}` + (skipped.length > 0 ? `; left ${String(skipped.length)} as they were: ${reasons.join(' ')}` : ''),
   );
 }
 

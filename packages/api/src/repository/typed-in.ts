@@ -9,7 +9,7 @@ import {
   SPLIT_CATEGORY_ID,
 } from '@budget/core';
 import { claimEach } from './claim-each.ts';
-import { SHOWN_PAIR_OPTIONS, isSurelyTheSame, likeliestFirst, sameAccountThenNearest } from './pair-order.ts';
+import { SHOWN_PAIR_OPTIONS, isSurelyTheSame, compareLikeliestFirst, compareSameAccountThenNearest } from './pair-order.ts';
 import * as schema from '#src/db/schema.ts';
 import { eq, and, isNull, sql, lt, gte, lte, inArray } from 'drizzle-orm';
 import { NEWEST_FIRST, toTransaction, type TransactionRow, STARTING_BALANCE_ID, type ImportedTransaction } from './shared.ts';
@@ -25,21 +25,21 @@ type BankTransaction = Omit<ImportedTransaction, 'importId'> & { importId: strin
 const isTransfer = ({ transferAccountId, splits }: Pick<HandEntryInput, 'transferAccountId' | 'splits'>): boolean =>
   hasText(transferAccountId) || splits.some((part) => hasText(part.transferAccountId));
 
-function closestTyped(
+function findClosestTyped(
   transaction: Pick<ImportedTransaction, 'date' | 'amount' | 'payee' | 'transferAccountId'> & { accountId: string },
   waiting: readonly TransactionRow[],
 ): TransactionRow | undefined {
   const isPotMove = hasText(transaction.transferAccountId);
   return waiting
     .filter((typed) => isSurelyTheSame(typed, transaction) && (typed.accountId === transaction.accountId || !isPotMove))
-    .toSorted(sameAccountThenNearest(transaction))[0];
+    .toSorted(compareSameAccountThenNearest(transaction))[0];
 }
 
-function categoryFrom(typed: TransactionRow, { categoryId = null, categoryByHand = false, transferAccountId }: BankTransaction) {
+function buildCategoryFrom(typed: TransactionRow, { categoryId = null, categoryByHand = false, transferAccountId }: BankTransaction) {
   return typed.categoryId === null && !hasText(transferAccountId) ? { categoryId, categoryByHand } : {};
 }
 
-function asTheBanks(typed: TransactionRow, bank: BankTransaction) {
+function toTheBanks(typed: TransactionRow, bank: BankTransaction) {
   return {
     source: 'bank' as const,
     importId: bank.importId,
@@ -49,7 +49,7 @@ function asTheBanks(typed: TransactionRow, bank: BankTransaction) {
     memo: typed.memo || bank.memo,
     recurringId: typed.recurringId ?? bank.recurringId ?? null,
     potId: bank.potId ?? null,
-    ...categoryFrom(typed, bank),
+    ...buildCategoryFrom(typed, bank),
     awaitingBank: false,
     pending: bank.pending ?? false,
     paired: true,
@@ -88,11 +88,11 @@ export class TypedInStore {
       return this.repository.transactions.getTransaction(created.id);
     }
     await this.database.update(schema.transactions).set({ awaitingBank: true }).where(eq(schema.transactions.id, created.id));
-    const match = await this.surelyTheBanks(created.id);
+    const match = await this.findSurelyTheBanks(created.id);
     return match ? this.pair({ typedId: created.id, bankId: match.id }) : this.repository.transactions.getTransaction(created.id);
   }
 
-  public async awaitingBank(): Promise<Transaction[]> {
+  public async listAwaitingBank(): Promise<Transaction[]> {
     const rows = await this.database
       .select()
       .from(schema.transactions)
@@ -101,8 +101,8 @@ export class TypedInStore {
     return this.repository.splits.withSplits(rows.map((row) => toTransaction(row)));
   }
 
-  public async awaitingRow(typedId: string): Promise<TransactionRow> {
-    const typed = await this.repository.transactions.transactionRow(typedId);
+  public async getAwaitingRow(typedId: string): Promise<TransactionRow> {
+    const typed = await this.repository.transactions.getTransactionRow(typedId);
     if (!typed.awaitingBank) {
       throw new BadRequestError('That transaction isn’t waiting for the bank’s');
     }
@@ -110,17 +110,21 @@ export class TypedInStore {
   }
 
   public async pairOptions(typedId: string): Promise<Transaction[]> {
-    const typed = await this.awaitingRow(typedId);
-    const options = await this.pairable({ typedId, from: addDays(typed.date, -PAIR_PICK_DAYS), to: addDays(typed.date, PAIR_PICK_DAYS) });
+    const typed = await this.getAwaitingRow(typedId);
+    const options = await this.listPairable({
+      typedId,
+      from: addDays(typed.date, -PAIR_PICK_DAYS),
+      to: addDays(typed.date, PAIR_PICK_DAYS),
+    });
     return options
-      .toSorted(likeliestFirst(typed))
+      .toSorted(compareLikeliestFirst(typed))
       .slice(0, SHOWN_PAIR_OPTIONS)
       .map((row) => toTransaction(row));
   }
 
   public async pair({ typedId, bankId, splits }: PairInput): Promise<Transaction> {
-    const typed = await this.awaitingRow(typedId);
-    const pairableResult = await this.pairable({ typedId, from: FIRST_DAY, to: LAST_DAY });
+    const typed = await this.getAwaitingRow(typedId);
+    const pairableResult = await this.listPairable({ typedId, from: FIRST_DAY, to: LAST_DAY });
     const bank = pairableResult.find((row) => row.id === bankId);
     if (!bank) {
       throw new BadRequestError('That bank transaction can’t be paired: it may be paired already, or go the other way');
@@ -139,66 +143,67 @@ export class TypedInStore {
   }
 
   public async keepWithoutBank(typedId: string): Promise<Transaction> {
-    await this.awaitingRow(typedId);
+    await this.getAwaitingRow(typedId);
     await this.database.update(schema.transactions).set({ awaitingBank: false }).where(eq(schema.transactions.id, typedId));
     return this.repository.transactions.getTransaction(typedId);
   }
 
   public async claimTypedIn(accountId: string, imported: readonly ImportedTransaction[]): Promise<ImportedTransaction[]> {
     const { transactions } = schema;
-    const waiting = await this.waitingNear(accountId);
+    const waiting = await this.listWaitingNear(accountId);
     if (waiting.length === 0 || imported.length === 0) {
       return [...imported];
     }
-    const known = await this.repository.imports.knownImports(
+    const known = await this.repository.imports.findKnownImports(
       accountId,
       imported.map((transaction) => transaction.importId),
     );
     const { claimed, rest } = claimEach({
       arrived: imported,
       waiting,
-      findMatch: (transaction, left) => (known.has(transaction.importId) ? undefined : closestTyped({ ...transaction, accountId }, left)),
+      findMatch: (transaction, left) =>
+        known.has(transaction.importId) ? undefined : findClosestTyped({ ...transaction, accountId }, left),
     });
     for (const { transaction, row } of claimed) {
       await this.database
         .update(transactions)
-        .set({ ...asTheBanks(row, transaction), accountId })
+        .set({ ...toTheBanks(row, transaction), accountId })
         .where(eq(transactions.id, row.id));
     }
     return rest;
   }
 
   public async pairIfSure(bankId: string, payee: string): Promise<void> {
-    const bank = await this.repository.transactions.transactionRow(bankId);
+    const bank = await this.repository.transactions.getTransactionRow(bankId);
     if (bank.paired || bank.transferId !== null || bank.categoryId === SPLIT_CATEGORY_ID) {
       return;
     }
-    const typed = closestTyped({ ...bank, payee }, await this.waitingNear(bank.accountId));
+    const typed = findClosestTyped({ ...bank, payee }, await this.listWaitingNear(bank.accountId));
     if (typed) {
       await this.pair({ typedId: typed.id, bankId });
     }
   }
 
-  private async waitingNear(accountId: string): Promise<TransactionRow[]> {
+  private async listWaitingNear(accountId: string): Promise<TransactionRow[]> {
     const { transactions } = schema;
-    const accountIds = await this.repository.pots.accountWithItsPots(accountId);
+    const accountIds = await this.repository.pots.listAccountWithItsPots(accountId);
     return this.database
       .select()
       .from(transactions)
       .where(and(inArray(transactions.accountId, accountIds), eq(transactions.awaitingBank, true)));
   }
 
-  private async surelyTheBanks(typedId: string): Promise<TransactionRow | undefined> {
-    const typed = await this.awaitingRow(typedId);
-    const accountIds = await this.repository.pots.accountWithItsPots(typed.accountId);
-    const candidates = await this.pairable({ typedId, from: typed.date, to: addDays(typed.date, PAIR_PICK_DAYS) });
+  private async findSurelyTheBanks(typedId: string): Promise<TransactionRow | undefined> {
+    const typed = await this.getAwaitingRow(typedId);
+    const accountIds = await this.repository.pots.listAccountWithItsPots(typed.accountId);
+    const candidates = await this.listPairable({ typedId, from: typed.date, to: addDays(typed.date, PAIR_PICK_DAYS) });
     return candidates
       .filter((bank) => accountIds.includes(bank.accountId) && isSurelyTheSame(typed, bank))
-      .toSorted(sameAccountThenNearest(typed))[0];
+      .toSorted(compareSameAccountThenNearest(typed))[0];
   }
 
-  private async pairable({ typedId, from, to }: { typedId: string; from: IsoDate; to: IsoDate }): Promise<TransactionRow[]> {
-    const typed = await this.repository.transactions.transactionRow(typedId);
+  private async listPairable({ typedId, from, to }: { typedId: string; from: IsoDate; to: IsoDate }): Promise<TransactionRow[]> {
+    const typed = await this.repository.transactions.getTransactionRow(typedId);
     return this.database
       .select()
       .from(schema.transactions)
@@ -223,7 +228,7 @@ export class TypedInStore {
     await this.database
       .update(transactions)
       .set({
-        ...asTheBanks(typed, bank),
+        ...toTheBanks(typed, bank),
         accountId: bank.accountId,
         settledByHand: bank.settledByHand,
         note: typed.note || bank.note,

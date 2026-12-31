@@ -1,5 +1,14 @@
-import { required, valueFor, isAnyOf } from '#src/lookup.ts';
-import { fieldOf, isKeyword, lower, ORDER_FIELDS, QUERY_FIELDS, type Keyword, type QueryField, type QueryToken } from './language.ts';
+import { requirePresent, getValue, isAnyOf } from '#src/lookup.ts';
+import {
+  findFieldOf,
+  isKeyword,
+  toLowerCase,
+  ORDER_FIELDS,
+  QUERY_FIELDS,
+  type Keyword,
+  type QueryField,
+  type QueryToken,
+} from './language.ts';
 import { LONGEST_RELATIVE_WORDS, readRelative, canStartRelative } from './relative.ts';
 
 export type QueryRole = 'keyword' | 'field' | 'operator' | 'value' | 'text' | 'bracket' | 'error';
@@ -40,10 +49,10 @@ interface Reading {
 
 const isWordOrString = ({ kind }: QueryToken): boolean => kind === 'word' || kind === 'string';
 
-export function relativeWordsFrom(tokens: readonly QueryToken[], index: number): string[] {
+export function listRelativeWordsFrom(tokens: readonly QueryToken[], index: number): string[] {
   const nearby = tokens.slice(index, index + LONGEST_RELATIVE_WORDS);
   const end = nearby.findIndex((token) => token.kind !== 'word');
-  return (end === -1 ? nearby : nearby.slice(0, end)).map((token) => lower(token.value));
+  return (end === -1 ? nearby : nearby.slice(0, end)).map((token) => toLowerCase(token.value));
 }
 
 interface RelativeFromInput {
@@ -52,11 +61,11 @@ interface RelativeFromInput {
   field: QueryField | undefined;
 }
 
-function relativeFrom({ tokens, index, field }: RelativeFromInput): { used: number; partial: boolean } | null {
-  if (field === undefined || !['date', 'month'].includes(valueFor(QUERY_FIELDS, field).kind)) {
+function findRelativeFrom({ tokens, index, field }: RelativeFromInput): { used: number; partial: boolean } | null {
+  if (field === undefined || !['date', 'month'].includes(getValue(QUERY_FIELDS, field).kind)) {
     return null;
   }
-  const words = relativeWordsFrom(tokens, index);
+  const words = listRelativeWordsFrom(tokens, index);
   const read = readRelative(words);
   if (read) {
     return { used: read.used, partial: false };
@@ -71,7 +80,7 @@ function isStartOfOrder(token: QueryToken, next: QueryToken | undefined): boolea
 const isOneOf = (token: QueryToken, keywords: readonly Keyword[]): boolean => keywords.some((keyword) => isKeyword(token, keyword));
 
 function isField(token: QueryToken, next: QueryToken | undefined): boolean {
-  return fieldOf(token) !== null && (next === undefined || next.kind === 'operator' || isOneOf(next, ['in', 'is']));
+  return findFieldOf(token) !== null && (next === undefined || next.kind === 'operator' || isOneOf(next, ['in', 'is']));
 }
 
 function readMark({ kind }: QueryToken, open: number): Reading | null {
@@ -92,7 +101,7 @@ function readKeyword(token: QueryToken, next: QueryToken | undefined): Reading |
 }
 
 function readWord(token: QueryToken, next: QueryToken | undefined): Reading {
-  const field = isField(token, next) ? fieldOf(token) : null;
+  const field = isField(token, next) ? findFieldOf(token) : null;
   if (field !== null) {
     return { role: 'field', moves: { state: 'operator', field } };
   }
@@ -110,7 +119,7 @@ function readOrder(token: QueryToken, state: OrderState): Reading {
     return { role: 'keyword', moves: { state: 'order-field' } };
   }
   if (state === 'order-field') {
-    return { role: isAnyOf(ORDER_FIELDS, lower(token.value)) ? 'field' : 'error', moves: { state: 'direction' } };
+    return { role: isAnyOf(ORDER_FIELDS, toLowerCase(token.value)) ? 'field' : 'error', moves: { state: 'direction' } };
   }
   const isDirection = state === 'direction' && (isKeyword(token, 'asc') || isKeyword(token, 'desc'));
   return { role: isDirection ? 'keyword' : 'error', moves: { state: 'end' } };
@@ -158,10 +167,10 @@ interface ReadRelativeDateInput {
 }
 
 function readRelativeDate({ tokens, index, position: { state, field } }: ReadRelativeDateInput): Reading | null {
-  if ((state !== 'value' && state !== 'list-value') || !isWordOrString(required(tokens.at(index)))) {
+  if ((state !== 'value' && state !== 'list-value') || !isWordOrString(requirePresent(tokens.at(index)))) {
     return null;
   }
-  const relative = relativeFrom({ tokens, index, field });
+  const relative = findRelativeFrom({ tokens, index, field });
   if (!relative) {
     return null;
   }
@@ -170,7 +179,7 @@ function readRelativeDate({ tokens, index, position: { state, field } }: ReadRel
 }
 
 function readToken({ tokens, index, position }: { tokens: readonly QueryToken[]; index: number; position: Position }): Reading {
-  const token = required(tokens.at(index));
+  const token = requirePresent(tokens.at(index));
   const { state, wordsLeft, open } = position;
   if (wordsLeft > 0) {
     return { role: 'value', moves: { wordsLeft: wordsLeft - 1 } };
@@ -180,7 +189,7 @@ function readToken({ tokens, index, position }: { tokens: readonly QueryToken[];
   }
   return (
     readRelativeDate({ tokens, index, position }) ??
-    valueFor(CLAUSE_READERS, state)(token) ??
+    getValue(CLAUSE_READERS, state)(token) ??
     readTerm({ token, next: tokens[index + 1], open })
   );
 }

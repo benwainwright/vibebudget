@@ -8,14 +8,14 @@ const DEFAULT_PORT = 4010;
 
 const port = Number(process.env['MOCK_BANK_PORT'] ?? DEFAULT_PORT);
 const pinned = process.env['MOCK_BANK_DATE'];
-const today = hasText(pinned) ? () => new Date(`${pinned}T12:00:00Z`) : undefined;
+const readToday = hasText(pinned) ? () => new Date(`${pinned}T12:00:00Z`) : undefined;
 
-const monzo = () => new Hono().route('/monzo', createMonzoMock({ today }));
+const createMonzo = () => new Hono().route('/monzo', createMonzoMock({ today: readToday }));
 
-const bank = { routes: monzo() };
+const bank = { routes: createMonzo() };
 const app = new Hono();
 app.post('/mock/reset', (context) => {
-  bank.routes = monzo();
+  bank.routes = createMonzo();
   return context.json({ ok: true });
 });
 app.all('*', (context) => bank.routes.fetch(context.req.raw));

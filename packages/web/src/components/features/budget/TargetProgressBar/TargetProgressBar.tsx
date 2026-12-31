@@ -1,6 +1,6 @@
 import styles from './TargetProgressBar.module.css';
 import type { TargetProgress, TargetRule } from '@budget/core';
-import { asPercent } from './as-percent.ts';
+import { toPercent } from './as-percent.ts';
 import { describeProgress } from './describe-progress.ts';
 import { TargetSteps } from './TargetSteps.tsx';
 
@@ -27,7 +27,7 @@ export function TargetProgressBar({ name, rule, progress }: TargetProgressBarPro
       aria-valuetext={summary}
       data-tip={summary}
     >
-      <div className={className} style={{ width: asPercent(share) }} />
+      <div className={className} style={{ width: toPercent(share) }} />
       <TargetSteps {...progress} />
     </div>
   );

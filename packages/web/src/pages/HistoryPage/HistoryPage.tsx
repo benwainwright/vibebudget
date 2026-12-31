@@ -1,6 +1,6 @@
 import { Loading } from '#src/components/core/Loading.tsx';
 import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
-import { valueFor, type HistoryShow } from '@budget/core';
+import { getValue, type HistoryShow } from '@budget/core';
 import { Flex } from 'antd';
 import { MoreRows } from '#src/components/core/MoreRows/MoreRows.tsx';
 import { Outdated } from '#src/components/core/Outdated/Outdated.tsx';
@@ -25,7 +25,7 @@ export function HistoryPage() {
       {listed === 'auto' && <AutoBudgetNote />}
       {history.isPending && <Loading />}
       {history.error && <LoadFailed what="your history" />}
-      {history.data && days.length === 0 && <EmptyPage>{valueFor(NOTHING, listed)}</EmptyPage>}
+      {history.data && days.length === 0 && <EmptyPage>{getValue(NOTHING, listed)}</EmptyPage>}
       <Outdated isOutdated={history.isPlaceholderData}>
         <Flex vertical gap={28}>
           {days.map(({ day, entries }) => (

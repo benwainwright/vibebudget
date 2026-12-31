@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { Field, type FieldProperties } from '#src/components/core/Field.tsx';
 import { TextField } from '#src/components/core/TextField.tsx';
 import { hasContent } from '#src/lib/has-content.ts';
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 import { useDateField } from './useDateField.ts';
 
 const FORMATS = ['D MMM YYYY', 'YYYY-MM-DD', 'D/M/YYYY', 'D MMMM YYYY'];
@@ -33,7 +33,7 @@ export function DateField({ value, onChange, canClear = false, disabled = false,
           onCalendarChange={pick}
           allowClear={canClear && { label: `Clear ${field.label}` }}
           style={{ width: '100%' }}
-          {...definedOnly({ status: hasContent(field.error) ? ('error' as const) : undefined })}
+          {...pickDefined({ status: hasContent(field.error) ? ('error' as const) : undefined })}
         />
       )}
     </Field>

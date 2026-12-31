@@ -1,7 +1,7 @@
 import { type FieldProperties, Field } from '#src/components/core/Field.tsx';
 
 import { InputNumber } from 'antd';
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 import { useNumberField } from './useNumberField.ts';
 
 interface NumberFieldProperties extends FieldProperties {
@@ -21,7 +21,7 @@ export function NumberField({ value, onChange, min, max, precision, prefix, ...f
         <InputNumber
           {...control}
           value={typed ?? value}
-          {...definedOnly({ min, max, precision, prefix })}
+          {...pickDefined({ min, max, precision, prefix })}
 
           inputMode={precision === 0 ? 'numeric' : 'decimal'}
 

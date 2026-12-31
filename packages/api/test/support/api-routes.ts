@@ -1,5 +1,5 @@
 import { createApp } from '#src/app.ts';
-import { budgetRoutesFor } from '#src/app/budget-routes.ts';
+import { createBudgetRoutesFor } from '#src/app/budget-routes.ts';
 import type { AppContext, AppDependencies } from '#src/routes/context.ts';
 
 interface Route {
@@ -13,7 +13,7 @@ export function apiRoutes(): Route[] {
   const dependencies = {} as AppDependencies;
   const routes = [
     ...createApp(dependencies).routes,
-    ...budgetRoutesFor({ deps: dependencies, person: { id: 'test' } } as AppContext).routes,
+    ...createBudgetRoutesFor({ deps: dependencies, person: { id: 'test' } } as AppContext).routes,
   ];
   const own = routes.filter(({ method, path }) => method !== 'ALL' || !path.endsWith('*'));
   return own.filter((route, index) => own.findIndex((other) => isSameRoute(route, other)) === index);

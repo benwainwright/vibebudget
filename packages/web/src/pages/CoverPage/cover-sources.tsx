@@ -6,8 +6,8 @@ import {
   INCOME_CATEGORY_ID,
   type Minor,
 } from '@budget/core';
-import { billRisk } from '#src/budget/bill-risk.ts';
-import { partlyFundedBy } from '#src/budget/shown-groups.ts';
+import { findBillRisk } from '#src/budget/bill-risk.ts';
+import { computePartlyFundedBy } from '#src/budget/shown-groups.ts';
 import type { CategoryChoice } from '#src/components/domain/categories/CategoryChoices.tsx';
 import { RiskNote } from '#src/components/domain/payments/RiskNote.tsx';
 
@@ -24,17 +24,17 @@ interface CoverSourcesInput {
 
 export function coverSources({ budget, group: ownGroup, line, known, taking, find }: CoverSourcesInput): CategoryChoice[] {
   const dueIn = new Map(known?.billsDue.map((due) => [due.categoryId, due]));
-  const choice = (source: Pick<CategoryChoice, 'id' | 'name' | 'group' | 'available' | 'needs'>): CategoryChoice => {
-    const risk = billRisk({ available: source.available, taking, due: dueIn.get(source.id) });
+  const buildChoice = (source: Pick<CategoryChoice, 'id' | 'name' | 'group' | 'available' | 'needs'>): CategoryChoice => {
+    const risk = findBillRisk({ available: source.available, taking, due: dueIn.get(source.id) });
     return { ...source, note: risk && <RiskNote risk={risk} />, warn: Boolean(risk?.atRisk) };
   };
-  const unassigned = choice({ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign });
+  const unassigned = buildChoice({ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign });
   const groups = budget.groups.map((group) => {
     const choices = group.categories
       .filter((candidate) => candidate.id !== line.id && candidate.available > 0)
       .map((from) => {
         const { id, name, available } = from;
-        return choice({ id, name, group: group.name, available, needs: partlyFundedBy(from, budget.month) });
+        return buildChoice({ id, name, group: group.name, available, needs: computePartlyFundedBy(from, budget.month) });
       });
     const usualRank = choices.some((source) => source.warn === true) ? RANKS.atRisk : RANKS.others;
     return { rank: group === ownGroup ? RANKS.sameGroup : usualRank, choices };

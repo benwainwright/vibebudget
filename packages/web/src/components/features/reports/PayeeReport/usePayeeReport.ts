@@ -1,8 +1,8 @@
 import { useReportRange } from '#src/components/features/reports/useReportRange.ts';
 import { usePayeeSpending, usePayees } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
-import { type Line, byTag } from './by-tag.ts';
-import { clause, searchLink } from '#src/lib/search-link.ts';
+import { type Line, groupByTag } from './by-tag.ts';
+import { getClause, searchLink } from '#src/lib/search-link.ts';
 import { useDrawnRows } from '#src/components/core/MoreRows/useDrawnRows.ts';
 
 export function usePayeeReport() {
@@ -15,12 +15,12 @@ export function usePayeeReport() {
   const data = report.data ?? { months: [], rows: [] };
   const lines: Line[] =
     grouping === 'tag'
-      ? byTag(data.rows, new Map(payees.data?.map((payee) => [payee.name, payee.tags])))
-      : data.rows.map(({ payee, ...row }) => ({ ...row, name: payee, query: clause('payee', payee) }));
+      ? groupByTag(data.rows, new Map(payees.data?.map((payee) => [payee.name, payee.tags])))
+      : data.rows.map(({ payee, ...row }) => ({ ...row, name: payee, query: getClause('payee', payee) }));
   const shown = lines.filter((line) => line.name.toLowerCase().includes(typed));
   const { drawn, showMore } = useDrawnRows(`${grouping} ${search} ${range.from} ${range.to}`);
   const { months } = data;
   const what = grouping === 'tag' ? 'tag' : 'payee';
-  const transactionsOf = (query: string) => searchLink(`${query} and date >= ${range.from} and date <= ${range.to}`);
-  return { report, search, setSearch, grouping, setGrouping, data, shown, drawn, showMore, months, what, transactionsOf };
+  const linkTo = (query: string) => searchLink(`${query} and date >= ${range.from} and date <= ${range.to}`);
+  return { report, search, setSearch, grouping, setGrouping, data, shown, drawn, showMore, months, what, linkTo };
 }

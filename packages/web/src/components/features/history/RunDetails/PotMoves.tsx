@@ -10,7 +10,7 @@ interface PotMovesProperties {
   readonly pots: Pots;
 }
 
-function potRow({ name, amount, error }: Pots['moves'][number]): AmountRow {
+function buildPotRow({ name, amount, error }: Pots['moves'][number]): AmountRow {
   const way = amount > 0 ? 'into' : 'out of';
   return {
     name,
@@ -27,6 +27,10 @@ export function PotMoves({ pots }: PotMovesProperties) {
     return <Muted small>The pots already held the right amounts.</Muted>;
   }
   return (
-    <AmountsTable title="Moved between pots" columns={['Pot', 'What happened', 'Amount']} rows={pots.moves.map((move) => potRow(move))} />
+    <AmountsTable
+      title="Moved between pots"
+      columns={['Pot', 'What happened', 'Amount']}
+      rows={pots.moves.map((move) => buildPotRow(move))}
+    />
   );
 }

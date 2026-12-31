@@ -2,11 +2,11 @@ import { notifyInfo, notifySuccess } from '#src/notify/notify.ts';
 
 type Counted = 'categorised' | 'recategorised' | 'renamed' | 'memos' | 'linked';
 
-const transactions = (count: number) => `${String(count)} transaction${count === 1 ? '' : 's'}`;
+const listTransactions = (count: number) => `${String(count)} transaction${count === 1 ? '' : 's'}`;
 
 export function reportApplied({ categorised, recategorised, renamed, memos, linked }: Record<Counted, number>) {
   const done = [
-    categorised > 0 && `categorised ${transactions(categorised)}`,
+    categorised > 0 && `categorised ${listTransactions(categorised)}`,
     recategorised > 0 && `changed the category of ${String(recategorised)}`,
     renamed > 0 && `renamed ${String(renamed)}`,
     memos > 0 && `set the memo of ${String(memos)}`,

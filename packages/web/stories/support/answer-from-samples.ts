@@ -1,6 +1,6 @@
-import { chosenReply } from './chosen-replies.ts';
+import { findChosenReply } from './chosen-replies.ts';
 import { Refusal } from './refusal.ts';
-import { HttpStatus, replyTo } from './sample-replies.ts';
+import { HttpStatus, findReply } from './sample-replies.ts';
 
 type Fetch = (...request: Parameters<typeof globalThis.fetch>) => ReturnType<typeof globalThis.fetch>;
 
@@ -8,7 +8,7 @@ const isForApi = ({ origin, pathname }: URL) => origin === location.origin && pa
 
 function answerTo(method: string, address: URL): Response {
   const asked = `${method} ${address.pathname}`;
-  const reply = chosenReply(asked, address) ?? replyTo(method, address);
+  const reply = findChosenReply(asked, address) ?? findReply(method, address);
   if (reply instanceof Refusal) {
     return Response.json(reply.answer, { status: HttpStatus.BadRequest });
   }

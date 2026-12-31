@@ -1,4 +1,4 @@
-import { inTextOrder } from '@budget/core';
+import { compareText } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { anyList } from '#test/support/matchers.ts';
 import { monzoApp, seed } from '#test/support/payees-fixtures.ts';
@@ -116,7 +116,7 @@ describe('dashboard', () => {
       recent: anyList,
       month: '2026-12',
     });
-    expect(dashboard.toCategorise.map((item) => item.payee).toSorted(inTextOrder)).toEqual(['Shop', 'Unknown']);
+    expect(dashboard.toCategorise.map((item) => item.payee).toSorted(compareText)).toEqual(['Shop', 'Unknown']);
     expect(dashboard.toCategorise[0]).toMatchObject({ pending: false, date: '2026-12-01', amount: -100, memo: '' });
   });
 

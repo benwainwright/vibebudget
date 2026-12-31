@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 import type { ComponentProps } from 'react';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { CategoryEditor } from '#src/components/features/budget/CategoryEditor/CategoryEditor.tsx';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { Opened } from '#stories/support/Opened.tsx';
@@ -25,11 +25,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const EditCategory: Story = { args: { editing: { kind: 'category', category: required(CATEGORIES[2]) } } };
+export const EditCategory: Story = { args: { editing: { kind: 'category', category: requirePresent(CATEGORIES[2]) } } };
 
-export const EditGroup: Story = { args: { editing: { kind: 'group', group: required(GROUPS[1]) } } };
+export const EditGroup: Story = { args: { editing: { kind: 'group', group: requirePresent(GROUPS[1]) } } };
 
-export const AddCategory: Story = { args: { editing: { kind: 'new-category', group: required(GROUPS[1]) } } };
+export const AddCategory: Story = { args: { editing: { kind: 'new-category', group: requirePresent(GROUPS[1]) } } };
 
 export const AddGroup: Story = { args: { editing: { kind: 'new-group' } } };
 

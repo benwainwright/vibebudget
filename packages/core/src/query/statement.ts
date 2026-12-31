@@ -1,7 +1,7 @@
-import { required, valueIfKnown, isKeyOf, keysOf } from '#src/lookup.ts';
-import { atCursor, completeQuery, highlightQuery, quoteValue, type QueryCompletion, type QueryRole } from './complete.ts';
-import { isKeyword, lower, RULE_SET_FIELDS, tokenize, type QueryToken, type RuleSetField } from './language.ts';
-import { parsedOrError, ParseError, type QueryError } from './parse-error.ts';
+import { requirePresent, findValueIfKnown, isKeyOf, listKeys } from '#src/lookup.ts';
+import { findAtCursor, completeQuery, highlightQuery, quoteValue, type QueryCompletion, type QueryRole } from './complete.ts';
+import { isKeyword, toLowerCase, RULE_SET_FIELDS, tokenize, type QueryToken, type RuleSetField } from './language.ts';
+import { parseOrError, ParseError, type QueryError } from './parse-error.ts';
 import { parseQuery } from './parse.ts';
 import { TokenReader } from './token-reader.ts';
 
@@ -21,7 +21,7 @@ class StatementParser {
 
   public readStatement(): { statement: RuleStatement } {
     const set = this.readSets();
-    const where = required(this.reader.peek());
+    const where = requirePresent(this.reader.peek());
     if (set.category !== undefined && set.transfer !== undefined) {
       this.reader.fail('Set a category or a transfer, not both', this.reader.tokens[1]);
     }
@@ -46,11 +46,11 @@ class StatementParser {
 
   private readSetField(set: RuleStatement['set']): RuleSetField {
     const field = this.reader.peek();
-    const name = lower(field?.value ?? '');
+    const name = toLowerCase(field?.value ?? '');
     if (field?.kind !== 'word' || !isKeyOf(RULE_SET_FIELDS, name)) {
       this.reader.fail('Expected category, payee, memo or transfer to set', field);
     }
-    if (valueIfKnown(set, name) !== undefined) {
+    if (findValueIfKnown(set, name) !== undefined) {
       this.reader.fail(`${name} is set twice`, field);
     }
     this.reader.skip();
@@ -90,17 +90,17 @@ class StatementParser {
 
 export const isSetStatement = (text: string): boolean => isKeyword(tokenize(text)[0], 'set');
 
-export const parseRuleStatement = (text: string): ParsedStatement => parsedOrError(() => new StatementParser(text).readStatement());
+export const parseRuleStatement = (text: string): ParsedStatement => parseOrError(() => new StatementParser(text).readStatement());
 
 export function formatRuleStatement({ set, where }: RuleStatement): string {
-  const parts = keysOf(RULE_SET_FIELDS).flatMap((field) => {
-    const value = valueIfKnown(set, field);
+  const parts = listKeys(RULE_SET_FIELDS).flatMap((field) => {
+    const value = findValueIfKnown(set, field);
     return value === undefined ? [] : `${field} = ${quoteValue(value)}`;
   });
   return `set ${parts.join(' and ')} where ${where}`;
 }
 
-function whereIndex(tokens: readonly QueryToken[]): number {
+function findWhereIndex(tokens: readonly QueryToken[]): number {
   return tokens.findIndex((token, index) => isKeyword(token, 'where') && index > 0 && tokens[index - 1]?.kind !== 'operator');
 }
 
@@ -114,12 +114,12 @@ function setRole(token: QueryToken, previous: QueryToken | undefined): QueryRole
   if (previous?.kind === 'operator') {
     return token.unterminated === true ? 'error' : 'value';
   }
-  return Object.hasOwn(RULE_SET_FIELDS, lower(token.value)) ? 'field' : 'error';
+  return Object.hasOwn(RULE_SET_FIELDS, toLowerCase(token.value)) ? 'field' : 'error';
 }
 
 export function highlightStatement(text: string): { start: number; end: number; role: QueryRole }[] {
   const tokens = tokenize(text);
-  const where = whereIndex(tokens);
+  const where = findWhereIndex(tokens);
   const parsed = parseRuleStatement(text);
 
   const isError = ({ start }: QueryToken) => !parsed.ok && parsed.error.start === start && start < text.length;
@@ -131,22 +131,22 @@ export function highlightStatement(text: string): { start: number; end: number; 
   if (where === -1) {
     return parts;
   }
-  const offset = required(tokens.at(where)).end;
+  const offset = requirePresent(tokens.at(where)).end;
   return [...parts, ...highlightQuery(text.slice(offset), offset)];
 }
 
 export function completeStatement(text: string, cursor: number): QueryCompletion {
   const tokens = tokenize(text);
-  const where = whereIndex(tokens);
-  const offset = where === -1 ? Infinity : required(tokens.at(where)).end;
+  const where = findWhereIndex(tokens);
+  const offset = where === -1 ? Infinity : requirePresent(tokens.at(where)).end;
   if (cursor > offset) {
     const completion = completeQuery(text.slice(offset), cursor - offset);
     return { ...completion, from: completion.from + offset, to: completion.to + offset };
   }
-  const { before, prefix, from, to } = atCursor(tokens, cursor);
-  const expect = expectedAfter(before.length);
+  const { before, prefix, from, to } = findAtCursor(tokens, cursor);
+  const expect = findExpectedAfter(before.length);
 
-  const field = lower(before.slice(-FIELD_AND_EQUALS)[0]?.value ?? '');
+  const field = toLowerCase(before.slice(-FIELD_AND_EQUALS)[0]?.value ?? '');
   return { expect, ...(expect === 'assigned' && isKeyOf(RULE_SET_FIELDS, field) && { field }), prefix, from, to, open: 0 };
 }
 
@@ -154,5 +154,5 @@ const FIELD_AND_EQUALS = 2;
 
 const SET_CYCLE = ['assign', 'equals', 'assigned', 'assign-next'] as const;
 
-const expectedAfter = (tokens: number): QueryCompletion['expect'] =>
-  tokens === 0 ? 'set' : required(SET_CYCLE[(tokens - 1) % SET_CYCLE.length]);
+const findExpectedAfter = (tokens: number): QueryCompletion['expect'] =>
+  tokens === 0 ? 'set' : requirePresent(SET_CYCLE[(tokens - 1) % SET_CYCLE.length]);

@@ -1,4 +1,4 @@
-import { amountGivenUp, givenUpAfterAdding, required } from '@budget/core';
+import { computeAmountGivenUp, computeGivenUpAfterAdding, requirePresent } from '@budget/core';
 import type { CategoryTarget, GivenUp, Month, TargetSnooze } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { and, eq } from 'drizzle-orm';
@@ -29,7 +29,7 @@ export class TargetsStore {
       .onConflictDoUpdate({ target: [schema.categoryTargets.categoryId, schema.categoryTargets.month], set: target })
       .returning();
     await this.setGivenUp({ month, categoryId, amount: 0 });
-    return required(saved);
+    return requirePresent(saved);
   }
 
   public async resetTarget(month: Month, categoryId: string): Promise<void> {
@@ -62,9 +62,9 @@ export class TargetsStore {
 
   public async giveBackAdded({ month, categoryId, amount }: GivenUp): Promise<void> {
     const givenUp = await this.listGivenUp();
-    const targetGivenUp = amountGivenUp({ givenUp, categoryId, month });
+    const targetGivenUp = computeAmountGivenUp({ givenUp, categoryId, month });
     if (targetGivenUp > 0) {
-      await this.setGivenUp({ month, categoryId, amount: givenUpAfterAdding({ targetGivenUp }, amount) });
+      await this.setGivenUp({ month, categoryId, amount: computeGivenUpAfterAdding({ targetGivenUp }, amount) });
     }
   }
 

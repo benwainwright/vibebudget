@@ -1,16 +1,16 @@
-import { required, hasText } from '@budget/core';
+import { requirePresent, hasText } from '@budget/core';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { MockSignIn } from './mock-sign-in.ts';
 
 function answerSignIn(context: Context, signIn: MockSignIn): URL {
-  const redirect = new URL(required(context.req.query('redirect_uri')));
-  redirect.searchParams.set('state', required(context.req.query('state')));
+  const redirect = new URL(requirePresent(context.req.query('redirect_uri')));
+  redirect.searchParams.set('state', requirePresent(context.req.query('state')));
   if (hasText(context.req.query('deny'))) {
     redirect.searchParams.set('error', 'access_denied');
     redirect.searchParams.set('error_description', 'You declined access in Monzo');
   } else {
-    redirect.searchParams.set('code', signIn.newCode());
+    redirect.searchParams.set('code', signIn.createCode());
   }
   return redirect;
 }
@@ -32,7 +32,7 @@ export function signInRoutes(signIn: MockSignIn) {
 export const requireAccess =
   (signIn: MockSignIn): MiddlewareHandler =>
   async (context, next) => {
-    const access = signIn.accessOf(context.req.header('authorization'));
+    const access = signIn.findAccessOf(context.req.header('authorization'));
     if (!access) {
       return context.json({ code: 'unauthorized.bad_access_token', message: 'Invalid access token' }, HttpStatus.Unauthorized);
     }

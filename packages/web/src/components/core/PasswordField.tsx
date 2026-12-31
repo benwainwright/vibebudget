@@ -1,5 +1,5 @@
 import { Field } from './Field.tsx';
-import { definedOnly, hasText, MIN_PASSWORD_LENGTH } from '@budget/core';
+import { pickDefined, hasText, MIN_PASSWORD_LENGTH } from '@budget/core';
 import { Input } from 'antd';
 
 interface PasswordFieldProperties {
@@ -21,7 +21,7 @@ export function PasswordField({ label, value, onChange, isNew = false, error }: 
             onChange(event.currentTarget.value);
           }}
           autoComplete={isNew ? 'new-password' : 'current-password'}
-          {...definedOnly({ status: hasText(error) ? ('error' as const) : undefined })}
+          {...pickDefined({ status: hasText(error) ? ('error' as const) : undefined })}
         />
       )}
     </Field>

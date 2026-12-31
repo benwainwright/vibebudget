@@ -7,7 +7,7 @@ import { deleteItem, editItem } from '#src/components/core/MoreMenu/usual-items.
 import { ChangePanel } from '#src/components/domain/payments/ChangePayment/ChangePanel.tsx';
 import { useChangePayment } from '#src/components/domain/payments/ChangePayment/useChangePayment.ts';
 import { formatDate } from '#src/lib/format.ts';
-import { scheduleWarning } from './schedule-warning.ts';
+import { describeScheduleWarning } from './schedule-warning.ts';
 import { isInactive } from './sorting.ts';
 import type { Schedules } from './useRecurringPage.ts';
 
@@ -47,7 +47,7 @@ export function ScheduleButtons({ series, today, setEditing, cancel, remove }: R
   const stop = stopItem(series, () => {
     cancel.mutate(series);
   });
-  const askDelete = deleteItem(scheduleWarning(series), () => {
+  const askDelete = deleteItem(describeScheduleWarning(series), () => {
     remove(series);
   });
   const items = [edit, ...(change ? [change] : []), ...(isInactive(series, today) ? [] : [stop]), askDelete];

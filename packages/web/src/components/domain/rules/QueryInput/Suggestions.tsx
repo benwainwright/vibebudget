@@ -1,7 +1,7 @@
 import styles from './QueryInput.module.css';
 import { theme } from 'antd';
 import { DatePanel } from '#src/components/core/DatePanel/DatePanel.tsx';
-import { popupStyle } from './shared-style.ts';
+import { buildPopupStyle } from './shared-style.ts';
 import { SuggestionList } from './SuggestionList.tsx';
 import type { useQueryInput } from './useQueryInput.ts';
 
@@ -16,7 +16,7 @@ export function Suggestions({ listId, choices, accept, completion }: Suggestions
     <div className={styles['queryPopups']}>
       {choices.isShowing && <SuggestionList listId={listId} choices={choices} accept={accept} />}
       {choices.isPicking && (
-        <div style={{ ...popupStyle(token), fontFamily: token.fontFamily }}>
+        <div style={{ ...buildPopupStyle(token), fontFamily: token.fontFamily }}>
           <DatePanel
             typed={completion.prefix}
             onPick={(date) => {

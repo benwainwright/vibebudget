@@ -1,10 +1,10 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import type { Rule } from '@budget/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { updateList } from '#src/cache/lists.ts';
-import { temporaryId } from '#src/cache/temporary-id.ts';
+import { getTemporaryId } from '#src/cache/temporary-id.ts';
 import { applyRules } from '#src/pages/RulesPage/apply-rules.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import type { RuleFields } from './types.ts';
@@ -20,8 +20,8 @@ export function useSaveRule(rule: Rule | null) {
   return useOptimistic({
     mutationFn: async ({ fields, isApplied, isOverwriting }: SaveRuleInput) => {
       const saved = rule
-        ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: fields }, sentOnce()))
-        : await unwrap(client.rules.$post({ json: fields }, sentOnce()));
+        ? await unwrap(client.rules[':id'].$patch({ param: { id: rule.id }, json: fields }, sendOnce()))
+        : await unwrap(client.rules.$post({ json: fields }, sendOnce()));
       if (isApplied) {
         await applyRules({ queryClient, recategorise: isOverwriting, ruleId: saved.id });
       }
@@ -36,7 +36,7 @@ export function useSaveRule(rule: Rule | null) {
         change: (rules) =>
           rule
             ? rules.map((existing) => (existing.id === rule.id ? { ...existing, ...fields } : existing))
-            : [...rules, { id: temporaryId(), sortOrder: Number.MAX_SAFE_INTEGER, ...fields }],
+            : [...rules, { id: getTemporaryId(), sortOrder: Number.MAX_SAFE_INTEGER, ...fields }],
       });
     },
   });

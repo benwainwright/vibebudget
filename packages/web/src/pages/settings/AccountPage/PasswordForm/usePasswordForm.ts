@@ -1,5 +1,5 @@
 import { changePasswordSchema } from '@budget/core';
-import { problemsByField } from '#src/lib/problems-by-field.ts';
+import { groupProblemsByField } from '#src/lib/problems-by-field.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { useState, type SubmitEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -21,7 +21,7 @@ export function usePasswordForm() {
     },
     onError: notifyError,
   });
-  const { problems, show, isRight } = useProblems(problemsByField(changePasswordSchema.safeParse({ current, password })));
+  const { problems, show, isRight } = useProblems(groupProblemsByField(changePasswordSchema.safeParse({ current, password })));
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (isRight()) {

@@ -26,7 +26,7 @@ const countColumn = ({ isNarrow, sortable }: ColumnsInput): Columns[number] => (
   align: 'right',
 });
 
-const lastColumn = ({ sortable }: ColumnsInput): Columns[number] => ({
+const buildLastColumn = ({ sortable }: ColumnsInput): Columns[number] => ({
   title: 'Last seen',
   key: 'lastDate',
   ...sortable('lastDate'),
@@ -35,7 +35,7 @@ const lastColumn = ({ sortable }: ColumnsInput): Columns[number] => ({
 });
 
 const nameColumns = ({ knownTags, linked, isSearched, isNarrow, sortable }: ColumnsInput): Columns => {
-  const tags = (payee: PayeeSummary) => <PayeeTags payee={payee} known={knownTags} autoFocus={payee.name === linked && !isSearched} />;
+  const listTags = (payee: PayeeSummary) => <PayeeTags payee={payee} known={knownTags} autoFocus={payee.name === linked && !isSearched} />;
   if (isNarrow) {
     return [
       {
@@ -46,7 +46,7 @@ const nameColumns = ({ knownTags, linked, isSearched, isNarrow, sortable }: Colu
         render: (_item, payee) => (
           <>
             <PayeeNameCell payee={payee} />
-            <div style={{ marginInlineStart: -TAGS_INSET }}>{tags(payee)}</div>
+            <div style={{ marginInlineStart: -TAGS_INSET }}>{listTags(payee)}</div>
           </>
         ),
       },
@@ -54,11 +54,11 @@ const nameColumns = ({ knownTags, linked, isSearched, isNarrow, sortable }: Colu
   }
   return [
     { title: 'Payee', key: 'name', rowScope: 'row', ...sortable('name'), render: (_item, payee) => <PayeeNameCell payee={payee} /> },
-    { title: 'Tags', key: 'tags', width: WIDTHS.tags, render: (_item, payee) => tags(payee) },
+    { title: 'Tags', key: 'tags', width: WIDTHS.tags, render: (_item, payee) => listTags(payee) },
   ];
 };
 
-export const payeeColumns = (input: ColumnsInput): Columns => [
+export const listPayeeColumns = (input: ColumnsInput): Columns => [
   {
     key: 'choose',
     title: <PickAll shown={input.names} picked={input.selected} pick={input.pick} />,
@@ -75,5 +75,5 @@ export const payeeColumns = (input: ColumnsInput): Columns => [
   },
   ...nameColumns(input),
   countColumn(input),
-  ...(input.isNarrow ? [] : [lastColumn(input)]),
+  ...(input.isNarrow ? [] : [buildLastColumn(input)]),
 ];

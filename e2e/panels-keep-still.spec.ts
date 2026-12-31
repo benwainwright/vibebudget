@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { expect, test, type Page } from '@playwright/test';
 import { signedIn } from './signed-in.ts';
 import { Api } from './support.ts';
@@ -31,7 +31,7 @@ test('keeps a page with a scrollbar still while a panel slides in and out', asyn
     scrollHeight: document.documentElement.scrollHeight,
     clientWidth: document.documentElement.clientWidth,
   }));
-  const { width, height } = required(page.viewportSize());
+  const { width, height } = requirePresent(page.viewportSize());
   expect(scrollHeight).toBeGreaterThan(height);
   expect(clientWidth).toBeLessThan(width);
   await watchWidth(page);

@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { clearBadge } from './badge.ts';
@@ -20,8 +20,8 @@ export function stopPush(): void {
 
 const register = async (subscription: PushSubscription) => {
   try {
-    const given = required(subscription.toJSON().keys);
-    const keys = { p256dh: required(given['p256dh']), auth: required(given['auth']) };
+    const given = requirePresent(subscription.toJSON().keys);
+    const keys = { p256dh: requirePresent(given['p256dh']), auth: requirePresent(given['auth']) };
     await unwrap(client.push.subscriptions.$post({ json: { endpoint: subscription.endpoint, keys } }));
   } catch (error) {
     await subscription.unsubscribe();
@@ -39,15 +39,15 @@ export async function subscribePush(): Promise<void> {
   await register(await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey }));
 }
 
-const currentSubscription = async () => {
+const findCurrentSubscription = async () => {
   const registration = await navigator.serviceWorker.getRegistration();
   return registration ? registration.pushManager.getSubscription() : null;
 };
 
-export const isPushOn = async (): Promise<boolean> => (await currentSubscription()) !== null;
+export const isPushOn = async (): Promise<boolean> => (await findCurrentSubscription()) !== null;
 
 export async function unsubscribePush(): Promise<void> {
-  const subscription = await currentSubscription();
+  const subscription = await findCurrentSubscription();
   if (!subscription) {
     return;
   }

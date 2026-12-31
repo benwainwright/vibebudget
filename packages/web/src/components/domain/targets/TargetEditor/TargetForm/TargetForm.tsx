@@ -10,7 +10,7 @@ import type { Month, TargetRule } from '@budget/core';
 import type { ReactNode } from 'react';
 
 import { StartNote } from './StartNote.tsx';
-import { modeLabel } from './mode-options.ts';
+import { describeModeLabel } from './mode-options.ts';
 
 import { DateField } from '#src/components/core/DateField/DateField.tsx';
 
@@ -43,7 +43,7 @@ export function TargetForm({ month, rule, setHere, intro, extra, onCancel, onDel
       <WeekdayField {...form} />
       <MonthDayField {...form} />
       {form.kind === 'yearly' && <DateField label="By" value={form.date} onChange={form.setDate} error={form.show(form.problems.date)} />}
-      <ModeField label={modeLabel(form.kind)} value={form.mode} onChange={form.setMode} options={modes} />
+      <ModeField label={describeModeLabel(form.kind)} value={form.mode} onChange={form.setMode} options={modes} />
       <CustomDates {...form} />
       {extra?.(isShort)}
     </PanelForm>

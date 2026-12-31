@@ -1,7 +1,7 @@
-import { valueIfKnown, hasText } from '@budget/core';
+import { findValueIfKnown, hasText } from '@budget/core';
 import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'bun:test';
-import { budgetSchemaName, dropBudget, poolIn } from '#src/db/budget-schema.ts';
+import { getBudgetSchemaName, dropBudget, wrapPoolIn } from '#src/db/budget-schema.ts';
 import type { Database } from '#src/db/client.ts';
 
 const NAME = `budget_${'a'.repeat(32)}`;
@@ -13,13 +13,13 @@ function fakePool(fails: Record<string, string> = {}) {
   const query = vi.fn((query: string | { text: string }) => {
     const text = typeof query === 'string' ? query : query.text;
     asked.push(text);
-    if (hasText(valueIfKnown(fails, text))) {
-      throw new Error(valueIfKnown(fails, text));
+    if (hasText(findValueIfKnown(fails, text))) {
+      throw new Error(findValueIfKnown(fails, text));
     }
     return Promise.resolve({ rows: [text] });
   });
   const pool = { connect: () => Promise.resolve({ query, release }) } as unknown as Pool;
-  return { asked, release, pool: poolIn(pool, NAME) };
+  return { asked, release, pool: wrapPoolIn(pool, NAME) };
 }
 
 describe('a budget’s connections', () => {
@@ -53,8 +53,8 @@ describe('a budget’s connections', () => {
 });
 
 it('never puts anything but a budget’s name in SQL', async () => {
-  expect(budgetSchemaName('0a1b2c3d-0000-4000-8000-000000000000')).toBe('budget_0a1b2c3d000040008000000000000000');
-  expect(() => budgetSchemaName('x"; drop schema public')).toThrow('isn’t the name of a budget’s schema');
+  expect(getBudgetSchemaName('0a1b2c3d-0000-4000-8000-000000000000')).toBe('budget_0a1b2c3d000040008000000000000000');
+  expect(() => getBudgetSchemaName('x"; drop schema public')).toThrow('isn’t the name of a budget’s schema');
   const database = Object.create(null) as Database;
   await expect(dropBudget(database, 'public')).rejects.toThrow('isn’t the name of a budget’s schema');
 });

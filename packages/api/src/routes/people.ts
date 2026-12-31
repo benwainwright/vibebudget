@@ -1,4 +1,4 @@
-import { responseEtag } from '#src/app/answer-not-modified.ts';
+import { declareResponseEtag } from '#src/app/answer-not-modified.ts';
 import { changePasswordSchema, newUserSchema, monzoClientSchema, resetPasswordSchema, updateMeSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono, type MiddlewareHandler } from 'hono';
@@ -12,13 +12,13 @@ export interface SignedIn {
   Variables: { person: Person };
 }
 
-function meRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
+function createMeRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
   return new Hono<SignedIn>()
-    .get('/me', responseEtag, (request) => request.json(people.me(request.get('person')), HttpStatus.Ok))
+    .get('/me', declareResponseEtag, (request) => request.json(people.describeMe(request.get('person')), HttpStatus.Ok))
 
     .patch('/me', zValidator('json', updateMeSchema), async (request) => {
       const renamed = await people.rename(request.get('person').id, request.req.valid('json').name);
-      return request.json(people.me(renamed), HttpStatus.Ok);
+      return request.json(people.describeMe(renamed), HttpStatus.Ok);
     })
 
     .post('/me/password', zValidator('json', changePasswordSchema), async (request) => {
@@ -35,17 +35,17 @@ function meRoutes({ people, authSecret }: AppDependencies, now: () => Date) {
 
     .put('/me/monzo-client', zValidator('json', monzoClientSchema), async (request) => {
       const person = request.get('person');
-      if (people.me(person).ownMonzoClient === null) {
+      if (people.describeMe(person).ownMonzoClient === null) {
         throw new BadRequestError('Your Monzo client is set with MONZO_CLIENT_ID');
       }
       const changed = await people.setMonzoClient(person.id, request.req.valid('json'));
-      return request.json(people.me(changed), HttpStatus.Ok);
+      return request.json(people.describeMe(changed), HttpStatus.Ok);
     });
 }
 
-function usersRoutes({ people, ...dependencies }: AppDependencies, now: () => Date) {
+function createUsersRoutes({ people, ...dependencies }: AppDependencies, now: () => Date) {
   return new Hono<SignedIn>()
-    .get('/users', responseEtag, async (request) => request.json(await people.summaries(), HttpStatus.Ok))
+    .get('/users', declareResponseEtag, async (request) => request.json(await people.listSummaries(), HttpStatus.Ok))
 
     .post('/users', zValidator('json', newUserSchema), async (request) => {
       const { name, password } = request.req.valid('json');
@@ -72,9 +72,9 @@ function usersRoutes({ people, ...dependencies }: AppDependencies, now: () => Da
 const requireAdmin: MiddlewareHandler<SignedIn> = async (request, next) =>
   request.get('person').isAdmin ? next() : request.json({ error: 'Only the admin can do this' }, HttpStatus.Forbidden);
 
-export function peopleRoutes(dependencies: AppDependencies, now: () => Date) {
+export function createPeopleRoutes(dependencies: AppDependencies, now: () => Date) {
   return new Hono<SignedIn>()
-    .route('/', meRoutes(dependencies, now))
+    .route('/', createMeRoutes(dependencies, now))
     .use('/users/*', requireAdmin)
-    .route('/', usersRoutes(dependencies, now));
+    .route('/', createUsersRoutes(dependencies, now));
 }

@@ -2,10 +2,10 @@ import {
   INCOME_CATEGORY_ID,
   computeBudget,
   formatMoney,
-  givenUpAfterAdding,
-  givenUpAfterTaking,
-  linesOf,
-  monthOf,
+  computeGivenUpAfterAdding,
+  computeGivenUpAfterTaking,
+  listLinesOf,
+  getMonthOf,
   moveMoneySchema,
   resetSchema,
   type BudgetCategoryLine,
@@ -21,21 +21,21 @@ import { BadRequestError } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import { type AppContext, monthParameter } from '#src/routes/context.ts';
-import { monthReader } from './month-reader.ts';
+import { createMonthReader } from './month-reader.ts';
 
-type BudgetWriter = Pick<AppContext, 'repository' | 'now' | 'today'>;
+type BudgetWriter = Pick<AppContext, 'repository' | 'readNow' | 'readToday'>;
 type MoneyMove = z.infer<typeof moveMoneySchema>;
 
-async function readBudget({ repository, today }: BudgetWriter, month: Month): Promise<BudgetMonth> {
-  return computeBudget({ input: await repository.budget.budgetInput(today()), month, current: monthOf(today()) });
+async function readBudget({ repository, readToday }: BudgetWriter, month: Month): Promise<BudgetMonth> {
+  return computeBudget({ input: await repository.budget.readBudgetInput(readToday()), month, current: getMonthOf(readToday()) });
 }
 
-async function clearAssigned({ repository, now }: BudgetWriter, month: Month): Promise<void> {
+async function clearAssigned({ repository, readNow }: BudgetWriter, month: Month): Promise<void> {
   const assignments = await repository.assignments.listAssignments();
   const assigned = assignments.filter((assignment) => assignment.month === month);
   await repository.assignments.clearAssignments(month);
   const changes = assigned.map(({ categoryId, amount }) => [categoryId, -amount] as const);
-  await repository.history.recordBudgetMove({ month, how: 'reset assigned', sides: changes, now: now() });
+  await repository.history.recordBudgetMove({ month, how: 'reset assigned', sides: changes, now: readNow() });
 }
 
 async function resetAssigned(writer: BudgetWriter, month: Month): Promise<void> {
@@ -58,13 +58,13 @@ interface TakeBackInput {
   taken: readonly { line: BudgetCategoryLine; amount: Minor }[];
 }
 
-async function takeBack({ writer: { repository, now }, month, how, taken }: TakeBackInput): Promise<void> {
+async function takeBack({ writer: { repository, readNow }, month, how, taken }: TakeBackInput): Promise<void> {
   const changed = taken.filter(({ amount }) => amount !== 0);
   for (const { line, amount } of changed) {
     await repository.assignments.assign({ month, categoryId: line.id, amount: line.assigned - amount });
   }
   const sides = changed.map(({ line, amount }) => [line.id, -amount] as const);
-  await repository.history.recordBudgetMove({ month, how, sides, now: now() });
+  await repository.history.recordBudgetMove({ month, how, sides, now: readNow() });
 }
 
 interface ResetInput {
@@ -73,11 +73,11 @@ interface ResetInput {
   categoryIds?: readonly string[] | undefined;
 }
 
-const linesToReset = (budget: BudgetMonth, categoryIds: ResetInput['categoryIds']): BudgetCategoryLine[] =>
-  linesOf(budget).filter((line) => categoryIds?.includes(line.id) ?? true);
+const findLinesToReset = (budget: BudgetMonth, categoryIds: ResetInput['categoryIds']): BudgetCategoryLine[] =>
+  listLinesOf(budget).filter((line) => categoryIds?.includes(line.id) ?? true);
 
 async function resetAvailable({ writer, month, categoryIds }: ResetInput): Promise<void> {
-  const lines = linesToReset(await readBudget(writer, month), categoryIds);
+  const lines = findLinesToReset(await readBudget(writer, month), categoryIds);
   await takeBack({ writer, month, how: 'reset available', taken: lines.map((line) => ({ line, amount: line.available })) });
 }
 
@@ -87,35 +87,35 @@ async function resetOnwards(writer: BudgetWriter, month: Month): Promise<void> {
 }
 
 async function resetOverfunded({ writer, month, categoryIds }: ResetInput): Promise<void> {
-  const today = writer.today();
-  if (month !== monthOf(today)) {
+  const today = writer.readToday();
+  if (month !== getMonthOf(today)) {
     throw new BadRequestError('Only this month’s overfunding can be reset');
   }
-  const readMonth = await monthReader({ repository: writer.repository, today });
-  const lines = linesToReset(readMonth(month), categoryIds);
+  const readMonth = await createMonthReader({ repository: writer.repository, today });
+  const lines = findLinesToReset(readMonth(month), categoryIds);
   const taken = lines.map((line) => ({ line, amount: Math.max(line.surplus ?? 0, 0) }));
   await takeBack({ writer, month, how: 'reset overfunded', taken });
 }
 
-function sourceOfMove(budget: BudgetMonth, categoryId: string): { name: string; available: Minor } | undefined {
+function findSourceOfMove(budget: BudgetMonth, categoryId: string): { name: string; available: Minor } | undefined {
   return categoryId === INCOME_CATEGORY_ID
     ? { name: 'Ready to Assign', available: budget.readyToAssign }
-    : linesOf(budget).find((line) => line.id === categoryId);
+    : listLinesOf(budget).find((line) => line.id === categoryId);
 }
 
 function requireEnough(budget: BudgetMonth, { fromCategoryId, amount }: MoneyMove): void {
-  const source = sourceOfMove(budget, fromCategoryId);
+  const source = findSourceOfMove(budget, fromCategoryId);
   if (!source || amount <= source.available) {
     return;
   }
   throw new BadRequestError(`${source.name} only has ${formatMoney({ amount: Math.max(source.available, 0) })} to move`);
 }
 
-function givenUpAfterMove(line: BudgetCategoryLine, { fromCategoryId, toCategoryId, amount }: MoneyMove): Minor {
+function computeGivenUpAfterMove(line: BudgetCategoryLine, { fromCategoryId, toCategoryId, amount }: MoneyMove): Minor {
   if (line.id === fromCategoryId) {
-    return givenUpAfterTaking(line, amount);
+    return computeGivenUpAfterTaking(line, amount);
   }
-  return givenUpAfterAdding(line, line.id === toCategoryId ? amount : 0);
+  return computeGivenUpAfterAdding(line, line.id === toCategoryId ? amount : 0);
 }
 
 interface RememberGivenUpInput {
@@ -125,8 +125,8 @@ interface RememberGivenUpInput {
 }
 
 async function rememberGivenUp({ repository, budget, move }: RememberGivenUpInput): Promise<void> {
-  for (const line of linesOf(budget)) {
-    const amount = givenUpAfterMove(line, move);
+  for (const line of listLinesOf(budget)) {
+    const amount = computeGivenUpAfterMove(line, move);
     if (amount !== line.targetGivenUp) {
       await repository.targets.setGivenUp({ month: budget.month, categoryId: line.id, amount });
     }
@@ -134,14 +134,14 @@ async function rememberGivenUp({ repository, budget, move }: RememberGivenUpInpu
 }
 
 async function moveMoney({ writer, month, move }: { writer: BudgetWriter; month: Month; move: MoneyMove }): Promise<void> {
-  const { repository, now } = writer;
+  const { repository, readNow } = writer;
   const { fromCategoryId, toCategoryId, amount } = move;
   const budget = await readBudget(writer, month);
   requireEnough(budget, move);
   await repository.assignments.moveMoney({ month, fromCategoryId, toCategoryId, amount });
   await rememberGivenUp({ repository, budget, move });
   const sides = [[fromCategoryId, -amount] as const, [toCategoryId, amount] as const];
-  await repository.history.recordBudgetMove({ month, how: 'move', sides, now: now() });
+  await repository.history.recordBudgetMove({ month, how: 'move', sides, now: readNow() });
 }
 
 export function moveRoutes(context: AppContext) {

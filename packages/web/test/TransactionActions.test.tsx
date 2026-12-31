@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'bun:test';
-import { queryFor, ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
+import { getQueryFor, toRule, buildScheduleFrom } from '#src/lib/from-transaction.ts';
 import { account, choose, mockApi, openMenu, page, placeholderOf, renderApp } from './support/harness.tsx';
 
 const groups = [{ id: 'g1', name: 'Spending', sortOrder: 1, potId: null }];
@@ -42,14 +42,14 @@ const payee = (name: string) => ({ name, count: 1, lastDate: '2026-12-02', renam
 describe('making things from a transaction', () => {
   it('suggests a query, a rule and a schedule like the transaction', () => {
     const shop = tx('LONDIS', { amount: -2599, categoryId: 'groceries' });
-    expect(queryFor(shop as never)).toBe('payee ~~ LONDIS and direction = out and amount >= 23.39 and amount <= 28.59');
-    expect(ruleFrom(tx('', { amount: 500, categoryId: 'split' }) as never)).toEqual({
+    expect(getQueryFor(shop as never)).toBe('payee ~~ LONDIS and direction = out and amount >= 23.39 and amount <= 28.59');
+    expect(toRule(tx('', { amount: 500, categoryId: 'split' }) as never)).toEqual({
       name: 'New rule',
       query: 'direction = in and amount >= 4.50 and amount <= 5.50',
       categoryId: null,
     });
-    expect(ruleFrom(shop as never)).toEqual({ name: 'LONDIS', query: 'payee = LONDIS', categoryId: 'groceries' });
-    expect(scheduleFrom(tx('ACME', { amount: 300_000, categoryId: 'income' }) as never)).toMatchObject({
+    expect(toRule(shop as never)).toEqual({ name: 'LONDIS', query: 'payee = LONDIS', categoryId: 'groceries' });
+    expect(buildScheduleFrom(tx('ACME', { amount: 300_000, categoryId: 'income' }) as never)).toMatchObject({
       name: 'ACME',
       frequency: 'monthly',
       amount: 300_000,
@@ -57,9 +57,9 @@ describe('making things from a transaction', () => {
       isSalary: true,
     });
     expect(
-      scheduleFrom(tx('Savings', { amount: -500, categoryId: 'transfer', transferAccountId: 'acc-2' }) as never).categoryId,
+      buildScheduleFrom(tx('Savings', { amount: -500, categoryId: 'transfer', transferAccountId: 'acc-2' }) as never).categoryId,
     ).toBeNull();
-    expect(scheduleFrom(tx('', { amount: -5 }) as never)).toMatchObject({ name: 'New scheduled payment', isSalary: false });
+    expect(buildScheduleFrom(tx('', { amount: -5 }) as never)).toMatchObject({ name: 'New scheduled payment', isSalary: false });
   });
 
   it('creates a rule from a transaction', async () => {
@@ -272,8 +272,8 @@ describe('transfers', () => {
 
   it('makes rules and schedules by the name a transfer came with', () => {
     const atm = transfer({ id: 't1', originalPayee: 'ATM', transferAccountId: 'acc-2' }) as never;
-    expect(ruleFrom(atm)).toEqual({ name: 'ATM', query: 'payee = ATM', categoryId: 'transfer:acc-2' });
-    expect(scheduleFrom(atm)).toMatchObject({ name: 'ATM', query: expect.stringContaining('payee ~~ ATM') as unknown });
+    expect(toRule(atm)).toEqual({ name: 'ATM', query: 'payee = ATM', categoryId: 'transfer:acc-2' });
+    expect(buildScheduleFrom(atm)).toMatchObject({ name: 'ATM', query: expect.stringContaining('payee ~~ ATM') as unknown });
   });
 
   it('shows the one payee, where the money went, and what it came as unless that says no more', async () => {

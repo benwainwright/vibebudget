@@ -5,7 +5,7 @@ import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';
 import { LAST_WEEK } from '#stories/support/sample-money.ts';
 
-const shop = ({ name, count }: Pick<PayeeSummary, 'name' | 'count'>): PayeeSummary => ({
+const buildShop = ({ name, count }: Pick<PayeeSummary, 'name' | 'count'>): PayeeSummary => ({
   name,
   count,
   lastDate: LAST_WEEK,
@@ -13,7 +13,7 @@ const shop = ({ name, count }: Pick<PayeeSummary, 'name' | 'count'>): PayeeSumma
   tags: [],
 });
 
-const ALIKE = [shop({ name: 'Corner Shop', count: 14 }), shop({ name: 'Corner Shop Ltd', count: 2 })];
+const ALIKE = [buildShop({ name: 'Corner Shop', count: 14 }), buildShop({ name: 'Corner Shop Ltd', count: 2 })];
 
 const meta = { component: PayeesPage, parameters: onPage({ at: '/settings/payees' }) } satisfies Meta<typeof PayeesPage>;
 

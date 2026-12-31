@@ -1,12 +1,12 @@
-import { type Transaction, inTextOrder, hasText } from '@budget/core';
+import { type Transaction, compareText, hasText } from '@budget/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { browserCache } from '#src/app/query-client.ts';
+import { createBrowserCache } from '#src/app/query-client.ts';
 import { Providers } from '#src/app/Providers/Providers.tsx';
-import { adjustBalance, inOrder, updateList } from '#src/cache/lists.ts';
-import { isUnsaved, temporaryId } from '#src/cache/temporary-id.ts';
+import { adjustBalance, listInOrder, updateList } from '#src/cache/lists.ts';
+import { isUnsaved, getTemporaryId } from '#src/cache/temporary-id.ts';
 import { updateTransactions } from '#src/cache/transaction-lists.ts';
 import { assignInBudget } from '#src/budget/assign-in-budget.ts';
 import { queries } from '#src/queries/queries.ts';
@@ -74,8 +74,8 @@ describe('cache helpers', () => {
     expect((client.getQueryData(['accounts']) as { balance: number }[]).map((first) => first.balance)).toEqual([10_100, 10_000]);
     updateList<number>({ queryClient: client, queryKey: ['numbers'], change: (list) => [...list, 1] });
     expect(client.getQueryData(['numbers'])).toBeUndefined();
-    expect(inOrder([{ id: 'a' }, { id: 'b' }], ['b', 'a'])).toEqual([{ id: 'b' }, { id: 'a' }]);
-    expect(isUnsaved(temporaryId())).toBe(true);
+    expect(listInOrder([{ id: 'a' }, { id: 'b' }], ['b', 'a'])).toEqual([{ id: 'b' }, { id: 'a' }]);
+    expect(isUnsaved(getTemporaryId())).toBe(true);
     expect(isUnsaved('abc')).toBe(false);
   });
 
@@ -413,7 +413,7 @@ describe('saved cache', () => {
   it('keeps the cache in browser storage between visits', async () => {
     mockApi({ 'GET /api/health': { ok: true } });
     render(
-      <Providers env="test" persist={browserCache('build-1')}>
+      <Providers env="test" persist={createBrowserCache('build-1')}>
         <p>Ready</p>
       </Providers>,
     );
@@ -472,7 +472,7 @@ describe('several writes at once', () => {
     expect(keys()).toEqual([]);
     finish.get('accounts')?.();
     await waitFor(() => {
-      expect(keys().toSorted(inTextOrder)).toEqual(names.toSorted(inTextOrder));
+      expect(keys().toSorted(compareText)).toEqual(names.toSorted(compareText));
     });
 
     refetched.mockClear();

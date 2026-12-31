@@ -1,8 +1,8 @@
-import { tip } from '#src/lib/tip.ts';
+import { addTip } from '#src/lib/tip.ts';
 import { PlainButton } from '#src/components/core/PlainButton.tsx';
 import { Typography } from 'antd';
 import { SpokenOnly } from '#src/components/core/SpokenOnly/SpokenOnly.tsx';
-import { shortTargetText, targetText } from './target-text.ts';
+import { describeShortTargetText, describeTargetText } from './target-text.ts';
 import type { useTargetEditor } from '#src/components/domain/targets/TargetEditor/useTargetEditor.ts';
 import type { Properties } from '#src/components/domain/targets/TargetEditor/types.ts';
 
@@ -15,7 +15,7 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
   const said = rule && { rule, snoozed, toGo, givenUp };
   return (
     <PlainButton
-      {...tip(said ? targetText(said) : undefined)}
+      {...addTip(said ? describeTargetText(said) : undefined)}
       disabled={disabled}
       onClick={() => {
         setShown(true);
@@ -26,7 +26,7 @@ export function TargetButton({ setShown, setOpened, toGo, name, disabled, rule, 
         type={rule && toGo === 0 && !snoozed ? 'success' : 'secondary'}
         style={{ fontSize: '0.75rem', textDecoration: rule === null ? undefined : 'underline dotted' }}
       >
-        {said ? shortTargetText(said) : 'Add target'}
+        {said ? describeShortTargetText(said) : 'Add target'}
       </Typography.Text>
       <SpokenOnly>{said ? `, target for ${name}` : ` for ${name}`}</SpokenOnly>
     </PlainButton>

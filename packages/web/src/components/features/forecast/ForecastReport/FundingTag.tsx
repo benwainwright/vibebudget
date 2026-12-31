@@ -1,7 +1,7 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import type { ForecastEvent } from '@budget/core';
 import { Tag } from 'antd';
-import { formatDate, money } from '#src/lib/format.ts';
+import { formatDate, formatMoneyAmount } from '#src/lib/format.ts';
 
 interface FundingTagProperties {
   readonly event: ForecastEvent;
@@ -12,12 +12,12 @@ export function FundingTag({ event: { target, funded, madeUp } }: FundingTagProp
     return null;
   }
   const asked = -target;
-  const fundedInAll = required(funded) + (madeUp?.amount ?? 0);
+  const fundedInAll = requirePresent(funded) + (madeUp?.amount ?? 0);
   const byWhen = madeUp ? ` by ${formatDate(madeUp.by)}` : '';
   if (fundedInAll < asked) {
     return (
       <Tag color="orange">
-        {money(fundedInAll)} of {money(asked)} funded{byWhen}
+        {formatMoneyAmount(fundedInAll)} of {formatMoneyAmount(asked)} funded{byWhen}
       </Tag>
     );
   }

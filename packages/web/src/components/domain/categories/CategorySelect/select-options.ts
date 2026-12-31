@@ -14,14 +14,14 @@ export interface OptionGroup {
   readonly options: CategoryOption[];
 }
 
-const optionOf = ({ id, name, available, needs }: Choice): CategoryOption => ({ value: id, label: name, available, needs });
+const buildOptionOf = ({ id, name, available, needs }: Choice): CategoryOption => ({ value: id, label: name, available, needs });
 
-function entriesOf(group: string, choices: readonly Choice[]): (CategoryOption | OptionGroup)[] {
-  const options = choices.filter((choice) => choice.group === group).map((choice) => optionOf(choice));
+function listEntriesOf(group: string, choices: readonly Choice[]): (CategoryOption | OptionGroup)[] {
+  const options = choices.filter((choice) => choice.group === group).map((choice) => buildOptionOf(choice));
   return group === '' ? options : [{ label: group, title: group, options }];
 }
 
 export function selectOptions(choices: readonly Choice[]): (CategoryOption | OptionGroup)[] {
   const groups = new Set(choices.map(({ group }) => group));
-  return [...groups].flatMap((group) => entriesOf(group, choices));
+  return [...groups].flatMap((group) => listEntriesOf(group, choices));
 }

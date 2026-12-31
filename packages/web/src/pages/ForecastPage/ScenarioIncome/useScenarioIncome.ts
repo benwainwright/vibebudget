@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import type { EditedPayment } from '#src/pages/ForecastPage/ScenarioPaymentForm/ScenarioPaymentForm.tsx';
 import {
-  required,
+  requirePresent,
   addMonths,
-  monthOf,
-  monthRange,
-  scenarioId,
+  getMonthOf,
+  listMonths,
+  buildScenarioId,
   type PaymentChange,
   type RecurringTransaction,
   type ScenarioOverlay,
 } from '@budget/core';
 import { isIncome } from '#src/pages/ForecastPage/scenario/scenario.ts';
-import { nextIn } from '#src/pages/ForecastPage/scenario/next-in.ts';
+import { findNextIn } from '#src/pages/ForecastPage/scenario/next-in.ts';
 import type { ScenarioIncomeProperties } from './ScenarioIncome.tsx';
 
 export interface ComingIncome {
@@ -26,24 +26,24 @@ const AHEAD_MONTHS = 60;
 export function useScenarioIncome({ base, overlay, applied }: Pick<ScenarioIncomeProperties, 'base' | 'overlay' | 'applied'>) {
   const [edited, setEdited] = useState<EditedPayment | null>(null);
   const { today } = base;
-  const months = monthRange(monthOf(today), addMonths(monthOf(today), AHEAD_MONTHS));
+  const months = listMonths(getMonthOf(today), addMonths(getMonthOf(today), AHEAD_MONTHS));
   const edit = (fields: Pick<EditedPayment, 'payment' | 'replaces'>) => {
     setEdited({ kind: 'income', month: null, target: null, ...fields });
   };
-  const comingFrom = (id: string) => nextIn({ schedule: required(applied.find((each) => each.id === id)), months, today });
+  const findComingFrom = (id: string) => findNextIn({ schedule: requirePresent(applied.find((each) => each.id === id)), months, today });
   const real = base.recurring.filter(isIncome).flatMap((schedule): ComingIncome[] => {
-    const next = nextIn({ schedule, months, today });
+    const next = findNextIn({ schedule, months, today });
     if (!next) {
       return [];
     }
-    const isLeft = comingFrom(schedule.id) !== null;
+    const isLeft = findComingFrom(schedule.id) !== null;
     const isReplaced = overlay.payments.some((payment) => payment.recurringId === schedule.id);
     const stop = overlay.stopped.find((each) => each.recurringId === schedule.id);
     return isReplaced && !isLeft ? [] : [{ schedule, next, stop, isLeft }];
   });
   const own = overlay.payments
     .filter((payment) => payment.amount > 0)
-    .map((payment) => ({ payment, next: comingFrom(scenarioId(payment)) }));
+    .map((payment) => ({ payment, next: findComingFrom(buildScenarioId(payment)) }));
   const stopEditing = () => {
     setEdited(null);
   };

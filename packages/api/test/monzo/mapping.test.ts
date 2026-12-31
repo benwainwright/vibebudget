@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { accountName, isBooked, isPending, isPotTransfer, mapTransaction } from '#src/monzo/mapping.ts';
+import { getAccountName, isBooked, isPending, isPotTransfer, toTransaction } from '#src/monzo/mapping.ts';
 import { tx } from '#test/support/monzo-fixtures.ts';
 
 describe('Monzo mapping', () => {
@@ -15,34 +15,34 @@ describe('Monzo mapping', () => {
   });
 
   it('names the payee after the merchant, the counterparty or the description', () => {
-    expect(mapTransaction(tx({ merchant: { name: 'Shop' }, notes: 'birthday' }))).toEqual({
+    expect(toTransaction(tx({ merchant: { name: 'Shop' }, notes: 'birthday' }))).toEqual({
       importId: 'tx_1',
       date: '2026-12-10',
       amount: -1250,
       payee: 'Shop',
       memo: 'birthday',
     });
-    expect(mapTransaction(tx({ merchant: 'merch_1', counterparty: { name: 'Sam' } })).payee).toBe('Sam');
-    expect(mapTransaction(tx({ merchant: { name: null }, counterparty: { name: '' } })).payee).toBe('SHOP 123 LONDON');
-    expect(mapTransaction(tx({ merchant: null, counterparty: null, notes: null })).memo).toBe('');
+    expect(toTransaction(tx({ merchant: 'merch_1', counterparty: { name: 'Sam' } })).payee).toBe('Sam');
+    expect(toTransaction(tx({ merchant: { name: null }, counterparty: { name: '' } })).payee).toBe('SHOP 123 LONDON');
+    expect(toTransaction(tx({ merchant: null, counterparty: null, notes: null })).memo).toBe('');
     expect(isPotTransfer(tx({ scheme: 'uk_retail_pot', metadata: { pot_id: 'pot_1' } }))).toBe(true);
     expect(isPotTransfer(tx({ description: 'pot_1', metadata: { pot_id: 'pot_1' } }))).toBe(true);
     expect(isPotTransfer(tx({ metadata: {} }))).toBe(false);
     const bill = tx({ scheme: 'bacs', description: 'WATER CO', metadata: { pot_id: 'pot_1' } });
     expect(isPotTransfer(bill)).toBe(false);
-    expect(mapTransaction(bill).potId).toBe('pot_1');
+    expect(toTransaction(bill).potId).toBe('pot_1');
   });
 
   it('dates a payment by the day it was here, not in UTC', () => {
-    expect(mapTransaction(tx({ created: '2026-06-30T23:30:00.000Z' })).date).toBe('2026-07-01');
-    expect(mapTransaction(tx({ created: '2026-06-30T22:30:00.000Z' })).date).toBe('2026-06-30');
-    expect(mapTransaction(tx({ created: '2026-12-31T23:30:00.000Z' })).date).toBe('2026-12-31');
+    expect(toTransaction(tx({ created: '2026-06-30T23:30:00.000Z' })).date).toBe('2026-07-01');
+    expect(toTransaction(tx({ created: '2026-06-30T22:30:00.000Z' })).date).toBe('2026-06-30');
+    expect(toTransaction(tx({ created: '2026-12-31T23:30:00.000Z' })).date).toBe('2026-12-31');
   });
 
   it('names accounts by type and the end of the account number', () => {
-    expect(accountName({ id: 'a', description: '', created: '', type: 'uk_retail', account_number: '12345678' })).toBe(
+    expect(getAccountName({ id: 'a', description: '', created: '', type: 'uk_retail', account_number: '12345678' })).toBe(
       'Monzo Current Account ••5678',
     );
-    expect(accountName({ id: 'a', description: '', created: '', type: 'uk_retail_joint' })).toBe('Monzo Joint Account');
+    expect(getAccountName({ id: 'a', description: '', created: '', type: 'uk_retail_joint' })).toBe('Monzo Joint Account');
   });
 });

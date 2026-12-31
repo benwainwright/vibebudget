@@ -1,4 +1,4 @@
-import { inTextOrder, TRANSFER_CATEGORY_ID, TRANSFER_PAYEE_FIXED } from '@budget/core';
+import { compareText, TRANSFER_CATEGORY_ID, TRANSFER_PAYEE_FIXED } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
 import { Automation } from '#src/automation/automation.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
@@ -154,7 +154,7 @@ describe('a transfer from the bank', () => {
   const importing = () => testApp.repository.imports.importTransactions(seeded.current, [{ ...move, transferAccountId: seeded.savings }]);
 
   it('is saved with its other side, or not at all', async () => {
-    const other = vi.spyOn(TransfersStore.prototype, 'otherSide');
+    const other = vi.spyOn(TransfersStore.prototype, 'addOtherSide');
     other.mockRejectedValueOnce(new Error('The connection dropped'));
     try {
       await expect(importing()).rejects.toThrow('The connection dropped');
@@ -216,10 +216,10 @@ describe('the payee of transfers', () => {
     expect(await testApp.call.status('POST', '/payees/merge', { payees: ['Transfer', 'Zoo'], name: 'Zoo' })).toBe(400);
     expect(await testApp.call.status('POST', '/payees/merge', { payees: ['Zoo'], name: 'Transfer' })).toBe(400);
     const foundResult = await found('q=payee%20%3D%20Transfer');
-    expect(foundResult.toSorted(inTextOrder)).toEqual(['Transfer -2000', 'Transfer -3000']);
+    expect(foundResult.toSorted(compareText)).toEqual(['Transfer -2000', 'Transfer -3000']);
     expect(await found('q=atm')).toEqual(['Transfer -2000']);
     const withoutTransfers = await found('q=transfer%20%3D%20no');
-    expect(withoutTransfers.toSorted(inTextOrder)).toEqual(['Transfers -500', 'Zoo -500']);
+    expect(withoutTransfers.toSorted(compareText)).toEqual(['Transfers -500', 'Zoo -500']);
     const updatedFoundResult = await found('sort=payee&order=asc');
     expect(updatedFoundResult.map((row) => row.split(' ', 1)[0])).toEqual(['Transfer', 'Transfer', 'Transfers', 'Zoo']);
   });

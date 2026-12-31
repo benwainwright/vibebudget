@@ -1,7 +1,7 @@
-import { definedOnly, CHANGE_KEY_HEADER, CHANGED_ELSEWHERE, STILL_SAVING, type KeptChange } from '@budget/core';
+import { pickDefined, CHANGE_KEY_HEADER, CHANGED_ELSEWHERE, STILL_SAVING, type KeptChange } from '@budget/core';
 import type { ApiError } from '#src/api/api-error.ts';
-import { signedFetch } from '#src/api/signed-fetch.ts';
-import { problemIn } from '#src/api/unwrap.ts';
+import { fetchSigned } from '#src/api/signed-fetch.ts';
+import { readProblem } from '#src/api/unwrap.ts';
 import { isLostConnection } from './is-lost-connection.ts';
 
 export type Outcome =
@@ -17,15 +17,15 @@ const SERVER_ERROR = 500;
 
 const SENT = { kind: 'sent' } as const;
 
-const request = ({ id, method, path, body, was }: KeptChange) =>
-  signedFetch(new URL(path, location.origin), {
+const sendRequest = ({ id, method, path, body, was }: KeptChange) =>
+  fetchSigned(new URL(path, location.origin), {
     method,
     headers: { [CHANGE_KEY_HEADER]: id, ...(body && { 'content-type': 'application/json' }) },
-    ...(body && { body: JSON.stringify(definedOnly({ ...body, was })) }),
+    ...(body && { body: JSON.stringify(pickDefined({ ...body, was })) }),
     signal: AbortSignal.timeout(LONGEST_WAIT_MS),
   });
 
-function outcomeOf({ status, code, message }: ApiError, change: KeptChange): Outcome {
+function buildOutcomeOf({ status, code, message }: ApiError, change: KeptChange): Outcome {
   if (status === UNAUTHORISED || code === STILL_SAVING) {
     return { kind: 'later', isServerAtFault: false };
   }
@@ -38,8 +38,8 @@ function outcomeOf({ status, code, message }: ApiError, change: KeptChange): Out
 
 export async function sendOne(change: KeptChange): Promise<Outcome> {
   try {
-    const response = await request(change);
-    return response.ok ? { kind: 'sent', answer: await response.json() } : outcomeOf(await problemIn(response), change);
+    const response = await sendRequest(change);
+    return response.ok ? { kind: 'sent', answer: await response.json() } : buildOutcomeOf(await readProblem(response), change);
   } catch (error) {
     return { kind: 'later', isServerAtFault: !isLostConnection(error) };
   }

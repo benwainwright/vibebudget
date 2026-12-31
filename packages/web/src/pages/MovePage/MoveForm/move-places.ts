@@ -1,5 +1,5 @@
 import { type BudgetMonth, INCOME_CATEGORY_ID } from '@budget/core';
-import { partlyFundedBy } from '#src/budget/shown-groups.ts';
+import { computePartlyFundedBy } from '#src/budget/shown-groups.ts';
 import type { CategoryChoice } from '#src/components/domain/categories/CategoryChoices.tsx';
 
 interface MovePlacesInput {
@@ -18,7 +18,7 @@ export function movePlaces({ budget, categoryId, find }: MovePlacesInput): Categ
         name: place.name,
         group: group.name,
         available: place.available,
-        needs: partlyFundedBy(place, budget.month),
+        needs: computePartlyFundedBy(place, budget.month),
       })),
   );
   return [{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign }, ...categories].filter((place) =>

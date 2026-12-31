@@ -10,20 +10,20 @@ const fromResponse = Symbol('response');
 
 const passThrough: MiddlewareHandler = async (_context, next) => next();
 
-export function etag(generate: Generator): MiddlewareHandler {
-  const declaration = passThrough.bind(undefined);
-  generators.set(declaration, generate);
-  return declaration;
+export function declareEtag(generate: Generator): MiddlewareHandler {
+  const declareRoute = passThrough.bind(undefined);
+  generators.set(declareRoute, generate);
+  return declareRoute;
 }
 
-export const noEtag: MiddlewareHandler = async (context, next) => {
+export const declareNoEtag: MiddlewareHandler = async (context, next) => {
   context.header('cache-control', 'no-store');
   await next();
 };
 
-export const responseEtag = etag(() => fromResponse);
+export const declareResponseEtag = declareEtag(() => fromResponse);
 
-function tagFor({ build, owner, url }: { build: string; owner: string; url: string }, data: unknown) {
+function buildTag({ build, owner, url }: { build: string; owner: string; url: string }, data: unknown) {
   const digest = createHash('sha256')
     .update(JSON.stringify([owner, url, data]))
     .digest('base64url');
@@ -39,13 +39,13 @@ function hasMatchingTag(context: Context, tag: string) {
   );
 }
 
-function headersFor(etag: string) {
+function buildHeaders(etag: string) {
   return { etag, 'cache-control': REVALIDATE_CACHE_CONTROL, vary: 'authorization' };
 }
 
-function generatorFor(context: Context) {
+function findGenerator(context: Context) {
   const route = matchedRoutes(context).filter(({ method }) => method === 'GET');
-  if (context.req.method !== 'GET' || route.length === 0 || route.some(({ handler }) => handler === noEtag)) {
+  if (context.req.method !== 'GET' || route.length === 0 || route.some(({ handler }) => handler === declareNoEtag)) {
     return;
   }
   const generate = route.map(({ handler }) => generators.get(handler)).find((entry) => entry !== undefined);
@@ -57,26 +57,26 @@ function generatorFor(context: Context) {
 
 export function requireEtag(build = String(Date.now()), owner = ''): MiddlewareHandler {
   return async (context, next) => {
-    const generate = generatorFor(context);
+    const generate = findGenerator(context);
     if (!generate) {
       return next();
     }
     const scope = { build, owner, url: context.req.url };
     const data = await generate(context.req.raw);
-    const early = data === fromResponse ? undefined : tagFor(scope, data);
+    const early = data === fromResponse ? undefined : buildTag(scope, data);
     if (early !== undefined && hasMatchingTag(context, early)) {
-      return context.body(null, HttpStatus.NotModified, headersFor(early));
+      return context.body(null, HttpStatus.NotModified, buildHeaders(early));
     }
     await next();
     if (context.res.status !== HttpStatus.Ok) {
       return;
     }
-    const tag = early ?? tagFor(scope, await context.res.clone().text());
+    const tag = early ?? buildTag(scope, await context.res.clone().text());
     if (early === undefined && hasMatchingTag(context, tag)) {
-      Object.assign(context, { res: new Response(null, { status: HttpStatus.NotModified, headers: headersFor(tag) }) });
+      Object.assign(context, { res: new Response(null, { status: HttpStatus.NotModified, headers: buildHeaders(tag) }) });
       return;
     }
-    const headers = Object.entries(headersFor(tag));
+    const headers = Object.entries(buildHeaders(tag));
     for (const [name, value] of headers) {
       context.res.headers.set(name, value);
     }

@@ -1,8 +1,8 @@
 import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import type { Account } from '@budget/core';
-import { rowTestId } from '#src/lib/row-test-id.ts';
+import { createRowTestId } from '#src/lib/row-test-id.ts';
 import { NoAccounts } from './NoAccounts.tsx';
-import { accountColumns } from './account-columns.tsx';
+import { listAccountColumns } from './account-columns.tsx';
 import type { useAccountsPage } from './useAccountsPage.ts';
 
 type AccountsTableProperties = Readonly<
@@ -18,9 +18,9 @@ export function AccountsTable({ isNarrow, accounts, sync, syncing, setAdding }: 
       rowKey="id"
       dataSource={(accounts.data ?? []).filter((account) => !account.pot)}
       isLoading={accounts.isPending}
-      onRow={rowTestId((account) => `account-${account.name}`)}
+      onRow={createRowTestId((account) => `account-${account.name}`)}
       empty={<NoAccounts setAdding={setAdding} />}
-      columns={accountColumns({ isNarrow, sync, syncing })}
+      columns={listAccountColumns({ isNarrow, sync, syncing })}
     />
   );
 }

@@ -1,4 +1,4 @@
-import { valueIfKnown } from '@budget/core';
+import { findValueIfKnown } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { asked, holiday, link, monzoApp, seeded, sync } from '#test/support/quick-sync-fixtures.ts';
@@ -21,8 +21,8 @@ describe('how far back a sync looks', () => {
     const quick = await asked(sync);
     const daily = await asked(() => monzoApp.cron('sync'));
     const main = Object.keys(quick).find((id) => !id.startsWith('acc_pot_')) as string;
-    expect(valueIfKnown(quick, main)).toBe('2026-12-09');
-    expect(valueIfKnown(daily, main)).toBe('2026-11-09');
+    expect(findValueIfKnown(quick, main)).toBe('2026-12-09');
+    expect(findValueIfKnown(daily, main)).toBe('2026-11-09');
   });
 
   it('goes back to the oldest payment still pending', async () => {

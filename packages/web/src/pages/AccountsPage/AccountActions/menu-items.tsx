@@ -4,16 +4,16 @@ import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
 
 type MenuItem = Omit<RowMenuItem, 'onClick'>;
 
-const hidingItem = (isHidden: boolean): MenuItem => ({
+const buildHidingItem = (isHidden: boolean): MenuItem => ({
   key: 'hide',
   icon: isHidden ? <EyeOutlined aria-hidden /> : <EyeInvisibleOutlined aria-hidden />,
   label: isHidden ? 'Show in sidebar' : 'Hide from sidebar',
 });
 
-export const menuItems = ({ bank, hidden }: Account): MenuItem[] => [
+export const listMenuItems = ({ bank, hidden }: Account): MenuItem[] => [
   { key: 'edit', icon: <EditOutlined aria-hidden />, label: 'Edit' },
   ...(bank ? [{ key: 'statement', icon: <FileSearchOutlined aria-hidden />, label: 'Fill gaps from a Monzo export' }] : []),
-  hidingItem(hidden),
+  buildHidingItem(hidden),
   ...(bank ? [{ key: 'unlink', icon: <DisconnectOutlined aria-hidden />, label: 'Unlink from Monzo' }] : []),
   { key: 'delete', icon: <DeleteOutlined aria-hidden />, danger: true, label: 'Delete' },
 ];

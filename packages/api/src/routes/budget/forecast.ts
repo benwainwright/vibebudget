@@ -1,13 +1,13 @@
 import { MONTH } from '#src/app/data-etag.ts';
-import { etag } from '#src/app/answer-not-modified.ts';
+import { declareEtag } from '#src/app/answer-not-modified.ts';
 import {
   MAX_FORECAST_MONTHS,
   MONTHS_PER_YEAR,
   addMonths,
   applyScenario,
-  forecast,
+  computeForecast,
   forecastQuerySchema,
-  monthOf,
+  getMonthOf,
   onHand,
   type ForecastInput,
   type IsoDate,
@@ -27,7 +27,7 @@ const BUDGETED_MONTHS = 3;
 type ForecastQuery = z.infer<typeof forecastQuerySchema>;
 
 function requireWithinReach(to: IsoDate | undefined, today: IsoDate): void {
-  if (!hasText(to) || monthOf(to) <= addMonths(monthOf(today), MAX_FORECAST_MONTHS)) {
+  if (!hasText(to) || getMonthOf(to) <= addMonths(getMonthOf(today), MAX_FORECAST_MONTHS)) {
     return;
   }
   throw new BadRequestError(`A forecast looks at most ${String(MAX_FORECAST_MONTHS / MONTHS_PER_YEAR)} years ahead`);
@@ -44,25 +44,25 @@ async function readForecastInput({
   forecastQuery: { months, from, to },
   today,
 }: ReadForecastInputInput): Promise<ForecastInput> {
-  const month = monthOf(today);
+  const month = getMonthOf(today);
   const [accounts, { input, recurring, matches }, recent, budgeted] = await Promise.all([
     repository.accounts.listAccounts(),
     readBudgetData(repository, today),
-    repository.accounts.budgetChangesSince(`${addMonths(month, -1)}-01`),
-    repository.history.budgetedSince(addMonths(month, -BUDGETED_MONTHS)),
+    repository.accounts.listBudgetChangesSince(`${addMonths(month, -1)}-01`),
+    repository.history.listBudgetedSince(addMonths(month, -BUDGETED_MONTHS)),
   ]);
   const between = hasText(from) && hasText(to) ? { from, to } : undefined;
   return { today, months, between, opening: onHand(accounts), recurring, matches, budget: input, recent, budgeted };
 }
 
-export function forecastRoutes({ repository, today: readToday }: AppContext) {
+export function createForecastRoutes({ repository, readToday }: AppContext) {
   return new Hono().get(
     '/reports/forecast',
-    etag(async (request) => {
+    declareEtag(async (request) => {
       const hasScenario = new URL(request.url).searchParams.has('scenario');
       return [
         readToday(),
-        await repository.copies.revisions([...MONTH, 'budget_moves', 'auto_budget_runs', ...(hasScenario ? ['scenarios'] : [])]),
+        await repository.copies.listRevisions([...MONTH, 'budget_moves', 'auto_budget_runs', ...(hasScenario ? ['scenarios'] : [])]),
       ];
     }),
     zValidator('query', forecastQuerySchema),
@@ -74,7 +74,10 @@ export function forecastRoutes({ repository, today: readToday }: AppContext) {
         hasText(query.scenario) ? repository.scenarios.getScenario(query.scenario) : null,
         readForecastInput({ repository, forecastQuery: query, today }),
       ]);
-      return request.json(forecast(scenario ? applyScenario({ input: real, overlay: scenario.overlay, today }) : real), HttpStatus.Ok);
+      return request.json(
+        computeForecast(scenario ? applyScenario({ input: real, overlay: scenario.overlay, today }) : real),
+        HttpStatus.Ok,
+      );
     },
   );
 }

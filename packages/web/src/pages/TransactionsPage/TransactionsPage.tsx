@@ -32,7 +32,7 @@ export function TransactionsPage({ pot }: TransactionsPageProperties = {}) {
     <Flex vertical gap={16} ref={wholePage} className={styles['page']}>
       <TransactionsHeader shown={page.shown} beside={beside} />
       <div ref={bar} className={styles['searchBar']}>
-        <SearchAndSet shown={page.shown} value={page.queryText} onSearch={searchFor} valuesFor={page.valuesFor} />
+        <SearchAndSet shown={page.shown} value={page.queryText} onSearch={searchFor} listValues={page.listValues} />
       </div>
       {page.transactions.error && <LoadFailed what="your transactions" />}
       <Outdated isOutdated={page.isOutdated}>

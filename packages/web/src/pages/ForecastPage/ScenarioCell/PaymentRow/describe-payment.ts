@@ -1,20 +1,20 @@
-import { sum, valueFor, hasText } from '@budget/core';
+import { sum, getValue, hasText } from '@budget/core';
 import { formatDate } from '#src/lib/format.ts';
-import { frequencyLabel } from '#src/lib/labels.ts';
+import { describeFrequencyLabel } from '#src/lib/labels.ts';
 import type { CellPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
 
 const NOTES = { real: '', stopping: ' · stops or changes later', stopped: ' · removed' };
 
-const replacedBy = (item: CellPayment): string | null => {
+const findReplacedBy = (item: CellPayment): string | null => {
   if (item.kind === 'own') {
     return item.payment.recurringId;
   }
   return item.kind === 'real' ? null : item.schedule.id;
 };
 
-const noteFor = ({ kind }: CellPayment, replaced: string | null) => {
+const getNoteFor = ({ kind }: CellPayment, replaced: string | null) => {
   if (kind !== 'own') {
-    return valueFor(NOTES, kind);
+    return getValue(NOTES, kind);
   }
   return hasText(replaced) ? ' · changed' : ' · only in this scenario';
 };
@@ -22,7 +22,7 @@ const noteFor = ({ kind }: CellPayment, replaced: string | null) => {
 export function describePayment(item: CellPayment, today: string) {
   const { payments } = item;
   const { name, frequency } = item.kind === 'own' ? item.payment : item.schedule;
-  const replaced = replacedBy(item);
+  const replaced = findReplacedBy(item);
   const dates = payments.map((payment) => formatDate(payment.date)).join(', ');
   const amounts = payments.map((payment) => payment.amount).filter((amount) => amount !== null);
   return {
@@ -31,6 +31,6 @@ export function describePayment(item: CellPayment, today: string) {
     replaced,
     amount: amounts.length < payments.length ? null : sum(amounts),
     isPast: frequency === 'once' && payments.every((payment) => payment.date < today),
-    detail: `${frequencyLabel(frequency)} · ${dates}${noteFor(item, replaced)}`,
+    detail: `${describeFrequencyLabel(frequency)} · ${dates}${getNoteFor(item, replaced)}`,
   };
 }

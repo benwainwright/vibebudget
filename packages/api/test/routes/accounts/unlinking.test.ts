@@ -5,7 +5,7 @@ import { monzoApp } from '#test/support/pots-fixtures.ts';
 
 const linkedWithPending = async () => {
   const accountId = await linkMonzo(monzoApp);
-  const linkedAccountsResult = await monzoApp.repository.bankLinks.linkedAccounts();
+  const linkedAccountsResult = await monzoApp.repository.bankLinks.listLinkedAccounts();
   const [linkId] = linkedAccountsResult.map((account) => account.bankLinkId);
   const { items } = await monzoApp.call.body('GET', '/transactions');
   const before = items.length;
@@ -38,7 +38,7 @@ describe('unlinking and deleting accounts', () => {
 
   it('keeps the bank access while another account still uses it', async () => {
     const accountId = await linkMonzo(monzoApp);
-    const linkedAccountsResult = await monzoApp.repository.bankLinks.linkedAccounts();
+    const linkedAccountsResult = await monzoApp.repository.bankLinks.listLinkedAccounts();
     const [linkId] = linkedAccountsResult.map((account) => account.bankLinkId);
     await monzoApp.repository.bankLinks.createLinkedAccount({
       externalId: 'acc_second',
@@ -52,7 +52,7 @@ describe('unlinking and deleting accounts', () => {
 
   it('deletes a linked account with its transactions and bank access', async () => {
     const accountId = await linkMonzo(monzoApp);
-    const linkedAccountsResult = await monzoApp.repository.bankLinks.linkedAccounts();
+    const linkedAccountsResult = await monzoApp.repository.bankLinks.listLinkedAccounts();
     const [linkId] = linkedAccountsResult.map((account) => account.bankLinkId);
     const manual = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash' });
     const accounts = await monzoApp.call.body('GET', '/accounts');

@@ -1,4 +1,4 @@
-import { etag } from '#src/app/answer-not-modified.ts';
+import { declareEtag } from '#src/app/answer-not-modified.ts';
 import { MS_PER_MINUTE, loginSchema, hasText } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -10,7 +10,7 @@ export const SIGN_IN_ATTEMPTS = 10;
 const SIGN_IN_WINDOW_MINUTES = 15;
 export const SIGN_IN_WINDOW_MS = SIGN_IN_WINDOW_MINUTES * MS_PER_MINUTE;
 
-function clientAddress(forwarded: string | undefined): string {
+function readClientAddress(forwarded: string | undefined): string {
   const nearest = forwarded?.split(',', 1)[0]?.trim();
   return hasText(nearest) ? nearest : 'unknown';
 }
@@ -18,15 +18,15 @@ function clientAddress(forwarded: string | undefined): string {
 class SignInLimiter {
   private readonly failures = new Map<string, number[]>();
 
-  public blocked(address: string, at: Date): boolean {
-    return this.recent(address, at).length >= SIGN_IN_ATTEMPTS;
+  public isBlocked(address: string, at: Date): boolean {
+    return this.listRecentFailures(address, at).length >= SIGN_IN_ATTEMPTS;
   }
 
-  public failed(address: string, at: Date): void {
-    this.recent(address, at).push(at.getTime());
+  public recordFailure(address: string, at: Date): void {
+    this.listRecentFailures(address, at).push(at.getTime());
   }
 
-  private recent(address: string, at: Date): number[] {
+  private listRecentFailures(address: string, at: Date): number[] {
     const since = at.getTime() - SIGN_IN_WINDOW_MS;
     const times = (this.failures.get(address) ?? []).filter((time) => time > since);
     this.failures.set(address, times);
@@ -34,22 +34,22 @@ class SignInLimiter {
   }
 }
 
-const healthEtag = etag(() => 'ok');
+const declareHealthEtag = declareEtag(() => 'ok');
 
-export function authRoutes({ people, authSecret, now }: { people: People; authSecret: string; now: () => Date }) {
+export function createAuthRoutes({ people, authSecret, now }: { people: People; authSecret: string; now: () => Date }) {
   const signIns = new SignInLimiter();
   return new Hono()
-    .get('/health', healthEtag, (context) => context.json({ ok: true }))
+    .get('/health', declareHealthEtag, (context) => context.json({ ok: true }))
 
     .post('/auth/login', zValidator('json', loginSchema), async (context) => {
-      const caller = clientAddress(context.req.header('x-forwarded-for'));
-      if (signIns.blocked(caller, now())) {
+      const caller = readClientAddress(context.req.header('x-forwarded-for'));
+      if (signIns.isBlocked(caller, now())) {
         return context.json({ error: 'Too many wrong passwords. Try again in a few minutes.' }, HttpStatus.TooManyRequests);
       }
       const { name, password } = context.req.valid('json');
       const person = await people.signIn(name, password);
       if (!person) {
-        signIns.failed(caller, now());
+        signIns.recordFailure(caller, now());
         return context.json({ error: 'Wrong name or password' }, HttpStatus.Unauthorized);
       }
       return context.json(

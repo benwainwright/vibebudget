@@ -3,7 +3,7 @@ import { HISTORY_SHOWS, type HistoryShow } from '@budget/core';
 import { useLastSettled } from '#src/components/core/Outdated/useLastSettled.ts';
 import { useHistory } from '#src/queries/useHistory.ts';
 import { useState } from 'react';
-import { byDay } from './by-day.ts';
+import { groupByDay } from './by-day.ts';
 import { useSeen } from './useSeen.ts';
 
 export function useHistoryPage() {
@@ -22,5 +22,5 @@ export function useHistoryPage() {
   const choose = (value: HistoryShow) => {
     setParameters(value === 'all' ? {} : { show: value }, { replace: true });
   };
-  return { choose, show, listed, history, days: byDay(entries), toggle, isOpen };
+  return { choose, show, listed, history, days: groupByDay(entries), toggle, isOpen };
 }

@@ -2,7 +2,7 @@ import { NotSentError, type UnsentChange } from './not-sent-error.ts';
 
 type Send = () => Promise<unknown>;
 
-async function unsentFrom(send: Send): Promise<readonly UnsentChange[]> {
+async function listUnsentFrom(send: Send): Promise<readonly UnsentChange[]> {
   try {
     await send();
     return [];
@@ -14,10 +14,10 @@ async function unsentFrom(send: Send): Promise<readonly UnsentChange[]> {
   }
 }
 
-export async function inTurn(sends: readonly Send[]): Promise<void> {
+export async function runInTurn(sends: readonly Send[]): Promise<void> {
   const unsent: UnsentChange[] = [];
   for (const send of sends) {
-    unsent.push(...(await unsentFrom(send)));
+    unsent.push(...(await listUnsentFrom(send)));
   }
   if (unsent.length > 0) {
     throw new NotSentError({ changes: unsent, wasTried: false });

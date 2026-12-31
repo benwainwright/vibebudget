@@ -1,12 +1,12 @@
-import { required } from '#src/lookup.ts';
+import { requirePresent } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
 import { addMonths, type Month } from '#src/month.ts';
-import { isShortTarget, isLeftoverCounted, targetMonth, type TargetMonth, type TargetRule } from '#src/targets.ts';
+import { isShortTarget, isLeftoverCounted, buildTargetMonth, type TargetMonth, type TargetRule } from '#src/targets.ts';
 import type { BudgetCategoryLine, Category, CategoryTarget } from '#src/types.ts';
 import type { MonthBalances } from './balances.ts';
 import type { Ledger } from './ledger.ts';
-import { likelyNeed } from './likely-need.ts';
-import { amountGivenUp, askedLessIn, isSnoozed, ruleFrom, targetIn } from './target-in.ts';
+import { computeLikelyNeed } from './likely-need.ts';
+import { computeAmountGivenUp, readAskedLessIn, isSnoozed, toRule, findTargetIn } from './target-in.ts';
 import type { BudgetInput } from './types.ts';
 
 export interface MonthView {
@@ -23,19 +23,19 @@ interface LikelyTargetInput {
   rule: TargetRule | null;
 }
 
-function likelyTarget({ monthView: { input, month, current, ledger, balances }, categoryId, rule }: LikelyTargetInput): Minor | null {
+function findLikelyTarget({ monthView: { input, month, current, ledger, balances }, categoryId, rule }: LikelyTargetInput): Minor | null {
   if (rule === null || month <= current || isShortTarget(rule)) {
     return null;
   }
-  return likelyNeed({
+  return computeLikelyNeed({
     input,
     categoryId,
     month,
     current,
     history: {
       opening: Math.max(balances.opening.get(categoryId) ?? 0, 0),
-      assignedIn: (other) => ledger.assignedIn(other, categoryId),
-      activityIn: (other) => ledger.activityIn(other, categoryId),
+      computeAssignedIn: (other) => ledger.computeAssignedIn(other, categoryId),
+      activityIn: (other) => ledger.computeActivityIn(other, categoryId),
     },
   });
 }
@@ -46,19 +46,19 @@ interface TargetNeedInput {
   leftover: Minor;
 }
 
-function targetNeed({ monthView: { input, month, ledger }, set, leftover }: TargetNeedInput): TargetMonth | null {
-  const rule = ruleFrom(set);
+function findTargetNeed({ monthView: { input, month, ledger }, set, leftover }: TargetNeedInput): TargetMonth | null {
+  const rule = toRule(set);
   if (set === null || rule === null) {
     return null;
   }
-  return targetMonth({
+  return buildTargetMonth({
     rule,
     setIn: set.month,
     month,
     funding: {
-      assignedIn: (earlier) => ledger.assignedIn(earlier, set.categoryId),
+      computeAssignedIn: (earlier) => ledger.computeAssignedIn(earlier, set.categoryId),
       leftover,
-      ...askedLessIn(input, set.categoryId),
+      ...readAskedLessIn(input, set.categoryId),
     },
   });
 }
@@ -83,46 +83,46 @@ interface TargetFieldsInput {
   leftover: Minor;
 }
 
-const askedLess = ({ input, month }: MonthView, categoryId: string): Pick<BudgetCategoryLine, 'targetSnoozed' | 'targetGivenUp'> => ({
+const findAskedLess = ({ input, month }: MonthView, categoryId: string): Pick<BudgetCategoryLine, 'targetSnoozed' | 'targetGivenUp'> => ({
   targetSnoozed: isSnoozed({ snoozes: input.snoozes, categoryId, month }),
-  targetGivenUp: amountGivenUp({ givenUp: input.givenUp, categoryId, month }),
+  targetGivenUp: computeAmountGivenUp({ givenUp: input.givenUp, categoryId, month }),
 });
 
-function targetFields({ view, categoryId, set, leftover }: TargetFieldsInput): TargetFields {
+function buildTargetFields({ view, categoryId, set, leftover }: TargetFieldsInput): TargetFields {
   const { input, month } = view;
-  const rule = ruleFrom(set);
-  const need = targetNeed({ monthView: view, set, leftover });
+  const rule = toRule(set);
+  const need = findTargetNeed({ monthView: view, set, leftover });
   const isSetHere = set?.month === month;
   return {
     target: need?.need ?? null,
     targetFunded: need?.funded ?? 0,
-    targetLikely: likelyTarget({ monthView: view, categoryId, rule }),
+    targetLikely: findLikelyTarget({ monthView: view, categoryId, rule }),
     targetProgress: need?.progress ?? null,
     targetRule: rule,
     targetSetHere: isSetHere,
-    targetBefore: isSetHere ? ruleFrom(targetIn({ targets: input.targets, categoryId, month: addMonths(month, -1) })) : null,
-    ...(rule === null ? { targetSnoozed: false, targetGivenUp: 0 } : askedLess(view, categoryId)),
+    targetBefore: isSetHere ? toRule(findTargetIn({ targets: input.targets, categoryId, month: addMonths(month, -1) })) : null,
+    ...(rule === null ? { targetSnoozed: false, targetGivenUp: 0 } : findAskedLess(view, categoryId)),
   };
 }
 
 export type WithCash<Line extends { cashActivity?: Minor }> = Line & { cashActivity: Minor };
 
-export function categoryLine(view: MonthView, { id, name, hidden }: Category): WithCash<BudgetCategoryLine> {
+export function buildCategoryLine(view: MonthView, { id, name, hidden }: Category): WithCash<BudgetCategoryLine> {
   const { input, month, current, ledger, balances } = view;
-  const available = required(balances.available.get(id));
-  const assigned = ledger.assignedIn(month, id);
-  const activity = ledger.activityIn(month, id);
+  const available = requirePresent(balances.available.get(id));
+  const assigned = ledger.computeAssignedIn(month, id);
+  const activity = ledger.computeActivityIn(month, id);
   const leftover = available - assigned - activity;
-  const set = targetIn({ targets: input.targets, categoryId: id, month });
-  const isCounts = isLeftoverCounted({ rule: ruleFrom(set), month, current, spent: ledger.activityIn(current, id) < 0 });
+  const set = findTargetIn({ targets: input.targets, categoryId: id, month });
+  const isCounts = isLeftoverCounted({ rule: toRule(set), month, current, spent: ledger.computeActivityIn(current, id) < 0 });
   return {
     id,
     name,
     hidden,
-    ...targetFields({ view, categoryId: id, set, leftover: isCounts ? leftover : 0 }),
+    ...buildTargetFields({ view, categoryId: id, set, leftover: isCounts ? leftover : 0 }),
     assigned,
     activity,
-    cashActivity: ledger.cashActivityIn(month, id),
+    cashActivity: ledger.computeCashActivityIn(month, id),
     available,
     leftoverNotCounted: isCounts ? 0 : leftover,
     scheduled: [],

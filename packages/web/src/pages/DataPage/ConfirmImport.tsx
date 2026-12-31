@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { ConfirmPanel } from '#src/components/core/ConfirmPanel/ConfirmPanel.tsx';
 import type { useDataPage } from './useDataPage.ts';
 
@@ -12,7 +12,7 @@ export function ConfirmImport({ confirming, importData, file, setConfirming }: C
       confirmText="Replace everything"
       danger
       onConfirm={() => {
-        importData.mutate(required(file));
+        importData.mutate(requirePresent(file));
       }}
       onClose={() => {
         setConfirming(false);

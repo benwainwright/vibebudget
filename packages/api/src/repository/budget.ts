@@ -7,7 +7,7 @@ import {
   TRANSFER_CATEGORY_ID,
   type Month,
   type CategoryActivityItem,
-  firstDifference,
+  computeFirstDifference,
 } from '@budget/core';
 import { and, eq, sql, gt, gte, isNull, lt, lte, asc, ne, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -35,7 +35,7 @@ type Categorised = typeof schema.transactions | typeof schema.transactionSplits;
 const { withdrawalCategories } = schema;
 const cashAccounts = alias(schema.accounts, 'cash_accounts');
 
-const ofWithdrawal = ({ categoryId, transferAccountId }: Categorised) =>
+const selectWithdrawalCategory = ({ categoryId, transferAccountId }: Categorised) =>
   and(
     eq(cashAccounts.id, transferAccountId),
     eq(categoryId, TRANSFER_CATEGORY_ID),
@@ -50,7 +50,8 @@ const IN_FORCE = and(
   or(isNull(withdrawalCategories.untilMonth), gt(withdrawalCategories.untilMonth, MONTH)),
 );
 
-const budgetCategory = ({ categoryId }: Categorised) => sql<string | null>`coalesce(${withdrawalCategories.categoryId}, ${categoryId})`;
+const selectBudgetCategory = ({ categoryId }: Categorised) =>
+  sql<string | null>`coalesce(${withdrawalCategories.categoryId}, ${categoryId})`;
 
 const ACTIVITY_COLUMNS = {
   date: schema.transactions.date,
@@ -58,7 +59,7 @@ const ACTIVITY_COLUMNS = {
   account: schema.accounts.name,
 };
 
-const openingRow = (month: Month, { amount, isCash }: OpeningTotal): MonthTotal => ({
+const buildOpeningRow = (month: Month, { amount, isCash }: OpeningTotal): MonthTotal => ({
   month,
   categoryId: INCOME_CATEGORY_ID,
   amount,
@@ -85,8 +86,8 @@ export class BudgetStore {
     private readonly repository: Repository,
   ) {}
 
-  public async budgetInput(today: IsoDate): Promise<BudgetInput> {
-    const start = await this.repository.assignments.budgetStart(today);
+  public async readBudgetInput(today: IsoDate): Promise<BudgetInput> {
+    const start = await this.repository.assignments.loadBudgetStart(today);
     const from = `${start}-01`;
     const [groups, categories, assignments, targets, snoozes, givenUp, whole, parts, opening] = await Promise.all([
       this.repository.categories.listGroups(),
@@ -95,40 +96,42 @@ export class BudgetStore {
       this.repository.targets.listTargets(),
       this.repository.targets.listSnoozes(),
       this.repository.targets.listGivenUp(),
-      this.monthTotals(from),
+      this.listMonthTotals(from),
       this.splitMonthTotals(from),
-      this.totalsBefore(from),
+      this.listTotalsBefore(from),
     ]);
-    const totals = [...whole, ...parts, ...opening.map((total) => openingRow(start, total))];
+    const totals = [...whole, ...parts, ...opening.map((total) => buildOpeningRow(start, total))];
     const cash = totals.filter(({ isCash }) => isCash).map((row) => toBudgetTransaction(row));
     const transactions = totals.filter(({ isCash }) => !isCash).map((row) => toBudgetTransaction(row));
     return { groups, categories, assignments, targets, snoozes, givenUp, transactions, cash };
   }
 
-  public async categoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
+  public async listCategoryActivity({ month, categoryId, today }: CategoryActivityInput): Promise<CategoryActivityItem[]> {
     await this.repository.categories.requireCategory(categoryId, false);
-    if (month < (await this.repository.assignments.budgetStart(today))) {
+    if (month < (await this.repository.assignments.loadBudgetStart(today))) {
       return [];
     }
-    const [whole, parts] = await Promise.all([this.wholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);
+    const [whole, parts] = await Promise.all([this.listWholeActivity(month, categoryId), this.splitActivity(month, categoryId)]);
     return [...whole.map((row) => ({ ...row, split: false })), ...parts.map((row) => ({ ...row, split: true }))]
-      .toSorted((first, second) => firstDifference(second.date.localeCompare(first.date), second.createdAt.localeCompare(first.createdAt)))
+      .toSorted((first, second) =>
+        computeFirstDifference(second.date.localeCompare(first.date), second.createdAt.localeCompare(first.createdAt)),
+      )
       .map(({ createdAt: _createdAt, ...item }) => item);
   }
 
-  private monthTotals(from: IsoDate): Promise<MonthTotal[]> {
+  private listMonthTotals(from: IsoDate): Promise<MonthTotal[]> {
     const { transactions, accounts } = schema;
     return this.database
       .select({
         month: MONTH.as('month'),
-        categoryId: budgetCategory(transactions).as('budget_category'),
+        categoryId: selectBudgetCategory(transactions).as('budget_category'),
         amount: sql<string>`sum(${transactions.amount})`,
         count: sql<string>`count(*)`,
         isCash: FROM_CASH.as('is_cash'),
       })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .leftJoin(cashAccounts, ofWithdrawal(transactions))
+      .leftJoin(cashAccounts, selectWithdrawalCategory(transactions))
       .leftJoin(withdrawalCategories, IN_FORCE)
       .where(and(ON_BUDGET, gte(transactions.date, from), sql`${transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`))
       .groupBy(sql`month`, sql`budget_category`, sql`is_cash`);
@@ -139,7 +142,7 @@ export class BudgetStore {
     return this.database
       .select({
         month: MONTH.as('month'),
-        categoryId: budgetCategory(transactionSplits).as('budget_category'),
+        categoryId: selectBudgetCategory(transactionSplits).as('budget_category'),
         amount: sql<string>`sum(${transactionSplits.amount})`,
         count: sql<string>`count(*)`,
         isCash: FROM_CASH.as('is_cash'),
@@ -147,13 +150,13 @@ export class BudgetStore {
       .from(transactionSplits)
       .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .leftJoin(cashAccounts, ofWithdrawal(transactionSplits))
+      .leftJoin(cashAccounts, selectWithdrawalCategory(transactionSplits))
       .leftJoin(withdrawalCategories, IN_FORCE)
       .where(and(ON_BUDGET, gte(transactions.date, from)))
       .groupBy(sql`month`, sql`budget_category`, sql`is_cash`);
   }
 
-  private totalsBefore(date: IsoDate): Promise<OpeningTotal[]> {
+  private listTotalsBefore(date: IsoDate): Promise<OpeningTotal[]> {
     const { transactions, accounts } = schema;
     return this.database
       .select({ amount: sql<string>`sum(${transactions.amount})`, isCash: FROM_CASH.as('is_cash') })
@@ -163,15 +166,15 @@ export class BudgetStore {
       .groupBy(sql`is_cash`);
   }
 
-  private wholeActivity(month: Month, categoryId: string) {
+  private listWholeActivity(month: Month, categoryId: string) {
     const { transactions, accounts } = schema;
     return this.database
       .select({ ...ACTIVITY_COLUMNS, id: transactions.id, payee: transactions.payee, amount: transactions.amount })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .leftJoin(cashAccounts, ofWithdrawal(transactions))
+      .leftJoin(cashAccounts, selectWithdrawalCategory(transactions))
       .leftJoin(withdrawalCategories, IN_FORCE)
-      .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, sql`${budgetCategory(transactions)} = ${categoryId}`))
+      .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, sql`${selectBudgetCategory(transactions)} = ${categoryId}`))
       .orderBy(...NEWEST_FIRST);
   }
 
@@ -182,9 +185,9 @@ export class BudgetStore {
       .from(transactionSplits)
       .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .leftJoin(cashAccounts, ofWithdrawal(transactionSplits))
+      .leftJoin(cashAccounts, selectWithdrawalCategory(transactionSplits))
       .leftJoin(withdrawalCategories, IN_FORCE)
-      .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, sql`${budgetCategory(transactionSplits)} = ${categoryId}`))
+      .where(and(ON_BUDGET, sql`${MONTH} = ${month}`, sql`${selectBudgetCategory(transactionSplits)} = ${categoryId}`))
       .orderBy(...NEWEST_FIRST, asc(transactionSplits.sortOrder));
   }
 }

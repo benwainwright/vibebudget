@@ -18,7 +18,7 @@ export function useTransactionsPage(pot: string | undefined) {
   const search = useTransactionSearch();
   const known = useTransactionNames();
   const list = useTransactionList({ shown, list: search });
-  const valuesFor = useQueryValues({ rows: list.rows });
+  const listValues = useQueryValues({ rows: list.rows });
   const [dialog, setDialog] = useState<DialogChoice>(null);
   const { openMenu, ...rowMenu } = useRowMenu();
   const { picked, pick, pickNone } = usePicked();
@@ -38,5 +38,5 @@ export function useTransactionsPage(pot: string | undefined) {
     onMenu: openMenu,
   });
   const selected = list.rows.filter((transaction) => picked.has(transaction.id));
-  return { ...search, ...list, ...rowMenu, shown, valuesFor, dialog, setDialog, pick, pickNone, columnChoice, context, selected };
+  return { ...search, ...list, ...rowMenu, shown, listValues, dialog, setDialog, pick, pickNone, columnChoice, context, selected };
 }

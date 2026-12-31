@@ -1,12 +1,12 @@
 import { hasText } from '#src/text.ts';
 import { hasSimilarText } from '#src/fuzzy.ts';
-import { valueFor } from '#src/lookup.ts';
+import { getValue } from '#src/lookup.ts';
 import type { Minor } from '#src/money.ts';
-import { dayOfMonth, monthOf, type IsoDate } from '#src/month.ts';
+import { computeDayOfMonth, getMonthOf, type IsoDate } from '#src/month.ts';
 import { TRANSFER_CATEGORY_ID } from '#src/types.ts';
-import { lower, type EmptiableField, type QueryField, type QueryOperator } from './language.ts';
+import { toLowerCase, type EmptiableField, type QueryField, type QueryOperator } from './language.ts';
 import { parseQuery, type QueryNode, type QueryValue } from './parse.ts';
-import { currentDay, dateRange, isRelative } from './relative.ts';
+import { getCurrentDay, findDateRange, isRelative } from './relative.ts';
 
 export interface Searchable {
   accountId: string;
@@ -54,7 +54,7 @@ const TEXT_MATCHES: Record<QueryOperator, (text: string, value: string) => boole
 };
 
 function isTextMatch({ texts, operator, value }: { texts: readonly string[]; operator: QueryOperator; value: string }): boolean {
-  return (operator === '!=' || operator === '!~') !== texts.some((text) => valueFor(TEXT_MATCHES, operator)(text, value));
+  return (operator === '!=' || operator === '!~') !== texts.some((text) => getValue(TEXT_MATCHES, operator)(text, value));
 }
 
 const isSame = (actual: QueryValue, value: QueryValue) => actual === value;
@@ -74,7 +74,7 @@ const ORDER_MATCHES: Record<QueryOperator, (actual: QueryValue, value: QueryValu
 };
 
 const isInOrder = ({ actual, operator, value }: { actual: QueryValue; operator: QueryOperator; value: QueryValue }): boolean =>
-  valueFor(ORDER_MATCHES, operator)(actual, value);
+  getValue(ORDER_MATCHES, operator)(actual, value);
 
 interface DateRange {
   from: IsoDate;
@@ -98,20 +98,20 @@ const RANGE_MATCHES: Record<QueryOperator, (date: IsoDate, range: DateRange) => 
 };
 
 const isInRange = ({ date, operator, range }: { date: IsoDate; operator: QueryOperator; range: DateRange }): boolean =>
-  valueFor(RANGE_MATCHES, operator)(date, range);
+  getValue(RANGE_MATCHES, operator)(date, range);
 
 export type PayeeAndMemo = Pick<Searchable, 'payee' | 'originalPayee' | 'splits' | 'memo'>;
 
-export const payees = (item: PayeeAndMemo) => [
+export const listPayees = (item: PayeeAndMemo) => [
   item.payee,
   ...(item.originalPayee === undefined ? [] : [item.originalPayee]),
   ...(item.splits ?? []).flatMap((split) => (hasText(split.payee) ? split.payee : [])),
 ];
 
-export const isAllAccounts = (value: QueryValue): boolean => lower(String(value)) === 'all';
+export const isAllAccounts = (value: QueryValue): boolean => toLowerCase(String(value)) === 'all';
 
 const isNoneTest = (operator: QueryOperator, value: QueryValue): boolean =>
-  lower(String(value)) === 'none' && (operator === '=' || operator === '!=');
+  toLowerCase(String(value)) === 'none' && (operator === '=' || operator === '!=');
 
 interface ScheduleMatchInput {
   id: string | null;
@@ -154,7 +154,7 @@ function isCategoryMatch({ searchable: { categoryId = null, splits = [] }, opera
   return isTextMatch({ texts: ids.flatMap((id) => (id === null ? [] : (names.categories.get(id) ?? ''))), operator, value });
 }
 
-function directionOf(amount: Minor): string {
+function getDirectionOf(amount: Minor): string {
   if (amount === 0) {
     return '';
   }
@@ -169,7 +169,7 @@ interface DateMatchInput {
 }
 
 const isDateMatch = ({ date, operator, value, names }: DateMatchInput): boolean =>
-  isInRange({ date, operator, range: dateRange(value, names.today ?? currentDay()) });
+  isInRange({ date, operator, range: findDateRange(value, names.today ?? getCurrentDay()) });
 
 interface MonthMatchInput {
   date: IsoDate;
@@ -179,7 +179,7 @@ interface MonthMatchInput {
 }
 
 const isMonthMatch = ({ date, operator, value, names }: MonthMatchInput): boolean =>
-  isRelative(value) ? isDateMatch({ date, operator, value, names }) : isInOrder({ actual: monthOf(date), operator, value });
+  isRelative(value) ? isDateMatch({ date, operator, value, names }) : isInOrder({ actual: getMonthOf(date), operator, value });
 
 interface Comparison {
   item: Searchable;
@@ -192,47 +192,47 @@ type Compare = (comparison: Comparison) => boolean;
 
 type TextsOf = (item: Searchable, names: QueryNames) => readonly string[];
 
-const memos: TextsOf = (item) => [item.memo];
-const notes: TextsOf = (item) => [item.note ?? ''];
-const payeesAndMemos = (item: Searchable) => [...payees(item), item.memo];
-const tags: TextsOf = (item) => item.tags ?? [];
-const payeeTags: TextsOf = (item, names) => payees(item).flatMap((payee) => names.payeeTags?.get(payee) ?? []);
+const listMemos: TextsOf = (item) => [item.memo];
+const listNotes: TextsOf = (item) => [item.note ?? ''];
+const listPayeesAndMemos = (item: Searchable) => [...listPayees(item), item.memo];
+const listTags: TextsOf = (item) => item.tags ?? [];
+const listPayeeTags: TextsOf = (item, names) => listPayees(item).flatMap((payee) => names.payeeTags?.get(payee) ?? []);
 
 const CONTENTS: Record<EmptiableField, TextsOf> = {
-  payee: payees,
-  memo: memos,
-  text: payeesAndMemos,
-  note: notes,
-  tag: tags,
-  'payee.tag': payeeTags,
+  payee: listPayees,
+  memo: listMemos,
+  text: listPayeesAndMemos,
+  note: listNotes,
+  tag: listTags,
+  'payee.tag': listPayeeTags,
   category: ({ categoryId }) => [categoryId ?? ''],
   schedule: ({ recurringId }) => [recurringId ?? ''],
 };
 
 const isEmpty = ({ field, item, names }: { field: EmptiableField; item: Searchable; names: QueryNames }): boolean =>
-  valueFor(CONTENTS, field)(item, names).every((text) => tidy(text) === '');
+  getValue(CONTENTS, field)(item, names).every((text) => tidy(text) === '');
 
-const comparingText =
+const createTextComparison =
   (textsOf: TextsOf): Compare =>
   ({ item, operator, value, names }) =>
     isTextMatch({ texts: textsOf(item, names), operator, value: String(value) });
 
 const COMPARES: Record<QueryField, Compare> = {
-  payee: comparingText(payees),
-  memo: comparingText(memos),
-  note: comparingText(notes),
-  text: comparingText(payeesAndMemos),
-  tag: comparingText(tags),
-  'payee.tag': comparingText(payeeTags),
+  payee: createTextComparison(listPayees),
+  memo: createTextComparison(listMemos),
+  note: createTextComparison(listNotes),
+  text: createTextComparison(listPayeesAndMemos),
+  tag: createTextComparison(listTags),
+  'payee.tag': createTextComparison(listPayeeTags),
 
   account: ({ item, operator, value, names }) => isAccountMatch({ id: item.accountId, operator, value: String(value), names }),
   schedule: ({ item, operator, value, names }) => isScheduleMatch({ id: item.recurringId ?? null, operator, value: String(value), names }),
   category: ({ item, operator, value, names }) => isCategoryMatch({ searchable: item, operator, value: String(value), names }),
   amount: ({ item, operator, value }) => isInOrder({ actual: Math.abs(item.amount), operator, value }),
-  direction: ({ item, operator, value }) => isInOrder({ actual: directionOf(item.amount), operator, value }),
+  direction: ({ item, operator, value }) => isInOrder({ actual: getDirectionOf(item.amount), operator, value }),
   date: ({ item, operator, value, names }) => isDateMatch({ date: item.date, operator, value: String(value), names }),
   month: ({ item, operator, value, names }) => isMonthMatch({ date: item.date, operator, value: String(value), names }),
-  day: ({ item, operator, value }) => isInOrder({ actual: dayOfMonth(item.date), operator, value }),
+  day: ({ item, operator, value }) => isInOrder({ actual: computeDayOfMonth(item.date), operator, value }),
   settled: ({ item, operator, value }) => isInOrder({ actual: item.pending !== true, operator, value }),
   split: ({ item, operator, value }) => isInOrder({ actual: (item.splits ?? []).length > 0, operator, value }),
   transfer: ({ item, operator, value }) => isInOrder({ actual: item.categoryId === TRANSFER_CATEGORY_ID, operator, value }),
@@ -249,7 +249,7 @@ interface ClauseMatchInput {
 export function isClauseMatch({ clause, item, names }: ClauseMatchInput): boolean {
   switch (clause.type) {
     case 'text': {
-      return isTextMatch({ texts: payeesAndMemos(item), operator: '~', value: clause.value });
+      return isTextMatch({ texts: listPayeesAndMemos(item), operator: '~', value: clause.value });
     }
     case 'compare': {
       return COMPARES[clause.field]({ item, operator: clause.operator, value: clause.value, names });

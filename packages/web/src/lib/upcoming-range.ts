@@ -1,13 +1,13 @@
 import {
   addMonths,
-  lastDayOf,
+  getLastDayOf,
   MAX_UPCOMING_MONTHS,
-  monthOf,
-  required,
+  getMonthOf,
+  requirePresent,
   type IsoDate,
   upcomingQuerySchema,
   toIsoDate,
-  inTextOrder,
+  compareText,
   addPeriod,
 } from '@budget/core';
 
@@ -26,13 +26,13 @@ export const UPCOMING_PRESETS = [
 
 export type UpcomingPreset = (typeof UPCOMING_PRESETS)[number]['value'];
 
-export const lastUpcomingDay = (today: IsoDate): IsoDate => lastDayOf(addMonths(monthOf(today), MAX_UPCOMING_MONTHS - 1));
+export const getLastUpcomingDay = (today: IsoDate): IsoDate => getLastDayOf(addMonths(getMonthOf(today), MAX_UPCOMING_MONTHS - 1));
 
 const DEFAULT_PRESET = UPCOMING_PRESETS[1];
 
-export function upcomingRange(parameters: URLSearchParams, now = new Date()): UpcomingRange & { preset: UpcomingPreset | null } {
+export function buildUpcomingRange(parameters: URLSearchParams, now = new Date()): UpcomingRange & { preset: UpcomingPreset | null } {
   const today = toIsoDate(now);
-  const own = { from: required([parameters.get('from') ?? '', today].toSorted(inTextOrder).pop()), to: parameters.get('to') ?? '' };
+  const own = { from: requirePresent([parameters.get('from') ?? '', today].toSorted(compareText).pop()), to: parameters.get('to') ?? '' };
   if (upcomingQuerySchema.safeParse(own).success) {
     return { ...own, preset: null };
   }

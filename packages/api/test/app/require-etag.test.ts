@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { expect, it, vi } from 'bun:test';
-import { etag, requireEtag, responseEtag } from '#src/app/answer-not-modified.ts';
+import { declareEtag, requireEtag, declareResponseEtag } from '#src/app/answer-not-modified.ts';
 
 it('rejects an undeclared GET before executing it, preserving 404s and writes', async () => {
   const handler = vi.fn(() => new Response('ok'));
@@ -21,7 +21,7 @@ it('skips the handler only for the same representation', async () => {
   const handler = vi.fn(() => new Response('ok'));
   const app = new Hono().use(requireEtag('build')).get(
     '/read',
-    etag(() => 'v1'),
+    declareEtag(() => 'v1'),
     handler,
   );
   const first = await app.request('/read');
@@ -33,7 +33,7 @@ it('skips the handler only for the same representation', async () => {
 
 it('checks a live response on every request and returns an empty 304 for identical data', async () => {
   const handler = vi.fn(() => new Response('live'));
-  const app = new Hono().use(requireEtag()).get('/live', responseEtag, handler);
+  const app = new Hono().use(requireEtag()).get('/live', declareResponseEtag, handler);
   const tagResponse = await app.request('/live');
   const tag = tagResponse.headers.get('etag') as string;
   const response = await app.request('/live', { headers: { 'if-none-match': tag } });

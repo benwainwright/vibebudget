@@ -1,6 +1,6 @@
 import { PanelForm } from '#src/components/core/PanelForm/PanelForm.tsx';
 import { SaveButtons } from './SaveButtons.tsx';
-import { definedOnly, type Rule } from '@budget/core';
+import { pickDefined, type Rule } from '@budget/core';
 import type { RuleStart } from './types.ts';
 
 import { isSettingCategory } from '#src/pages/RulesPage/apply-rules.ts';
@@ -25,7 +25,7 @@ export function RuleForm({ rule, initial, onDone, onAdded, onDelete }: RuleFormP
     rule,
     initial,
     onDone,
-    ...definedOnly({ onAdded }),
+    ...pickDefined({ onAdded }),
   });
 
   return (

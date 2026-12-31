@@ -1,4 +1,4 @@
-import { datePartOf, type User } from '@budget/core';
+import { getDatePartOf, type User } from '@budget/core';
 import { Flex, Typography, Tag } from 'antd';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { formatDate } from '#src/lib/format.ts';
@@ -17,7 +17,7 @@ export function UserRow({ setAsked, user }: Readonly<UserRowProperties>) {
           <Typography.Text strong>{user.name}</Typography.Text>
           {user.isAdmin && <Tag color="blue">Admin</Tag>}
         </Flex>
-        <Muted small>Added {formatDate(datePartOf(user.createdAt))}</Muted>
+        <Muted small>Added {formatDate(getDatePartOf(user.createdAt))}</Muted>
       </Flex>
       {!user.isAdmin && <UserButtons setAsked={setAsked} user={user} />}
     </Flex>

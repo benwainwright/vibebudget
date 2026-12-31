@@ -1,4 +1,4 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
+import { sendOnce } from '#src/offline/sent-once.ts';
 import { editNote } from '#src/offline/describe-change.ts';
 import { withShownPayee, type Transaction } from '@budget/core';
 import { client } from '#src/api/client.ts';
@@ -23,7 +23,7 @@ export interface TransactionChanges {
 export function useSaveTransaction(transaction: Transaction) {
   return useOptimistic({
     mutationFn: (changes: TransactionChanges) =>
-      unwrap(client.transactions[':id'].$patch({ param: { id: transaction.id }, json: changes }, sentOnce())),
+      unwrap(client.transactions[':id'].$patch({ param: { id: transaction.id }, json: changes }, sendOnce())),
     kept: (changes, queryClient) => editNote({ queryClient, id: transaction.id, changes }),
     affects: IMPORTED_DATA,
     update: (queryClient, changes) => {

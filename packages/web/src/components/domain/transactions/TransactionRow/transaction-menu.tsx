@@ -10,7 +10,7 @@ import {
 import type { Transaction } from '@budget/core';
 import type { RowMenuItem } from '#src/components/core/RowMenu/useRowMenu.ts';
 import { isKeptByBank } from '#src/components/domain/transactions/is-kept-by-bank.ts';
-import { payeeItems, type PayeeItemsContext } from './payee-items.tsx';
+import { listPayeeItems, type PayeeItemsContext } from './payee-items.tsx';
 import type { RowContext } from './row-context.ts';
 
 const ITEMS = [
@@ -25,8 +25,8 @@ const DELETE = { key: 'delete', icon: <DeleteOutlined aria-hidden />, label: 'De
 
 type MenuContext = PayeeItemsContext & Pick<RowContext, 'onDialog' | 'actions' | 'accounts'>;
 
-export function transactionMenu(transaction: Transaction, context: MenuContext): RowMenuItem[] {
-  const opening = (item: (typeof ITEMS)[number] | typeof DELETE): RowMenuItem => ({
+export function listTransactionMenu(transaction: Transaction, context: MenuContext): RowMenuItem[] {
+  const buildOpening = (item: (typeof ITEMS)[number] | typeof DELETE): RowMenuItem => ({
     ...item,
     onClick: () => {
       context.onDialog({ kind: item.key, transaction });
@@ -42,8 +42,8 @@ export function transactionMenu(transaction: Transaction, context: MenuContext):
   };
   return [
     ...(transaction.pending === true ? [settle] : []),
-    ...ITEMS.map((item) => opening(item)),
-    ...payeeItems(transaction.payee, context),
-    ...(isKeptByBank(transaction, context.accounts) ? [] : [opening(DELETE)]),
+    ...ITEMS.map((item) => buildOpening(item)),
+    ...listPayeeItems(transaction.payee, context),
+    ...(isKeptByBank(transaction, context.accounts) ? [] : [buildOpening(DELETE)]),
   ];
 }

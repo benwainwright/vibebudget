@@ -1,4 +1,4 @@
-import { inTextOrder } from '@budget/core';
+import { compareText } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { is, monzoApp, seed } from '#test/support/payees-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
@@ -20,7 +20,7 @@ const taggedPayees = async (spend: Spend) => {
 
 const search = async (query: string) => {
   const { items } = await monzoApp.call.body('GET', `/transactions?q=${encodeURIComponent(query)}`);
-  return (items as { payee: string }[]).map((tx) => tx.payee).toSorted(inTextOrder);
+  return (items as { payee: string }[]).map((tx) => tx.payee).toSorted(compareText);
 };
 
 const similar = async () => {
@@ -74,7 +74,7 @@ describe('payees', () => {
     const account = await monzoApp.call.body('POST', '/accounts', { name: 'Cash', type: 'cash' });
     const payee = String.raw`the "corner" shop\cafe`;
     await monzoApp.call('POST', '/transactions', { accountId: account.id, date: '2026-12-01', payee, amount: -100, categoryId: food.id });
-    expect([...(await monzoApp.repository.payees.payeeCategories([payee]))]).toEqual([[payee, food.id]]);
+    expect([...(await monzoApp.repository.payees.findPayeeCategories([payee]))]).toEqual([[payee, food.id]]);
   });
 
   it('tags a payee whose name the bank sent with spaces around it', async () => {
@@ -103,7 +103,7 @@ describe('payees', () => {
       categorised
         .filter((tx) => tx.categoryId === food)
         .map((tx) => tx.payee)
-        .toSorted(inTextOrder),
+        .toSorted(compareText),
     ).toEqual(['Archies', 'The Crown']);
 
     await monzoApp.call('POST', '/payees/merge', { payees: ['The Crown', 'Tesco'], name: 'Archies', addRules: false });

@@ -78,26 +78,26 @@ const via = { via: 'daily sync', origin: 'https://budget.test' } as const;
 describe('auto budget after a sync', () => {
   it('runs only when switched on, for income or something overfunded', async () => {
     const { autoBudgeter } = budgeter();
-    expect(await autoBudgeter.beforeSync()).toBeNull();
-    expect(await autoBudgeter.afterSync({ ...via, results: [salary], before: null })).toBeNull();
+    expect(await autoBudgeter.readBeforeSync()).toBeNull();
+    expect(await autoBudgeter.runAfterSync({ ...via, results: [salary], before: null })).toBeNull();
     await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-    const before = await autoBudgeter.beforeSync();
+    const before = await autoBudgeter.readBeforeSync();
     expect(before).not.toBeNull();
-    expect(await autoBudgeter.afterSync({ ...via, results: [{ accountId: 'a', imported: 3 }], before })).toBeNull();
-    const { runs } = await autoBudgeter.recent();
+    expect(await autoBudgeter.runAfterSync({ ...via, results: [{ accountId: 'a', imported: 3 }], before })).toBeNull();
+    const { runs } = await autoBudgeter.listRecent();
     expect(runs).toEqual([]);
-    expect(await autoBudgeter.afterSync({ ...via, results: [salary], before })).not.toBeNull();
-    expect(await autoBudgeter.recent()).toMatchObject({ runs: [{ trigger: { kind: 'income' }, status: 'done' }], unseen: 1 });
+    expect(await autoBudgeter.runAfterSync({ ...via, results: [salary], before })).not.toBeNull();
+    expect(await autoBudgeter.listRecent()).toMatchObject({ runs: [{ trigger: { kind: 'income' }, status: 'done' }], unseen: 1 });
   });
 
   it('leaves it to one that’s already running, and says so in the log', async () => {
     const { autoBudgeter } = budgeter();
     await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
-    const before = await autoBudgeter.beforeSync();
+    const before = await autoBudgeter.readBeforeSync();
     vi.spyOn(testApp.repository.settings, 'claimLock').mockResolvedValue(false);
     vi.spyOn(Date, 'now').mockReturnValueOnce(0);
     const lines = captureLog();
-    expect(await autoBudgeter.afterSync({ ...via, results: [salary], before })).toBeNull();
+    expect(await autoBudgeter.runAfterSync({ ...via, results: [salary], before })).toBeNull();
     expect(lines).toEqual(['[auto-budget] Skipped: another run was still going {"via":"daily sync"}']);
   });
 
@@ -109,6 +109,8 @@ describe('auto budget after a sync', () => {
     vi.spyOn(pots, 'run').mockRejectedValue(new Error('offline'));
     expect(await autoBudgeter.run()).toMatchObject({ pots: { error: 'offline' } });
     expect(await testApp.repository.assignments.getAssigned('2026-12', food.id)).toBe(300);
-    expect(await autoBudgeter.recent()).toMatchObject({ runs: [{ status: 'done', outcome: { pots: { moves: [], error: 'offline' } } }] });
+    expect(await autoBudgeter.listRecent()).toMatchObject({
+      runs: [{ status: 'done', outcome: { pots: { moves: [], error: 'offline' } } }],
+    });
   });
 });

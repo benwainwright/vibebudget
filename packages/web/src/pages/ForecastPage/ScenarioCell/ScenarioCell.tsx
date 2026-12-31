@@ -8,7 +8,7 @@ import { type ScenarioOverlay, type RecurringTransaction, type Month, formatMont
 
 import { Flex } from 'antd';
 import { Muted } from '#src/components/core/Muted.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
 import { PaymentPanel } from '#src/pages/ForecastPage/PaymentPanel.tsx';
 import { useScenarioCell } from './useScenarioCell.ts';
@@ -31,7 +31,7 @@ export function ScenarioCell({ base, overlay, applied, categoryId, month, onChan
   return (
     <Flex vertical gap={24}>
       <Muted>
-        Needs <strong>{money(need)}</strong> in {formatMonth(month)}.
+        Needs <strong>{formatMoneyAmount(need)}</strong> in {formatMonth(month)}.
       </Muted>
       {cell && <CellTarget {...details} {...scenario} cell={cell} />}
       <CellPayments {...details} {...scenario} month={month} />

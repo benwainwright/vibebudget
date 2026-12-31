@@ -12,7 +12,7 @@ afterEach(() => {
 
 function pots(linked: string[]) {
   const { repository, bank } = testApp;
-  vi.spyOn(bank, 'potAccountIds').mockResolvedValue(linked);
+  vi.spyOn(bank, 'listPotAccountIds').mockResolvedValue(linked);
   return new PotSync({ repository, bank, now });
 }
 
@@ -20,15 +20,15 @@ const choose = (accountId: string | null) => testApp.repository.settings.setSett
 
 describe('the account whose pots hold the budget', () => {
   it('is the first one linked until another is chosen', async () => {
-    expect(await pots(['first', 'second']).settings()).toHaveProperty('accountId', 'first');
+    expect(await pots(['first', 'second']).readSettings()).toHaveProperty('accountId', 'first');
     await choose('second');
-    expect(await pots(['first', 'second']).settings()).toHaveProperty('accountId', 'second');
+    expect(await pots(['first', 'second']).readSettings()).toHaveProperty('accountId', 'second');
   });
 
   it('is the first one again when the one chosen is no longer linked', async () => {
     await choose('gone');
-    expect(await pots(['first']).settings()).toHaveProperty('accountId', 'first');
-    expect(await pots([]).settings()).toHaveProperty('accountId', null);
+    expect(await pots(['first']).readSettings()).toHaveProperty('accountId', 'first');
+    expect(await pots([]).readSettings()).toHaveProperty('accountId', null);
   });
 
   it('is left alone while none is linked', async () => {

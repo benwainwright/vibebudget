@@ -2,8 +2,8 @@ import { type Transaction, SPLIT_CATEGORY_ID } from '@budget/core';
 import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 import { SplitCell } from './SplitCell.tsx';
 import { LazyCategorySelect } from '#src/components/domain/categories/LazyCategorySelect/LazyCategorySelect.tsx';
-import { toChoice, fromChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
-import { transferTargets } from '#src/components/domain/transactions/TransactionRow/transfer-targets.ts';
+import { toChoice, buildFromChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
+import { listTransferTargets } from '#src/components/domain/transactions/TransactionRow/transfer-targets.ts';
 
 export interface CategoryCellProperties {
   readonly transaction: Transaction;
@@ -22,9 +22,9 @@ export function CategoryCell({ transaction, context }: CategoryCellProperties) {
       value={toChoice(transaction.categoryId, transaction.transferAccountId)}
       categories={context.categories}
       accounts={context.accounts}
-      transferAccounts={transferTargets(context.accounts, transaction.accountId)}
+      transferAccounts={listTransferTargets(context.accounts, transaction.accountId)}
       onChange={(choice) => {
-        context.actions.categorise(transaction.id, fromChoice(choice));
+        context.actions.categorise(transaction.id, buildFromChoice(choice));
       }}
       onSplit={openSplit}
     />

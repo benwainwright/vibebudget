@@ -1,14 +1,14 @@
-import { responseEtag } from '#src/app/answer-not-modified.ts';
+import { declareResponseEtag } from '#src/app/answer-not-modified.ts';
 import { type Context, Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { SignedIn } from '#src/routes/people.ts';
-import { mcpAddress, originOf, RESOURCE_METADATA_PATH } from './addresses.ts';
+import { buildMcpAddress, findOrigin, RESOURCE_METADATA_PATH } from './addresses.ts';
 
 function describeResource(request: Context) {
-  const origin = originOf(request);
+  const origin = findOrigin(request);
   return request.json(
     {
-      resource: mcpAddress(origin),
+      resource: buildMcpAddress(origin),
       resource_name: 'Budget',
       authorization_servers: [origin],
       bearer_methods_supported: ['header'],
@@ -18,7 +18,7 @@ function describeResource(request: Context) {
 }
 
 function describeSignIn(request: Context) {
-  const origin = originOf(request);
+  const origin = findOrigin(request);
   return request.json(
     {
       issuer: origin,
@@ -35,8 +35,8 @@ function describeSignIn(request: Context) {
   );
 }
 
-export const discoveryRoutes = () =>
+export const createDiscoveryRoutes = () =>
   new Hono<SignedIn>()
-    .get(RESOURCE_METADATA_PATH, responseEtag, describeResource)
-    .get(`${RESOURCE_METADATA_PATH}/api/mcp`, responseEtag, describeResource)
-    .get('/.well-known/oauth-authorization-server', responseEtag, describeSignIn);
+    .get(RESOURCE_METADATA_PATH, declareResponseEtag, describeResource)
+    .get(`${RESOURCE_METADATA_PATH}/api/mcp`, declareResponseEtag, describeResource)
+    .get('/.well-known/oauth-authorization-server', declareResponseEtag, describeSignIn);

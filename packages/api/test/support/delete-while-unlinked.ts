@@ -4,7 +4,7 @@ import type { Repository } from '#src/repository/repository.ts';
 
 export async function deleteWhileUnlinked(repository: Repository, transactionId: string): Promise<void> {
   const database = repository['database'];
-  const { accountId } = await repository.transactions.transactionRow(transactionId);
+  const { accountId } = await repository.transactions.getTransactionRow(transactionId);
   const where = eq(schema.accounts.id, accountId);
   const [account] = await database.select().from(schema.accounts).where(where);
   await database.update(schema.accounts).set({ bankLinkId: null }).where(where);

@@ -1,1 +1,1 @@
-export const problemId = (listId: string) => `${listId}-problem`;
+export const getProblemId = (listId: string) => `${listId}-problem`;

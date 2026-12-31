@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { type CategoryTarget, forecast, type RecurringTransaction } from '#src/index.ts';
+import { type CategoryTarget, computeForecast, type RecurringTransaction } from '#src/index.ts';
 import { income, simpleBudget, simpleSchedule, today } from '#test/support/fixtures.ts';
 import { budget, matches, recurring, schedule } from '#test/support/forecast.ts';
 
-const run = (fields: Partial<Parameters<typeof forecast>[0]> = {}) =>
-  forecast({ today: '2026-12-17', months: 1, opening: 20_000, recurring, matches, budget, ...fields });
+const run = (fields: Partial<Parameters<typeof computeForecast>[0]> = {}) =>
+  computeForecast({ today: '2026-12-17', months: 1, opening: 20_000, recurring, matches, budget, ...fields });
 
 const spends = (bill: RecurringTransaction, paid: string[] = []) =>
-  forecast({
+  computeForecast({
     today: '2026-12-17',
     months: 2,
     opening: 100_000,
@@ -125,7 +125,7 @@ describe('forecast', () => {
   });
 
   it('goes by schedules alone without a budget, from when each starts matching', () => {
-    const bare = forecast({
+    const bare = computeForecast({
       today: '2026-12-17',
       months: 0,
       opening: 0,
@@ -178,8 +178,8 @@ describe('forecast', () => {
   });
 });
 
-const forecastWith = (recurring: RecurringTransaction[], fields: Partial<Parameters<typeof forecast>[0]> = {}) =>
-  forecast({ today, months: 1, opening: 0, recurring, matches: [], budget: simpleBudget(), ...fields });
+const forecastWith = (recurring: RecurringTransaction[], fields: Partial<Parameters<typeof computeForecast>[0]> = {}) =>
+  computeForecast({ today, months: 1, opening: 0, recurring, matches: [], budget: simpleBudget(), ...fields });
 
 const once = ({
   id,

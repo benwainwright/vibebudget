@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 
-export const tabMovesOn = (event: KeyboardEvent) => {
+export const moveOnWithTab = (event: KeyboardEvent) => {
   if (event.key === 'Tab') {
     event.stopPropagation();
   }

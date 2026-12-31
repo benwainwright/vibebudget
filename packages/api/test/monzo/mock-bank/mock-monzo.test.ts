@@ -50,7 +50,7 @@ describe('Monzo mock', () => {
   it('keeps one webhook at the address given, leaving webhooks it didn’t make alone', async () => {
     const { client } = mockMonzo();
     const provider = new MonzoProvider({ client, tokens: memoryStore({ link: tokens() }), now: () => NOW.getTime() });
-    const listed = vi.spyOn(client, 'webhooks').mockResolvedValueOnce([
+    const listed = vi.spyOn(client, 'listWebhooks').mockResolvedValueOnce([
       { id: 'old', account_id: 'acc', url: 'https://old.test/api/webhooks/monzo/abc' },
       { id: 'theirs', account_id: 'acc', url: 'https://ifttt.test/hook' },
       { id: 'current', account_id: 'acc', url: 'https://new.test/api/webhooks/monzo/abc' },

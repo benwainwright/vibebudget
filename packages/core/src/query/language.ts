@@ -1,5 +1,5 @@
 import { hasText } from '#src/text.ts';
-import { valueFor, valueIfKnown, isAnyOf, isKeyOf } from '#src/lookup.ts';
+import { getValue, findValueIfKnown, isAnyOf, isKeyOf } from '#src/lookup.ts';
 import type { SortOrder, TransactionSort } from '#src/types.ts';
 
 export { TRANSACTION_SORTS as ORDER_FIELDS } from '#src/types.ts';
@@ -45,8 +45,8 @@ export type QueryOperator = keyof typeof QUERY_OPERATORS;
 const TEXT_OPERATORS: QueryOperator[] = ['=', '!=', '~', '!~', '^', '~~', 'in'];
 const ORDER_OPERATORS: QueryOperator[] = ['=', '!=', '<', '<=', '>', '>=', 'in'];
 
-export function operatorsFor(field: QueryField): QueryOperator[] {
-  const { kind } = valueFor(QUERY_FIELDS, field);
+export function listOperatorsFor(field: QueryField): QueryOperator[] {
+  const { kind } = getValue(QUERY_FIELDS, field);
   if (kind === 'text') {
     return TEXT_OPERATORS;
   }
@@ -110,8 +110,9 @@ const WORD_END = /[\s()"=!~^<>]/;
 
 export const LIST_WORD_END = /[\s()"=!~^<>,\]]/;
 
-export const lower = (text: string) => text.toLowerCase();
-export const isKeyword = (token: QueryToken | undefined, keyword: Keyword) => token?.kind === 'word' && lower(token.value) === keyword;
+export const toLowerCase = (text: string) => text.toLowerCase();
+export const isKeyword = (token: QueryToken | undefined, keyword: Keyword) =>
+  token?.kind === 'word' && toLowerCase(token.value) === keyword;
 
 const BRACKETS: Partial<Record<string, QueryToken['kind']>> = { '(': 'open', ')': 'close' };
 
@@ -137,10 +138,10 @@ function readWord({ text, start, ends }: { text: string; start: number; ends: Re
   while (end < text.length && !ends.test(text.charAt(end))) {
     end++;
   }
-  return tokenAt({ text, kind: 'word', start, end });
+  return buildToken({ text, kind: 'word', start, end });
 }
 
-function tokenAt({ text, kind, start, end }: { text: string; kind: QueryToken['kind']; start: number; end: number }): QueryToken {
+function buildToken({ text, kind, start, end }: { text: string; kind: QueryToken['kind']; start: number; end: number }): QueryToken {
   const written = text.slice(start, end);
   return { kind, text: written, value: written, start, end };
 }
@@ -155,12 +156,12 @@ interface ReadListPartInput {
 function readListPart({ text, start, previous, inList }: ReadListPartInput): QueryToken | null {
   const char = text.charAt(start);
   if (char === '[' && !inList && isKeyword(previous, 'in')) {
-    return tokenAt({ text, kind: 'list-open', start, end: start + 1 });
+    return buildToken({ text, kind: 'list-open', start, end: start + 1 });
   }
   if (char === ']' && inList) {
-    return tokenAt({ text, kind: 'list-close', start, end: start + 1 });
+    return buildToken({ text, kind: 'list-close', start, end: start + 1 });
   }
-  return char === ',' && inList ? tokenAt({ text, kind: 'comma', start, end: start + 1 }) : null;
+  return char === ',' && inList ? buildToken({ text, kind: 'comma', start, end: start + 1 }) : null;
 }
 
 interface ReadTokenInput {
@@ -172,9 +173,9 @@ interface ReadTokenInput {
 
 function readToken({ text, start, previous, inList }: ReadTokenInput): QueryToken {
   const char = text.charAt(start);
-  const bracket = valueIfKnown(BRACKETS, char);
+  const bracket = findValueIfKnown(BRACKETS, char);
   if (bracket) {
-    return tokenAt({ text, kind: bracket, start, end: start + 1 });
+    return buildToken({ text, kind: bracket, start, end: start + 1 });
   }
   const listPart = readListPart({ text, start, previous, inList });
   if (listPart) {
@@ -185,10 +186,10 @@ function readToken({ text, start, previous, inList }: ReadTokenInput): QueryToke
   }
   const operator = OPERATOR_TEXTS.find((candidate) => text.startsWith(candidate, start));
   if (hasText(operator)) {
-    return tokenAt({ text, kind: 'operator', start, end: start + operator.length });
+    return buildToken({ text, kind: 'operator', start, end: start + operator.length });
   }
   if (char === '!') {
-    return tokenAt({ text, kind: 'unknown', start, end: start + 1 });
+    return buildToken({ text, kind: 'unknown', start, end: start + 1 });
   }
   return readWord({ text, start, ends: inList ? LIST_WORD_END : WORD_END });
 }
@@ -214,7 +215,7 @@ export function tokenize(text: string): QueryToken[] {
   return tokens;
 }
 
-export function fieldOf(token: QueryToken | undefined): QueryField | null {
-  const name = token?.kind === 'word' ? lower(token.value) : '';
+export function findFieldOf(token: QueryToken | undefined): QueryField | null {
+  const name = token?.kind === 'word' ? toLowerCase(token.value) : '';
   return isKeyOf(QUERY_FIELDS, name) ? name : null;
 }

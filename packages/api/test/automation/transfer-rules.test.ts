@@ -48,12 +48,12 @@ describe('transfer rules', () => {
       { importId: 'b2', date: '2026-12-12', amount: -900, payee: 'Cafe', memo: '' },
       { importId: 'b3', date: '2026-12-12', amount: -500, payee: 'ATM fee', memo: '', categoryId: 'income' },
     ];
-    const prepared = await automation.forImportUnlessKnown(seeded.current, incoming);
+    const prepared = await automation.prepareForImportUnlessKnown(seeded.current, incoming);
     expect(prepared.map((tx) => tx.transferAccountId)).toEqual([seeded.cash, null, null]);
     expect(await testApp.repository.imports.importTransactions(seeded.current, prepared)).toBe(3);
     const cashSides = await inAccount(seeded.cash);
     expect(cashSides.map((tx) => tx.amount).toSorted((first, second) => first - second)).toEqual([1000, 2000]);
-    const payeeCategoriesResult = await testApp.repository.payees.payeeCategories(['ATM High St']);
+    const payeeCategoriesResult = await testApp.repository.payees.findPayeeCategories(['ATM High St']);
     expect(payeeCategoriesResult.has('atm high st')).toBe(false);
   });
 

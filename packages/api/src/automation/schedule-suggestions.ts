@@ -1,5 +1,5 @@
 import {
-  required,
+  requirePresent,
   addDays,
   findSchedules,
   isQueryTextMatch,
@@ -39,8 +39,8 @@ interface ScanInput {
 function scan({ transactions, recurring, today, names }: ScanInput): FoundSuggestion[] {
   const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
   return findSchedules({ transactions, schedules: recurring, today, dismissed: [], names }).map((suggestion) => {
-    const newest = required(suggestion.examples[0]?.id);
-    return { suggestion, latest: required(byId.get(newest)) };
+    const newest = requirePresent(suggestion.examples[0]?.id);
+    return { suggestion, latest: requirePresent(byId.get(newest)) };
   });
 }
 
@@ -57,7 +57,7 @@ export class ScheduleSuggestions {
   public async list(today: IsoDate, scope: SuggestionScope): Promise<ScheduleSuggestion[]> {
     const [cached, dismissed, recurring, names] = await Promise.all([
       this.repository.settings.getSetting<CachedSuggestions>(`${SUGGESTIONS_CACHE_KEY}:${scope}`),
-      this.dismissed(),
+      this.listDismissed(),
       this.repository.schedules.listRecurring(),
       readQueryNames(this.repository),
     ]);
@@ -70,7 +70,7 @@ export class ScheduleSuggestions {
   }
 
   public async dismiss(key: string): Promise<void> {
-    const dismissed = await this.dismissed();
+    const dismissed = await this.listDismissed();
     if (!dismissed.includes(key)) {
       await this.repository.settings.setSetting(DISMISSED_KEY, [...dismissed, key]);
     }
@@ -78,12 +78,12 @@ export class ScheduleSuggestions {
 
   private async scanAfresh({ today, scope, recurring, names }: ScanAfreshInput) {
     const from = scope === 'recent' ? addDays(today, -RECENT_SUGGESTION_DAYS) : FIRST_DAY;
-    const found = scan({ transactions: await this.repository.transactions.scheduleCandidates(from, today), recurring, today, names });
+    const found = scan({ transactions: await this.repository.transactions.listScheduleCandidates(from, today), recurring, today, names });
     await this.repository.settings.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, { date: today, found } satisfies CachedSuggestions);
     return found;
   }
 
-  private async dismissed(): Promise<string[]> {
+  private async listDismissed(): Promise<string[]> {
     return (await this.repository.settings.getSetting<string[]>(DISMISSED_KEY)) ?? [];
   }
 }

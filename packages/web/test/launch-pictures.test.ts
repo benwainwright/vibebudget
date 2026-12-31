@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { expect, it } from 'bun:test';
 
 const WEB = path.resolve(import.meta.dirname, '..');
@@ -10,7 +10,7 @@ const HEIGHT_AT = 20;
 const page = new DOMParser().parseFromString(readFileSync(path.join(WEB, 'index.html'), 'utf8'), 'text/html');
 const pictures = Array.from(page.querySelectorAll<HTMLLinkElement>('link[rel="apple-touch-startup-image"]'), (link) => ({
   media: link.media,
-  file: required(link.getAttribute('href')),
+  file: requirePresent(link.getAttribute('href')),
 }));
 
 const numbersIn = (media: string) => Array.from(media.matchAll(/\d+/g), ([digits]) => Number(digits));

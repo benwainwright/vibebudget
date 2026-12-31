@@ -1,4 +1,4 @@
-import { inTextOrder, hasText } from '@budget/core';
+import { compareText, hasText } from '@budget/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { AutoBudgeter } from '#src/auto-budget/auto-budgeter.ts';
 import type { AutoBudgetRun } from '#src/auto-budget/types.ts';
@@ -67,10 +67,10 @@ describe('Monzo webhooks', () => {
     });
 
     const repaidOnce = async () => {
-      const main = await monzoApp.bank.mainBalance(accountId);
+      const main = await monzoApp.bank.getMainBalance(accountId);
       expect(await pay({ id: 'tx_1', amount: -500 })).toHaveProperty('status', 200);
       expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
-      expect(await monzoApp.bank.mainBalance(accountId)).toBe(main + 500);
+      expect(await monzoApp.bank.getMainBalance(accountId)).toBe(main + 500);
       expect(seeded.logs).toContainEqual<unknown>(
         expect.stringMatching(/^\[pots\] Repaid a payment from its pot .*"amount":-500,"status":"done"/),
       );
@@ -163,7 +163,7 @@ describe('Monzo webhooks', () => {
       await pay({ id: 'tx_1', amount: -500 });
       expect(bringIn).toHaveBeenCalledWith(accountId);
       expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
-      const [latest] = await monzoApp.repository.pots.donePotMoves('pot_mock_holiday', '');
+      const [latest] = await monzoApp.repository.pots.listDonePotMoves('pot_mock_holiday', '');
       expect(latest).toMatch(/:tx_1$/);
     });
 
@@ -182,15 +182,15 @@ describe('Monzo webhooks', () => {
       expect(typed.status).toBe(201);
       await pay({ id: 'tx_split', amount: -900 });
       expect(await pots()).toMatchObject({ Holiday: 9400, Bills: 4700 });
-      expect(await monzoApp.repository.pending.spentCategories(accountId, 'tx_split')).toEqual([ids.junk, ids.rent]);
+      expect(await monzoApp.repository.pending.listSpentCategories(accountId, 'tx_split')).toEqual([ids.junk, ids.rent]);
       await pay({ id: 'tx_split', amount: -900, data: settled });
-      const spentCategoriesResult = await monzoApp.repository.pending.spentCategories(accountId, 'tx_split');
-      expect(spentCategoriesResult.toSorted(inTextOrder)).toEqual([ids.junk, ids.rent].toSorted(inTextOrder));
+      const spentCategoriesResult = await monzoApp.repository.pending.listSpentCategories(accountId, 'tx_split');
+      expect(spentCategoriesResult.toSorted(compareText)).toEqual([ids.junk, ids.rent].toSorted(compareText));
       expect(await monzoApp.call.body('POST', '/pots/sync')).toHaveProperty('made', []);
     });
 
     it('still records the payment when the money can’t be moved, and tries again when it settles', async () => {
-      const read = vi.spyOn(monzoApp.bank, 'pots').mockRejectedValueOnce(new Error('Monzo is down'));
+      const read = vi.spyOn(monzoApp.bank, 'listPots').mockRejectedValueOnce(new Error('Monzo is down'));
       expect(await pay({ id: 'tx_1', amount: -500 })).toHaveProperty('status', 200);
       expect(seeded.logs).toContainEqual<unknown>(expect.stringMatching(/^\[pots\] Couldn’t repay a payment from its pot .*Monzo is down/));
       read.mockRestore();
@@ -223,7 +223,7 @@ describe('Monzo webhooks', () => {
     it('leaves it to auto budget when that ran, as it brings every pot into line', async () => {
       await monzoApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
       const repay = vi.spyOn(PotSync.prototype, 'repay');
-      vi.spyOn(AutoBudgeter.prototype, 'afterSync').mockResolvedValueOnce({ id: 'run' } as AutoBudgetRun);
+      vi.spyOn(AutoBudgeter.prototype, 'runAfterSync').mockResolvedValueOnce({ id: 'run' } as AutoBudgetRun);
       await pay({ id: 'tx_1', amount: -500, data: settled });
       expect(repay).not.toHaveBeenCalled();
     });

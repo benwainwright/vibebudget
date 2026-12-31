@@ -1,6 +1,6 @@
 import { Button } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
-import { blankPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
+import { buildBlankPayment } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { INCOME_CATEGORY_ID } from '@budget/core';
 import type { useScenarioIncome } from './useScenarioIncome.ts';
 
@@ -12,7 +12,7 @@ export function AddIncome({ edit, today }: AddIncomeProperties) {
       size="small"
       icon={<PlusOutlined aria-hidden />}
       onClick={() => {
-        edit({ payment: blankPayment({ date: today, categoryId: INCOME_CATEGORY_ID }), replaces: null });
+        edit({ payment: buildBlankPayment({ date: today, categoryId: INCOME_CATEGORY_ID }), replaces: null });
       }}
     >
       Add income

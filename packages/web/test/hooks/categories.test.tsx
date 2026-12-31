@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { currentMonth, INCOME_CATEGORY_ID, type Account, type Category } from '@budget/core';
+import { getCurrentMonth, INCOME_CATEGORY_ID, type Account, type Category } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { useCategoryForm } from '#src/components/features/budget/CategoryEditor/CategoryForm/useCategoryForm.ts';
@@ -36,7 +36,7 @@ const bills = { id: 'g1', name: 'Bills', sortOrder: 2, potId: null };
 const living = { id: 'g2', name: 'Living', sortOrder: 1, potId: null };
 const data = { groups: [bills, living], categories: [rent, power, food] };
 const ok = { ok: true };
-const routes = { 'GET /api/categories': data, [`GET /api/budget/${currentMonth()}`]: budget() };
+const routes = { 'GET /api/categories': data, [`GET /api/budget/${getCurrentMonth()}`]: budget() };
 
 const editRent = () => {
   const hook = runHook(() => useCategoryForm({ category: rent, data, edits: useCategoryEdits() }), {
@@ -335,15 +335,15 @@ describe('useCategorySummary', () => {
 describe('useSummaryResets', () => {
   const [bills] = budget().groups;
   const lines = bills!.categories.map((line) => ({ ...line, surplus: line.id === 'rent' ? 4000 : null }));
-  const shown = { ...budget(), month: currentMonth(), groups: [{ ...bills!, categories: lines }] };
+  const shown = { ...budget(), month: getCurrentMonth(), groups: [{ ...bills!, categories: lines }] };
   const chosen = lines.filter(({ id }) => id === 'rent');
-  const path = `/api/budget/${currentMonth()}`;
+  const path = `/api/budget/${getCurrentMonth()}`;
 
   const resetting = (overfunded: number | null = 4000) => {
-    const hook = runHook(() => useSummaryResets({ month: currentMonth(), categories: chosen, overfunded }), {
+    const hook = runHook(() => useSummaryResets({ month: getCurrentMonth(), categories: chosen, overfunded }), {
       routes: { [`POST ${path}/reset-overfunded`]: ok, [`POST ${path}/reset-available`]: ok },
     });
-    hook.queryClient.setQueryData(['budget', currentMonth()], shown);
+    hook.queryClient.setQueryData(['budget', getCurrentMonth()], shown);
     return hook;
   };
 
@@ -360,7 +360,7 @@ describe('useSummaryResets', () => {
       confirm();
     });
     expect(hook.api.bodies('POST', `${path}/reset-${reset}`)).toEqual([{ categoryIds: ['rent'] }]);
-    const [group] = hook.queryClient.getQueryData<typeof shown>(['budget', currentMonth()])!.groups;
+    const [group] = hook.queryClient.getQueryData<typeof shown>(['budget', getCurrentMonth()])!.groups;
     expect(group!.categories.find(({ id }) => id === 'rent')).toMatchObject(after);
     expect(group!.categories.find(({ id }) => id === 'power')).toMatchObject({ assigned: 0, available: -500 });
   });

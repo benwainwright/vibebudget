@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
-import { statementOf } from '#src/lib/rule-statements.ts';
+import { getStatementOf } from '#src/lib/rule-statements.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { useAccounts, useCategories } from '#src/queries/use-queries.ts';
 import { readRule } from './read-rule.ts';
@@ -12,7 +12,7 @@ export function useRuleForm({ rule, initial, onDone, onAdded }: RuleFormProperti
   const categories = useCategories().data?.categories ?? [];
   const start = startOf(rule, initial);
   const [name, setName] = useState(start.name);
-  const [statement, setStatement] = useState(() => (start.action ? statementOf({ rule: start.action, categories, accounts }) : ''));
+  const [statement, setStatement] = useState(() => (start.action ? getStatementOf({ rule: start.action, categories, accounts }) : ''));
   const [enabled, setEnabled] = useState(start.enabled);
   const [overwrite, setOverwrite] = useState(false);
   const save = useSaveRule(rule);

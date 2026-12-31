@@ -1,6 +1,6 @@
 import { describeOverspent, type PotPlan, type PotSettings } from '@budget/core';
 import { Flex, Typography } from 'antd';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { PlanLines } from './PlanLines.tsx';
 
 interface PlanSummaryProperties {
@@ -25,7 +25,7 @@ export function PlanSummary({ plan, settings }: PlanSummaryProperties) {
       )}
       {plan.heldBack > 0 && (
         <Typography.Text type="warning">
-          {money(plan.heldBack)} stays out of the pots, to keep {money(settings.keepInAccount)} in the account.
+          {formatMoneyAmount(plan.heldBack)} stays out of the pots, to keep {formatMoneyAmount(settings.keepInAccount)} in the account.
         </Typography.Text>
       )}
       <PlanLines plan={plan} />

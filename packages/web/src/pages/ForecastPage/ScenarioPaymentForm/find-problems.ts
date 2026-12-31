@@ -7,7 +7,7 @@ interface PaymentInput extends Pick<PaymentFields, 'name' | 'date' | 'until' | '
   today: IsoDate;
 }
 
-const dateProblem = ({ date, isOnce, today }: PaymentInput) => {
+const findDateProblem = ({ date, isOnce, today }: PaymentInput) => {
   if (!date) {
     return CHOOSE_DATE;
   }
@@ -17,6 +17,6 @@ const dateProblem = ({ date, isOnce, today }: PaymentInput) => {
 export const findProblems = (input: PaymentInput) => ({
   name: input.name.trim() === '' ? ENTER_NAME : undefined,
   amount: input.amount === 0 ? ENTER_AMOUNT : undefined,
-  date: dateProblem(input),
+  date: findDateProblem(input),
   until: !input.isOnce && input.until && input.until < input.date ? 'It must end after the first payment' : undefined,
 });

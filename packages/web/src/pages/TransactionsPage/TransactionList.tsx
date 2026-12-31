@@ -1,6 +1,6 @@
 import { TransactionTable } from '#src/components/domain/transactions/TransactionTable/TransactionTable.tsx';
 import { PickAll } from '#src/components/core/PickAll.tsx';
-import { idsOf } from '#src/lib/ids-of.ts';
+import { listIdsOf } from '#src/lib/ids-of.ts';
 import { TransactionEntries } from './TransactionEntries.tsx';
 import type { useTransactionsPage } from './useTransactionsPage.ts';
 
@@ -30,7 +30,7 @@ export function TransactionList({
       widths={columnChoice.widths}
       onResize={columnChoice.resize}
       sorting={{ sort, order, onSort: sortBy }}
-      pickAll={<PickAll shown={idsOf(shownRows)} picked={idsOf(selected)} pick={pick} />}
+      pickAll={<PickAll shown={listIdsOf(shownRows)} picked={listIdsOf(selected)} pick={pick} />}
     >
       <TransactionEntries {...rows} context={context} />
     </TransactionTable>

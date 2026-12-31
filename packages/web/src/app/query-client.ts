@@ -26,7 +26,7 @@ export function createQueryClient() {
 
 const isKept = ({ state, queryKey }: Query) => state.status === 'success' && !isSearch(queryKey);
 
-export function browserCache(buster: string): PersistOptions {
+export function createBrowserCache(buster: string): PersistOptions {
   localStorage.removeItem('budget.cache');
   return {
     persister: createAsyncStoragePersister({ storage: keptPages, key: 'cache', throttleTime: SAVE_AT_MOST_EVERY_MS }),

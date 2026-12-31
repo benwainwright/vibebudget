@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { boundedQuery } from '#src/index.ts';
+import { formatBoundedQuery } from '#src/index.ts';
 import { parseQuery, withOrder } from '#src/query/parse.ts';
 
 const read = (text: string) => {
@@ -59,7 +59,7 @@ describe('taking the order off a query', () => {
   });
 
   it('happens only when there are dates to add', () => {
-    expect(boundedQuery({ query: 'pizza order by date', from: null, to: null })).toBe('pizza order by date');
-    expect(boundedQuery({ query: 'pizza order by date', from: '2026-12-01', to: null })).toBe('pizza and date >= 2026-12-01');
+    expect(formatBoundedQuery({ query: 'pizza order by date', from: null, to: null })).toBe('pizza order by date');
+    expect(formatBoundedQuery({ query: 'pizza order by date', from: '2026-12-01', to: null })).toBe('pizza and date >= 2026-12-01');
   });
 });

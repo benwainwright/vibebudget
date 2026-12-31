@@ -1,5 +1,5 @@
 import type { Minor } from './money.ts';
-import { addDays, daysBetween, type IsoDate } from './month.ts';
+import { addDays, computeDaysBetween, type IsoDate } from './month.ts';
 import { PENCE_PER_POUND } from './units.ts';
 
 export const PAIR_DAYS_BEFORE = 1;
@@ -13,7 +13,7 @@ const FILLER = new Set(['the', 'and', 'ltd', 'limited', 'plc', 'card', 'payment'
 const MIN_TELLING_LETTERS = 3;
 
 const squash = (payee: string) => payee.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
-const words = (payee: string) =>
+const splitWords = (payee: string) =>
   payee
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -27,8 +27,8 @@ export function arePayeesAlike(first: string, second: string): boolean {
   if (squashedFirst.includes(squashedSecond) || squashedSecond.includes(squashedFirst)) {
     return true;
   }
-  const wordsInSecond = words(second);
-  return words(first).some((word) => wordsInSecond.includes(word));
+  const wordsInSecond = splitWords(second);
+  return splitWords(first).some((word) => wordsInSecond.includes(word));
 }
 
 const ALIKE_SHARE = 0.15;
@@ -66,7 +66,7 @@ const DISTANCE_PER_DAY = 100;
 const ALIKE_PAYEE_HEAD_START = 100_000;
 
 export function pairDistance(typed: Pairable, bank: Pairable): number {
-  const days = Math.abs(daysBetween(typed.date, bank.date));
+  const days = Math.abs(computeDaysBetween(typed.date, bank.date));
   return (
     Math.abs(typed.amount - bank.amount) + days * DISTANCE_PER_DAY - (arePayeesAlike(typed.payee, bank.payee) ? ALIKE_PAYEE_HEAD_START : 0)
   );

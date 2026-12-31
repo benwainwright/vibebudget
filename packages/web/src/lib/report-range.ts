@@ -1,14 +1,14 @@
 import {
   addDays,
   addMonths,
-  currentMonth,
-  daysBetween,
+  getCurrentMonth,
+  computeDaysBetween,
   type IsoDate,
   isIsoDate,
-  lastDayOf,
-  monthOf,
-  monthRange,
-  yearOf,
+  getLastDayOf,
+  getMonthOf,
+  listMonths,
+  getYearOf,
   hasText,
 } from '@budget/core';
 
@@ -32,39 +32,39 @@ export type RangePreset = (typeof RANGE_PRESETS)[number]['value'];
 
 export const DEFAULT_PRESET: RangePreset = '12';
 
-const months = (first: string, last: string): ReportRange => ({ from: `${first}-01`, to: lastDayOf(last) });
+const buildMonths = (first: string, last: string): ReportRange => ({ from: `${first}-01`, to: getLastDayOf(last) });
 
-export function presetRange(preset: RangePreset, now = new Date()): ReportRange {
-  const month = currentMonth(now);
-  const year = yearOf(month);
+export function buildPresetRange(preset: RangePreset, now = new Date()): ReportRange {
+  const month = getCurrentMonth(now);
+  const year = getYearOf(month);
   switch (preset) {
     case 'this-month': {
-      return months(month, month);
+      return buildMonths(month, month);
     }
     case 'last-month': {
-      return months(addMonths(month, -1), addMonths(month, -1));
+      return buildMonths(addMonths(month, -1), addMonths(month, -1));
     }
     case 'this-year': {
-      return months(`${year}-01`, `${year}-12`);
+      return buildMonths(`${year}-01`, `${year}-12`);
     }
     case 'last-year': {
-      return months(`${String(Number(year) - 1)}-01`, `${String(Number(year) - 1)}-12`);
+      return buildMonths(`${String(Number(year) - 1)}-01`, `${String(Number(year) - 1)}-12`);
     }
     case '3':
     case '6':
     case '12':
     case '24': {
-      return months(addMonths(month, 1 - Number(preset)), month);
+      return buildMonths(addMonths(month, 1 - Number(preset)), month);
     }
   }
 }
 
 export function stepRange({ from, to }: ReportRange, direction: -1 | 1): ReportRange {
-  if (from.endsWith('-01') && to === lastDayOf(monthOf(to))) {
-    const count = monthRange(monthOf(from), monthOf(to)).length * direction;
-    return months(addMonths(monthOf(from), count), addMonths(monthOf(to), count));
+  if (from.endsWith('-01') && to === getLastDayOf(getMonthOf(to))) {
+    const count = listMonths(getMonthOf(from), getMonthOf(to)).length * direction;
+    return buildMonths(addMonths(getMonthOf(from), count), addMonths(getMonthOf(to), count));
   }
-  const days = (daysBetween(from, to) + 1) * direction;
+  const days = (computeDaysBetween(from, to) + 1) * direction;
   return { from: addDays(from, days), to: addDays(to, days) };
 }
 
@@ -82,19 +82,19 @@ export function stepWithin(range: ReportRange, { direction, first = '', last }: 
   return { from: from < first ? first : from, to: hasText(last) && to > last ? last : to };
 }
 
-export function chosenRange(from: string | null, to: string | null): ReportRange | null {
+export function findChosenRange(from: string | null, to: string | null): ReportRange | null {
   return hasText(from) && hasText(to) && isIsoDate(from) && isIsoDate(to) && from <= to ? { from, to } : null;
 }
 
-export function rangeFromParameters(parameters: URLSearchParams, now = new Date()): ReportRange & { preset: RangePreset | null } {
-  const chosen = chosenRange(parameters.get('from'), parameters.get('to'));
+export function readRange(parameters: URLSearchParams, now = new Date()): ReportRange & { preset: RangePreset | null } {
+  const chosen = findChosenRange(parameters.get('from'), parameters.get('to'));
   if (chosen) {
     const preset = RANGE_PRESETS.find((option) => {
-      const range = presetRange(option.value, now);
+      const range = buildPresetRange(option.value, now);
       return range.from === chosen.from && range.to === chosen.to;
     });
     return { ...chosen, preset: preset?.value ?? null };
   }
   const preset = RANGE_PRESETS.find((option) => option.value === parameters.get('range'))?.value ?? DEFAULT_PRESET;
-  return { ...presetRange(preset, now), preset };
+  return { ...buildPresetRange(preset, now), preset };
 }

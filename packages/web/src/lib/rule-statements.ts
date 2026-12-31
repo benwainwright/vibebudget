@@ -16,7 +16,7 @@ const INCOME_NAME = 'Ready to Assign';
 
 const isSame = (first: string, second: string) => first.trim().toLowerCase() === second.trim().toLowerCase();
 
-const ownFirst = <Value extends { id: string }>(list: readonly Value[], own: string | null | undefined) =>
+const putOwnFirst = <Value extends { id: string }>(list: readonly Value[], own: string | null | undefined) =>
   list.toSorted((first, second) => Number(second.id === own) - Number(first.id === own));
 
 interface StatementOfInput {
@@ -25,7 +25,7 @@ interface StatementOfInput {
   accounts: readonly Account[];
 }
 
-function targetOf({ rule, categories, accounts }: StatementOfInput): RuleStatement['set'] {
+function buildTargetOf({ rule, categories, accounts }: StatementOfInput): RuleStatement['set'] {
   const { categoryId, transferAccountId } = rule;
   if (categoryId === TRANSFER_CATEGORY_ID && hasText(transferAccountId)) {
     return { transfer: accounts.find((account) => account.id === transferAccountId)?.name ?? transferAccountId };
@@ -39,10 +39,10 @@ function targetOf({ rule, categories, accounts }: StatementOfInput): RuleStateme
   return { category: categories.find((category) => category.id === categoryId)?.name ?? categoryId };
 }
 
-export function statementOf(input: StatementOfInput): string {
+export function getStatementOf(input: StatementOfInput): string {
   const { payee, memo, query } = input.rule;
   return formatRuleStatement({
-    set: { ...targetOf(input), ...(payee !== null && { payee }), ...(memo !== null && { memo }) },
+    set: { ...buildTargetOf(input), ...(payee !== null && { payee }), ...(memo !== null && { memo }) },
     where: query,
   });
 }
@@ -61,14 +61,14 @@ function findCategory(name: string, { categories, was = {} }: ReadStatementInput
   if (isSame(name, INCOME_NAME)) {
     return { ok: true, target: { categoryId: INCOME_CATEGORY_ID, transferAccountId: null } };
   }
-  const found = ownFirst(categories, was.categoryId).find((category) => isSame(category.name, name));
+  const found = putOwnFirst(categories, was.categoryId).find((category) => isSame(category.name, name));
   return found
     ? { ok: true, target: { categoryId: found.id, transferAccountId: null } }
     : { ok: false, message: `There’s no category called ${name}` };
 }
 
 function findAccount(name: string, { accounts, was = {} }: ReadStatementInput): Found {
-  const found = ownFirst(accounts, was.transferAccountId).find((account) => !account.closed && isSame(account.name, name));
+  const found = putOwnFirst(accounts, was.transferAccountId).find((account) => !account.closed && isSame(account.name, name));
   return found
     ? { ok: true, target: { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: found.id } }
     : { ok: false, message: `There’s no open account called ${name}` };

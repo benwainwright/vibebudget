@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, useQuery } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'bun:test';
 import { tokenStore } from '#src/api/token-store.ts';
-import { browserCache } from '#src/app/query-client.ts';
+import { createBrowserCache } from '#src/app/query-client.ts';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { reloadAfresh } from '#src/lib/reload-afresh.ts';
-import { oldestShown, watchWhatIsHeard } from '#src/offline/heard.ts';
+import { findOldestShown, watchWhatIsHeard } from '#src/offline/heard.ts';
 import { keptPages } from '#src/offline/kept-pages.ts';
 import { goOffline, signInAs } from '#test/support/offline.ts';
 
@@ -20,7 +20,7 @@ function Greeting({ from }: { readonly from: string }) {
 
 const openApp = (from: string) =>
   render(
-    <Providers env="test" persist={browserCache('build-1')}>
+    <Providers env="test" persist={createBrowserCache('build-1')}>
       <Greeting from={from} />
     </Providers>,
   );
@@ -62,7 +62,7 @@ describe('what’s kept to show offline', () => {
 
   it('leaves out searches and what failed, and clears the old copy', () => {
     localStorage.setItem('budget.cache', '{}');
-    const { dehydrateOptions } = browserCache('build-1');
+    const { dehydrateOptions } = createBrowserCache('build-1');
     expect(localStorage.getItem('budget.cache')).toBeNull();
     const isKept = (queryKey: readonly unknown[], status = 'success') =>
       dehydrateOptions?.shouldDehydrateQuery?.({ queryKey, state: { status } } as never);
@@ -99,15 +99,15 @@ describe('how old the figures are', () => {
     vi.spyOn(Date, 'now').mockReturnValue(5000);
     queryClient.setQueryData(['accounts'], [2]);
     queryClient.setQueryData(['reports'], []);
-    expect(oldestShown(queryClient)).toBeNull();
+    expect(findOldestShown(queryClient)).toBeNull();
     const unsubscribes = [['accounts'], ['reports'], ['rules']].map((queryKey) => {
       const query = queryClient.getQueryCache().find({ queryKey });
       return query && vi.spyOn(query, 'isActive').mockReturnValue(true);
     });
     expect(unsubscribes).toHaveLength(3);
-    expect(oldestShown(queryClient)).toBe(1000);
+    expect(findOldestShown(queryClient)).toBe(1000);
     queryClient.removeQueries({ queryKey: ['accounts'] });
-    expect(oldestShown(queryClient)).toBe(5000);
+    expect(findOldestShown(queryClient)).toBe(5000);
     stop();
   });
 });

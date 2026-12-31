@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { expect, test, type Page } from '@playwright/test';
 import { openApp } from './open-app.ts';
 import { Api } from './support.ts';
@@ -15,7 +15,7 @@ test('hides the installed app’s scrollbar, and marks the place while scrolling
   await api.categories({ Everyday: Array.from({ length: CATEGORY_COUNT }, (_item, index) => `Category ${String(index)}`) });
   const context = await playwright.chromium.launchPersistentContext('', {
     channel: withAppWindows(channel),
-    baseURL: required(baseURL),
+    baseURL: requirePresent(baseURL),
     args: ['--app=data:text/html,Budget'],
     ignoreDefaultArgs: ['--hide-scrollbars'],
   });

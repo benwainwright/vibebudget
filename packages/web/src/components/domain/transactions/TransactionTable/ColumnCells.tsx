@@ -1,6 +1,6 @@
-import { valueFor, type TransactionColumn } from '@budget/core';
+import { getValue, type TransactionColumn } from '@budget/core';
 import type { ReactNode } from 'react';
-import { cellClass } from './cell-classes.ts';
+import { findCellClass } from './cell-classes.ts';
 
 interface ColumnCellsProperties {
   readonly columns: readonly TransactionColumn[];
@@ -10,12 +10,12 @@ interface ColumnCellsProperties {
 export function ColumnCells({ columns, cells }: ColumnCellsProperties) {
   return columns.map((column) =>
     column === 'payee' ? (
-      <th key={column} scope="row" className={cellClass(column)}>
-        {valueFor(cells, column)}
+      <th key={column} scope="row" className={findCellClass(column)}>
+        {getValue(cells, column)}
       </th>
     ) : (
-      <td key={column} className={cellClass(column)} data-category-cell={column === 'category' ? true : undefined}>
-        {valueFor(cells, column)}
+      <td key={column} className={findCellClass(column)} data-category-cell={column === 'category' ? true : undefined}>
+        {getValue(cells, column)}
       </td>
     ),
   );

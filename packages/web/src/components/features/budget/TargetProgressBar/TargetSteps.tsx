@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import styles from './TargetProgressBar.module.css';
 import type { TargetProgress } from '@budget/core';
-import { asPercent } from './as-percent.ts';
+import { toPercent } from './as-percent.ts';
 
 type TargetStepsProperties = Readonly<Pick<TargetProgress, 'steps' | 'step' | 'due' | 'total'>>;
 
@@ -13,7 +13,7 @@ export function TargetSteps({ steps, step, due, total }: TargetStepsProperties) 
         key={index}
         data-testid="target-step"
         className={clsx(styles['targetProgressStep'], isNow && styles['now'])}
-        style={{ left: asPercent(isNow ? due / total : (index + 1) / steps) }}
+        style={{ left: toPercent(isNow ? due / total : (index + 1) / steps) }}
       />
     );
   });

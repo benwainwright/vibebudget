@@ -1,6 +1,6 @@
-import { tip } from '#src/lib/tip.ts';
+import { addTip } from '#src/lib/tip.ts';
 import { Button } from 'antd';
-import { definedOnly } from '@budget/core';
+import { pickDefined } from '@budget/core';
 import { HolderOutlined } from '@ant-design/icons';
 import { useDragHandle } from './useDragHandle.ts';
 
@@ -13,7 +13,7 @@ export function DragHandle({ name, disabled }: DragHandleProperties) {
   const { attributes, listeners, setActivatorNodeRef, onKeyDown } = useDragHandle(name);
   return (
     <Button
-      {...definedOnly({ ref: setActivatorNodeRef, disabled })}
+      {...pickDefined({ ref: setActivatorNodeRef, disabled })}
       type="text"
       size="small"
       icon={<HolderOutlined aria-hidden />}
@@ -21,7 +21,7 @@ export function DragHandle({ name, disabled }: DragHandleProperties) {
       {...(disabled === true ? {} : listeners)}
       aria-label={`Move ${name}`}
       aria-roledescription="drag handle"
-      {...tip('Drag to move, or use the arrow keys')}
+      {...addTip('Drag to move, or use the arrow keys')}
 
       style={{ cursor: disabled === true ? undefined : 'grab', touchAction: 'none' }}
       onKeyDown={onKeyDown}

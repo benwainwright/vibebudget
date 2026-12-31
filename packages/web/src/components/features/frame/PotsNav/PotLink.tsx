@@ -1,7 +1,7 @@
 import type { Pot } from '@budget/core';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import { SideLink } from '#src/components/core/SideLink/SideLink.tsx';
-import { potPath } from '#src/lib/pot-path.ts';
+import { getPotPath } from '#src/lib/pot-path.ts';
 
 interface PotLinkProperties {
   readonly accountId: string;
@@ -11,6 +11,6 @@ interface PotLinkProperties {
 }
 
 export function PotLink({ accountId, pot, path, onNavigate }: PotLinkProperties) {
-  const to = potPath({ accountId, potId: pot.id });
+  const to = getPotPath({ accountId, potId: pot.id });
   return <SideLink to={to} active={path === to} onClick={onNavigate} label={pot.name} right={<Amount value={pot.balance} />} />;
 }

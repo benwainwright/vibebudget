@@ -1,6 +1,6 @@
 import { columnChoiceSchema, hasText, type TransactionColumn } from '@budget/core';
 import { useState } from 'react';
-import { signedInPerson } from '#src/lib/signed-in-person.ts';
+import { getSignedInPerson } from '#src/lib/signed-in-person.ts';
 import type { ColumnWidths } from './column-widths.ts';
 
 interface ColumnChoice {
@@ -10,17 +10,17 @@ interface ColumnChoice {
 
 const AS_THEY_CAME: ColumnChoice = { hidden: [], widths: {} };
 
-const choiceKey = () => `budget.transaction-columns.${signedInPerson()}`;
+const getChoiceKey = () => `budget.transaction-columns.${getSignedInPerson()}`;
 
-function savedChoice(): ColumnChoice {
-  const saved = localStorage.getItem(choiceKey());
+function buildSavedChoice(): ColumnChoice {
+  const saved = localStorage.getItem(getChoiceKey());
   return (hasText(saved) ? columnChoiceSchema.safeParse(JSON.parse(saved)).data : undefined) ?? AS_THEY_CAME;
 }
 
 export function useColumnChoice() {
-  const [choice, setChoice] = useState(savedChoice);
+  const [choice, setChoice] = useState(buildSavedChoice);
   const save = (next: ColumnChoice) => {
-    localStorage.setItem(choiceKey(), JSON.stringify(next));
+    localStorage.setItem(getChoiceKey(), JSON.stringify(next));
     setChoice(next);
   };
   return {

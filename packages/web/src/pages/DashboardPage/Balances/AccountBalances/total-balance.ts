@@ -1,7 +1,7 @@
 import type { Account } from '@budget/core';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
-export function totalBalance(accounts: readonly Account[]): string | null {
+export function findTotalBalance(accounts: readonly Account[]): string | null {
   const currencies = new Set(accounts.map((account) => account.currency));
   if (currencies.size > 1) {
     return null;
@@ -10,5 +10,5 @@ export function totalBalance(accounts: readonly Account[]): string | null {
   for (const account of accounts) {
     total += account.balance;
   }
-  return money(total, [...currencies][0]);
+  return formatMoneyAmount(total, [...currencies][0]);
 }

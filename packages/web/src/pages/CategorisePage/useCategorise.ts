@@ -1,6 +1,6 @@
-import { sentOnce } from '#src/offline/sent-once.ts';
-import { categorising } from '#src/offline/describe-change.ts';
-import { type BudgetMonth, currentMonth, type Dashboard, type ToCategorise } from '@budget/core';
+import { sendOnce } from '#src/offline/sent-once.ts';
+import { getCategorising } from '#src/offline/describe-change.ts';
+import { type BudgetMonth, getCurrentMonth, type Dashboard, type ToCategorise } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -18,7 +18,7 @@ interface Categorising {
 
 function saveCategory({ item, categoryId }: Categorising): Promise<unknown> {
   const json = { categoryId, transferAccountId: null };
-  return unwrap(client.transactions[':id'].$patch({ param: { id: item.key }, json }, sentOnce()));
+  return unwrap(client.transactions[':id'].$patch({ param: { id: item.key }, json }, sendOnce()));
 }
 
 function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget, isCash }: Categorising) {
@@ -32,7 +32,7 @@ function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget, 
   }
   const spend = isCash ? spendCashInBudget : spendInBudget;
   queryClient.setQueryData<BudgetMonth>(
-    ['budget', currentMonth()],
+    ['budget', getCurrentMonth()],
     (data) => data && spend({ budget: data, categoryId, amount: item.amount }),
   );
 }
@@ -43,7 +43,7 @@ export function useCategorise() {
     affects: [['dashboard'], ['budget'], ['transactions']],
     update: showCategory,
     kept: ({ item, categoryId }, queryClient) => ({
-      label: categorising({ queryClient, item, choice: { categoryId, transferAccountId: null } }),
+      label: getCategorising({ queryClient, item, choice: { categoryId, transferAccountId: null } }),
       was: { categoryId: null },
     }),
   });

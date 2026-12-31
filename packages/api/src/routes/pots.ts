@@ -1,15 +1,15 @@
-import { noEtag } from '#src/app/answer-not-modified.ts';
+import { declareNoEtag } from '#src/app/answer-not-modified.ts';
 import { potSettingsSchema, potSpendingSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { type AppContext, idParameter } from './context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
-export function potsRoutes({ pots }: AppContext) {
+export function createPotsRoutes({ pots }: AppContext) {
   return new Hono()
-    .get('/pots', noEtag, async (request) => request.json(await pots.status(), HttpStatus.Ok))
+    .get('/pots', declareNoEtag, async (request) => request.json(await pots.readStatus(), HttpStatus.Ok))
 
-    .get('/pots/all', noEtag, async (request) => request.json(await pots.list(), HttpStatus.Ok))
+    .get('/pots/all', declareNoEtag, async (request) => request.json(await pots.list(), HttpStatus.Ok))
 
     .patch('/pots/settings', zValidator('json', potSettingsSchema), async (request) =>
       request.json(await pots.updateSettings(request.req.valid('json')), HttpStatus.Ok),

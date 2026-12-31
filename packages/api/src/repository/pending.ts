@@ -18,7 +18,7 @@ interface DropUnlistedInput {
   listed: readonly Pick<ImportedTransaction, 'importId'>[];
 }
 
-export const asPending = (payment: ImportedTransaction): ImportedTransaction => ({
+export const toPending = (payment: ImportedTransaction): ImportedTransaction => ({
   ...payment,
   bankPayee: payment.bankPayee ?? payment.payee,
   pending: true,
@@ -64,12 +64,12 @@ export class PendingStore {
       .from(transactions)
       .where(and(eq(transactions.accountId, accountId), eq(transactions.importId, importId), eq(transactions.pending, true)));
     if (row) {
-      await this.repository.atOnce((repository) => repository.pending.remove(row));
+      await this.repository.runAtOnce((repository) => repository.pending.remove(row));
     }
   }
 
   public async settle(transactionId: string): Promise<Transaction> {
-    await this.repository.transactions.transactionRow(transactionId);
+    await this.repository.transactions.getTransactionRow(transactionId);
     await this.settleWhere(eq(schema.transactions.id, transactionId));
     return this.repository.transactions.getTransaction(transactionId);
   }
@@ -78,7 +78,7 @@ export class PendingStore {
     await this.settleWhere(eq(schema.transactions.accountId, accountId));
   }
 
-  public async spentCategories(accountId: string, importId: string): Promise<string[]> {
+  public async listSpentCategories(accountId: string, importId: string): Promise<string[]> {
     const { transactions, transactionSplits } = schema;
     const rows = await this.database
       .select({ whole: transactions.categoryId, part: transactionSplits.categoryId })

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  autoBudget,
+  computeAutoBudget,
   computeBudget,
   type BudgetInput,
   type CategoryTarget,
   INCOME_CATEGORY_ID,
-  newlyOverfunded,
-  paidDates,
+  listNewlyOverfunded,
+  buildPaidDates,
   type RecurringTransaction,
   withSurplus,
 } from '#src/index.ts';
@@ -31,7 +31,7 @@ describe('newlyOverfunded', () => {
     before?: ReturnType<typeof from>;
     after: ReturnType<typeof from>;
   }) =>
-    newlyOverfunded(
+    listNewlyOverfunded(
       {
         budget: budget({
           targets: [target({ categoryId: 'phone', amount: 2000 })],
@@ -70,7 +70,7 @@ const takenFromBills = (schedules: RecurringTransaction[], fields: Partial<Budge
     transactions: [income(100_000)],
     ...fields,
   });
-  const step = autoBudget({ budget: input, schedules, paid: new Map(), today }).steps.find(
+  const step = computeAutoBudget({ budget: input, schedules, paid: new Map(), today }).steps.find(
     ({ reason, categoryId }) => reason.kind === 'overfunded' && categoryId === 'bills',
   );
   return step?.amount;
@@ -165,7 +165,7 @@ describe('paidDates', () => {
       { recurringId: 'phone', date: '2026-11-05' },
       { recurringId: 'rent', date: '2026-12-01' },
     ];
-    expect([...paidDates(matches)]).toEqual([
+    expect([...buildPaidDates(matches)]).toEqual([
       ['rent', ['2026-11-01', '2026-12-01']],
       ['phone', ['2026-11-05']],
     ]);

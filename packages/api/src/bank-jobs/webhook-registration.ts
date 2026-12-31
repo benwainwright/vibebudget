@@ -1,5 +1,5 @@
 import { hasText } from '@budget/core';
-import { webhookSecret } from '#src/auth.ts';
+import { buildWebhookSecret } from '#src/auth.ts';
 import type { WebhookResult } from '#src/bank-service/types.ts';
 import { logEvent, maskWebhookUrl } from '#src/log.ts';
 import { WEBHOOK_PATH } from '#src/monzo/provider.ts';
@@ -7,12 +7,12 @@ import type { JobContext } from './context.ts';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 
-function webhookUrl(requestUrl: string, secret: string): string | null {
+function buildWebhookUrl(requestUrl: string, secret: string): string | null {
   const { protocol, hostname, origin } = new URL(requestUrl);
   return protocol !== 'https:' || LOCAL_HOSTS.has(hostname) ? null : `${origin}${WEBHOOK_PATH}${secret}`;
 }
 
-const masked = (urls: string[] | undefined) => urls?.map((url) => maskWebhookUrl(url));
+const maskUrls = (urls: string[] | undefined) => urls?.map((url) => maskWebhookUrl(url));
 
 interface LogResultInput {
   webhookResult: WebhookResult;
@@ -28,7 +28,7 @@ function logResult({ webhookResult: { accountId, error, found, removed, added },
     logEvent({
       area: 'webhook',
       message: `Webhook checked (${why})`,
-      details: { ...about, alreadyThere: masked(found), removed: masked(removed), added },
+      details: { ...about, alreadyThere: maskUrls(found), removed: maskUrls(removed), added },
     });
   }
 }
@@ -38,7 +38,7 @@ export class WebhookRegistration {
 
   public async register(requestUrl: string, why: string): Promise<WebhookResult[]> {
     const { deps, person, bank } = this.context;
-    const url = webhookUrl(requestUrl, webhookSecret(deps.authSecret, person.id));
+    const url = buildWebhookUrl(requestUrl, buildWebhookSecret(deps.authSecret, person.id));
     if (!hasText(url)) {
       logEvent({
         area: 'webhook',

@@ -68,16 +68,16 @@ describe('payees', () => {
     await monzoApp.call('POST', '/transactions', { ...fields, payee: 'Costa COFFEE' });
     await monzoApp.call('POST', '/transactions', { ...fields, payee: '' });
     const { payees } = monzoApp.repository;
-    expect(await payees.payeeCategories(['COSTA coffee', '', 'Nero'])).toEqual(new Map([['costa coffee', food]]));
-    expect(await payees.payeeCategories([''])).toEqual(new Map());
+    expect(await payees.findPayeeCategories(['COSTA coffee', '', 'Nero'])).toEqual(new Map([['costa coffee', food]]));
+    expect(await payees.findPayeeCategories([''])).toEqual(new Map());
   });
 
   it('lose their tags when they’re all taken away, and gain none by merging', async () => {
     const { payees } = monzoApp.repository;
     await payees.setPayeeTags({ payee: 'Tesco', tags: ['food'] });
     await payees.setPayeeTags({ payee: 'Tesco', tags: [] });
-    expect(await payees.payeeTagMap()).toEqual(new Map());
+    expect(await payees.readPayeeTagMap()).toEqual(new Map());
     await payees.mergePayees({ payees: ['TESCO 1'], name: 'Tesco', addRules: false });
-    expect(await payees.payeeTagMap()).toEqual(new Map());
+    expect(await payees.readPayeeTagMap()).toEqual(new Map());
   });
 });

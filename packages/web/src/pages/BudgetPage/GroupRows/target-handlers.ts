@@ -9,7 +9,7 @@ interface Targeted {
 
 type Handlers = Pick<TargetEditorProperties, 'onSave' | 'onDelete' | 'onReset' | 'onSnooze' | 'onAskAgain'>;
 
-export const targetHandlers = ({ category, lineEdits }: Targeted): Handlers => {
+export const buildTargetHandlers = ({ category, lineEdits }: Targeted): Handlers => {
   const categoryId = category.id;
   return {
     onSave: (rule) => {

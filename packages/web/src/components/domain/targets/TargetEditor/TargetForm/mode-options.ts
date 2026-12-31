@@ -1,8 +1,8 @@
 import type { Minor, TargetKind } from '@budget/core';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 
-export function modeOptions(kind: TargetKind, amount: Minor | null) {
-  const shown = amount === null ? '' : money(Math.abs(amount));
+export function listModeOptions(kind: TargetKind, amount: Minor | null) {
+  const shown = amount === null ? '' : formatMoneyAmount(Math.abs(amount));
   const per = kind === 'weekly' ? '/week' : '';
   return [
     {
@@ -18,7 +18,7 @@ export function modeOptions(kind: TargetKind, amount: Minor | null) {
   ];
 }
 
-export function modeLabel(kind: TargetKind) {
+export function describeModeLabel(kind: TargetKind) {
   if (kind === 'custom') {
     return 'I want to';
   }

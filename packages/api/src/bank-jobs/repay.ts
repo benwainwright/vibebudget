@@ -1,12 +1,12 @@
-import { messageOf } from '@budget/core';
+import { getMessage } from '@budget/core';
 import { logEvent } from '#src/log.ts';
 import type { PotSync } from '#src/pot-sync/pot-sync.ts';
 import type { PotSyncResult } from '#src/pot-sync/types.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 
-const movesIn = ({ made }: PotSyncResult) => made.map(({ potId, amount, status, error }) => ({ pot: potId, amount, status, error }));
+const listMovesIn = ({ made }: PotSyncResult) => made.map(({ potId, amount, status, error }) => ({ pot: potId, amount, status, error }));
 
-function outcomeOf({ busy, plan }: PotSyncResult): string {
+function getOutcomeOf({ busy, plan }: PotSyncResult): string {
   if (busy === true) {
     return 'Didn’t repay a payment: another pot sync was still going';
   }
@@ -26,8 +26,8 @@ export async function repayFromPot({ pots, accountId, importedTransaction: { imp
     if (!result) {
       return;
     }
-    logEvent({ area: 'pots', message: outcomeOf(result), details: { ...about, moves: movesIn(result) } });
+    logEvent({ area: 'pots', message: getOutcomeOf(result), details: { ...about, moves: listMovesIn(result) } });
   } catch (error) {
-    logEvent({ area: 'pots', message: 'Couldn’t repay a payment from its pot', details: { ...about, error: messageOf(error) } });
+    logEvent({ area: 'pots', message: 'Couldn’t repay a payment from its pot', details: { ...about, error: getMessage(error) } });
   }
 }

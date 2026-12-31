@@ -1,4 +1,4 @@
-import { valueIfKnown, type Transaction } from '@budget/core';
+import { findValueIfKnown, type Transaction } from '@budget/core';
 import type { ValueField } from './types.ts';
 import { usePayees, useCategories, useAccounts, useTags, useRecurring } from '#src/queries/use-queries.ts';
 import { searchValues } from './search-values.ts';
@@ -25,6 +25,6 @@ export function useQueryValues({ rows = [], rule = false }: QueryValuesInput): (
       schedules: schedules.data,
       rows,
     });
-    return rule ? values.filter((value) => valueIfKnown(NOT_IN_RULES, field)?.includes(value) !== true) : values;
+    return rule ? values.filter((value) => findValueIfKnown(NOT_IN_RULES, field)?.includes(value) !== true) : values;
   };
 }

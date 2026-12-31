@@ -7,7 +7,7 @@ import { reconnectNow, watchConnection } from '#src/offline/connection.ts';
 import { fetchOrKeep } from '#src/offline/fetch-or-keep.ts';
 import { keptChanges } from '#src/offline/kept-changes.ts';
 import { sending } from '#src/offline/sending.ts';
-import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
+import { requestPotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { mockApi } from '#test/support/harness.tsx';
 import { goOffline, kept, signInAs } from '#test/support/offline.ts';
 
@@ -146,7 +146,7 @@ describe('being back online', () => {
     expect(api.requests[1]?.headers.get(CHANGE_KEY_HEADER)).toBe('k1');
     expect(keptChanges.all()).toEqual([]);
     expect(queryClient.getQueryState(['accounts'])?.isInvalidated).toBe(true);
-    expect(schedulePotSync).toHaveBeenCalledExactlyOnceWith(queryClient);
+    expect(requestPotSync).toHaveBeenCalledExactlyOnceWith(queryClient);
   });
 
   it('takes turns with other tabs where the browser can', async () => {
@@ -205,7 +205,7 @@ describe('a change that can’t be saved', () => {
         trouble: { message: 'It was changed to £45.00 in the meantime', isClash: true },
       }),
     ]);
-    expect(schedulePotSync).not.toHaveBeenCalled();
+    expect(requestPotSync).not.toHaveBeenCalled();
   });
 
   it('says why when it’s refused', async () => {

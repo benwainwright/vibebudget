@@ -1,4 +1,4 @@
-import { propertyOf } from '@budget/core';
+import { readProperty } from '@budget/core';
 import { type Location, useLocation, matchPath, useNavigate } from 'react-router';
 import { PANEL_PATHS, HOME } from './panel-paths.ts';
 import { useState } from 'react';
@@ -10,19 +10,19 @@ interface PanelState {
 }
 
 const isPlace = (value: unknown): value is Place =>
-  ['pathname', 'search', 'hash'].every((part) => typeof propertyOf(value, part) === 'string');
+  ['pathname', 'search', 'hash'].every((part) => typeof readProperty(value, part) === 'string');
 
-const placeUnder = ({ state }: Location<unknown>): Place | null => {
-  const under = propertyOf(state, 'under');
+const findPlaceUnder = ({ state }: Location<unknown>): Place | null => {
+  const under = readProperty(state, 'under');
   return isPlace(under) ? under : null;
 };
 
-export const usePlaceUnder = () => placeUnder(useLocation());
+export const usePlaceUnder = () => findPlaceUnder(useLocation());
 
 export function usePageLocation() {
   const location = useLocation();
   const isPanel = Object.values(PANEL_PATHS).some((path) => matchPath(path, location.pathname));
-  return isPanel ? (placeUnder(location) ?? HOME) : location;
+  return isPanel ? (findPlaceUnder(location) ?? HOME) : location;
 }
 
 export function usePanelState(): PanelState {
@@ -33,7 +33,7 @@ export function usePanelState(): PanelState {
 export function useRoutePanel() {
   const [open, setOpen] = useState(true);
   const navigate = useNavigate();
-  const under = placeUnder(useLocation());
+  const under = findPlaceUnder(useLocation());
   return {
     open,
     onClose: () => {

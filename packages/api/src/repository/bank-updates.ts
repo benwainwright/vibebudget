@@ -1,13 +1,14 @@
-import { fitSplits, hasText, required, SPLIT_CATEGORY_ID, type Minor } from '@budget/core';
+import { fitSplits, hasText, requirePresent, SPLIT_CATEGORY_ID, type Minor } from '@budget/core';
 import { and, eq, inArray, or } from 'drizzle-orm';
 import * as schema from '#src/db/schema.ts';
 import type { Database } from '#src/db/client.ts';
 import type { ImportedTransaction, TransactionRow } from './shared.ts';
 import type { Repository } from './repository.ts';
 
-const bankName = ({ payee, bankPayee }: Pick<ImportedTransaction, 'payee' | 'bankPayee'>): string => bankPayee ?? payee;
+const getBankName = ({ payee, bankPayee }: Pick<ImportedTransaction, 'payee' | 'bankPayee'>): string => bankPayee ?? payee;
 
-const isRenamed = (row: TransactionRow, bank: ImportedTransaction): boolean => row.bankPayee !== null && row.bankPayee !== bankName(bank);
+const isRenamed = (row: TransactionRow, bank: ImportedTransaction): boolean =>
+  row.bankPayee !== null && row.bankPayee !== getBankName(bank);
 
 const isStillPending = ({ pending = false }: ImportedTransaction): boolean => pending;
 
@@ -18,8 +19,8 @@ function isNews(row: TransactionRow, bank: ImportedTransaction): boolean {
 const isCategoryKept = ({ categoryByHand, categoryId, transferId }: TransactionRow): boolean =>
   categoryByHand || categoryId === SPLIT_CATEGORY_ID || transferId !== null;
 
-const detailsFrom = (row: TransactionRow, bank: ImportedTransaction) => ({
-  bankPayee: bankName(bank),
+const pickDetailsFrom = (row: TransactionRow, bank: ImportedTransaction) => ({
+  bankPayee: getBankName(bank),
   ...(row.payee === row.bankPayee && { payee: bank.payee }),
   ...(!row.memoByHand && { memo: bank.memo }),
 });
@@ -46,7 +47,7 @@ export class BankUpdatesStore {
       .from(transactions)
       .where(and(eq(transactions.accountId, accountId), unsettledRows, listedRows));
     for (const row of unsettled) {
-      const bank = required(byImportId.get(required(row.importId)));
+      const bank = requirePresent(byImportId.get(requirePresent(row.importId)));
       if (isNews(row, bank)) {
         await this.update(row, bank);
       }
@@ -59,7 +60,7 @@ export class BankUpdatesStore {
     const isNewName = isRenamed(row, bank);
     await this.database
       .update(transactions)
-      .set({ date, amount, pending: isStillPending(bank), settledByHand: false, ...(isNewName && detailsFrom(row, bank)) })
+      .set({ date, amount, pending: isStillPending(bank), settledByHand: false, ...(isNewName && pickDetailsFrom(row, bank)) })
       .where(eq(transactions.id, row.id));
     if (row.categoryId === SPLIT_CATEGORY_ID && row.amount !== amount) {
       await this.refitSplits(row.id, amount);
@@ -73,7 +74,7 @@ export class BankUpdatesStore {
     if (isNewName) {
       await this.automateAgain(row, bank);
     }
-    await this.repository.typedIn.pairIfSure(row.id, bankName(bank));
+    await this.repository.typedIn.pairIfSure(row.id, getBankName(bank));
   }
 
   private async automateAgain(row: TransactionRow, bank: ImportedTransaction): Promise<void> {

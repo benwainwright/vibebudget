@@ -9,7 +9,7 @@ interface CategoryItems {
   readonly deleteTarget: (() => void) | undefined;
 }
 
-export const categoryItems = ({ edit, remove, deleteTarget }: CategoryItems): MoreItem[] => [
+export const listCategoryItems = ({ edit, remove, deleteTarget }: CategoryItems): MoreItem[] => [
   editItem(edit),
   ...(deleteTarget
     ? [

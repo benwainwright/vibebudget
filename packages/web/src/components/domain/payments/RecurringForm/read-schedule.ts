@@ -1,6 +1,6 @@
 import { recurringSchema } from '@budget/core';
 import { ENTER_AMOUNT } from '#src/lib/problem-texts.ts';
-import { problemsByField } from '#src/lib/problems-by-field.ts';
+import { groupProblemsByField } from '#src/lib/problems-by-field.ts';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 import type { useRecurringFields } from './useRecurringFields.ts';
 
@@ -30,7 +30,7 @@ export function readSchedule(fields: RecurringFields) {
     nextDate: nextShown && nextShown !== followsOn ? nextShown : null,
     isSalary: direction === 'inflow' && isSalary,
   });
-  const { name: unnamed, query: unmatched, anchorDate: undated, nextDate: early } = problemsByField(checked);
+  const { name: unnamed, query: unmatched, anchorDate: undated, nextDate: early } = groupProblemsByField(checked);
   const problems = {
     name: unnamed,
     query: unmatched,

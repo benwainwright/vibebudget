@@ -1,8 +1,8 @@
 import { MAX_NAME_LENGTH } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
-import { ruleFrom } from '#src/pages/TransactionsPage/SearchAndSet/rule-from.ts';
+import { toRule } from '#src/pages/TransactionsPage/SearchAndSet/rule-from.ts';
 
-const nameOf = (set: Parameters<typeof ruleFrom>[0]['set'], where = 'cinema') => ruleFrom({ set, where, changes: {} }).name;
+const nameOf = (set: Parameters<typeof toRule>[0]['set'], where = 'cinema') => toRule({ set, where, changes: {} }).name;
 
 describe('the rule made from a set statement', () => {
   it('is named after what it sets and what it matches', () => {

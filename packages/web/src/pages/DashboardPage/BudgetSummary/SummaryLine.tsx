@@ -1,7 +1,7 @@
 import type { BudgetCategoryLine } from '@budget/core';
 import { Flex, Typography } from 'antd';
 import { Muted } from '#src/components/core/Muted.tsx';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 
 interface SummaryLineProperties {
@@ -15,7 +15,7 @@ export function SummaryLine({ line }: SummaryLineProperties) {
         <Typography.Text>{line.name}</Typography.Text>
         {line.target !== null && (
           <Muted small>
-            {money(line.targetFunded)} of {money(line.target)} target
+            {formatMoneyAmount(line.targetFunded)} of {formatMoneyAmount(line.target)} target
           </Muted>
         )}
       </Flex>

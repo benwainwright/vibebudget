@@ -1,4 +1,4 @@
-import { inTextOrder } from '@budget/core';
+import { compareText } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
 import { errorIn } from '#test/support/call-api.ts';
 import { perTest } from '#test/support/per-test.ts';
@@ -106,7 +106,7 @@ describe('matching an overdue payment to a transaction', () => {
     await spend({ payee: 'Coffee', amount: -300, date: '2026-12-02' });
     await spend({ payee: 'Refund', amount: 3500, date: '2026-12-01' });
     const any = await schedule({ name: 'Any', amount: null, query: 'payee = "Any"' });
-    expect(payees(await options(any)).toSorted(inTextOrder)).toEqual(['Coffee', 'Refund']);
+    expect(payees(await options(any)).toSorted(compareText)).toEqual(['Coffee', 'Refund']);
     const pay = await schedule({ name: 'Pay', amount: 200_000, query: 'payee = "Pay"' });
     expect(payees(await options(pay))).toEqual(['Refund']);
   });

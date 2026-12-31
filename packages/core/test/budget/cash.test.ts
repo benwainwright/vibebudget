@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { autoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, linesOf, TRANSFER_CATEGORY_ID } from '#src/index.ts';
+import { computeAutoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, listLinesOf, TRANSFER_CATEGORY_ID } from '#src/index.ts';
 import { input, spend } from '#test/support/budget.ts';
 
 const paidIn = { date: '2026-11-28', amount: 100_000, categoryId: INCOME_CATEGORY_ID };
@@ -11,7 +11,8 @@ const withCash = ({ cash = [], ...overrides }: Partial<BudgetInput> = {}) =>
 
 const december = (budget: BudgetInput) => computeBudget({ input: budget, month: '2026-12' });
 
-const games = (budget: BudgetInput, month = '2026-12') => linesOf(computeBudget({ input: budget, month })).find(({ id }) => id === 'games');
+const games = (budget: BudgetInput, month = '2026-12') =>
+  listLinesOf(computeBudget({ input: budget, month })).find(({ id }) => id === 'games');
 
 describe('cash in the budget', () => {
   it('takes what goes into a cash account out of Ready to Assign', () => {
@@ -35,7 +36,7 @@ describe('cash in the budget', () => {
       targets: [{ categoryId: 'games', month: '2026-12', amount: 3000 }],
     });
     expect(games(budget)).toMatchObject({ target: 1000, targetFunded: 3000, targetGivenUp: 0, available: 3000 });
-    const { steps } = autoBudget({ budget, schedules: [], paid: new Map(), today: '2026-12-10' });
+    const { steps } = computeAutoBudget({ budget, schedules: [], paid: new Map(), today: '2026-12-10' });
     expect(steps).toContainEqual<unknown>(expect.objectContaining({ categoryId: 'games', month: '2026-12', amount: -2000 }));
   });
 
@@ -67,7 +68,12 @@ describe('cash in the budget', () => {
 
   it('keeps auto budget from giving it out', () => {
     const target = { categoryId: 'games', month: '2026-12', amount: 100_000 };
-    const { assigned } = autoBudget({ budget: withCash({ targets: [target] }), schedules: [], paid: new Map(), today: '2026-12-10' });
+    const { assigned } = computeAutoBudget({
+      budget: withCash({ targets: [target] }),
+      schedules: [],
+      paid: new Map(),
+      today: '2026-12-10',
+    });
     expect(assigned).toBe(95_000);
   });
 });

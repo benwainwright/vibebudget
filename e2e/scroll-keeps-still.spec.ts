@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { boxOf, middleOf } from './pages/box.ts';
 import { prepare } from './prepare.ts';
@@ -28,7 +28,7 @@ const scrollDownTo = (page: Page, top: number) =>
     document.documentElement.scrollTop = to;
   }, Math.round(top));
 
-const heightOf = (page: Page) => required(page.viewportSize()).height;
+const heightOf = (page: Page) => requirePresent(page.viewportSize()).height;
 
 async function cutInHalfByTheBottom(page: Page, item: Locator) {
   await expect(item).toBeVisible();

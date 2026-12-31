@@ -1,5 +1,5 @@
 import type { PendingPayment } from '#src/repository/pending.ts';
-import { uncategorisedWarning } from './describe.ts';
+import { describeUncategorised } from './describe.ts';
 import type { Warning, WarningCard } from './types.ts';
 
 interface WithoutNewPendingInput {
@@ -11,5 +11,5 @@ interface WithoutNewPendingInput {
 export function withoutNewPending({ warnings, alreadyKnown, pending }: WithoutNewPendingInput): Record<WarningCard, Warning> {
   const waiting = new Set(pending.map((payment) => payment.id));
   const keys = warnings.uncategorised.keys.filter((key) => !waiting.has(key) || alreadyKnown.includes(key));
-  return { ...warnings, uncategorised: uncategorisedWarning(keys) };
+  return { ...warnings, uncategorised: describeUncategorised(keys) };
 }

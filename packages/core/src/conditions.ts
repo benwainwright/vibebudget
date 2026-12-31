@@ -1,7 +1,7 @@
-import { required, valueFor } from './lookup.ts';
+import { requirePresent, getValue } from './lookup.ts';
 import type { Minor } from './money.ts';
 import type { IsoDate } from './month.ts';
-import { amountClauses } from './query/build.ts';
+import { listAmountClauses } from './query/build.ts';
 import { quoteValue } from './query/complete.ts';
 
 export type TextField = 'payee' | 'memo' | 'either';
@@ -50,13 +50,13 @@ export interface AccountCondition extends ConditionBase {
 
 export type Condition = TextCondition | AmountCondition | DateCondition | DayOfMonthCondition | AccountCondition;
 
-function conditionGroups<Value extends Condition>(conditions: readonly Value[]): Value[][] {
+function groupConditions<Value extends Condition>(conditions: readonly Value[]): Value[][] {
   const groups: Value[][] = [];
   for (const [index, condition] of conditions.entries()) {
     if (index === 0 || condition.join === 'or') {
       groups.push([condition]);
     } else {
-      required(groups.at(-1)).push(condition);
+      requirePresent(groups.at(-1)).push(condition);
     }
   }
   return groups;
@@ -65,39 +65,39 @@ function conditionGroups<Value extends Condition>(conditions: readonly Value[]):
 const TEXT_SYMBOLS: Record<TextOperator, string> = { contains: '~', is: '=', starts_with: '^', fuzzy: '~~' };
 const TEXT_FIELD_NAMES: Record<TextField, string> = { payee: 'payee', memo: 'memo', either: 'text' };
 
-const textClause = ({ field, operator, value }: TextCondition): string =>
-  `${valueFor(TEXT_FIELD_NAMES, field)} ${valueFor(TEXT_SYMBOLS, operator)} ${quoteValue(value)}`;
+const describeTextClause = ({ field, operator, value }: TextCondition): string =>
+  `${getValue(TEXT_FIELD_NAMES, field)} ${getValue(TEXT_SYMBOLS, operator)} ${quoteValue(value)}`;
 
-function amountClause({ direction, min, max }: AmountCondition): string {
-  const parts = amountClauses({ outflow: direction === 'either' ? null : direction === 'outflow', min, max });
+function describeAmountClause({ direction, min, max }: AmountCondition): string {
+  const parts = listAmountClauses({ outflow: direction === 'either' ? null : direction === 'outflow', min, max });
   return parts.length > 0 ? parts.join(' and ') : 'amount >= 0';
 }
 
-function dateClause({ from, to }: DateCondition): string {
+function describeDateClause({ from, to }: DateCondition): string {
   const parts = [...(from === null ? [] : [`date >= ${from}`]), ...(to === null ? [] : [`date <= ${to}`])];
   return parts.length > 0 ? parts.join(' and ') : 'date >= 0001-01-01';
 }
 
-function dayOfMonthClause({ from, to }: DayOfMonthCondition): string {
+function describeDayOfMonthClause({ from, to }: DayOfMonthCondition): string {
   if (from === to) {
     return `day = ${String(from)}`;
   }
   return from < to ? `day >= ${String(from)} and day <= ${String(to)}` : `(day >= ${String(from)} or day <= ${String(to)})`;
 }
 
-function conditionClause(condition: Condition, accountName: (id: string) => string): string {
+function describeConditionClause(condition: Condition, accountName: (id: string) => string): string {
   switch (condition.type) {
     case 'text': {
-      return textClause(condition);
+      return describeTextClause(condition);
     }
     case 'amount': {
-      return amountClause(condition);
+      return describeAmountClause(condition);
     }
     case 'date': {
-      return dateClause(condition);
+      return describeDateClause(condition);
     }
     case 'day_of_month': {
-      return dayOfMonthClause(condition);
+      return describeDayOfMonthClause(condition);
     }
     case 'account': {
       return `account = ${quoteValue(accountName(condition.accountId))}`;
@@ -105,11 +105,11 @@ function conditionClause(condition: Condition, accountName: (id: string) => stri
   }
 }
 
-export function conditionsToQuery(conditions: readonly Condition[], accountName: (id: string) => string): string {
-  const groups = conditionGroups(conditions).map((group) =>
+export function convertConditionsToQuery(conditions: readonly Condition[], accountName: (id: string) => string): string {
+  const groups = groupConditions(conditions).map((group) =>
     group
       .map((condition) => {
-        const clause = conditionClause(condition, accountName);
+        const clause = describeConditionClause(condition, accountName);
         if (condition.not !== true) {
           return clause;
         }

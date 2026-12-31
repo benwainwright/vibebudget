@@ -1,4 +1,11 @@
-import { SPLIT_CATEGORY_ID, canPairByItself, canPairFromAnotherAccount, firstDifference, pairDistance, type Pairable } from '@budget/core';
+import {
+  SPLIT_CATEGORY_ID,
+  canPairByItself,
+  canPairFromAnotherAccount,
+  computeFirstDifference,
+  pairDistance,
+  type Pairable,
+} from '@budget/core';
 import type { TransactionRow } from './shared.ts';
 
 type PairableInAccount = Pairable & { accountId: string };
@@ -7,25 +14,25 @@ export const SHOWN_PAIR_OPTIONS = 20;
 
 type Compare = (first: PairableInAccount, second: PairableInAccount) => number;
 
-const byAccount =
+const compareByAccount =
   (target: PairableInAccount): Compare =>
   (first, second) =>
     Number(second.accountId === target.accountId) - Number(first.accountId === target.accountId);
 
-const byDistance =
+const compareByDistance =
   (target: PairableInAccount): Compare =>
   (first, second) =>
     pairDistance(target, first) - pairDistance(target, second);
 
-export const likeliestFirst =
+export const compareLikeliestFirst =
   (target: PairableInAccount): Compare =>
   (first, second) =>
-    firstDifference(byDistance(target)(first, second), byAccount(target)(first, second));
+    computeFirstDifference(compareByDistance(target)(first, second), compareByAccount(target)(first, second));
 
-export const sameAccountThenNearest =
+export const compareSameAccountThenNearest =
   (target: PairableInAccount): Compare =>
   (first, second) =>
-    firstDifference(byAccount(target)(first, second), byDistance(target)(first, second));
+    computeFirstDifference(compareByAccount(target)(first, second), compareByDistance(target)(first, second));
 
 export function isSurelyTheSame(typed: TransactionRow, bank: PairableInAccount): boolean {
   const entry = { ...typed, split: typed.categoryId === SPLIT_CATEGORY_ID };

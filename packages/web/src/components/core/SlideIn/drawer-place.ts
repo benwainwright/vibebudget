@@ -5,7 +5,7 @@ const LIST_WIDTH = '35rem';
 
 type Sizing = Pick<PanelProperties, 'isWide' | 'width' | 'short'> & { readonly isNarrow: boolean };
 
-export function drawerPlace({ isNarrow, isWide = false, width, short = false }: Sizing) {
+export function buildDrawerPlace({ isNarrow, isWide = false, width, short = false }: Sizing) {
   if (isNarrow) {
     return { placement: 'bottom', size: short ? 'auto' : '85%' } as const;
   }

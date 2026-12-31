@@ -1,4 +1,4 @@
-import { required } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { Flex, Typography, Button } from 'antd';
 import { Notice } from '#src/components/core/Notice.tsx';
 import type { useBankCallbackPage } from './useBankCallbackPage.ts';
@@ -19,7 +19,7 @@ export function ApproveInApp({ complete, reference, state }: Readonly<ApproveInA
           <Button
             type="primary"
             onClick={() => {
-              void complete(required(reference));
+              void complete(requirePresent(reference));
             }}
           >
             Continue

@@ -13,7 +13,7 @@ export class TokenReader {
     return this.tokens[this.at];
   }
 
-  public remaining(): readonly QueryToken[] {
+  public listRemaining(): readonly QueryToken[] {
     return this.tokens.slice(this.at);
   }
 

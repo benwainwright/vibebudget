@@ -1,7 +1,7 @@
 import type { Rule } from '@budget/core';
 import { Flex, Typography } from 'antd';
 import { QueryText } from '#src/components/domain/rules/QueryText/QueryText.tsx';
-import { statementOf } from '#src/lib/rule-statements.ts';
+import { getStatementOf } from '#src/lib/rule-statements.ts';
 import { RuleButtons } from './RuleButtons.tsx';
 import { RuleSwitch } from './RuleSwitch.tsx';
 import type { Rules } from './useRulesPage.ts';
@@ -17,7 +17,7 @@ export function RuleSummary({ rule, rules }: RuleSummaryProperties) {
     <div style={{ overflowWrap: 'anywhere' }}>
       <Typography.Text strong>{rule.name}</Typography.Text>
       <div>
-        <QueryText rule query={statementOf({ rule, categories, accounts })} />
+        <QueryText rule query={getStatementOf({ rule, categories, accounts })} />
       </div>
       {isNarrow && (
         <Flex justify="space-between" align="center" style={{ marginTop: 6 }}>

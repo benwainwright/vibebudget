@@ -14,7 +14,7 @@ type Columns = NonNullable<TableProps<RecurringSummary>['columns']>;
 
 const WIDTHS = { order: '2.5rem', last: '7.8125rem', next: '12.5rem', actions: '8.5rem' };
 
-const wideColumns = (schedules: Schedules): Columns => [
+const listWideColumns = (schedules: Schedules): Columns => [
   {
     title: 'Last seen',
     key: 'last',
@@ -38,7 +38,7 @@ const wideColumns = (schedules: Schedules): Columns => [
   },
 ];
 
-export const scheduleColumns = (schedules: Schedules): Columns => [
+export const listScheduleColumns = (schedules: Schedules): Columns => [
   {
     title: <SpokenOnly>Move</SpokenOnly>,
     key: 'order',
@@ -57,5 +57,5 @@ export const scheduleColumns = (schedules: Schedules): Columns => [
       </>
     ),
   },
-  ...(schedules.isNarrow ? [] : wideColumns(schedules)),
+  ...(schedules.isNarrow ? [] : listWideColumns(schedules)),
 ];

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { sign } from 'hono/jwt';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { webhookSecret } from '#src/auth.ts';
+import { buildWebhookSecret } from '#src/auth.ts';
 import { log } from '#src/log.ts';
 import { anyText } from './support/matchers.ts';
 import { add, type Call, PASSWORD, testApp } from './support/people-fixtures.ts';
@@ -42,7 +42,7 @@ describe('the first person', () => {
     await testApp.database.db.execute(sql`update access_tokens set hash = ${hash}`);
     expect(await testApp.callAs(old).status('GET', '/accounts')).toBe(200);
     const secretBefore = createHmac('sha256', 'auth-secret').update('monzo-webhook').digest('hex').slice(0, 32);
-    expect(webhookSecret('auth-secret', 'owner')).toBe(secretBefore);
+    expect(buildWebhookSecret('auth-secret', 'owner')).toBe(secretBefore);
   });
 
   it('can choose another name and password, which ends every other session', async () => {
@@ -109,7 +109,7 @@ describe('adding people', () => {
     const { headers } = await get(sam.call);
     const etag = headers.get('etag') as string;
     expect(await get(sam.call, etag)).toHaveProperty('status', 304);
-    const version = await testApp.repository.copies.dataVersion();
+    const version = await testApp.repository.copies.getDataVersion();
     const ours = await get(
       testApp.call,
       etag.replace(/\.\d+\./, () => `.${String(version)}.`),

@@ -1,7 +1,7 @@
 import { toIsoDate } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { defaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
+import { findDefaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
 import { choose, closeDialog, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 import { bankAccount, cash, tx, base, phone, submitButton } from './support/hand-entry.tsx';
 
@@ -9,9 +9,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('adding a transaction by hand', () => {
   it('picks the first open account the bank sends transactions for', () => {
-    expect(defaultAccount([cash, bankAccount] as never)?.id).toBe('bank');
-    expect(defaultAccount([cash] as never)?.id).toBe('cash');
-    expect(defaultAccount([])).toBeUndefined();
+    expect(findDefaultAccount([cash, bankAccount] as never)?.id).toBe('bank');
+    expect(findDefaultAccount([cash] as never)?.id).toBe('cash');
+    expect(findDefaultAccount([])).toBeUndefined();
   });
 
   it('opens from the round button on a phone, and from the home page on a laptop', async () => {

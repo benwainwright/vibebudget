@@ -3,7 +3,7 @@ import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { notifySuccess, notifyError } from '#src/notify/notify.ts';
 import { reportAutoBudget } from '#src/auto-budget/report-auto-budget.ts';
-import { schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
+import { requestPotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { IMPORTED_DATA } from './imported-data.ts';
 
 const SYNC_KEY = ['sync-account'];
@@ -21,7 +21,7 @@ export function useSyncAccount() {
     },
     onError: notifyError,
     onSettled: () => {
-      schedulePotSync(queryClient);
+      requestPotSync(queryClient);
       return Promise.all(IMPORTED_DATA.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
   });

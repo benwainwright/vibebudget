@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'bun:test';
-import { CUSTOM, presetPicker } from '#src/lib/custom-choice.ts';
-import { forecastRange, lastForecastDay } from '#src/lib/forecast-range.ts';
-import { amountType, formatDate, money } from '#src/lib/format.ts';
-import { categoryName } from '#src/lib/labels.ts';
+import { CUSTOM, createPresetPicker } from '#src/lib/custom-choice.ts';
+import { buildForecastRange, getLastForecastDay } from '#src/lib/forecast-range.ts';
+import { getAmountType, formatDate, formatMoneyAmount } from '#src/lib/format.ts';
+import { getCategoryName } from '#src/lib/labels.ts';
 import { parseMoneyInput } from '#src/lib/money-input.ts';
 
 describe('format', () => {
   it('formats money and dates', () => {
-    expect(money(-123_456)).toBe('-£1,234.56');
-    expect(money(100, 'EUR')).toBe('€1.00');
+    expect(formatMoneyAmount(-123_456)).toBe('-£1,234.56');
+    expect(formatMoneyAmount(100, 'EUR')).toBe('€1.00');
     expect(formatDate('2019-12-01')).toBe('1 Dec 2019');
   });
 
@@ -19,31 +19,31 @@ describe('format', () => {
   });
 
   it('colours amounts', () => {
-    expect(amountType(-1)).toBe('danger');
-    expect(amountType(1)).toBe('success');
-    expect(amountType(0)).toBe('secondary');
+    expect(getAmountType(-1)).toBe('danger');
+    expect(getAmountType(1)).toBe('success');
+    expect(getAmountType(0)).toBe('secondary');
   });
 });
 
 describe('labels and forms', () => {
   it('names categories, including the reserved ones', () => {
     const categories = [{ id: 'rent', groupId: 'g', name: 'Rent', sortOrder: 1, hidden: false, potId: null }];
-    expect(categoryName({ categoryId: null, categories })).toBe('Uncategorised');
-    expect(categoryName({ categoryId: 'income', categories })).toBe('Ready to Assign');
-    expect(categoryName({ categoryId: 'transfer:cash', categories, accounts: [{ id: 'cash', name: 'Cash' } as never] })).toBe(
+    expect(getCategoryName({ categoryId: null, categories })).toBe('Uncategorised');
+    expect(getCategoryName({ categoryId: 'income', categories })).toBe('Ready to Assign');
+    expect(getCategoryName({ categoryId: 'transfer:cash', categories, accounts: [{ id: 'cash', name: 'Cash' } as never] })).toBe(
       'Transfer: Cash',
     );
-    expect(categoryName({ categoryId: 'transfer:gone', categories })).toBe('Transfer: another account');
-    expect(categoryName({ categoryId: 'transfer', categories })).toBe('Transfer between accounts');
-    expect(categoryName({ categoryId: 'rent', categories })).toBe('Rent');
-    expect(categoryName({ categoryId: 'gone', categories })).toBe('Unknown category');
+    expect(getCategoryName({ categoryId: 'transfer:gone', categories })).toBe('Transfer: another account');
+    expect(getCategoryName({ categoryId: 'transfer', categories })).toBe('Transfer between accounts');
+    expect(getCategoryName({ categoryId: 'rent', categories })).toBe('Rent');
+    expect(getCategoryName({ categoryId: 'gone', categories })).toBe('Unknown category');
   });
 });
 
 describe('picking from presets and “your own dates”', () => {
   it('passes a preset on, but not the entry that stands for your own dates', () => {
     const pick = vi.fn();
-    const choose = presetPicker<'week'>(pick);
+    const choose = createPresetPicker<'week'>(pick);
     choose(CUSTOM);
     expect(pick).not.toHaveBeenCalled();
     choose('week');
@@ -52,7 +52,7 @@ describe('picking from presets and “your own dates”', () => {
 });
 
 const now = new Date('2026-12-24T12:00:00Z');
-const range = (query: string) => forecastRange(new URLSearchParams(query), now);
+const range = (query: string) => buildForecastRange(new URLSearchParams(query), now);
 
 describe('the days a forecast covers', () => {
   it('is the next 12 months, or as many as the address says', () => {
@@ -65,7 +65,7 @@ describe('the days a forecast covers', () => {
   it('is any two days still to come', () => {
     expect(range('start=2027-02-03&end=2027-04-05&months=3')).toEqual({ from: '2027-02-03', to: '2027-04-05', preset: null });
     expect(range('start=2026-12-01&end=2027-04-05')).toEqual({ from: '2026-12-24', to: '2027-04-05', preset: null });
-    expect(lastForecastDay(now)).toBe('2031-12-31');
+    expect(getLastForecastDay(now)).toBe('2031-12-31');
     for (const query of ['start=2027-02-03', 'start=x&end=2027-02-03', 'start=2027-02-03&end=x', 'start=2027-03-01&end=2027-02-01']) {
       expect(range(query).preset).toBe('12');
     }

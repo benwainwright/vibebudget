@@ -1,8 +1,8 @@
-import { movedBy } from './reorder.ts';
+import { findMovedBy } from './reorder.ts';
 
-export function stepper<Value extends string>(ids: readonly Value[], onReorder: (ids: Value[]) => void) {
+export function createStepper<Value extends string>(ids: readonly Value[], onReorder: (ids: Value[]) => void) {
   return (id: string, by: -1 | 1) => {
-    const next = movedBy({ ids, id, by });
+    const next = findMovedBy({ ids, id, by });
     if (next === null) {
       return null;
     }

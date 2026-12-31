@@ -1,9 +1,9 @@
 import {
   automate,
-  automator,
+  createAutomator,
   explainCategory,
   isQueryTextMatch,
-  originalPayee,
+  getOriginalPayee,
   type CategoryExplanation,
   type IsoDate,
   type QueryNames,
@@ -14,11 +14,11 @@ import {
 } from '@budget/core';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { Repository } from '#src/repository/repository.ts';
-import { changesToSaved, countChanges, recategorisedBy, type ApplyResult, type Automations } from './link-saved.ts';
+import { findChangesToSaved, countChanges, findRecategorisedBy, type ApplyResult, type Automations } from './link-saved.ts';
 import { readQueryNames } from './names.ts';
-import { payeesToLookUp, prepareImport, withPayeeCategory } from './prepare-import.ts';
+import { listPayeesToLookUp, prepareImport, withPayeeCategory } from './prepare-import.ts';
 import { ScheduleSuggestions, type SuggestionScope } from './schedule-suggestions.ts';
-import { summaryOf } from './summaries.ts';
+import { buildSummary } from './summaries.ts';
 
 const PREVIEW_EXAMPLES = 10;
 
@@ -29,31 +29,31 @@ export class Automation {
     this.scheduleSuggestions = new ScheduleSuggestions(repository);
   }
 
-  public names(): Promise<QueryNames> {
+  public readNames(): Promise<QueryNames> {
     return readQueryNames(this.repository);
   }
 
-  public async forImport<Value extends ImportedTransaction>(accountId: string, transactions: readonly Value[]): Promise<Value[]> {
-    const prepared = await this.forImportUnlessKnown(accountId, transactions);
-    const lastUsed = await this.repository.payees.payeeCategories(payeesToLookUp(prepared));
+  public async prepareForImport<Value extends ImportedTransaction>(accountId: string, transactions: readonly Value[]): Promise<Value[]> {
+    const prepared = await this.prepareForImportUnlessKnown(accountId, transactions);
+    const lastUsed = await this.repository.payees.findPayeeCategories(listPayeesToLookUp(prepared));
     return prepared.map((transaction) => withPayeeCategory(transaction, lastUsed));
   }
 
-  public async forImportUnlessKnown<Value extends ImportedTransaction>(
+  public async prepareForImportUnlessKnown<Value extends ImportedTransaction>(
     accountId: string,
     transactions: readonly Value[],
   ): Promise<Value[]> {
-    const automations = await this.automations();
+    const automations = await this.readAutomations();
     return transactions.map((transaction) => prepareImport({ accountId, original: transaction, automations }));
   }
 
   public async apply({ rulesToo = true } = {}): Promise<ApplyResult> {
     const { transactions, rules } = this.repository;
-    const [automations, transfers] = await Promise.all([this.automations({ rulesToo }), transactions.transferPayeesAndMemos()]);
-    const rulesAndSchedules = automator(automations);
+    const [automations, transfers] = await Promise.all([this.readAutomations({ rulesToo }), transactions.listTransferPayeesAndMemos()]);
+    const rulesAndSchedules = createAutomator(automations);
     const changeable = transfers.filter((transfer) => rulesAndSchedules.canChangeTransfer(transfer));
-    const transfersNamed = [...new Set(changeable.map((transfer) => originalPayee(transfer)))];
-    const saved = changesToSaved(await transactions.forRules({ transfersNamed }), rulesAndSchedules);
+    const transfersNamed = [...new Set(changeable.map((transfer) => getOriginalPayee(transfer)))];
+    const saved = findChangesToSaved(await transactions.listForRules({ transfersNamed }), rulesAndSchedules);
     await rules.saveLinks(saved.map(({ after }) => after));
     return countChanges(saved);
   }
@@ -64,10 +64,10 @@ export class Automation {
     if (!hasText(rule?.categoryId)) {
       return 0;
     }
-    const changes = recategorisedBy({
+    const changes = findRecategorisedBy({
       rule,
-      transactions: await this.repository.transactions.forRules(),
-      names: await this.names(),
+      transactions: await this.repository.transactions.listForRules(),
+      names: await this.readNames(),
     });
     await this.repository.rules.saveLinks(changes);
     return changes.length;
@@ -76,8 +76,8 @@ export class Automation {
   public async explain(transactionId: string): Promise<CategoryExplanation> {
     const transaction = await this.repository.transactions.getTransaction(transactionId);
     const [{ rules, recurring, names }, payeeCategoryId] = await Promise.all([
-      this.automations(),
-      this.repository.payees.previousPayeeCategory({ ...transaction, payee: originalPayee(transaction) }),
+      this.readAutomations(),
+      this.repository.payees.findPreviousPayeeCategory({ ...transaction, payee: getOriginalPayee(transaction) }),
     ]);
     return explainCategory({ transaction, rules, recurring, payeeCategoryId, names });
   }
@@ -87,7 +87,7 @@ export class Automation {
     return this.apply({ rulesToo: false });
   }
 
-  public suggestions(today: IsoDate, scope: SuggestionScope = 'all'): Promise<ScheduleSuggestion[]> {
+  public listSuggestions(today: IsoDate, scope: SuggestionScope = 'all'): Promise<ScheduleSuggestion[]> {
     return this.scheduleSuggestions.list(today, scope);
   }
 
@@ -102,31 +102,31 @@ export class Automation {
     }
     const [transaction, { recurring, names }] = await Promise.all([
       this.repository.transactions.getTransaction(transactionId),
-      this.automations({ rulesToo: false }),
+      this.readAutomations({ rulesToo: false }),
     ]);
     const { recurringId: recognised } = automate({ transaction, rules: [], recurring, names });
     await this.repository.rules.saveLinks([{ id: transactionId, categoryId: transaction.categoryId, recurringId: recognised }]);
   }
 
   public async preview(query: string): Promise<{ count: number; examples: Transaction[] }> {
-    const [transactions, names] = await Promise.all([this.repository.transactions.listTransactions(), this.names()]);
+    const [transactions, names] = await Promise.all([this.repository.transactions.listTransactions(), this.readNames()]);
     const matches = transactions.filter((transaction) => isQueryTextMatch({ text: query, item: transaction, names }));
     return { count: matches.length, examples: matches.slice(0, PREVIEW_EXAMPLES) };
   }
 
-  public async recurringSummaries(today: IsoDate): Promise<RecurringSummary[]> {
+  public async summariseRecurring(today: IsoDate): Promise<RecurringSummary[]> {
     const [recurring, matches] = await Promise.all([
       this.repository.schedules.listRecurring(),
-      this.repository.schedules.recurringMatches(),
+      this.repository.schedules.listRecurringMatches(),
     ]);
-    return recurring.map((schedule) => summaryOf({ schedule, matches, today }));
+    return recurring.map((schedule) => buildSummary({ schedule, matches, today }));
   }
 
-  private async automations({ rulesToo = true } = {}): Promise<Automations> {
+  private async readAutomations({ rulesToo = true } = {}): Promise<Automations> {
     const [rules, recurring, names] = await Promise.all([
       rulesToo ? this.repository.rules.listRules() : [],
       this.repository.schedules.listRecurring(),
-      this.names(),
+      this.readNames(),
     ]);
     return { rules, recurring, names };
   }

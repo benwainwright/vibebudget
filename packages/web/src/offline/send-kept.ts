@@ -1,4 +1,4 @@
-import { propertyOf, type KeptChange } from '@budget/core';
+import { readProperty, type KeptChange } from '@budget/core';
 import { keptChanges } from './kept-changes.ts';
 import { sendOne, type Outcome } from './send-one.ts';
 import { sending } from './sending.ts';
@@ -11,15 +11,15 @@ interface Sent {
   readonly isDone: boolean;
 }
 
-function laterEditsTo(change: KeptChange): readonly KeptChange[] {
+function listLaterEditsTo(change: KeptChange): readonly KeptChange[] {
   const waiting = keptChanges.waiting();
   return waiting.filter(
     ({ id, method, path, was }) => id !== change.id && was !== undefined && method === change.method && path === change.path,
   );
 }
 
-function flag(change: KeptChange, trouble: NonNullable<KeptChange['trouble']>) {
-  const later = trouble.isClash ? laterEditsTo(change) : [];
+function markFlag(change: KeptChange, trouble: NonNullable<KeptChange['trouble']>) {
+  const later = trouble.isClash ? listLaterEditsTo(change) : [];
   const last = later.at(-1) ?? change;
   const body = Object.fromEntries([change, ...later].flatMap((edit) => Object.entries(edit.body ?? {})));
   keptChanges.remove(later.map(({ id }) => id));
@@ -29,11 +29,11 @@ function flag(change: KeptChange, trouble: NonNullable<KeptChange['trouble']>) {
 function didSettle(change: KeptChange, outcome: Outcome): boolean {
   if (outcome.kind === 'sent') {
     keptChanges.remove([change.id]);
-    keptChanges.rename(change.makes, propertyOf(outcome.answer, 'id'));
+    keptChanges.rename(change.makes, readProperty(outcome.answer, 'id'));
     return true;
   }
   if (outcome.kind === 'trouble') {
-    flag(change, { message: outcome.message, isClash: outcome.isClash });
+    markFlag(change, { message: outcome.message, isClash: outcome.isClash });
     return true;
   }
   const tries = change.tries + (outcome.isServerAtFault ? 1 : 0);
@@ -41,7 +41,7 @@ function didSettle(change: KeptChange, outcome: Outcome): boolean {
   if (tries < MOST_TRIES) {
     return false;
   }
-  flag(change, { message: 'Budget couldn’t save this. Try it again in a while.', isClash: false });
+  markFlag(change, { message: 'Budget couldn’t save this. Try it again in a while.', isClash: false });
   return true;
 }
 

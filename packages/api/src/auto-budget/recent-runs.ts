@@ -12,9 +12,9 @@ export interface RecentRuns {
   unseen: number;
 }
 
-export async function recentRuns(repository: Repository, now: Date): Promise<RecentRuns> {
+export async function readRecentRuns(repository: Repository, now: Date): Promise<RecentRuns> {
   const [rows, seen] = await Promise.all([
-    repository.autoBudgetRuns.recentAutoBudgetRuns(SHOWN_RUNS),
+    repository.autoBudgetRuns.listRecentAutoBudgetRuns(SHOWN_RUNS),
     repository.settings.getSetting<string>(SEEN_KEY),
   ]);
   const runs = rows.map((row) => runRecord(row, now));

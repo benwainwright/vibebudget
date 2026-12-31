@@ -1,14 +1,14 @@
 import { hasText, keptChangesSchema, type KeptChange } from '@budget/core';
-import { signedInPerson } from '#src/lib/signed-in-person.ts';
+import { getSignedInPerson } from '#src/lib/signed-in-person.ts';
 
 const NONE: readonly KeptChange[] = [];
 
-const keyNow = () => `budget.kept.${signedInPerson()}`;
+const getKeyNow = () => `budget.kept.${getSignedInPerson()}`;
 
 const listeners = new Set<() => void>();
 const lastRead = { saved: '', changes: NONE };
 
-const parsed = (saved: string): readonly KeptChange[] => {
+const listParsed = (saved: string): readonly KeptChange[] => {
   try {
     return keptChangesSchema.parse(JSON.parse(saved));
   } catch {
@@ -16,46 +16,46 @@ const parsed = (saved: string): readonly KeptChange[] => {
   }
 };
 
-function all(): readonly KeptChange[] {
-  const saved = localStorage.getItem(keyNow()) ?? '';
+function listAll(): readonly KeptChange[] {
+  const saved = localStorage.getItem(getKeyNow()) ?? '';
   if (saved !== lastRead.saved) {
     lastRead.saved = saved;
-    lastRead.changes = hasText(saved) ? parsed(saved) : NONE;
+    lastRead.changes = hasText(saved) ? listParsed(saved) : NONE;
   }
   return lastRead.changes;
 }
 
 function save(changes: readonly KeptChange[]) {
   if (changes.length === 0) {
-    localStorage.removeItem(keyNow());
+    localStorage.removeItem(getKeyNow());
   } else {
-    localStorage.setItem(keyNow(), JSON.stringify(changes));
+    localStorage.setItem(getKeyNow(), JSON.stringify(changes));
   }
-  for (const listener of listeners) {
-    listener();
+  for (const handleChange of listeners) {
+    handleChange();
   }
 }
 
 export const isWaiting = (change: KeptChange) => change.trouble === undefined;
 
 export const keptChanges = {
-  all,
-  waiting: () => all().filter((change) => isWaiting(change)),
+  all: listAll,
+  waiting: () => listAll().filter((change) => isWaiting(change)),
   add: (changes: readonly KeptChange[]) => {
-    save([...all(), ...changes]);
+    save([...listAll(), ...changes]);
   },
   change: (id: string, changes: Partial<KeptChange>) => {
-    save(all().map((kept) => (kept.id === id ? { ...kept, ...changes } : kept)));
+    save(listAll().map((kept) => (kept.id === id ? { ...kept, ...changes } : kept)));
   },
   rename: (temporary: string | undefined, real: unknown) => {
     if (typeof real !== 'string' || !hasText(temporary)) {
       return;
     }
-    const saved = JSON.stringify(all());
-    save(parsed(saved.replaceAll(temporary, () => real)));
+    const saved = JSON.stringify(listAll());
+    save(listParsed(saved.replaceAll(temporary, () => real)));
   },
   remove: (ids: readonly string[]) => {
-    save(all().filter((kept) => !ids.includes(kept.id)));
+    save(listAll().filter((kept) => !ids.includes(kept.id)));
   },
   forget: () => {
     save(NONE);

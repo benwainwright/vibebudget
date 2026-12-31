@@ -15,7 +15,7 @@ import { MoreRows } from '#src/components/core/MoreRows/MoreRows.tsx';
 import { usePayeeReport } from './usePayeeReport.ts';
 
 export function PayeeReport() {
-  const { report, search, setSearch, grouping, setGrouping, data, shown, drawn, showMore, months, what, transactionsOf } = usePayeeReport();
+  const { report, search, setSearch, grouping, setGrouping, data, shown, drawn, showMore, months, what, linkTo } = usePayeeReport();
 
   return (
     <Flex vertical gap={16}>
@@ -33,7 +33,7 @@ export function PayeeReport() {
         shown.length === 0 &&
         (data.rows.length === 0 ? <NoSpending /> : <NoMatches what={`${what}s`} search={search} onSearch={setSearch} />)}
       <Outdated isOutdated={report.isPlaceholderData}>
-        <PayeeTable shown={shown} what={what} grouping={grouping} months={months} drawn={drawn} transactionsOf={transactionsOf} />
+        <PayeeTable shown={shown} what={what} grouping={grouping} months={months} drawn={drawn} linkTo={linkTo} />
       </Outdated>
       <MoreRows more={drawn < shown.length} onMore={showMore} />
     </Flex>

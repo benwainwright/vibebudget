@@ -13,13 +13,13 @@ export interface Answer {
   answer: string;
 }
 
-const before = (now: Date, milliseconds: number) => new Date(now.getTime() - milliseconds).toISOString();
+const subtractTime = (now: Date, milliseconds: number) => new Date(now.getTime() - milliseconds).toISOString();
 
 export class ReceivedChangesStore {
   public constructor(private readonly database: Database) {}
 
   public async isNew(key: string, now: Date): Promise<boolean> {
-    await this.database.delete(receivedChanges).where(lt(receivedChanges.receivedAt, before(now, KEEP_DAYS * MS_PER_DAY)));
+    await this.database.delete(receivedChanges).where(lt(receivedChanges.receivedAt, subtractTime(now, KEEP_DAYS * MS_PER_DAY)));
     const receivedAt = now.toISOString();
     const claimed = await this.database
       .insert(receivedChanges)
@@ -27,7 +27,7 @@ export class ReceivedChangesStore {
       .onConflictDoUpdate({
         target: receivedChanges.key,
         set: { receivedAt },
-        setWhere: sql`${receivedChanges.status} is null and ${receivedChanges.receivedAt} < ${before(now, GIVE_UP_MINUTES * MS_PER_MINUTE)}`,
+        setWhere: sql`${receivedChanges.status} is null and ${receivedChanges.receivedAt} < ${subtractTime(now, GIVE_UP_MINUTES * MS_PER_MINUTE)}`,
       })
       .returning({ key: receivedChanges.key });
     return claimed.length > 0;
@@ -38,7 +38,7 @@ export class ReceivedChangesStore {
     return typeof row?.status === 'number' && row.answer !== null ? { status: row.status, answer: row.answer } : null;
   }
 
-  public async answered(key: string, answer: Answer): Promise<void> {
+  public async recordAnswer(key: string, answer: Answer): Promise<void> {
     await this.database.update(receivedChanges).set(answer).where(eq(receivedChanges.key, key));
   }
 

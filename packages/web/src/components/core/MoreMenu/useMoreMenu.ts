@@ -7,7 +7,7 @@ export function useMoreMenu(items: readonly MoreItem[]) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const hasMouse = useHasMouse();
   const opener = useRef<HTMLButtonElement>(null);
-  const afterReturning = (act: () => void) => () => {
+  const runAfterReturning = (act: () => void) => () => {
     opener.current?.focus({ preventScroll: true });
     act();
   };
@@ -16,13 +16,13 @@ export function useMoreMenu(items: readonly MoreItem[]) {
       const { ask, ...shown } = item;
       return {
         ...shown,
-        onClick: afterReturning(() => {
+        onClick: runAfterReturning(() => {
           setAsked(ask);
         }),
       };
     }
     const { onChoose, ...shown } = item;
-    return { ...shown, onClick: afterReturning(onChoose) };
+    return { ...shown, onClick: runAfterReturning(onChoose) };
   });
   const stopAsking = () => {
     setAsked(null);

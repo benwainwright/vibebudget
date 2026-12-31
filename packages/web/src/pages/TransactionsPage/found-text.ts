@@ -7,7 +7,7 @@ interface Found {
   readonly queryText: string;
 }
 
-export function foundText({ isLoading, count, hasMore, queryText }: Found) {
+export function describeFoundText({ isLoading, count, hasMore, queryText }: Found) {
   if (isLoading || count === 0 || !hasText(queryText)) {
     return '';
   }

@@ -1,4 +1,4 @@
-import { PAYMENTS, dataEtag } from '#src/app/data-etag.ts';
+import { PAYMENTS, declareDataEtag } from '#src/app/data-etag.ts';
 import { isoDateSchema } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
@@ -9,16 +9,16 @@ import { HttpStatus } from '#src/http-status.ts';
 export const paymentParameter = idParameter.extend({ date: isoDateSchema });
 export const paidBySchema = z.object({ transactionId: z.string().min(1).nullable() });
 
-export function paymentRoutes({ repository, today, automation }: AppContext) {
+export function createPaymentRoutes({ repository, readToday: today, automation }: AppContext) {
   return new Hono()
     .get(
       '/recurring/:id/payments/:date/options',
-      dataEtag(repository, { sources: PAYMENTS, today }),
+      declareDataEtag(repository, { sources: PAYMENTS, today }),
       zValidator('param', paymentParameter),
       async (request) => {
         const { id, date } = request.req.valid('param');
         return request.json(
-          await repository.schedulePayments.overdueOptions({ recurringId: id, due: date, today: today() }),
+          await repository.schedulePayments.listOverdueOptions({ recurringId: id, due: date, today: today() }),
           HttpStatus.Ok,
         );
       },

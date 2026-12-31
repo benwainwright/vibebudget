@@ -50,7 +50,7 @@ describe('schedules', () => {
     await testApp.repository.imports.importNew(seeded.cash, [
       { importId: 'rent', date: '2026-12-02', amount: -1000, payee: 'Rent', memo: '', recurringId: rent },
     ]);
-    const matches = await testApp.repository.schedules.recurringMatches();
+    const matches = await testApp.repository.schedules.listRecurringMatches();
     expect(matches).toEqual([
       { recurringId: gym, date: '2026-12-01', transaction: { date: '2026-12-03', amount: -1000 }, dismissed: false, byHand: true },
       { recurringId: rent, date: '2026-12-02', transaction: { date: '2026-12-02', amount: -1000 }, dismissed: false, byHand: false },

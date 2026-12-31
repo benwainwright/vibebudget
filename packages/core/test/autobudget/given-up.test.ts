@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { autoBudget, type BudgetInput, type CategoryTarget, forecast, INCOME_CATEGORY_ID } from '#src/index.ts';
+import { computeAutoBudget, type BudgetInput, type CategoryTarget, computeForecast, INCOME_CATEGORY_ID } from '#src/index.ts';
 import { income, simpleBudget, simpleSchedule } from '#test/support/fixtures.ts';
 
 const today = '2026-12-10';
@@ -15,10 +15,10 @@ const budgetWith = (fields: Parameters<typeof simpleBudget>[0] = {}): BudgetInpu
     ...fields,
   });
 
-const run = (budget: BudgetInput, schedules: Parameters<typeof autoBudget>[0]['schedules'] = []) =>
-  autoBudget({ budget, schedules, paid: new Map(), today, maxPeriods: 1 });
+const run = (budget: BudgetInput, schedules: Parameters<typeof computeAutoBudget>[0]['schedules'] = []) =>
+  computeAutoBudget({ budget, schedules, paid: new Map(), today, maxPeriods: 1 });
 
-const inDecember = (result: ReturnType<typeof autoBudget>) =>
+const inDecember = (result: ReturnType<typeof computeAutoBudget>) =>
   result.steps.filter(({ month }) => month === '2026-12').map(({ categoryId, amount, reason }) => ({ categoryId, amount, reason }));
 
 const inJanuary = (givenUp: number) => {
@@ -33,7 +33,7 @@ const inJanuary = (givenUp: number) => {
 };
 
 const gapsWith = (budget: BudgetInput) =>
-  forecast({ today, months: 0, opening: 100_000, recurring: [], matches: [], budget })
+  computeForecast({ today, months: 0, opening: 100_000, recurring: [], matches: [], budget })
     .events.filter((event) => event.date.startsWith('2026-12') && event.kind === 'target')
     .map(({ target, funded, short, alreadySpent }) => ({ target, funded, short, alreadySpent }));
 

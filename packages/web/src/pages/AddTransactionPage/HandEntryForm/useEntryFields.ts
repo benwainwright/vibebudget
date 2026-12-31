@@ -3,14 +3,14 @@ import { toDecimalString, type Account } from '@budget/core';
 import type { Direction } from '#src/components/domain/transactions/DirectionField.tsx';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { defaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
+import { findDefaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
 import { isTransferChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
-import { partOf, type Part } from '#src/components/domain/transactions/SplitParts/parts.ts';
+import { buildPartOf, type Part } from '#src/components/domain/transactions/SplitParts/parts.ts';
 import type { HandEntryFormProperties, Pairing } from './types.ts';
 
 const blankEntry = { direction: 'outflow', amount: '', payee: '' } as const;
 
-const pairedEntry = ({ typed, bank }: Pairing) =>
+const buildPairedEntry = ({ typed, bank }: Pairing) =>
   ({
     direction: typed.amount > 0 ? 'inflow' : 'outflow',
     amount: toDecimalString(Math.abs(bank.amount)),
@@ -20,19 +20,19 @@ const pairedEntry = ({ typed, bank }: Pairing) =>
 function useAccountChoice(accounts: readonly Account[]) {
   const [parameters] = useSearchParams();
   const asked = accounts.find((account) => account.id === parameters.get('account'));
-  const [accountId, setAccountId] = useState<string | null>((asked ?? defaultAccount(accounts))?.id ?? null);
+  const [accountId, setAccountId] = useState<string | null>((asked ?? findDefaultAccount(accounts))?.id ?? null);
   return { accountId, setAccountId };
 }
 
 const withoutTransfer = (choice: string | null) => (isTransferChoice(choice) ? null : choice);
 
 export function useEntryFields({ accounts, pairing }: Pick<HandEntryFormProperties, 'accounts' | 'pairing'>) {
-  const start = pairing ? pairedEntry(pairing) : blankEntry;
+  const start = pairing ? buildPairedEntry(pairing) : blankEntry;
   const [direction, setDirection] = useState<Direction>(start.direction);
   const [amount, setAmount] = useState(start.amount);
   const [payee, setPayee] = useState(start.payee);
   const [choice, setChoice] = useState<string | null>(null);
-  const [parts, setParts] = useState<Part[]>(() => pairing?.typed.splits.map((split) => partOf(split)) ?? []);
+  const [parts, setParts] = useState<Part[]>(() => pairing?.typed.splits.map((split) => buildPartOf(split)) ?? []);
   const [date, setDate] = useState(findToday);
   const [note, setNote] = useState('');
   const [tags, setTags] = useState<string[]>([]);

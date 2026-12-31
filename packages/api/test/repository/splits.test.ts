@@ -64,7 +64,7 @@ describe('split transactions', () => {
     expect(activity).toMatchObject({ Power: -6000, Games: -4000, Rent: 0 });
     expect(budget.uncategorised).toBe(0);
 
-    const categories = await testApp.repository.payees.payeeCategories(['Supermarket']);
+    const categories = await testApp.repository.payees.findPayeeCategories(['Supermarket']);
     expect(categories.has('supermarket')).toBe(false);
   });
 

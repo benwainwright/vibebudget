@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
-import { quietly } from '#src/lib/quietly.ts';
-import { forecastRange, type ForecastPreset } from '#src/lib/forecast-range.ts';
+import { runQuietly } from '#src/lib/quietly.ts';
+import { buildForecastRange, type ForecastPreset } from '#src/lib/forecast-range.ts';
 import { useForecast } from '#src/queries/use-queries.ts';
 import type { ReportRange } from '#src/lib/report-range.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
@@ -10,14 +10,14 @@ import { loadCharts } from './load-charts.ts';
 
 export function useForecastReport({ scenario }: ForecastReportProperties) {
   const [parameters, setParameters] = useSearchParams();
-  const range = forecastRange(parameters);
+  const range = buildForecastRange(parameters);
   const isNarrow = !useIsAtLeast('sm');
   const report = useForecast({
     ...(range.preset ? { months: range.preset } : { from: range.from, to: range.to }),
     ...(scenario && { scenario: scenario.id }),
   });
   useEffect(() => {
-    void quietly(loadCharts());
+    void runQuietly(loadCharts());
   }, []);
   const { data } = report;
   const show = (next: ReportRange | { preset: ForecastPreset }) => {

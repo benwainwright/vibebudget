@@ -1,4 +1,4 @@
-import { problemId } from './problem-id.ts';
+import { getProblemId } from './problem-id.ts';
 import styles from './QueryInput.module.css';
 import { theme } from 'antd';
 import type { QueryInputProperties } from './types.ts';
@@ -15,7 +15,7 @@ const listAttributes = (listId: string, { isChosen, activeIndex }: ReturnType<ty
     'aria-activedescendant': isChosen ? `${listId}-${String(activeIndex)}` : undefined,
   }) as const;
 
-const showing = ({ track, choices }: ReturnType<typeof useQueryInput>) => ({
+const buildShownParts = ({ track, choices }: ReturnType<typeof useQueryInput>) => ({
   onClick: () => {
     track();
     choices.restart();
@@ -40,7 +40,7 @@ export function QueryBox({ query, label, placeholder, problem }: QueryBoxPropert
       aria-controls={choices.isShowing ? listId : undefined}
       {...listAttributes(listId, choices)}
       aria-invalid={problem !== undefined}
-      aria-describedby={problem === undefined ? undefined : problemId(listId)}
+      aria-describedby={problem === undefined ? undefined : getProblemId(listId)}
       spellCheck={false}
       autoComplete="off"
       placeholder={placeholder}
@@ -49,7 +49,7 @@ export function QueryBox({ query, label, placeholder, problem }: QueryBoxPropert
       onKeyDown={onKeyDown}
       onKeyUp={track}
       onScroll={track}
-      {...showing(query)}
+      {...buildShownParts(query)}
       className={styles['queryBox']}
       style={{ caretColor: token.colorText, fontFamily: token.fontFamilyCode }}
     />

@@ -3,27 +3,27 @@ import { describe, expect, it } from 'bun:test';
 import { changeOf, changeSums } from '#src/components/domain/payments/ChangePayment/ChangeForm/change-sums.ts';
 import { isChanged } from '#src/components/domain/payments/ChangePayment/ChangeForm/is-changed.ts';
 import { tidyTags } from '#src/components/domain/transactions/TagsField/tidy-tags.ts';
-import { transactionChanges } from '#src/components/domain/transactions/EditTransactionForm/transaction-changes.ts';
+import { buildTransactionChanges } from '#src/components/domain/transactions/EditTransactionForm/transaction-changes.ts';
 import { readSchedule } from '#src/components/domain/payments/RecurringForm/read-schedule.ts';
-import { blankSchedule } from '#src/components/domain/payments/RecurringForm/recurring-input.ts';
+import { buildBlankSchedule } from '#src/components/domain/payments/RecurringForm/recurring-input.ts';
 import { readRule } from '#src/components/domain/rules/RuleForm/read-rule.ts';
 import { startOf } from '#src/components/domain/rules/RuleForm/start-of.ts';
-import { scheduleFromSuggestion } from '#src/components/domain/payments/ScheduleSuggestions/schedule-from-suggestion.ts';
+import { buildScheduleFromSuggestion } from '#src/components/domain/payments/ScheduleSuggestions/schedule-from-suggestion.ts';
 import {
   areWithoutProblems,
-  partOf,
-  partProblems,
-  restOf,
-  splitsFrom,
+  buildPartOf,
+  listPartProblems,
+  findRestOf,
+  listSplitsFrom,
   startSplit,
   withAnotherPart,
   type Part,
 } from '#src/components/domain/transactions/SplitParts/parts.ts';
-import { modeOptions } from '#src/components/domain/targets/TargetEditor/TargetForm/mode-options.ts';
+import { listModeOptions } from '#src/components/domain/targets/TargetEditor/TargetForm/mode-options.ts';
 import { readTarget } from '#src/components/domain/targets/TargetEditor/TargetForm/read-target.ts';
 import { findProblems } from '#src/pages/AddTransactionPage/HandEntryForm/find-problems.ts';
-import { positiveAmount } from '#src/lib/positive-amount.ts';
-import { savedText } from '#src/pages/AddTransactionPage/HandEntryForm/saved-text.ts';
+import { findPositiveAmount } from '#src/lib/positive-amount.ts';
+import { describeSavedText } from '#src/pages/AddTransactionPage/HandEntryForm/saved-text.ts';
 import { findProblems as findPaymentProblems } from '#src/pages/ForecastPage/ScenarioPaymentForm/find-problems.ts';
 
 type ScheduleFields = Parameters<typeof readSchedule>[0];
@@ -44,7 +44,7 @@ const schedule = (fields: Partial<ScheduleFields>) =>
   } as ScheduleFields);
 
 const isSuggestedSalary = (amount: number, categoryId: string) =>
-  scheduleFromSuggestion({ amount, categoryId } as Parameters<typeof scheduleFromSuggestion>[0]).isSalary;
+  buildScheduleFromSuggestion({ amount, categoryId } as Parameters<typeof buildScheduleFromSuggestion>[0]).isSalary;
 
 describe('reading the scheduled payment form', () => {
   it('takes the amount as money out or in, whatever sign it’s typed with', () => {
@@ -63,7 +63,7 @@ describe('reading the scheduled payment form', () => {
     expect(schedule({ isSalary: true })).toMatchObject({ schedule: { isSalary: false } });
     expect(schedule({ isSalary: true, direction: 'inflow' })).toMatchObject({ schedule: { isSalary: true } });
     expect(schedule({ direction: 'inflow' })).toMatchObject({ schedule: { isSalary: false } });
-    expect(blankSchedule()).toHaveProperty('isSalary', false);
+    expect(buildBlankSchedule()).toHaveProperty('isSalary', false);
     expect(isSuggestedSalary(100, INCOME_CATEGORY_ID)).toBe(true);
     expect(isSuggestedSalary(-100, INCOME_CATEGORY_ID)).toBe(false);
     expect(isSuggestedSalary(100, 'food')).toBe(false);
@@ -134,7 +134,7 @@ const transaction = (fields: Partial<Transaction> = {}) =>
   ({ categoryId: 'food', transferAccountId: null, amount: -1000, splits: [], ...fields }) as Transaction;
 
 const edited = (fields: object, { was = transaction(), isKeptByBank = false } = {}) =>
-  transactionChanges({
+  buildTransactionChanges({
     transaction: was,
     size: 1000,
     isKeptByBank,
@@ -147,7 +147,7 @@ const edited = (fields: object, { was = transaction(), isKeptByBank = false } = 
       direction: 'outflow',
       choice: 'food',
       ...fields,
-    } as unknown as Parameters<typeof transactionChanges>[0]['fields'],
+    } as unknown as Parameters<typeof buildTransactionChanges>[0]['fields'],
   });
 
 describe('editing a transaction', () => {
@@ -178,11 +178,11 @@ describe('splitting an amount', () => {
   });
 
   it('gives the last part what’s left', () => {
-    expect(restOf({ parts: [part(), REST], total: 5000 })).toBe(4000);
-    expect(restOf({ parts: [part({ amount: 'lots' }), REST], total: 5000 })).toBe(5000);
-    expect(restOf({ parts: [part(), REST], total: null })).toBeNull();
+    expect(findRestOf({ parts: [part(), REST], total: 5000 })).toBe(4000);
+    expect(findRestOf({ parts: [part({ amount: 'lots' }), REST], total: 5000 })).toBe(5000);
+    expect(findRestOf({ parts: [part(), REST], total: null })).toBeNull();
     const parts = [part({ payee: ' Ann ' }), part({ choice: 'transfer:savings', amount: '5', payee: 'Ann' }), REST];
-    expect(splitsFrom({ parts, total: 5000, sign: -1 })).toEqual([
+    expect(listSplitsFrom({ parts, total: 5000, sign: -1 })).toEqual([
       { categoryId: 'food', transferAccountId: null, amount: -1000, payee: 'Ann' },
       { categoryId: 'transfer', transferAccountId: 'savings', amount: -500, payee: '' },
       { categoryId: 'rent', transferAccountId: null, amount: -3500, payee: '' },
@@ -190,8 +190,8 @@ describe('splitting an amount', () => {
   });
 
   it('reads a part back as it was saved', () => {
-    expect(partOf({ categoryId: 'food', amount: -1050 })).toEqual(part({ amount: '10.50' }));
-    expect(partOf({ categoryId: 'transfer', transferAccountId: 'savings', amount: 5, payee: 'Ann' })).toEqual({
+    expect(buildPartOf({ categoryId: 'food', amount: -1050 })).toEqual(part({ amount: '10.50' }));
+    expect(buildPartOf({ categoryId: 'transfer', transferAccountId: 'savings', amount: 5, payee: 'Ann' })).toEqual({
       choice: 'transfer:savings',
       amount: '0.05',
       payee: 'Ann',
@@ -200,13 +200,13 @@ describe('splitting an amount', () => {
 
   it('says what each part is missing', () => {
     const none = { category: undefined, amount: undefined };
-    expect(partProblems({ parts: [part(), REST], total: 5000 })).toEqual([none, none]);
-    expect(partProblems({ parts: [part(), REST], total: null })).toEqual([none, none]);
-    expect(partProblems({ parts: [part({ choice: null, amount: '' }), REST], total: 5000 })).toEqual([
+    expect(listPartProblems({ parts: [part(), REST], total: 5000 })).toEqual([none, none]);
+    expect(listPartProblems({ parts: [part(), REST], total: null })).toEqual([none, none]);
+    expect(listPartProblems({ parts: [part({ choice: null, amount: '' }), REST], total: 5000 })).toEqual([
       { category: 'Choose a category', amount: 'Enter an amount, like 12.50' },
       none,
     ]);
-    const tooMuch = partProblems({ parts: [part(), REST], total: 1000 });
+    const tooMuch = listPartProblems({ parts: [part(), REST], total: 1000 });
     expect(tooMuch[1]?.amount).toBe('The other parts leave nothing for this one');
     expect(areWithoutProblems(tooMuch)).toBe(false);
   });
@@ -230,7 +230,7 @@ const target = (fields: object) =>
     '2026-12',
   );
 
-const labels = (...input: Parameters<typeof modeOptions>) => modeOptions(...input).map(({ label }) => label);
+const labels = (...input: Parameters<typeof listModeOptions>) => listModeOptions(...input).map(({ label }) => label);
 
 describe('reading the target form', () => {
   it('needs an amount, and a date only where it has one', () => {
@@ -303,14 +303,14 @@ describe('adding a transaction by hand', () => {
   });
 
   it('takes only amounts above nothing', () => {
-    expect(['5', '0', '-5', ''].map((text) => positiveAmount(text))).toEqual([500, null, null, null]);
+    expect(['5', '0', '-5', ''].map((text) => findPositiveAmount(text))).toEqual([500, null, null, null]);
   });
 
   it('says what happens next once it’s saved', () => {
-    expect(savedText({ source: 'manual' })).toBe('Added');
-    expect(savedText({ source: 'bank' })).toContain('paired with the bank’s transaction');
-    expect(savedText({ source: 'bank', pending: true })).toContain('paired with the bank’s pending payment');
-    expect(savedText({ source: 'manual', awaitingBank: true })).toContain('waits on the home page');
+    expect(describeSavedText({ source: 'manual' })).toBe('Added');
+    expect(describeSavedText({ source: 'bank' })).toContain('paired with the bank’s transaction');
+    expect(describeSavedText({ source: 'bank', pending: true })).toContain('paired with the bank’s pending payment');
+    expect(describeSavedText({ source: 'manual', awaitingBank: true })).toContain('waits on the home page');
   });
 });
 

@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { toDecimalString } from '@budget/core';
-import { money } from '#src/lib/format.ts';
+import { formatMoneyAmount } from '#src/lib/format.ts';
 import { notifyInfo } from '#src/notify/notify.ts';
 import { focusInView } from '#src/lib/focus-in-view.ts';
 import { evaluateMoneyInput } from '#src/lib/money-input.ts';
@@ -53,7 +53,7 @@ export function useMoneyInput({ label, value, onCommit }: UseMoneyInputInput) {
     const parsed = evaluateMoneyInput(text, value);
     if (parsed === null) {
       reset();
-      notifyInfo(`“${text}” isn’t an amount, so “${label}” is still ${money(value)}`);
+      notifyInfo(`“${text}” isn’t an amount, so “${label}” is still ${formatMoneyAmount(value)}`);
       return;
     }
     setText(toDecimalString(parsed));

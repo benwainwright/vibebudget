@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { required, hasText, type Me, type User } from '@budget/core';
+import { requirePresent, hasText, type Me, type User } from '@budget/core';
 import { asc, eq, sql } from 'drizzle-orm';
 import { OWNER_ID, areSecretsEqual } from './auth.ts';
-import { budgetSchemaName, dropBudget } from './db/budget-schema.ts';
+import { getBudgetSchemaName, dropBudget } from './db/budget-schema.ts';
 import type { Database } from './db/client.ts';
 import { users } from './db/shared-schema.ts';
 import { BadRequestError, NotFoundError } from './errors.ts';
-import { KEY_BYTES, SALT_BYTES, hashPassword, isPasswordCorrect, savedPassword } from './passwords.ts';
+import { KEY_BYTES, SALT_BYTES, hashPassword, isPasswordCorrect, formatSavedPassword } from './passwords.ts';
 import { toIso } from './repository/shared.ts';
 import { Seal } from './seal.ts';
 
@@ -16,7 +16,7 @@ const credentialsSchema = z.object({ clientId: z.string(), clientSecret: z.strin
 
 export type MonzoCredentials = z.infer<typeof credentialsSchema>;
 
-const NOBODY = savedPassword(Buffer.alloc(SALT_BYTES), Buffer.alloc(KEY_BYTES));
+const NOBODY = formatSavedPassword(Buffer.alloc(SALT_BYTES), Buffer.alloc(KEY_BYTES));
 
 const isOwner = (person: Person) => person.id === OWNER_ID;
 
@@ -26,7 +26,7 @@ interface PeopleParts {
   authSecret: string;
 }
 
-export const findBudgetSchema = (person: Person): string | null => (isOwner(person) ? null : budgetSchemaName(person.id));
+export const findBudgetSchema = (person: Person): string | null => (isOwner(person) ? null : getBudgetSchemaName(person.id));
 
 export const summariseUser = (person: Person): User => ({
   id: person.id,
@@ -86,13 +86,13 @@ export class People {
       .insert(users)
       .values({ id: crypto.randomUUID(), name, passwordHash: await hashPassword(password), createdAt: now.toISOString() })
       .returning();
-    return required(person);
+    return requirePresent(person);
   }
 
   public async rename(id: string, name: string): Promise<Person> {
     await this.nameIsFree(name, id);
     const [person] = await this.db.update(users).set({ name }).where(eq(users.id, id)).returning();
-    return required(person);
+    return requirePresent(person);
   }
 
   public async setPassword(id: string, password: string): Promise<Person> {
@@ -118,30 +118,30 @@ export class People {
     }
     await this.db.transaction(async (tx) => {
       await tx.delete(users).where(eq(users.id, id));
-      await dropBudget(tx, budgetSchemaName(id));
+      await dropBudget(tx, getBudgetSchemaName(id));
     });
   }
 
   public async setMonzoClient(id: string, credentials: MonzoCredentials): Promise<Person> {
     const monzoClient = this.seal.close(JSON.stringify(credentials));
     const [person] = await this.db.update(users).set({ monzoClient }).where(eq(users.id, id)).returning();
-    return required(person);
+    return requirePresent(person);
   }
 
-  public monzoClientOf(person: Person): MonzoCredentials | null {
+  public findMonzoClient(person: Person): MonzoCredentials | null {
     const opened = hasText(person.monzoClient) ? this.seal.open(person.monzoClient) : null;
     return hasText(opened) ? credentialsSchema.parse(JSON.parse(opened)) : null;
   }
 
-  public async summaries(): Promise<User[]> {
+  public async listSummaries(): Promise<User[]> {
     const people = await this.list();
     return people.map((person) => summariseUser(person));
   }
 
-  public me(person: Person): Me {
+  public describeMe(person: Person): Me {
     return {
       ...summariseUser(person),
-      ownMonzoClient: isOwner(person) ? null : this.monzoClientOf(person) !== null,
+      ownMonzoClient: isOwner(person) ? null : this.findMonzoClient(person) !== null,
     };
   }
 
