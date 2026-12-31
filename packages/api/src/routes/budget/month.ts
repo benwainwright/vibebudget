@@ -1,18 +1,11 @@
-import { assignSchema, formatMoney, getMonthOf, type Minor } from '@budget/core';
+import { assignSchema, getMonthOf } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
-import { ChangedElsewhereError } from '#src/errors.ts';
+import { BUDGET_READS } from '#src/budget-month/budget-data.ts';
+import { createMonthReader } from '#src/budget-month/month-reader.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { type AppContext, monthParameter } from '#src/routes/context.ts';
 import { categoryMonthParameter } from './category-month.ts';
-import { BUDGET_READS } from './budget-data.ts';
-import { createMonthReader } from './month-reader.ts';
-
-function requireAsSeen({ before, was = before, amount }: { before: Minor; was: Minor | undefined; amount: Minor }): void {
-  if (before !== was && before !== amount) {
-    throw new ChangedElsewhereError(`It was changed to ${formatMoney({ amount: before })} in the meantime`);
-  }
-}
 
 export function createMonthRoutes({ withData, readNow: now, readToday: today }: AppContext) {
   return new Hono()
@@ -24,18 +17,13 @@ export function createMonthRoutes({ withData, readNow: now, readToday: today }: 
 
     .put(
       '/budget/:month/categories/:id',
-      withData({ write: ['assignments', 'targets', 'history'] }),
+      withData({ write: ['budgetMoves'] }),
       zValidator('param', categoryMonthParameter),
       zValidator('json', assignSchema),
       async (request) => {
-        const { month, id } = request.req.valid('param');
+        const { month, id: categoryId } = request.req.valid('param');
         const { amount, was } = request.req.valid('json');
-        const { assignments, targets, history } = request.var.data;
-        const before = await assignments.getAssigned(month, id);
-        requireAsSeen({ before, was, amount });
-        const assignment = await assignments.assign({ month, categoryId: id, amount });
-        await targets.giveBackAdded({ month, categoryId: id, amount: amount - before });
-        await history.recordBudgetMove({ month, how: 'assign', sides: [[id, amount - before]], now: now() });
+        const assignment = await request.var.data.budgetMoves.assignAmount({ month, categoryId, amount, was, now: now() });
         return request.json(assignment, HttpStatus.Ok);
       },
     )

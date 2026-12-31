@@ -8,6 +8,7 @@ import { CategoryDeletionStore } from './category-deletion.ts';
 import { TargetsStore } from './targets.ts';
 import { AssignmentsStore } from './assignments.ts';
 import { BudgetStore } from './budget.ts';
+import { BudgetMovesStore } from './budget-moves.ts';
 import { TransactionsStore } from './transactions.ts';
 import { TransactionEditsStore } from './transaction-edits.ts';
 import { TransfersStore } from './transfers.ts';
@@ -47,6 +48,7 @@ export class Repository extends OnDatabase {
   public readonly targets = new TargetsStore(this.database, this);
   public readonly assignments = new AssignmentsStore(this.database, this);
   public readonly budget = new BudgetStore(this.database, this);
+  public readonly budgetMoves = new BudgetMovesStore(this);
   public readonly transactions = new TransactionsStore(this.database, this);
   public readonly transactionEdits = new TransactionEditsStore(this.database, this);
   public readonly transfers = new TransfersStore(this.database, this);

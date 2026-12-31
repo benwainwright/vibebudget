@@ -15,7 +15,7 @@ import { Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { Access } from '#src/data/with-data.ts';
 import type { AppContext } from '#src/routes/context.ts';
-import { BUDGET_READS, readBudgetData } from './budget-data.ts';
+import { BUDGET_READS, readBudgetData } from '#src/budget-month/budget-data.ts';
 
 const DASHBOARD_READS = [...BUDGET_READS, 'transactions.toCategorise', 'transactions.listRecentTransactions'] as const;
 

@@ -18,7 +18,7 @@ import { BadRequestError } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import type { Access } from '#src/data/with-data.ts';
 import type { AppContext } from '#src/routes/context.ts';
-import { BUDGET_READS, readBudgetData } from './budget-data.ts';
+import { BUDGET_READS, readBudgetData } from '#src/budget-month/budget-data.ts';
 
 const BUDGETED_MONTHS = 3;
 const FORECAST_READS = [...BUDGET_READS, 'accounts.listAccounts', 'accounts.listBudgetChangesSince', 'history.listBudgetedSince'] as const;
