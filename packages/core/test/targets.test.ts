@@ -262,3 +262,17 @@ describe('a custom target before it is first due', () => {
     ]);
   });
 });
+
+const dueBy = (amount: number) =>
+  buildTargetMonth({
+    rule: rule({ unit: 'year', dueDate: '2027-02-01', amount }),
+    setIn: '2026-12',
+    month: '2026-12',
+    funding: nothing,
+  }).progress?.due;
+
+describe('what’s due by now of a longer target', () => {
+  it('is to the nearest penny', () => {
+    expect([dueBy(1000), dueBy(1001)]).toEqual([333, 334]);
+  });
+});

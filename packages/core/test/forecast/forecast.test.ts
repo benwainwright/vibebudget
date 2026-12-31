@@ -424,3 +424,38 @@ describe('the forecast, at its edges', () => {
     expect(december?.lowest).toMatchObject({ date: '2026-12-01', balance: 0, setAside: 3000 });
   });
 });
+
+describe('two lots of pay on one day', () => {
+  it('are shared out together, once both are in', () => {
+    const targets: CategoryTarget[] = [
+      { categoryId: 'fun', month: '2027-01', amount: 9000, kind: 'custom', mode: 'add', dueDate: '2027-03-05', repeat: false },
+    ];
+    const pays = [1000, 2000].map((amount) => once({ id: `Pay ${String(amount)}`, anchorDate: '2027-01-08', amount }));
+    const { events } = forecastWith(pays, { budget: simpleBudget({ targets }), months: 1 });
+    expect(events.filter(({ catchUp }) => catchUp > 0).map(({ date, catchUp }) => [date, catchUp])).toEqual([['2027-01-08', 3000]]);
+  });
+});
+
+describe('a bill paid late', () => {
+  it('counts as the payment that was due, so it isn’t funded again', () => {
+    const { events } = forecastWith(
+      [
+        once({ id: 'Bill', anchorDate: '2026-11-20', amount: -5000, fields: { categoryId: 'bills' } }),
+        once({ id: 'Pay', anchorDate: '2026-12-18', amount: 5000 }),
+        once({ id: 'Trip', anchorDate: '2026-12-20', amount: -5000, fields: { categoryId: 'fun' } }),
+      ],
+      {
+        budget: simpleBudget({
+          assignments: [{ month: '2026-12', categoryId: 'bills', amount: 5000 }],
+          transactions: [income(5000)],
+        }),
+        opening: 5000,
+      },
+    );
+    expect(events.map(({ name, late, short }) => [name, late, short])).toEqual([
+      ['Bill', true, 0],
+      ['Pay', false, 0],
+      ['Trip', false, 0],
+    ]);
+  });
+});

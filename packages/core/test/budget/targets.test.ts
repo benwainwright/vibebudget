@@ -10,6 +10,7 @@ import {
   buildTargetMonth,
   type TargetRule,
 } from '#src/index.ts';
+import { input as buildInput } from '#test/support/budget.ts';
 
 const rule = (overrides: Partial<TargetRule>): TargetRule => ({
   kind: 'custom',
@@ -245,5 +246,26 @@ describe('snoozing a target', () => {
       ['holiday', '2026-12-28'],
     ]);
     expect(events(['food', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' })))).toEqual([]);
+  });
+});
+
+const dining = (amount: number) =>
+  computeBudget({
+    input: buildInput({
+      targets: [
+        { categoryId: 'games', month: '2026-12', amount: 1000, kind: 'weekly', dueDate: '2026-12-07', unit: 'week', mode: 'refill' },
+      ],
+      assignments: [{ month: '2026-12', categoryId: 'games', amount: 3000 }],
+      transactions: [{ date: '2026-12-10', amount, categoryId: 'games' }],
+    }),
+    month: '2027-01',
+    current: '2026-12',
+  })
+    .groups.flatMap((group) => group.categories)
+    .find(({ id }) => id === 'games')?.leftoverNotCounted;
+
+describe('a weekly target topped up for next month', () => {
+  it('counts what’s left after a refund, but not after spending', () => {
+    expect([dining(500), dining(-500)]).toEqual([0, 2500]);
   });
 });

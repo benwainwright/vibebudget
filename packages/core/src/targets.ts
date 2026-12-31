@@ -212,9 +212,11 @@ function buildLongTargetMonth({ rule, savingRun: { start, month, due }, funding 
   const end = getMonthOf(due);
   const countAwakeMonths = (from: Month, to: Month) => listMonths(from, to).filter((each) => !isSnoozedIn(each)).length;
   const found = rule.mode === 'refill' ? leftover : sum(listMonths(start, addMonths(month, -1)).map((month) => computeAssignedIn(month)));
+  const need = isSnoozedIn(month) ? 0 : Math.ceil(Math.max(rule.amount - found, 0) / countAwakeMonths(month, end));
+  const isSaved = found + assigned >= rule.amount;
   return {
-    need: isSnoozedIn(month) ? 0 : Math.ceil(Math.max(rule.amount - found, 0) / countAwakeMonths(month, end)),
-    funded: assigned,
+    need,
+    funded: isSaved ? Math.max(assigned, need) : assigned,
     dates: end === month ? [due] : [],
     progress: {
       saved: found + assigned,

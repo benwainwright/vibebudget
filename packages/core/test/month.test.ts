@@ -42,6 +42,7 @@ describe('months', () => {
   it('builds inclusive month ranges', () => {
     expect(listMonths('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
     expect(listMonths('2026-03', '2026-02')).toEqual([]);
+    expect(listMonths('9999-11', '9999-12')).toEqual(['9999-11', '9999-12']);
   });
 
   it('counts the months from one to another, either way round', () => {

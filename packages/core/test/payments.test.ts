@@ -366,6 +366,7 @@ describe('what’s owed before a day', () => {
     expect(owed({ categoryId: null })).toEqual(new Map());
     expect(owed({ amount: null })).toEqual(new Map());
     expect(owed({ amount: 700 })).toEqual(new Map());
+    expect(owed({ anchorDate: '2026-12-05', frequency: 'once' })).toEqual(new Map([['bills', 700]]));
   });
 });
 

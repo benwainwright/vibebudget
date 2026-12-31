@@ -5,13 +5,13 @@ import { ACCOUNT_TYPES } from '#src/types.ts';
 const WITHDRAWALS_FROM =
   'For a cash account in the budget: the category that money moved into it comes out of, from this month on, or null for Ready to Assign.';
 
-const CURRENCY_CODE_LENGTH = 3;
+const CURRENCY_CODE = /^[A-Z]{3}$/;
 
 export const newAccountSchema = z.object({
   name: nameSchema,
   type: z.enum(ACCOUNT_TYPES),
   onBudget: z.boolean().default(true),
-  currency: z.string().length(CURRENCY_CODE_LENGTH).default('GBP'),
+  currency: z.string().regex(CURRENCY_CODE, 'Expected a currency code, such as GBP').default('GBP'),
   startingBalance: amountSchema.default(0),
   startingDate: isoDateSchema.optional(),
   withdrawalsFrom: nullableIdSchema.default(null).describe(WITHDRAWALS_FROM),

@@ -7,6 +7,7 @@ import {
   normaliseTag,
   type PaymentChange,
   paymentChangeSchema,
+  potSettingsSchema,
   recurringSchema,
   reportActivityQuerySchema,
   reportQuerySchema,
@@ -25,6 +26,7 @@ import {
 import { newAccountSchema, startBankLinkSchema } from '#src/schemas/accounts.ts';
 import { moveMoneySchema } from '#src/schemas/categories.ts';
 import { isoDateSchema, monthSchema } from '#src/schemas/fields.ts';
+import { reviewChangesSchema } from '#src/schemas/review.ts';
 import { updateRuleSchema } from '#src/schemas/rules.ts';
 import { updateRecurringSchema } from '#src/schemas/schedules.ts';
 import { targetSchema } from '#src/schemas/targets.ts';
@@ -32,6 +34,11 @@ import { newTransactionSchema } from '#src/schemas/transactions.ts';
 import { today } from '#test/support/fixtures.ts';
 
 const isAccepted = (target: Record<string, unknown>) => targetSchema.safeParse({ amount: 1000, ...target }).success;
+
+const isTaken = (currency: string) => newAccountSchema.safeParse({ name: 'Joint', type: 'current', currency }).success;
+
+const isReviewed = (...amounts: number[]) =>
+  reviewChangesSchema.safeParse({ month: '2026-12', changes: amounts.map((amount) => ({ categoryId: 'fun', amount })) }).success;
 
 describe('schemas', () => {
   it('validates months and dates', () => {
@@ -50,6 +57,17 @@ describe('schemas', () => {
       startingBalance: 0,
       withdrawalsFrom: null,
     });
+  });
+
+  it('wants a currency code, not just three characters', () => {
+    expect(['EUR', '123', 'eur', 'EURO'].map((currency) => isTaken(currency))).toEqual([true, false, false, false]);
+  });
+
+  it('never takes less than nothing for a target, or for what to keep in an account', () => {
+    expect([0, -1].map((amount) => isAccepted({ amount }))).toEqual([true, false]);
+    expect([0, -1].map((keepInAccount) => potSettingsSchema.safeParse({ keepInAccount }).success)).toEqual([true, false]);
+    expect([isReviewed(0), isReviewed(-1)]).toEqual([true, false]);
+    expect(isReviewed(100, 200)).toBe(false);
   });
 
   it('leaves out of changes what was left out', () => {

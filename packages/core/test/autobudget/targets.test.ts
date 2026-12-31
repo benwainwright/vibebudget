@@ -7,7 +7,7 @@ import {
   INCOME_CATEGORY_ID,
   type RecurringTransaction,
 } from '#src/index.ts';
-import { budget, schedule, schedules, target } from '#test/support/auto-budget.ts';
+import { budget, run, schedule, schedules, target } from '#test/support/auto-budget.ts';
 import { income, simpleBudget, simpleSchedule, today } from '#test/support/fixtures.ts';
 
 const carSpending = { date: '2026-12-05', amount: -4000, categoryId: 'car' };
@@ -555,5 +555,24 @@ describe('auto budget, a day or a penny either way', () => {
       ['2026-12-31', 5000, 4000],
       ['2027-01-07', 1000, 0],
     ]);
+  });
+});
+
+describe('a weekly target due on the last day before pay day', () => {
+  it('is funded with that pay period, though it’s in the next month', () => {
+    const targets = [
+      {
+        ...target({ categoryId: 'car', amount: 2500 }),
+        kind: 'weekly' as const,
+        mode: 'add' as const,
+        dueDate: '2027-01-03',
+        unit: 'week' as const,
+      },
+    ];
+    const pay = ['2026-12-27', '2027-01-04'].map((anchorDate) =>
+      schedule(`Pay ${anchorDate}`, { frequency: 'once', amount: 1000, anchorDate, isSalary: true, categoryId: INCOME_CATEGORY_ID }),
+    );
+    const { assignments } = run({ targets, assignments: [] }, { schedules: pay, maxPeriods: 2 });
+    expect(assignments).toContainEqual({ month: '2027-01', categoryId: 'car', amount: 2500 });
   });
 });

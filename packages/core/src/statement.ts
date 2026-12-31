@@ -1,7 +1,7 @@
 import { hasText } from '#src/text.ts';
 import { parseCsv } from './csv.ts';
 import { parseMoney, type Minor } from './money.ts';
-import { padToTwoDigits, type IsoDate } from './month.ts';
+import { isIsoDate, padToTwoDigits, type IsoDate } from './month.ts';
 
 export interface StatementRow {
   importId: string;
@@ -29,20 +29,29 @@ const NOTES = 'Notes and #tags';
 const FIRST_ROW = 2;
 const PARTS_IN_A_DATE = 3;
 
+function parseDate(text: string, line: number): IsoDate {
+  const [day, month, year] = text.split('/', PARTS_IN_A_DATE);
+  if (!hasText(day) || !hasText(month) || !hasText(year)) {
+    throw new Error(`Row ${String(line)} has no date`);
+  }
+  const date = `${year}-${padToTwoDigits(month)}-${padToTwoDigits(day)}`;
+  if (!isIsoDate(date)) {
+    throw new Error(`Row ${String(line)} has a date that doesn’t exist: ${text}`);
+  }
+  return date;
+}
+
 export function parseMonzoExport(text: string): StatementRow[] {
   const [header = [], ...rows] = parseCsv(text.replace(/^\u{FEFF}/u, ''));
   if (MONZO_COLUMNS.some((name) => !header.includes(name))) {
     throw new Error('That isn’t a Monzo export. In the Monzo app, export your transactions as a CSV file.');
   }
-  return rows.map((cells, line) => {
+  return rows.map((cells, index) => {
+    const line = index + FIRST_ROW;
     const readCell = (name: (typeof MONZO_COLUMNS)[number] | typeof NOTES) => (cells[header.indexOf(name)] ?? '').trim();
-    const [day, month, year] = readCell('Date').split('/', PARTS_IN_A_DATE);
-    if (!hasText(day) || !hasText(month) || !hasText(year)) {
-      throw new Error(`Row ${String(line + FIRST_ROW)} has no date`);
-    }
     return {
       importId: readCell('Transaction ID'),
-      date: `${year}-${padToTwoDigits(month)}-${padToTwoDigits(day)}`,
+      date: parseDate(readCell('Date'), line),
       amount: parseMoney(readCell('Amount')),
       payee: readCell('Name') || readCell('Description'),
       memo: readCell(NOTES),

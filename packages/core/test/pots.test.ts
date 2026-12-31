@@ -209,6 +209,17 @@ describe('pots', () => {
     expect(potSettingsSchema.safeParse({ potMinimums: { 'pot-holiday': -1 } }).success).toBe(false);
   });
 
+  it('empties the later pot, and no more, when later months have had money taken out', () => {
+    const plan = planPots({
+      budget: budget({ assignments: [{ month: '2027-01', categoryId: 'rent', amount: -5000 }] }),
+      pots: [{ id: 'pot-later', name: 'Later', balance: 2000 }],
+      settings: holdSettings,
+      mainBalance: 1_000_000,
+      today: '2026-12-15',
+    });
+    expect(plan.pots.find(({ potId }) => potId === 'pot-later')).toMatchObject({ target: 0 });
+  });
+
   it('leaves the later pot out when there is none', () => {
     const plan = planPots({
       budget: budget({ categories: [category({ id: 'ghost', groupId: 'none', potId: 'pot-x' })] }),

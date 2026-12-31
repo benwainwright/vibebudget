@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { computeAutoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
+import {
+  computeAutoBudget,
+  type BudgetInput,
+  computeBudget,
+  listLinesOf,
+  INCOME_CATEGORY_ID,
+  type RecurringTransaction,
+} from '#src/index.ts';
 import { budget, run, schedule, target, transactions } from '#test/support/auto-budget.ts';
 import { december, takenBack } from '#test/support/taking-back.ts';
 
@@ -125,6 +132,8 @@ describe('autoBudget, taking money back', () => {
 
       const after = { ...run.budget, assignments: [...assignments, ...result.assignments] };
       expect(computeAutoBudget({ ...run, budget: after }).assignments).toEqual([]);
+      const line = listLinesOf(computeBudget({ input: after, month: '2026-12' })).find(({ id }) => id === 'car');
+      expect(line).toMatchObject({ available: 30_000, target: 0, targetFunded: 0 });
     }
   });
 

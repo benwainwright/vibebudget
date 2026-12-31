@@ -40,6 +40,11 @@ describe('lowering a target', () => {
     });
   });
 
+  it('takes back no more than the month was given, leaving what earlier months left over', () => {
+    const budget = build({ assignments: assign('fun', { '2026-12': 7000, [JAN]: 3000 }) });
+    expect(plan({ budget, changes: [fun(2000)] }).moves).toEqual(assign('fun', { [JAN]: -3000 }));
+  });
+
   it('leaves money beyond the old target alone', () => {
     const budget = build({ assignments: assign('fun', { [FEB]: 15_000 }) });
     expect(plan({ budget, changes: [fun(6000)] }).moves).toEqual(assign('fun', { [FEB]: -4000 }));
@@ -99,6 +104,17 @@ describe('raising a target', () => {
     expect(plan({ changes: [fun(12_000)], canTakeFromLater: true })).toEqual({
       moves: [...assign('bills', { [MAR]: -4000 }), ...assign('fun', { [JAN]: 2000, [FEB]: 2000 })],
       short: 2000,
+    });
+  });
+
+  it('leaves what later months have already spent', () => {
+    const budget = build({
+      assignments: [...assign('fun', { [JAN]: 10_000 }), ...assign('bills', { [MAR]: 7000 })],
+      transactions: [income(17_000, '2027-01-01'), { date: '2027-03-05', amount: -6000, categoryId: 'bills' }],
+    });
+    expect(plan({ budget, changes: [fun(12_000)], canTakeFromLater: true })).toEqual({
+      moves: [...assign('bills', { [MAR]: -1000 }), ...assign('fun', { [JAN]: 1000 })],
+      short: 1000,
     });
   });
 

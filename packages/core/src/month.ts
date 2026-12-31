@@ -131,11 +131,8 @@ export function getLastDayOf(month: Month): IsoDate {
 }
 
 export function listMonths(start: Month, end: Month): Month[] {
-  const months: Month[] = [];
-  for (let month = start; month <= end; month = addMonths(month, 1)) {
-    months.push(month);
-  }
-  return months;
+  const count = Math.max(computeMonthsBetween(start, end) + 1, 0);
+  return Array.from({ length: count }, (_unused, index) => addMonths(start, index));
 }
 
 const monthFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
