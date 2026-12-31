@@ -16,6 +16,7 @@ export function useBudgetView(groups: BudgetGroupLine[]) {
   const editor = useEditing({
     onAdd: () => {
       shown.setIsFundedOnly(false);
+      shown.setSearch('');
     },
   });
   const lines = visible.flatMap((group) => group.categories);

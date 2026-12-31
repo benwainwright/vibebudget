@@ -287,6 +287,16 @@ describe('categories on the budget', () => {
     expect(screen.getByRole('button', { name: 'More for Power' })).toBeEnabled();
   });
 
+  it('shows a category added while searching, by clearing the search', async () => {
+    setup({ 'POST /api/categories': () => new Promise(() => undefined) });
+    const { user } = renderApp(`/budget/${month}`);
+    await user.type(await screen.findByLabelText('Search categories'), 'Games');
+    const panel = await open({ user, button: 'Add category to Fun', dialog: 'Add category to Fun' });
+    await user.type(within(panel).getByLabelText('Name'), 'Films{Enter}');
+    expect(await screen.findByTestId('category-Films')).toBeInTheDocument();
+    expect(screen.getByLabelText('Search categories')).toHaveValue('');
+  });
+
   it('drags a category into another group', async () => {
     const { api } = setup({ 'POST /api/categories': () => new Promise(() => undefined) });
     const { user } = renderApp(`/budget/${month}`);

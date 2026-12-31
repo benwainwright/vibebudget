@@ -74,6 +74,16 @@ describe('RecurringPage', () => {
     expect(within(await screen.findByTestId('recurring-Netflix')).getByText('Not seen yet')).toBeInTheDocument();
   });
 
+  it('says when every schedule is inactive, and shows them', async () => {
+    setup({ 'GET /api/recurring': [netflix] });
+    const { user } = renderApp('/settings/scheduled');
+    expect(await screen.findByText('None of your scheduled payments has anything more due.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add your first scheduled payment' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show inactive payments' }));
+    expect(await screen.findByTestId('recurring-Netflix')).toBeInTheDocument();
+    expect(screen.getByLabelText('Show inactive')).toBeChecked();
+  });
+
   it('sorts by any column, both ways, with schedules not seen or not due last', async () => {
     setup({ 'GET /api/recurring': [rent, gym, { ...netflix, nextDue: '2027-01-05', query: '' }] });
     const { user } = renderApp('/settings/scheduled');
