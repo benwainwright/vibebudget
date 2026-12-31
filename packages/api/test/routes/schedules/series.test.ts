@@ -70,6 +70,37 @@ describe('recurring transactions', () => {
   });
 });
 
+const readNames = async () => {
+  const recurring = await testApp.call.body('GET', '/recurring');
+  return recurring.map(({ name }) => name);
+};
+
+describe('adding a schedule with its place and payments', () => {
+  const gym = { name: 'Gym', frequency: 'weekly', anchorDate: '2026-11-27', amount: -1000, query: queryOf([fuzzy('gym')]) };
+
+  it('puts it before another, with its changed and dismissed payments', async () => {
+    await testApp.call.body('POST', '/recurring', { ...gym, name: 'First' });
+    const second = await testApp.call.body('POST', '/recurring', { ...gym, name: 'Second' });
+    const changes = [{ due: '2027-01-01', date: '2027-01-02', amount: -900, splits: [] }];
+    const added = await testApp.call('POST', '/recurring', { ...gym, before: second.id, changes, dismissed: '2026-12-11' });
+    expect(added.status).toBe(201);
+    expect(added.body).toMatchObject({ name: 'Gym', changes, settledByHand: { date: '2026-12-11', dismissed: true } });
+    expect(await readNames()).toEqual(['First', 'Gym', 'Second']);
+  });
+
+  it('puts it last when the one it was before has gone', async () => {
+    await testApp.call.body('POST', '/recurring', { ...gym, name: 'First' });
+    await testApp.call.body('POST', '/recurring', { ...gym, before: 'gone' });
+    expect(await readNames()).toEqual(['First', 'Gym']);
+  });
+
+  it('adds nothing when one of its payments can’t be changed', async () => {
+    const changes = [{ due: '2027-01-03', date: '2027-01-04', amount: -900 }];
+    expect(await testApp.call.status('POST', '/recurring', { ...gym, changes })).toBe(400);
+    expect(await readNames()).toEqual([]);
+  });
+});
+
 describe('a schedule’s date', () => {
   const dateless = { name: 'Gym', frequency: 'monthly', query: queryOf([fuzzy('gym')]) };
 

@@ -1,10 +1,31 @@
-import { recurringSchema, reorderSchema, listUpcomingPayments, upcomingQuerySchema, updateRecurringSchema, hasText } from '@budget/core';
+import {
+  isoDateSchema,
+  paymentChangeSchema,
+  recurringSchema,
+  reorderSchema,
+  listUpcomingPayments,
+  upcomingQuerySchema,
+  updateRecurringSchema,
+  hasText,
+} from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { type AppContext, idParameter } from '#src/routes/context.ts';
 import { NAME_READS } from '#src/automation/names.ts';
 import { PAYMENTS } from '#src/data/read-sources.ts';
 import { HttpStatus } from '#src/http-status.ts';
+
+const MAX_CHANGED_PAYMENTS = 500;
+
+export const newRecurringSchema = recurringSchema.safeExtend({
+  before: idParameter.shape.id.nullable().default(null),
+  changes: z
+    .array(paymentChangeSchema.safeExtend({ due: isoDateSchema }))
+    .max(MAX_CHANGED_PAYMENTS)
+    .default([]),
+  dismissed: isoDateSchema.nullable().default(null),
+});
 
 const listSummaries = ({ automation, readToday }: AppContext) => automation.summariseRecurring(readToday());
 
@@ -40,14 +61,15 @@ export function createSeriesRoutes(context: AppContext) {
 }
 
 export function createSeriesEditRoutes(context: AppContext) {
-  const { withData, automation } = context;
+  const { withData, automation, readToday } = context;
   const buildSummary = async (recurringId: string) => {
     const summariesOfResult = await listSummaries(context);
     return summariesOfResult.find((summary) => summary.id === recurringId);
   };
   return new Hono()
-    .post('/recurring', withData({ write: ['schedules'] }), zValidator('json', recurringSchema), async (request) => {
-      const created = await request.var.data.schedules.createRecurring(request.req.valid('json'));
+    .post('/recurring', withData({ write: ['schedules'] }), zValidator('json', newRecurringSchema), async (request) => {
+      const { before, changes, dismissed, ...input } = request.req.valid('json');
+      const created = await request.var.data.schedules.createWithPayments({ input, before, changes, dismissed, today: readToday() });
       await automation.relink(created.id);
       return request.json(await buildSummary(created.id), HttpStatus.Created);
     })

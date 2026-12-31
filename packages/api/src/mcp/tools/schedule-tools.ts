@@ -1,8 +1,9 @@
-import { paymentChangeSchema, recurringSchema, reorderSchema, upcomingQuerySchema, updateRecurringSchema } from '@budget/core';
+import { paymentChangeSchema, reorderSchema, upcomingQuerySchema, updateRecurringSchema } from '@budget/core';
 import type { Tool } from '#src/mcp/tool.ts';
 import { idParameter } from '#src/routes/context.ts';
 import { changeParameter } from '#src/routes/schedules/changes.ts';
 import { paidBySchema, paymentParameter } from '#src/routes/schedules/payments.ts';
+import { newRecurringSchema } from '#src/routes/schedules/series.ts';
 import { dismissSchema, scopeQuery } from '#src/routes/schedules/suggestions.ts';
 
 const SERIES_TOOLS: Tool[] = [
@@ -26,10 +27,10 @@ const SERIES_TOOLS: Tool[] = [
     name: 'create_scheduled_transaction',
     title: 'Schedule a transaction',
     description:
-      'Schedule a bill or income. query recognises its transactions when they arrive, anchorDate is the first payment, and isSalary marks your pay.',
+      'Schedule a bill or income. query recognises its transactions when they arrive, anchorDate is the first payment, and isSalary marks your pay. It goes last, or before the schedule whose id is before. changes sets single payments apart, each by its own date in the schedule, due, and dismissed is the date of an overdue payment that isn’t coming.',
     method: 'POST',
     path: '/recurring',
-    body: recurringSchema,
+    body: newRecurringSchema,
   },
   {
     name: 'update_scheduled_transaction',

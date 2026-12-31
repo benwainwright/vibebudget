@@ -1,10 +1,12 @@
 import { getCurrentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'bun:test';
+import { keptChanges } from '#src/offline/kept-changes.ts';
 import { listCategoryItems } from '#src/pages/BudgetPage/GroupRows/category-items.tsx';
 import { account, mockApi, renderApp, transaction } from './support/harness.tsx';
 import { budgetOf, line, savedCategory, savedGroup } from './support/budget-lines.ts';
-import { rent, setup as setupSchedules } from './support/recurring-page.tsx';
+import { goOffline } from './support/offline.ts';
+import { gym, rent, setup as setupSchedules } from './support/recurring-page.tsx';
 import { londis, setup as setupRules } from './support/rules-page.tsx';
 
 const month = getCurrentMonth();
@@ -20,36 +22,30 @@ async function rightClick({ user, row, item }: { user: ReturnType<typeof renderA
   await user.click(await screen.findByRole('menuitem', { name: item }));
 }
 
-const AGAIN = '/api/recurring/again';
-
-async function putBackRent(fields: Record<string, unknown>) {
+async function putBackRentAmong(schedules: Record<string, unknown>[]) {
   const api = setupSchedules({
-    'GET /api/recurring': [{ ...rent, ...fields }],
+    'GET /api/recurring': schedules,
     'DELETE /api/recurring/s1': { ok: true },
     'POST /api/recurring': { ...rent, id: 'again' },
-    [`PUT ${AGAIN}/changes/2027-01-01`]: { ok: true },
-    [`POST ${AGAIN}/payments/2026-12-01`]: { ok: true },
-    'PUT /api/recurring/order': [],
   });
   const { user } = renderApp('/settings/scheduled');
   await rightClick({ user, row: 'recurring-Rent', item: 'Delete' });
   await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
   await user.click(await undo());
   await waitFor(() => {
-    expect(api.sent('PUT', '/api/recurring/order')).toHaveLength(1);
+    expect(api.sent('POST', '/api/recurring')).toHaveLength(1);
   });
-  return api;
+  expect(api.requests.filter(({ method }) => method !== 'GET').map(({ method }) => method)).toEqual(['DELETE', 'POST']);
+  return api.bodies('POST', '/api/recurring')[0];
 }
 
-const sentAgain = (api: ReturnType<typeof setupSchedules>) =>
-  api.requests.filter(({ path }) => path.startsWith(AGAIN)).map(({ method, path, body }) => ({ method, path, body: body as unknown }));
+const putBackRent = (fields: Record<string, unknown>) => putBackRentAmong([{ ...rent, ...fields }, gym]);
 
 describe('what can be undone', () => {
   it('puts a deleted rule back in its place', async () => {
     const api = setupRules({
       'DELETE /api/rules/r1': { ok: true },
       'POST /api/rules': { ...londis, id: 'again' },
-      'PUT /api/rules/order': [],
     });
     const { user } = renderApp('/settings/rules');
     await rightClick({ user, row: 'rule-Londis', item: 'Delete' });
@@ -58,42 +54,51 @@ describe('what can be undone', () => {
     await user.click(bubble.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Deleted Londis')).toBeInTheDocument();
     await user.click(await undo());
-    await waitFor(() => {
-      expect(api.sent('PUT', '/api/rules/order')[0]?.body).toEqual({ ids: ['again', 'r2', 'r3', 'r4', 'r5'] });
-    });
     const { name, enabled, query, categoryId, payee, memo } = londis;
-    expect(api.sent('POST', '/api/rules')[0]?.body).toEqual({ name, enabled, query, categoryId, payee, memo });
+    await waitFor(() => {
+      expect(api.sent('POST', '/api/rules')[0]?.body).toEqual({ name, enabled, query, categoryId, payee, memo, before: 'r2' });
+    });
   });
 
-  it('puts a deleted schedule back in its place', async () => {
-    const api = setupSchedules({
-      'DELETE /api/recurring/s1': { ok: true },
-      'POST /api/recurring': { ...rent, id: 'again' },
-      'PUT /api/recurring/order': [],
-    });
-    const { user } = renderApp('/settings/scheduled');
-    await rightClick({ user, row: 'recurring-Rent', item: 'Delete' });
+  it('keeps a deleted rule’s place while there’s no connection', async () => {
+    setupRules();
+    const { user } = renderApp('/settings/rules');
+    const row = await screen.findByTestId('rule-Londis');
+    goOffline();
+    await user.pointer({ keys: '[MouseRight]', target: row });
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Delete' }));
     await user.click(await undo());
     await waitFor(() => {
-      expect(api.sent('PUT', '/api/recurring/order')[0]?.body).toEqual({ ids: ['again', 's2', 's3', 's4'] });
+      expect(keptChanges.all()).toMatchObject([{ method: 'DELETE' }, { method: 'POST', path: '/api/rules', body: { before: 'r2' } }]);
     });
-    expect(api.sent('POST', '/api/recurring')[0]?.body).toMatchObject({ name: 'Rent', amount: -95_000, anchorDate: '2026-11-01' });
+    expect(screen.getAllByTestId(/^rule-/)[0]).toHaveTextContent('Londis');
+  });
+
+  it('puts a deleted schedule back in its place', async () => {
+    expect(await putBackRent({})).toMatchObject({
+      name: 'Rent',
+      amount: -95_000,
+      anchorDate: '2026-11-01',
+      before: 's2',
+      changes: [],
+      dismissed: null,
+    });
+  });
+
+  it('puts back the last schedule at the end', async () => {
+    expect(await putBackRentAmong([gym, rent])).toMatchObject({ name: 'Rent', before: null });
   });
 
   it('puts back a deleted schedule’s changed and dismissed payments', async () => {
     const changed = { due: '2027-01-01', date: '2027-01-04', amount: -90_000, splits: [] };
     const over = { ...changed, due: '2026-10-01', date: '2026-10-02' };
-    const api = await putBackRent({ changes: [over, changed], settledByHand: { date: '2026-12-01', dismissed: true } });
-    expect(sentAgain(api)).toEqual([
-      { method: 'PUT', path: `${AGAIN}/changes/2027-01-01`, body: { date: '2027-01-04', amount: -90_000, splits: [] } },
-      { method: 'POST', path: `${AGAIN}/payments/2026-12-01`, body: { transactionId: null } },
-    ]);
+    const sent = await putBackRent({ changes: [over, changed], settledByHand: { date: '2026-12-01', dismissed: true } });
+    expect(sent).toMatchObject({ changes: [changed], dismissed: '2026-12-01' });
   });
 
   it('leaves out a payment dismissed too long ago to be overdue again', async () => {
-    const api = await putBackRent({ settledByHand: { date: '2026-10-01', dismissed: true } });
-    expect(sentAgain(api)).toEqual([]);
+    expect(await putBackRent({ settledByHand: { date: '2026-10-01', dismissed: true } })).toMatchObject({ dismissed: null });
   });
 
   it('puts a deleted target back', async () => {

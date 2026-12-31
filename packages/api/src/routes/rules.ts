@@ -4,6 +4,8 @@ import { Hono } from 'hono';
 import { type AppContext, idParameter } from './context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
+export const newRuleSchema = ruleSchema.safeExtend({ before: idParameter.shape.id.nullable().default(null) });
+
 function applyRuleRoutes({ automation }: AppContext) {
   return new Hono()
     .post('/rules/apply', async (request) => request.json(await automation.apply(), HttpStatus.Ok))
@@ -26,9 +28,10 @@ export function createRulesRoutes(context: AppContext) {
       request.json(await request.var.data.rules.listRules(), HttpStatus.Ok),
     )
 
-    .post('/rules', withData({ write: ['rules'] }), zValidator('json', ruleSchema), async (request) =>
-      request.json(await request.var.data.rules.createRule(request.req.valid('json')), HttpStatus.Created),
-    )
+    .post('/rules', withData({ write: ['rules'] }), zValidator('json', newRuleSchema), async (request) => {
+      const { before, ...rule } = request.req.valid('json');
+      return request.json(await request.var.data.rules.createRuleBefore(rule, before), HttpStatus.Created);
+    })
 
     .put('/rules/order', withData({ write: ['rules'] }), zValidator('json', reorderSchema), async (request) =>
       request.json(await request.var.data.rules.reorderRules(request.req.valid('json').ids), HttpStatus.Ok),

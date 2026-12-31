@@ -4,6 +4,7 @@ import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { updateList } from '#src/cache/lists.ts';
 import { getTemporaryId } from '#src/cache/temporary-id.ts';
+import { findNextId } from '#src/lib/find-next-id.ts';
 import { notifyUndoable } from '#src/notify/notify.ts';
 import { sendOnce } from '#src/offline/sent-once.ts';
 import { queries } from '#src/queries/queries.ts';
@@ -22,11 +23,8 @@ interface PutBack {
 
 const useRestoreRule = () =>
   useOptimistic({
-    mutationFn: async ({ rule: { id, sortOrder: _place, ...fields }, order }: PutBack) => {
-      const saved = await unwrap(client.rules.$post({ json: fields }, sendOnce()));
-      const ids = order.map((each) => (each === id ? saved.id : each));
-      return unwrap(client.rules.order.$put({ json: { ids } }, sendOnce()));
-    },
+    mutationFn: ({ rule: { id, sortOrder: _place, ...fields }, order }: PutBack) =>
+      unwrap(client.rules.$post({ json: { ...fields, before: findNextId(order, id) } }, sendOnce())),
     kept: ({ rule }) => ({ label: `Put back the rule ${rule.name}` }),
     affects: [RULES],
     update: (queryClient, { rule, order }) => {

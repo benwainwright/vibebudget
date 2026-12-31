@@ -1,14 +1,7 @@
-import {
-  mergePayeesSchema,
-  notSamePayeesSchema,
-  payeeTagsSchema,
-  previewMatchSchema,
-  reorderSchema,
-  ruleSchema,
-  updateRuleSchema,
-} from '@budget/core';
+import { mergePayeesSchema, notSamePayeesSchema, payeeTagsSchema, previewMatchSchema, reorderSchema, updateRuleSchema } from '@budget/core';
 import type { Tool } from '#src/mcp/tool.ts';
 import { idParameter } from '#src/routes/context.ts';
+import { newRuleSchema } from '#src/routes/rules.ts';
 
 const [allDifferent, differentFromOthers] = notSamePayeesSchema.options;
 
@@ -79,10 +72,11 @@ const RULE_TOOLS: Tool[] = [
   {
     name: 'create_rule',
     title: 'Add a rule',
-    description: 'Add a rule for the transactions a query matches. It sets a category, a payee or a memo.',
+    description:
+      'Add a rule for the transactions a query matches. It sets a category, a payee or a memo. It goes last, or before the rule whose id is before.',
     method: 'POST',
     path: '/rules',
-    body: ruleSchema,
+    body: newRuleSchema,
   },
   {
     name: 'update_rule',

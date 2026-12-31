@@ -1,3 +1,4 @@
+import { findNextId } from '#src/lib/find-next-id.ts';
 import { findToday } from '#src/lib/find-today.ts';
 import { addDays, LATE_DAYS, requirePresent, type RecurringInput, type RecurringSummary } from '@budget/core';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -42,29 +43,20 @@ const buildInputOf = ({
   isSalary,
 });
 
-async function putBackPayments(id: string, { changes = [], settledByHand }: RecurringSummary) {
+function buildPaymentsOf({ changes = [], settledByHand }: RecurringSummary) {
   const today = findToday();
-  const ahead = changes.filter(({ date }) => date >= today);
-  for (const { due, ...change } of ahead) {
-    await unwrap(client.recurring[':id'].changes[':due'].$put({ param: { id, due }, json: change }, sendOnce()));
-  }
-  if (settledByHand?.dismissed === true && settledByHand.date >= addDays(today, -LATE_DAYS)) {
-    await unwrap(
-      client.recurring[':id'].payments[':date'].$post(
-        { param: { id, date: settledByHand.date }, json: { transactionId: null } },
-        sendOnce(),
-      ),
-    );
-  }
+  const isStillDismissed = settledByHand?.dismissed === true && settledByHand.date >= addDays(today, -LATE_DAYS);
+  return {
+    changes: changes.filter(({ date }) => date >= today),
+    dismissed: isStillDismissed ? settledByHand.date : null,
+  };
 }
 
 const useRestoreSchedule = () =>
   useOptimistic({
-    mutationFn: async ({ series, order }: PutBack) => {
-      const saved = await unwrap(client.recurring.$post({ json: buildInputOf(series) }, sendOnce()));
-      await putBackPayments(saved.id, series);
-      const ids = order.map((id) => (id === series.id ? saved.id : id));
-      return unwrap(client.recurring.order.$put({ json: { ids } }, sendOnce()));
+    mutationFn: ({ series, order }: PutBack) => {
+      const json = { ...buildInputOf(series), ...buildPaymentsOf(series), before: findNextId(order, series.id) };
+      return unwrap(client.recurring.$post({ json }, sendOnce()));
     },
     kept: ({ series }) => ({ label: `Put back the scheduled payment ${series.name}` }),
     affects: AFFECTS,

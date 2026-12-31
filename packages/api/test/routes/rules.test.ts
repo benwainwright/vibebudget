@@ -34,6 +34,11 @@ const filmRule = async ({ spend, account, groceries }: { spend: Spend; account: 
   return { memoOf, plain, typed, rule };
 };
 
+const readNames = async () => {
+  const rules = await testApp.call.body('GET', '/rules');
+  return rules.map(({ name }) => name);
+};
+
 describe('rules', () => {
   it('creates, lists, edits, reorders and deletes rules', async () => {
     const { groceries, snacks } = await seed();
@@ -53,6 +58,19 @@ describe('rules', () => {
 
     expect(await testApp.call.status('DELETE', `/rules/${second.id}`)).toBe(200);
     expect(await testApp.call.body('GET', '/rules')).toHaveLength(1);
+  });
+
+  it('adds a rule before another, or last when that one has gone', async () => {
+    const { groceries } = await seed();
+    const add = (name: string, extra: Record<string, unknown> = {}) =>
+      testApp.call.body('POST', '/rules', { name, query: queryOf([fuzzy(name)]), categoryId: groceries, ...extra });
+    await add('First');
+    const second = await add('Second');
+    expect(await add('Between', { before: second.id })).toMatchObject({ name: 'Between', sortOrder: 2 });
+    expect(await readNames()).toEqual(['First', 'Between', 'Second']);
+    await add('After', { before: 'gone' });
+    await add('Last', { before: null });
+    expect(await readNames()).toEqual(['First', 'Between', 'Second', 'After', 'Last']);
   });
 
   it('checks rule input', async () => {

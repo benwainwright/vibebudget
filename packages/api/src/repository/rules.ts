@@ -13,7 +13,7 @@ import { FIRST_KNOWN_PAYEE, RULE_COLUMNS, createId, type TransactionLinks } from
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
-import { reorder } from './reorder.ts';
+import { putBefore, reorder } from './reorder.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -42,6 +42,10 @@ export class RulesStore {
       .values({ id: createId(), ...input, transferAccountId, sortOrder: requirePresent(last).next })
       .returning(RULE_COLUMNS);
     return requirePresent(rule);
+  }
+
+  public async createRuleBefore(input: RuleInput, before: string | null): Promise<Rule> {
+    return this.repository.runAtOnce(({ rules }) => rules.createThenPlace(input, before));
   }
 
   public async updateRule(ruleId: string, changes: UpdateRuleInput): Promise<Rule> {
@@ -78,6 +82,16 @@ export class RulesStore {
     if (links.length > 0) {
       await this.repository.runAtOnce(({ rules }) => rules.saveEachLink(links));
     }
+  }
+
+  private async createThenPlace(input: RuleInput, before: string | null): Promise<Rule> {
+    const created = await this.createRule(input);
+    if (before === null) {
+      return created;
+    }
+    await putBefore({ database: this.database, table: schema.rules, id: created.id, before });
+    const [placed] = await this.database.select(RULE_COLUMNS).from(schema.rules).where(eq(schema.rules.id, created.id));
+    return requirePresent(placed);
   }
 
   private async saveEachLink(links: readonly TransactionLinks[]): Promise<void> {

@@ -4,13 +4,14 @@ import {
   type RecurringInput,
   type UpdateRecurringInput,
   type IsoDate,
+  type PaymentChangeInput,
   requirePresent,
 } from '@budget/core';
 import { RECURRING_COLUMNS, createId, ON_BOOKS } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { asc, sql, eq, isNotNull, and, notInArray, desc, isNull } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
-import { reorder } from './reorder.ts';
+import { putBefore, reorder } from './reorder.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -20,6 +21,14 @@ export interface RecurringMatch {
   transaction: { date: string; amount: number } | null;
   dismissed: boolean;
   byHand: boolean;
+}
+
+interface NewSchedule {
+  readonly input: RecurringInput;
+  readonly before: string | null;
+  readonly changes: readonly (PaymentChangeInput & { readonly due: IsoDate })[];
+  readonly dismissed: IsoDate | null;
+  readonly today: IsoDate;
 }
 
 const LINKED = and(isNotNull(schema.transactions.recurringId), ON_BOOKS);
@@ -54,6 +63,20 @@ export class SchedulesStore {
       .values({ id: createId(), ...input, sortOrder: requirePresent(last).next })
       .returning(RECURRING_COLUMNS);
     return requirePresent(row);
+  }
+
+  public async createWithPayments({ input, before, changes, dismissed, today }: NewSchedule): Promise<RecurringTransaction> {
+    return this.repository.runAtOnce(async ({ schedules, schedulePayments }) => {
+      const created = await schedules.createRecurring(input);
+      await schedules.putRecurringBefore(created.id, before);
+      for (const { due, ...change } of changes) {
+        await schedulePayments.changePayment({ recurringId: created.id, due, change });
+      }
+      if (dismissed !== null) {
+        await schedulePayments.settlePayment({ recurringId: created.id, due: dismissed, today, transactionId: null });
+      }
+      return created;
+    });
   }
 
   public async updateRecurring(recurringId: string, changes: UpdateRecurringInput): Promise<RecurringTransaction> {
@@ -137,5 +160,11 @@ export class SchedulesStore {
       })),
       ...dismissed.map(({ recurringId, date }) => ({ recurringId, date, transaction: null, dismissed: true, byHand: true })),
     ];
+  }
+
+  private async putRecurringBefore(id: string, before: string | null): Promise<void> {
+    if (before !== null) {
+      await putBefore({ database: this.database, table: schema.recurringTransactions, id, before });
+    }
   }
 }

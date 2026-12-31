@@ -19,9 +19,29 @@ interface ReorderInput {
   ids: readonly string[];
 }
 
-export async function reorder({ database, table, ids }: ReorderInput): Promise<void> {
+interface PlaceInput {
+  readonly database: Database;
+  readonly table: OrderedTable;
+  readonly id: string;
+  readonly before: string;
+}
+
+async function listInOrder(database: Database, table: OrderedTable): Promise<string[]> {
   const rows = await database.select({ id: table.id }).from(table).orderBy(asc(table.sortOrder), asc(table.id));
-  const known = rows.map((row) => row.id);
+  return rows.map((row) => row.id);
+}
+
+export async function putBefore({ database, table, id, before }: PlaceInput): Promise<void> {
+  const known = await listInOrder(database, table);
+  if (!known.includes(before)) {
+    return;
+  }
+  const others = known.filter((other) => other !== id);
+  await reorder({ database, table, ids: others.toSpliced(others.indexOf(before), 0, id) });
+}
+
+export async function reorder({ database, table, ids }: ReorderInput): Promise<void> {
+  const known = await listInOrder(database, table);
   const unknown = ids.find((candidate) => !known.includes(candidate));
   if (hasText(unknown)) {
     throw new NotFoundError(requirePresent(TABLE_NAMES.get(table)), unknown);
