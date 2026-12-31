@@ -1,7 +1,10 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
+import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'bun:test';
+import { captureLog } from '#test/support/captured-log.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { balances, monzoApp, potBalances, setUpBudget } from '#test/support/pots-fixtures.ts';
+import { databaseOf } from '#test/support/repository.ts';
 
 const pottedBudget = async () => {
   const accountId = await linkMonzo(monzoApp);
@@ -214,6 +217,99 @@ describe('unlinking and deleting accounts', () => {
     );
     expect(await monzoApp.call.body('POST', '/pots/sync')).toHaveProperty('made[0].dedupeId', expect.stringMatching(/:20000:25000#3$/));
     expect(await potBalances()).toHaveProperty('Holiday', 25_000);
+  });
+});
+
+const takeOutAtMonzo = (accountId: string, dedupeId: string) =>
+  monzoApp.bank.movePot({ accountId, potId: 'pot_mock_holiday', amount: -10_000, dedupeId });
+
+const agePotMoves = (minutes: number) =>
+  databaseOf(monzoApp.repository).execute(sql`update pot_transfers set created_at = created_at - make_interval(mins => ${minutes})`);
+
+const syncPots = async () => {
+  const { made } = await monzoApp.call.body('POST', '/pots/sync');
+  return made.map((move) => [move.dedupeId.split(':').slice(3).join(':'), move.status]);
+};
+
+const filledPot = async () => {
+  const { accountId, holiday } = await pottedBudget();
+  await monzoApp.call('PATCH', '/pots/settings', { enabled: true });
+  await monzoApp.call('POST', '/pots/sync');
+  expect(await potBalances()).toHaveProperty('Holiday', 20_000);
+  return { accountId, holiday };
+};
+
+describe('a move that’s needed again though the budget hasn’t changed', () => {
+  it('is made again once the money has been taken out at Monzo since', async () => {
+    const { accountId } = await filledPot();
+    await takeOutAtMonzo(accountId, 'by-hand-1');
+    await agePotMoves(6);
+    expect(await syncPots()).toEqual([['10000:20000#2', 'done']]);
+    expect(await potBalances()).toHaveProperty('Holiday', 20_000);
+    await takeOutAtMonzo(accountId, 'by-hand-2');
+    await agePotMoves(6);
+    expect(await syncPots()).toEqual([['10000:20000#3', 'done']]);
+    expect(await potBalances()).toHaveProperty('Holiday', 20_000);
+  });
+
+  it('is made again once a card payment has spent what it put in', async () => {
+    const { holiday } = await filledPot();
+    const accounts = await monzoApp.repository.accounts.listAccounts();
+    const pot = accounts.find((account) => account.name === 'Holiday')!;
+    await monzoApp.monzoMock.request('/mock/pots/pot_mock_holiday/payments', {
+      method: 'POST',
+      body: JSON.stringify({ amount: '-100.00', name: 'Airline' }),
+    });
+    await monzoApp.repository.imports.importSpending(pot.id, [
+      { importId: 'airline', date: '2026-12-14', amount: -10_000, payee: 'Airline', memo: '', categoryId: holiday.id },
+    ]);
+    await monzoApp.call('PUT', `/budget/2026-12/categories/${holiday.id}`, { amount: 30_000 });
+    await agePotMoves(6);
+    expect(await syncPots()).toEqual([['10000:20000#2', 'done']]);
+    expect(await potBalances()).toHaveProperty('Holiday', 20_000);
+  });
+
+  it('is taken for the one just made while that’s recent, however often it’s asked for', async () => {
+    const { accountId } = await filledPot();
+    await takeOutAtMonzo(accountId, 'stands-in-for-an-old-balance');
+    await agePotMoves(4);
+    expect(await syncPots()).toEqual([['10000:20000', 'done']]);
+    expect(await potBalances()).toHaveProperty('Holiday', 10_000);
+    await agePotMoves(2);
+    expect(await syncPots()).toEqual([['10000:20000#3', 'done']]);
+    expect(await potBalances()).toHaveProperty('Holiday', 20_000);
+  });
+
+  it('keeps its id when Monzo made it but never answered, even much later', async () => {
+    const { accountId } = await filledPot();
+    await takeOutAtMonzo(accountId, 'by-hand');
+    await agePotMoves(60);
+    const move = monzoApp.bank.movePot.bind(monzoApp.bank);
+    const listPots = monzoApp.bank.listPots.bind(monzoApp.bank);
+    const before = await listPots(accountId);
+    vi.spyOn(monzoApp.bank, 'movePot').mockImplementationOnce(async (asked) => {
+      await move(asked);
+      throw new Error('timed out');
+    });
+    expect(await syncPots()).toEqual([['10000:20000#2', 'failed']]);
+    await agePotMoves(60);
+    vi.spyOn(monzoApp.bank, 'listPots').mockResolvedValueOnce(before);
+    expect(await syncPots()).toEqual([['10000:20000#2', 'done']]);
+    expect(await potBalances()).toHaveProperty('Holiday', 20_000);
+  });
+
+  it('isn’t called failed when only saving what it did fails', async () => {
+    await pottedBudget();
+    await monzoApp.call('PATCH', '/pots/settings', { enabled: true });
+    const record = vi.spyOn(monzoApp.repository.pots, 'recordPotTransfer').mockRejectedValueOnce(new Error('database is down'));
+    const lines = captureLog('error');
+    expect(await monzoApp.call.status('POST', '/pots/sync')).toBe(500);
+    expect(record).toHaveBeenCalledOnce();
+    record.mockRestore();
+    expect(lines).toContainEqual<unknown>(expect.stringMatching(/^\[pots\] Moved money but couldn’t save that .*database is down/));
+    expect(await potBalances()).toMatchObject({ Holiday: 20_000, Bills: 0 });
+    expect(await monzoApp.call.body('GET', '/history?show=pots')).toHaveProperty('entries', []);
+    expect(await syncPots()).toEqual([['0:50000', 'done']]);
   });
 });
 

@@ -102,6 +102,15 @@ export class PotsStore {
     return rows.map((row) => row.dedupeId);
   }
 
+  public async wasPotMoveMadeWithin(dedupeId: string, minutes: number): Promise<boolean> {
+    const { potTransfers } = schema;
+    const [made] = await this.database
+      .select({ isRecent: sql<boolean>`coalesce(min(${potTransfers.createdAt}) > now() - make_interval(mins => ${minutes}), false)` })
+      .from(potTransfers)
+      .where(and(eq(potTransfers.dedupeId, dedupeId), eq(potTransfers.status, 'done')));
+    return requirePresent(made).isRecent;
+  }
+
   private async countAsTransfers(accountId: string): Promise<void> {
     await this.database.update(schema.accounts).set({ spentOn: null, onBudget: true }).where(eq(schema.accounts.id, accountId));
     await this.database

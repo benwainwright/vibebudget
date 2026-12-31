@@ -27,6 +27,7 @@ import type { PaymentMade, PotGroup, PotList, PotStatus, PotSyncResult } from '.
 const SETTINGS_KEY = 'pots';
 const LOCK_KEY = 'potSyncLock';
 export const POT_SYNC_LOCK = { holdMs: 120_000, waitMs: 25_000, pollMs: 500 };
+const OLD_BALANCE_MINUTES = 5;
 const NO_POTS = 'The bank returned no pots';
 const POTS_UNREAD = 'Couldn’t read the pots';
 
@@ -182,7 +183,8 @@ export class PotSync {
       return move;
     }
     const last = requirePresent(done[0]);
-    return isSame(last) ? last : `${move}#${String(times + 1)}`;
+    const isLastRepeated = isSame(last) && (await this.repository.pots.wasPotMoveMadeWithin(last, OLD_BALANCE_MINUTES));
+    return isLastRepeated ? last : `${move}#${String(times + 1)}`;
   }
 
   private runInTurn(only?: OnlyFor, wasJustSynced = false): Promise<PotSyncResult> {
@@ -231,11 +233,20 @@ export class PotSync {
     const about = { potId, amount, dedupeId, balanceBefore: pot.balance };
     try {
       await this.bank.movePot({ accountId, potId, amount, dedupeId });
-      return await this.repository.pots.recordPotTransfer({ ...about, status: 'done', error: null });
     } catch (error) {
       const refusal = getMessage(error);
       const message = amount < 0 && refusal.includes('insufficient_funds') ? await this.rememberMinimum(pot) : refusal;
       return this.repository.pots.recordPotTransfer({ ...about, status: 'failed', error: message });
+    }
+    return this.recordDone(about);
+  }
+
+  private async recordDone(moved: Omit<PotTransferRecord, 'id' | 'createdAt' | 'status' | 'error'>): Promise<PotTransferRecord> {
+    try {
+      return await this.repository.pots.recordPotTransfer({ ...moved, status: 'done', error: null });
+    } catch (error) {
+      log.error({ area: 'pots', ...moved, error: getMessage(error) }, 'Moved money but couldn’t save that');
+      throw error;
     }
   }
 
