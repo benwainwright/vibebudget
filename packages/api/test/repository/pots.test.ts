@@ -78,6 +78,20 @@ const spentOnInvesting = async () => {
   return before;
 };
 
+const splitWithPot = async () => {
+  const { id: account } = await monzoApp.call.body('POST', '/accounts', { name: 'Cash card', type: 'current', startingBalance: 0 });
+  const shop = { accountId: account, date: `${MONTH}-14`, amount: -100, payee: 'Shop' };
+  const { id } = await monzoApp.call.body('POST', '/transactions', shop);
+  const { id: potId } = await pot();
+  const splits = [
+    { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: potId, amount: -40 },
+    { categoryId: seeded.other, amount: -60 },
+  ];
+  const saved = await monzoApp.call('PUT', `/transactions/${id}/splits`, { splits });
+  expect(saved).toMatchObject({ status: 200, body: { splits } });
+  return { id, splits };
+};
+
 const refused = (response: { status: number; body: unknown }, message: RegExp) => {
   expect(response).toMatchObject({ status: 400, body: { error: textMatching(message) } });
 
@@ -164,6 +178,41 @@ describe('a pot whose money counts as spent', () => {
       categoryId: TRANSFER_CATEGORY_ID,
     });
     expect(await activity(seeded.invest)).toBe(-40);
+  });
+
+  it('counts the part of a split put in it, which stays a transfer to edit', async () => {
+    await spendOn(seeded.invest);
+    const { readyToAssign: before } = await budget();
+    const { id, splits } = await splitWithPot();
+    expect(await activity(seeded.invest)).toBe(-40);
+    expect(await budget()).toHaveProperty('readyToAssign', before);
+
+    const { splits: read } = await monzoApp.repository.transactions.getTransaction(id);
+    expect(read).toMatchObject(splits);
+    await monzoApp.call('PUT', `/transactions/${id}/splits`, { splits: read });
+    expect(await activity(seeded.invest)).toBe(-40);
+    expect(await pot()).toHaveProperty('balance', 40);
+  });
+
+  it('counts that part as what it counts as next, or as a transfer again', async () => {
+    const { id, splits } = await splitWithPot();
+    expect(await activity(seeded.invest)).toBe(0);
+    await spendOn(seeded.invest);
+    expect(await activity(seeded.invest)).toBe(-40);
+    await spendOn(seeded.other);
+    expect(await activity(seeded.invest)).toBe(0);
+    expect(await activity(seeded.other)).toBe(-100);
+    await spendOn(null);
+    expect(await activity(seeded.other)).toBe(-60);
+    expect(await monzoApp.repository.transactions.getTransaction(id)).toMatchObject({ splits });
+  });
+
+  it('keeps the rest of the split when what that part counts as is deleted', async () => {
+    await spendOn(seeded.invest);
+    const { id, splits } = await splitWithPot();
+    await monzoApp.call('DELETE', `/categories/${seeded.invest}`);
+    expect(await monzoApp.repository.transactions.getTransaction(id)).toMatchObject({ splits });
+    expect(await activity(seeded.other)).toBe(-60);
   });
 
   it('follows its category when that’s deleted', async () => {

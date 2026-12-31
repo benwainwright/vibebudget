@@ -32,7 +32,12 @@ export class SplitsStore {
       ...transaction,
       splits: rows
         .filter((row) => row.transactionId === transaction.id)
-        .map(({ categoryId, amount, payee, transferAccountId }) => ({ categoryId, amount, payee, transferAccountId })),
+        .map(({ categoryId, amount, payee, transferAccountId }) => ({
+          categoryId: transferAccountId === null ? categoryId : TRANSFER_CATEGORY_ID,
+          amount,
+          payee,
+          transferAccountId,
+        })),
     }));
   }
 
@@ -104,11 +109,15 @@ export class SplitsStore {
   private async addPart({ transaction, split, sortOrder }: AddPartInput): Promise<void> {
     const transferAccountId = split.categoryId === TRANSFER_CATEGORY_ID ? split.transferAccountId : null;
     const payee = split.payee || transaction.payee;
-    const transferId = hasText(transferAccountId)
-      ? await this.repository.transfers.addOtherSide({ row: transaction, amount: split.amount, payee, toAccountId: transferAccountId })
-      : null;
+    const { transfers } = this.repository;
+    const sides = hasText(transferAccountId)
+      ? {
+          categoryId: await transfers.findTransferCategory(transferAccountId),
+          transferId: await transfers.addOtherSide({ row: transaction, amount: split.amount, payee, toAccountId: transferAccountId }),
+        }
+      : { transferId: null };
     await this.database
       .insert(schema.transactionSplits)
-      .values({ id: createId(), transactionId: transaction.id, ...split, transferAccountId, transferId, sortOrder });
+      .values({ id: createId(), transactionId: transaction.id, ...split, transferAccountId, ...sides, sortOrder });
   }
 }

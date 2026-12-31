@@ -3,7 +3,7 @@ import {
   type IsoDate,
   type Minor,
   findValueIfKnown,
-  hasText,
+  requirePresent,
   type StatementRow,
   TRANSFER_CATEGORY_ID,
   INCOME_CATEGORY_ID,
@@ -143,10 +143,11 @@ export class StatementsStore {
   private async findEarlierPotsAccount(accountId: string): Promise<string> {
     const known = (await this.repository.settings.getSetting<Record<string, string>>(EARLIER_POTS)) ?? {};
     const knownId = findValueIfKnown(known, accountId);
-    if (hasText(knownId)) {
-      return knownId;
+    const accounts = await this.repository.accounts.listAccounts();
+    if (accounts.some(({ id }) => id === knownId)) {
+      return requirePresent(knownId);
     }
-    const { name, currency } = await this.repository.accounts.getAccount(accountId);
+    const { name, currency } = requirePresent(accounts.find(({ id }) => id === accountId));
     const historyId = createId();
     await this.database.insert(schema.accounts).values({
       id: historyId,

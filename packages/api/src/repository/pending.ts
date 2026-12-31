@@ -99,6 +99,7 @@ export class PendingStore {
       await this.database.delete(transactions).where(eq(transactions.id, row.id));
       return;
     }
+    await this.database.delete(schema.settledPayments).where(eq(schema.settledPayments.transactionId, row.id));
     await this.database
       .update(transactions)
       .set({ ...WAITING_AGAIN, ...(isTransfer && { categoryId: null, categoryByHand: false }) })

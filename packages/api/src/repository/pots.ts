@@ -116,20 +116,25 @@ export class PotsStore {
       .update(schema.transactions)
       .set({ categoryId: TRANSFER_CATEGORY_ID, categoryByHand: false })
       .where(eq(schema.transactions.transferAccountId, accountId));
+    await this.database
+      .update(schema.transactionSplits)
+      .set({ categoryId: TRANSFER_CATEGORY_ID })
+      .where(eq(schema.transactionSplits.transferAccountId, accountId));
   }
 
   private async countAsSpent(pot: AccountRow, categoryId: string): Promise<void> {
-    const { accounts, transactions } = schema;
+    const { accounts, transactions, transactionSplits } = schema;
     await this.requireHoldsNothing(pot);
     await this.database.update(accounts).set({ spentOn: categoryId, onBudget: false }).where(eq(accounts.id, pot.id));
-    const moved =
-      pot.spentOn === null
-        ? and(eq(transactions.categoryId, TRANSFER_CATEGORY_ID), inArray(transactions.transferId, await this.listMovesSinceEmpty(pot.id)))
-        : eq(transactions.categoryId, pot.spentOn);
-    await this.database
-      .update(transactions)
-      .set({ categoryId })
-      .where(and(eq(transactions.transferAccountId, pot.id), moved));
+    const moves = pot.spentOn === null ? await this.listMovesSinceEmpty(pot.id) : null;
+    for (const table of [transactions, transactionSplits]) {
+      const counted = and(
+        eq(table.transferAccountId, pot.id),
+        eq(table.categoryId, pot.spentOn ?? TRANSFER_CATEGORY_ID),
+        moves ? inArray(table.transferId, moves) : undefined,
+      );
+      await this.database.update(table).set({ categoryId }).where(counted);
+    }
   }
 
   private async requireHoldsNothing(pot: AccountRow): Promise<void> {

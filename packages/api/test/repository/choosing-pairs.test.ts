@@ -155,6 +155,25 @@ describe('pairing with pending payments', () => {
 
 const spentOn = (importId: string) => testApp.repository.pending.listSpentCategories(seeded.bankAccount, importId);
 
+describe('a pending payment matched to a scheduled one, then dropped by the bank', () => {
+  it('leaves the scheduled one overdue, to match or dismiss again', async () => {
+    const { id: recurringId } = await testApp.call.body('POST', '/recurring', {
+      name: 'Gym',
+      frequency: 'monthly',
+      query: 'payee = Nowhere',
+      amount: -1250,
+      anchorDate: '2026-12-08',
+    });
+    const { body: typed } = await typeIn({ date: '2026-12-10' });
+    await bankSends('b1', { date: '2026-12-10', pending: true });
+    const payment = `/recurring/${recurringId}/payments/2026-12-08` as const;
+    expect(await testApp.call.status('POST', payment, { transactionId: typed.id })).toBe(200);
+    await testApp.repository.pending.drop(seeded.bankAccount, 'b1');
+    expect(await testApp.repository.transactions.getTransaction(typed.id)).toMatchObject({ awaitingBank: true, recurringId: null });
+    expect(await testApp.call.status('POST', payment, { transactionId: null })).toBe(200);
+  });
+});
+
 describe('what’s known of pending payments', () => {
   it('finds the categories a payment was spent on, whether pending or settled, in its own account', async () => {
     await pendingIn([{ categoryId: seeded.food }]);
