@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, vi } from 'bun:test';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { inAccount, seeded, testApp, typeIn, awaiting } from '#test/support/hand-entered-fixtures.ts';
 import { replacePending } from '#test/support/replace-pending.ts';
@@ -143,6 +143,67 @@ describe('a pending payment the bank renames', () => {
     await waits(payment({ payee: 'PRET A MANGER' }));
     expect(await awaiting()).toEqual([]);
     expect(await only()).toMatchObject({ id: typed.id, pending: true, categoryId: seeded.food });
+  });
+});
+
+const books = (fields: Partial<ImportedTransaction> = {}) => settles({ unsettled: true, ...fields });
+
+describe('a payment booked because it was pending too long', () => {
+  it('takes the amount it settles for in the end, once, with what was done to it kept', async () => {
+    await waits(payment());
+    const { id } = await only();
+    await change(id, { categoryId: seeded.food });
+    await books();
+    expect(await only()).not.toHaveProperty('pending');
+    await settles({ amount: -1900, date: '2026-12-16' });
+    expect(await only()).toMatchObject({ id, amount: -1900, date: '2026-12-16', categoryId: seeded.food });
+    await settles({ amount: -2000 });
+    expect(await only()).toHaveProperty('amount', -1900);
+  });
+
+  it('follows the bank’s amount while it’s still unsettled, and isn’t rewritten when nothing changed', async () => {
+    await books();
+    const { id } = await only();
+    const changing = vi.spyOn(testApp.repository, 'runAtOnce');
+    await books();
+    expect(changing).not.toHaveBeenCalled();
+    await books({ amount: -1300 });
+    expect(changing).toHaveBeenCalledTimes(1);
+    changing.mockRestore();
+    expect(await only()).toMatchObject({ id, amount: -1300 });
+    await settles({ amount: -1500 });
+    expect(await only()).toMatchObject({ id, amount: -1500 });
+  });
+
+  it('is put right even when it was booked before the app kept track', async () => {
+    await settles();
+    await books();
+    await settles({ amount: -1900 });
+    expect(await only()).toHaveProperty('amount', -1900);
+  });
+
+  it('is put right when it took the place of one typed in', async () => {
+    const { body: typed } = await typeIn({});
+    await books({ payee: 'PRET A MANGER' });
+    expect(await only()).toMatchObject({ id: typed.id, source: 'bank' });
+    await settles({ payee: 'PRET A MANGER', amount: -1300 });
+    expect(await only()).toMatchObject({ id: typed.id, amount: -1300 });
+  });
+
+  it('is put right when it became the other side of a transfer', async () => {
+    await testApp.call('POST', '/transactions', {
+      accountId: seeded.cashAccount,
+      date: '2026-12-15',
+      amount: 1250,
+      payee: 'Bank',
+      categoryId: 'transfer',
+      transferAccountId: seeded.bankAccount,
+    });
+    const { id } = await only();
+    await books();
+    expect(await only()).toMatchObject({ id, source: 'bank' });
+    await settles({ amount: -1300 });
+    expect(await only()).toMatchObject({ id, amount: -1300 });
   });
 });
 

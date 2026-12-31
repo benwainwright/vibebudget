@@ -33,6 +33,7 @@ export interface ImportedTransaction {
   potId?: string | null | undefined;
   potAccountId?: string;
   pending?: boolean;
+  unsettled?: boolean;
 }
 
 export interface TransactionFilter {

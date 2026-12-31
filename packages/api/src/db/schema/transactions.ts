@@ -34,6 +34,7 @@ export const transactions = pgTable(
     pending: boolean('pending').notNull().default(false),
     paired: boolean('paired').notNull().default(false),
     settledByHand: boolean('settled_by_hand').notNull().default(false),
+    unsettled: boolean('unsettled').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
   },
   (table) => [

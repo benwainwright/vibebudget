@@ -234,9 +234,9 @@ describe('pot payments refused', () => {
         since: '2026-11-01T00:00:00Z',
         linkId: 'link',
       });
-      expect(read?.settled.map(({ importId, potId }) => [importId, potId])).toEqual([
-        ['paid', 'pot_1'],
-        ['stuck', 'pot_1'],
+      expect(read?.settled.map(({ importId, potId, unsettled }) => [importId, potId, unsettled])).toEqual([
+        ['paid', 'pot_1', undefined],
+        ['stuck', 'pot_1', true],
       ]);
       expect(read?.pending.map(({ importId }) => importId)).toEqual(['waiting']);
 

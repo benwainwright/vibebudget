@@ -52,6 +52,7 @@ function toTheBanks(typed: TransactionRow, bank: BankTransaction) {
     ...buildCategoryFrom(typed, bank),
     awaitingBank: false,
     pending: bank.pending ?? false,
+    unsettled: bank.unsettled ?? false,
     paired: true,
   };
 }

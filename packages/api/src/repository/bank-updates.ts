@@ -12,8 +12,15 @@ const isRenamed = (row: TransactionRow, bank: ImportedTransaction): boolean =>
 
 const isStillPending = ({ pending = false }: ImportedTransaction): boolean => pending;
 
+const isStillUnsettled = ({ unsettled = false }: ImportedTransaction): boolean => unsettled;
+
+const hasChanged = (row: TransactionRow, bank: ImportedTransaction): boolean => row.amount !== bank.amount || isRenamed(row, bank);
+
 function isNews(row: TransactionRow, bank: ImportedTransaction): boolean {
-  return !isStillPending(bank) || (row.pending && (row.amount !== bank.amount || isRenamed(row, bank)));
+  if (isStillPending(bank)) {
+    return row.pending && hasChanged(row, bank);
+  }
+  return !(row.unsettled && isStillUnsettled(bank)) || hasChanged(row, bank);
 }
 
 const isCategoryKept = ({ categoryByHand, categoryId, transferId }: TransactionRow): boolean =>
@@ -37,11 +44,18 @@ export class BankUpdatesStore {
       return;
     }
     const byImportId = new Map(imported.map((transaction) => [transaction.importId, transaction]));
-    const unsettledRows = or(eq(transactions.pending, true), eq(transactions.settledByHand, true));
-    const listedRows = inArray(
-      transactions.importId,
-      imported.map(({ importId }) => importId),
+    const matchRows = (listed: readonly ImportedTransaction[]) =>
+      inArray(
+        transactions.importId,
+        listed.map(({ importId }) => importId),
+      );
+    const unsettledRows = or(
+      eq(transactions.pending, true),
+      eq(transactions.settledByHand, true),
+      eq(transactions.unsettled, true),
+      matchRows(imported.filter((transaction) => isStillUnsettled(transaction))),
     );
+    const listedRows = matchRows(imported);
     const unsettled = await this.database
       .select()
       .from(transactions)
@@ -60,7 +74,14 @@ export class BankUpdatesStore {
     const isNewName = isRenamed(row, bank);
     await this.database
       .update(transactions)
-      .set({ date, amount, pending: isStillPending(bank), settledByHand: false, ...(isNewName && pickDetailsFrom(row, bank)) })
+      .set({
+        date,
+        amount,
+        pending: isStillPending(bank),
+        unsettled: isStillUnsettled(bank),
+        settledByHand: false,
+        ...(isNewName && pickDetailsFrom(row, bank)),
+      })
       .where(eq(transactions.id, row.id));
     if (row.categoryId === SPLIT_CATEGORY_ID && row.amount !== amount) {
       await this.refitSplits(row.id, amount);

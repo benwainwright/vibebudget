@@ -8,7 +8,16 @@ import type { TokenStore } from '#src/token-store.ts';
 import { MonzoError } from './monzo-error.ts';
 import type { MonzoClient } from './client.ts';
 import type { MonzoTransaction } from './types.ts';
-import { getAccountName, isBooked, isCardPayment, isPending, isPotTransfer, isStuckPending, toTransaction } from './mapping.ts';
+import {
+  getAccountName,
+  isBooked,
+  isCardPayment,
+  isPending,
+  isPotTransfer,
+  isStuckPending,
+  toBookedTransaction,
+  toTransaction,
+} from './mapping.ts';
 
 export const WEBHOOK_PATH = '/api/webhooks/monzo/';
 
@@ -117,7 +126,7 @@ export class MonzoProvider {
     return {
       transactions: listed
         .filter((transaction) => isBooked(transaction) || (isStuckPending(transaction, stuckBefore) && !isPotTransfer(transaction)))
-        .map((transaction) => toTransaction(transaction)),
+        .map((transaction) => toBookedTransaction(transaction)),
       pending: waiting
         .filter((transaction) => transaction.amount !== 0 && !isPotTransfer(transaction))
         .map((transaction) => toTransaction(transaction)),

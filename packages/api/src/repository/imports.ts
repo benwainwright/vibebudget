@@ -191,10 +191,10 @@ export class ImportsStore {
       findMatch: (transaction, left) => (known.has(transaction.importId) ? undefined : findClosestSide(transaction, left)),
     });
     for (const { transaction, row } of claimed) {
-      const { importId, date, payee, bankPayee, pending } = transaction;
+      const { importId, date, payee, bankPayee, pending, unsettled } = transaction;
       await this.database
         .update(transactions)
-        .set({ source: 'bank', madeForTransfer: false, importId, date, payee, bankPayee, pending })
+        .set({ source: 'bank', madeForTransfer: false, importId, date, payee, bankPayee, pending, unsettled })
         .where(eq(transactions.id, row.id));
     }
     return rest;

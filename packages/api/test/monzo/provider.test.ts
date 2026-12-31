@@ -85,7 +85,10 @@ describe('MonzoProvider', () => {
       tx({ id: 'done' }),
     ]);
     const read = await provider.read({ accountId: 'acc', dateFrom: '2026-11-01', linkId: 'link' });
-    expect(read.transactions.map((item) => item.importId)).toEqual(['stuck', 'done']);
+    expect(read.transactions.map((item) => [item.importId, item.unsettled])).toEqual([
+      ['stuck', true],
+      ['done', undefined],
+    ]);
     expect(read.pending.map((item) => item.importId)).toEqual(['recent']);
   });
 

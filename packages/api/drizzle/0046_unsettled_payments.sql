@@ -1,0 +1,1 @@
+ALTER TABLE "transactions" ADD COLUMN "unsettled" boolean DEFAULT false NOT NULL;

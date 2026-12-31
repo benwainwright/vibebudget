@@ -51,6 +51,11 @@ export function toTransaction(transaction: MonzoTransaction): ImportedTransactio
   };
 }
 
+export const toBookedTransaction = (transaction: MonzoTransaction): ImportedTransaction => ({
+  ...toTransaction(transaction),
+  ...(isPending(transaction) && { unsettled: true }),
+});
+
 const SHOWN_DIGITS = 4;
 
 export function getAccountName(account: MonzoAccount): string {
