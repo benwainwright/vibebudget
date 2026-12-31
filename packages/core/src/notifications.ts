@@ -1,6 +1,6 @@
 import { recordOf, getValue } from './lookup.ts';
 
-export const NOTIFICATION_KINDS = ['overspent', 'bills', 'forecast', 'uncategorised', 'autoBudget'] as const;
+export const NOTIFICATION_KINDS = ['overspent', 'bills', 'forecast', 'uncategorised', 'prices', 'autoBudget'] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

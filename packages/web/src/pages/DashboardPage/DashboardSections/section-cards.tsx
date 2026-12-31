@@ -11,6 +11,7 @@ import { FORECAST_MONTHS } from '#src/pages/DashboardPage/ForecastSummary/foreca
 import { ForecastSummary } from '#src/pages/DashboardPage/ForecastSummary/ForecastSummary.tsx';
 import { Overspent } from '#src/pages/DashboardPage/Overspent/Overspent.tsx';
 import { PossibleSchedules } from '#src/pages/DashboardPage/PossibleSchedules/PossibleSchedules.tsx';
+import { PriceRises } from '#src/pages/DashboardPage/PriceRises/PriceRises.tsx';
 import { SummaryCard } from '#src/pages/DashboardPage/SummaryCard.tsx';
 import { UpcomingCard } from '#src/pages/DashboardPage/UpcomingCard/UpcomingCard.tsx';
 
@@ -35,5 +36,6 @@ export const SECTION_CARDS: Record<DashboardSection, (summary: BudgetSummaryProp
   ),
   upcoming: () => <UpcomingCard />,
   schedules: () => <PossibleSchedules />,
+  prices: () => <PriceRises />,
   bills: () => <BillsAtRisk />,
 };

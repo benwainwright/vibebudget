@@ -9,7 +9,8 @@ const SERIES_TOOLS: Tool[] = [
   {
     name: 'list_scheduled_transactions',
     title: 'List scheduled payments',
-    description: 'Every bill, regular payment and income expected, with when it is next due.',
+    description:
+      'Every bill, regular payment and income expected, with when it is next due. priceRise is set when its latest payments cost more than its amount, with the extra cost in a year.',
     method: 'GET',
     path: '/recurring',
   },
@@ -65,8 +66,9 @@ const SERIES_TOOLS: Tool[] = [
   },
   {
     name: 'dismiss_schedule_suggestion',
-    title: 'Dismiss a suggested schedule',
-    description: 'Stop suggesting a schedule, by the suggestion’s key.',
+    title: 'Dismiss a suggested schedule or a price rise',
+    description:
+      'Stop suggesting a schedule, by the suggestion’s key, or stop pointing out a price rise, by price:<schedule id>:<new amount in pence, negative>.',
     method: 'POST',
     path: '/recurring/suggestions/dismiss',
     body: dismissSchema,

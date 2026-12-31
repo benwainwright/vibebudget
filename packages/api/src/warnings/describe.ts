@@ -1,4 +1,13 @@
-import { describeOverspent, type BudgetCategoryLine, formatMoney, type BillAtRisk, type Forecast, hasText } from '@budget/core';
+import {
+  buildPriceKey,
+  describeOverspent,
+  type BudgetCategoryLine,
+  formatMoney,
+  type BillAtRisk,
+  type Forecast,
+  hasText,
+  type PriceRise,
+} from '@budget/core';
 import { formatDayAndMonth } from '#src/day-and-month.ts';
 import type { Warning } from './types.ts';
 
@@ -32,6 +41,17 @@ export function describeForecast({ firstShortDay, firstEmptyDay }: Pick<Forecast
     keys: [...(hasText(shortDay) ? [`set-aside:${shortDay}`] : []), ...(hasText(firstEmptyDay) ? [firstEmptyDay] : [])],
     title: hasText(firstEmptyDay) ? 'Money runs out' : 'Bills are forecast to need money you set aside',
     body: `${dipping}${emptying}Tap to see the forecast.`,
+  };
+}
+
+export function describePrices(risen: readonly { id: string; name: string; rise: PriceRise }[]): Warning {
+  const names = risen.map(
+    ({ name, rise }) => `${name} went from ${formatMoney({ amount: -rise.was })} to ${formatMoney({ amount: -rise.now })}`,
+  );
+  return {
+    keys: risen.map(({ id, rise }) => buildPriceKey(id, rise.now)),
+    title: `${count({ amount: risen.length, one: 'payment has', many: 'payments have' })} gone up`,
+    body: `${list(names)}. Tap to update ${risen.length === 1 ? 'it' : 'them'}.`,
   };
 }
 

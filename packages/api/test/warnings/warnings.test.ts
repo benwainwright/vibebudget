@@ -250,7 +250,7 @@ describe('warnings that turn red', () => {
 });
 
 describe('choosing what to be told about', () => {
-  const NO_COUNTS = { overspent: 0, bills: 0, forecast: 0, uncategorised: 0, autoBudget: 0 };
+  const NO_COUNTS = { overspent: 0, bills: 0, forecast: 0, uncategorised: 0, prices: 0, autoBudget: 0 };
 
   it('starts with everything on, and changes one kind at a time', async () => {
     const all = await monzoApp.call.body('GET', '/settings/notifications');
@@ -259,6 +259,7 @@ describe('choosing what to be told about', () => {
       bills: { notify: true, badge: true },
       forecast: { notify: true, badge: true },
       uncategorised: { notify: true, badge: true },
+      prices: { notify: true, badge: true },
       autoBudget: { notify: true, badge: true },
     });
     const bills = { notify: false, badge: true };

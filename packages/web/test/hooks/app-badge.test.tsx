@@ -6,7 +6,7 @@ import { useAppBadge } from '#src/components/features/frame/AppBadge/useAppBadge
 import { badgedBrowser, forgetBrowser, pushBrowser } from '#test/support/push-browser.ts';
 import { runHook } from '#test/support/run-hook.tsx';
 
-const COUNTS = { overspent: 2, bills: 1, forecast: 1, uncategorised: 0, autoBudget: 0 };
+const COUNTS = { overspent: 2, bills: 1, forecast: 1, uncategorised: 0, prices: 0, autoBudget: 0 };
 
 const badgeOff = { notify: true, badge: false };
 

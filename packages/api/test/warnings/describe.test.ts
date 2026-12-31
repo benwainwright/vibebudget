@@ -1,6 +1,6 @@
 import type { BillAtRisk, BudgetCategoryLine } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
-import { describeBills, describeOverspentWarning, describeUncategorised } from '#src/warnings/describe.ts';
+import { describeBills, describeOverspentWarning, describePrices, describeUncategorised } from '#src/warnings/describe.ts';
 
 const bill = (name: string, short: number) => ({ categoryId: name.toLowerCase(), name, short }) as BillAtRisk;
 
@@ -29,6 +29,20 @@ describe('a warning', () => {
       keys: ['food', 'fun'],
       title: '2 categories are overspent',
       body: 'Food by £3.00 and Fun by £1.00. Tap to cover it.',
+    });
+  });
+
+  it('names each payment that has gone up', () => {
+    const rise = { was: -1099, now: -1299, since: '2026-12-03', yearly: 2400 };
+    const netflix = { id: 'netflix', name: 'Netflix', rise };
+    expect(describePrices([netflix])).toEqual({
+      keys: ['price:netflix:-1299'],
+      title: '1 payment has gone up',
+      body: 'Netflix went from £10.99 to £12.99. Tap to update it.',
+    });
+    expect(describePrices([netflix, { ...netflix, id: 'gym', name: 'Gym' }])).toMatchObject({
+      title: '2 payments have gone up',
+      body: 'Netflix went from £10.99 to £12.99 and Gym went from £10.99 to £12.99. Tap to update them.',
     });
   });
 

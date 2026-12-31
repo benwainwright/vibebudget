@@ -2,6 +2,7 @@ import { recurringSchema, reorderSchema, listUpcomingPayments, upcomingQuerySche
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { type AppContext, idParameter } from '#src/routes/context.ts';
+import { NAME_READS } from '#src/automation/names.ts';
 import { PAYMENTS } from '#src/data/read-sources.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
@@ -10,8 +11,10 @@ const listSummaries = ({ automation, readToday }: AppContext) => automation.summ
 export function createSeriesRoutes(context: AppContext) {
   const { withData, readToday } = context;
   return new Hono()
-    .get('/recurring', withData({ sources: PAYMENTS, addToEtag: readToday }), async (request) =>
-      request.json(await listSummaries(context), HttpStatus.Ok),
+    .get(
+      '/recurring',
+      withData({ read: NAME_READS, sources: [...PAYMENTS, 'dismissedScheduleSuggestions'], addToEtag: readToday }),
+      async (request) => request.json(await listSummaries(context), HttpStatus.Ok),
     )
 
     .get(

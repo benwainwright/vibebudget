@@ -230,3 +230,39 @@ test('changes a payment months ahead, from the page of everything coming up', as
   await expect(comingUp.upcoming).toContainText('Just this once');
   await expect(comingUp.upcoming).toContainText('£30.00 to Loans');
 });
+
+test('points out bills that went up, and updates or dismisses them', async () => {
+  const { app, api } = prepared();
+  const { home, scheduled } = app;
+  const [account] = await api.call<{ id: string }[]>({ method: 'GET', path: '/accounts' });
+  for (const [payee, before, after] of [
+    ['Gym', 20, 24],
+    ['Broadband', 30, 31.5],
+  ] as const) {
+    for (const [count, price] of [before, before, after].entries()) {
+      await api.transaction({ accountId: account!.id, payee, amount: -price, fields: { date: monthsAgo(2 - count) } });
+    }
+    await api.schedule({
+      name: payee,
+      amount: -before * 100,
+      anchorDate: monthsAgo(2),
+      query: `payee = "${payee}" and amount >= ${(before * 0.9).toFixed(2)} and amount <= ${(before * 1.1).toFixed(2)}`,
+    });
+  }
+  await home.goto();
+  await expect(home.priceRise('Gym')).toContainText('Gym went from £20.00 to £24.00');
+  await expect(home.priceRise('Gym')).toContainText('£48.00 more a year');
+  await home.dismissPrice('Broadband');
+  await expect(home.priceRise('Broadband')).toHaveCount(0);
+  await home.updatePrice('Gym');
+  await expect(app.page.getByText('Gym is now £24.00')).toBeVisible();
+  await expect(home.priceRise('Gym')).toHaveCount(0);
+
+  await scheduled.goto();
+  await expect(scheduled.schedule('Gym')).toContainText('-£24.00');
+  await expect(scheduled.schedule('Gym')).toContainText('3 matches');
+  await expect(scheduled.schedule('Broadband')).toContainText('-£30.00');
+  await home.goto();
+  await expect(home.upcoming).toBeVisible();
+  await expect(home.priceRise('Broadband')).toHaveCount(0);
+});

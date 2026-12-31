@@ -316,6 +316,7 @@ export {
   computeBadgeCount,
 } from './notifications.ts';
 export { normalisePayee, findSchedules, type ScheduleSuggestion } from './detect.ts';
+export { buildPriceKey, computeYearlyAmount, coverAmount, findPriceRise, findUnrecognisedRise, type PriceRise } from './price-change.ts';
 export {
   buildRuleOf,
   listTargetDates,

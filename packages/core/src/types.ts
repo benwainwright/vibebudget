@@ -238,6 +238,7 @@ export const DASHBOARD_SECTIONS = [
   'uncategorised',
   'upcoming',
   'schedules',
+  'prices',
   'bills',
   'summary',
 ] as const;

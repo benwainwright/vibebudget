@@ -92,6 +92,22 @@ export class HomePage extends Component {
       .click();
   }
 
+  public priceRise(name: string): Locator {
+    return this.page.getByTestId(`price-${name}`);
+  }
+
+  public async updatePrice(name: string) {
+    await this.priceRise(name)
+      .getByRole('button', { name: `Update amount of ${name}` })
+      .click();
+  }
+
+  public async dismissPrice(name: string) {
+    await this.priceRise(name)
+      .getByRole('button', { name: `Dismiss ${name}` })
+      .click();
+  }
+
   public recentOne(payee: string): Locator {
     return this.recent.getByTestId(`recent-${payee}`);
   }

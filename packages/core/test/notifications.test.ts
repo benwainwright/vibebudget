@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { computeBadgeCount, DEFAULT_NOTIFICATION_SETTINGS, isBadgeUsed, NOTIFICATION_KINDS } from '#src/notifications.ts';
 import { recordOf } from '#src/lookup.ts';
 
-const counts = { overspent: 2, bills: 1, forecast: 1, uncategorised: 5, autoBudget: 3 };
+const counts = { overspent: 2, bills: 1, forecast: 1, uncategorised: 5, prices: 0, autoBudget: 3 };
 
 describe('the app icon’s badge', () => {
   it('adds up every kind to start with', () => {

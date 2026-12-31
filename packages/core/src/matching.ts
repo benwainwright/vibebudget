@@ -6,6 +6,7 @@ import { findDateBounds } from './query/bounds.ts';
 import { isQueryTextMatch, NO_NAMES, type QueryNames } from './query/match.ts';
 import { createPossibleMatcher, type PossibleMatches } from './query/possible.ts';
 import { addRepeats, computeLongestRepeatDays, listRepeatDates, type Repeat, type RepeatUnit, REPEAT_UNITS } from './repeats.ts';
+import type { PriceRise } from './price-change.ts';
 import type { ExpectedPayment } from './types.ts';
 import { SHORTEST_MONTH_DAYS } from './units.ts';
 
@@ -101,6 +102,7 @@ export interface RecurringSummary extends RecurringTransaction {
   nextDue: IsoDate | null;
   next: ExpectedPayment | null;
   settledByHand: { date: IsoDate; dismissed: boolean } | null;
+  priceRise?: PriceRise | null;
 }
 
 type Scheduled = Pick<RecurringTransaction, 'frequency' | 'anchorDate'> & { nextDate?: IsoDate | null; query?: string };

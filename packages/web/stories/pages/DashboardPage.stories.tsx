@@ -5,9 +5,13 @@ import { BUDGET_DOWN, NEW_BUDGET, NOTHING, OVERSPENT } from '#stories/support/bu
 import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';
 import { DASHBOARD, TO_CATEGORISE } from '#stories/support/sample-budget.ts';
-import { TODAY } from '#stories/support/sample-money.ts';
+import { RENT, THIS_MONTH, TODAY } from '#stories/support/sample-money.ts';
 
-const NEEDS_ATTENTION = { ...OVERSPENT, 'GET /api/dashboard': { ...DASHBOARD, toCategorise: [TO_CATEGORISE] } };
+const NEEDS_ATTENTION = {
+  ...OVERSPENT,
+  'GET /api/dashboard': { ...DASHBOARD, toCategorise: [TO_CATEGORISE] },
+  'GET /api/recurring': [{ ...RENT, priceRise: { was: -92_000, now: -95_000, since: `${THIS_MONTH}-01`, yearly: 36_000 } }],
+};
 
 const NEW = {
   ...NEW_BUDGET,

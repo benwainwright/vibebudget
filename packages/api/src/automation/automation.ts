@@ -16,6 +16,7 @@ import type { ImportedTransaction } from '#src/repository/shared.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import { findChangesToSaved, countChanges, findRecategorisedBy, type ApplyResult, type Automations } from './link-saved.ts';
 import { readQueryNames } from './names.ts';
+import { readPriceRises } from './price-rises.ts';
 import { listPayeesToLookUp, prepareImport, withPayeeCategory } from './prepare-import.ts';
 import { ScheduleSuggestions, type SuggestionScope } from './schedule-suggestions.ts';
 import { buildSummary } from './summaries.ts';
@@ -119,7 +120,8 @@ export class Automation {
       this.repository.schedules.listRecurring(),
       this.repository.schedules.listRecurringMatches(),
     ]);
-    return recurring.map((schedule) => buildSummary({ schedule, matches, today }));
+    const rises = await readPriceRises({ repository: this.repository, recurring, matches, today });
+    return recurring.map((schedule) => buildSummary({ schedule, matches, priceRise: rises.get(schedule.id) ?? null, today }));
   }
 
   private async readAutomations({ rulesToo = true } = {}): Promise<Automations> {

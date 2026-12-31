@@ -17,12 +17,13 @@ import {
   computeForecast,
 } from '@budget/core';
 import { attempt } from '#src/attempt.ts';
+import { readPriceRises } from '#src/automation/price-rises.ts';
 import { readRecentRuns } from '#src/auto-budget/recent-runs.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import { type PushSender, type PushSubscriptionRecord, type PushMessage, type WarningCard, WARNING_CARDS, type Warning } from './types.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { logEvent } from '#src/log.ts';
-import { describeOverspentWarning, describeBills, describeForecast, describeUncategorised } from './describe.ts';
+import { describeOverspentWarning, describeBills, describeForecast, describePrices, describeUncategorised } from './describe.ts';
 import { withLock } from '#src/lock.ts';
 import { withoutNewPending } from './still-arriving.ts';
 
@@ -63,6 +64,7 @@ const countWarnings = (warnings: Record<WarningCard, Warning>, autoBudget: numbe
   bills: warnings.bills.keys.length,
   forecast: Math.min(warnings.forecast.keys.length, 1),
   uncategorised: warnings.uncategorised.keys.length,
+  prices: warnings.prices.keys.length,
   autoBudget,
 });
 
@@ -88,16 +90,22 @@ export class Warnings {
       this.repository.accounts.listBudgetChangesSince(`${addMonths(month, -1)}-01`),
       this.repository.transactions.toCategorise(month),
     ]);
+    const rises = await readPriceRises({ repository: this.repository, recurring, matches, today });
     const budget = computeBudget({ input, month });
 
     const period = payPeriod(recurring, today);
     const later = computeBudget({ input, month: getMonthOf(period.to), current: month });
     const opening = onHand(accounts);
+    const risen = recurring.flatMap(({ id, name }) => {
+      const rise = rises.get(id);
+      return rise ? { id, name, rise } : [];
+    });
     return {
       overspent: describeOverspentWarning(listLinesOf(budget).filter((line) => line.available < 0)),
       bills: describeBills(listBillsAtRisk({ budget, recurring, matches, period, today, later })),
       forecast: describeForecast(computeForecast({ today, months: FORECAST_MONTHS, opening, recurring, matches, budget: input, recent })),
       uncategorised: describeUncategorised(toCategorise.map((item) => item.key)),
+      prices: describePrices(risen),
     };
   }
 

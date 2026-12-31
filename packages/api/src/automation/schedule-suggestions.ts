@@ -10,9 +10,9 @@ import {
   type Transaction,
 } from '@budget/core';
 import type { Repository } from '#src/repository/repository.ts';
+import { DISMISSED_KEY, listDismissed } from './dismissed.ts';
 import { readQueryNames } from './names.ts';
 
-const DISMISSED_KEY = 'dismissedScheduleSuggestions';
 const SUGGESTIONS_CACHE_KEY = 'scheduleSuggestionsCache';
 const FIRST_DAY = '0000-01-01';
 
@@ -57,7 +57,7 @@ export class ScheduleSuggestions {
   public async list(today: IsoDate, scope: SuggestionScope): Promise<ScheduleSuggestion[]> {
     const [cached, dismissed, recurring, names] = await Promise.all([
       this.repository.settings.getSetting<CachedSuggestions>(`${SUGGESTIONS_CACHE_KEY}:${scope}`),
-      this.listDismissed(),
+      listDismissed(this.repository),
       this.repository.schedules.listRecurring(),
       readQueryNames(this.repository),
     ]);
@@ -70,7 +70,7 @@ export class ScheduleSuggestions {
   }
 
   public async dismiss(key: string): Promise<void> {
-    const dismissed = await this.listDismissed();
+    const dismissed = await listDismissed(this.repository);
     if (!dismissed.includes(key)) {
       await this.repository.settings.setSetting(DISMISSED_KEY, [...dismissed, key]);
     }
@@ -81,9 +81,5 @@ export class ScheduleSuggestions {
     const found = scan({ transactions: await this.repository.transactions.listScheduleCandidates(from, today), recurring, today, names });
     await this.repository.settings.setSetting(`${SUGGESTIONS_CACHE_KEY}:${scope}`, { date: today, found } satisfies CachedSuggestions);
     return found;
-  }
-
-  private async listDismissed(): Promise<string[]> {
-    return (await this.repository.settings.getSetting<string[]>(DISMISSED_KEY)) ?? [];
   }
 }

@@ -1,6 +1,6 @@
 import type { NotificationKind } from '@budget/core';
 
-export const WARNING_CARDS = ['overspent', 'bills', 'forecast', 'uncategorised'] as const;
+export const WARNING_CARDS = ['overspent', 'bills', 'forecast', 'uncategorised', 'prices'] as const;
 
 export type WarningCard = (typeof WARNING_CARDS)[number];
 
