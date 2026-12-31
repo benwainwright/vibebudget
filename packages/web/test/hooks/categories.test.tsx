@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { getCurrentMonth, INCOME_CATEGORY_ID, type Account, type Category } from '@budget/core';
 import { describe, expect, it, vi } from 'bun:test';
+import { getTemporaryId } from '#src/cache/temporary-id.ts';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { useCategoryForm } from '#src/components/features/budget/CategoryEditor/CategoryForm/useCategoryForm.ts';
 import { useDeleteWithMove } from '#src/components/features/budget/CategoryEditor/DeleteWithMove/useDeleteWithMove.ts';
@@ -129,6 +130,16 @@ describe('useCategoryChoices', () => {
       { id: 'power', name: 'Power', group: 'Bills', available: -500 },
       { id: 'rent', name: 'Rent', group: 'Bills', available: 10_000 },
     ]);
+  });
+
+  it('leaves out a category that’s still being added', async () => {
+    const adding = { ...data, categories: [...data.categories, category(getTemporaryId(), { name: 'Dog' })] };
+    const hook = runHook(() => useCategoryChoices({ value: null, isOwnOnly: true }), {
+      routes: { ...routes, 'GET /api/categories': adding },
+    });
+    await waitFor(() => {
+      expect(hook.current().map(({ name }) => name)).toEqual(['Food', 'Power', 'Rent']);
+    });
   });
 
   it('offers only own categories, or other choices first, where asked', async () => {

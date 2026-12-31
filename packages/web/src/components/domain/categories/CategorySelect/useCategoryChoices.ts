@@ -1,5 +1,6 @@
 import { getCurrentMonth, type BudgetCategoryLine, type Category, type CategoryGroup } from '@budget/core';
 import { computePartlyFundedBy } from '#src/budget/shown-groups.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { useBudget, useCategories } from '#src/queries/use-queries.ts';
 import { NONE, READY_TO_ASSIGN, SPLIT, buildTransferChoice, type Choice } from './category-choice.ts';
 import type { ChoosingProperties } from './types.ts';
@@ -15,7 +16,7 @@ const compareByOrder = (first: { sortOrder: number }, second: { sortOrder: numbe
 function listOwnChoices({ groups, categories, lines }: OwnInput): Choice[] {
   return groups.toSorted(compareByOrder).flatMap((group) =>
     categories
-      .filter((category) => category.groupId === group.id)
+      .filter((category) => category.groupId === group.id && !isUnsaved(category.id))
       .toSorted(compareByOrder)
       .map(({ id, name }) => {
         const line = lines.get(id);

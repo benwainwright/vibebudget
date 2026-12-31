@@ -1,5 +1,6 @@
 import { type BillsDue, type BudgetMonth, INCOME_CATEGORY_ID, type Minor, type ToCategorise } from '@budget/core';
 import { computePartlyFundedBy } from '#src/budget/shown-groups.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { findBillsLeft } from '#src/budget/bill-risk.ts';
 
 export interface CategoryOptionDetails {
@@ -26,13 +27,15 @@ export function listCategoryOptionsFor({ budget, billsDue, item, isOnBudget, fin
   const words = find.trim().toLowerCase();
   const income = { id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign, needs: 0 };
   const categories = budget.groups.flatMap((group) =>
-    group.categories.map((category) => ({
-      id: category.id,
-      name: category.name,
-      group: group.name,
-      available: category.available,
-      needs: computePartlyFundedBy(category, budget.month),
-    })),
+    group.categories
+      .filter((category) => !isUnsaved(category.id))
+      .map((category) => ({
+        id: category.id,
+        name: category.name,
+        group: group.name,
+        available: category.available,
+        needs: computePartlyFundedBy(category, budget.month),
+      })),
   );
   return [...(item.amount > 0 ? [income] : []), ...categories]
     .filter((option) => option.name.toLowerCase().includes(words))

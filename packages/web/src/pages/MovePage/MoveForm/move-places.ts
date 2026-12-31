@@ -1,5 +1,6 @@
 import { type BudgetMonth, INCOME_CATEGORY_ID } from '@budget/core';
 import { computePartlyFundedBy } from '#src/budget/shown-groups.ts';
+import { isUnsaved } from '#src/cache/temporary-id.ts';
 import type { CategoryChoice } from '#src/components/domain/categories/CategoryChoices.tsx';
 
 interface MovePlacesInput {
@@ -12,7 +13,7 @@ export function movePlaces({ budget, categoryId, find }: MovePlacesInput): Categ
   const words = find.trim().toLowerCase();
   const categories = budget.groups.flatMap((group) =>
     group.categories
-      .filter((candidate) => candidate.id !== categoryId)
+      .filter((candidate) => candidate.id !== categoryId && !isUnsaved(candidate.id))
       .map((place) => ({
         id: place.id,
         name: place.name,

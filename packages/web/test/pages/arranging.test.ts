@@ -9,6 +9,7 @@ import {
   type SpendingRow,
 } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
+import { getTemporaryId } from '#src/cache/temporary-id.ts';
 import { findDefaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
 import { listCategoryOptionsFor } from '#src/pages/CategorisePage/CategoriseForm/category-options.ts';
 import { findNextToCategorise, toCategorise } from '#src/pages/CategorisePage/to-categorise.ts';
@@ -103,6 +104,12 @@ describe('choosing a category', () => {
     const places = (find: string) => movePlaces({ budget, categoryId: 'rent', find });
     expect(ids(places(''))).toEqual([INCOME_CATEGORY_ID, 'power', 'games']);
     expect(places(' READY ')).toEqual([{ id: INCOME_CATEGORY_ID, name: 'Ready to Assign', group: '', available: budget.readyToAssign }]);
+  });
+
+  it('leaves out one that’s still being added', () => {
+    const adding = budgetOf('2026-12', { Fun: [line('games', { available: 40 }), line(getTemporaryId())] });
+    expect(ids(options({ budget: adding }))).toEqual(['games']);
+    expect(ids(movePlaces({ budget: adding, categoryId: 'rent', find: '' }))).toEqual([INCOME_CATEGORY_ID, 'games']);
   });
 });
 
