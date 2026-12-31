@@ -73,11 +73,15 @@ export const givenUp = pgTable(
   (table) => [primaryKey({ columns: [table.categoryId, table.month] })],
 );
 
+export interface SavedBudgetChange extends BudgetChange {
+  categoryId?: string;
+}
+
 export const budgetMoves = pgTable('budget_moves', {
   id: text('id').primaryKey(),
   month: text('month').notNull(),
   how: text('how', { enum: BUDGET_MOVE_KINDS }).notNull(),
-  changes: jsonb('changes').$type<BudgetChange[]>().notNull(),
+  changes: jsonb('changes').$type<SavedBudgetChange[]>().notNull(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull(),
 });
 

@@ -106,7 +106,7 @@ export class HistoryStore {
       .from(categories)
       .where(inArray(categories.id, ids));
     const names = new Map(rows.map((row) => [row.id, row.name]));
-    const changes = moved.map(([categoryId, amount]): BudgetChange => ({ name: requirePresent(names.get(categoryId)), amount }));
+    const changes = moved.map(([categoryId, amount]) => ({ categoryId, name: requirePresent(names.get(categoryId)), amount }));
     await this.database.insert(schema.budgetMoves).values({ id: createId(), month, how, changes, createdAt: now.toISOString() });
   }
 
@@ -146,7 +146,10 @@ export class HistoryStore {
         union all
         select ${moves.createdAt}, ${moves.month}, ${categories.id}, (change ->> 'amount')::int
         from ${moves}, jsonb_array_elements(${moves.changes}) as change
-        join ${categories} on ${categories.name} = change ->> 'name'
+        join ${categories} on ${categories.id} = coalesce(
+          change ->> 'categoryId',
+          (select min(named.id) from ${categories} as named where named.name = change ->> 'name')
+        )
       ) as budgeted
       where month >= ${from}
       group by 1, 2, 3

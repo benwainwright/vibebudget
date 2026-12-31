@@ -22,7 +22,8 @@ function toEntry(row: HistoryRow, now: Date): HistoryEntry {
     return { id, at, kind: row.kind, run: runRecord(row.data, now) };
   }
   if (row.kind === 'budget') {
-    return { id, at, kind: row.kind, ...row.data };
+    const { month, how, changes } = row.data;
+    return { id, at, kind: row.kind, month, how, changes: changes.map(({ name, amount }) => ({ name, amount })) };
   }
   return { id, at, kind: row.kind, ...row.data };
 }

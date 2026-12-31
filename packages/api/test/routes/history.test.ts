@@ -174,4 +174,31 @@ describe('history', () => {
     expect(inOrder(all.slice(1))).toEqual(inOrder([...steps('2026-12'), ...steps('2027-01')]));
     expect(await testApp.repository.history.listBudgetedSince('2027-02')).toEqual([]);
   });
+
+  it('counts what was budgeted for a category once, whatever it or another is called later', async () => {
+    const { food, fun } = await setUp();
+    await change({ minute: 0, method: 'PUT', path: `/categories/${food}`, body: { amount: 5000 } });
+    await testApp.call.body('PATCH', `/categories/${food}`, { name: 'Groceries' });
+    await testApp.call.body('PATCH', `/categories/${fun}`, { name: 'Food' });
+    expect(await testApp.repository.history.listBudgetedSince('2026-12')).toEqual([
+      { date: '2026-12-14', month: '2026-12', categoryId: food, amount: 5000 },
+    ]);
+    const { entries } = await history();
+    expect(entries).toMatchObject([{ kind: 'budget' }]);
+    expect(entries[0]).toHaveProperty('changes', [{ name: 'Food', amount: 5000 }]);
+  });
+
+  it('finds the category of a change kept by an earlier version by its name, and only once', async () => {
+    const { food, fun } = await setUp();
+    await testApp.call.body('PATCH', `/categories/${fun}`, { name: 'Food' });
+    const changes = [
+      { name: 'Food', amount: 5000 },
+      { name: 'Deleted', amount: 100 },
+    ];
+    const kept = { id: 'earlier', month: '2026-12', how: 'assign' as const, changes, createdAt: '2026-12-14T09:00:00Z' };
+    await database().insert(schema.budgetMoves).values(kept);
+    const budgeted = await testApp.repository.history.listBudgetedSince('2026-12');
+    expect(budgeted).toMatchObject([{ amount: 5000 }]);
+    expect([food, fun]).toContain(budgeted[0]!.categoryId);
+  });
 });
