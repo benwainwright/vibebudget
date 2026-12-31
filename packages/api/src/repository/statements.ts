@@ -61,6 +61,12 @@ interface AddToHistoryStartInput {
   amount: Minor;
 }
 
+interface StartingBalanceAdjustment {
+  accountId: string;
+  by: Minor;
+  today: IsoDate;
+}
+
 export class StatementsStore {
   public constructor(
     private readonly database: Database,
@@ -82,19 +88,26 @@ export class StatementsStore {
   }
 
   public async addEarlierPotMoves(accountId: string, moves: readonly StatementRow[]): Promise<number> {
-    if (moves.length === 0) {
-      return 0;
+    if (moves.length > 0) {
+      await this.repository.runAtOnce(({ statements }) => statements.insertPotMoves(accountId, moves));
     }
+    return moves.length;
+  }
+
+  public async adjustStartingBalance(adjustment: StartingBalanceAdjustment): Promise<void> {
+    await this.repository.runAtOnce(({ statements }) => statements.addToStartingBalance(adjustment));
+  }
+
+  private async insertPotMoves(accountId: string, moves: readonly StatementRow[]): Promise<void> {
     const historyId = await this.findEarlierPotsAccount(accountId);
     for (let start = 0; start < moves.length; start += IMPORT_BATCH) {
       const rows = moves.slice(start, start + IMPORT_BATCH).flatMap((move) => buildBothSides({ statementRow: move, accountId, historyId }));
       await this.database.insert(schema.transactions).values(rows);
     }
     await this.addToHistoryStart({ accountId, historyId, amount: sum(moves.map((move) => move.amount)) });
-    return moves.length;
   }
 
-  public async adjustStartingBalance({ accountId, by, today }: { accountId: string; by: number; today: string }): Promise<void> {
+  private async addToStartingBalance({ accountId, by, today }: StartingBalanceAdjustment): Promise<void> {
     const { transactions } = schema;
     const where = selectStartingBalance(accountId);
     const [existing] = await this.database.select().from(transactions).where(where);

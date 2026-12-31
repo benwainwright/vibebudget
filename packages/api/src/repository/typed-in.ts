@@ -69,27 +69,7 @@ export class TypedInStore {
   ) {}
 
   public async addByHand(entry: HandEntryInput): Promise<Transaction> {
-    const { splits, ...fields } = entry;
-    const account = await this.repository.accounts.getAccount(fields.accountId);
-    if (account.bank !== null && isTransfer(entry)) {
-      throw new BadRequestError('The bank sends transfers from this account itself. Choose the transfer once it arrives.');
-    }
-    const isSplit = splits.length > 0;
-    const created = await this.repository.transactionEdits.createTransaction({
-      ...fields,
-      categoryId: isSplit ? null : fields.categoryId,
-      memo: '',
-      transferAccountId: isSplit ? null : fields.transferAccountId,
-    });
-    if (isSplit) {
-      await this.repository.splits.splitTransaction(created.id, splits);
-    }
-    if (account.bank === null) {
-      return this.repository.transactions.getTransaction(created.id);
-    }
-    await this.database.update(schema.transactions).set({ awaitingBank: true }).where(eq(schema.transactions.id, created.id));
-    const match = await this.findSurelyTheBanks(created.id);
-    return match ? this.pair({ typedId: created.id, bankId: match.id }) : this.repository.transactions.getTransaction(created.id);
+    return this.repository.runAtOnce(({ typedIn }) => typedIn.enterByHand(entry));
   }
 
   public async listAwaitingBank(): Promise<Transaction[]> {
@@ -122,24 +102,8 @@ export class TypedInStore {
       .map((row) => toTransaction(row));
   }
 
-  public async pair({ typedId, bankId, splits }: PairInput): Promise<Transaction> {
-    const typed = await this.getAwaitingRow(typedId);
-    const pairableResult = await this.listPairable({ typedId, from: FIRST_DAY, to: LAST_DAY });
-    const bank = pairableResult.find((row) => row.id === bankId);
-    if (!bank) {
-      throw new BadRequestError('That bank transaction can’t be paired: it may be paired already, or go the other way');
-    }
-    const isSplit = typed.categoryId === SPLIT_CATEGORY_ID;
-    const current = await this.repository.transactions.getTransaction(typedId);
-    const parts = splits ?? current.splits;
-    if (isSplit && sum(parts.map((part) => part.amount)) !== bank.amount) {
-      throw new BadRequestError('Change the parts of the split so they add up to the bank’s amount');
-    }
-    await this.replaceWithTyped(bank, typed);
-    if (isSplit) {
-      await this.repository.splits.splitTransaction(typedId, parts);
-    }
-    return this.repository.transactions.getTransaction(typedId);
+  public async pair(chosen: PairInput): Promise<Transaction> {
+    return this.repository.runAtOnce(({ typedIn }) => typedIn.pairWithBanks(chosen));
   }
 
   public async keepWithoutBank(typedId: string): Promise<Transaction> {
@@ -182,6 +146,50 @@ export class TypedInStore {
     if (typed) {
       await this.pair({ typedId: typed.id, bankId });
     }
+  }
+
+  private async enterByHand(entry: HandEntryInput): Promise<Transaction> {
+    const { splits, ...fields } = entry;
+    const account = await this.repository.accounts.getAccount(fields.accountId);
+    if (account.bank !== null && isTransfer(entry)) {
+      throw new BadRequestError('The bank sends transfers from this account itself. Choose the transfer once it arrives.');
+    }
+    const isSplit = splits.length > 0;
+    const created = await this.repository.transactionEdits.createTransaction({
+      ...fields,
+      categoryId: isSplit ? null : fields.categoryId,
+      memo: '',
+      transferAccountId: isSplit ? null : fields.transferAccountId,
+    });
+    if (isSplit) {
+      await this.repository.splits.splitTransaction(created.id, splits);
+    }
+    if (account.bank === null) {
+      return this.repository.transactions.getTransaction(created.id);
+    }
+    await this.database.update(schema.transactions).set({ awaitingBank: true }).where(eq(schema.transactions.id, created.id));
+    const match = await this.findSurelyTheBanks(created.id);
+    return match ? this.pairWithBanks({ typedId: created.id, bankId: match.id }) : this.repository.transactions.getTransaction(created.id);
+  }
+
+  private async pairWithBanks({ typedId, bankId, splits }: PairInput): Promise<Transaction> {
+    const typed = await this.getAwaitingRow(typedId);
+    const pairableResult = await this.listPairable({ typedId, from: FIRST_DAY, to: LAST_DAY });
+    const bank = pairableResult.find((row) => row.id === bankId);
+    if (!bank) {
+      throw new BadRequestError('That bank transaction can’t be paired: it may be paired already, or go the other way');
+    }
+    const isSplit = typed.categoryId === SPLIT_CATEGORY_ID;
+    const current = await this.repository.transactions.getTransaction(typedId);
+    const parts = splits ?? current.splits;
+    if (isSplit && sum(parts.map((part) => part.amount)) !== bank.amount) {
+      throw new BadRequestError('Change the parts of the split so they add up to the bank’s amount');
+    }
+    await this.replaceWithTyped(bank, typed);
+    if (isSplit) {
+      await this.repository.splits.splitTransaction(typedId, parts);
+    }
+    return this.repository.transactions.getTransaction(typedId);
   }
 
   private async listWaitingNear(accountId: string): Promise<TransactionRow[]> {

@@ -34,6 +34,9 @@ const shouldStopTransfer = ({ categoryId, transferAccountId }: UpdateTransaction
 const isMovingTransfer = (current: TransactionRow, changes: UpdateTransactionInput): boolean =>
   shouldStopTransfer(changes) || (hasText(changes.transferAccountId) && changes.transferAccountId !== current.transferAccountId);
 
+const withoutTransferCategory = (current: TransactionRow, changes: UpdateTransactionInput): UpdateTransactionInput =>
+  current.categoryId === TRANSFER_CATEGORY_ID && changes.categoryId === undefined ? { ...changes, categoryId: null } : changes;
+
 function withoutTransferPayee(current: TransactionRow, changes: UpdateTransactionInput): UpdateTransactionInput {
   const { payee, ...rest } = changes;
   const categoryId = changes.categoryId === undefined ? current.categoryId : changes.categoryId;
@@ -80,6 +83,45 @@ export class TransactionEditsStore {
   ) {}
 
   public async createTransaction(input: CreateTransactionInput): Promise<Transaction> {
+    return this.repository.runAtOnce(({ transactionEdits }) => transactionEdits.insertTransaction(input));
+  }
+
+  public async updateTransaction(transactionId: string, changes: UpdateTransactionInput): Promise<Transaction> {
+    return this.repository.runAtOnce(({ transactionEdits }) => transactionEdits.changeTransaction(transactionId, changes));
+  }
+
+  public async editInBulk({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
+    await this.repository.categories.requireCategory(changes.categoryId, true);
+    return changeEach(ids, async (transactionId) => {
+      if (!addTags && !removeTags) {
+        await this.updateTransaction(transactionId, changes);
+        return;
+      }
+      const { tags } = await this.repository.transactions.getTransactionRow(transactionId);
+      const kept = tags.filter((tag) => removeTags?.includes(tag) !== true);
+      await this.updateTransaction(transactionId, { ...changes, tags: [...new Set([...kept, ...(addTags ?? [])])] });
+    });
+  }
+
+  public async deleteInBulk(ids: string[]): Promise<BulkResult> {
+    return changeEach(ids, (transactionId) => this.deleteTransaction(transactionId));
+  }
+
+  public async deleteTransaction(transactionId: string): Promise<void> {
+    await this.repository.runAtOnce(({ transactionEdits }) => transactionEdits.removeTransaction(transactionId));
+  }
+
+  public async deleteImportedByPayee(accountId: string, payee: string): Promise<number> {
+    const deleted = await this.database
+      .delete(schema.transactions)
+      .where(
+        and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.source, 'bank'), eq(schema.transactions.payee, payee)),
+      )
+      .returning({ id: schema.transactions.id });
+    return deleted.length;
+  }
+
+  private async insertTransaction(input: CreateTransactionInput): Promise<Transaction> {
     const { transferAccountId, ...fields } = input;
     await this.repository.accounts.getAccount(fields.accountId);
     await this.repository.categories.requireCategory(fields.categoryId, true);
@@ -104,17 +146,18 @@ export class TransactionEditsStore {
     return this.repository.transactions.getTransaction(row.id);
   }
 
-  public async updateTransaction(transactionId: string, changes: UpdateTransactionInput): Promise<Transaction> {
-    await this.repository.categories.requireCategory(changes.categoryId, true);
+  private async changeTransaction(transactionId: string, asked: UpdateTransactionInput): Promise<Transaction> {
+    await this.repository.categories.requireCategory(asked.categoryId, true);
     const current = await this.repository.transactions.getTransactionRow(transactionId);
-    await this.requireCanChange(current, changes);
+    await this.requireCanChange(current, asked);
+    const isStopsTransfer = await this.canStopTransfer(current, asked);
+    const changes = isStopsTransfer ? withoutTransferCategory(current, asked) : asked;
     const { transferAccountId, ...fields } = withoutTransferPayee(current, changes);
     if (isRecategorised(changes)) {
       await this.repository.splits.clearSplits(transactionId);
     } else if (current.categoryId === SPLIT_CATEGORY_ID && fields.date !== undefined) {
       await this.moveSplitTransfers(current.id, fields.date);
     }
-    const isStopsTransfer = shouldStopTransfer(changes) && !(await this.repository.transfers.isSpentInPot(current));
     if (isStopsTransfer) {
       await this.repository.transfers.breakTransfer(current);
     }
@@ -129,24 +172,11 @@ export class TransactionEditsStore {
     return this.repository.transactions.getTransaction(transactionId);
   }
 
-  public async editInBulk({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
-    await this.repository.categories.requireCategory(changes.categoryId, true);
-    return changeEach(ids, async (transactionId) => {
-      if (!addTags && !removeTags) {
-        await this.updateTransaction(transactionId, changes);
-        return;
-      }
-      const { tags } = await this.repository.transactions.getTransactionRow(transactionId);
-      const kept = tags.filter((tag) => removeTags?.includes(tag) !== true);
-      await this.updateTransaction(transactionId, { ...changes, tags: [...new Set([...kept, ...(addTags ?? [])])] });
-    });
+  private async canStopTransfer(current: TransactionRow, changes: UpdateTransactionInput): Promise<boolean> {
+    return shouldStopTransfer(changes) && !(await this.repository.transfers.isSpentInPot(current));
   }
 
-  public async deleteInBulk(ids: string[]): Promise<BulkResult> {
-    return changeEach(ids, (transactionId) => this.deleteTransaction(transactionId));
-  }
-
-  public async deleteTransaction(transactionId: string): Promise<void> {
+  private async removeTransaction(transactionId: string): Promise<void> {
     const row = await this.repository.transactions.getTransactionRow(transactionId);
     await this.requireNotKeptByBank(row, BANK_KEEPS_TRANSACTIONS);
     await this.repository.transfers.breakTransfer(row);
@@ -157,16 +187,6 @@ export class TransactionEditsStore {
       await this.database.insert(schema.deletedImports).values({ accountId: row.accountId, importId: row.importId }).onConflictDoNothing();
     }
     await this.database.delete(schema.transactions).where(eq(schema.transactions.id, transactionId));
-  }
-
-  public async deleteImportedByPayee(accountId: string, payee: string): Promise<number> {
-    const deleted = await this.database
-      .delete(schema.transactions)
-      .where(
-        and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.source, 'bank'), eq(schema.transactions.payee, payee)),
-      )
-      .returning({ id: schema.transactions.id });
-    return deleted.length;
   }
 
   private async requireCanChange(current: TransactionRow, changes: UpdateTransactionInput): Promise<void> {

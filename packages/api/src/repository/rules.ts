@@ -75,6 +75,12 @@ export class RulesStore {
   }
 
   public async saveLinks(links: readonly TransactionLinks[]): Promise<void> {
+    if (links.length > 0) {
+      await this.repository.runAtOnce(({ rules }) => rules.saveEachLink(links));
+    }
+  }
+
+  private async saveEachLink(links: readonly TransactionLinks[]): Promise<void> {
     let waiting: TransactionLinks[] = [];
     for (const link of links) {
       waiting.push(link);

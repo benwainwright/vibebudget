@@ -55,9 +55,15 @@ export class SettingsStore {
   }
 
   public async setNotificationChoice(kind: NotificationKind, choice: NotificationChoice): Promise<NotificationSettings> {
-    const settings = { ...(await this.getNotificationSettings()), [kind]: choice };
-    await this.setSetting(NOTIFICATIONS_KEY, settings);
-    return settings;
+    const value = { [kind]: choice };
+    await this.database
+      .insert(schema.settings)
+      .values({ key: NOTIFICATIONS_KEY, value })
+      .onConflictDoUpdate({
+        target: schema.settings.key,
+        set: { value: sql`${schema.settings.value} || ${JSON.stringify(value)}::jsonb` },
+      });
+    return this.getNotificationSettings();
   }
 
   public async getReviewedMonth(): Promise<Month | null> {

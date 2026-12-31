@@ -49,7 +49,7 @@ export class BankUpdatesStore {
     for (const row of unsettled) {
       const bank = requirePresent(byImportId.get(requirePresent(row.importId)));
       if (isNews(row, bank)) {
-        await this.update(row, bank);
+        await this.repository.runAtOnce(({ bankUpdates }) => bankUpdates.update(row, bank));
       }
     }
   }

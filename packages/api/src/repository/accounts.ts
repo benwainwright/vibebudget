@@ -112,6 +112,32 @@ export class AccountsStore {
   }
 
   public async createAccount(input: CreateAccountInput, today: string): Promise<Account> {
+    return this.repository.runAtOnce(({ accounts }) => accounts.insertAccount(input, today));
+  }
+
+  public async updateAccount(accountId: string, update: AccountUpdate): Promise<Account> {
+    return this.repository.runAtOnce(({ accounts }) => accounts.changeAccount(accountId, update));
+  }
+
+  public async deleteAccount(accountId: string): Promise<void> {
+    await this.repository.runAtOnce(({ accounts }) => accounts.removeAccount(accountId));
+  }
+
+  public async findFirstDate(accountId: string, otherwise: string): Promise<string> {
+    const [earliest] = await this.database
+      .select({ date: schema.transactions.date })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.accountId, accountId), ON_BOOKS))
+      .orderBy(asc(schema.transactions.date))
+      .limit(1);
+    return earliest?.date ?? otherwise;
+  }
+
+  public async reconcileAccount(accountId: string, today: string): Promise<Account> {
+    return this.repository.runAtOnce(({ accounts }) => accounts.adjustToBank(accountId, today));
+  }
+
+  private async insertAccount(input: CreateAccountInput, today: string): Promise<Account> {
     await this.repository.withdrawals.requireSuitable(input);
     const accountId = createId();
     await this.database.insert(schema.accounts).values({
@@ -136,7 +162,7 @@ export class AccountsStore {
     return this.getAccount(accountId);
   }
 
-  public async updateAccount(accountId: string, { changes, today }: AccountUpdate): Promise<Account> {
+  private async changeAccount(accountId: string, { changes, today }: AccountUpdate): Promise<Account> {
     const before = await this.getAccount(accountId);
     if (changes.onBudget === true && (await this.repository.transfers.findTransferCategory(accountId)) !== TRANSFER_CATEGORY_ID) {
       throw new BadRequestError('Money put in this pot counts as spent, so it can’t be in the budget too');
@@ -153,10 +179,10 @@ export class AccountsStore {
     return this.getAccount(accountId);
   }
 
-  public async deleteAccount(accountId: string): Promise<void> {
+  private async removeAccount(accountId: string): Promise<void> {
     const potAccounts = await this.repository.pots.findPotAccounts(accountId);
     for (const pot of potAccounts.values()) {
-      await this.deleteAccount(pot.id);
+      await this.removeAccount(pot.id);
     }
     await this.forgetTransfersTo(accountId);
     await this.database.delete(schema.rules).where(eq(schema.rules.transferAccountId, accountId));
@@ -170,17 +196,7 @@ export class AccountsStore {
     await this.repository.bankLinks.dropUnusedLink(deleted.bankLinkId);
   }
 
-  public async findFirstDate(accountId: string, otherwise: string): Promise<string> {
-    const [earliest] = await this.database
-      .select({ date: schema.transactions.date })
-      .from(schema.transactions)
-      .where(and(eq(schema.transactions.accountId, accountId), ON_BOOKS))
-      .orderBy(asc(schema.transactions.date))
-      .limit(1);
-    return earliest?.date ?? otherwise;
-  }
-
-  public async reconcileAccount(accountId: string, today: string): Promise<Account> {
+  private async adjustToBank(accountId: string, today: string): Promise<Account> {
     const account = await this.getAccount(accountId);
     if (account.bankBalance === null) {
       throw new BadRequestError('The bank hasn’t reported a balance for this account');

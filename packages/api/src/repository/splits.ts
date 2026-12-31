@@ -57,7 +57,16 @@ export class SplitsStore {
       .where(eq(schema.transactions.id, transactionId));
   }
 
-  public async splitTransaction(transactionId: string, splits: readonly Split[]): Promise<Transaction> {
+  public async splitTransaction(transactionId: string, parts: readonly Split[]): Promise<Transaction> {
+    return this.repository.runAtOnce(({ splits }) => splits.replaceParts(transactionId, parts));
+  }
+
+  public async clearSplits(transactionId: string): Promise<void> {
+    await this.breakSplitTransfers(transactionId);
+    await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
+  }
+
+  private async replaceParts(transactionId: string, splits: readonly Split[]): Promise<Transaction> {
     const existing = await this.repository.transactions.getTransactionRow(transactionId);
     await this.requireCanSplit(existing, splits);
     await this.repository.transfers.breakTransfer(existing);
@@ -73,11 +82,6 @@ export class SplitsStore {
       .returning();
     const [first] = await this.withSplits([toTransaction(requirePresent(row))]);
     return requirePresent(first);
-  }
-
-  public async clearSplits(transactionId: string): Promise<void> {
-    await this.breakSplitTransfers(transactionId);
-    await this.database.delete(schema.transactionSplits).where(eq(schema.transactionSplits.transactionId, transactionId));
   }
 
   private async requireCanSplit(transaction: TransactionRow, splits: readonly Split[]): Promise<void> {

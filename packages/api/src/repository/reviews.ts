@@ -73,9 +73,7 @@ export class ReviewsStore {
 
   private async moveMoney(moves: readonly Assignment[], now: Date): Promise<void> {
     const { assignments, history } = this.repository;
-    for (const { month, categoryId, amount } of moves) {
-      await assignments.assign({ month, categoryId, amount: (await assignments.getAssigned(month, categoryId)) + amount });
-    }
+    await assignments.addToAssigned(moves);
     const byMonth = groupBy(moves, ({ month }) => month);
     for (const [month, own] of byMonth) {
       const sides = own.map(({ categoryId, amount }) => [categoryId, amount] as const);

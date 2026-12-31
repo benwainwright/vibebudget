@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { Repository } from '#src/repository/repository.ts';
 import { databaseOf } from './repository.ts';
 
-type Write = `${'insert' | 'update' | 'delete'} on ${string}`;
+export type Write = `${'insert' | 'update' | 'delete'} on ${string}`;
 
 interface WhileRefusingInput<Value> {
   repository: Repository;

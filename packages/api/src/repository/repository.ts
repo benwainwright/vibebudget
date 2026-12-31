@@ -30,12 +30,18 @@ import { AccessTokensStore } from './access-tokens.ts';
 import { HistoryStore } from './history.ts';
 import { ReceivedChangesStore } from './received-changes.ts';
 import { ScenariosStore } from './scenarios.ts';
+import type { Database } from '#src/db/client.ts';
+import { dataVersion } from '#src/db/schema.ts';
+
+async function waitForOtherWrites(database: Database): Promise<void> {
+  await database.select({ id: dataVersion.id }).from(dataVersion).for('update');
+}
 
 export class Repository extends OnDatabase {
   public readonly accounts = new AccountsStore(this.database, this);
   public readonly withdrawals = new WithdrawalsStore(this.database, this);
   public readonly bankLinks = new BankLinksStore(this.database, this);
-  public readonly pots = new PotsStore(this.database);
+  public readonly pots = new PotsStore(this.database, this);
   public readonly categories = new CategoriesStore(this.database, this);
   public readonly categoryDeletion = new CategoryDeletionStore(this.database, this);
   public readonly targets = new TargetsStore(this.database, this);
@@ -65,6 +71,9 @@ export class Repository extends OnDatabase {
   public readonly receivedChanges = new ReceivedChangesStore(this.database);
 
   public runAtOnce<Value>(work: (repository: Repository) => Promise<Value>): Promise<Value> {
-    return this.database.transaction((tx) => work(new Repository(tx)));
+    return this.database.transaction(async (tx) => {
+      await waitForOtherWrites(tx);
+      return work(new Repository(tx));
+    });
   }
 }

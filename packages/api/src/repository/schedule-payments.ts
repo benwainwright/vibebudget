@@ -120,7 +120,22 @@ export class SchedulePaymentsStore {
     return this.listThatCouldPay({ schedule, payment, today });
   }
 
-  public async settlePayment({ recurringId, due, today, transactionId }: SettlePaymentInput): Promise<void> {
+  public async settlePayment(input: SettlePaymentInput): Promise<void> {
+    await this.repository.runAtOnce(({ schedulePayments }) => schedulePayments.recordSettled(input));
+  }
+
+  public async unsettlePayment(recurringId: string, due: IsoDate): Promise<string | null> {
+    const [removed] = await this.database
+      .delete(schema.settledPayments)
+      .where(and(eq(schema.settledPayments.recurringId, recurringId), eq(schema.settledPayments.date, due)))
+      .returning();
+    if (!removed) {
+      throw new NotFoundError('Settled payment', due);
+    }
+    return removed.transactionId;
+  }
+
+  private async recordSettled({ recurringId, due, today, transactionId }: SettlePaymentInput): Promise<void> {
     const { schedule, payment } = await this.readOverduePayment({ recurringId, date: due, today });
     if (transactionId === null) {
       await this.database.insert(schema.settledPayments).values({ recurringId, date: due });
@@ -136,17 +151,6 @@ export class SchedulePaymentsStore {
     if (!isCategoryKept(transaction)) {
       await this.categoriseAsPlanned({ transaction, recurringTransaction: schedule, paymentChange: payment });
     }
-  }
-
-  public async unsettlePayment(recurringId: string, due: IsoDate): Promise<string | null> {
-    const [removed] = await this.database
-      .delete(schema.settledPayments)
-      .where(and(eq(schema.settledPayments.recurringId, recurringId), eq(schema.settledPayments.date, due)))
-      .returning();
-    if (!removed) {
-      throw new NotFoundError('Settled payment', due);
-    }
-    return removed.transactionId;
   }
 
   private async readOverduePayment({

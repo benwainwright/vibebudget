@@ -67,24 +67,7 @@ export class BankLinksStore {
   }
 
   public async unlinkAccount(accountId: string): Promise<Account> {
-    const [account] = await this.database
-      .select({ bankLinkId: schema.accounts.bankLinkId })
-      .from(schema.accounts)
-      .where(eq(schema.accounts.id, accountId));
-    if (!account) {
-      throw new NotFoundError('Account', accountId);
-    }
-    await this.database
-      .update(schema.accounts)
-      .set({ bankLinkId: null })
-      .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
-    await this.repository.pending.settleAll(accountId);
-    const potAccounts = await this.repository.pots.findPotAccounts(accountId);
-    for (const pot of potAccounts.values()) {
-      await this.repository.pending.settleAll(pot.id);
-    }
-    await this.dropUnusedLink(account.bankLinkId);
-    return this.repository.accounts.getAccount(accountId);
+    return this.repository.runAtOnce(({ bankLinks }) => bankLinks.unlinkWithPots(accountId));
   }
 
   public async markSynced({
@@ -132,5 +115,26 @@ export class BankLinksStore {
       .insert(schema.bankTokens)
       .values({ bankLinkId: linkId, encrypted })
       .onConflictDoUpdate({ target: schema.bankTokens.bankLinkId, set: { encrypted, updatedAt: sql`now()` } });
+  }
+
+  private async unlinkWithPots(accountId: string): Promise<Account> {
+    const [account] = await this.database
+      .select({ bankLinkId: schema.accounts.bankLinkId })
+      .from(schema.accounts)
+      .where(eq(schema.accounts.id, accountId));
+    if (!account) {
+      throw new NotFoundError('Account', accountId);
+    }
+    await this.database
+      .update(schema.accounts)
+      .set({ bankLinkId: null })
+      .where(or(eq(schema.accounts.id, accountId), eq(schema.accounts.potOf, accountId)));
+    await this.repository.pending.settleAll(accountId);
+    const potAccounts = await this.repository.pots.findPotAccounts(accountId);
+    for (const pot of potAccounts.values()) {
+      await this.repository.pending.settleAll(pot.id);
+    }
+    await this.dropUnusedLink(account.bankLinkId);
+    return this.repository.accounts.getAccount(accountId);
   }
 }

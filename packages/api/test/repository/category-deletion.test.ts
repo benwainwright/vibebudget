@@ -107,10 +107,11 @@ describe('a category that can’t be deleted', () => {
     expect(await readEverything()).toEqual(before);
   });
 
-  it.each(['', '?moveTo='])('keeps everything as it was when the deletion fails part way%s', async (query) => {
+  it.each([false, true])('keeps everything as it was when the deletion fails part way (moving its money: %s)', async (isMoving) => {
     const { treats, food } = await treatsInUse();
     const before = await readEverything();
-    const path = `/categories/${treats.id}${query && `${query}${food.id}`}`;
+    const query = isMoving ? `?moveTo=${food.id}` : '';
+    const path = `/categories/${treats.id}${query}`;
     await whileRefusing({
       repository: testApp.repository,
       write: 'delete on categories',

@@ -134,14 +134,12 @@ export class PayeesStore {
     if (others.length === 0) {
       return { renamed: 0, rules: [] };
     }
-    const renamed = await this.renamePayees(others, name);
-    await this.mergeTags(others, name);
-    const variants = others.filter((other) => other.trim() !== '');
-    if (!addRules || variants.length === 0) {
-      return { renamed, rules: [] };
-    }
-    await this.followRename(variants, name);
-    return { renamed, rules: [await this.renameRule(variants, name)] };
+    const variants = addRules ? others.filter((other) => other.trim() !== '') : [];
+    return this.repository.runAtOnce(async ({ payees: store }) => {
+      const renamed = await store.renamePayees(others, name);
+      await store.mergeTags(others, name);
+      return { renamed, rules: variants.length === 0 ? [] : await store.renameInRules(variants, name) };
+    });
   }
 
   public async listSimilarPayees(): Promise<PayeeSummary[][]> {
@@ -150,17 +148,20 @@ export class PayeesStore {
   }
 
   public async markNotSame(input: NotSamePayeesInput): Promise<void> {
-    const pairs = new Set(await this.repository.settings.getSetting<string[]>(NOT_SAME));
     const apart =
       'payee' in input
         ? input.others.map((other) => [input.payee, other] as const)
         : input.payees.flatMap((first, index) => input.payees.slice(index + 1).map((second) => [first, second] as const));
-    for (const [first, second] of apart) {
-      if (first !== second) {
-        pairs.add(pairKey(first, second));
-      }
-    }
-    await this.repository.settings.setSetting(NOT_SAME, [...pairs]);
+    const added = apart.filter(([first, second]) => first !== second).map(([first, second]) => pairKey(first, second));
+    await this.repository.runAtOnce(async ({ settings }) => {
+      const known = await settings.getSetting<string[]>(NOT_SAME);
+      await settings.setSetting(NOT_SAME, [...new Set([...(known ?? []), ...added])]);
+    });
+  }
+
+  private async renameInRules(variants: string[], name: string): Promise<Rule[]> {
+    await this.followRename(variants, name);
+    return [await this.renameRule(variants, name)];
   }
 
   private async renameRule(payees: string[], name: string): Promise<Rule> {

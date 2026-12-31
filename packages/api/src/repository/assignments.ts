@@ -55,12 +55,15 @@ export class AssignmentsStore {
         [toCategoryId, amount],
       ] as const
     ).filter(([categoryId]) => categoryId !== INCOME_CATEGORY_ID);
-    for (const [categoryId] of sides) {
-      await this.repository.categories.requireCategory(categoryId, false);
-    }
-    for (const [categoryId, change] of sides) {
-      await this.assign({ month, categoryId, amount: (await this.getAssigned(month, categoryId)) + change });
-    }
+    await this.addToAssigned(sides.map(([categoryId, change]) => ({ month, categoryId, amount: change })));
+  }
+
+  public async addToAssigned(changes: readonly Assignment[]): Promise<void> {
+    await this.repository.runAtOnce(async ({ assignments }) => {
+      for (const { month, categoryId, amount } of changes) {
+        await assignments.assign({ month, categoryId, amount: (await assignments.getAssigned(month, categoryId)) + amount });
+      }
+    });
   }
 
   public async loadBudgetStart(today: IsoDate): Promise<Month> {

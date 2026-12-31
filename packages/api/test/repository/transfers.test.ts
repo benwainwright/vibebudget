@@ -65,6 +65,19 @@ describe('transfers', () => {
     expect(await inAccount(seeded.savings)).toEqual([]);
   });
 
+  it('needs a category, for rules to fill in, once it stops being a transfer', async () => {
+    const { atm } = await atmTransfer();
+    const { body: stopped } = await patch(atm.id, { transferAccountId: null, payee: 'Cashpoint' });
+    expect(stopped).toMatchObject({ categoryId: null, categoryByHand: false, transferAccountId: null, payee: 'Cashpoint' });
+    expect(await inAccount(seeded.cash)).toEqual([]);
+
+    const food = await testApp.call.body('POST', '/groups', { name: 'Food' });
+    const { id: categoryId } = await testApp.call.body('POST', '/categories', { groupId: food.id, name: 'Food' });
+    await patch(atm.id, { categoryId });
+    const { body: kept } = await patch(atm.id, { transferAccountId: null });
+    expect(kept).toMatchObject({ categoryId, transferAccountId: null });
+  });
+
   it('refuses a transfer that can’t be made', async () => {
     const { atm } = await atmTransfer();
     expect(await patch(atm.id, { transferAccountId: seeded.current })).toHaveProperty('status', 400);

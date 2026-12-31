@@ -4,9 +4,13 @@ import { eq, and, isNotNull, asc, inArray, like, desc, or, sql } from 'drizzle-o
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import { requirePresent, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
+import type { Repository } from './repository.ts';
 
 export class PotsStore {
-  public constructor(private readonly database: Database) {}
+  public constructor(
+    private readonly database: Database,
+    private readonly repository: Repository,
+  ) {}
 
   public async findPotAccounts(accountId: string): Promise<Map<string, PotAccountRow>> {
     const rows = await this.database
@@ -81,7 +85,9 @@ export class PotsStore {
     if (pot.spentOn === categoryId) {
       return;
     }
-    await (categoryId === null ? this.countAsTransfers(accountId) : this.countAsSpent(pot, categoryId));
+    await this.repository.runAtOnce(({ pots }) =>
+      categoryId === null ? pots.countAsTransfers(accountId) : pots.countAsSpent(pot, categoryId),
+    );
   }
 
   public async recordPotTransfer(transfer: Omit<PotTransferRecord, 'id' | 'createdAt'>): Promise<PotTransferRecord> {
