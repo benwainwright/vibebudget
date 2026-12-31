@@ -99,6 +99,8 @@ export class AccountSync {
     const potAccounts = await this.potAccounts.save({ linkedAccount: account, pots, fetched: reading.transactions });
     const booked = await this.toBook({ plan, accountReading: reading, potAccounts });
     const added = new Set(await this.importAll(plan, booked));
+    const income = firstSync ? [] : await listIncomeIn({ repository: this.repository, booked, added });
+    options.onIncome?.(income);
     const balance = reading.balance + (await this.sumPendingInLedger(accountId, reading.pending));
     if (hasText(dateFrom)) {
       await logDifferences({ repository: this.repository, accountId, since: dateFrom, bankReading: { booked, balance } });
@@ -107,7 +109,6 @@ export class AccountSync {
     const paid = await this.potPayments.import({ ...plan, pots: plan.known });
     await this.settlePotBalances({ syncPlan: plan, potAccounts, bankBalance: balance });
     await this.markSynced({ syncPlan: plan, potAccounts, balance, owed: paid.owed });
-    const income = firstSync ? [] : await listIncomeIn({ repository: this.repository, booked, added });
     return { accountId, imported: added.size + paid.imported, ...buildIncomeResult(income) };
   }
 
@@ -190,7 +191,7 @@ export class AccountSync {
   }
 
   private async removeRetired(account: LinkedAccount, bankBalance: Minor): Promise<void> {
-    if ((await this.repository.transactionEdits.deleteImportedByPayee(account.id, POT_TRANSFER_PAYEE)) === 0) {
+    if ((await this.repository.transactionEdits.deletePotMovesFromEarlierVersions(account.id, POT_TRANSFER_PAYEE)) === 0) {
       return;
     }
     const { balance } = await this.repository.accounts.getAccount(account.id);

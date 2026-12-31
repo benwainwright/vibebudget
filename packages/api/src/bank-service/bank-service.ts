@@ -11,7 +11,8 @@ import { LinkedMonzo } from './linked-monzo.ts';
 import { Linking } from './linking.ts';
 import { PotAccounts } from './pot-accounts.ts';
 import { PotPaymentsImport } from './pot-payments.ts';
-import type { SyncOptions, SyncResult, WebhookResult } from './types.ts';
+import { buildIncomeResult } from './income.ts';
+import type { IncomeArrived, SyncOptions, SyncResult, WebhookResult } from './types.ts';
 import { WebhookPayments } from './webhook-payment.ts';
 
 interface BankServiceParts {
@@ -72,19 +73,14 @@ export class BankService {
     return this.accountSync.sync(accountId, options);
   }
 
-  public async syncAll({ only, ...options }: SyncOptions & { only?: readonly string[] } = {}): Promise<SyncResult[]> {
+  public async syncAll({ only, ...options }: { full?: boolean; only?: readonly string[] } = {}): Promise<SyncResult[]> {
     const results: SyncResult[] = [];
     const linkedAccounts = await this.repository.bankLinks.listLinkedAccounts();
     for (const { id } of linkedAccounts) {
       if (only && !only.includes(id)) {
         continue;
       }
-      results.push(
-        await attempt(
-          () => this.syncAccount(id, options),
-          (error) => ({ accountId: id, imported: 0, error: getMessage(error) }),
-        ),
-      );
+      results.push(await this.syncKeepingIncome(id, options));
     }
     return results;
   }
@@ -149,6 +145,17 @@ export class BankService {
       results.push(await this.ensureWebhook(account, url));
     }
     return results;
+  }
+
+  private async syncKeepingIncome(accountId: string, options: SyncOptions): Promise<SyncResult> {
+    const arrived: IncomeArrived[] = [];
+    const onIncome = (income: IncomeArrived[]) => {
+      arrived.push(...income);
+    };
+    return attempt(
+      () => this.syncAccount(accountId, { ...options, onIncome }),
+      (error) => ({ accountId, imported: 0, ...buildIncomeResult(arrived), error: getMessage(error) }),
+    );
   }
 
   private async ensureWebhook({ id, externalId, bankLinkId }: LinkedAccount, url: string): Promise<WebhookResult> {

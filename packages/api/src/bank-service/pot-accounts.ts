@@ -55,10 +55,13 @@ export class PotAccounts {
     for (const pot of fresh) {
       const potAccountId = requirePresent(potAccounts.get(pot.id)).accountId;
       const opening = pot.balance - requirePresent(balances.get(potAccountId));
-      if (opening !== 0) {
-        await this.repository.imports.importNew(accountId, [buildOpeningMove({ potId: pot.id, potAccountId, amount: opening, date })]);
+      if (opening === 0) {
+        continue;
       }
-      total += opening;
+      const added = await this.repository.imports.importNew(accountId, [
+        buildOpeningMove({ potId: pot.id, potAccountId, amount: opening, date }),
+      ]);
+      total += added.length > 0 ? opening : 0;
     }
     await this.repository.settings.setSetting(POT_OPENINGS_KEY, [...opened, ...fresh.map((pot) => pot.id)]);
     return total;

@@ -2,6 +2,8 @@ import { parseMonzoExport, type StatementRow, getMessage } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
+import { attempt } from '#src/attempt.ts';
+import type { IncomeArrived } from '#src/bank-service/types.ts';
 import { BadRequestError } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { type AppContext, findAppAddress, idParameter } from '#src/routes/context.ts';
@@ -27,8 +29,19 @@ interface SyncByHandInput {
 async function syncByHand({ appContext: { bank, autoBudgeter }, accountId, address }: SyncByHandInput) {
   const { origin } = new URL(address);
   const before = await autoBudgeter.readBeforeSync();
-  const result = await bank.syncAccount(accountId);
-  const autoBudget = await autoBudgeter.runAfterSync({ results: [result], via: 'sync', origin, before });
+  const income: IncomeArrived[] = [];
+  const onIncome = (arrived: IncomeArrived[]) => {
+    income.push(...arrived);
+  };
+  const shareOut = () => autoBudgeter.runAfterSync({ results: [{ accountId, imported: 0, income }], via: 'sync', origin, before });
+  const result = await attempt(
+    () => bank.syncAccount(accountId, { onIncome }),
+    async (error) => {
+      await shareOut();
+      throw error;
+    },
+  );
+  const autoBudget = await shareOut();
   return { ...result, ...(autoBudget && { autoBudget }) };
 }
 

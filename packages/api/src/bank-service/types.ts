@@ -1,14 +1,15 @@
 import type { Pot } from '@budget/core';
 import type { WebhookChanges } from '#src/monzo/provider.ts';
 
-export interface SyncOptions {
-  full?: boolean;
-}
-
 export interface IncomeArrived {
   date: string;
   payee: string;
   amount: number;
+}
+
+export interface SyncOptions {
+  full?: boolean;
+  onIncome?: (income: IncomeArrived[]) => void;
 }
 
 export interface SyncResult {

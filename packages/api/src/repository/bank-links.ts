@@ -14,20 +14,12 @@ export class BankLinksStore {
   ) {}
 
   public async createLinkedAccount(input: NewLinkedAccount): Promise<string> {
-    const [existing] = await this.database
-      .select({ id: schema.accounts.id })
-      .from(schema.accounts)
-      .where(eq(schema.accounts.externalId, input.externalId));
-    if (existing) {
-      await this.database
-        .update(schema.accounts)
-        .set({ bankLinkId: input.bankLinkId, closed: false })
-        .where(eq(schema.accounts.id, existing.id));
-      return existing.id;
-    }
-    const accountId = createId();
-    await this.database.insert(schema.accounts).values({ id: accountId, type: 'current', ...input });
-    return accountId;
+    const [linked] = await this.database
+      .insert(schema.accounts)
+      .values({ id: createId(), type: 'current', ...input })
+      .onConflictDoUpdate({ target: schema.accounts.externalId, set: { bankLinkId: input.bankLinkId, closed: false } })
+      .returning({ id: schema.accounts.id });
+    return requirePresent(linked).id;
   }
 
   public async dropUnusedLink(linkId: string | null): Promise<void> {

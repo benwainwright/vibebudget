@@ -1,6 +1,6 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'bun:test';
-import { assigned, pay, testApp } from '#test/support/autobudget-fixtures.ts';
+import { describe, expect, it, vi } from 'bun:test';
+import { assigned, pay, runs, testApp } from '#test/support/autobudget-fixtures.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { anyText } from '#test/support/matchers.ts';
 import { ownersReport } from '#test/support/owners-report.ts';
@@ -107,6 +107,10 @@ const everyAccountSynced = async (accountId: string) => {
   expect(all.autoBudget!.periods.length).toBeGreaterThan(1);
 };
 
+const waitUntil = (time: string) => {
+  testApp.setNow(new Date(`2026-12-14T${time}:00Z`));
+};
+
 describe('auto budget when income arrives', () => {
   it('runs after a sync brings in income, when switched on', async () => {
     const accountId = await targetWithIncome();
@@ -124,6 +128,54 @@ describe('auto budget when income arrives', () => {
     );
     expect(cron.autoBudget.assigned).toBe(1300);
     expect(cron.pots).toEqual(cron.autoBudget.pots);
+  });
+
+  it('shares out income from a sync by hand that then failed, and still says that it failed', async () => {
+    const accountId = await targetWithIncome();
+    await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
+    await pay('10');
+    const marking = vi.spyOn(testApp.repository.bankLinks, 'markSynced').mockRejectedValue(new Error('offline'));
+    expect(await testApp.call.status('POST', `/accounts/${accountId}/sync`)).toBe(500);
+    marking.mockRestore();
+    expect(await assigned('2026-12')).toEqual({ Rent: 50_000 });
+    expect(await runs()).toMatchObject({
+      runs: [{ trigger: { kind: 'income', via: 'sync', income: [{ amount: 1000 }] }, status: 'done' }],
+    });
+  });
+
+  it('shares it out on the next sync when it couldn’t the first time', async () => {
+    const accountId = await targetWithIncome();
+    await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
+    await pay('10');
+    const assigning = vi.spyOn(testApp.repository.assignments, 'assign').mockRejectedValueOnce(new Error('offline'));
+    expect(await testApp.call.status('POST', `/accounts/${accountId}/sync`)).toBe(500);
+    assigning.mockRestore();
+    expect(await assigned('2026-12')).toEqual({ Rent: 0 });
+    await pay('11');
+    waitUntil('12:05');
+    await testApp.call.body('POST', '/bank/sync');
+    expect(await assigned('2026-12')).toEqual({ Rent: 50_000 });
+    expect(await runs()).toMatchObject({
+      runs: [{ trigger: { kind: 'income', income: [{ amount: 1000 }, { amount: 1100 }] }, status: 'done' }, { status: 'failed' }],
+    });
+    expect(await testApp.call.body('POST', '/bank/sync')).not.toHaveProperty('autoBudget');
+  });
+
+  it('gives up on the same income after three failures, but not on what comes in next', async () => {
+    const accountId = await targetWithIncome();
+    await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
+    await pay('10');
+    const assigning = vi.spyOn(testApp.repository.assignments, 'assign').mockRejectedValue(new Error('offline'));
+    const syncAt = (time: string) => {
+      waitUntil(time);
+      return testApp.call.status('POST', `/accounts/${accountId}/sync`);
+    };
+    expect([await syncAt('12:01'), await syncAt('12:02'), await syncAt('12:03'), await syncAt('12:04')]).toEqual([500, 500, 500, 200]);
+    assigning.mockRestore();
+    expect(await runs()).toHaveProperty('runs.length', 3);
+    await pay('11');
+    expect(await syncAt('12:05')).toBe(200);
+    expect(await runs()).toMatchObject({ runs: [{ trigger: { income: [{ amount: 1100 }] }, status: 'done' }, {}, {}, {}] });
   });
 
   it('reports a pot sync that fails afterwards', async () => {

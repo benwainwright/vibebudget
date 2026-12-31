@@ -22,7 +22,7 @@ import type { PotSync } from '#src/pot-sync/pot-sync.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import type { Warnings } from '#src/warnings/warnings.ts';
 import { runNotice } from './notice.ts';
-import { readRecentRuns, type RecentRuns, SEEN_KEY } from './recent-runs.ts';
+import { findIncomeToRetry, readRecentRuns, type RecentRuns, SEEN_KEY } from './recent-runs.ts';
 import { findPotMoves, RUN_TIMEOUT_MS } from './run-record.ts';
 import type { AutoBudgetOutcome, AutoBudgetRun, AutoBudgetTrigger, BeforeSync, OverfundedCategory, SyncSource } from './types.ts';
 
@@ -127,9 +127,10 @@ export class AutoBudgeter {
     if (!done) {
       return null;
     }
-    const { run, categories } = done;
+    const { run, trigger, categories } = done;
     if (isWorthTelling(done, via)) {
-      await this.warnings.notify(runNotice({ run, income, categories }), origin);
+      const sharedOut = trigger.kind === 'income' ? trigger.income : [];
+      await this.warnings.notify(runNotice({ run, income: sharedOut, categories }), origin);
     }
     return run;
   }
@@ -159,8 +160,9 @@ export class AutoBudgeter {
     return lastStarted !== null && getMonthOf(toIsoDate(new Date(lastStarted))) === month;
   }
 
-  private async findReasonToRun({ income, via, before }: RunForSyncInput): Promise<ReasonToRun | null> {
+  private async findReasonToRun({ income: arrived, via, before }: RunForSyncInput): Promise<ReasonToRun | null> {
     const categories = await this.listOverfundedSince(before);
+    const income = [...(await findIncomeToRetry(this.repository, this.now())), ...arrived];
     if (income.length > 0) {
       return { trigger: { kind: 'income', via, income }, categories };
     }

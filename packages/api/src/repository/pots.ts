@@ -46,19 +46,12 @@ export class PotsStore {
     pot: { id: string; name: string; deleted: boolean },
   ) {
     const values = { name: pot.name, closed: pot.deleted, bankLinkId: parent.bankLinkId };
-    const [existing] = await this.database
-      .select({ id: schema.accounts.id })
-      .from(schema.accounts)
-      .where(eq(schema.accounts.externalId, pot.id));
-    if (existing) {
-      await this.database.update(schema.accounts).set(values).where(eq(schema.accounts.id, existing.id));
-      return existing.id;
-    }
-    const accountId = createId();
-    await this.database
+    const [saved] = await this.database
       .insert(schema.accounts)
-      .values({ id: accountId, type: 'savings', currency: parent.currency, externalId: pot.id, potOf: parent.id, ...values });
-    return accountId;
+      .values({ id: createId(), type: 'savings', currency: parent.currency, externalId: pot.id, potOf: parent.id, ...values })
+      .onConflictDoUpdate({ target: schema.accounts.externalId, set: values })
+      .returning({ id: schema.accounts.id });
+    return requirePresent(saved).id;
   }
 
   public async requirePotToHold(potId: string | null | undefined): Promise<void> {

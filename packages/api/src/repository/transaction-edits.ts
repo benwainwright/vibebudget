@@ -21,7 +21,7 @@ import {
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and, isNull, sql } from 'drizzle-orm';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
@@ -111,13 +111,18 @@ export class TransactionEditsStore {
     await this.repository.runAtOnce(({ transactionEdits }) => transactionEdits.removeTransaction(transactionId));
   }
 
-  public async deleteImportedByPayee(accountId: string, payee: string): Promise<number> {
+  public async deletePotMovesFromEarlierVersions(accountId: string, payee: string): Promise<number> {
+    const { transactions } = schema;
+    const lacksLaterFields = and(
+      isNull(transactions.bankPayee),
+      isNull(transactions.potId),
+      isNull(transactions.transferId),
+      isNull(transactions.transferAccountId),
+    );
     const deleted = await this.database
-      .delete(schema.transactions)
-      .where(
-        and(eq(schema.transactions.accountId, accountId), eq(schema.transactions.source, 'bank'), eq(schema.transactions.payee, payee)),
-      )
-      .returning({ id: schema.transactions.id });
+      .delete(transactions)
+      .where(and(eq(transactions.accountId, accountId), eq(transactions.source, 'bank'), eq(transactions.payee, payee), lacksLaterFields))
+      .returning({ id: transactions.id });
     return deleted.length;
   }
 

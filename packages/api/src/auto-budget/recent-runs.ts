@@ -1,8 +1,11 @@
+import type { IncomeArrived } from '#src/bank-service/types.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import { runRecord } from './run-record.ts';
 import type { AutoBudgetRunRecord } from './types.ts';
 
 const SHOWN_RUNS = 10;
+
+const INCOME_ATTEMPTS = 3;
 
 export const SEEN_KEY = 'autoBudgetSeen';
 
@@ -10,6 +13,16 @@ export interface RecentRuns {
   runs: AutoBudgetRunRecord[];
   running: boolean;
   unseen: number;
+}
+
+const findIncomeNotSharedOut = ({ status, trigger }: AutoBudgetRunRecord): IncomeArrived[] | null =>
+  status === 'failed' && trigger.kind === 'income' ? trigger.income : null;
+
+export async function findIncomeToRetry(repository: Repository, now: Date): Promise<IncomeArrived[]> {
+  const rows = await repository.autoBudgetRuns.listRecentAutoBudgetRuns(INCOME_ATTEMPTS);
+  const attempts = rows.map((row) => findIncomeNotSharedOut(runRecord(row, now)));
+  const hasGivenUp = attempts.length === INCOME_ATTEMPTS && attempts.every((income) => income !== null);
+  return hasGivenUp ? [] : (attempts[0] ?? []);
 }
 
 export async function readRecentRuns(repository: Repository, now: Date): Promise<RecentRuns> {

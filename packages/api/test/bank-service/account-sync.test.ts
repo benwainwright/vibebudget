@@ -34,6 +34,7 @@ function stubBank() {
     pots: [] as StubPot[],
     potPayments: null as PotPayments | null,
     accounts: ['main'],
+    potFailure: null as Error | null,
   };
   const monzo = {
     startLink: () => ({ url: 'https://monzo.test', externalId: 'redirect', accessExpiresAt: '2027-03-14T12:00:00.000Z', historyDays: 90 }),
@@ -45,7 +46,7 @@ function stubBank() {
     listAllPots: () => Promise.resolve(bank.pots),
     read: ({ accountId }: ReadInput) =>
       Promise.resolve(accountId === 'main' ? bank.reading : { transactions: [], pending: [], balance: 0 }),
-    findPotPayments: () => Promise.resolve(bank.potPayments),
+    findPotPayments: () => (bank.potFailure ? Promise.reject(bank.potFailure) : Promise.resolve(bank.potPayments)),
   };
   return { bank, monzo: monzo as unknown as MonzoProvider };
 }
@@ -209,6 +210,20 @@ describe('what a sync reports', () => {
     expect(await held.service.syncAccount(id)).toEqual({ accountId: id, imported: 0 });
   });
 
+  it('includes income that arrived even when a pot’s payments couldn’t be read', async () => {
+    const income = payment({ importId: 'pay', amount: 1000, payee: 'ACME', categoryId: INCOME_CATEGORY_ID });
+    const move = payment({ importId: 'move', potId: 'bills', potTransfer: true, potAccountId: 'bills-account' });
+    held.bank.pots = [pot({ balance: 500 })];
+    const id = await link();
+    held.bank.reading = { transactions: [income, move], pending: [], balance: 500 };
+    held.bank.potFailure = new Error('offline');
+    expect(await held.service.syncAll()).toEqual([
+      { accountId: id, imported: 0, income: [{ date: '2026-12-10', payee: 'ACME', amount: 1000 }], error: 'offline' },
+    ]);
+    held.bank.potFailure = null;
+    expect(await held.service.syncAll()).toEqual([{ accountId: id, imported: 0 }]);
+  });
+
   it('logs where the ledger and the bank differ since the day it asked from', async () => {
     held.bank.reading = {
       transactions: [
@@ -259,6 +274,70 @@ describe('what a sync reports', () => {
         { in: 'bank', importId: 'gone', date: '2026-12-10', amount: -500, payee: 'Old' },
       ],
     });
+  });
+});
+
+describe('a pot or payment called “Monzo pot”', () => {
+  it('stays, and leaves the starting balance alone, however often it’s synced', async () => {
+    held.bank.pots = [pot({ name: 'Monzo pot', balance: 5000 })];
+    held.bank.reading = {
+      transactions: [
+        payment({ importId: 'shop' }),
+        payment({ importId: 'move', amount: -5000, payee: 'Monzo pot', potId: 'bills', potTransfer: true }),
+      ],
+      pending: [],
+      balance: 1000,
+    };
+    const id = await link();
+    const items = await held.repository.transactions.listTransactions({ accountId: id });
+    await held.repository.transactionEdits.updateTransaction(items.find(({ payee }) => payee === 'Shop')!.id, { payee: 'Monzo pot' });
+    const before = await ledger(id);
+    await held.service.syncAccount(id);
+    await held.service.syncAccount(id, { full: true });
+    expect(await ledger(id)).toEqual(before);
+    expect(before).toHaveLength(3);
+  });
+});
+
+describe('two syncs at once', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('add a new pot once', async () => {
+    const id = await link();
+    held.bank.pots = [pot()];
+    await Promise.all([held.service.syncAccount(id), held.service.syncAccount(id)]);
+    const accounts = await held.repository.accounts.listAccounts();
+    expect(accounts.filter(({ name }) => name === 'Bills')).toHaveLength(1);
+  });
+
+  it('link an account once', async () => {
+    await link();
+    const [linked] = await held.repository.bankLinks.listLinkedAccounts();
+    const input = { name: 'Joint', externalId: 'joint', currency: 'GBP', bankLinkId: linked!.bankLinkId };
+    const ids = await Promise.all([
+      held.repository.bankLinks.createLinkedAccount(input),
+      held.repository.bankLinks.createLinkedAccount(input),
+    ]);
+    expect(ids[0]).toBe(ids[1]);
+    expect(await account('Joint')).toHaveProperty('id', ids[0]);
+  });
+
+  it('count what a pot already held once in the starting balance', async () => {
+    const { imports, statements } = held.repository;
+    const importNew = imports.importNew.bind(imports);
+    vi.spyOn(imports, 'importNew').mockImplementation(async (accountId, imported) => {
+      if (imported.some(({ importId }) => importId.startsWith('pot-opening:'))) {
+        await importNew(accountId, imported);
+        await statements.adjustStartingBalance({ accountId, by: 5000, today: '2026-12-14' });
+      }
+      return importNew(accountId, imported);
+    });
+    held.bank.pots = [pot({ balance: 5000 })];
+    const id = await link();
+    expect(await held.repository.accounts.getAccount(id)).toHaveProperty('balance', 0);
+    expect(await account('Bills')).toHaveProperty('balance', 5000);
   });
 });
 
