@@ -43,8 +43,8 @@ describe('the Notifications page', () => {
       expect(bills).toBeEnabled();
     });
     expect(bills).not.toBeChecked();
-    expect(screen.getAllByRole('switch', { name: /^Notify: / })).toHaveLength(5);
-    expect(screen.getAllByRole('switch', { name: /^Badge: / })).toHaveLength(5);
+    expect(screen.getAllByRole('switch', { name: /^Notify: / })).toHaveLength(6);
+    expect(screen.getAllByRole('switch', { name: /^Badge: / })).toHaveLength(6);
     await user.click(screen.getByRole('switch', { name: 'Badge: Overspent categories' }));
     await waitFor(() => {
       expect(api.bodies('PUT', '/api/settings/notifications/overspent')).toEqual([{ notify: true, badge: false }]);
