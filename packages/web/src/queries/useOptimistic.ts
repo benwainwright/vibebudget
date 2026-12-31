@@ -1,5 +1,5 @@
 import { hasText } from '@budget/core';
-import { type QueryKey, type QueryClient, useQueryClient, useMutation } from '@tanstack/react-query';
+import { type Query, type QueryKey, type QueryClient, useQueryClient, useMutation } from '@tanstack/react-query';
 import { notifyError } from '#src/notify/notify.ts';
 import { wasKeptForLater, type KeptNote } from '#src/offline/keep-for-later.ts';
 import { isUnreachable } from '#src/offline/unreachable-error.ts';
@@ -15,11 +15,22 @@ export interface OptimisticOptions<TInput, TResult> {
   kept?: (input: TInput, queryClient: QueryClient) => KeptNote | undefined;
 }
 
-type Snapshot = [QueryKey, unknown][];
+interface Saved {
+  readonly query: Query;
+  readonly data: unknown;
+}
 
-function restore(queryClient: QueryClient, snapshot: Snapshot = []) {
-  for (const [queryKey, data] of snapshot) {
-    queryClient.setQueryData(queryKey, data);
+const takeSnapshot = (queryClient: QueryClient, queryKey: QueryKey): Saved[] =>
+  queryClient
+    .getQueryCache()
+    .findAll({ queryKey })
+    .map((query) => ({ query, data: query.state.data }));
+
+function restore(queryClient: QueryClient, snapshot: readonly Saved[] = []) {
+  const cache = queryClient.getQueryCache();
+  const stillHeld = snapshot.filter(({ query }) => cache.get(query.queryHash) === query);
+  for (const { query, data } of stillHeld) {
+    queryClient.setQueryData(query.queryKey, data);
   }
 }
 
@@ -39,7 +50,7 @@ async function showAtOnce<TInput, TResult>(
   { input, affects, update, kept }: Pick<OptimisticOptions<TInput, TResult>, 'affects' | 'update' | 'kept'> & { input: TInput },
 ) {
   await Promise.all(affects.map((queryKey) => queryClient.cancelQueries({ queryKey })));
-  const snapshot: Snapshot = affects.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }));
+  const snapshot = affects.flatMap((queryKey) => takeSnapshot(queryClient, queryKey));
   const note = kept?.(input, queryClient);
   update(queryClient, input);
   return { snapshot, note };

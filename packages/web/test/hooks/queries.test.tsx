@@ -162,6 +162,28 @@ describe('useOptimistic', () => {
     expect(document.body).toHaveTextContent('Not today');
   });
 
+  it('takes nothing back once whoever made it has signed out, even when someone else has since signed in', async () => {
+    const saving = Promise.withResolvers();
+    const hook = runHook(() =>
+      useOptimistic({
+        mutationFn: () => saving.promise,
+        affects: [['rules']],
+        update: (queryClient, name: string) => queryClient.setQueryData(['rules', 'new'], [name]),
+      }),
+    );
+    hook.queryClient.setQueryData(['rules', 'gone'], ['Ben’s']);
+    hook.queryClient.setQueryData(['rules', 'reread'], ['Ben’s']);
+    await hook.act(({ mutate }) => {
+      mutate('New');
+    });
+    hook.queryClient.clear();
+    hook.queryClient.setQueryData(['rules', 'reread'], ['Sam’s']);
+    await hook.act(() => {
+      saving.reject(new Error('Not today'));
+    });
+    expect(hook.queryClient.getQueriesData({ queryKey: ['rules'] })).toEqual([[['rules', 'reread'], ['Sam’s']]]);
+  });
+
   it('has the pots looked at afresh next time they’re shown, once the budget changes', async () => {
     const hook = runHook(() =>
       useOptimistic({ mutationFn: () => Promise.resolve(), affects: [['budget']], update: (_queryClient, _input: string) => undefined }),
