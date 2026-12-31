@@ -44,8 +44,8 @@ describe('useShownSections', () => {
     expect(drawn()).toEqual([4]);
   });
 
-  it('draws the first cards on a phone, then the rest', () => {
+  it('draws every card at once on a phone', () => {
     onPhone();
-    expect(drawn()).toEqual([3, 4]);
+    expect(drawn()).toEqual([4]);
   });
 });

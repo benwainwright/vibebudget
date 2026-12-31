@@ -128,3 +128,25 @@ test('keeps settings still when the admin’s section arrives, however wide the 
   await expect(users).toBeVisible();
   expect(await heights()).toEqual(before);
 });
+
+const listNames = (kind: string) => Array.from({ length: 9 }, (_unused, index) => `${kind} ${String(index + 1)}`);
+
+test('draws every category group on a tall screen at once', async ({ browser, playwright }) => {
+  test.setTimeout(60_000);
+  const api = await Api.fresh(playwright);
+  await api.categories({ Bills: listNames('Bill'), Everyday: listNames('Shop'), Savings: listNames('Pot') });
+  const { page } = await signedIn({ browser, api, options: { viewport: { width: 1280, height: 1600 } } });
+  await page.addInitScript(() => {
+    const drawn = new Set<number>();
+    Object.assign(globalThis, { drawn });
+    const look = () => {
+      drawn.add(document.querySelectorAll('table[aria-label="Budget"] > tbody').length);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto('/budget');
+  await expect(page.getByRole('row', { name: /Pot 9/ })).toBeVisible();
+  const counts = await page.evaluate(() => [...(Reflect.get(globalThis, 'drawn') as Set<number>)]);
+  expect(counts.filter((count) => count > 0)).toEqual([3]);
+});

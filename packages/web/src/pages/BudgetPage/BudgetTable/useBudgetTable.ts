@@ -8,13 +8,10 @@ import { fillShown, type Lane } from '#src/components/core/Sortable/lanes.ts';
 import { useUnchanged } from '#src/lib/useUnchanged.ts';
 import type { BudgetView } from '#src/pages/BudgetPage/useBudgetView.ts';
 
-const ROWS_ON_SCREEN = 12;
-
 export function useBudgetTable({ found, lines, list, edits, isSearching }: BudgetView) {
   const [collapsed, toggleGroup] = useCollapsedGroups();
   const drawn = useFirstRows({
     items: found,
-    count: ROWS_ON_SCREEN,
     rowsIn: (group) => (collapsed.has(group.id) ? 1 : group.categories.length + 1),
   });
   const byId = new Map(lines.map((category) => [category.id, category]));

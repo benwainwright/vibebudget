@@ -5,7 +5,6 @@ import { Flex } from 'antd';
 import { clsx } from 'clsx';
 import { CategoryEditor } from '#src/components/features/budget/CategoryEditor/CategoryEditor.tsx';
 import { CategorySummary } from '#src/components/features/budget/CategorySummary/CategorySummary.tsx';
-import { DrawnAfter } from '#src/components/core/FirstRows/DrawnAfter.tsx';
 import { BudgetTable } from './BudgetTable/BudgetTable.tsx';
 import { BudgetToolbar } from './BudgetToolbar.tsx';
 import { NoGroups } from './NoGroups.tsx';
@@ -40,13 +39,7 @@ export function BudgetView({ month, budget, view }: BudgetViewWithWarnings) {
         <CategorySummary budget={budget} categories={chosen} onClear={clear} />
       </Flex>
       {isNothingFound && <NothingFound {...view} />}
-      {hasGroups ? (
-        <DrawnAfter>
-          <EditButtons list={list} onEdit={setEditing} />
-        </DrawnAfter>
-      ) : (
-        <NoGroups isReady={list !== undefined} onAdd={addGroup} />
-      )}
+      {hasGroups ? <EditButtons list={list} onEdit={setEditing} /> : <NoGroups isReady={list !== undefined} onAdd={addGroup} />}
       {list && <CategoryEditor data={list} edits={edits} editing={editing} onClose={closeEditor} />}
     </>
   );

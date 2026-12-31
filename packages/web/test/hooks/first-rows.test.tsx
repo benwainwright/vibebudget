@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { useIsReturning } from '#src/app/AppRoutes/useIsReturning.ts';
 import { listFirstRows } from '#src/components/core/FirstRows/first-rows.ts';
 import { Returning } from '#src/components/core/FirstRows/returning-context.ts';
@@ -15,11 +15,17 @@ const Back = ({ children }: { readonly children: ReactNode }) => <Returning.Prov
 
 const Router = ({ children }: { readonly children: ReactNode }) => <MemoryRouter initialEntries={['/']}>{children}</MemoryRouter>;
 
-function drawnBy(wrapper?: typeof Back) {
+const setScreenHeight = (height: number) => {
+  Reflect.set(globalThis, 'innerHeight', height);
+};
+
+const TALL_ITEM_ROWS = 12;
+
+function drawnBy({ wrapper, rowsIn = () => TALL_ITEM_ROWS }: { wrapper?: typeof Back; rowsIn?: () => number } = {}) {
   const drawn: string[] = [];
   renderHook(
     () => {
-      drawn.push(useFirstRows({ items, count: 2 }).join(''));
+      drawn.push(useFirstRows({ items, rowsIn }).join(''));
     },
     { wrapper },
   );
@@ -35,12 +41,31 @@ describe('firstRows', () => {
 });
 
 describe('useFirstRows', () => {
+  const usualHeight = window.innerHeight;
+
+  beforeEach(() => {
+    setScreenHeight(768);
+  });
+
+  afterEach(() => {
+    setScreenHeight(usualHeight);
+  });
+
   it('draws the first screen, then the rest', () => {
     expect(drawnBy()).toEqual(['ab', 'abcd']);
   });
 
+  it('draws all that a taller screen shows at once', () => {
+    setScreenHeight(1440);
+    expect(drawnBy()).toEqual(['abcd']);
+  });
+
+  it('draws everything at once when it all fits', () => {
+    expect(drawnBy({ rowsIn: () => 1 })).toEqual(['abcd']);
+  });
+
   it('draws everything at once on going back, so the page can return to its place', () => {
-    expect(drawnBy(Back)).toEqual(['abcd']);
+    expect(drawnBy({ wrapper: Back })).toEqual(['abcd']);
   });
 });
 

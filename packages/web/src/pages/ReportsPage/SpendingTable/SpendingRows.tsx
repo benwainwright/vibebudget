@@ -1,6 +1,5 @@
 import { clsx } from 'clsx';
 import { ReportScroll } from '#src/components/features/reports/ReportTable/ReportScroll.tsx';
-import { DrawnAfter } from '#src/components/core/FirstRows/DrawnAfter.tsx';
 import { SpendingFoot } from './SpendingFoot.tsx';
 import { SpendingHead } from './SpendingHead.tsx';
 import { SpendingSection } from './SpendingSection.tsx';
@@ -22,9 +21,7 @@ export function SpendingRows({ months, income, sections, spent, left, drill }: S
             <SpendingSection key={section.name} kind="spending" section={section} months={months} drill={drill} />
           ))}
         </tbody>
-        <DrawnAfter>
-          <SpendingFoot months={months} spent={spent} left={left} />
-        </DrawnAfter>
+        <SpendingFoot months={months} spent={spent} left={left} />
       </table>
     </ReportScroll>
   );

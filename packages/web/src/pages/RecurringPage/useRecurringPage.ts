@@ -9,8 +9,6 @@ import { sortPayments, SORT_KEYS, UNSORTED } from './sorting.ts';
 import { useEditedSchedule } from './useEditedSchedule.ts';
 import { useScheduleChanges } from './useScheduleChanges.ts';
 
-const ROWS_ON_SCREEN = 10;
-
 export function useRecurringPage() {
   const isNarrow = !useIsAtLeast('laptop');
   const isPhone = !useIsAtLeast('sm');
@@ -23,7 +21,7 @@ export function useRecurringPage() {
   const { sorted, ...sorting } = useSorting(SORT_KEYS, UNSORTED);
   const shown = isShowingInactive ? all : all.filter((series) => !isInactive(series, today));
   const list = sortPayments(shown, sorted);
-  const drawn = useFirstRows({ items: list, count: ROWS_ON_SCREEN });
+  const drawn = useFirstRows({ items: list });
   const canReorder = sorted.key === 'order' && shown.length === all.length;
   const showing = { isFinding, setIsFinding, isShowingInactive, setIsShowingInactive };
   const table = { isNarrow, isPhone, recurring, categories, today, list, drawn, canReorder, ...sorting, ...useScheduleChanges() };

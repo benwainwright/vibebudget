@@ -8,8 +8,6 @@ import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { applyRulesWithNotice } from './apply-rules.ts';
 import { useRuleChanges } from './useRuleChanges.ts';
 
-const ROWS_ON_SCREEN = 12;
-
 export function useRulesPage() {
   const isNarrow = !useIsAtLeast('sm');
   const rules = useRules();
@@ -21,7 +19,7 @@ export function useRulesPage() {
   const [editing, setEditing] = useState<Rule | 'new' | null>(null);
   const queryClient = useQueryClient();
   const apply = useMutation({ mutationFn: () => applyRulesWithNotice(queryClient), scope: { id: 'apply-rules' } });
-  const shown = useFirstRows({ items: isLoading ? [] : (rules.data ?? []), count: ROWS_ON_SCREEN });
+  const shown = useFirstRows({ items: isLoading ? [] : (rules.data ?? []) });
   return { isNarrow, isLoading, rules, shown, accounts, categories, editing, setEditing, apply, ...useRuleChanges() };
 }
 

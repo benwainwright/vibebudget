@@ -26,8 +26,6 @@ const buildDatesIn = ({ from, to }: Range, month: Month | null): Pick<Range, 'fr
   return { from: first > from ? first : from, to: last < to ? last : to };
 };
 
-const ROWS_ON_SCREEN = 20;
-
 export function useSpendingTable() {
   const { range } = useReportRange();
   const report = useSpending(range.from, range.to);
@@ -55,6 +53,6 @@ export function useSpendingTable() {
   const close = () => {
     setOpened(null);
   };
-  const drawn = useFirstRows({ items: sections, count: ROWS_ON_SCREEN, rowsIn: (section) => section.rows.length + 1 });
+  const drawn = useFirstRows({ items: sections, rowsIn: (section) => section.rows.length + 1 });
   return { report, isLoading, opened, close, months, income, sections: drawn, isAny, spent, left, drill: buildDrill };
 }
