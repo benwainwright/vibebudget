@@ -1,4 +1,4 @@
-import { Details } from '#src/components/features/forecast/ForecastCharts/Details/Details.tsx';
+import { Details } from '#src/components/domain/charts/Chart/Details.tsx';
 import { formatDate, formatDays } from '#src/lib/format.ts';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { AVERAGED_DAYS, type AgeDay } from './useAgeChart.ts';

@@ -1,9 +1,10 @@
 import { hasText } from '@budget/core';
-import { ShopOutlined, TableOutlined } from '@ant-design/icons';
+import { LineChartOutlined, ShopOutlined, TableOutlined } from '@ant-design/icons';
 import { Flex, Tabs } from 'antd';
 import { Navigate } from 'react-router';
 import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import { PayeeReport } from '#src/components/features/reports/PayeeReport/PayeeReport.tsx';
+import { TrendsReport } from '#src/components/features/reports/TrendsReport/TrendsReport.tsx';
 import { SpendingTable } from './SpendingTable/SpendingTable.tsx';
 import { useReportsPage } from './useReportsPage.ts';
 
@@ -15,6 +16,7 @@ const ITEMS = [
     children: <SpendingTable />,
   },
   { key: 'payees', label: 'Spending by payee', icon: <ShopOutlined aria-hidden className="hide-narrow" />, children: <PayeeReport /> },
+  { key: 'trends', label: 'Trends', icon: <LineChartOutlined aria-hidden className="hide-narrow" />, children: <TrendsReport /> },
 ];
 
 export function ReportsPage() {

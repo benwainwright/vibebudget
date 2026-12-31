@@ -26,6 +26,10 @@ export class ReportsPage extends Component {
     return this.page.getByRole('table', { name: 'Forecast by month' });
   }
 
+  public balancesOf(name: string): Locator {
+    return this.page.getByRole('table', { name: 'Balances by account and month' }).getByTestId(`balance-${name}`);
+  }
+
   public spendingOn(category: string): Locator {
     return this.spending.getByTestId(`row-${category}`);
   }

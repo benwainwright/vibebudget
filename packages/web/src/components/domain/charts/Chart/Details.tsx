@@ -1,4 +1,4 @@
-import { Key } from '#src/components/features/forecast/ForecastCharts/Key.tsx';
+import { Key } from './Key.tsx';
 import { hasText } from '@budget/core';
 import { Announced } from '#src/components/core/Announced/Announced.tsx';
 import styles from './Details.module.css';

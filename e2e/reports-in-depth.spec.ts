@@ -100,6 +100,22 @@ test('finds a payee in the report, and adds up by tag', async () => {
   await expect(reports.spendingTagged('No tag')).toBeVisible();
 });
 
+test('shows what came in and went out, and net worth across every account, over time', async () => {
+  const { app, api } = prepared();
+  const { reports, page } = app;
+  await api.account({ name: 'Pension', startingBalance: 5000, fields: { type: 'savings', onBudget: false } });
+  await page.goto('/reports?range=3');
+  await reports.tab('Trends');
+  await expect(reports.balancesOf('Current')).toContainText('£864.00');
+  await expect(reports.balancesOf('Pension')).toContainText('£5,000.00');
+  await expect(reports.balancesOf('total')).toContainText('£5,864.00');
+  const [flows, worth] = [reports.chart('Money in and out'), reports.chart('Net worth')];
+  await flows.locator('svg').first().hover();
+  await expect(flows).toContainText('Left over');
+  await worth.locator('svg').first().hover();
+  await expect(worth).toContainText(/Net worth-?£/);
+});
+
 test('shows the budget’s history by kind, with what a reset put back, and earlier entries', async () => {
   const { app, api, ids } = prepared();
   const { budget, page } = app;

@@ -6,12 +6,12 @@ import { SummaryLines } from '#src/components/features/budget/CategorySummary/Su
 import { DayDetails as AgeDetails } from '#src/components/features/forecast/ForecastCharts/AgeChart/DayDetails.tsx';
 import { useAgeChart } from '#src/components/features/forecast/ForecastCharts/AgeChart/useAgeChart.ts';
 import { DayDetails as BalanceDetails } from '#src/components/features/forecast/ForecastCharts/BalanceChart/DayDetails.tsx';
-import { BELOW_ZERO, ON_HAND } from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
-import { Key } from '#src/components/features/forecast/ForecastCharts/Key.tsx';
+import { BELOW_ZERO, ON_HAND } from '#src/components/domain/charts/Chart/chart-style.ts';
+import { Key } from '#src/components/domain/charts/Chart/Key.tsx';
 import { LowestKeys } from '#src/components/features/forecast/ForecastCharts/LowestChart/LowestKeys.tsx';
 import { MonthDetails } from '#src/components/features/forecast/ForecastCharts/LowestChart/MonthDetails.tsx';
 import { useLowestChart } from '#src/components/features/forecast/ForecastCharts/LowestChart/useLowestChart.ts';
-import { createPointing } from '#src/components/features/forecast/ForecastCharts/pointing.tsx';
+import { createPointing } from '#src/components/domain/charts/Chart/pointing.tsx';
 import { SettleOptions } from '#src/components/domain/payments/OverduePayment/Settle/SettleOptions.tsx';
 import { PlanSummary } from '#src/components/features/settings/PotsPanel/PlanSummary.tsx';
 import { PotProblems } from '#src/components/features/settings/PotsPanel/PotProblems.tsx';

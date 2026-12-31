@@ -21,6 +21,15 @@ const REPORT_TOOLS: Tool[] = [
     query: reportActivityQuerySchema,
   },
   {
+    name: 'get_balance_report',
+    title: 'See account balances over time',
+    description:
+      'What each account held at the end of each month between two dates or months, on and off the budget. Added up, they are the net worth. Accounts that held nothing throughout are left out.',
+    method: 'GET',
+    path: '/reports/balances',
+    query: reportQuerySchema,
+  },
+  {
     name: 'get_payee_report',
     title: 'See spending by payee',
     description: 'Spending by payee between two dates or months.',

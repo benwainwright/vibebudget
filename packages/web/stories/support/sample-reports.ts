@@ -1,4 +1,4 @@
-import { addMonths, listMonths, sum, type PayeeReport, type ReportActivity, type SpendingReport } from '@budget/core';
+import { addMonths, listMonths, sum, type BalanceReport, type PayeeReport, type ReportActivity, type SpendingReport } from '@budget/core';
 import { CURRENT_ACCOUNT, SHOPPING, THIS_MONTH } from './sample-money.ts';
 
 const MONTHS_BEFORE = 2;
@@ -47,6 +47,19 @@ const buildSpending = ({ categoryId, ...paid }: Omit<Paid, 'payee'> & { category
   amounts: listAmountsOf(paid),
   total: sum(listAmountsOf(paid)),
 });
+
+export const BALANCES: BalanceReport = {
+  months: REPORT_MONTHS,
+  accounts: [
+    {
+      accountId: CURRENT_ACCOUNT.id,
+      name: CURRENT_ACCOUNT.name,
+      balances: listAmountsOf({ before: 120_400, last: 171_300, now: CURRENT_ACCOUNT.balance }),
+    },
+    { accountId: 'savings', name: 'Savings', balances: listAmountsOf({ before: 400_000, last: 420_000, now: 440_000 }) },
+    { accountId: 'loan', name: 'Car loan', balances: listAmountsOf({ before: -310_000, last: -290_000, now: -270_000 }) },
+  ],
+};
 
 export const SPENDING: SpendingReport = {
   months: REPORT_MONTHS,

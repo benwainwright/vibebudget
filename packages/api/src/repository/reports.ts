@@ -9,6 +9,7 @@ import {
   type ReportKind,
   type ReportActivity,
   type PayeeReport,
+  type BalanceReport,
   listMonths,
   getMonthOf,
   INCOME_CATEGORY_ID,
@@ -17,7 +18,7 @@ import {
 } from '@budget/core';
 import { PART_PAYEE, ON_BOOKS, STARTING_BALANCE_ID } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
-import { sql, eq, and, or, inArray, isNull, gte, lte, type SQL, isNotNull, notInArray, lt, gt, not } from 'drizzle-orm';
+import { asc, sql, eq, and, or, inArray, isNull, gte, lte, type SQL, isNotNull, notInArray, lt, gt, not } from 'drizzle-orm';
 import type { Database } from '#src/db/client.ts';
 
 const NOT_SPENDING = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID];
@@ -124,6 +125,24 @@ export class ReportsStore {
       .map(({ key, amounts, total }) => ({ payee: key, amounts, total, count: countOf(key) }))
       .toSorted((first, second) => computeFirstDifference(second.total - first.total, first.payee.localeCompare(second.payee)));
     return { months, rows };
+  }
+
+  public async readBalanceReport(from: IsoDate, to: IsoDate): Promise<BalanceReport> {
+    const { transactions, accounts } = schema;
+    const months = listMonthsOf({ from, to });
+    const rows = await this.database
+      .select({ accountId: accounts.id, name: accounts.name, month: MONTH, amount: sql<string>`sum(${transactions.amount})` })
+      .from(transactions)
+      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
+      .where(and(ON_BOOKS, lte(transactions.date, to)))
+      .groupBy(accounts.id, MONTH)
+      .orderBy(asc(accounts.createdAt), asc(accounts.name));
+    const held = [...groupBy(rows, (row) => row.accountId)].map(([accountId, own]) => ({
+      accountId,
+      name: requirePresent(own[0]).name,
+      balances: months.map((month) => sum(own.filter((row) => row.month <= month).map((row) => Number(row.amount)))),
+    }));
+    return { months, accounts: held.filter(({ balances }) => balances.some((balance) => balance !== 0)) };
   }
 
   private async listCategoryRows(kind: ReportKind, days: ReportDays): Promise<SpendingReport['rows']> {

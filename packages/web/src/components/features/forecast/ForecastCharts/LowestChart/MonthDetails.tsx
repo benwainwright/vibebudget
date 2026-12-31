@@ -1,6 +1,6 @@
 import { formatDate, formatMoneyAmount, formatShortMonth } from '#src/lib/format.ts';
-import { formatPounds } from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
-import { Details } from '#src/components/features/forecast/ForecastCharts/Details/Details.tsx';
+import { formatPounds } from '#src/components/domain/charts/Chart/chart-style.ts';
+import { Details } from '#src/components/domain/charts/Chart/Details.tsx';
 import type { LowestMonth } from './useLowestChart.ts';
 
 interface MonthDetailsProperties {

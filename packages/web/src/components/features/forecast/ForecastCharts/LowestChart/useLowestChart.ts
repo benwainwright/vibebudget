@@ -1,7 +1,7 @@
 import { listMonths, type Forecast, type LowestTrend, type Month } from '@budget/core';
-import { BELOW_ZERO, ON_HAND, POUND } from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
-import { scale } from '#src/components/features/forecast/ForecastCharts/scale.ts';
-import { useLabelled } from '#src/components/features/forecast/ForecastCharts/useLabelled.ts';
+import { BELOW_ZERO, ON_HAND, POUND } from '#src/components/domain/charts/Chart/chart-style.ts';
+import { scale } from '#src/components/domain/charts/Chart/scale.ts';
+import { useLabelled } from '#src/components/domain/charts/Chart/useLabelled.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 
 const MOST_LABELS = { narrow: 5, wide: 14 };

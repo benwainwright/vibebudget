@@ -44,6 +44,8 @@ export const useSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.spen
 
 export const useReportActivity = (filter: ReportActivityFilter) => useQuery(queries.reportActivity(filter));
 
+export const useBalances = (from: IsoDate, to: IsoDate) => useQuery(queries.balances(from, to));
+
 export const usePayeeSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.payeeSpending(from, to));
 
 export const useAwaiting = () => useQuery(queries.awaiting());

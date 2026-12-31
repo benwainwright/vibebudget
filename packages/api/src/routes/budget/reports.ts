@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
 import type { AppContext } from '#src/routes/context.ts';
 
-export function reportRoutes({ withData }: AppContext) {
+function createSpendingRoutes({ withData }: AppContext) {
   return new Hono()
     .get(
       '/reports/spending',
@@ -27,4 +27,18 @@ export function reportRoutes({ withData }: AppContext) {
       const { from, to } = request.req.valid('query');
       return request.json(await request.var.data.reports.readPayeeReport(from, to), HttpStatus.Ok);
     });
+}
+
+export function reportRoutes(context: AppContext) {
+  return new Hono()
+    .route('/', createSpendingRoutes(context))
+    .get(
+      '/reports/balances',
+      context.withData({ read: ['reports.readBalanceReport'] }),
+      zValidator('query', reportQuerySchema),
+      async (request) => {
+        const { from, to } = request.req.valid('query');
+        return request.json(await request.var.data.reports.readBalanceReport(from, to), HttpStatus.Ok);
+      },
+    );
 }

@@ -4,7 +4,7 @@ import type { Forecast, Scenario } from '@budget/core';
 import { useAgeChart } from '#src/components/features/forecast/ForecastCharts/AgeChart/useAgeChart.ts';
 import { useBalanceChart } from '#src/components/features/forecast/ForecastCharts/BalanceChart/useBalanceChart.ts';
 import { useLowestChart } from '#src/components/features/forecast/ForecastCharts/LowestChart/useLowestChart.ts';
-import { useLabelled, useLabelledDays } from '#src/components/features/forecast/ForecastCharts/useLabelled.ts';
+import { useLabelled, useLabelledDays } from '#src/components/domain/charts/Chart/useLabelled.ts';
 import { useLedger } from '#src/components/features/forecast/ForecastReport/Ledger/useLedger.ts';
 import { useForecastReport } from '#src/components/features/forecast/ForecastReport/useForecastReport.ts';
 import { ROWS_AT_ONCE } from '#src/components/core/MoreRows/useDrawnRows.ts';

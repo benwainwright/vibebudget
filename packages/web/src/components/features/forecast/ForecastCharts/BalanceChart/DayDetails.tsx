@@ -1,7 +1,7 @@
 import type { ForecastDay } from '@budget/core';
-import { Details } from '#src/components/features/forecast/ForecastCharts/Details/Details.tsx';
+import { Details } from '#src/components/domain/charts/Chart/Details.tsx';
 import { formatDate, formatMoneyAmount } from '#src/lib/format.ts';
-import { BELOW_ZERO, ON_HAND, SET_ASIDE } from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
+import { BELOW_ZERO, ON_HAND, SET_ASIDE } from '#src/components/domain/charts/Chart/chart-style.ts';
 
 interface DayDetailsProperties {
   readonly day: ForecastDay;

@@ -261,6 +261,8 @@ export {
   type SpendingReport,
   type ReportKind,
   type ReportActivity,
+  type AccountBalances,
+  type BalanceReport,
   type PayeeReport,
   type PayeeSpendingRow,
   type SpendingRow,

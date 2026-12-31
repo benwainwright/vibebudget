@@ -212,6 +212,17 @@ export interface ReportActivity {
   amount: Minor;
 }
 
+export interface AccountBalances {
+  accountId: string;
+  name: string;
+  balances: Minor[];
+}
+
+export interface BalanceReport {
+  months: string[];
+  accounts: AccountBalances[];
+}
+
 export interface PayeeReport {
   months: string[];
   rows: PayeeSpendingRow[];

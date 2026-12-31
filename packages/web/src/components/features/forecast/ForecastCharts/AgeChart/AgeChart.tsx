@@ -12,10 +12,10 @@ import {
   SOLID_LINE,
   X_AXIS,
   Y_AXIS,
-} from '#src/components/features/forecast/ForecastCharts/chart-style.ts';
-import { Chart } from '#src/components/features/forecast/ForecastCharts/Chart.tsx';
-import { createPointing } from '#src/components/features/forecast/ForecastCharts/pointing.tsx';
-import { scale } from '#src/components/features/forecast/ForecastCharts/scale.ts';
+} from '#src/components/domain/charts/Chart/chart-style.ts';
+import { Chart } from '#src/components/domain/charts/Chart/Chart.tsx';
+import { createPointing } from '#src/components/domain/charts/Chart/pointing.tsx';
+import { scale } from '#src/components/domain/charts/Chart/scale.ts';
 import { AgeKeys } from './AgeKeys.tsx';
 import { DayDetails } from './DayDetails.tsx';
 import { useAgeChart } from './useAgeChart.ts';

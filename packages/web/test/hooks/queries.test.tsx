@@ -36,6 +36,7 @@ describe('hooks that read from the API', () => {
     },
     { name: 'spending', useIt: () => useQueries.useSpending(...RANGE), path: '/api/reports/spending' },
     { name: 'payee spending', useIt: () => useQueries.usePayeeSpending(...RANGE), path: '/api/reports/payees' },
+    { name: 'balances', useIt: () => useQueries.useBalances(...RANGE), path: '/api/reports/balances' },
     { name: 'awaiting', useIt: () => useQueries.useAwaiting(), path: '/api/transactions/awaiting' },
     { name: 'dashboard layout', useIt: () => useQueries.useDashboardLayout(), path: '/api/settings/dashboard' },
     {

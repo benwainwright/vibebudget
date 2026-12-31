@@ -41,7 +41,7 @@ export const READ_SOURCES = {
     listSimilarPayees: [...PAYEES, 'settings', 'payees-not-same'],
     readPayeeTagMap: ['payee_tags'],
   },
-  reports: { readSpendingReport: LEDGER, reportActivity: LEDGER, readPayeeReport: LEDGER },
+  reports: { readSpendingReport: LEDGER, reportActivity: LEDGER, readPayeeReport: LEDGER, readBalanceReport: ['transactions', 'accounts'] },
   rules: { listRules: ['rules'] },
   scenarios: { listScenarios: ['scenarios'], getScenario: ['scenarios'] },
   schedulePayments: { listOverdueOptions: PAYMENTS },

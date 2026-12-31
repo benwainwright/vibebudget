@@ -14,6 +14,8 @@ export const ByCategory: Story = {};
 
 export const ByPayee: Story = { parameters: onPage({ at: '/reports?tab=payees' }) };
 
+export const Trends: Story = { parameters: onPage({ at: '/reports?tab=trends' }) };
+
 export const Empty: Story = {
   parameters: onPage({ replies: { 'GET /api/reports/spending': { months: [THIS_MONTH], rows: [], income: [] } } }),
 };

@@ -211,3 +211,27 @@ describe('spending report', () => {
     expect(await testApp.call.status('GET', '/reports/payees?from=2026-12&to=2026-11')).toBe(400);
   });
 });
+
+describe('balance report', () => {
+  it('says what every account held at the end of each month, on and off the budget', async () => {
+    await addPayment({ date: '2026-09-10', amount: 50_000, payee: 'Employer' });
+    await addPayment({ date: '2026-10-31', amount: -3000, payee: 'Tesco' });
+    await addPayment({ date: '2026-12-01', amount: -500, payee: 'Tesco' });
+    await addPayment({ date: '2026-11-15', amount: 20_000, payee: 'Interest', extra: { accountId: seeded.savings } });
+    expect(await testApp.call.body('GET', '/reports/balances?from=2026-10&to=2026-12')).toEqual({
+      months: ['2026-10', '2026-11', '2026-12'],
+      accounts: [
+        { accountId: seeded.current, name: 'Current', balances: [47_000, 47_000, 46_500] },
+        { accountId: seeded.savings, name: 'Savings', balances: [0, 20_000, 20_000] },
+      ],
+    });
+  });
+
+  it('stops at the last day asked for, and leaves out accounts that held nothing', async () => {
+    await addPayment({ date: '2026-12-01', amount: 1000, payee: 'Gift' });
+    await addPayment({ date: '2026-12-20', amount: 500, payee: 'Gift' });
+    const { accounts } = await testApp.call.body('GET', '/reports/balances?from=2026-12-01&to=2026-12-10');
+    expect(accounts.map(({ balances }) => balances)).toEqual([[1000]]);
+    expect(await testApp.call.status('GET', '/reports/balances?from=2026-12&to=2026-11')).toBe(400);
+  });
+});

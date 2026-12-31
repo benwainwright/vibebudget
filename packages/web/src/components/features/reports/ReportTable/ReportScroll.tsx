@@ -4,14 +4,15 @@ import { useNewestInView } from './useNewestInView.ts';
 
 interface ReportScrollProperties {
   readonly months: readonly string[];
+  readonly label?: string;
   readonly children: ReactNode;
 }
 
-export function ReportScroll({ months, children }: ReportScrollProperties) {
+export function ReportScroll({ months, label = 'Spending table', children }: ReportScrollProperties) {
   const within = useNewestInView(months);
   return (
     <div ref={within}>
-      <PageTable label="Spending table">{children}</PageTable>
+      <PageTable label={label}>{children}</PageTable>
     </div>
   );
 }

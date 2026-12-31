@@ -41,6 +41,13 @@ export const reportQueries = {
         ),
       staleTime: 0,
     }),
+  balances: (from: IsoDate, to: IsoDate) =>
+    queryOptions({
+      queryKey: ['reports', 'balances', from, to],
+      queryFn: () => unwrap(client.reports.balances.$get({ query: { from, to } })),
+      staleTime: 0,
+      placeholderData: keepPreviousData,
+    }),
   payeeSpending: (from: IsoDate, to: IsoDate) =>
     queryOptions({
       queryKey: ['reports', 'payees', from, to],
