@@ -48,7 +48,7 @@ interface BudgetsParts {
 
 function banksWith({ client, hasMonzo, now }: BanksParts) {
   return (store: Repository, hasClient = true): BankService => {
-    const tokens = new EncryptedTokenStore(store.bankLinks, AUTH_SECRET);
+    const tokens = new EncryptedTokenStore(store, AUTH_SECRET);
     const provider = new MonzoProvider({ client, tokens, now: () => now().getTime() });
     return new BankService({ repository: store, monzo: hasMonzo && hasClient ? provider : null, now });
   };

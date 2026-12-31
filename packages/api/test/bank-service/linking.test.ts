@@ -159,6 +159,14 @@ describe('Monzo', () => {
     expect(await monzoApp.call.body('GET', '/transactions')).toHaveProperty('items.length', 7);
   });
 
+  it('stops asking you to reconnect once a sync works again', async () => {
+    const { accountIds } = await link();
+    const [linked] = await monzoApp.repository.bankLinks.listLinkedAccounts();
+    await monzoApp.repository.bankLinks.updateBankLink(linked!.bankLinkId, { status: 'expired' });
+    await monzoApp.call.body('POST', `/accounts/${String(accountIds[0])}/sync`);
+    expect(await monzoApp.call.body('GET', '/accounts')).toHaveProperty('[0].bank.status', 'linked');
+  });
+
   it('reports a Monzo sign-in the user refused', async () => {
     const started = await monzoApp.call('POST', '/bank/links', { redirectOrigin: 'http://x.test' });
     const callback = await signInAtMonzo(started.body.link, '&deny=1');

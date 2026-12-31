@@ -1,4 +1,4 @@
-import type { Repository } from './repository/repository.ts';
+import type { SettingsStore } from './repository/settings.ts';
 
 export interface LockTimes {
   holdMs: number;
@@ -6,8 +6,12 @@ export interface LockTimes {
   pollMs: number;
 }
 
+export interface LockKeeper {
+  settings: Pick<SettingsStore, 'claimLock' | 'releaseLock'>;
+}
+
 interface LockedWork<Value> {
-  repository: Repository;
+  repository: LockKeeper;
   key: string;
   times: LockTimes;
   now: () => Date;

@@ -26,7 +26,7 @@ function createMonzoFor({ person, people, repository, config }: MonzoForInput): 
     return null;
   }
   const client = new MonzoClient({ apiUrl: config.monzo?.apiUrl, authUrl: config.monzo?.authUrl, ...own });
-  return new MonzoProvider({ client, tokens: new EncryptedTokenStore(repository.bankLinks, config.authSecret) });
+  return new MonzoProvider({ client, tokens: new EncryptedTokenStore(repository, config.authSecret) });
 }
 
 interface BootstrapInput {

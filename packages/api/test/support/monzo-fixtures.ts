@@ -22,6 +22,7 @@ export function memoryStore(initial: Record<string, OAuthTokens> = {}): TokenSto
 
       return Promise.resolve();
     },
+    renewInTurn: (_linkId, renew) => renew(),
   };
 }
 

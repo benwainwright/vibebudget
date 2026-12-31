@@ -111,7 +111,7 @@ export class MonzoAccess {
 
   private async replaceOnce(linkId: string, old: OAuthTokens): Promise<OAuthTokens> {
     try {
-      return await this.replace(linkId, old);
+      return await this.tokens.renewInTurn(linkId, () => this.replace(linkId, old));
     } finally {
       this.refreshing.delete(linkId);
     }

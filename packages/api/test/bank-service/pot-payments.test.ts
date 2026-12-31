@@ -226,6 +226,7 @@ describe('pot payments refused', () => {
       const tokens = {
         load: () => Promise.resolve({ accessToken: 'a', refreshToken: 'r', expiresAt: Infinity, userId: 'u' }),
         save: () => Promise.resolve(),
+        renewInTurn: <Value>(_linkId: string, renew: () => Promise<Value>) => renew(),
       };
       const provider = new MonzoProvider({ client, tokens, now: () => Date.parse('2026-12-14T12:00:00Z') });
       const read = await provider.findPotPayments({

@@ -102,6 +102,13 @@ export class BankLinksStore {
     await this.database.update(schema.bankLinks).set(changes).where(eq(schema.bankLinks.id, linkId));
   }
 
+  public async restoreExpiredLink(linkId: string): Promise<void> {
+    await this.database
+      .update(schema.bankLinks)
+      .set({ status: 'linked' })
+      .where(and(eq(schema.bankLinks.id, linkId), eq(schema.bankLinks.status, 'expired')));
+  }
+
   public async getBankToken(linkId: string): Promise<string | null> {
     const [row] = await this.database
       .select({ encrypted: schema.bankTokens.encrypted })
