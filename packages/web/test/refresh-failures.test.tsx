@@ -33,12 +33,11 @@ const countFailures = () => document.body.textContent.split('Couldn’t load').l
 
 const countFields = () => document.querySelectorAll('input, textarea').length;
 
-type Fetch = (...request: Parameters<typeof globalThis.fetch>) => Promise<Response>;
-
 function answerUntilBroken() {
+  type Fetch = (...request: Parameters<typeof fetch>) => Promise<Response>;
   const answered = new Set<string>();
   const server = { isDown: false };
-  const answer: Fetch = globalThis.fetch;
+  const answer: Fetch = fetch;
   vi.stubGlobal('fetch', async (...request: Parameters<Fetch>) => {
     const { url } = new Request(...request);
     if (server.isDown && answered.has(url)) {
@@ -53,7 +52,7 @@ function answerUntilBroken() {
 
 const comeBackLater = async () => {
   vi.setSystemTime(MUCH_LATER);
-  globalThis.dispatchEvent(new Event('visibilitychange'));
+  dispatchEvent(new Event('visibilitychange'));
   await settle();
 };
 

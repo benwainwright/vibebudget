@@ -21,18 +21,18 @@ function usePayeeLines(grouping: Grouping) {
       ? groupByTag(data.rows, new Map(payees.data?.map((payee) => [payee.name, payee.tags])))
       : data.rows.map(({ payee, ...row }) => ({ ...row, name: payee, query: getClause('payee', payee) }));
   const isReady = !error && !isLoading;
-  return { range, error, isLoading, isReady, isOutdated: report.isPlaceholderData, data, lines: isReady ? lines : [] };
+  return { range, lines: isReady ? lines : [], loaded: { error, isLoading, isReady, isOutdated: report.isPlaceholderData, data } };
 }
 
 export function usePayeeReport() {
   const [search, setSearch] = useState('');
   const [grouping, setGrouping] = useState<Grouping>('payee');
-  const { range, lines, ...report } = usePayeeLines(grouping);
+  const { range, lines, loaded } = usePayeeLines(grouping);
   const typed = search.trim().toLowerCase();
   const shown = lines.filter((line) => line.name.toLowerCase().includes(typed));
   const { drawn, showMore } = useDrawnRows(`${grouping} ${search} ${range.from} ${range.to}`);
-  const { months } = report.data;
+  const { months } = loaded.data;
   const what = grouping === 'tag' ? 'tag' : 'payee';
   const linkTo = (query: string) => searchLink(`${query} and date >= ${range.from} and date <= ${range.to}`);
-  return { ...report, search, setSearch, grouping, setGrouping, shown, drawn, showMore, months, what, linkTo };
+  return { ...loaded, search, setSearch, grouping, setGrouping, shown, drawn, showMore, months, what, linkTo };
 }

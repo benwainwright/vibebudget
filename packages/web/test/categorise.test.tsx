@@ -243,7 +243,7 @@ describe('categorising from the home page', () => {
     const { user } = renderApp('/categorise/old');
     expect(within(await screen.findByTestId('option-Food')).getByText('£35.00 left after this')).toBeInTheDocument();
     const dashboard = Promise.withResolvers<never>();
-    const answer = globalThis.fetch;
+    const answer = fetch;
     vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
       (init?.method ?? 'GET') === 'GET' ? dashboard.promise : answer(input, init),
     );
