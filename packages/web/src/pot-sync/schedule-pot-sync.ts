@@ -27,6 +27,7 @@ const potTimers = new WeakMap<QueryClient, Pausable>();
 
 export function stopWaitingPotSync(queryClient: QueryClient) {
   potTimers.get(queryClient)?.stop();
+  potTimers.delete(queryClient);
   notices.hide(POT_NOTICE_ID);
 }
 
@@ -82,8 +83,10 @@ async function syncPotsIfOn(queryClient: QueryClient) {
     requestPotSync(queryClient);
     return;
   }
+  const asked = potTimers.get(queryClient);
   const moves = await listPlannedMoves(queryClient);
-  if (moves.length > 0) {
+  const isStillAsked = potTimers.get(queryClient) === asked;
+  if (isStillAsked && moves.length > 0) {
     askBeforeMoving(queryClient, moves);
   }
 }

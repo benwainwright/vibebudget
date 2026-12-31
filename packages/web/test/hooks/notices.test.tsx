@@ -83,6 +83,21 @@ describe('a notice with a button', () => {
     expect(undoButton()).not.toBeInTheDocument();
   });
 
+  it('lets each of two alike be undone, and gives the second its full time', async () => {
+    const { undo } = await undoable();
+    await wait(UNDO_MS - 2 * SETTLED_MS);
+    const undoSecond = vi.fn();
+    act(() => {
+      notifyUndoable('Deleted Rent', undoSecond);
+    });
+    await wait(SETTLED_MS / 2);
+    expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(2);
+    await wait(2 * SETTLED_MS);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undoSecond).toHaveBeenCalledOnce();
+    expect(undo).not.toHaveBeenCalled();
+  });
+
   it('is reached with F8, stays while the focus is in it, and gives it back', async () => {
     const { undo, onPage } = await undoable();
     fireEvent.keyDown(document, { key: 'F7' });

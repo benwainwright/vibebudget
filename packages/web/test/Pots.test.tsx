@@ -268,6 +268,34 @@ describe('syncing pots after budget changes', () => {
     show.mockRestore();
   });
 
+  it('asks only about the newest moves when the budget changes while they’re worked out', async () => {
+    vi.useFakeTimers();
+    const show = vi.spyOn(notices, 'show');
+    const readMs = 3000;
+    const api = mockApi({
+      'POST /api/pots/sync': { live: true, plan: null, made: [] },
+      'GET /api/pots': () =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            resolve(status({ settings: { ...settings, enabled: true } }));
+          }, readMs);
+        }),
+    });
+    const on = enabled();
+    requestPotSync(on);
+    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS + 1000);
+    requestPotSync(on);
+    await vi.advanceTimersByTimeAsync(readMs);
+    expect(show).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
+    expect(show).toHaveBeenCalledTimes(1);
+    const { props } = show.mock.calls[0]![0].description as ReactElement<{ onCancel: () => void }>;
+    props.onCancel();
+    await vi.advanceTimersByTimeAsync(POT_CONFIRM_MS * 2);
+    expect(api.sent('POST', '/api/pots/sync')).toHaveLength(0);
+    show.mockRestore();
+  });
+
   it('makes the moves straight away when asked, and only once', async () => {
     const { notice, synced } = await noticeOnScreen();
     const cancel = within(notice).getByRole('button', { name: 'Don’t move' });

@@ -26,7 +26,7 @@ export function notifySuccess(message: string) {
 }
 
 export function notifyUndoable(message: string, undo: () => void) {
-  const key = `undo-${message}`;
+  const key = `undo-${crypto.randomUUID()}`;
   const close = () => {
     holder.notification?.destroy(key);
   };
