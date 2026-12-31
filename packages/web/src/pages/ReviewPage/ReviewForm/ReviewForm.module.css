@@ -1,0 +1,9 @@
+.effect {
+  min-height: 11rem;
+}
+
+@media (max-width: 35.9375em) {
+  .effect {
+    min-height: 17rem;
+  }
+}

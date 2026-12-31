@@ -44,6 +44,7 @@ describe('usePageTitle', () => {
     { path: '/budget/2026-12', title: 'Budget' },
     { path: '/settings/users', title: 'Users · Budget' },
     { path: '/scheduled/coming-up', title: 'Coming up · Budget' },
+    { path: '/review', title: 'Monthly review · Budget' },
     { path: '/settings/accounts/link', title: 'Link Monzo · Budget' },
     { path: '/pots/acc/pot', title: 'Holiday · Budget' },
     { path: '/pots/acc/other', title: 'Budget' },

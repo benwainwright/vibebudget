@@ -38,6 +38,7 @@ const ROUTE_DATA: Record<string, (queryClient: QueryClient) => Promise<unknown>[
     const range = buildUpcomingRange(new URLSearchParams());
     return [queryClient.query(queries.upcoming(range))];
   },
+  '/review': (queryClient) => [queryClient.query(queries.review())],
   '/history': (queryClient) => [queryClient.infiniteQuery(queries.history('all'))],
   '/settings': (queryClient) => [queryClient.query(queries.me())],
   '/settings/auto-budget': (queryClient) => [queryClient.query(queries.pots())],

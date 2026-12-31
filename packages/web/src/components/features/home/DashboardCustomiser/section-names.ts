@@ -9,6 +9,7 @@ export const SECTION_NAMES: Record<DashboardSection, string> = {
   upcoming: 'Coming up',
   schedules: 'Possible scheduled payments',
   prices: 'Price rises',
+  review: 'Monthly review',
   bills: 'Bills at risk',
   summary: 'Budget summary',
 };

@@ -31,6 +31,7 @@ import { readBudget, DASHBOARD, FORECAST, UPCOMING } from './sample-budget.ts';
 import { listMonthsAsked } from './budget-replies.ts';
 import { HISTORY } from './sample-history.ts';
 import { BALANCES, PAYEE_REPORT, REPORT_ACTIVITY, SPENDING } from './sample-reports.ts';
+import { REVIEW, REVIEW_EFFECT } from './sample-review.ts';
 import { RUNS } from './sample-runs.ts';
 
 export const HttpStatus = { BadRequest: 400, NotFound: 404 } as const;
@@ -148,6 +149,8 @@ const REPLIES = new Map<string, unknown>([
   ['GET /api/reports/spending/activity', REPORT_ACTIVITY],
   ['GET /api/reports/payees', PAYEE_REPORT],
   ['GET /api/reports/balances', BALANCES],
+  ['GET /api/review', REVIEW],
+  ['POST /api/review/preview', REVIEW_EFFECT],
   [
     'GET /api/access-tokens',
     [{ id: 'laptop', name: 'Laptop', canChange: true, createdAt: '2026-01-01T09:00:00Z', lastUsedAt: `${TODAY}T08:00:00Z` }],

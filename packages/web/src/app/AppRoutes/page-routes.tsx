@@ -9,6 +9,7 @@ import { TransactionsPage } from '#src/pages/TransactionsPage/TransactionsPage.t
 import { ComingUpPage } from '#src/pages/ComingUpPage/ComingUpPage.tsx';
 import { ForecastPage } from '#src/pages/ForecastPage/ForecastPage.tsx';
 import { ReportsPage } from '#src/pages/ReportsPage/ReportsPage.tsx';
+import { ReviewPage } from '#src/pages/ReviewPage/ReviewPage.tsx';
 import { PotPage } from '#src/pages/PotPage/PotPage.tsx';
 import { SettingsPage } from '#src/pages/settings/SettingsPage/SettingsPage.tsx';
 import { NotFoundPage } from '#src/pages/NotFoundPage.tsx';
@@ -29,6 +30,7 @@ export const PAGE_ROUTES = (
         </OnlyAMonth>
       }
     />
+    <Route path="review" element={<ReviewPage />} />
     <Route path="history" element={<HistoryPage />} />
     <Route path="auto-budget" element={<OldAutoBudgetPage />} />
     <Route path="bank/callback" element={<BankCallbackPage />} />

@@ -13,5 +13,6 @@ export const CARD_QUERIES: Record<DashboardSection, () => QueryKey[]> = {
   upcoming: () => [queries.dashboard().queryKey],
   schedules: () => [queries.scheduleSuggestions('recent').queryKey],
   prices: () => [queries.recurring().queryKey],
+  review: () => [queries.review().queryKey],
   bills: () => [queries.dashboard().queryKey],
 };

@@ -14,6 +14,7 @@ import { PayeesPage } from './payees.ts';
 import { PotPage } from './pot.ts';
 import { PotSettingsPage } from './pot-settings.ts';
 import { ReportsPage } from './reports.ts';
+import { ReviewPage } from './review.ts';
 import { RulesPage } from './rules.ts';
 import { ScenarioEditor } from './scenario.ts';
 import { ScheduledPage } from './scheduled.ts';
@@ -42,6 +43,10 @@ export class App {
 
   public get comingUp(): ComingUpPage {
     return new ComingUpPage(this.page);
+  }
+
+  public get review(): ReviewPage {
+    return new ReviewPage(this.page);
   }
 
   public get cover(): CoverPage {

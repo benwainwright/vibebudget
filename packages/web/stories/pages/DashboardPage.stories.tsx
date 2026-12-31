@@ -6,6 +6,7 @@ import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';
 import { DASHBOARD, TO_CATEGORISE } from '#stories/support/sample-budget.ts';
 import { RENT, THIS_MONTH, TODAY } from '#stories/support/sample-money.ts';
+import { REVIEW } from '#stories/support/sample-review.ts';
 
 const NEEDS_ATTENTION = {
   ...OVERSPENT,
@@ -21,6 +22,7 @@ const NEW = {
   'GET /api/recurring': [],
   'GET /api/recurring/upcoming': [],
   'GET /api/recurring/suggestions': [],
+  'GET /api/review': { ...REVIEW, suggestions: [] },
   'GET /api/reports/forecast': computeForecast({ today: TODAY, months: 12, opening: 0, recurring: [], matches: [], budget: NOTHING }),
   'GET /api/budget/auto/runs': { running: false, unseen: 0, runs: [] },
 };
@@ -31,6 +33,7 @@ const FAILED = {
   'GET /api/dashboard': DOWN,
   'GET /api/transactions/awaiting': DOWN,
   'GET /api/recurring/suggestions': DOWN,
+  'GET /api/review': DOWN,
   'GET /api/reports/forecast': DOWN,
 };
 

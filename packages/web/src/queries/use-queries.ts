@@ -48,6 +48,8 @@ export const useBalances = (from: IsoDate, to: IsoDate) => useQuery(queries.bala
 
 export const usePayeeSpending = (from: IsoDate, to: IsoDate) => useQuery(queries.payeeSpending(from, to));
 
+export const useReview = () => useQuery(queries.review());
+
 export const useAwaiting = () => useQuery(queries.awaiting());
 
 export const useDashboardLayout = () => useQuery(queries.dashboardLayout());

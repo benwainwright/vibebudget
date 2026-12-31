@@ -23,6 +23,12 @@ describe('fetching a page’s data before it opens', () => {
     expect(api.sent('GET', '/api/recurring/upcoming')).toHaveLength(1);
   });
 
+  it('fetches the month to review', async () => {
+    const api = mockApi({ 'GET /api/review': {} });
+    await prefetchPage(new QueryClient(), '/review');
+    expect(api.sent('GET', '/api/review')).toHaveLength(1);
+  });
+
   it('fetches the latest history', async () => {
     const api = mockApi({ 'GET /api/history': { entries: [], next: null } });
     await prefetchPage(new QueryClient(), '/history');

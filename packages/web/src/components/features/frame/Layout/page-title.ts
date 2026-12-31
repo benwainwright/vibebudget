@@ -8,6 +8,7 @@ export const APP_NAME = 'Budget';
 
 const UNLISTED = [
   { to: '/scheduled/coming-up', label: 'Coming up' },
+  { to: '/review', label: 'Monthly review' },
   { to: '/settings/accounts/link', label: 'Link Monzo' },
   { to: '/bank/callback', label: 'Link Monzo' },
   { to: '/connect', label: 'Connect an app' },

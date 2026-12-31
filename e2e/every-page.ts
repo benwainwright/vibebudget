@@ -5,6 +5,7 @@ export const EVERY_PAGE = [
   '/add',
   '/categorise',
   '/scheduled/coming-up',
+  '/review',
   '/reports',
   '/reports?tab=changes&range=this-month',
   '/reports?tab=trends',
