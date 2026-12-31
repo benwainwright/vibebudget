@@ -14,6 +14,8 @@ export const ByCategory: Story = {};
 
 export const ByPayee: Story = { parameters: onPage({ at: '/reports?tab=payees' }) };
 
+export const Changes: Story = { parameters: onPage({ at: '/reports?tab=changes' }) };
+
 export const Trends: Story = { parameters: onPage({ at: '/reports?tab=trends' }) };
 
 export const RegularPayments: Story = { parameters: onPage({ at: '/reports?tab=regular' }) };

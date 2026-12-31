@@ -1,6 +1,7 @@
 import {
   addDays,
   addMonths,
+  addMonthsToDate,
   getCurrentMonth,
   computeDaysBetween,
   type IsoDate,
@@ -59,13 +60,38 @@ export function buildPresetRange(preset: RangePreset, now = new Date()): ReportR
   }
 }
 
+const isWholeMonths = ({ from, to }: ReportRange): boolean => from.endsWith('-01') && to === getLastDayOf(getMonthOf(to));
+
 export function stepRange({ from, to }: ReportRange, direction: -1 | 1): ReportRange {
-  if (from.endsWith('-01') && to === getLastDayOf(getMonthOf(to))) {
+  if (isWholeMonths({ from, to })) {
     const count = listMonths(getMonthOf(from), getMonthOf(to)).length * direction;
     return buildMonths(addMonths(getMonthOf(from), count), addMonths(getMonthOf(to), count));
   }
   const days = (computeDaysBetween(from, to) + 1) * direction;
   return { from: addDays(from, days), to: addDays(to, days) };
+}
+
+export interface ComparedRanges {
+  before: ReportRange;
+  chosen: ReportRange;
+}
+
+function findSameDayBefore(today: IsoDate, range: ReportRange): IsoDate {
+  const { from } = stepRange(range, -1);
+  if (!isWholeMonths(range)) {
+    return addDays(from, computeDaysBetween(range.from, today));
+  }
+  const month = getMonthOf(today);
+  const back = -listMonths(getMonthOf(range.from), getMonthOf(range.to)).length;
+  return today === getLastDayOf(month) ? getLastDayOf(addMonths(month, back)) : addMonthsToDate(today, back);
+}
+
+export function compareRanges({ from, to }: ReportRange, today: IsoDate): ComparedRanges {
+  const before = stepRange({ from, to }, -1);
+  if (today < from || today >= to) {
+    return { before, chosen: { from, to } };
+  }
+  return { before: { from: before.from, to: findSameDayBefore(today, { from, to }) }, chosen: { from, to: today } };
 }
 
 interface StepLimits {

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import type { ActivityOf } from '#src/components/features/reports/ActivityPanel/ActivityPanel.tsx';
 import { listIncomeRows, arrange, add, type Section } from './arrange.ts';
 import { requirePresent, formatMonth, getLastDayOf, type Month, type ReportKind } from '@budget/core';
-import { formatDate } from '#src/lib/format.ts';
+import { formatDates } from '#src/lib/format.ts';
 
 interface Drilled {
   kind: ReportKind;
@@ -16,8 +16,7 @@ interface Drilled {
 
 type Range = ReturnType<typeof useReportRange>['range'];
 
-const describeDatesText = ({ from, to }: Range, month: Month | null) =>
-  month === null ? `${formatDate(from)} to ${formatDate(to)}` : formatMonth(month);
+const describeDatesText = (range: Range, month: Month | null) => (month === null ? formatDates(range) : formatMonth(month));
 
 const buildDatesIn = ({ from, to }: Range, month: Month | null): Pick<Range, 'from' | 'to'> => {
   if (month === null) {

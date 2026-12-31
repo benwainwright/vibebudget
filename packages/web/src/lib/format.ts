@@ -26,6 +26,8 @@ const isThisYear = (isoDate: string) => isoDate.startsWith(getCurrentMonth().sli
 
 export const formatDate = (isoDate: string) => (isThisYear(isoDate) ? DAY_AND_MONTH : DATE).format(toMidnight(isoDate));
 
+export const formatDates = ({ from, to }: { from: string; to: string }) => `${formatDate(from)} to ${formatDate(to)}`;
+
 export const describeMonthLabel = (isoDate: string) =>
   (computeMonthNumberOf(isoDate) === 1 ? MONTH_AND_YEAR : MONTH_ALONE).format(toMidnight(isoDate));
 

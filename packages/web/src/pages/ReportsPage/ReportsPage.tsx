@@ -1,11 +1,12 @@
 import { hasText } from '@budget/core';
-import { LineChartOutlined, ScheduleOutlined, ShopOutlined, TableOutlined } from '@ant-design/icons';
+import { DiffOutlined, LineChartOutlined, ScheduleOutlined, ShopOutlined, TableOutlined } from '@ant-design/icons';
 import { Flex, Tabs } from 'antd';
 import { Navigate } from 'react-router';
 import { PageHeader } from '#src/components/core/PageHeader/PageHeader.tsx';
 import { PayeeReport } from '#src/components/features/reports/PayeeReport/PayeeReport.tsx';
 import { RegularReport } from '#src/components/features/reports/RegularReport/RegularReport.tsx';
 import { TrendsReport } from '#src/components/features/reports/TrendsReport/TrendsReport.tsx';
+import { ChangesTable } from './ChangesTable/ChangesTable.tsx';
 import { SpendingTable } from './SpendingTable/SpendingTable.tsx';
 import { useReportsPage } from './useReportsPage.ts';
 
@@ -17,6 +18,7 @@ const ITEMS = [
     children: <SpendingTable />,
   },
   { key: 'payees', label: 'Spending by payee', icon: <ShopOutlined aria-hidden className="hide-narrow" />, children: <PayeeReport /> },
+  { key: 'changes', label: 'Changes', icon: <DiffOutlined aria-hidden className="hide-narrow" />, children: <ChangesTable /> },
   { key: 'trends', label: 'Trends', icon: <LineChartOutlined aria-hidden className="hide-narrow" />, children: <TrendsReport /> },
   {
     key: 'regular',

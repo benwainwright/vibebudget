@@ -116,6 +116,20 @@ test('shows what came in and went out, and net worth across every account, over 
   await expect(worth).toContainText(/Net worth-?£/);
 });
 
+test('shows what went up since the dates before, and what it’s made of', async () => {
+  const { app, api, ids } = prepared();
+  const { reports, page } = app;
+  const { id: joint } = await api.account({ name: 'Joint', startingBalance: 100 });
+  const yesterday = { categoryId: ids['Food'], date: daysFromToday(-1) };
+  await api.transaction({ accountId: joint, payee: 'Market', amount: -10, fields: yesterday });
+  await page.goto(`/reports?from=${daysFromToday(0)}&to=${daysFromToday(0)}`);
+  await reports.tab('Changes');
+  await expect(reports.changeIn('Food')).toContainText('+£26.00');
+  await reports.changeIn('Food').getByRole('button', { name: 'Food, before: £10.00' }).click();
+  await expect(reports.activity).toHaveCount(1);
+  await expect(reports.activity).toContainText('Market');
+});
+
 test('adds up what regular payments cost a month and a year', async () => {
   const { app, api } = prepared();
   const { reports, page } = app;
