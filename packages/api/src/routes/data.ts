@@ -14,7 +14,7 @@ async function readUploadedExport(request: Context): Promise<string> {
   }
 }
 
-export function createDataRoutes({ repository, readNow: now, readToday: today }: AppContext) {
+export function createDataRoutes({ repository, withData, readNow: now, readToday: today }: AppContext) {
   return new Hono()
     .get('/export', declareResponseEtag, async (request) =>
       request.json(await repository.copies.exportAll(now()), HttpStatus.Ok, {
@@ -22,8 +22,8 @@ export function createDataRoutes({ repository, readNow: now, readToday: today }:
       }),
     )
 
-    .post('/import', async (request) => {
+    .post('/import', withData({ write: ['copies'] }), async (request) => {
       const file = parseExport(await readUploadedExport(request));
-      return request.json(await repository.copies.importAll(file), HttpStatus.Ok);
+      return request.json(await request.var.data.copies.importAll(file), HttpStatus.Ok);
     });
 }

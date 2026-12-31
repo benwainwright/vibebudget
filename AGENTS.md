@@ -162,13 +162,34 @@ even after approval, so:
 - Declare an ETag policy on every GET. Install `requireEtag` once per independently dispatched Hono router. Missing declarations must fail before the handler runs. Complete authentication and authorisation before permitting an early 304.
 - **Depend only on data used by this route.** Trace the response through queries, joins, filters, sorting and derived values. Use the narrowest reliable revisions available. Include optional dependencies only when selected. Never use a global write counter or the current timestamp as a shortcut.
 - Include the current day or month only when that boundary can change the result. The middleware already scopes tags by URL including query string, build and supplied owner. Isolate private data by authenticated owner and any other representation dimensions.
-- Prefer `declareEtag` with a cheap revision lookup so a match skips the handler. Keep revisions transactionally consistent across every write path, including deletes, imports and background jobs. Use `declareResponseEtag` when hashing the successful response is the most accurate choice. Use `declareNoEtag` explicitly for live external reads or operations that must always run.
+- Keep revisions transactionally consistent across every write path, including deletes, imports and background jobs.
+- For routes that `withData` doesn't fit, use `declareEtag` with a cheap revision lookup so a match skips the handler, `declareResponseEtag` to hash the successful response, or `declareNoEtag` for live external reads and operations that must always run.
 - Keep browser GETs on the shared client. Let the HTTP cache send `If-None-Match` and reuse the saved body on 304. Test unchanged reads, relevant changes, unrelated changes and error responses. Update the generator and tests whenever the route's inputs change.
 
-Use `declareDataEtag` for database dependencies in the budget router. Check
-`packages/api/src/app/data-etag.ts` and the database triggers together.
-For example, an ordinary forecast depends on budget inputs and history.
-Only a forecast with a scenario should depend on scenario changes.
+#### Reading and writing data in routes
+
+Give every route that uses the database `withData`, from the route's context. It
+declares the ETag policy and gives the handler, as `request.var.data`, only the
+stores it asks for:
+
+```ts
+.get('/rules', withData({ read: ['rules.listRules'] }), async (request) =>
+  request.json(await request.var.data.rules.listRules(), HttpStatus.Ok))
+```
+
+- `read` names each method the route reads with, and nothing else on those
+  stores can be called. What each one depends on is in `READ_SOURCES` in
+  `packages/api/src/data/read-sources.ts`: when a query changes the tables it
+  uses, change its entry in the same commit.
+- `readWhen` is for reads that only some requests need, such as a forecast's
+  scenario.
+- `sources` is for a route that reads through a service, such as `automation`:
+  list what the service depends on.
+- `addToEtag` adds the day or month, when the answer changes with it.
+- `write` names whole stores, and turns the ETag off.
+- Do not add another policy to the route: one with two generators fails.
+- A new table needs a trigger that calls `bump_data_version`, in its migration.
+  `packages/api/test/data/with-data.test.ts` fails without one.
 
 ### TypeScript
 
@@ -183,7 +204,7 @@ Only a forecast with a scenario should depend on scenario changes.
   `findAccount` or `createApp`, not `account` or `headersFor`. The
   exceptions are React components, `use` hooks, yes-or-no questions
   (`isBusy`, `hasText`), event handlers (`onVisible`), conversions
-  (`toWords`) and wrappers (`withGivenUp`). ESLint enforces this in CI for
+  (`toWords`) and wrappers (`withData`). ESLint enforces this in CI for
   TypeScript outside tests, from the verbs in `FUNCTION_VERBS` in
   `eslint.config.js`. Prefer a verb from that list. Adding one is a
   protected configuration change.

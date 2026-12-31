@@ -3,6 +3,7 @@ import { Automation } from '#src/automation/automation.ts';
 import { buildBankJobs, type BankJobs } from '#src/bank-jobs/bank-jobs.ts';
 import { toIsoDate } from '@budget/core';
 import { attempt } from '#src/attempt.ts';
+import { createWithData } from '#src/data/with-data.ts';
 import type { Person } from '#src/people.ts';
 import { PotSync } from '#src/pot-sync/pot-sync.ts';
 import type { Repository } from '#src/repository/repository.ts';
@@ -33,6 +34,7 @@ async function openBudget({ dependencies, person, now }: OpenBudgetInput): Promi
     deps: dependencies,
     person,
     repository,
+    withData: createWithData(repository),
     bank,
     readNow: now,
     readToday: () => toIsoDate(now()),

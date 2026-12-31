@@ -1,21 +1,21 @@
-import { SCHEDULES, declareDataEtag } from '#src/app/data-etag.ts';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppContext } from '#src/routes/context.ts';
+import { SCHEDULES } from '#src/data/read-sources.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
 const MAX_KEY_LENGTH = 500;
 export const scopeQuery = z.object({ scope: z.enum(['recent', 'all']).optional() });
 export const dismissSchema = z.object({ key: z.string().min(1).max(MAX_KEY_LENGTH) });
 
-export function createSuggestionRoutes({ readToday: today, automation, repository }: AppContext) {
+export function createSuggestionRoutes({ readToday: today, automation, withData }: AppContext) {
   return new Hono()
     .get(
       '/recurring/suggestions',
-      declareDataEtag(repository, {
+      withData({
         sources: [...SCHEDULES, 'transactions', 'categories', 'accounts', 'payee_tags', 'settings', 'dismissedScheduleSuggestions'],
-        today,
+        addToEtag: today,
       }),
       zValidator('query', scopeQuery),
       async (request) => request.json(await automation.listSuggestions(today(), request.req.valid('query').scope), HttpStatus.Ok),

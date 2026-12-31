@@ -1,4 +1,3 @@
-import { MONTH, declareDataEtag } from '#src/app/data-etag.ts';
 import {
   RECENT_COUNT,
   listBillsAtRisk,
@@ -14,16 +13,18 @@ import {
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { HttpStatus } from '#src/http-status.ts';
-import type { Repository } from '#src/repository/repository.ts';
+import type { Access } from '#src/data/with-data.ts';
 import type { AppContext } from '#src/routes/context.ts';
-import { readBudgetData } from './budget-data.ts';
+import { BUDGET_READS, readBudgetData } from './budget-data.ts';
 
-async function readDashboard(repository: Repository, today: IsoDate): Promise<Dashboard> {
+const DASHBOARD_READS = [...BUDGET_READS, 'transactions.toCategorise', 'transactions.listRecentTransactions'] as const;
+
+async function readDashboard(data: Access<(typeof DASHBOARD_READS)[number]>, today: IsoDate): Promise<Dashboard> {
   const month = getMonthOf(today);
   const [{ input, recurring, matches }, toCategorise, recent] = await Promise.all([
-    readBudgetData(repository, today),
-    repository.transactions.toCategorise(month),
-    repository.transactions.listRecentTransactions(RECENT_COUNT, today),
+    readBudgetData(data, today),
+    data.transactions.toCategorise(month),
+    data.transactions.listRecentTransactions(RECENT_COUNT, today),
   ]);
   const period = payPeriod(recurring, today);
   const thisMonth = computeBudget({ input, month });
@@ -39,17 +40,17 @@ async function readDashboard(repository: Repository, today: IsoDate): Promise<Da
   };
 }
 
-export function createDashboardRoutes({ repository, readToday: today }: AppContext) {
+export function createDashboardRoutes({ withData, readToday: today }: AppContext) {
   return new Hono()
-    .get('/dashboard', declareDataEtag(repository, { sources: MONTH, today }), async (request) =>
-      request.json(await readDashboard(repository, today()), HttpStatus.Ok),
+    .get('/dashboard', withData({ read: DASHBOARD_READS, addToEtag: today }), async (request) =>
+      request.json(await readDashboard(request.var.data, today()), HttpStatus.Ok),
     )
 
-    .get('/settings/dashboard', declareDataEtag(repository, { sources: ['settings', 'dashboard'] }), async (request) =>
-      request.json(await repository.settings.getDashboardLayout(), HttpStatus.Ok),
+    .get('/settings/dashboard', withData({ read: ['settings.getDashboardLayout'] }), async (request) =>
+      request.json(await request.var.data.settings.getDashboardLayout(), HttpStatus.Ok),
     )
 
-    .put('/settings/dashboard', zValidator('json', dashboardLayoutSchema), async (request) =>
-      request.json(await repository.settings.setDashboardLayout(request.req.valid('json')), HttpStatus.Ok),
+    .put('/settings/dashboard', withData({ write: ['settings'] }), zValidator('json', dashboardLayoutSchema), async (request) =>
+      request.json(await request.var.data.settings.setDashboardLayout(request.req.valid('json')), HttpStatus.Ok),
     );
 }

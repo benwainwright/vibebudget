@@ -1,9 +1,8 @@
 import { computeBudget, getMonthOf, buildPaidDates, payPeriod, withScheduled, withSurplus, type IsoDate, type Month } from '@budget/core';
-import type { Repository } from '#src/repository/repository.ts';
-import { readBudgetData } from './budget-data.ts';
+import { type BudgetReads, readBudgetData } from './budget-data.ts';
 
-export async function createMonthReader({ repository, today }: { repository: Repository; today: IsoDate }) {
-  const { input, recurring, matches } = await readBudgetData(repository, today);
+export async function createMonthReader({ data, today }: { data: BudgetReads; today: IsoDate }) {
+  const { input, recurring, matches } = await readBudgetData(data, today);
   const period = payPeriod(recurring, today);
   const paid = buildPaidDates(matches);
   return (month: Month) => {

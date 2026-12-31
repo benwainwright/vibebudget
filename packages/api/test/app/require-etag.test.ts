@@ -42,3 +42,15 @@ it('checks a live response on every request and returns an empty 304 for identic
   expect(response.headers.get('etag')).toBe(tag);
   expect(await response.text()).toBe('');
 });
+
+it('refuses a route that declares two policies', async () => {
+  const first = declareEtag(() => 'v1');
+  const second = declareEtag(() => 'v2');
+  const app = new Hono()
+    .onError((error, context) => context.text(error.message, 500))
+    .use(requireEtag())
+    .get('/twice', first, second, (context) => context.text('ok'));
+  const response = await app.request('/twice');
+  expect(response.status).toBe(500);
+  expect(await response.text()).toContain('Multiple ETag generators for GET /twice');
+});

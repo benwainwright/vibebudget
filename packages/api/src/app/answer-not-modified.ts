@@ -4,22 +4,31 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { matchedRoutes } from 'hono/route';
 import { HttpStatus } from '#src/http-status.ts';
 
-type Generator = (request: Request) => unknown;
+type Generator = (context: Context) => unknown;
 const generators = new WeakMap<object, Generator>();
 const fromResponse = Symbol('response');
 
 const passThrough: MiddlewareHandler = async (_context, next) => next();
 
-export function declareEtag(generate: Generator): MiddlewareHandler {
-  const declareRoute = passThrough.bind(undefined);
-  generators.set(declareRoute, generate);
-  return declareRoute;
+const uncached = new WeakSet<object>();
+
+export function declarePolicy<Route extends object>(declaration: Route, generate?: Generator): Route {
+  if (!generate) {
+    uncached.add(declaration);
+    return declaration;
+  }
+  generators.set(declaration, generate);
+  return declaration;
 }
 
-export const declareNoEtag: MiddlewareHandler = async (context, next) => {
+export function declareEtag(generate: Generator): MiddlewareHandler {
+  return declarePolicy(passThrough.bind(undefined), generate);
+}
+
+export const declareNoEtag: MiddlewareHandler = declarePolicy(async (context, next) => {
   context.header('cache-control', 'no-store');
   await next();
-};
+});
 
 export const declareResponseEtag = declareEtag(() => fromResponse);
 
@@ -45,12 +54,16 @@ function buildHeaders(etag: string) {
 
 function findGenerator(context: Context) {
   const route = matchedRoutes(context).filter(({ method }) => method === 'GET');
-  if (context.req.method !== 'GET' || route.length === 0 || route.some(({ handler }) => handler === declareNoEtag)) {
+  if (context.req.method !== 'GET' || route.length === 0 || route.some(({ handler }) => uncached.has(handler))) {
     return;
   }
-  const generate = route.map(({ handler }) => generators.get(handler)).find((entry) => entry !== undefined);
+  const [first, ...others] = route.filter(({ handler }) => generators.has(handler));
+  const generate = first && generators.get(first.handler);
   if (!generate) {
     throw new Error(`Missing ETag generator for GET ${context.req.path}`);
+  }
+  if (others.some(({ path }) => path === first.path)) {
+    throw new Error(`Multiple ETag generators for GET ${context.req.path}`);
   }
   return generate;
 }
@@ -62,7 +75,7 @@ export function requireEtag(build = String(Date.now()), owner = ''): MiddlewareH
       return next();
     }
     const scope = { build, owner, url: context.req.url };
-    const data = await generate(context.req.raw);
+    const data = await generate(context);
     const early = data === fromResponse ? undefined : buildTag(scope, data);
     if (early !== undefined && hasMatchingTag(context, early)) {
       return context.body(null, HttpStatus.NotModified, buildHeaders(early));

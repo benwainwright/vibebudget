@@ -1,4 +1,3 @@
-import { declareDataEtag } from '#src/app/data-etag.ts';
 import {
   newCategorySchema,
   newGroupSchema,
@@ -12,51 +11,87 @@ import { Hono } from 'hono';
 import { type AppContext, idParameter } from './context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
-function groupRoutes({ repository }: AppContext) {
+function groupRoutes({ withData }: AppContext) {
   return new Hono()
-    .post('/groups', zValidator('json', newGroupSchema), async (request) =>
-      request.json(await repository.categories.createGroup(request.req.valid('json').name), HttpStatus.Created),
+    .post('/groups', withData({ write: ['categories'] }), zValidator('json', newGroupSchema), async (request) =>
+      request.json(await request.var.data.categories.createGroup(request.req.valid('json').name), HttpStatus.Created),
     )
 
-    .put('/groups/order', zValidator('json', reorderSchema), async (request) =>
-      request.json(await repository.categories.reorderGroups(request.req.valid('json').ids), HttpStatus.Ok),
+    .put('/groups/order', withData({ write: ['categories'] }), zValidator('json', reorderSchema), async (request) =>
+      request.json(await request.var.data.categories.reorderGroups(request.req.valid('json').ids), HttpStatus.Ok),
     )
 
-    .patch('/groups/:id', zValidator('param', idParameter), zValidator('json', updateGroupSchema), async (request) =>
-      request.json(await repository.categories.updateGroup(request.req.valid('param').id, request.req.valid('json')), HttpStatus.Ok),
+    .patch(
+      '/groups/:id',
+      withData({ write: ['categories'] }),
+      zValidator('param', idParameter),
+      zValidator('json', updateGroupSchema),
+      async (request) =>
+        request.json(
+          await request.var.data.categories.updateGroup(request.req.valid('param').id, request.req.valid('json')),
+          HttpStatus.Ok,
+        ),
     )
 
-    .delete('/groups/:id', zValidator('param', idParameter), zValidator('query', categoryDeletionSchema), async (request) => {
-      await repository.categories.deleteGroup(request.req.valid('param').id, request.req.valid('query').moveTo);
-      return request.json({ ok: true }, HttpStatus.Ok);
-    });
+    .delete(
+      '/groups/:id',
+      withData({ write: ['categories'] }),
+      zValidator('param', idParameter),
+      zValidator('query', categoryDeletionSchema),
+      async (request) => {
+        await request.var.data.categories.deleteGroup(request.req.valid('param').id, request.req.valid('query').moveTo);
+        return request.json({ ok: true }, HttpStatus.Ok);
+      },
+    );
+}
+
+function createCategoryChangeRoutes({ withData }: AppContext) {
+  return new Hono()
+    .patch(
+      '/categories/:id',
+      withData({ write: ['categories'] }),
+      zValidator('param', idParameter),
+      zValidator('json', updateCategorySchema),
+      async (request) =>
+        request.json(
+          await request.var.data.categories.updateCategory(request.req.valid('param').id, request.req.valid('json')),
+          HttpStatus.Ok,
+        ),
+    )
+
+    .delete(
+      '/categories/:id',
+      withData({ write: ['categoryDeletion'] }),
+      zValidator('param', idParameter),
+      zValidator('query', categoryDeletionSchema),
+      async (request) => {
+        await request.var.data.categoryDeletion.deleteCategory(request.req.valid('param').id, request.req.valid('query').moveTo);
+        return request.json({ ok: true }, HttpStatus.Ok);
+      },
+    );
 }
 
 export function createCategoriesRoutes(context: AppContext) {
-  const { repository } = context;
+  const { withData } = context;
   return new Hono()
     .route('/', groupRoutes(context))
 
-    .get('/categories', declareDataEtag(repository, { sources: ['category_groups', 'categories'] }), async (request) => {
-      const [groups, categories] = await Promise.all([repository.categories.listGroups(), repository.categories.listCategories()]);
+    .get('/categories', withData({ read: ['categories.listGroups', 'categories.listCategories'] }), async (request) => {
+      const [groups, categories] = await Promise.all([
+        request.var.data.categories.listGroups(),
+        request.var.data.categories.listCategories(),
+      ]);
       return request.json({ groups, categories }, HttpStatus.Ok);
     })
 
-    .put('/categories/order', zValidator('json', reorderSchema), async (request) =>
-      request.json(await repository.categories.reorderCategories(request.req.valid('json').ids), HttpStatus.Ok),
+    .put('/categories/order', withData({ write: ['categories'] }), zValidator('json', reorderSchema), async (request) =>
+      request.json(await request.var.data.categories.reorderCategories(request.req.valid('json').ids), HttpStatus.Ok),
     )
 
-    .post('/categories', zValidator('json', newCategorySchema), async (request) => {
+    .post('/categories', withData({ write: ['categories'] }), zValidator('json', newCategorySchema), async (request) => {
       const { groupId, name } = request.req.valid('json');
-      return request.json(await repository.categories.createCategory(groupId, name), HttpStatus.Created);
+      return request.json(await request.var.data.categories.createCategory(groupId, name), HttpStatus.Created);
     })
 
-    .patch('/categories/:id', zValidator('param', idParameter), zValidator('json', updateCategorySchema), async (request) =>
-      request.json(await repository.categories.updateCategory(request.req.valid('param').id, request.req.valid('json')), HttpStatus.Ok),
-    )
-
-    .delete('/categories/:id', zValidator('param', idParameter), zValidator('query', categoryDeletionSchema), async (request) => {
-      await repository.categoryDeletion.deleteCategory(request.req.valid('param').id, request.req.valid('query').moveTo);
-      return request.json({ ok: true }, HttpStatus.Ok);
-    });
+    .route('/', createCategoryChangeRoutes(context));
 }

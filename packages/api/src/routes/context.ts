@@ -5,6 +5,7 @@ import type { Automation } from '#src/automation/automation.ts';
 import type { BankJobs } from '#src/bank-jobs/bank-jobs.ts';
 import type { BankService } from '#src/bank-service/bank-service.ts';
 import type { AutoBudgeter } from '#src/auto-budget/auto-budgeter.ts';
+import type { WithData } from '#src/data/with-data.ts';
 import type { BankWatch } from '#src/bank-watch/bank-watch.ts';
 import type { People, Person } from '#src/people.ts';
 import type { PotSync } from '#src/pot-sync/pot-sync.ts';
@@ -32,6 +33,7 @@ export interface AppDependencies {
 export interface AppContext extends Budget {
   deps: AppDependencies;
   person: Person;
+  withData: WithData;
   readNow: () => Date;
   readToday: () => IsoDate;
   automation: Automation;

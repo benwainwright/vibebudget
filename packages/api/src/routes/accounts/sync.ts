@@ -6,7 +6,7 @@ import { BadRequestError } from '#src/errors.ts';
 import { HttpStatus } from '#src/http-status.ts';
 import { type AppContext, findAppAddress, idParameter } from '#src/routes/context.ts';
 import { readUploadedText } from '#src/routes/upload.ts';
-import { fillFromStatement } from './fill-from-statement.ts';
+import { FILL_STORES, fillFromStatement } from './fill-from-statement.ts';
 
 export const statementQuery = z.object({ potMoves: z.enum(['true', 'false']).optional() });
 
@@ -33,27 +33,33 @@ async function syncByHand({ appContext: { bank, autoBudgeter }, accountId, addre
 }
 
 function createHistoryRoutes(context: AppContext) {
-  const { repository, readToday } = context;
+  const { withData, readToday } = context;
   return new Hono()
-    .post('/accounts/:id/unlink', zValidator('param', idParameter), async (request) =>
-      request.json(await repository.bankLinks.unlinkAccount(request.req.valid('param').id), HttpStatus.Ok),
+    .post('/accounts/:id/unlink', withData({ write: ['bankLinks'] }), zValidator('param', idParameter), async (request) =>
+      request.json(await request.var.data.bankLinks.unlinkAccount(request.req.valid('param').id), HttpStatus.Ok),
     )
 
-    .post('/accounts/:id/statement', zValidator('param', idParameter), zValidator('query', statementQuery), async (request) => {
-      const isWithPotMoves = request.req.valid('query').potMoves === 'true';
-      return request.json(
-        await fillFromStatement({
-          filler: context,
-          accountId: request.req.valid('param').id,
-          rows: await readUploadedStatement(request),
-          withPotMoves: isWithPotMoves,
-        }),
-        HttpStatus.Ok,
-      );
-    })
+    .post(
+      '/accounts/:id/statement',
+      withData({ write: FILL_STORES }),
+      zValidator('param', idParameter),
+      zValidator('query', statementQuery),
+      async (request) => {
+        const isWithPotMoves = request.req.valid('query').potMoves === 'true';
+        return request.json(
+          await fillFromStatement({
+            filler: { ...context, data: request.var.data },
+            accountId: request.req.valid('param').id,
+            rows: await readUploadedStatement(request),
+            withPotMoves: isWithPotMoves,
+          }),
+          HttpStatus.Ok,
+        );
+      },
+    )
 
-    .post('/accounts/:id/reconcile', zValidator('param', idParameter), async (request) =>
-      request.json(await repository.accounts.reconcileAccount(request.req.valid('param').id, readToday()), HttpStatus.Ok),
+    .post('/accounts/:id/reconcile', withData({ write: ['accounts'] }), zValidator('param', idParameter), async (request) =>
+      request.json(await request.var.data.accounts.reconcileAccount(request.req.valid('param').id, readToday()), HttpStatus.Ok),
     );
 }
 
