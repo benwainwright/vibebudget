@@ -10,7 +10,7 @@ import {
   updateTransactionSchema,
 } from '@budget/core';
 import { zValidator } from '@hono/zod-validator';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { z } from 'zod';
 import { NAME_READS, readQueryNames } from '#src/automation/names.ts';
 import { LEDGER, SCHEDULES } from '#src/data/read-sources.ts';
@@ -61,11 +61,15 @@ async function searchTransactions(data: SearchData, search: TransactionSearch) {
   });
 }
 
-export function editRoutes({ withData, automation }: AppContext) {
+const isSearch = (context: Context): boolean => context.req.query('q') !== undefined;
+
+const SEARCH_DATA = { read: SEARCH_READS, readWhen: { reads: NAME_READS, isNeeded: isSearch } } as const;
+
+export function editRoutes({ withData, automation, readToday }: AppContext) {
   return new Hono()
     .get(
       '/transactions',
-      withData({ read: SEARCH_READS, readWhen: { reads: NAME_READS, isNeeded: (context) => context.req.query('q') !== undefined } }),
+      withData({ ...SEARCH_DATA, addToEtag: (context) => (isSearch(context) ? readToday() : null) }),
       zValidator('query', transactionQuerySchema),
       async (request) => request.json(await searchTransactions(request.var.data, request.req.valid('query')), HttpStatus.Ok),
     )
@@ -76,7 +80,7 @@ export function editRoutes({ withData, automation }: AppContext) {
 
     .get(
       '/transactions/:id/category-explanation',
-      withData({ sources: [...LEDGER, ...SCHEDULES, 'rules', 'payee_tags', 'categories'] }),
+      withData({ sources: [...LEDGER, ...SCHEDULES, 'rules', 'payee_tags', 'categories'], addToEtag: readToday }),
       zValidator('param', idParameter),
       async (request) => request.json(await automation.explain(request.req.valid('param').id), HttpStatus.Ok),
     )

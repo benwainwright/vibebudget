@@ -18,7 +18,7 @@ interface Declaration<Reading extends Read, Writing extends Store> {
   readWhen?: { reads: readonly Reading[]; isNeeded: (context: Context) => boolean };
   write?: readonly Writing[];
   sources?: readonly Source[];
-  addToEtag?: () => unknown;
+  addToEtag?: (context: Context) => unknown;
 }
 
 function selectData<Reading extends Read, Writing extends Store>(
@@ -45,7 +45,7 @@ export const createWithData = (repository: Repository) =>
     }
     return declarePolicy(giveData, async (context) => {
       const reads = readWhen?.isNeeded(context) === true ? [...read, ...readWhen.reads] : read;
-      return [await repository.copies.listRevisions([...listSourcesOf(reads), ...sources]), addToEtag?.()];
+      return [await repository.copies.listRevisions([...listSourcesOf(reads), ...sources]), addToEtag?.(context)];
     });
   };
 
