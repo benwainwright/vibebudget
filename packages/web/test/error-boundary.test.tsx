@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { ErrorBoundary } from '#src/components/core/ErrorBoundary.tsx';
 import { Failed } from '#src/components/core/Failed.tsx';
 import { keptPages } from '#src/offline/kept-pages.ts';

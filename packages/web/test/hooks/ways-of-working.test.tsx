@@ -1,6 +1,6 @@
 import type { PayeeSummary } from '@budget/core';
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useCategoryActivityPanel } from '#src/components/features/budget/CategoryActivity/useCategoryActivityPanel.ts';
 import { useDeleteButton } from '#src/components/core/DeleteButton/useDeleteButton.ts';
 import { useMoreMenu } from '#src/components/core/MoreMenu/useMoreMenu.ts';

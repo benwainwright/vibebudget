@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { sortUnique } from './sort-unique.ts';
 
 test('sorts names, keeping one of each', () => {

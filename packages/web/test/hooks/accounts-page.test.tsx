@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/react';
 import type { Account } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useAccountActions } from '#src/pages/AccountsPage/AccountActions/useAccountActions.ts';
 import { useAccountChanges } from '#src/pages/AccountsPage/AccountActions/useAccountChanges.ts';
 import { useAccountsPage } from '#src/pages/AccountsPage/useAccountsPage.ts';
@@ -47,7 +47,7 @@ describe('useAccountChanges', () => {
     await hook.act(({ unlink }) => unlink.mutateAsync());
     expect(listed(hook)).toMatchObject([{ bank: null }, {}]);
     await hook.act(({ remove }) => remove.mutateAsync());
-    expect(listed(hook)).toEqual([other]);
+    expect(listed(hook)).toEqual<unknown>([other]);
   });
 });
 
@@ -133,7 +133,7 @@ describe('useStatementForm', () => {
     await hook.act(({ fill }) => fill.mutateAsync(new File(['Date,Amount'], 'statement.csv', { type: 'text/csv' })));
     expect(hook.api.requests[0]?.query.get('potMoves')).toBe('false');
     await waitFor(() => {
-      expect(hook.current().fill.data).toEqual({ added: 1 });
+      expect(hook.current().fill.data).toEqual<unknown>({ added: 1 });
     });
   });
 });

@@ -1,6 +1,6 @@
 import type { Month } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { fetchMonthsNear } from '#src/queries/months-near.ts';
 import { budget } from './support/budget-page.tsx';
 import { mockApi } from './support/harness.tsx';

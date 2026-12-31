@@ -1,5 +1,5 @@
 import { CHANGE_KEY_HEADER, STILL_SAVING } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 
 const LATER = new Date('2026-12-14T09:30:00Z');
@@ -41,7 +41,7 @@ describe('a change sent with a key', () => {
     await send(move);
     const budget = await testApp.call.body('GET', '/budget/2026-12');
     const assigned = budget.groups.flatMap(({ categories }) => categories).map((line) => [line.name, line.assigned]);
-    expect(assigned).toEqual(
+    expect(assigned).toEqual<unknown>(
       expect.arrayContaining([
         ['Rent', 4000],
         ['Power', 1000],

@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useSavePotSettings } from '#src/queries/useSavePotSettings.ts';
 import { useHistory } from '#src/queries/useHistory.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
@@ -127,7 +127,7 @@ describe('useHistory', () => {
     });
     await vi.advanceTimersByTimeAsync(3000);
     await vi.waitFor(() => {
-      expect(hook.current().data?.pages).toEqual([entry('done')]);
+      expect(hook.current().data?.pages).toEqual<unknown>([entry('done')]);
     });
     await vi.advanceTimersByTimeAsync(9000);
     expect(hook.api.requests).toHaveLength(2);

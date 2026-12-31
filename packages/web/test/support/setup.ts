@@ -1,10 +1,12 @@
 import './steady-clock.ts';
-import '@testing-library/jest-dom/vitest';
+import './css-modules.ts';
 import 'fake-indexeddb/auto';
+import * as matchers from '@testing-library/jest-dom/matchers';
 import { onlineManager } from '@tanstack/react-query';
 import { cleanup, configure } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import { afterEach, expect, vi } from 'bun:test';
 
+expect.extend(matchers);
 configure({ asyncUtilTimeout: 5000 });
 
 Object.defineProperties(globalThis, {

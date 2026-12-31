@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { inAccount, seeded, testApp, typeIn, awaiting } from '#test/support/hand-entered-fixtures.ts';
 import { replacePending } from '#test/support/replace-pending.ts';
@@ -92,7 +92,7 @@ describe('news of a pending payment', () => {
     await change(id, { categoryId: 'transfer', transferAccountId: seeded.cashAccount });
     await settles({ amount: -2100 });
     expect(await only()).toMatchObject({ amount: -2100, transferAccountId: seeded.cashAccount });
-    expect(await inCash()).toEqual([expect.objectContaining({ amount: 2100, date: '2026-12-15' })]);
+    expect(await inCash()).toEqual<unknown>([expect.objectContaining({ amount: 2100, date: '2026-12-15' })]);
   });
 
   it('does nothing when nothing has changed', async () => {

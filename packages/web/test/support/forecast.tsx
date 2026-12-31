@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'bun:test';
 
 export const day = ({ date, balance, setAside = 0 }: { date: string; balance: number; setAside?: number }) => ({ date, balance, setAside });
 

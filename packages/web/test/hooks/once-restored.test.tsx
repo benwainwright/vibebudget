@@ -1,7 +1,7 @@
 import { IsRestoringProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'bun:test';
 import { useOnceRestored } from '#src/app/Providers/useOnceRestored.ts';
 
 const openingFrame = () => document.querySelector('#opening-frame');

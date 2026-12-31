@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { runRecord, RUN_TIMEOUT_MS, type SavedRun } from '#src/auto-budget/run-record.ts';
 import type { AutoBudgetOutcome } from '#src/auto-budget/types.ts';
 import type { TargetRule } from '@budget/core';

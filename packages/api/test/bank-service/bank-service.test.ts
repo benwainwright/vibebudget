@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { BankService } from '#src/bank-service/bank-service.ts';
 import type { AccountReading, MonzoProvider, ReadInput } from '#src/monzo/provider.ts';
 import { textMatching } from '#test/support/matchers.ts';
@@ -57,7 +57,7 @@ describe('BankService', () => {
   it('dates the starting balance today when there is no history', async () => {
     const service = new BankService({ repository: held.repository, monzo: stubMonzo({ balance: 1000 }).monzo, now: () => NOW });
     await service.completeLink(await startLink(service));
-    expect(await held.repository.transactions.listTransactions()).toEqual([
+    expect(await held.repository.transactions.listTransactions()).toEqual<unknown>([
       expect.objectContaining({ date: '2026-12-14', amount: 1000, payee: 'Starting balance' }),
     ]);
   });
@@ -92,7 +92,7 @@ describe('BankService', () => {
     expect(await service.potAccountIds()).toEqual([]);
     expect(await service.accountsWithPots()).toEqual([]);
     await expect(service.pots(accountIds[0]!)).rejects.toThrow('That account has no pots the app can use.');
-    expect(await service.syncAll()).toEqual([{ accountId: accountIds[0], imported: 0, error: textMatching(/MONZO_CLIENT_ID/) }]);
+    expect(await service.syncAll()).toEqual<unknown>([{ accountId: accountIds[0], imported: 0, error: textMatching(/MONZO_CLIENT_ID/) }]);
   });
 
   it('uses the current time by default', async () => {

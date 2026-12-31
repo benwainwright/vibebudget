@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { watchForUpdates } from '#src/lib/updates.ts';
 
 const page = (script: string) => `<html><script type="module" crossorigin src="/assets/${script}"></script></html>`;

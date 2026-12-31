@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { required } from '@budget/core';
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 
 const WEB = path.resolve(import.meta.dirname, '..');
 const WIDTH_AT = 16;

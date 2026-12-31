@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { ruleOf } from '@budget/core';
 import { onlineManager } from '@tanstack/react-query';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { useWayBack } from '#src/components/domain/categories/AllDone/useWayBack.ts';
 import { useTagsField } from '#src/components/domain/transactions/TagsField/useTagsField.ts';
 import { useCanAdd, useHasNoAccounts } from '#src/components/domain/transactions/useCanAdd.ts';

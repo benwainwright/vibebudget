@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
 import { useShownSections } from '#src/pages/DashboardPage/DashboardSections/useShownSections.ts';
 import { onPhone } from '#test/support/harness.tsx';

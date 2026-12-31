@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { perTest } from '#test/support/per-test.ts';
 import type { BodyOf } from '#test/support/response-types.ts';
 import { createTestApp } from '#test/support/test-app.ts';
@@ -152,7 +152,7 @@ describe('filling gaps from a bank’s export', () => {
       balance: 6000,
     });
     const updatedAccounts = await testApp.call.body('GET', '/accounts');
-    expect(updatedAccounts.filter((account) => account.name === 'Current: earlier pot moves')).toEqual([
+    expect(updatedAccounts.filter((account) => account.name === 'Current: earlier pot moves')).toEqual<unknown>([
       expect.objectContaining({ balance: 0 }),
     ]);
   });
@@ -168,7 +168,7 @@ describe('filling gaps from a bank’s export', () => {
       startingBalanceChange: 0,
       balance: -500,
     });
-    expect(await send({ text: 'Date,Amount\n1/1/2026,5' })).toEqual({
+    expect(await send({ text: 'Date,Amount\n1/1/2026,5' })).toEqual<unknown>({
       status: 400,
       body: { error: 'That isn’t a Monzo export. In the Monzo app, export your transactions as a CSV file.' },
     });

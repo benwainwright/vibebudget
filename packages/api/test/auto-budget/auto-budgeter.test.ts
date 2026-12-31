@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { assigned, pay, testApp } from '#test/support/autobudget-fixtures.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { anyText } from '#test/support/matchers.ts';
@@ -51,7 +51,7 @@ describe('auto budget', () => {
 
     const { groups } = await testApp.call.body('GET', '/budget/2026-12');
     const before = groups[0]!.categories;
-    expect(before.map((line) => [line.name, line.scheduled, line.billsShort])).toEqual([
+    expect(before.map((line) => [line.name, line.scheduled, line.billsShort])).toEqual<unknown>([
       ['Rent', [{ recurringId: anyText, name: 'Rent', date: '2026-12-20', amount: -100_000, status: 'due' }], 100_000],
       ['Gym', [{ recurringId: anyText, name: 'Gym', date: '2026-12-03', amount: -3500, status: 'paid' }], 0],
     ]);

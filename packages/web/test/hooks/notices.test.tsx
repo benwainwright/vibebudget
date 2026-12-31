@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { Announced } from '#src/components/core/Announced/Announced.tsx';
 import { useAnnouncedText } from '#src/components/core/Announced/useAnnouncedText.ts';

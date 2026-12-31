@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { findMissing } from './find-missing.ts';
 
 test('names the files that no machine ran', () => {

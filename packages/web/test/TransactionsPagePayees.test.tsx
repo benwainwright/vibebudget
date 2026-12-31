@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { selectOptions } from '#src/components/domain/categories/CategorySelect/select-options.ts';
 import { openMenu, page, pendingPayment, renderApp } from './support/harness.tsx';
 import { transactions, setup } from './support/transactions-page.tsx';

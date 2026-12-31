@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { assigned, cron, runs, testApp } from '#test/support/autobudget-fixtures.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { including } from '#test/support/matchers.ts';
@@ -26,7 +26,7 @@ const runByHand = async (rent: { id: string }) => {
   const manual = await testApp.call.body('POST', '/budget/auto');
   const found = await runs();
   expect(found.unseen).toBe(0);
-  expect(found.runs).toEqual([
+  expect(found.runs).toEqual<unknown>([
     {
       id: manual.id,
       trigger: { kind: 'manual' },
@@ -72,7 +72,7 @@ const runsWhileAway = async () => {
     ],
   });
   expect(synced!.trigger).toMatchObject({ kind: 'income', via: 'sync' });
-  expect(testApp.pushes.map((push) => push.payload)).toContainEqual({
+  expect(testApp.pushes.map((push) => push.payload)).toContainEqual<unknown>({
     card: 'autoBudget',
     title: 'Auto budget had nothing to assign',
     body: '2 payments came in. Tap to see what it did and why.',

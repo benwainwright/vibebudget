@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { addMonths, currentMonth, formatMonth } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { account, emptyBudget, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 import { month, budget, setup } from './support/budget-page.tsx';
 

@@ -1,5 +1,5 @@
 import { addDays, addMonths, currentMonth, type ScheduledPayment } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { assignByHandInBudget, assignEach, assignInBudget, moveInBudget } from '#src/budget/assign-in-budget.ts';
 import { withNothingGivenUp } from '#src/budget/given-up-in-budget.ts';
 import { availableReset, chosenAvailableReset, chosenOverfundedReset } from '#src/budget/reset-changes.ts';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { add, inAccount, seeded, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 describe('importing an export', () => {

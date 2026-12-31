@@ -1,6 +1,6 @@
 import { currentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { categoryItems } from '#src/pages/BudgetPage/GroupRows/category-items.tsx';
 import { account, mockApi, renderApp, transaction } from './support/harness.tsx';
 import { budgetOf, line, savedCategory, savedGroup } from './support/budget-lines.ts';

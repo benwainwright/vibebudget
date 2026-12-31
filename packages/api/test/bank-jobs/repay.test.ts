@@ -1,5 +1,5 @@
 import { inTextOrder, hasText } from '@budget/core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { AutoBudgeter } from '#src/auto-budget/auto-budgeter.ts';
 import type { AutoBudgetRun } from '#src/auto-budget/types.ts';
 import { POT_SYNC_LOCK, PotSync } from '#src/pot-sync/pot-sync.ts';
@@ -71,7 +71,9 @@ describe('Monzo webhooks', () => {
       expect(await pay({ id: 'tx_1', amount: -500 })).toHaveProperty('status', 200);
       expect(await pots()).toMatchObject({ Holiday: 9500, Bills: 5000 });
       expect(await monzoApp.bank.mainBalance(accountId)).toBe(main + 500);
-      expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[pots\] Repaid a payment from its pot .*"amount":-500,"status":"done"/));
+      expect(seeded.logs).toContainEqual<unknown>(
+        expect.stringMatching(/^\[pots\] Repaid a payment from its pot .*"amount":-500,"status":"done"/),
+      );
 
       await pay({ id: 'tx_1', amount: -500 });
       expect(await monzoApp.call.body('POST', '/pots/sync')).toHaveProperty('made', []);
@@ -130,7 +132,7 @@ describe('Monzo webhooks', () => {
       await pay({ id: 'tx_over', amount: -500, data: { description: 'LOOSE' } });
       await pay({ id: 'tx_1', amount: -500 });
       expect(await pots()).toMatchObject({ Holiday: 10_000, Bills: 5000 });
-      expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[pots\] Didn’t repay a payment yet: a category is overspent/));
+      expect(seeded.logs).toContainEqual<unknown>(expect.stringMatching(/^\[pots\] Didn’t repay a payment yet: a category is overspent/));
 
       await assign(ids.loose, 500);
       await monzoApp.call('POST', '/pots/sync');
@@ -190,7 +192,7 @@ describe('Monzo webhooks', () => {
     it('still records the payment when the money can’t be moved, and tries again when it settles', async () => {
       const read = vi.spyOn(monzoApp.bank, 'pots').mockRejectedValueOnce(new Error('Monzo is down'));
       expect(await pay({ id: 'tx_1', amount: -500 })).toHaveProperty('status', 200);
-      expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[pots\] Couldn’t repay a payment from its pot .*Monzo is down/));
+      expect(seeded.logs).toContainEqual<unknown>(expect.stringMatching(/^\[pots\] Couldn’t repay a payment from its pot .*Monzo is down/));
       read.mockRestore();
       expect(await pots()).toMatchObject({ Holiday: 10_000 });
 
@@ -209,7 +211,9 @@ describe('Monzo webhooks', () => {
           until: new Date(NOW.getTime() + 60_000).toISOString(),
         });
         await pay({ id: 'tx_1', amount: -500 });
-        expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[pots\] Didn’t repay a payment: another pot sync was still going/));
+        expect(seeded.logs).toContainEqual<unknown>(
+          expect.stringMatching(/^\[pots\] Didn’t repay a payment: another pot sync was still going/),
+        );
         expect(await pots()).toMatchObject({ Holiday: 10_000 });
       } finally {
         POT_SYNC_LOCK.waitMs = wait;

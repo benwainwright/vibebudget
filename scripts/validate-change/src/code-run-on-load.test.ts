@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { readCodeRunOnLoad } from './code-run-on-load.ts';
 
 const read = (source: string) => readCodeRunOnLoad(ts.createSourceFile('file.tsx', source, ts.ScriptTarget.Latest).statements, source);

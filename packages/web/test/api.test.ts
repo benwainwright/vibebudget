@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { ApiError } from '#src/api/api-error.ts';
 import { SIGNED_OUT_EVENT, tokenStore } from '#src/api/token-store.ts';
 import { client } from '#src/api/client.ts';

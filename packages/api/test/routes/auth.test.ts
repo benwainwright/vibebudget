@@ -1,5 +1,5 @@
 import { hasText } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { SIGN_IN_ATTEMPTS, SIGN_IN_WINDOW_MS } from '#src/app.ts';
 import { NOW } from '#test/support/now.ts';
 import { testApp } from '#test/support/review-fixes-fixtures.ts';

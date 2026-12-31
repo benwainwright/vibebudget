@@ -1,5 +1,5 @@
 import { hasText } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { testApp } from '#test/support/app-fixtures.ts';
 import { createTestApp, type TestApp } from '#test/support/test-app.ts';
 

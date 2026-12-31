@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { useUpcomingPayments } from '#src/components/domain/payments/UpcomingPayments/useUpcomingPayments.ts';
 import { account } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';

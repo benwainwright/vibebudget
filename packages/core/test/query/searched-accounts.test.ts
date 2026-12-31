@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { searchedAccounts } from '#src/query/searched-accounts.ts';
 
 describe('searchedAccounts', () => {
@@ -18,6 +18,6 @@ describe('searchedAccounts', () => {
     { text: 'account != Bills', names: [], isNothingElse: false },
     { text: 'account in [Bills, Fun]', names: [], isNothingElse: false },
   ])('reads “$text”', ({ text, names, isNothingElse }) => {
-    expect(searchedAccounts(text)).toEqual({ isNamed: true, names, isNothingElse });
+    expect(searchedAccounts(text)).toEqual<unknown>({ isNamed: true, names, isNothingElse });
   });
 });

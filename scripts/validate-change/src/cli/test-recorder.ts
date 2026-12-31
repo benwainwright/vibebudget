@@ -1,68 +1,62 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { Session } from 'node:inspector/promises';
+import { afterAll } from 'bun:test';
+import { plugin } from 'bun';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import type { CoverageProvider, CoverageProviderModule, Vitest } from 'vitest/node';
-import { readFilesRun, startRecording } from '#scripts/validate-change/src/functions-run.ts';
-import { describeRun, keepPassed, type TestRun } from '#scripts/validate-change/src/run-collector.ts';
-import { RUNS_FILE } from '#scripts/validate-change/src/unit-tests.ts';
+import { transformSync } from '@babel/core';
+import { createInstrumenter } from 'istanbul-lib-instrument';
+import { compileOnce } from './compiled-sources.ts';
 
-const RECORDING = 'testRecording';
+const loaded = new Set<string>();
+const output = process.env['UNIT_OUTPUT'];
+const isMeasuring = process.env['UNIT_COVERAGE'] === '1';
 
-const recording = (): Session | null => {
-  const session: unknown = Reflect.get(globalThis, RECORDING);
-  return session instanceof Session ? session : null;
-};
+const RECORDED = isMeasuring ? 'measured' : 'recorded';
+const KIND = output === undefined ? 'plain' : RECORDED;
 
-const optionsFor = (session: Vitest | undefined): ReturnType<CoverageProvider['resolveOptions']> => {
-  if (!session) {
-    throw new Error('Vitest hasn’t started the test recorder yet');
+function compile(source: string, file: string) {
+  if (isMeasuring || !file.startsWith('packages/web/')) {
+    return source;
   }
-  return { ...session.config.coverage, provider: 'custom', enabled: true, reporter: [], reportOnFailure: true };
-};
+  return (
+    transformSync(source, {
+      filename: file,
+      plugins: ['babel-plugin-react-compiler'],
+      parserOpts: { plugins: ['typescript', 'jsx'] },
+    })?.code ?? source
+  );
+}
 
-const createProvider = (): CoverageProvider => {
-  const runs: TestRun[] = [];
-  let session: Vitest | undefined;
-  return {
-    name: 'test-recorder',
-    initialize: (context) => {
-      session = context;
-    },
-    resolveOptions: () => optionsFor(session),
-    clean: () => undefined,
-    onAfterSuiteRun: (finished) => {
-      if (session) {
-        runs.push(...describeRun(session, finished));
+function prepare(source: string, file: string) {
+  const compiled = compile(source, file);
+  return output === undefined
+    ? compiled
+    : createInstrumenter({ esModules: true, parserPlugins: ['typescript', 'jsx', 'importAttributes'] }).instrumentSync(compiled, file);
+}
+
+plugin({
+  name: 'unit-sources',
+  setup(build) {
+    build.onLoad({ filter: /\.tsx?$/ }, ({ path: filename }) => {
+      const file = path.relative(process.cwd(), filename);
+      if (!/^(packages|scripts)\//.test(file) || file.includes('/node_modules/')) {
+        return;
       }
-    },
-    generateCoverage: () => {
-      if (!session) {
-        return {};
+      loaded.add(file);
+      if (!file.includes('/src/') || file.includes('.test.')) {
+        return;
       }
-      const folder = session.config.coverage.reportsDirectory;
-      mkdirSync(folder, { recursive: true });
-      writeFileSync(path.join(folder, RUNS_FILE), JSON.stringify(keepPassed(session, runs)));
-      return {};
-    },
-    reportCoverage: () => undefined,
-  };
-};
-
-const recorder: CoverageProviderModule = {
-  startCoverage: async () => {
-    const session = new Session();
-    session.connect();
-    Reflect.set(globalThis, RECORDING, session);
-    await startRecording(session);
+      const source = readFileSync(filename, 'utf8');
+      const contents = compileOnce({ file, contents: source, kind: KIND }, () => prepare(source, file));
+      return { contents, loader: file.endsWith('tsx') ? 'tsx' : 'ts' };
+    });
   },
-  takeCoverage: async (options) => {
-    const session = recording();
-    const starts = options?.moduleExecutionInfo;
-    return session && readFilesRun(session, (url) => starts?.get(fileURLToPath(url))?.startOffset ?? 0);
-  },
-  stopCoverage: () => recording()?.disconnect(),
-  getProvider: () => createProvider(),
-};
+});
 
-export default recorder;
+afterAll(() => {
+  if (output === undefined) {
+    return;
+  }
+
+  const coverage: unknown = Reflect.get(globalThis, '__coverage__') ?? {};
+  writeFileSync(output, JSON.stringify({ coverage, filesLoaded: [...loaded] }));
+});

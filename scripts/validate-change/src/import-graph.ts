@@ -60,7 +60,12 @@ const findImportedFiles = (modules: Modules, { from, imported, visited }: Lookup
   const own = summary.hasOwnCode && (isImportedDirectly || canComeFrom(summary, imported.names)) ? [target] : [];
   return [
     ...own,
-    ...findReExported(modules, { from: target, imported, visited: new Set([...visited, target]), reExports: summary.reExports }),
+    ...findReExported(modules, {
+      from: target,
+      imported,
+      visited: new Set([...visited, target]),
+      reExports: summary.reExports,
+    }),
   ];
 };
 

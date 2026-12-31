@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { type BudgetInput, computeBudget } from '#src/index.ts';
 import { input, spend } from '#test/support/budget.ts';
 

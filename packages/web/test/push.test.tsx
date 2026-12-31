@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { tokenStore } from '#src/api/token-store.ts';
 import { PushSwitch } from '#src/components/features/settings/PushSwitch/PushSwitch.tsx';

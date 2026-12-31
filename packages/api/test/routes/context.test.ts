@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { hasLostRace, isPassingProblem, reasonOf } from '#src/db/problems.ts';
 import { Clients, registrationSchema } from '#src/oauth/clients.ts';
 import { isAllowedRedirect, isSameRedirect } from '#src/oauth/redirects.ts';

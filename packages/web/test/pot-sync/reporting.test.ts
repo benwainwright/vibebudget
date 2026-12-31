@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import * as notify from '#src/notify/notify.ts';
 import { describeMoves, POT_NOTICE_ID, POT_SYNC_DELAY_MS, schedulePotSync, stopWaitingPotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { reportPotSync } from '#src/pot-sync/sync-pots.ts';

@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { queryOf } from '#test/support/query-of.ts';
 import { link, monzoApp, send } from '#test/support/webhooks-fixtures.ts';
 

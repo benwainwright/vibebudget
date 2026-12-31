@@ -4,7 +4,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Providers } from '#src/app/Providers/Providers.tsx';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { POT_CONFIRM_MS, POT_SYNC_DELAY_MS, schedulePotSync } from '#src/pot-sync/schedule-pot-sync.ts';
 import { queries } from '#src/queries/queries.ts';
 import { choose, mockApi, renderApp } from './support/harness.tsx';
@@ -151,7 +151,7 @@ async function noticeOnScreen() {
   await vi.advanceTimersByTimeAsync(POT_SYNC_DELAY_MS);
   const message = await screen.findByText('Moving money between pots in 15 seconds');
   const notice = message.closest<HTMLElement>('[role="alert"]')!;
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const user = userEvent.setup({ advanceTimers: (milliseconds) => vi.advanceTimersByTime(milliseconds) });
   return { user, notice, synced: () => api.sent('POST', '/api/pots/sync').length };
 }
 

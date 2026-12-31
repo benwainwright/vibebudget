@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { badgeCount, DEFAULT_NOTIFICATION_SETTINGS, isBadgeUsed, NOTIFICATION_KINDS } from '#src/notifications.ts';
 import { recordOf } from '#src/lookup.ts';
 

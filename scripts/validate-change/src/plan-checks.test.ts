@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { planChecks } from './plan-checks.ts';
 
 const planQuickChecks = (...staged: { path: string; isDeleted?: boolean }[]) =>

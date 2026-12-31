@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { currentMonth } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useAccessTokens } from '#src/components/features/settings/AccessTokens/useAccessTokens.ts';
 import { useActivity } from '#src/components/features/reports/ActivityPanel/Activity/useActivity.ts';
 import { useBudgetBalance } from '#src/components/domain/forecast/BudgetBalance/useBudgetBalance.ts';

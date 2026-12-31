@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { describeOverspent, hasText } from '#src/text.ts';
 
 it('has text only when there is something in it', () => {

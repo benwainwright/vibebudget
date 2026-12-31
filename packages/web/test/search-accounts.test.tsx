@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'bun:test';
 import { account, mockApi, renderApp } from './support/harness.tsx';
 
 const accounts = [
@@ -40,13 +40,13 @@ describe('naming an account in the search', () => {
     const { user, api } = setup('/transactions?accountId=acc-1');
     expect(await screen.findByRole('heading', { level: 1, name: 'Current' })).toBeInTheDocument();
     await waitFor(() => {
-      expect(highlighted()).toEqual([expect.stringContaining('Current')]);
+      expect(highlighted()).toEqual<unknown>([expect.stringContaining('Current')]);
     });
 
     await search(user, 'account = Disposable');
     expect(await screen.findByRole('heading', { level: 1, name: 'Disposable' })).toBeInTheDocument();
     expect(screen.getByTestId('shown-balance')).toHaveTextContent('£42.00');
-    expect(highlighted()).toEqual([expect.stringContaining('Disposable')]);
+    expect(highlighted()).toEqual<unknown>([expect.stringContaining('Disposable')]);
     await waitFor(() => {
       expect(api.sent('GET', '/api/transactions').some(({ query }) => query.get('accountId') === 'pot-acc')).toBe(true);
     });

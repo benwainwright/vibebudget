@@ -6,12 +6,15 @@ export interface StagedFile {
 export const LIST_STAGED_FILES = ['diff', '--cached', '--name-status', '--no-renames', '-z'];
 export const LIST_UNSTAGED_FILES = ['diff', '--name-only', '-z'];
 
-const STATUS_THEN_PATH = /([A-Z])\0([^\0]+)\0/g;
+const STATUS_THEN_PATH = /[A-Z]\0[^\0]+\0/g;
 
 export const splitOnNulls = (gitOutput: string): string[] => gitOutput.split('\0').filter(Boolean);
 
 export const parseStagedFiles = (gitOutput: string): StagedFile[] =>
-  Array.from(gitOutput.matchAll(STATUS_THEN_PATH), ([, status = '', path = '']) => ({ path, isDeleted: status === 'D' }));
+  Array.from(gitOutput.matchAll(STATUS_THEN_PATH), ([record]) => ({
+    path: record.slice(2, -1),
+    isDeleted: record.startsWith('D'),
+  }));
 
 export const findPartlyStagedPaths = (staged: StagedFile[], unstagedGitOutput: string): string[] => {
   const unstaged = new Set(splitOnNulls(unstagedGitOutput));

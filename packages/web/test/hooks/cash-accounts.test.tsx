@@ -1,5 +1,5 @@
 import type { Account } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { useCashAccounts } from '#src/budget/useCashAccounts.ts';
 import { account } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';

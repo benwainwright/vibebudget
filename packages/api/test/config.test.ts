@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { areSecretsEqual, createSessionToken, readSessionToken } from '#src/auth.ts';
 import { loadConfig } from '#src/config.ts';
 

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { account, mockApi, openListOptions, page, renderApp, transaction } from './support/harness.tsx';
 
 const transfer = ({ id, date, amount, transferAccountId }: { id: string; date: string; amount: number; transferAccountId: string }) =>

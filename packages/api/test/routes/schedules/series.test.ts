@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, type RecurringInput } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { between, fuzzy, seed, testApp } from '#test/support/automation-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
 

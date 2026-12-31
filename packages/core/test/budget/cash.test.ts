@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { autoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, linesOf, TRANSFER_CATEGORY_ID } from '#src/index.ts';
 import { input, spend } from '#test/support/budget.ts';
 
@@ -36,7 +36,7 @@ describe('cash in the budget', () => {
     });
     expect(games(budget)).toMatchObject({ target: 1000, targetFunded: 3000, targetGivenUp: 0, available: 3000 });
     const { steps } = autoBudget({ budget, schedules: [], paid: new Map(), today: '2026-12-10' });
-    expect(steps).toContainEqual(expect.objectContaining({ categoryId: 'games', month: '2026-12', amount: -2000 }));
+    expect(steps).toContainEqual<unknown>(expect.objectContaining({ categoryId: 'games', month: '2026-12', amount: -2000 }));
   });
 
   it('asks for no more when cash comes back to a category', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { firstDifference } from '#src/collections.ts';
 import { definedOnly } from '#src/defined.ts';
 import { isAnyOf, isKeyOf, keysOf, narrowed, required, valueFor, valueIfKnown } from '#src/lookup.ts';

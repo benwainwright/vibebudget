@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { ApprovalPendingError, ReconnectRequiredError } from '#src/errors.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';

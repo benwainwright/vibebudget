@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { type CategoryTarget, forecast, type RecurringTransaction } from '#src/index.ts';
 import { income, simpleBudget, simpleSchedule, today } from '#test/support/fixtures.ts';
 import { budget, matches, recurring, schedule } from '#test/support/forecast.ts';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { parseCsv } from '#src/csv.ts';
 import { parseMonzoExport } from '#src/statement.ts';
 

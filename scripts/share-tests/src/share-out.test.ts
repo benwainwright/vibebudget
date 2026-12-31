@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'bun:test';
 import { shareOut } from './share-out.ts';
 import { NO_TIMES } from './test-times.ts';
 

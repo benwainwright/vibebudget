@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { START_RECORDED_API } from './recordings.ts';
 
 describe('recording the end-to-end tests', () => {

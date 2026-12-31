@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { createMonzoMock } from '#src/monzo/mock-bank/create-monzo-mock.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';
 import type { MonzoTransaction } from '#src/monzo/types.ts';
@@ -21,6 +21,7 @@ describe('Monzo mock', () => {
       });
     expect(await form({ grant_type: 'authorization_code', code: 'nope' })).toHaveProperty('status', 400);
     expect(await form({ grant_type: 'refresh_token', refresh_token: 'nope' })).toHaveProperty('status', 400);
+    expect(await form({ grant_type: 'refresh_token' })).toHaveProperty('status', 400);
     expect(await bank.request('/accounts')).toHaveProperty('status', 401);
 
     const signIn = await bank.request('/auth?redirect_uri=http://app.test/cb&state=s');
@@ -43,7 +44,7 @@ describe('Monzo mock', () => {
       headers,
     });
     const after = (await updatedRequestResult.json()) as { transactions: MonzoTransaction[] };
-    expect(after.transactions.map((transaction) => transaction.id)).toEqual([all.transactions[5]?.id]);
+    expect(after.transactions.map((transaction) => transaction.id)).toEqual<unknown>([all.transactions[5]?.id]);
   });
 
   it('keeps one webhook at the address given, leaving webhooks it didn’t make alone', async () => {

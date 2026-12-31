@@ -1,7 +1,7 @@
 import { cellsIn } from '#test/support/finding.ts';
 import { formatDate, shortMonth } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { queries } from '#src/queries/queries.ts';
 import { DEFAULT_PRESET, presetRange } from '#src/lib/report-range.ts';
 import { arrange } from '#src/pages/ReportsPage/SpendingTable/arrange.ts';
@@ -148,9 +148,9 @@ describe('sorting transactions and their running balance', () => {
   });
 
   it('keys each order of the list apart, leaving the usual order out', () => {
-    expect(queries.transactions({ sort: 'date', order: 'desc' }).queryKey).toEqual(['transactions', 'list', {}]);
-    expect(queries.transactions({ order: 'asc' }).queryKey).toEqual(['transactions', 'list', { sort: 'date', order: 'asc' }]);
-    expect(queries.transactions({ sort: 'payee' }).queryKey).toEqual(['transactions', 'list', { sort: 'payee', order: 'desc' }]);
+    expect(queries.transactions({ sort: 'date', order: 'desc' }).queryKey).toEqual<unknown>(['transactions', 'list', {}]);
+    expect(queries.transactions({ order: 'asc' }).queryKey).toEqual<unknown>(['transactions', 'list', { sort: 'date', order: 'asc' }]);
+    expect(queries.transactions({ sort: 'payee' }).queryKey).toEqual<unknown>(['transactions', 'list', { sort: 'payee', order: 'desc' }]);
   });
 });
 

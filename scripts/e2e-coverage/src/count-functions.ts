@@ -17,11 +17,19 @@ function skipToCode(source: string, from: number): number {
   return position;
 }
 
-const bodyOf = (node: ts.Node): ts.Node | undefined => (ts.isFunctionLike(node) && 'body' in node ? node.body : undefined);
+const findBody = (node: ts.Node): ts.Node | undefined => (ts.isFunctionLike(node) && 'body' in node ? node.body : undefined);
 
 function findFunctions(node: ts.Node, file: ts.SourceFile): SourceFunction[] {
-  const body = bodyOf(node);
-  const found = body ? [{ start: node.getStart(file), bodyStart: skipToCode(file.text, body.getStart(file)), end: node.end }] : [];
+  const body = findBody(node);
+  const found = body
+    ? [
+        {
+          start: node.getStart(file),
+          bodyStart: skipToCode(file.text, body.getStart(file)),
+          end: node.end,
+        },
+      ]
+    : [];
   ts.forEachChild(node, (child) => {
     found.push(...findFunctions(child, file));
   });

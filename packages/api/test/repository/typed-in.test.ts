@@ -1,5 +1,5 @@
 import { inTextOrder, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
 import { textContaining } from '#test/support/matchers.ts';
 
@@ -21,7 +21,7 @@ describe('transactions typed in by hand', () => {
     expect(awaiting.map((tx) => tx.id)).toEqual([typed.id]);
 
     expect(await bankSends('b1', { amount: -1400 })).toEqual([]);
-    expect(await inAccount()).toEqual([
+    expect(await inAccount()).toEqual<unknown>([
       expect.objectContaining({
         id: typed.id,
         amount: -1400,

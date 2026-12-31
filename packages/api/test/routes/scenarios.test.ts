@@ -1,5 +1,5 @@
 import { EMPTY_OVERLAY, INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { perTest } from '#test/support/per-test.ts';
 import { createTestApp } from '#test/support/test-app.ts';
 

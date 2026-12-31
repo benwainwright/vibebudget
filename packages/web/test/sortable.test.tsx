@@ -2,7 +2,7 @@ import type * as DndCore from '@dnd-kit/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { DragHandle } from '#src/components/core/Sortable/DragHandle/DragHandle.tsx';
 import { draggedOver, droppedOn, laneCollisions, laneOf, steppedBy } from '#src/components/core/Sortable/lanes.ts';
 import { movedBy, reordered } from '#src/components/core/Sortable/reorder.ts';

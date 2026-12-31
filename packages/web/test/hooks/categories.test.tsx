@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { currentMonth, INCOME_CATEGORY_ID, type Account, type Category } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { useCategoryForm } from '#src/components/features/budget/CategoryEditor/CategoryForm/useCategoryForm.ts';
 import { useDeleteWithMove } from '#src/components/features/budget/CategoryEditor/DeleteWithMove/useDeleteWithMove.ts';

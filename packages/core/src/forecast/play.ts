@@ -197,10 +197,10 @@ class ForecastPlay {
     ]);
   }
 
-  private takeGivenUp({ id, targetGivenUp = 0 }: BudgetCategoryLine, { month, missing }: { month: Month; missing: Minor }): Minor {
+  private takeGivenUp({ id, targetGivenUp }: BudgetCategoryLine, { month, missing }: { month: Month; missing: Minor }): Minor {
     const key = `${month}|${id}`;
     const already = this.givenUpAlready.get(key) ?? 0;
-    const givenUp = Math.min(missing, targetGivenUp - already);
+    const givenUp = Math.min(missing, required(targetGivenUp) - already);
     this.givenUpAlready.set(key, already + givenUp);
     return givenUp;
   }

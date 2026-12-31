@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { ownersReport } from '#test/support/owners-report.ts';
 import { cron, hookPath, link, monzoApp, seeded, send, SITE } from '#test/support/webhooks-fixtures.ts';
 
@@ -59,7 +59,7 @@ describe('Monzo webhooks', () => {
     expect(await failed.json()).toEqual({ error: 'Database asleep' });
 
     await monzoApp.monzoMock.request('/mock/expire', { method: 'POST' });
-    expect(seeded.logs).toEqual(
+    expect(seeded.logs).toEqual<unknown>(
       expect.arrayContaining([
         '[webhook] Ignored: not about a transaction {"type":"balance.updated","account":null}',
         '[webhook] Ignored: no linked account has that Monzo id {"monzoAccount":"acc_other"}',
@@ -68,7 +68,7 @@ describe('Monzo webhooks', () => {
     );
     const daily = await ownersReport<{ webhooks: { error?: string }[] }>(await cron(SITE));
     expect(daily.webhooks[0]?.error).toMatch(/re-approve access every 90 days/);
-    expect(seeded.logs).toContainEqual(
+    expect(seeded.logs).toContainEqual<unknown>(
       expect.stringMatching(/^\[webhook\] Couldn’t register the webhook \(daily sync\) .*re-approve access/),
     );
   });

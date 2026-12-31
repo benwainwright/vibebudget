@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { inTextOrder } from '#src/collections.ts';
 import {
   applyScenario,
@@ -219,7 +219,7 @@ describe('scenarios', () => {
     expect(amounts('2027-02')).toEqual(['2026-12 100', '2027-01 200', '2027-03 300']);
     expect(amounts(null)).toEqual(['2026-12 100', '2027-01 200']);
     const all = laid({ targets: [{ categoryId: 'bills', until: '2027-02', ...own }] });
-    expect(all.filter(({ categoryId }) => categoryId === 'fun')).toEqual([targets[2]]);
+    expect(all.filter(({ categoryId }) => categoryId === 'fun')).toEqual<unknown>([targets[2]]);
   });
 
   it('stops, replaces and restores each schedule by itself', () => {

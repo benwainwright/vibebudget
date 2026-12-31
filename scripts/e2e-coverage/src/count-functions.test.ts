@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { countFunctions } from './count-functions.ts';
 
 const countIn = (source: string, recorded: Record<string, number>) => {

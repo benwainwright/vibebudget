@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { queries } from '#src/queries/queries.ts';
 import { refreshOnceQuiet } from '#src/queries/refresh-once-quiet.ts';
 import { prefetchPage } from '#src/queries/route-data.ts';
@@ -69,8 +69,8 @@ describe('pots Monzo leaves out', () => {
       return queryClient.query({ ...queries.potList(), staleTime: 0 });
     };
     await read(list(['Bills'], []));
-    expect(await read(list([], ['Fun']))).toEqual(list(['Bills'], ['Fun']));
-    expect(await read(list(['New'], []))).toEqual(list(['New'], ['Fun']));
+    expect(await read(list([], ['Fun']))).toEqual<unknown>(list(['Bills'], ['Fun']));
+    expect(await read(list(['New'], []))).toEqual<unknown>(list(['New'], ['Fun']));
   });
 });
 

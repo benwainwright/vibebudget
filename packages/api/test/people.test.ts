@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { sign } from 'hono/jwt';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { webhookSecret } from '#src/auth.ts';
 import { log } from '#src/log.ts';
 import { anyText } from './support/matchers.ts';
@@ -19,7 +19,7 @@ describe('the first person', () => {
   it('is the admin, and signs in with the app’s password, by name or without one', async () => {
     for (const name of [undefined, 'admin', 'ADMIN']) {
       const call = await testApp.signIn('secret', name);
-      expect(await call.body('GET', '/me')).toEqual({
+      expect(await call.body('GET', '/me')).toEqual<unknown>({
         id: 'owner',
         name: 'admin',
         isAdmin: true,
@@ -126,7 +126,7 @@ describe('adding people', () => {
       ['POST', '/users/owner/password', { password: PASSWORD }],
       ['DELETE', '/users/owner'],
     ] as const) {
-      expect(await sam.call(method, path, body)).toEqual({ status: 403, body: { error: 'Only the admin can do this' } });
+      expect(await sam.call(method, path, body)).toEqual<unknown>({ status: 403, body: { error: 'Only the admin can do this' } });
     }
     const { token } = await testApp.call.body('POST', '/access-tokens', { name: 'Script', canChange: true });
     for (const path of ['/users', '/me']) {

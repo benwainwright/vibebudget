@@ -1,5 +1,5 @@
 import { CHANGED_ELSEWHERE } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 
 const assign = async (id: string, body: { amount: number; was?: number }) => {

@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'bun:test';
 import { MonzoClient } from '#src/monzo/client.ts';
 
 type Transactions = MonzoClient['transactions'];

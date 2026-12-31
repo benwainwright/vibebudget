@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { errorIn } from '#test/support/call-api.ts';
 import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
@@ -47,7 +47,7 @@ describe('split parts that are transfers', () => {
       { categoryId: food.id, amount: -5000 },
       { categoryId: TRANSFER_CATEGORY_ID, amount: -5000, transferAccountId: seeded.cash },
     ]);
-    expect(await inAccount(seeded.cash)).toEqual([expect.objectContaining({ amount: 5000, payee: 'Transfer' })]);
+    expect(await inAccount(seeded.cash)).toEqual<unknown>([expect.objectContaining({ amount: 5000, payee: 'Transfer' })]);
 
     const transferPart = (transfer: Record<string, unknown>) =>
       split(shop.id, [
@@ -68,7 +68,7 @@ describe('split parts that are transfers', () => {
     const [side] = await inAccount(seeded.cash);
     await testApp.call('PATCH', `/transactions/${side!.id}`, { categoryId: food.id });
     expect(await reload()).toMatchObject({ categoryId: null, splits: [] });
-    expect(await inAccount(seeded.cash)).toEqual([expect.objectContaining({ id: side!.id, categoryId: food.id })]);
+    expect(await inAccount(seeded.cash)).toEqual<unknown>([expect.objectContaining({ id: side!.id, categoryId: food.id })]);
   });
 
   it('undoes the split when its other side is deleted', async () => {
@@ -84,7 +84,7 @@ describe('split parts that are transfers', () => {
     await split(shop.id, parts);
     await testApp.call('PATCH', `/transactions/${shop.id}`, { transferAccountId: seeded.savings });
     expect(await inAccount(seeded.cash)).toEqual([]);
-    expect(await inAccount(seeded.savings)).toEqual([expect.objectContaining({ amount: 10_000 })]);
+    expect(await inAccount(seeded.savings)).toEqual<unknown>([expect.objectContaining({ amount: 10_000 })]);
   });
 
   it('takes the other side away with the split transaction', async () => {

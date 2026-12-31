@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { queryOf } from '#test/support/query-of.ts';
 import { testApp } from '#test/support/splits-fixtures.ts';
 

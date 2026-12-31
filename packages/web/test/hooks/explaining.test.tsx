@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { useButtonLink } from '#src/components/core/ButtonLink/useButtonLink.ts';
 import { plainChoice } from '#src/components/domain/categories/CategorySelect/category-choice.ts';
 import { useOptionKeys } from '#src/components/domain/categories/CategorySheet/useOptionKeys.ts';
@@ -173,7 +173,7 @@ describe('useOptionKeys', () => {
     expect(search).toHaveFocus();
     press('ArrowDown');
     expect(food).toHaveFocus();
-    expect(stops()).toEqual([food]);
+    expect(stops()).toEqual<unknown>([food]);
     press('End');
     press('ArrowDown');
     expect(fun).toHaveFocus();

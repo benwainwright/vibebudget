@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { timeFiles } from './time-files.ts';
 
 test('a file takes from its first test’s start to its last one’s end, with what happens between them', () => {

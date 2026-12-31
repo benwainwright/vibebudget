@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { AvailableTag } from '#src/pages/BudgetPage/AvailableTag.tsx';
 import { BudgetWarnings } from '#src/pages/BudgetPage/BudgetWarnings/BudgetWarnings.tsx';
 import { GroupTick } from '#src/pages/BudgetPage/GroupRows/GroupTick.tsx';

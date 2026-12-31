@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { ALL_TOOLS } from '#src/mcp/tools/all-tools.ts';
 import { apiRoutes } from '#test/support/api-routes.ts';
 

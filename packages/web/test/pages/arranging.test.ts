@@ -8,7 +8,7 @@ import {
   type ScenarioOverlay,
   type SpendingRow,
 } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { defaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
 import { categoryOptionsFor } from '#src/pages/CategorisePage/CategoriseForm/category-options.ts';
 import { nextToCategorise, toCategorise } from '#src/pages/CategorisePage/to-categorise.ts';

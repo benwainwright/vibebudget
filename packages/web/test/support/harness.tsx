@@ -2,7 +2,7 @@ import type { Transaction } from '@budget/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { expect, vi } from 'vitest';
+import { expect, vi } from 'bun:test';
 import { tokenStore } from '#src/api/token-store.ts';
 import { AppRoutes } from '#src/app/AppRoutes/AppRoutes.tsx';
 import { Providers } from '#src/app/Providers/Providers.tsx';

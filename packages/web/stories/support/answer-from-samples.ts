@@ -2,7 +2,7 @@ import { chosenReply } from './chosen-replies.ts';
 import { Refusal } from './refusal.ts';
 import { HttpStatus, replyTo } from './sample-replies.ts';
 
-type Fetch = typeof globalThis.fetch;
+type Fetch = (...request: Parameters<typeof globalThis.fetch>) => ReturnType<typeof globalThis.fetch>;
 
 const isForApi = ({ origin, pathname }: URL) => origin === location.origin && pathname.startsWith('/api/');
 

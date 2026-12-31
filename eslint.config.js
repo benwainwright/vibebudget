@@ -125,7 +125,11 @@ export default tseslint.config(
   ...HOMES.map((home) => ({ files: [inWeb(home)], rules: { 'no-restricted-imports': keepToSharedPieces(home) } })),
   { files: [inWeb('components/core/CutShort.tsx')], rules: { 'no-restricted-syntax': ['error', HOME_MADE_FORMATS] } },
   { files: [inWeb('lib/format.ts')], rules: { 'no-restricted-syntax': 'off' } },
-  { files: ['packages/*/test/**', 'scripts/**/*.test.ts'], ...vitest.configs.recommended },
+  {
+    files: ['packages/*/test/**', 'scripts/**/*.test.ts'],
+    ...vitest.configs.recommended,
+    settings: { vitest: { vitestImports: ['bun:test'] } },
+  },
   {
     files: ['scripts/**', '**/test/**'],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { closeDialog, choose } from './support/harness.tsx';
 import { setUp, existing } from './support/scenarios.tsx';
 

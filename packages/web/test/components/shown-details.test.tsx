@@ -1,7 +1,7 @@
 import type { PotPlan, PotSettings, Forecast } from '@budget/core';
 import { render, screen, within } from '@testing-library/react';
 import { type ReactElement, type ReactNode, isValidElement } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { SummaryLines } from '#src/components/features/budget/CategorySummary/SummaryLines.tsx';
 import { DayDetails as AgeDetails } from '#src/components/features/forecast/ForecastCharts/AgeChart/DayDetails.tsx';
 import { useAgeChart } from '#src/components/features/forecast/ForecastCharts/AgeChart/useAgeChart.ts';

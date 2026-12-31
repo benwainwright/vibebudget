@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { toIsoDate, TRANSFER_CATEGORY_ID, type PayeeSummary, type RecurringSummary, type Rule, type Transaction } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { mergedPayees, withMergedPayee } from '#src/pages/PayeesPage/MergeForm/merged.ts';
 import { useMergeForm } from '#src/pages/PayeesPage/MergeForm/useMergeForm.ts';
@@ -232,7 +232,7 @@ describe('useScheduleChanges', () => {
     const hook = changing();
     await hook.act(({ cancel }) => cancel.mutateAsync(rent as never));
     expect(hook.listed()?.[0]).toMatchObject({ nextDue: null, query: expect.stringContaining(today) as unknown });
-    expect(hook.listed()?.[1]).toEqual(gym);
+    expect(hook.listed()?.[1]).toEqual<unknown>(gym);
   });
 
   it('unlinks the transactions of one that’s deleted', async () => {
@@ -243,14 +243,14 @@ describe('useScheduleChanges', () => {
     await hook.act(({ remove }) => {
       remove(rent as never);
     });
-    expect(hook.listed()).toEqual([gym]);
+    expect(hook.listed()).toEqual<unknown>([gym]);
     expect(hook.queryClient.getQueryData(list)).toMatchObject({ pages: [{ items: [{ recurringId: null }, { recurringId: 's2' }] }] });
   });
 
   it('puts them in a new order', async () => {
     const hook = changing();
     await hook.act(({ reorder }) => reorder.mutateAsync(['s2', 's1']));
-    expect(hook.listed()).toEqual([gym, rent]);
+    expect(hook.listed()).toEqual<unknown>([gym, rent]);
   });
 });
 

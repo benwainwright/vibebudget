@@ -1,7 +1,7 @@
 import { findByTip, getByTip } from '#test/support/finding.ts';
 import { hasText } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { renderApp } from './support/harness.tsx';
 import { month, budget, setup } from './support/budget-page.tsx';
 

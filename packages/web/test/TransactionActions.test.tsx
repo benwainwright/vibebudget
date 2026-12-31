@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { queryFor, ruleFrom, scheduleFrom } from '#src/lib/from-transaction.ts';
 import { account, choose, mockApi, openMenu, page, placeholderOf, renderApp } from './support/harness.tsx';
 

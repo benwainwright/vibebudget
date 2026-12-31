@@ -13,7 +13,7 @@ export type TakeFingerprint = (tested: TestedCode) => string;
 
 const SETTINGS = /(?:^|\/)(?:package(?:-lock)?\.json|tsconfig[^/]*\.json|vite(?:st)?\.config\.ts|\.nvmrc)$/;
 const READ_BY_TESTS = /^packages\/.*\.(?!tsx?$|css$|md$|png$|svg$)[^./]+$/;
-const TEST_CHOOSER = /^scripts\/validate-change\/src\/.*(?<!\.test)\.ts$/;
+const TEST_CHOOSER = /^scripts\/(?:validate-change|share-tests)\/src\/.*(?<!\.test)\.ts$/;
 
 const RUNS_NOTHING = { codeRunOnLoad: '', importsUsedOnLoad: [] };
 

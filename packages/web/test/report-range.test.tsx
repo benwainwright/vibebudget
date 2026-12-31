@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import dayjs from 'dayjs';
 import { pickedRange } from '#src/lib/picked-range.ts';
 import { presetRange, rangeFromParameters, stepRange } from '#src/lib/report-range.ts';

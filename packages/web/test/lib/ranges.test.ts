@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { forecastRange, lastForecastDay } from '#src/lib/forecast-range.ts';
 import { chosenRange, stepRange, stepWithin } from '#src/lib/report-range.ts';
 import { lastUpcomingDay, upcomingRange } from '#src/lib/upcoming-range.ts';

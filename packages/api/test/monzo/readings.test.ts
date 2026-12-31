@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { ReconnectRequiredError } from '#src/errors.ts';
 import { accountName, mapTransaction } from '#src/monzo/mapping.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';

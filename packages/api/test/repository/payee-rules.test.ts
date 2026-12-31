@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { monzoApp, seed } from '#test/support/payees-fixtures.ts';
 
 const merge = (payees: string[], { withRule = true } = {}) =>

@@ -15,8 +15,13 @@ function list(heading: string, tests: readonly TestResult[]): string[] {
 }
 
 export function summarise({ tests, isComplete }: Results): string {
-  const ended = (outcome: TestResult['outcome']) => tests.filter((test) => test.outcome === outcome);
-  const [passed, failed, flaky, skipped] = [ended('expected'), ended('unexpected'), ended('flaky'), ended('skipped')];
+  const findByOutcome = (outcome: TestResult['outcome']) => tests.filter((test) => test.outcome === outcome);
+  const [passed, failed, flaky, skipped] = [
+    findByOutcome('expected'),
+    findByOutcome('unexpected'),
+    findByOutcome('flaky'),
+    findByOutcome('skipped'),
+  ];
   const counts = [tests, passed, failed, flaky, skipped].map(({ length }) => String(length));
   return [
     '## End-to-end tests',

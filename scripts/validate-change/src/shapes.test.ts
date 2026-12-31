@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { isListOf, isRecord, isText, isTextList } from './shapes.ts';
 
 describe('shapes read from outside', () => {

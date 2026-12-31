@@ -37,9 +37,13 @@ export function apiRequest(call: ApiRequestInput): Request {
     url.searchParams.set(name, String(value));
   }
   const content = contentOf(call);
-  return new Request(url, {
+  const headers = new Headers({ authorization: `Bearer ${token}` });
+  if (content !== null) {
+    headers.set('content-type', content.type);
+  }
+  return new Request(url.href, {
     method: tool.method,
-    headers: { authorization: `Bearer ${token}`, ...(content && { 'content-type': content.type }) },
+    headers,
     ...(content && { body: content.body }),
   });
 }

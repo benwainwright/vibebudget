@@ -1,5 +1,5 @@
 import type { BillAtRisk, BudgetCategoryLine } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { billsWarning, overspentWarning, uncategorisedWarning } from '#src/warnings/describe.ts';
 
 const bill = (name: string, short: number) => ({ categoryId: name.toLowerCase(), name, short }) as BillAtRisk;

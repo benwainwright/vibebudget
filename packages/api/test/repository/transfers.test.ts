@@ -1,5 +1,5 @@
 import { inTextOrder, TRANSFER_CATEGORY_ID, TRANSFER_PAYEE_FIXED } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { Automation } from '#src/automation/automation.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { TransfersStore } from '#src/repository/transfers.ts';

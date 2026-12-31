@@ -1,6 +1,6 @@
 import { currentMonth } from '@budget/core';
 import { screen, within } from '@testing-library/react';
-import { vi } from 'vitest';
+import { vi } from 'bun:test';
 import { line as budgetLine } from './budget-lines.ts';
 import { account, mockApi } from './harness.tsx';
 

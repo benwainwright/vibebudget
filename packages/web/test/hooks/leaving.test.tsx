@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { LeavingPanel } from '#src/components/core/SlideIn/leaving.ts';
 import { useEntered } from '#src/components/core/SlideIn/useEntered.ts';
 import { useLeaving } from '#src/components/core/SlideIn/useLeaving.ts';

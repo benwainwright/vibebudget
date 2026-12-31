@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { isQueryMatch, type Searchable } from '#src/query/match.ts';
 import type { QueryNode } from '#src/query/nodes.ts';
 import { parseQuery } from '#src/query/parse.ts';
@@ -51,6 +51,8 @@ describe('isQueryMatch', () => {
     const isBareMatch = (text: string) => isQueryMatch({ query: query(text), item: bare, names });
     expect(isBareMatch('note = milk')).toBe(false);
     expect(isBareMatch('tag = shop')).toBe(false);
+    expect(isBareMatch('category = groceries')).toBe(false);
+    expect(isBareMatch('category = none')).toBe(true);
     expect(isMatch('account = current')).toBe(true);
     expect(isMatch('account = current', { accountId: 'gone' })).toBe(false);
     expect(isMatch('account = all')).toBe(true);

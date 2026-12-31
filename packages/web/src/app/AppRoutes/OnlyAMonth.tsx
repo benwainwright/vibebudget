@@ -8,6 +8,6 @@ interface OnlyAMonthProperties {
 }
 
 export function OnlyAMonth({ children }: OnlyAMonthProperties) {
-  const { month = '' } = useParams();
-  return isMonth(month) ? children : <NotFoundPage />;
+  const { month } = useParams();
+  return month !== undefined && isMonth(month) ? children : <NotFoundPage />;
 }

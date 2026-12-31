@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID, TRANSFER_PAYEE, type Transaction } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import type { RowContext } from '#src/components/domain/transactions/TransactionRow/row-context.ts';
 import { useSplitEditor } from '#src/components/domain/transactions/SplitEditor/useSplitEditor.ts';
 import { useTransfersRow } from '#src/components/features/transactions/TransfersRow/useTransfersRow.ts';

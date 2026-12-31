@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { DEFAULT_NOTIFICATION_SETTINGS, NOTIFICATION_KINDS, recordOf } from '@budget/core';
 import { useAppBadge } from '#src/components/features/frame/AppBadge/useAppBadge.ts';
 import { badgedBrowser, forgetBrowser, pushBrowser } from '#test/support/push-browser.ts';

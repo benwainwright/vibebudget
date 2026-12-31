@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { arePayeesAlike, hasSimilarText, pairDistance, substringDistance } from '#src/index.ts';
 
 describe('fuzzy matching', () => {

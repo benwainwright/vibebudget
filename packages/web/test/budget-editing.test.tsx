@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { assignInBudget, moveInBudget } from '#src/budget/assign-in-budget.ts';
 import { partlyFundedBy, shownGroups } from '#src/budget/shown-groups.ts';
 import { evaluateMoneyInput } from '#src/lib/money-input.ts';

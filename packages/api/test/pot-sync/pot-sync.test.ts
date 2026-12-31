@@ -1,5 +1,5 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { balances, monzoApp, potBalances, setUpBudget } from '#test/support/pots-fixtures.ts';
 
@@ -253,7 +253,7 @@ describe('money moved in and out of pots', () => {
     await bill('Water Co');
     expect(await monzoApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty('imported', 2);
     const { items: fromPot } = await monzoApp.call.body('GET', `/transactions?accountId=${accountId}&potId=pot_mock_bills`);
-    expect(fromPot.map((item) => [item.payee, item.amount, item.categoryId])).toEqual(
+    expect(fromPot.map((item) => [item.payee, item.amount, item.categoryId])).toEqual<unknown>(
       expect.arrayContaining([
         ['Water Co', -1500, null],
         ['Transfer', 1500, TRANSFER_CATEGORY_ID],

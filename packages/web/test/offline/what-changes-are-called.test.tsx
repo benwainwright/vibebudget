@@ -1,7 +1,7 @@
 import { formatDate } from '#src/lib/format.ts';
 import type { ExpectedPayment, RecurringSummary, ToCategorise } from '@budget/core';
 import { act } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';
 import { useLineEdits } from '#src/budget/useLineEdits.ts';
 import { useMoveMoney } from '#src/budget/useMoveMoney.ts';

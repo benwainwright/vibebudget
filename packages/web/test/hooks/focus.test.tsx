@@ -2,7 +2,7 @@ import { opensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { Announcer } from '#src/components/core/Announcer/Announcer.tsx';
 import { useAnnouncer } from '#src/components/core/Announcer/useAnnouncer.ts';
 import { useChoiceList } from '#src/components/core/ChoiceList/useChoiceList.ts';
@@ -83,7 +83,10 @@ describe('useKeptFocus', () => {
 
   it('opens a keyboard on a phone only for someone using one', async () => {
     const { rerender } = render(<List names={['One']} />);
-    vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function isMatching(this: HTMLElement, selector) {
+    vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function isMatching(
+      this: HTMLElement,
+      selector: string,
+    ): this is HTMLElement {
       return selector !== ':focus-visible' && Element.prototype.matches.call(this, selector);
     });
     act(() => {

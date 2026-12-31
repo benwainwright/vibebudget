@@ -1,4 +1,4 @@
-import { expect } from 'vitest';
+import { expect } from 'bun:test';
 import { OWNER_ID, webhookSecret } from '#src/auth.ts';
 import { captureLog } from './captured-log.ts';
 import { perTest } from './per-test.ts';

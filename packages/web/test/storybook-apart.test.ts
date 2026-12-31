@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'bun:test';
 import type { NotificationInstance } from 'antd/es/notification/interface';
 import { holdNotification } from '#src/notify/notify.ts';
 import { browser } from '#src/lib/sent-to-monzo.ts';

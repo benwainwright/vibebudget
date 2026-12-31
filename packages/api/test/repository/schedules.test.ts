@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { testApp } from '#test/support/review-fixes-fixtures.ts';
 
 describe('a schedule’s next payment', () => {

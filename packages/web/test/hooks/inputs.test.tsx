@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useDatePanel } from '#src/components/core/DatePanel/useDatePanel.ts';
 import { useFocusOnceOpen } from '#src/components/core/FocusOnceOpen/useFocusOnceOpen.ts';
 import { focusInView } from '#src/lib/focus-in-view.ts';
@@ -72,7 +72,7 @@ describe('useMoneyInput', () => {
   ])('reads “$text” as $shown', ({ text, shown, saved }) => {
     const { result, onCommit } = typing(text);
     expect(result.current.text).toBe(shown);
-    expect(onCommit.mock.calls).toEqual(saved);
+    expect(onCommit.mock.calls).toEqual<unknown>(saved);
   });
 
   it('says when what was typed isn’t an amount', () => {

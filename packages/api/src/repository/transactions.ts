@@ -83,7 +83,7 @@ interface PageTransactionsInput {
   filter: TransactionFilter;
   limit: number;
   cursor?: string | undefined;
-  transactionOrder?: TransactionOrder;
+  transactionOrder: TransactionOrder;
 }
 
 export class TransactionsStore {
@@ -168,7 +168,7 @@ export class TransactionsStore {
     filter,
     limit,
     cursor,
-    transactionOrder: { sort = 'date', order = 'desc' } = {},
+    transactionOrder: { sort = 'date', order = 'desc' },
   }: PageTransactionsInput): Promise<TransactionPage> {
     const { keyed, position, offset } = pageStart(cursor, { sort, order });
     const rows = await this.database

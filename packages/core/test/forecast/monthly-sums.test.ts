@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { MonthlySums } from '#src/forecast/monthly-sums.ts';
 
 it('adds up each category by month, keeping money with no category apart', () => {

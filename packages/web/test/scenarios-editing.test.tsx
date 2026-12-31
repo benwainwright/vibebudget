@@ -1,7 +1,7 @@
 import { formatDate } from '#src/lib/format.ts';
 import { INCOME_CATEGORY_ID, type RecurringTransaction } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { type Base, standIn } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { addedPayment } from '#src/pages/ForecastPage/ScenarioCell/edited-payment.ts';
 import { choose, closeDialog, onPhone } from './support/harness.tsx';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { formatMoney, parseMoney, sum, toDecimalString } from '#src/index.ts';
 
 describe('parseMoney', () => {

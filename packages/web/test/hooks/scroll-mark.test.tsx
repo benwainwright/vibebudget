@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { ScrollMark } from '#src/components/core/ScrollMark/ScrollMark.tsx';
 import { mockApi, renderApp } from '#test/support/harness.tsx';
 import { useScrollMark } from '#src/components/core/ScrollMark/useScrollMark.ts';

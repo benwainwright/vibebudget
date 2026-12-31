@@ -2,7 +2,7 @@ import { type Transaction, inTextOrder, hasText } from '@budget/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { browserCache } from '#src/app/query-client.ts';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import { adjustBalance, inOrder, updateList } from '#src/cache/lists.ts';
@@ -62,7 +62,7 @@ describe('cache helpers', () => {
     );
     expect(ids(client, { accountId: 'acc-1' })).toEqual([['c']]);
     expect(ids(client, {})).toEqual([['a']]);
-    expect(client.getQueryData(queries.categoryActivity('2026-12', 'rent').queryKey)).toBe(activity);
+    expect(client.getQueryData(queries.categoryActivity('2026-12', 'rent').queryKey)).toBe<unknown>(activity);
   });
 
   it('adjusts balances, edits lists and orders items', () => {

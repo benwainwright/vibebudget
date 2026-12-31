@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { mockApi, renderApp } from '#test/support/harness.tsx';
 
 const LOADING = '.ant-spin, .ant-skeleton';

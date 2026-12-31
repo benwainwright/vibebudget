@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { findDependencies, findImporters, readModules } from './import-graph.ts';
 
 const findImportersIn = (sources: Record<string, string>) => {

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { describeSurroundings } from './surroundings.ts';
 
 test('changes with the day and with the installed packages, not with the time', () => {

@@ -1,5 +1,5 @@
 import { BANK_KEEPS_TRANSACTIONS, BANK_SETS_AMOUNT_AND_DATE } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
 
 const fromBank = async () => {
@@ -25,14 +25,14 @@ describe('a transaction in an account linked to the bank', () => {
     expect(await testApp.call.error('DELETE', `/transactions/${id}`)).toBe(BANK_KEEPS_TRANSACTIONS);
     const { body } = await testApp.call('POST', '/transactions/bulk-delete', { ids: [id, market] });
     expect(body).toEqual({ changed: 1, skipped: [{ id, reason: BANK_KEEPS_TRANSACTIONS }] });
-    expect(await inAccount()).toEqual([expect.objectContaining({ id })]);
+    expect(await inAccount()).toEqual<unknown>([expect.objectContaining({ id })]);
   });
 
   it('keeps its amount and date, whatever else changes', async () => {
     const id = await fromBank();
     expect(await testApp.call.error('PATCH', `/transactions/${id}`, { amount: -1, note: 'Mine' })).toBe(BANK_SETS_AMOUNT_AND_DATE);
     expect(await testApp.call.error('PATCH', `/transactions/${id}`, { date: '2026-12-01', note: 'Mine' })).toBe(BANK_SETS_AMOUNT_AND_DATE);
-    expect(await inAccount()).toEqual([expect.objectContaining({ amount: -1250, date: '2026-12-15', note: '' })]);
+    expect(await inAccount()).toEqual<unknown>([expect.objectContaining({ amount: -1250, date: '2026-12-15', note: '' })]);
     const changes = { amount: -1250, date: '2026-12-15', note: 'Mine', payee: 'Pret', categoryId: seeded.food };
     expect(await testApp.call.body('PATCH', `/transactions/${id}`, changes)).toMatchObject(changes);
   });

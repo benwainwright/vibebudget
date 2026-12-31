@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';
@@ -46,7 +46,7 @@ describe('the sync that runs every minute', () => {
   });
 
   it('syncs when it starts, then only once money has moved', async () => {
-    expect(await quickSync()).toEqual([{ accountId: seeded.monzo, imported: 0 }]);
+    expect(await quickSync()).toEqual<unknown>([{ accountId: seeded.monzo, imported: 0 }]);
     later(MINUTE);
     expect(await quickSync()).toEqual([]);
 
@@ -54,7 +54,7 @@ describe('the sync that runs every minute', () => {
     await database.execute(sql`update accounts set created_at = '2026-12-14T00:00:00Z' where pot_of is not null`);
     await payForTrain();
     later(MINUTE);
-    expect(await quickSync()).toEqual([{ accountId: seeded.monzo, imported: 1 }]);
+    expect(await quickSync()).toEqual<unknown>([{ accountId: seeded.monzo, imported: 1 }]);
     expect(await ledger()).toContain('Train Co');
     expect(seeded.logs.filter((line) => line.startsWith('[sync] Quick sync')).map((line) => /"why":"([^"]+)"/.exec(line)?.[1])).toEqual([
       'nothing to compare with',
@@ -81,7 +81,7 @@ describe('the sync that runs every minute', () => {
       balance.mockRejectedValueOnce(new MonzoError(401, '{}'));
     }
     later(MINUTE);
-    expect(await quickSync()).toEqual([{ accountId: seeded.monzo, imported: 0 }]);
+    expect(await quickSync()).toEqual<unknown>([{ accountId: seeded.monzo, imported: 0 }]);
     expect(refresh).toHaveBeenCalledOnce();
     later(MINUTE);
     expect(await quickSync()).toEqual([]);

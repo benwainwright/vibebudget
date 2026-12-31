@@ -1,6 +1,6 @@
 import { cellsIn } from '#test/support/finding.ts';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { byTag, UNTAGGED } from '#src/components/features/reports/PayeeReport/by-tag.ts';
 import { presetRange } from '#src/lib/report-range.ts';
 import { mockApi, renderApp } from './support/harness.tsx';

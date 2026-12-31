@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { monzoApp } from '#test/support/pots-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
@@ -78,6 +78,6 @@ describe('a payment Monzo still has pending', () => {
     await choose({ categoryId: 'transfer', transferAccountId: cash.id });
     await settleAtMonzo(accountId);
     const { items } = await monzoApp.call.body('GET', `/transactions?accountId=${cash.id}`);
-    expect(items).toEqual([expect.objectContaining({ amount: 350, categoryId: 'transfer', transferAccountId: accountId })]);
+    expect(items).toEqual<unknown>([expect.objectContaining({ amount: 350, categoryId: 'transfer', transferAccountId: accountId })]);
   });
 });

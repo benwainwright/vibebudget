@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { OWNER_ID, webhookSecret } from '#src/auth.ts';
 import { People } from '#src/people.ts';
 import { Seal } from '#src/seal.ts';
@@ -150,7 +150,7 @@ describe('each person’s bank', () => {
     vi.spyOn(testApp.bank, 'syncAll').mockRejectedValue(new Error('broken'));
     const { response } = await testApp.cron('sync');
     const daily = (await response.json()) as { people: { person: string }[] };
-    expect(daily.people).toEqual([
+    expect(daily.people).toEqual<unknown>([
       { person: 'owner', error: 'broken' },
       { person: sam.id, results: [] },
     ]);

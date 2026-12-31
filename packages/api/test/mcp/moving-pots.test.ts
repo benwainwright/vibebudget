@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { connectMcp } from '#test/support/mcp-client.ts';
 import { monzoApp, potBalances, setUpBudget } from '#test/support/pots-fixtures.ts';

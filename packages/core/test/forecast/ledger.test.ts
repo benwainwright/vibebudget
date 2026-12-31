@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { type BudgetInput, forecast, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
 import { schedule, setup, yearly } from '#test/support/forecast.ts';
 
@@ -213,7 +213,7 @@ describe('forecast, playing the budget forward', () => {
       expect(later.events).toEqual(whole.events.filter((event) => event.date >= '2027-01-10' && event.date <= '2027-02-20'));
       expect(later.months.map((month) => month.month)).toEqual(['2027-01', '2027-02']);
 
-      expect(later.months.map((month) => month.growth)).toEqual([whole.months[1]?.growth, null]);
+      expect(later.months.map((month) => month.growth)).toEqual<unknown>([whole.months[1]?.growth, null]);
 
       expect(example({ between: { from: '2026-11-01', to: '2026-12-20' } })).toMatchObject({ from: '2026-12-15', to: '2026-12-20' });
       expect(example({ between: { from: '2026-11-01', to: '2026-11-20' } })).toMatchObject({ from: '2026-12-15', to: '2026-12-15' });
@@ -285,7 +285,7 @@ describe('forecast, playing the budget forward', () => {
         budget: { ...base, categories: base.categories.map((each) => ({ ...each, hidden: isHidden })) },
       });
     const result = play(true);
-    expect(result.events.map((event) => event.name)).toEqual(expect.arrayContaining(['car', 'food', 'Pay']));
+    expect(result.events.map((event) => event.name)).toEqual<unknown>(expect.arrayContaining(['car', 'food', 'Pay']));
     expect(result).toEqual(play(false));
   });
 });

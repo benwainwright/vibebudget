@@ -1,5 +1,5 @@
 import { definedOnly } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { anyText, textMatching } from '#test/support/matchers.ts';
 import { NOW } from '#test/support/now.ts';
 import { perTest } from '#test/support/per-test.ts';
@@ -20,7 +20,7 @@ describe('access tokens', () => {
   it('makes a token, shown once, that reads the API but changes nothing', async () => {
     const made = await testApp.call('POST', '/access-tokens', { name: 'Statement check' });
     expect(made.status).toBe(201);
-    expect(made.body).toEqual({
+    expect(made.body).toEqual<unknown>({
       id: anyText,
       name: 'Statement check',
       canChange: false,

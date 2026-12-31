@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { between, fuzzy, seed, testApp } from '#test/support/automation-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
 
@@ -147,7 +147,7 @@ describe('rules', () => {
     await testApp.call('PATCH', `/transactions/${typed.id}`, { memo: '' });
     expect(await testApp.call.body('POST', '/rules/apply')).toMatchObject({ memos: 1 });
     await testApp.call('DELETE', `/categories/${groceries}`);
-    expect(await testApp.call.body('GET', '/rules')).toEqual([
+    expect(await testApp.call.body('GET', '/rules')).toEqual<unknown>([
       expect.objectContaining({ id: rule.id, memo: 'Film night', categoryId: null }),
     ]);
     expect(await testApp.call.status('PATCH', `/rules/${rule.id}`, { memo: null })).toBe(400);

@@ -132,7 +132,9 @@ function span({ today, unit, from, to }: { today: IsoDate; unit: Unit; from: num
 const DAYS_FROM_TODAY: Record<string, number> = { today: 0, yesterday: -1, tomorrow: 1 };
 const UNITS_FROM_THIS: Record<string, number> = { this: 0, last: -1, next: 1 };
 
-function relativeRange([first = '', second, third]: readonly string[], today: IsoDate): { from: IsoDate; to: IsoDate } {
+function relativeRange(words: readonly string[], today: IsoDate): { from: IsoDate; to: IsoDate } {
+  const [, second, third] = words;
+  const first = required(words[0]);
   const days = valueIfKnown(DAYS_FROM_TODAY, first);
   if (days !== undefined) {
     return span({ today, unit: 'day', from: days, to: days + 1 });

@@ -12,7 +12,6 @@ interface BulkCategoryProperties
 const FIRST = [plainChoice({ id: KEEP, name: 'Leave as it is' }), NONE];
 
 export function BulkCategory({ category, setCategory, context, error }: Readonly<BulkCategoryProperties>) {
-  const { accounts = [] } = context;
   return (
     <CategorySelect
       label="Category"
@@ -21,7 +20,7 @@ export function BulkCategory({ category, setCategory, context, error }: Readonly
       onChange={setCategory}
       first={FIRST}
       isRequired
-      transferAccounts={accounts.filter((account) => !account.closed)}
+      transferAccounts={context.accounts?.filter((account) => !account.closed)}
     />
   );
 }

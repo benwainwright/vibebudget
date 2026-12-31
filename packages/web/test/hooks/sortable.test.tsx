@@ -3,7 +3,7 @@ import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { ReactNode } from 'react';
 import { valueFor } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useAnnouncer } from '#src/components/core/Announcer/useAnnouncer.ts';
 import { DRAG_HELP } from '#src/components/core/Sortable/drag-help.ts';
 import { HandleContext, LanesContext, ListContext } from '#src/components/core/Sortable/contexts.ts';

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 import { tx } from '#test/support/monzo-fixtures.ts';
@@ -60,7 +60,7 @@ describe('MonzoClient', () => {
     const client = new MonzoClient({ clientId: 'c', clientSecret: 's', apiUrl: 'http://monzo.test', fetch, now: inJanuary2026 });
     expect(await client.transactions({ accessToken: 'token', accountId: 'acc', since: '2024-01-01T00:00:00Z' })).toHaveLength(3);
     const windows = fetch.mock.calls.map(([url]) => {
-      const parameters = new URL(url).searchParams;
+      const parameters = new URL(url as string).searchParams;
       return [parameters.get('since'), parameters.get('before')];
     });
     expect(windows).toEqual([

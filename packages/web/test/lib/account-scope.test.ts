@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { Account } from '@budget/core';
 import { accountScope } from '#src/lib/account-scope.ts';
 import { account } from '#test/support/harness.tsx';

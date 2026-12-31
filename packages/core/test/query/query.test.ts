@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { dateBounds, parseRuleStatement, similarPayments } from '#src/index.ts';
 import { completeQuery, highlightQuery, quoteValue } from '#src/query/complete.ts';
 import { operatorsFor, tokenize } from '#src/query/language.ts';

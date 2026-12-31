@@ -4,6 +4,8 @@ import { ChangedElsewhereError } from '#src/errors.ts';
 
 type Changes = z.infer<typeof updateTransactionSchema>;
 
+type SeenChanges = Changes & { was: NonNullable<Changes['was']> };
+
 const DETAILS = [
   ['date', 'date'],
   ['amount', 'amount'],
@@ -17,7 +19,7 @@ const DETAILS = [
 
 const isSame = (first: unknown, second: unknown) => JSON.stringify(first) === JSON.stringify(second);
 
-export function requireAsSeen(transaction: Transaction, { was = {}, ...wanted }: Changes): void {
+export function requireAsSeen(transaction: Transaction, { was, ...wanted }: SeenChanges): void {
   const changed = DETAILS.filter(
     ([detail]) =>
       valueFor(was, detail) !== undefined &&

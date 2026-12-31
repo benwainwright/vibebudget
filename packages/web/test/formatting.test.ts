@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { CUSTOM, presetPicker } from '#src/lib/custom-choice.ts';
 import { forecastRange, lastForecastDay } from '#src/lib/forecast-range.ts';
 import { amountType, formatDate, money } from '#src/lib/format.ts';
@@ -57,8 +57,8 @@ const range = (query: string) => forecastRange(new URLSearchParams(query), now);
 describe('the days a forecast covers', () => {
   it('is the next 12 months, or as many as the address says', () => {
     const year = { from: '2026-12-24', to: '2027-12-31', preset: '12' };
-    expect(range('')).toEqual(year);
-    expect(range('months=7')).toEqual(year);
+    expect(range('')).toEqual<unknown>(year);
+    expect(range('months=7')).toEqual<unknown>(year);
     expect(range('months=3')).toEqual({ from: '2026-12-24', to: '2027-03-31', preset: '3' });
   });
 

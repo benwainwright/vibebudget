@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { pairKey, similarityKey, similarPayees } from '#src/similar.ts';
 
 const payees = (...names: (string | [string, number])[]) =>

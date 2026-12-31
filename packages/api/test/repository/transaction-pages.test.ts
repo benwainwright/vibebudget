@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { add, category, seeded, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 import { replacePending } from '#test/support/replace-pending.ts';
 
@@ -29,7 +29,7 @@ describe('pages of transactions', () => {
     for (const [index, payee] of ['a', 'b', 'c', 'd', 'e'].entries()) {
       await on(index + 1, payee);
     }
-    expect(await everyPage(`${sorting}limit=2`)).toEqual(pages);
+    expect(await everyPage(`${sorting}limit=2`)).toEqual<unknown>(pages);
   });
 
   it('end with the last full page', async () => {

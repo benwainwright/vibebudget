@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { testApp } from '#test/support/app-fixtures.ts';
 
 describe('accounts', () => {
@@ -13,7 +13,7 @@ describe('accounts', () => {
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ name: 'Joint', balance: 12_345, bank: null, currency: 'GBP' });
     const { items: transactions } = await testApp.call.body('GET', `/transactions?accountId=${created.body.id}`);
-    expect(transactions).toEqual([
+    expect(transactions).toEqual<unknown>([
       expect.objectContaining({ date: '2026-11-30', payee: 'Starting balance', categoryId: INCOME_CATEGORY_ID }),
     ]);
 

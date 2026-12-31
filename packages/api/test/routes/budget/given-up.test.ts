@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, linesOf } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 
 const MONTH = '/budget/2026-12';

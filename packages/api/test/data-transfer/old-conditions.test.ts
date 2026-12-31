@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { Database } from '#src/db/client.ts';
 import { convertConditions } from '#src/db/convert-conditions.ts';
 import { perTest } from '#test/support/per-test.ts';

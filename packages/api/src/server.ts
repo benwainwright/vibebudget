@@ -6,7 +6,7 @@ import { loadConfig } from './config.ts';
 
 const DEFAULT_PORT = 3001;
 
-const config = loadConfig(process.env, { development: process.env['NODE_ENV'] !== 'production' });
+const config = loadConfig(process.env, { development: process.env.NODE_ENV !== 'production' });
 const { app } = await bootstrap({ config, migrationsFolder: fileURLToPath(new URL('../drizzle', import.meta.url)) });
 const port = Number(process.env['PORT'] ?? DEFAULT_PORT);
 serve({ fetch: app.fetch, port }, () => {

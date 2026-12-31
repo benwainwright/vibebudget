@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { add, category, inAccount, seeded, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const schedule = async (name: string, categoryId: string | null = null) => {

@@ -1,6 +1,6 @@
 import { type Account, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { KeyboardEvent } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { balanceReason } from '#src/components/domain/forecast/BudgetBalance/balance-text.ts';
 import { summarise } from '#src/components/features/budget/CategorySummary/summarise.ts';
 import { pounds } from '#src/components/features/forecast/ForecastCharts/chart-style.ts';

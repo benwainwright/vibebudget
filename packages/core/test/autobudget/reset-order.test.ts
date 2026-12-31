@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { autoBudget, computeBudget, INCOME_CATEGORY_ID, linesOf, type BudgetInput, type Month } from '#src/index.ts';
 import { budget, schedule, target } from '#test/support/auto-budget.ts';
 

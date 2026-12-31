@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { sendNotification } from 'web-push';
 import { vapidKeys, webPushSender } from '#src/warnings/push-sender.ts';
 import { Warnings } from '#src/warnings/warnings.ts';
@@ -101,7 +101,7 @@ describe('warnings that turn red', () => {
       [phone.endpoint, 'bills'],
       [laptop.endpoint, 'bills'],
     ]);
-    expect(monzoApp.pushes[0]).toEqual({
+    expect(monzoApp.pushes[0]).toEqual<unknown>({
       endpoint: phone.endpoint,
       origin: 'https://budget.test',
       payload: {
@@ -123,7 +123,7 @@ describe('warnings that turn red', () => {
     expect(await sync()).toEqual([]);
     await spend(food, -1000);
     expect(await sync()).toEqual(['overspent', 'forecast']);
-    expect(monzoApp.pushes.map((push) => push.payload)).toEqual([
+    expect(monzoApp.pushes.map((push) => push.payload)).toEqual<unknown>([
       { card: 'overspent', title: 'Food is overspent', body: 'Food by £10.00. Tap to cover it.', url: '/', badge: 2 },
       {
         card: 'forecast',
@@ -204,7 +204,7 @@ describe('warnings that turn red', () => {
       monzoApp.call('POST', '/transactions', { accountId: account.id, date: '2026-12-10', payee, amount: 1000 });
     await income('Mystery');
     expect(await sync()).toEqual(['uncategorised']);
-    expect(monzoApp.pushes.at(-1)?.payload).toEqual({
+    expect(monzoApp.pushes.at(-1)?.payload).toEqual<unknown>({
       card: 'uncategorised',
       title: '1 transaction needs a category',
       body: 'No rule matched them. Tap to categorise them.',
@@ -277,7 +277,7 @@ describe('choosing what to be told about', () => {
     await monzoApp.call('PUT', '/settings/notifications/overspent', { notify: false, badge: true });
     await spend(await category('Food'), -1000);
     expect(await sync()).toEqual(['forecast']);
-    expect(monzoApp.pushes.map((push) => push.payload)).toEqual([expect.objectContaining({ card: 'forecast', badge: 2 })]);
+    expect(monzoApp.pushes.map((push) => push.payload)).toEqual<unknown>([expect.objectContaining({ card: 'forecast', badge: 2 })]);
     await monzoApp.call('PUT', '/settings/notifications/overspent', { notify: true, badge: true });
     expect(await sync()).toEqual([]);
   });
@@ -289,7 +289,7 @@ describe('choosing what to be told about', () => {
     await monzoApp.call('PUT', '/settings/notifications/overspent', { notify: true, badge: false });
     await spend(await category('Food'), -1000);
     await sync();
-    expect(monzoApp.pushes.map((push) => [push.payload['card'], push.payload['badge']])).toEqual([
+    expect(monzoApp.pushes.map((push) => [push.payload['card'], push.payload['badge']])).toEqual<unknown>([
       ['overspent', 1],
       ['forecast', 1],
     ]);

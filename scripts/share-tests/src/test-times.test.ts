@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'bun:test';
 import { NO_TIMES, readTimes, writeTimes } from './test-times.ts';
 
 const FOLDER = mkdtempSync(path.join(tmpdir(), 'test-times-'));

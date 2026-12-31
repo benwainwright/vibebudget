@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { add, category, seeded, spend, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const list = async (query: string) => await testApp.call.body('GET', `/transactions?${query}`);

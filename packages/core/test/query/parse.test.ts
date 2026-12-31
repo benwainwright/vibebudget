@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { isQueryMatch, type Searchable } from '#src/query/match.ts';
 import type { QueryNode } from '#src/query/nodes.ts';
 import { parsedOrError, ParseError } from '#src/query/parse-error.ts';

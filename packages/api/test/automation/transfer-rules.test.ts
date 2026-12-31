@@ -1,5 +1,5 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { Automation } from '#src/automation/automation.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { queryOf } from '#test/support/query-of.ts';

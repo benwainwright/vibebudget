@@ -1,6 +1,6 @@
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 

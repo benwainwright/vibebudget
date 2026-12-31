@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { composeStories, type Meta, type StoryObj } from '@storybook/react-vite';
 import { act, render } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'bun:test';
 import preview from '#storybook/preview.tsx';
 import { chooseReplies } from '#stories/support/chosen-replies.ts';
 import { repliesIn } from '#stories/support/on-page.ts';

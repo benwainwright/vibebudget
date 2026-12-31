@@ -21,6 +21,7 @@ api/_lib
 /e2e-files-*.txt
 
 # Unit test results from each shard, merged for coverage
-.vitest/
+coverage/shards/
+/.worktrees
 token
 .claude/settings.local.json

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'bun:test';
 import { seeded, spend, testApp } from '#test/support/transfers-fixtures.ts';
 
 const TAKEN = 6000;

@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { arrangeBudget } from '#src/budget/arrange-budget.ts';
 import { account, choose, emptyBudget, findOption, mockApi, openListOptions, renderApp, chooseMore } from './support/harness.tsx';
 

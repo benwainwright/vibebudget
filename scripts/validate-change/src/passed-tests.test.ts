@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { LIST_ALL_FILES, readCodebase } from './codebase.ts';
 import { prepareFingerprints } from './fingerprint.ts';
 import { describePasses, splitTests, type Pass } from './passed-tests.ts';
@@ -48,15 +48,20 @@ const readCode = async (sources: Sources, surroundings: string) => {
   return { codebase, takeFingerprint: prepareFingerprints(codebase, surroundings) };
 };
 
-const pass = async (filesLoaded: string[] = []): Promise<Pass[]> => {
+const SAVED_AT = 1_000_000;
+const MINUTE = 60_000;
+
+const pass = async (filesLoaded: string[] = [], failure?: string): Promise<Pass[]> => {
   const code = await readCode(BEFORE, 'today');
-  return describePasses([{ test: TEST, filesRun: FILES_RUN, filesLoaded, setupFiles: [SETUP] }], code);
+  const run = { test: TEST, filesRun: FILES_RUN, filesLoaded, setupFiles: [SETUP] };
+  const runs = [failure === undefined ? run : { ...run, failure }];
+  return describePasses({ ...code, runs, savedAt: SAVED_AT });
 };
 
 const isSkippedAfter = async (changes: Sources, { surroundings = 'today', loaded = [] as string[] } = {}) => {
   const [passed] = await pass(loaded);
   const { takeFingerprint } = await readCode({ ...BEFORE, ...changes }, surroundings);
-  return splitTests([TEST], { readPass: () => passed, takeFingerprint }).alreadyPassed.length === 1;
+  return splitTests([TEST], { readPass: () => passed, takeFingerprint, now: SAVED_AT }).alreadyPassed.length === 1;
 };
 
 test.each<[string, Sources]>([
@@ -64,12 +69,18 @@ test.each<[string, Sources]>([
   ['what a page it never opened does', { [POTS]: POTS_SOURCE.replace('=> most', '=> most + 1') }],
   [
     'the parts such a page is made of',
-    { [POTS]: `import { Row } from './Row.tsx';\n${POTS_SOURCE}`, 'packages/web/src/Row.tsx': 'export const Row = () => 1;' },
+    {
+      [POTS]: `import { Row } from './Row.tsx';\n${POTS_SOURCE}`,
+      'packages/web/src/Row.tsx': 'export const Row = () => 1;',
+    },
   ],
   ['a file it never loads', { 'packages/core/src/first.ts': 'export const one = 1, two = 3;' }],
   [
     'what else the core offers',
-    { [CORE]: `${CORE_SOURCE}\nexport * from './more.ts';`, 'packages/core/src/more.ts': 'export const more = 1;' },
+    {
+      [CORE]: `${CORE_SOURCE}\nexport * from './more.ts';`,
+      'packages/core/src/more.ts': 'export const more = 1;',
+    },
   ],
   ['a document or a style', { 'README.md': 'Bye', 'packages/web/src/styles.css': 'b {}' }],
 ])('skips a test that passed after a change to %s', async (_change, changes) => {
@@ -106,8 +117,13 @@ test('runs a test again when a file it ran has gone, or when it never passed', a
   const [passed] = await pass();
   const remaining = Object.fromEntries(Object.entries(BEFORE).filter(([file]) => file !== RULES));
   const { takeFingerprint } = await readCode(remaining, 'today');
-  expect(splitTests([TEST], { readPass: () => passed, takeFingerprint })).toEqual({ toRun: [TEST], alreadyPassed: [] });
-  expect(splitTests([TEST], { readPass: () => undefined, takeFingerprint }).toRun).toEqual([TEST]);
+  expect(splitTests([TEST], { readPass: () => passed, takeFingerprint, now: SAVED_AT })).toEqual({
+    toRun: [TEST],
+    alreadyPassed: [],
+    alreadyFailed: [],
+  });
+  const memory = { readPass: () => undefined, takeFingerprint, now: SAVED_AT };
+  expect(splitTests([TEST], memory).toRun).toEqual([TEST]);
 });
 
 test('remembers nothing about a test that loaded a file it cannot watch', async () => {
@@ -116,5 +132,30 @@ test('remembers nothing about a test that loaded a file it cannot watch', async 
 
 test('remembers nothing about the tests of scripts, which look around the repository', async () => {
   const run = { test: 'scripts/check.test.ts', filesRun: [], filesLoaded: [], setupFiles: [] };
-  expect(describePasses([run], await readCode(BEFORE, 'today'))).toEqual([]);
+  const code = await readCode(BEFORE, 'today');
+  expect(describePasses({ ...code, runs: [run], savedAt: SAVED_AT })).toEqual([]);
+});
+
+const splitAfterFailing = async (changes: Sources, minutesLater = 0) => {
+  const [failed] = await pass([], 'expected 2');
+  const { takeFingerprint } = await readCode({ ...BEFORE, ...changes }, 'today');
+  const now = SAVED_AT + minutesLater * MINUTE;
+  return splitTests([TEST], { readPass: () => failed, takeFingerprint, now });
+};
+
+test('reuses a recent failure, with what the test printed, while nothing it can reach changes', async () => {
+  await expect(splitAfterFailing({}, 14)).resolves.toEqual({
+    toRun: [],
+    alreadyPassed: [],
+    alreadyFailed: [{ test: TEST, output: 'expected 2', savedAt: SAVED_AT }],
+  });
+});
+
+test('runs a failed test again once the failure is 15 minutes old', async () => {
+  await expect(splitAfterFailing({}, 15)).resolves.toMatchObject({ toRun: [TEST] });
+});
+
+test('runs a failed test again after a change to anything it can reach, even unrun code', async () => {
+  const changes = { [POTS]: POTS_SOURCE.replace('=> most', '=> most + 1') };
+  await expect(splitAfterFailing(changes)).resolves.toMatchObject({ toRun: [TEST] });
 });

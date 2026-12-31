@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 describe('transfers that can’t be made', () => {
@@ -14,7 +14,7 @@ describe('transfers that can’t be made', () => {
     for (const transferAccountId of [seeded.current, 'missing']) {
       const change = { categoryId: TRANSFER_CATEGORY_ID, transferAccountId };
       expect(await testApp.call.status('PATCH', `/transactions/${id}`, change)).toBeGreaterThanOrEqual(400);
-      expect(await inAccount(seeded.current)).toEqual([before]);
+      expect(await inAccount(seeded.current)).toEqual<unknown>([before]);
     }
     const other = await spend({ accountId: seeded.savings, amount: -700 });
     const bulk = await testApp.call('POST', '/transactions/bulk', {
@@ -61,8 +61,8 @@ describe('both sides of a transfer', () => {
     await rule('payee = ATM', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.cash });
     await rule('payee = "Paid in"', { categoryId: food.id });
     await testApp.call('POST', '/rules/apply');
-    expect(await inAccount(seeded.current)).toEqual([expect.objectContaining({ id: out.id, transferAccountId: seeded.cash })]);
-    expect(await inAccount(seeded.cash)).toEqual([
+    expect(await inAccount(seeded.current)).toEqual<unknown>([expect.objectContaining({ id: out.id, transferAccountId: seeded.cash })]);
+    expect(await inAccount(seeded.cash)).toEqual<unknown>([
       expect.objectContaining({ id: back.id, categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.current }),
     ]);
   });
@@ -75,7 +75,7 @@ describe('both sides of a transfer', () => {
     });
     const [side] = await inAccount(seeded.cash);
     await testApp.call('PATCH', `/transactions/${side!.id}`, { amount: 4500, date: '2026-12-12' });
-    expect(await inAccount(seeded.current)).toEqual([expect.objectContaining({ id, amount: -4500, date: '2026-12-12' })]);
+    expect(await inAccount(seeded.current)).toEqual<unknown>([expect.objectContaining({ id, amount: -4500, date: '2026-12-12' })]);
   });
 });
 
@@ -96,7 +96,7 @@ describe('a rule that makes transfers, applied to what has a category', () => {
     ]);
     const applied = await testApp.call('POST', `/rules/${rule.id}/recategorise`);
     expect(applied).toMatchObject({ status: 200, body: { recategorised: 1 } });
-    expect(await inAccount(seeded.cash)).toEqual([
+    expect(await inAccount(seeded.cash)).toEqual<unknown>([
       expect.objectContaining({ amount: 900, categoryId: food.id }),
       expect.objectContaining({ amount: 2000, transferAccountId: seeded.current }),
     ]);

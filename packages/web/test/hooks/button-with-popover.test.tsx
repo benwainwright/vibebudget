@@ -1,6 +1,6 @@
 import { render, renderHook, screen, act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { ButtonWithPopover } from '#src/components/core/ButtonWithPopover/ButtonWithPopover.tsx';
 import { useButtonWithPopover } from '#src/components/core/ButtonWithPopover/useButtonWithPopover.ts';
 

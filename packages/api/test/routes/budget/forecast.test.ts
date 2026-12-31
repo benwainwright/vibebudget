@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { queryOf } from '#test/support/query-of.ts';
 import { category, seeded, testApp } from '#test/support/review-fixes-fixtures.ts';
 
@@ -26,7 +26,7 @@ describe('forecast report', () => {
 
     const result = await testApp.call.body('GET', '/reports/forecast');
     expect(result).toMatchObject({ from: '2026-12-14', to: '2027-12-31', opening: 100_000, firstShortDay: '2027-01-20' });
-    expect(result.events.slice(0, 2)).toEqual([
+    expect(result.events.slice(0, 2)).toEqual<unknown>([
       expect.objectContaining({ date: '2026-12-20', name: 'Rent', amount: -80_000, balance: 20_000 }),
       expect.objectContaining({ date: '2027-01-20', name: 'Rent', amount: -80_000, balance: -60_000 }),
     ]);

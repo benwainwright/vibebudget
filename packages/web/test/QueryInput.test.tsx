@@ -2,7 +2,7 @@ import { completeQuery, completeStatement } from '@budget/core';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { QueryInput } from '#src/components/domain/rules/QueryInput/QueryInput.tsx';
 import { suggest } from '#src/components/domain/rules/QueryInput/suggest.ts';
 import type { ValueField } from '#src/components/domain/rules/QueryInput/types.ts';
@@ -62,7 +62,9 @@ describe('suggest', () => {
   });
 
   it('suggests a list after in, its values, and a comma or the end of it', () => {
-    expect(suggest(completeQuery('category ', 9), values)).toContainEqual(expect.objectContaining({ label: 'in', insert: 'in [' }));
+    expect(suggest(completeQuery('category ', 9), values)).toContainEqual<unknown>(
+      expect.objectContaining({ label: 'in', insert: 'in [' }),
+    );
     expect(labels('category in ')).toEqual(['[']);
     expect(labels('category in [')).toEqual(['Eating out', 'Fun']);
     expect(suggest(completeQuery('category in [', 13), values)[0]?.insert).toBe('"Eating out"');
@@ -110,7 +112,12 @@ describe('searchValues', () => {
     expect(searchValues('tag', data)).toEqual(['shop']);
     expect(searchValues('direction', data)).toEqual(['in', 'out']);
     expect(searchValues('date', data)).toContain('last month');
-    expect(searchValues('month', data)).toEqual(['this month', 'last month', 'next month', expect.stringMatching(/^\d{4}-\d{2}$/)]);
+    expect(searchValues('month', data)).toEqual<unknown>([
+      'this month',
+      'last month',
+      'next month',
+      expect.stringMatching(/^\d{4}-\d{2}$/),
+    ]);
     expect(
       searchValues('transfer', { ...data, accounts: [account(), account({ id: 'old', name: 'Old', closed: true })] as never[] }),
     ).toEqual(['Current']);

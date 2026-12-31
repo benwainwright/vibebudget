@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const change = (id: string, changes: Record<string, unknown>) => testApp.call('PATCH', `/transactions/${id}`, changes);
@@ -15,8 +15,8 @@ describe('making a payment a transfer', () => {
     const [before] = await inAccount(seeded.cash);
     await change(before!.id, { memo: 'Kept' });
     await change(sent.id, { transferAccountId: seeded.cash });
-    expect(await inAccount(seeded.cash)).toEqual([expect.objectContaining({ id: before!.id, memo: 'Kept', amount: 500 })]);
-    expect(await inAccount(seeded.current)).toEqual([
+    expect(await inAccount(seeded.cash)).toEqual<unknown>([expect.objectContaining({ id: before!.id, memo: 'Kept', amount: 500 })]);
+    expect(await inAccount(seeded.current)).toEqual<unknown>([
       expect.objectContaining({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.cash }),
     ]);
   });

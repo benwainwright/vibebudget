@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { Returning } from '#src/components/core/FirstRows/returning-context.ts';
 import { useStartOfList } from '#src/pages/TransactionsPage/useStartOfList.ts';
 

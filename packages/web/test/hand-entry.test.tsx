@@ -1,6 +1,6 @@
 import { toIsoDate } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { defaultAccount } from '#src/pages/AddTransactionPage/default-account.ts';
 import { choose, closeDialog, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 import { bankAccount, cash, tx, base, phone, submitButton } from './support/hand-entry.tsx';

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { Providers } from '#src/app/Providers/Providers.tsx';
 import dayjs from 'dayjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { DateField } from '#src/components/core/DateField/DateField.tsx';
 import { useDateField } from '#src/components/core/DateField/useDateField.ts';
 import { FileField } from '#src/components/core/FileField/FileField.tsx';

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { follow } from './follow.ts';
 
 test('reaches everything from each start once, even in a circle', () => {

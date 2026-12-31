@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { highlightQuery } from '#src/query/complete.ts';
 import { highlightStatement } from '#src/query/statement.ts';
 

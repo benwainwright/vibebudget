@@ -21,11 +21,18 @@ const PERCENT = 100;
 const PACKAGE = /^packages\/(\w+)/;
 const PAGE = /^packages\/web\/src\/pages\/((?:settings\/)?\w+)/;
 
-const countRan = (ranges: Range[]): Count => ({ covered: ranges.filter(({ count }) => count > 0).length, total: ranges.length });
+const countRan = (ranges: Range[]): Count => ({
+  covered: ranges.filter(({ count }) => count > 0).length,
+  total: ranges.length,
+});
 
 export const countFile = (file: MeasuredCounts): FileCoverage => ({
   sourcePath: file.sourcePath,
-  summary: { functions: countRan(countFunctions(file)), branches: countRan(countBranches(file)), lines: file.summary.lines },
+  summary: {
+    functions: countRan(countFunctions(file)),
+    branches: countRan(countBranches(file)),
+    lines: file.summary.lines,
+  },
 });
 
 const add = (counts: Count[]): Count => ({
@@ -48,20 +55,20 @@ function groupBy(files: FileCoverage[], pattern: RegExp): Map<string, FileCovera
   return groups;
 }
 
-const functionsIn = (files: FileCoverage[]): Count => add(files.map(({ summary }) => summary.functions));
+const addFunctions = (files: FileCoverage[]): Count => add(files.map(({ summary }) => summary.functions));
 
 function summarisePackages(files: FileCoverage[]): string[] {
   const rows = [...groupBy(files, PACKAGE), ['All', files] as const].map(([name, members]) => {
     const branches = add(members.map(({ summary }) => summary.branches));
     const lines = add(members.map(({ summary }) => summary.lines));
-    return `| ${[name, ...[functionsIn(members), branches, lines].map((count) => describeCount(count))].join(' | ')} |`;
+    return `| ${[name, ...[addFunctions(members), branches, lines].map((count) => describeCount(count))].join(' | ')} |`;
   });
   return ['| Package | Functions | Branches | Lines |', '| --- | --- | --- | --- |', ...rows];
 }
 
 function summarisePages(files: FileCoverage[]): string[] {
   const rows = [...groupBy(files, PAGE)]
-    .map(([name, members]) => ({ name, functions: functionsIn(members) }))
+    .map(([name, members]) => ({ name, functions: addFunctions(members) }))
     .filter(({ functions }) => functions.total > 0)
     .toSorted((one, other) => share(one.functions) - share(other.functions))
     .map(({ name, functions }) => `| ${name} | ${describeCount(functions)} | ${String(functions.total - functions.covered)} |`);

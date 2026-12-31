@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { areAmountsAlike, arePayeesAlike, canPairByItself, canPairFromAnotherAccount, pairDistance } from '#src/index.ts';
 
 describe('pairing typed-in transactions with the bank’s', () => {
@@ -65,7 +65,7 @@ describe('pairing typed-in transactions with the bank’s', () => {
     ];
     const likeliest = (choices: typeof options) =>
       choices.toSorted((first, second) => pairDistance(typed, first) - pairDistance(typed, second));
-    expect(likeliest(options)).toEqual([options[2], options[1], options[0]]);
+    expect(likeliest(options)).toEqual<unknown>([options[2], options[1], options[0]]);
 
     const near = { date: '2026-12-15', amount: -1260, payee: 'PRET' };
     const far = { date: '2026-12-19', amount: -1450, payee: 'PRET' };

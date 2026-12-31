@@ -1,6 +1,6 @@
 import type { BudgetMonth } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { TRANSACTION_LISTS } from '#src/cache/transaction-lists.ts';
 import { showEntry } from '#src/pages/AddTransactionPage/HandEntryForm/show-entry.ts';
 import { lineIn } from '#test/support/budget-lines.ts';

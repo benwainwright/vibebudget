@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { boundedQuery, dateBounds } from '#src/index.ts';
 
 describe('the dates in a query', () => {

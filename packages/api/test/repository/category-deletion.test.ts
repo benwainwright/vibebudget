@@ -1,5 +1,5 @@
 import { inTextOrder, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const byHand = async (accountId: string, extra: Record<string, unknown>) => {
@@ -37,7 +37,7 @@ const treatsMovedToFood = async ({ food, shop }: { food: { id: string }; shop: {
   const row = budget.groups.flatMap((group) => group.categories).find((group) => group.id === food.id);
   expect(row).toMatchObject({ assigned: 7000, activity: -2500 });
   const { groups } = await testApp.call.body('GET', '/budget/2026-11');
-  expect(groups.flatMap((group) => group.categories)).toContainEqual(expect.objectContaining({ id: food.id, assigned: 1000 }));
+  expect(groups.flatMap((group) => group.categories)).toContainEqual<unknown>(expect.objectContaining({ id: food.id, assigned: 1000 }));
   const inAccountResult = await inAccount(seeded.current);
   expect(inAccountResult.find((tx) => tx.id === shop.id)!.splits.map((part) => part.categoryId)).toEqual([food.id, food.id]);
   const rules = await testApp.call.body('GET', '/rules');
@@ -77,7 +77,7 @@ describe('deleting categories', () => {
     expect(await testApp.call.status('DELETE', `/groups/${treats.groupId}?moveTo=${food.id}`)).toBe(200);
     const { groups } = await testApp.call.body('GET', '/budget/2026-12');
     const categories = groups.flatMap((group) => group.categories);
-    expect(categories).toEqual([expect.objectContaining({ id: food.id, assigned: 2000 })]);
+    expect(categories).toEqual<unknown>([expect.objectContaining({ id: food.id, assigned: 2000 })]);
   });
 });
 

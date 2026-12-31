@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID as INCOME, inTextOrder } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { anyText } from '#test/support/matchers.ts';
 import { category, seeded, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
@@ -90,7 +90,7 @@ describe('spending report', () => {
     const { food, fun } = await threeMonths();
     const report = await testApp.call.body('GET', '/reports/spending?from=2026-10&to=2026-12');
     expect(report.months).toEqual(['2026-10', '2026-11', '2026-12']);
-    expect(report.rows).toEqual(
+    expect(report.rows).toEqual<unknown>(
       expect.arrayContaining([
         { categoryId: food.id, amounts: [2500, 2000, 1000], total: 5500 },
         { categoryId: fun.id, amounts: [0, 4000, 0], total: 4000 },
@@ -98,7 +98,7 @@ describe('spending report', () => {
       ]),
     );
     expect(report.rows).toHaveLength(3);
-    expect(report.income).toEqual(
+    expect(report.income).toEqual<unknown>(
       expect.arrayContaining([
         { categoryId: INCOME, amounts: [0, 0, 200_000], total: 200_000 },
         { categoryId: null, amounts: [0, 0, 9000], total: 9000 },
@@ -111,7 +111,7 @@ describe('spending report', () => {
     const { food } = await threeMonths();
     const days = await testApp.call.body('GET', '/reports/spending?from=2026-10-10&to=2026-12-01');
     expect(days.months).toEqual(['2026-10', '2026-11', '2026-12']);
-    expect(days.rows).toEqual(expect.arrayContaining([{ categoryId: food.id, amounts: [-500, 2000, 1000], total: 2500 }]));
+    expect(days.rows).toEqual<unknown>(expect.arrayContaining([{ categoryId: food.id, amounts: [-500, 2000, 1000], total: 2500 }]));
     expect(days.rows).toHaveLength(2);
   });
 
@@ -125,7 +125,7 @@ describe('spending report', () => {
   it('lists the transactions behind its amounts, adding up to them', async () => {
     const { activity, food, lines, fun } = await busyDecember();
     const updatedActivityResult = await activity('spending', food.id);
-    expect(updatedActivityResult.at(-1)).toEqual({
+    expect(updatedActivityResult.at(-1)).toEqual<unknown>({
       id: anyText,
       transactionId: anyText,
       date: '2026-12-05',

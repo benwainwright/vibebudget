@@ -1,6 +1,6 @@
 import { required } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { CategoriesData } from '#src/budget/arrange-budget.ts';
 import { CATEGORY_ADDITION, CATEGORY_CHANGE, CATEGORY_MOVE, CATEGORY_REMOVAL } from '#src/budget/category-edits.ts';
 import { GROUP_ADDITION, GROUP_CHANGE, GROUP_ORDER, GROUP_REMOVAL } from '#src/budget/group-edits.ts';

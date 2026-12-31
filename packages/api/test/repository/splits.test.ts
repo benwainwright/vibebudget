@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seed, testApp } from '#test/support/splits-fixtures.ts';
 
 const supermarketShop = async (account: { id: string }) => {
@@ -23,7 +23,7 @@ describe('split transactions', () => {
         { categoryId: power.id, amount: -2 },
       ],
     });
-    expect(bad.body).toEqual({ error: 'The parts of a split must add up to the transaction’s amount' });
+    expect(bad.body).toEqual<unknown>({ error: 'The parts of a split must add up to the transaction’s amount' });
     expect(
       await testApp.call.status('PUT', `/transactions/${shop.id}/splits`, { splits: [{ categoryId: rent.id, amount: -10_000 }] }),
     ).toBe(400);

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { describeBranchCommit, describeBranchPushes, findBranchPushes, isOffMain } from './only-main.ts';
 
 const COMMIT = 'a'.repeat(40);

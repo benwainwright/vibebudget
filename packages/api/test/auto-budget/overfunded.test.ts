@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, inTextOrder } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { OWNER_ID, webhookSecret } from '#src/auth.ts';
 import { AUTO_BUDGET_LOCK } from '#src/auto-budget/auto-budgeter.ts';
 import { assigned, runs, testApp } from '#test/support/autobudget-fixtures.ts';
@@ -68,7 +68,7 @@ describe('auto budget when a sync leaves a category overfunded', () => {
     expect(found).toHaveLength(1);
     expect(found[0]!.trigger).toEqual({ kind: 'overfunded', via: 'webhook', categories: [{ name: 'Gym', amount: 500 }] });
     expect(found[0]!.outcome!.steps[0]).toMatchObject({ categoryName: 'Gym', amount: -500, reason: { kind: 'overfunded' } });
-    expect(pushed()).toEqual([
+    expect(pushed()).toEqual<unknown>([
       {
         card: 'autoBudget',
         title: textMatching(/^Auto budget /),

@@ -1,4 +1,4 @@
-import { expect } from 'vitest';
+import { expect } from 'bun:test';
 
 export const anyText: unknown = expect.any(String);
 export const anyList: unknown = expect.any(Array);

@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { currentMonth, DASHBOARD_SECTIONS, required, valueFor } from '@budget/core';
 import { useImperativeHandle } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { isAwaited } from '#src/lib/is-awaited.ts';
 import { CARD_QUERIES } from '#src/pages/DashboardPage/DashboardSections/HomeCard/card-queries.ts';
 import { keepHeight, keptHeight } from '#src/pages/DashboardPage/DashboardSections/HomeCard/kept-heights.ts';

@@ -1,5 +1,5 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { monzoApp } from '#test/support/pots-fixtures.ts';
 
@@ -10,7 +10,7 @@ const linkedWithPending = async () => {
   const { items } = await monzoApp.call.body('GET', '/transactions');
   const before = items.length;
 
-  expect(items.filter((tx) => tx.pending === true)).toEqual([expect.objectContaining({ amount: -350, payee: 'Coffee Cart' })]);
+  expect(items.filter((tx) => tx.pending === true)).toEqual<unknown>([expect.objectContaining({ amount: -350, payee: 'Coffee Cart' })]);
   return { accountId, before, linkId };
 };
 

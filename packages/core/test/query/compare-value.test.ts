@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { parseQuery } from '#src/query/parse.ts';
 
 const messageFor = (text: string) => {

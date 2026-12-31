@@ -1,6 +1,6 @@
 import { DEFAULT_NOTIFICATION_SETTINGS } from '@budget/core';
 import { screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { useNotificationChoices } from '#src/pages/settings/NotificationsPage/NotificationChoices/useNotificationChoices.ts';
 import { mockApi, renderApp } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { findRelevantTests } from './find-relevant-tests.ts';
 
 const WEB_RULES_TEST = 'packages/web/test/RulesPage.test.tsx';

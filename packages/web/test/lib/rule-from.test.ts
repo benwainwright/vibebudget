@@ -1,5 +1,5 @@
 import { MAX_NAME_LENGTH } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { ruleFrom } from '#src/pages/TransactionsPage/SearchAndSet/rule-from.ts';
 
 const nameOf = (set: Parameters<typeof ruleFrom>[0]['set'], where = 'cinema') => ruleFrom({ set, where, changes: {} }).name;

@@ -1,6 +1,6 @@
 import { currentMonth, type BudgetCategoryLine } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { reportApplied } from '#src/pages/RulesPage/report-applied.ts';
 import { byDay } from '#src/pages/HistoryPage/by-day.ts';
 import { budgetOf, line, savedCategory, savedGroup } from './support/budget-lines.ts';
@@ -127,7 +127,7 @@ describe('what’s said', () => {
   it('leaves the year out of a day in this one', () => {
     expect(byDay([potMove('2026-12-14T12:00:00Z'), potMove('2025-12-14T12:00:00Z')]).map(({ day }) => day)).toEqual([
       'Monday 14 December',
-      'Sunday, 14 December 2025',
+      'Sunday 14 December 2025',
     ]);
   });
 

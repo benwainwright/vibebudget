@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { isKeptForLater, wasKeptForLater } from '#src/offline/keep-for-later.ts';
 import { keptChanges } from '#src/offline/kept-changes.ts';
 import { NotSentError } from '#src/offline/not-sent-error.ts';

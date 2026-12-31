@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { RULE_DOES_NOTHING } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import * as schema from '#src/db/schema.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { is, monzoApp, seed } from '#test/support/payees-fixtures.ts';
@@ -16,7 +16,7 @@ const firstMerge = async () => {
   });
   expect(merged.status).toBe(200);
   expect(merged.body.renamed).toBe(2);
-  expect(merged.body.rules).toEqual([
+  expect(merged.body.rules).toEqual<unknown>([
     expect.objectContaining({
       name: 'Rename to Tesco',
       query: 'payee in ["TESCO STORES 1", "TESCO STORES 2"]',
@@ -31,7 +31,9 @@ const firstMerge = async () => {
 const mergeIntoTheSameRule = async (spend: Spend) => {
   await spend('TESCO EXPRESS');
   const again = await monzoApp.call('POST', '/payees/merge', { payees: ['TESCO EXPRESS', 'TESCO STORES 1'], name: 'Tesco' });
-  expect(again.body.rules).toEqual([expect.objectContaining({ query: 'payee in ["TESCO STORES 1", "TESCO STORES 2", "TESCO EXPRESS"]' })]);
+  expect(again.body.rules).toEqual<unknown>([
+    expect.objectContaining({ query: 'payee in ["TESCO STORES 1", "TESCO STORES 2", "TESCO EXPRESS"]' }),
+  ]);
   expect(await monzoApp.call.body('GET', '/rules')).toHaveLength(1);
   const [rule] = await monzoApp.call.body('GET', '/rules');
   await monzoApp.call('PATCH', `/rules/${rule!.id}`, { query: 'payee ~ tesco' });
@@ -53,7 +55,9 @@ describe('payees', () => {
     const groceries = await monzoApp.call.body('POST', '/rules', { name: 'Groceries', query: 'payee = Tesco', payee: 'Tesco' });
     await firstMerge();
     await monzoApp.call('DELETE', `/rules/${groceries.id}`);
-    expect(await monzoApp.call.body('GET', '/payees')).toEqual([expect.objectContaining({ name: 'Tesco', count: 3, renamedFrom: 1 })]);
+    expect(await monzoApp.call.body('GET', '/payees')).toEqual<unknown>([
+      expect.objectContaining({ name: 'Tesco', count: 3, renamedFrom: 1 }),
+    ]);
     const rule = await mergeIntoTheSameRule(spend);
     expect(await monzoApp.call.body('POST', '/payees/merge', { payees: ['Lidl'], name: 'Tesco' })).toHaveProperty('rules', [
       expect.objectContaining({ name: 'Rename to Tesco', query: 'payee = Lidl' }),
@@ -92,7 +96,7 @@ describe('payees', () => {
     await monzoApp.call('POST', '/rules', { name: 'Tea', query: 'payee = Tea', payee: 'Tea Room' });
     await monzoApp.call('POST', '/payees/merge', { payees: ['COFFEE 1', 'COFFEE 2'], name: 'Coffee' });
     const merged = await monzoApp.call('POST', '/payees/merge', { payees: ['Coffee'], name: 'Coffee Shop' });
-    expect(merged.body.rules).toEqual([
+    expect(merged.body.rules).toEqual<unknown>([
       expect.objectContaining({ query: 'payee in ["COFFEE 1", "COFFEE 2", Coffee]', payee: 'Coffee Shop' }),
     ]);
     const rules = await monzoApp.call.body('GET', '/rules');
@@ -192,7 +196,7 @@ describe('payees', () => {
     await monzoApp.call('PATCH', `/rules/${rename.id}`, { payee: 'X' });
     const { categories } = await monzoApp.call.body('GET', '/categories');
     await monzoApp.call('DELETE', `/categories/${categories.find((category) => category.name === 'Food')!.id}`);
-    expect(await monzoApp.call.body('GET', '/rules')).toEqual([
+    expect(await monzoApp.call.body('GET', '/rules')).toEqual<unknown>([
       expect.objectContaining({ id: rename.id, payee: 'X', categoryId: null, transferAccountId: null }),
     ]);
   });

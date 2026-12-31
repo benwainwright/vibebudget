@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'bun:test';
 import { log } from '#src/log.ts';
 import { startOnce } from '#src/start-once.ts';
 

@@ -1,5 +1,5 @@
 import { valueIfKnown } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { refuse, toolAnswer, LONGEST_ANSWER } from '#src/mcp/tool-answer.ts';
 import { connectMcp } from '#test/support/mcp-client.ts';
 import { testApp } from '#test/support/people-fixtures.ts';
@@ -17,15 +17,15 @@ async function hinted(hint: 'readOnlyHint' | 'destructiveHint' | 'idempotentHint
 describe('what each tool says of itself', () => {
   it('is that it only reads when it changes nothing', async () => {
     const { names } = await hinted('readOnlyHint');
-    expect(names).toEqual(expect.arrayContaining(['get_budget_month', 'list_accounts']));
+    expect(names).toEqual<unknown>(expect.arrayContaining(['get_budget_month', 'list_accounts']));
     expect(names).not.toContain('assign_to_category');
     expect(names).not.toContain('create_category');
   });
 
   it('is that it can lose something when it deletes, resets, merges or moves money between pots', async () => {
     const { all, names } = await hinted('destructiveHint');
-    expect(names).toEqual(expect.arrayContaining(['delete_category', 'merge_payees', 'move_pots_to_match_budget']));
-    expect(names).toEqual(expect.arrayContaining(all.filter((name) => /^delete_|^reset_/.test(name))));
+    expect(names).toEqual<unknown>(expect.arrayContaining(['delete_category', 'merge_payees', 'move_pots_to_match_budget']));
+    expect(names).toEqual<unknown>(expect.arrayContaining(all.filter((name) => /^delete_|^reset_/.test(name))));
     expect(names).not.toContain('get_budget_month');
     expect(names).not.toContain('create_category');
     expect(names).not.toContain('assign_to_category');
@@ -33,7 +33,7 @@ describe('what each tool says of itself', () => {
 
   it('is that asking twice is the same as once, unless it adds something', async () => {
     const { names } = await hinted('idempotentHint');
-    expect(names).toEqual(expect.arrayContaining(['get_budget_month', 'assign_to_category', 'delete_category']));
+    expect(names).toEqual<unknown>(expect.arrayContaining(['get_budget_month', 'assign_to_category', 'delete_category']));
     expect(names).not.toContain('create_category');
   });
 

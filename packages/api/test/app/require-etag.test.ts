@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'bun:test';
 import { etag, requireEtag, responseEtag } from '#src/app/answer-not-modified.ts';
 
 it('rejects an undeclared GET before executing it, preserving 404s and writes', async () => {

@@ -1,6 +1,6 @@
 import { type PayeeSummary, required } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { closeDialog, mockApi, renderApp } from './support/harness.tsx';
 
 describe('PayeesPage', () => {

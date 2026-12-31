@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
 import { replacePending } from '#test/support/replace-pending.ts';
 import { perTest } from '#test/support/per-test.ts';

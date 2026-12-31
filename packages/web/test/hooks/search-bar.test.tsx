@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { useSearchBar } from '#src/pages/TransactionsPage/useSearchBar.ts';
 
 function Page({ isEmpty = false }: { readonly isEmpty?: boolean }) {

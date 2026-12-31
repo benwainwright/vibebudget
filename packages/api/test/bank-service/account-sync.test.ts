@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { BankService } from '#src/bank-service/bank-service.ts';
 import type { PotPayments } from '#src/monzo/pot-payments.ts';
 import type { AccountReading, MonzoProvider, ReadInput } from '#src/monzo/provider.ts';

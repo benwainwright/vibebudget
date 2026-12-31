@@ -1,5 +1,5 @@
 import { SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { Automation } from '#src/automation/automation.ts';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { seed as seedAutomation, testApp } from '#test/support/automation-fixtures.ts';
@@ -110,7 +110,7 @@ describe('applying rules and schedules', () => {
     const listed = await testApp.repository.transactions.listTransactions({ accountId: account.id });
     const links = listed.map(({ categoryId, recurringId }) => [categoryId, recurringId]);
     expect(links).toHaveLength(3);
-    expect(links).toEqual(
+    expect(links).toEqual<unknown>(
       expect.arrayContaining([
         [snacks, gym],
         [snacks, pool],

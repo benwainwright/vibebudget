@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { App as AntApp } from 'antd';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { keptPages } from '#src/offline/kept-pages.ts';
 import { SIGNED_OUT_EVENT, tokenStore } from '#src/api/token-store.ts';
 import { useSession } from '#src/app/AppRoutes/useSession.ts';

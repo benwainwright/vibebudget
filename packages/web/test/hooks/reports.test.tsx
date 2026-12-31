@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import type { Forecast, Scenario } from '@budget/core';
 import { useAgeChart } from '#src/components/features/forecast/ForecastCharts/AgeChart/useAgeChart.ts';
 import { useBalanceChart } from '#src/components/features/forecast/ForecastCharts/BalanceChart/useBalanceChart.ts';

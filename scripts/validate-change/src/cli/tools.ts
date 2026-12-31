@@ -5,7 +5,7 @@ import { describeSurroundings } from '#scripts/validate-change/src/surroundings.
 import type { HookTools } from '#scripts/validate-change/src/validate-change.ts';
 
 const INSTALLED_PACKAGES = 'node_modules/.package-lock.json';
-const PASSED_TESTS = 'node_modules/.cache/passed-tests';
+export const PASSED_TESTS = 'node_modules/.cache/passed-tests';
 
 export const tools: HookTools = {
   approvedConfig: process.env['APPROVED_CONFIG'] ?? '',
@@ -20,4 +20,5 @@ export const tools: HookTools = {
   passes: openPassStore(PASSED_TESTS),
   folderForRuns: `${PASSED_TESTS}-${String(process.pid)}`,
   takeRuns,
+  readClock: () => Date.now(),
 };

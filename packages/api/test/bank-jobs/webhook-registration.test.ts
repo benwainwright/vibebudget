@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { OWNER_ID, webhookSecret } from '#src/auth.ts';
 import { ownersReport } from '#test/support/owners-report.ts';
 import { createTestApp } from '#test/support/test-app.ts';
@@ -44,7 +44,7 @@ describe('Monzo webhooks', () => {
     expect(await registered()).toEqual([`https://lasting.test${hookPath}`]);
     expect(await monzoApp.call.status('POST', '/bank/sync')).toBe(200);
     expect(await registered()).toEqual([`https://lasting.test${hookPath}`]);
-    expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[webhook\] Webhook checked \(sync\)/));
+    expect(seeded.logs).toContainEqual<unknown>(expect.stringMatching(/^\[webhook\] Webhook checked \(sync\)/));
   });
 
   it('has none to register without a linked account', async () => {

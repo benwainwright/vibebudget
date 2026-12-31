@@ -1,5 +1,5 @@
 import { Client, StreamableHTTPClientTransport, type ClientOptions } from '@modelcontextprotocol/client';
-import { onTestFinished } from 'vitest';
+import { onTestFinished } from 'bun:test';
 import type { TestApp } from './test-app.ts';
 
 interface ConnectInput {

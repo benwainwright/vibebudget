@@ -1,5 +1,5 @@
 import { inTextOrder } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { anyList } from '#test/support/matchers.ts';
 import { monzoApp, seed } from '#test/support/payees-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
@@ -104,7 +104,7 @@ describe('dashboard', () => {
       anchorDate: '2026-12-20',
     });
     const dashboard = await monzoApp.call.body('GET', '/dashboard');
-    expect(dashboard).toEqual({
+    expect(dashboard).toEqual<unknown>({
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
       billsAtRisk: [expect.objectContaining({ name: 'Food', needed: 5000, short: 5000 })],
       billsDue: [{ categoryId: food, needed: 5000, payments: [expect.objectContaining({ name: 'Big shop', date: '2026-12-20' })] }],

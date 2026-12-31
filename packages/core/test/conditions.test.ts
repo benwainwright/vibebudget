@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { type Condition, conditionsToQuery, isQueryTextMatch, type Matchable } from '#src/index.ts';
 
 const tx = (overrides: Partial<Matchable> = {}): Matchable => ({

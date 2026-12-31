@@ -11,6 +11,7 @@ export interface TestTools extends CodebaseTools, Runner {
   passes: PassStore;
   folderForRuns: string;
   takeRuns: (folder: string) => TestRun[];
+  readClock: () => number;
 }
 
 export interface CheckedCode extends FingerprintedCode {
@@ -20,15 +21,21 @@ export interface CheckedCode extends FingerprintedCode {
 
 export const readCheckedCode = async (tools: TestTools, listFiles: string[]): Promise<CheckedCode> => {
   const codebase = await readCodebase(tools, listFiles);
-  return { codebase, listFiles, tools, takeFingerprint: prepareFingerprints(codebase, tools.describeSurroundings()) };
+  return {
+    codebase,
+    listFiles,
+    tools,
+    takeFingerprint: prepareFingerprints(codebase, tools.describeSurroundings()),
+  };
 };
 
-export const splitByPasses = (tests: string[], { takeFingerprint, tools: { passes } }: CheckedCode): SplitTests =>
-  splitTests(tests, { readPass: passes.read, takeFingerprint });
+export const splitByPasses = (tests: string[], { takeFingerprint, tools: { passes, readClock } }: CheckedCode): SplitTests =>
+  splitTests(tests, { readPass: passes.read, takeFingerprint, now: readClock() });
 
 const rememberPasses = async (code: CheckedCode) => {
   const { tools, listFiles } = code;
-  const found = describePasses(tools.takeRuns(tools.folderForRuns), code);
+  const runs = tools.takeRuns(tools.folderForRuns);
+  const found = describePasses({ ...code, runs, savedAt: tools.readClock() });
   if (found.length === 0) {
     return;
   }

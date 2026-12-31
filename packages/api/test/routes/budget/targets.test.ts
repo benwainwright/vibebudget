@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it } from 'bun:test';
 import { perTest } from '#test/support/per-test.ts';
 import { createTestApp } from '#test/support/test-app.ts';
 

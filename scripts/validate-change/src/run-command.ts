@@ -14,15 +14,18 @@ export interface Outcome {
 
 export const runQuietly = async ({ name, command, options }: Command, signal?: AbortSignal): Promise<Outcome> =>
   new Promise((resolve) => {
-    const child = spawn(command, options, { stdio: ['ignore', 'pipe', 'pipe'], ...(signal && { signal }) });
+    const child = spawn(command, options, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      ...(signal && { signal }),
+    });
     const chunks: string[] = [];
     const keep = (chunk: string) => {
       chunks.push(chunk);
     };
     child.stdout.setEncoding('utf8').on('data', keep);
     child.stderr.setEncoding('utf8').on('data', keep);
-    child.on('error', ({ message }) => {
-      resolve({ name, isPassed: false, output: message });
+    child.on('error', ({ message, code }: NodeJS.ErrnoException) => {
+      resolve({ name, isPassed: false, output: [code, message].join(' ') });
     });
     child.on('close', (code) => {
       resolve({ name, isPassed: code === 0, output: chunks.join('') });

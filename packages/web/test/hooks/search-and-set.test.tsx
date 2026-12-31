@@ -1,6 +1,6 @@
 import { MAX_BULK_TRANSACTIONS } from '@budget/core';
 import { waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { useProposal } from '#src/pages/TransactionsPage/SearchAndSet/useProposal.ts';
 import { useSearchAndSet } from '#src/pages/TransactionsPage/SearchAndSet/useSearchAndSet.ts';
 import { useShownAccount } from '#src/pages/TransactionsPage/useShownAccount.ts';

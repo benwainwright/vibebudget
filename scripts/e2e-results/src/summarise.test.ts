@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'bun:test';
 import { summarise, type TestResult } from './summarise.ts';
 
 const ended = (outcome: TestResult['outcome'], name = 'a test'): TestResult => ({ name, outcome });

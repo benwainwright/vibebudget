@@ -1,5 +1,5 @@
 import { SEARCH_TEXT_PARAMETER, type BudgetMonth, type Category, type CategoryGroup, type Transaction } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { LONGEST_ANSWER } from '#src/mcp/tool-answer.ts';
 import { ALL_TOOLS } from '#src/mcp/tools/all-tools.ts';
 import { captureLog } from '#test/support/captured-log.ts';
@@ -47,7 +47,7 @@ describe('the MCP server', () => {
     const { client } = await connected();
     const { tools } = await client.listTools();
     const schemaOf = (name: string) => tools.find((tool) => tool.name === name)?.inputSchema;
-    expect(schemaOf('assign_to_category')).toEqual({
+    expect(schemaOf('assign_to_category')).toEqual<unknown>({
       type: 'object',
       properties: {
         month: { type: 'string', description: 'A month as YYYY-MM' },
@@ -71,7 +71,7 @@ describe('the MCP server', () => {
       body: 'hello',
     });
     expect(response.status).toBe(415);
-    expect(lines).toEqual([textContaining('MCP request refused')]);
+    expect(lines).toEqual<unknown>([textContaining('MCP request refused')]);
   });
 
   it('works for clients that speak an older version of MCP', async () => {
@@ -108,13 +108,13 @@ describe('using the MCP tools', () => {
     const [line] = linesIn(await mcp.read<BudgetMonth>('get_budget_month', { month: '2026-12' }));
     expect(line).toMatchObject({ name: 'Food', activity: -300 });
     const { isError, text } = await mcp.use('fill_account_from_statement', { id: cash.id, csv: 'not,a,statement' });
-    expect({ isError, text }).toEqual({ isError: true, text: textContaining('Monzo') });
+    expect({ isError, text }).toEqual<unknown>({ isError: true, text: textContaining('Monzo') });
   });
 
   it('says why when the API refuses', async () => {
     const mcp = await connected();
-    expect(await mcp.use('delete_account', { id: 'nobody' })).toEqual({ isError: true, text: textContaining('nobody') });
-    expect(await mcp.use('get_budget_month', { month: 'December' })).toEqual({
+    expect(await mcp.use('delete_account', { id: 'nobody' })).toEqual<unknown>({ isError: true, text: textContaining('nobody') });
+    expect(await mcp.use('get_budget_month', { month: 'December' })).toEqual<unknown>({
       isError: true,
       text: textContaining('Expected a month in the form YYYY-MM'),
     });
@@ -146,7 +146,7 @@ describe('using the MCP tools', () => {
         note,
       });
     }
-    expect(await mcp.use('search_transactions')).toEqual({ isError: true, text: textContaining('too long') });
+    expect(await mcp.use('search_transactions')).toEqual<unknown>({ isError: true, text: textContaining('too long') });
     expect(await mcp.use('search_transactions', { limit: '2' })).toHaveProperty('isError', false);
   });
 

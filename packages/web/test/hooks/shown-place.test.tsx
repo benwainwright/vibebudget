@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { useShownPlace } from '#src/components/features/frame/Layout/useShownPlace.ts';
 import { account } from '#test/support/harness.tsx';
 import { runHook } from '#test/support/run-hook.tsx';
@@ -7,7 +7,7 @@ import { runHook } from '#test/support/run-hook.tsx';
 const routes = {
   'GET /api/accounts': [account(), account({ id: 'a2', name: 'Bills', pot: { accountId: 'acc-1', potId: 'p1', spentOn: null } })],
 };
-const [list, pot] = ['/transactions', '/pots/acc-1/p1'];
+const [list, pot] = ['/transactions', '/pots/acc-1/p1'] as const;
 
 describe('useShownPlace', () => {
   it.each([

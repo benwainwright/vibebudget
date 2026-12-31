@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, inTextOrder, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { OWNER_ID, webhookSecret } from '#src/auth.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { textMatching } from '#test/support/matchers.ts';

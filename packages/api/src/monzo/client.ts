@@ -1,6 +1,15 @@
 import { accountsSchema, balanceSchema, potsSchema, tokenSchema, transactionsSchema, webhooksSchema } from './schemas.ts';
 import { MS_PER_DAY } from '@budget/core';
-import type { MonzoConfig, MonzoTokenResponse, MonzoAccount, MonzoBalance, MonzoPot, MonzoWebhook, MonzoTransaction } from './types.ts';
+import type {
+  Fetch,
+  MonzoConfig,
+  MonzoTokenResponse,
+  MonzoAccount,
+  MonzoBalance,
+  MonzoPot,
+  MonzoWebhook,
+  MonzoTransaction,
+} from './types.ts';
 import { MonzoError } from './monzo-error.ts';
 
 export const MONZO_API_URL = 'https://api.monzo.com';
@@ -22,7 +31,7 @@ interface TransactionsInput {
 export class MonzoClient {
   private readonly apiUrl: string;
   private readonly authUrl: string;
-  private readonly fetch: typeof fetch;
+  private readonly fetch: Fetch;
   private readonly now: () => number;
 
   public constructor(private readonly config: MonzoConfig) {

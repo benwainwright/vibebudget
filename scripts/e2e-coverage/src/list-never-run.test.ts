@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { listNeverRun } from './list-never-run.ts';
 
 const source = ['const one = () => {', '  if (a) {', '    b();', '  }', '};', 'const two = () => (c ? d : e);'].join('\n');
-const rangeOf = (text: string, count: number) => ({ start: source.indexOf(text), end: source.indexOf(text) + text.length, count });
+const rangeOf = (text: string, count: number) => ({
+  start: source.indexOf(text),
+  end: source.indexOf(text) + text.length,
+  count,
+});
 
 describe('listing what never ran', () => {
   it('gives the place and code of each function', () => {

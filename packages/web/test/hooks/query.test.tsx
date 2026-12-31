@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { completeQuery } from '@budget/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { useMatchPreview } from '#src/components/domain/rules/MatchPreview/useMatchPreview.ts';
 import { useQueryEditor } from '#src/components/domain/rules/QueryEditor/useQueryEditor.ts';
 import { useCompletion } from '#src/components/domain/rules/QueryInput/useCompletion.ts';
@@ -28,7 +28,7 @@ describe('useMatchPreview', () => {
       routes: { 'POST /api/rules/preview': { count: 3 } },
     });
     await hook.act(({ preview }) => preview.mutateAsync('payee = Cafe'));
-    expect(hook.current().result).toEqual({ count: 3 });
+    expect(hook.current().result).toEqual<unknown>({ count: 3 });
     query.current = 'payee = Pub';
     hook.rerender();
     expect(hook.current().result).toBeUndefined();

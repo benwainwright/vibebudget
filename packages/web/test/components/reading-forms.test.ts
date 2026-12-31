@@ -1,5 +1,5 @@
 import { type Account, type Category, INCOME_CATEGORY_ID, type Rule, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { changeOf, changeSums } from '#src/components/domain/payments/ChangePayment/ChangeForm/change-sums.ts';
 import { isChanged } from '#src/components/domain/payments/ChangePayment/ChangeForm/is-changed.ts';
 import { tidyTags } from '#src/components/domain/transactions/TagsField/tidy-tags.ts';

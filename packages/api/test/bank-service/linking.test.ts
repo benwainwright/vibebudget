@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, inTextOrder } from '@budget/core';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'bun:test';
 import { errorIn } from '#test/support/call-api.ts';
 import { createTestApp, type TestApp } from '#test/support/test-app.ts';
 
@@ -27,7 +27,7 @@ describe('Monzo', () => {
     const code = callback.searchParams.get('code');
 
     const pending = await monzoApp.call('POST', `/bank/links/${reference}/complete`, { code });
-    expect(pending).toEqual({
+    expect(pending).toEqual<unknown>({
       status: 409,
       body: {
         error: 'Open the Monzo app and allow access to your account, then press Continue.',
@@ -57,7 +57,7 @@ describe('Monzo', () => {
         accessExpiresAt: '2027-03-14T12:00:00.000Z',
       },
     });
-    expect(pots.toSorted((first, second) => first.name.localeCompare(second.name))).toEqual([
+    expect(pots.toSorted((first, second) => first.name.localeCompare(second.name))).toEqual<unknown>([
       expect.objectContaining({ name: 'Bills', balance: 0, pot: { accountId: account!.id, potId: 'pot_mock_bills', spentOn: null } }),
       expect.objectContaining({
         name: 'Holiday',
@@ -91,7 +91,7 @@ describe('Monzo', () => {
       body: JSON.stringify({ amount: '-7.50', name: 'Cinema', date: '2026-12-15' }),
     });
     monzoApp.setNow(new Date('2026-12-15T19:00:00Z'));
-    expect(await monzoApp.call.body('POST', `/accounts/${String(accountIds[0])}/sync`)).toEqual({
+    expect(await monzoApp.call.body('POST', `/accounts/${String(accountIds[0])}/sync`)).toEqual<unknown>({
       accountId: accountIds[0],
       imported: 1,
     });
@@ -115,7 +115,7 @@ describe('Monzo', () => {
       body: JSON.stringify({ amount: '100.00', name: 'ACME Payroll', date: '2026-12-14' }),
     });
     monzoApp.setNow(new Date('2026-12-15T06:00:00Z'));
-    expect(await monzoApp.call.body('POST', `/accounts/${String(accountId)}/sync`)).toEqual({
+    expect(await monzoApp.call.body('POST', `/accounts/${String(accountId)}/sync`)).toEqual<unknown>({
       accountId,
       imported: 1,
       income: [{ date: '2026-12-14', payee: 'ACME Payroll', amount: 10_000 }],

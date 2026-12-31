@@ -1,7 +1,7 @@
 import { formatDate } from '#src/lib/format.ts';
 import { SPLIT_CATEGORY_ID } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { closeDialog, mockApi, renderApp } from './support/harness.tsx';
 import { tx, base, phone } from './support/hand-entry.tsx';
 

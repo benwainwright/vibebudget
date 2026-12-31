@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seeded, spend, testApp } from '#test/support/transfers-fixtures.ts';
 
 const TODAY = '2026-12-14';

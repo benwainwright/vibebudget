@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { autoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, type RecurringTransaction } from '#src/index.ts';
 import { budget, run, schedule, target, transactions } from '#test/support/auto-budget.ts';
 import { december, takenBack } from '#test/support/taking-back.ts';
@@ -30,7 +30,7 @@ describe('autoBudget, taking money back', () => {
       transactions: [income, { date: '2026-12-05', amount: -4000, categoryId: 'fun' }],
     };
     const result = run(overrides);
-    expect(result.steps).toEqual([
+    expect(result.steps).toEqual<unknown>([
       {
         month: '2026-12',
         categoryId: 'phone',
@@ -177,7 +177,7 @@ describe('autoBudget, taking money back', () => {
   it('covers overspending this month first, top to bottom, and counts it towards the target', () => {
     const overspent = budget({ transactions: transactions(500_000) });
     const result = autoBudget({ budget: overspent, schedules: [], paid: new Map(), today: '2026-12-15' });
-    expect(result.steps).toEqual([
+    expect(result.steps).toEqual<unknown>([
       { month: '2026-12', categoryId: 'groceries', amount: 15_000, reason: { kind: 'overspend', overspent: 15_000 } },
       { month: '2026-12', categoryId: 'fun', amount: 2000, reason: { kind: 'overspend', overspent: 2000 } },
 

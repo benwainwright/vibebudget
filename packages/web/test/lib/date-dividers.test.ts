@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { dividerBetween } from '#src/lib/date-dividers.ts';
 
 describe('dividerBetween', () => {

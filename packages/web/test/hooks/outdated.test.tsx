@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { useLastSettled } from '#src/components/core/Outdated/useLastSettled.ts';
 import { useRowsSearch } from '#src/pages/TransactionsPage/useRowsSearch.ts';
 

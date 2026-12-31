@@ -1,6 +1,6 @@
 import { valueIfKnown } from '@budget/core';
 import { sql } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { asked, holiday, link, monzoApp, seeded, sync } from '#test/support/quick-sync-fixtures.ts';
 import { databaseOf } from '#test/support/repository.ts';
 import { replacePending } from '#test/support/replace-pending.ts';

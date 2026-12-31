@@ -1,6 +1,6 @@
 import { cellsIn } from '#test/support/finding.ts';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { emptyBudget, mockApi, renderApp } from './support/harness.tsx';
 
 const rule = (overrides: Record<string, unknown> = {}) => ({

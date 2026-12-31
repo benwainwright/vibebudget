@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { isAnyOf, isKeyOf, keysOf, messageOf, narrowed, propertyOf, recordOf, required } from '#src/index.ts';
 
 const PRICES = { tea: 1, cake: 0 };

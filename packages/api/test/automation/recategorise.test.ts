@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { fuzzy, seed, testApp } from '#test/support/automation-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
 import { replacePending } from '#test/support/replace-pending.ts';

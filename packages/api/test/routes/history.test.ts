@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import * as schema from '#src/db/schema.ts';
 import { HISTORY_PAGE_SIZE } from '#src/routes/history.ts';
 import { including } from '#test/support/matchers.ts';
@@ -117,7 +117,7 @@ describe('history', () => {
       return entries.map((entry) => entry.id);
     };
     const { entries } = await history();
-    expect(entries).toEqual([
+    expect(entries).toEqual<unknown>([
       { id: 'later', at: '2026-12-14T10:00:00.000000Z', kind: 'pot', name: null, amount: 2000, error: 'Refused' },
       { id: 'meanwhile', at: '2026-12-14T09:00:05.000000Z', kind: 'pot', name: 'Bills', amount: -300, error: null },
       {

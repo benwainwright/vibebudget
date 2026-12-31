@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { TRANSFER_CATEGORY_ID, TRANSFER_PAYEE, withShownPayee } from '#src/index.ts';
 
 describe('withShownPayee', () => {
@@ -10,7 +10,7 @@ describe('withShownPayee', () => {
   });
 
   it('gives back the bank’s name once it’s no longer a transfer', () => {
-    expect(withShownPayee({ payee: TRANSFER_PAYEE, originalPayee: 'To Savings', categoryId: 'fun' })).toStrictEqual({
+    expect(withShownPayee({ payee: TRANSFER_PAYEE, originalPayee: 'To Savings', categoryId: 'fun' })).toStrictEqual<unknown>({
       payee: 'To Savings',
       categoryId: 'fun',
     });

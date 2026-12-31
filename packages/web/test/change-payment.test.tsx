@@ -1,6 +1,6 @@
 import type { UserEvent } from '@testing-library/user-event';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { account, choose, mockApi, onPhone, renderApp, chooseMore } from './support/harness.tsx';
 
 type Payment = Record<string, unknown>;

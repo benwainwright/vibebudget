@@ -88,7 +88,8 @@ run's summary page counts them and names any that failed or needed a retry.
 - **Affected tests also run in the background** as you work, and the commit
   skips those that have already passed today. Their output is in
   `node_modules/.cache/watch-tests.log`. To forget the passes, delete
-  `node_modules/.cache/passed-tests`.
+  `node_modules/.cache/passed-tests`. Claude and Codex are told when one fails.
+- **Unit tests run on Bun**, which `npm ci` installs, in a process for each file.
 - **Oxlint checks each edit and commit.** ESLint, which is slower, checks only
   what Oxlint can’t, and runs in GitHub Actions. To run it on one file, use
   `npm exec -- eslint <file>`.

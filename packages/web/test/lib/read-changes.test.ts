@@ -1,5 +1,5 @@
 import type { Account, Category } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { readChanges } from '#src/pages/TransactionsPage/SearchAndSet/read-changes.ts';
 
 const categories: Category[] = [{ id: 'food', groupId: 'g', name: 'Food', sortOrder: 1, hidden: false, potId: null }];

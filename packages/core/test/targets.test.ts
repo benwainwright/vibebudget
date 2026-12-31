@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { isShortTarget, nextYearlyDate, ruleOf, shareDate, targetDates, targetMonth, type TargetRule } from '#src/index.ts';
 import { valueIfKnown } from '#src/lookup.ts';
 

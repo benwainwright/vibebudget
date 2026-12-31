@@ -1,10 +1,10 @@
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite';
 
 const toApi = { target: `http://localhost:${process.env['API_PORT'] ?? '3001'}`, changeOrigin: false };
 const buildId = process.env['VERCEL_GIT_COMMIT_SHA'] ?? String(Date.now());
-const isMeasuringCoverage = process.argv.includes('--coverage') || process.env['E2E_COVERAGE'] === '1';
+const isMeasuringCoverage = process.env['E2E_COVERAGE'] === '1';
 const reactCompiler = isMeasuringCoverage ? [] : [babel({ presets: [reactCompilerPreset()] })];
 
 export default defineConfig({
@@ -33,13 +33,5 @@ export default defineConfig({
   server: {
     port: Number(process.env['WEB_PORT'] ?? '5173'),
     proxy: { '/api': toApi, '/.well-known/oauth-': toApi },
-  },
-  test: {
-    name: 'web',
-    environment: 'jsdom',
-    include: ['test/**/*.test.{ts,tsx}'],
-    setupFiles: ['test/support/setup.ts'],
-    css: { include: /\.module\.css$/, modules: { classNameStrategy: 'non-scoped' } },
-    testTimeout: 15_000,
   },
 });

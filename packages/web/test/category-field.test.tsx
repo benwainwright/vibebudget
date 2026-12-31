@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { onPhone, page, renderApp } from './support/harness.tsx';
 import { setup, transactions } from './support/transactions-page.tsx';
 

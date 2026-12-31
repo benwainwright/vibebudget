@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 import { errorIn } from '#test/support/call-api.ts';
 

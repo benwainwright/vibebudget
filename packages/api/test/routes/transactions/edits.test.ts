@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, hasText } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 import { errorIn } from '#test/support/call-api.ts';
 
@@ -61,7 +61,7 @@ describe('transactions', () => {
 
   it('searches transactions with a query, together with other filters', async () => {
     const { search, account } = await searchable();
-    expect(await search('category = power')).toEqual(expect.arrayContaining(['Power Co', 'Shop']));
+    expect(await search('category = power')).toEqual<unknown>(expect.arrayContaining(['Power Co', 'Shop']));
     expect(await search('category = power')).toHaveLength(2);
     expect(await search('(amount < 50 or payee ~ land) and not category = power')).toEqual(['Landlord']);
     expect(await search('category = "Ready to Assign" and account = current and payee != "starting balance"')).toEqual(['Employer']);

@@ -1,5 +1,5 @@
 import { hasText } from '@budget/core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { BankWatch } from '#src/bank-watch/bank-watch.ts';
 import { quietMinute } from '#src/bank-watch/quiet-minute.ts';
 import { memoryStore } from '#src/bank-watch/store.ts';

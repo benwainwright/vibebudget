@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { countBranches } from './count-branches.ts';
 
 const source = 'if (a) { b(); }\nreturn a ? text : null;\n';
-const rangeOf = (text: string, count: number) => ({ start: source.indexOf(text), end: source.indexOf(text) + text.length, count });
+const rangeOf = (text: string, count: number) => ({
+  start: source.indexOf(text),
+  end: source.indexOf(text) + text.length,
+  count,
+});
 
 describe('counting how often each branch ran', () => {
   it('counts a branch once, though the API and the browser recorded different ends', () => {

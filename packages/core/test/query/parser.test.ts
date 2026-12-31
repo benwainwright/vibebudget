@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { boundedQuery } from '#src/index.ts';
 import { parseQuery, withOrder } from '#src/query/parse.ts';
 
@@ -11,8 +11,8 @@ const text = (value: string) => ({ type: 'text', value });
 
 describe('reading a query', () => {
   it('joins terms side by side, whatever kind they are', () => {
-    expect(read('x "y z"')).toEqual({ type: 'and', left: text('x'), right: text('y z') });
-    expect(read('x (y or z)')).toEqual({ type: 'and', left: text('x'), right: { type: 'or', left: text('y'), right: text('z') } });
+    expect(read('x "y z"')).toEqual<unknown>({ type: 'and', left: text('x'), right: text('y z') });
+    expect(read('x (y or z)')).toEqual<unknown>({ type: 'and', left: text('x'), right: { type: 'or', left: text('y'), right: text('z') } });
   });
 
   it('says what it didn’t expect, and what was missing at the end', () => {
@@ -25,9 +25,9 @@ describe('reading a query', () => {
 
   it('reads is empty and is not empty after a field that can be', () => {
     const empty = { type: 'empty', field: 'note' };
-    expect(read('note is empty')).toEqual(empty);
-    expect(read('Note IS NOT Empty')).toEqual({ type: 'not', node: empty });
-    expect(read('not note is empty tesco')).toEqual({ type: 'and', left: { type: 'not', node: empty }, right: text('tesco') });
+    expect(read('note is empty')).toEqual<unknown>(empty);
+    expect(read('Note IS NOT Empty')).toEqual<unknown>({ type: 'not', node: empty });
+    expect(read('not note is empty tesco')).toEqual<unknown>({ type: 'and', left: { type: 'not', node: empty }, right: text('tesco') });
     expect(read('amount is empty')).toBe('amount is never empty');
     expect(read('note is')).toBe('Expected empty or not empty after is');
     expect(read('note is late')).toBe('Expected empty or not empty after is');
@@ -35,7 +35,7 @@ describe('reading a query', () => {
   });
 
   it('still takes is and empty as words anywhere else', () => {
-    expect(read('is empty')).toEqual({ type: 'and', left: text('is'), right: text('empty') });
+    expect(read('is empty')).toEqual<unknown>({ type: 'and', left: text('is'), right: text('empty') });
     expect(read('payee = empty')).toMatchObject({ field: 'payee', value: 'empty' });
     expect(read('note "is" empty')).toMatchObject({ left: { left: text('note'), right: text('is') }, right: text('empty') });
   });

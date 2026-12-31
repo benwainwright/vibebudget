@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { useReadersChoices } from '#src/app/Providers/useReadersChoices.ts';
 import { themeFor } from '#src/app/theme.ts';
 

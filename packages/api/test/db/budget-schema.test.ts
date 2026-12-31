@@ -1,6 +1,6 @@
 import { valueIfKnown, hasText } from '@budget/core';
 import type { Pool } from 'pg';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { budgetSchemaName, dropBudget, poolIn } from '#src/db/budget-schema.ts';
 import type { Database } from '#src/db/client.ts';
 
@@ -25,7 +25,7 @@ function fakePool(fails: Record<string, string> = {}) {
 describe('a budget’s connections', () => {
   it('look in its schema for a single query, and only for that', async () => {
     const { asked, release, pool } = fakePool();
-    expect(await pool.query({ text: 'select 1' } as never, [])).toEqual({ rows: ['select 1'] });
+    expect(await pool.query({ text: 'select 1' } as never, [])).toEqual<unknown>({ rows: ['select 1'] });
     expect(asked).toEqual([`begin; ${LOOK}`, 'select 1', 'commit']);
     expect(release).toHaveBeenCalledWith(undefined);
   });
@@ -48,7 +48,7 @@ describe('a budget’s connections', () => {
     expect(release).toHaveBeenCalledWith(undefined);
     const gone = fakePool({ bad: 'connection lost', rollback: 'not connected' });
     await expect(gone.pool.query({ text: 'bad' } as never, [])).rejects.toThrow('connection lost');
-    expect(gone.release).toHaveBeenCalledWith(new Error('not connected'));
+    expect(gone.release).toHaveBeenCalledWith(expect.objectContaining({ message: 'not connected' }));
   });
 });
 

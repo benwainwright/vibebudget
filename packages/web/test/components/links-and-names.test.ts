@@ -1,5 +1,5 @@
 import { parseQuery } from '@budget/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { pageAt } from '#src/components/features/frame/Layout/page-at.ts';
 import { activityLink } from '#src/components/features/reports/ActivityPanel/Activity/activity-link.ts';
 import { payeeName } from '#src/lib/payee-name.ts';

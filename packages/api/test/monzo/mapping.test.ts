@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { accountName, isBooked, isPending, isPotTransfer, mapTransaction } from '#src/monzo/mapping.ts';
 import { tx } from '#test/support/monzo-fixtures.ts';
 

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { readModule } from './read-module.ts';
 
 const read = (source: string) => readModule('file.ts', source);
@@ -10,7 +10,7 @@ test.each([
   ["import * as everything from './a.ts';", 'all'],
   ["import './a.ts';", 'all'],
   ["const load = () => import('./a.ts');", 'all'],
-])('reads what %s uses', (source, names) => {
+] satisfies [string, string[] | 'all'][])('reads what %s uses', (source, names) => {
   expect(read(source).imports).toEqual([{ specifier: './a.ts', names }]);
 });
 

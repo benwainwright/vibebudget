@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { countFile, summarise } from './summarise.ts';
 
 const file = (sourcePath: string, [covered, total]: [number, number]) => ({
   sourcePath,
-  summary: { functions: { covered, total }, branches: { covered: 1, total: 4 }, lines: { covered: 2, total: 3 } },
+  summary: {
+    functions: { covered, total },
+    branches: { covered: 1, total: 4 },
+    lines: { covered: 2, total: 3 },
+  },
 });
 
 const NO_ROUTES = { byBrowser: [], byOthers: [], never: [] };
@@ -29,7 +33,11 @@ describe('the summary of what the end-to-end tests ran', () => {
   });
 
   it('names the routes nothing called, and those the web app didn’t', () => {
-    const summary = summarise([], { byBrowser: ['GET /api/a', 'GET /api/b'], byOthers: ['ALL /api/mcp'], never: ['GET /api/c'] });
+    const summary = summarise([], {
+      byBrowser: ['GET /api/a', 'GET /api/b'],
+      byOthers: ['ALL /api/mcp'],
+      never: ['GET /api/c'],
+    });
     expect(summary).toContain('The web app called 2 of 4 routes.');
     expect(summary).toContain('### Never called (1)\n\n- `GET /api/c`\n');
     expect(summary).toContain('<summary>Called, but not by the web app (1)</summary>\n\n- `ALL /api/mcp`\n');
@@ -64,7 +72,14 @@ describe('counting one file', () => {
       { start: source.indexOf('c);'), end: source.indexOf('c);') + 1, count: 0 },
     ];
     const lines = { covered: 1, total: 1 };
-    expect(countFile({ sourcePath: 'core/one.ts', source, data: { functions, branches }, summary: { lines } })).toEqual({
+    expect(
+      countFile({
+        sourcePath: 'core/one.ts',
+        source,
+        data: { functions, branches },
+        summary: { lines },
+      }),
+    ).toEqual({
       sourcePath: 'core/one.ts',
       summary: { functions: { covered: 1, total: 2 }, branches: { covered: 1, total: 2 }, lines },
     });

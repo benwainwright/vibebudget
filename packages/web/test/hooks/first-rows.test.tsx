@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { useIsReturning } from '#src/app/AppRoutes/useIsReturning.ts';
 import { firstRows } from '#src/components/core/FirstRows/first-rows.ts';
 import { Returning } from '#src/components/core/FirstRows/returning-context.ts';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seed, testApp } from '#test/support/automation-fixtures.ts';
 
 const names = async (scope: string) => {

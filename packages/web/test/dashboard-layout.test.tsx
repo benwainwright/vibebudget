@@ -2,7 +2,7 @@ import type * as DndCore from '@dnd-kit/core';
 import { currentMonth, DASHBOARD_SECTIONS } from '@budget/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { account, mockApi, renderApp } from './support/harness.tsx';
 
 const dragEnd = vi.hoisted(() => ({ current: null as ((event: unknown) => void) | null }));

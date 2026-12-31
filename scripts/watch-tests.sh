@@ -3,7 +3,7 @@ START_AGAIN=75
 
 cd "$(dirname "$0")/.." || exit 0
 [ -z "$CI$VERCEL" ] || exit 0
-[ -x node_modules/.bin/vitest ] && [ -x node_modules/.bin/tsx ] || exit 0
+[ -x node_modules/.bin/bun ] && [ -x node_modules/.bin/tsx ] || exit 0
 
 set -m
 

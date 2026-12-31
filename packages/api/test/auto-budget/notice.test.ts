@@ -1,5 +1,5 @@
 import { hasText, type PotPlan } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { potMoves } from '#src/auto-budget/run-record.ts';
 import type { PotTransferRecord } from '#src/repository/shared.ts';
 

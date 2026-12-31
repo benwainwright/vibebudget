@@ -3,7 +3,7 @@ import { formatDate } from '#src/lib/format.ts';
 import { addMonths, currentMonth } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import dayjs from 'dayjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { mockApi, renderApp } from './support/harness.tsx';
 import { day, event, trend, short, onPhone, target } from './support/forecast.tsx';
 

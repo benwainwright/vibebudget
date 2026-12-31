@@ -1,5 +1,6 @@
-import { LIST_ALL_FILES } from './codebase.ts';
+import { LIST_ALL_FILES, type Codebase } from './codebase.ts';
 import { describeTests } from './describe-plan.ts';
+import { isUnitTest } from './file-kinds.ts';
 import { findRelevantTests } from './find-relevant-tests.ts';
 import { haveChecksPassed, readCheckedCode, splitByPasses, type TestTools } from './run-tests.ts';
 import { splitOnNulls } from './staged-files.ts';
@@ -9,15 +10,19 @@ export interface WatchTools extends TestTools {
   isCommitting: () => boolean;
   isStillWanted: () => boolean;
   wait: (milliseconds: number) => Promise<void>;
-  readClock: () => number;
 }
 
 export type Ending = 'idle' | 'replaced' | 'outdated';
 
+interface Round {
+  changes: string;
+  isEverything: boolean;
+}
+
 const LIST_CHANGED_FILES = ['diff', 'HEAD', '--name-only', '--no-renames', '-z'];
 const LIST_NEW_FILES = ['ls-files', '-z', '--others', '--exclude-standard'];
 const LIST_OWN_FILES = ['ls-files', '-z', '--', 'scripts/validate-change/src', 'package-lock.json'];
-const LEAVE_ROOM_FOR_OTHER_WORK = ['--maxWorkers=50%'];
+const LEAVE_ROOM_FOR_OTHER_WORK = ['--background'];
 const MOST_FILES_AT_ONCE = 8;
 const TIME_BETWEEN_LOOKS = 2000;
 const LONGEST_IDLE = 3_600_000;
@@ -33,14 +38,18 @@ const describeChanges = async (tools: WatchTools) => describeFiles(await listCha
 
 const describeOwnCode = async (tools: WatchTools) => describeFiles(splitOnNulls(await tools.readGit(LIST_OWN_FILES)), tools);
 
-const planTests = async (tools: WatchTools) => {
+const listOtherTests = (relevant: string[], { paths }: Codebase) => paths.filter((path) => isUnitTest(path) && !relevant.includes(path));
+
+const planTests = async (tools: WatchTools, isEverything: boolean) => {
   const changes = await listChanges(tools);
   const code = await readCheckedCode(tools, LIST_ALL_FILES);
-  return { code, tests: splitByPasses(findRelevantTests(changes, code.codebase).unitTests, code) };
+  const relevant = findRelevantTests(changes, code.codebase).unitTests;
+  const tests = [...relevant, ...(isEverything ? listOtherTests(relevant, code.codebase) : [])];
+  return { code, tests: splitByPasses(tests, code) };
 };
 
-const hasTestedAll = async (tools: WatchTools, changes: string) => {
-  const { code, tests } = await planTests(tools);
+const hasTestedAll = async (tools: WatchTools, { changes, isEverything }: Round) => {
+  const { code, tests } = await planTests(tools, isEverything);
   tools.print(describeTests(tests).flat().join('\n'));
   for (let start = 0; start < tests.toRun.length; start += MOST_FILES_AT_ONCE) {
     if (tools.isCommitting() || (await describeChanges(tools)) !== changes) {
@@ -52,9 +61,9 @@ const hasTestedAll = async (tools: WatchTools, changes: string) => {
   return !tools.isCommitting();
 };
 
-const hasFinishedTesting = async (tools: WatchTools, changes: string) => {
+const hasFinishedTesting = async (tools: WatchTools, round: Round) => {
   try {
-    return await hasTestedAll(tools, changes);
+    return await hasTestedAll(tools, round);
   } catch (error) {
     tools.print(String(error));
     return true;
@@ -65,6 +74,7 @@ export const watchChanges = async (tools: WatchTools): Promise<Ending> => {
   const ownCode = await describeOwnCode(tools);
   let seen = '';
   let tested = '';
+  let hasTestedEverything = false;
   let changedAt = tools.readClock();
   while (tools.readClock() - changedAt < LONGEST_IDLE) {
     await tools.wait(TIME_BETWEEN_LOOKS);
@@ -75,11 +85,13 @@ export const watchChanges = async (tools: WatchTools): Promise<Ending> => {
       return 'outdated';
     }
     const changes = await describeChanges(tools);
+    const isUntested = changes !== tested || !hasTestedEverything;
     if (changes !== seen) {
       seen = changes;
       changedAt = tools.readClock();
-    } else if (changes !== tested && !tools.isCommitting()) {
-      tested = (await hasFinishedTesting(tools, changes)) ? changes : tested;
+    } else if (isUntested && !tools.isCommitting() && (await hasFinishedTesting(tools, { changes, isEverything: !hasTestedEverything }))) {
+      tested = changes;
+      hasTestedEverything = true;
     }
   }
   return 'idle';

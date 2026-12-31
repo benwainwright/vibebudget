@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import type { Pass } from './passed-tests.ts';
 import type { Command } from './run-command.ts';
 import { watchChanges, type WatchTools } from './watch-changes.ts';
@@ -54,9 +54,18 @@ class Checkout {
         this.printed.push(line);
       },
       describeSurroundings: () => 'today',
-      passes: { read: (path) => this.passes.get(path), save: (pass) => this.passes.set(pass.test, pass) },
+      passes: {
+        read: (path) => this.passes.get(path),
+        save: (pass) => this.passes.set(pass.test, pass),
+      },
       folderForRuns: 'runs',
-      takeRuns: () => (this.runs.at(-1) ?? []).map((path) => ({ test: path, filesRun: [PAGE], filesLoaded: [], setupFiles: [] })),
+      takeRuns: () =>
+        (this.runs.at(-1) ?? []).map((path) => ({
+          test: path,
+          filesRun: [PAGE],
+          filesLoaded: [],
+          setupFiles: [],
+        })),
       isCommitting: () => this.isCommitting,
       isStillWanted: () => this.isStillWanted,
       wait: (milliseconds) => this.wait(milliseconds),
@@ -95,13 +104,13 @@ class Checkout {
   }
 }
 
-test('tests each change once, remembers what passed, and stops an hour after the last change', async () => {
+test('tests everything first, then each change once, and stops an hour after the last change', async () => {
   const checkout = new Checkout();
   checkout.at(10, () => {
     checkout.edit(PAGE, 'export const RulesPage = () => 2;');
   });
   await expect(checkout.watch()).resolves.toEqual({ ending: 'idle', minutes: 70 });
-  expect(checkout.runs).toEqual([[PAGE_TEST]]);
+  expect(checkout.runs).toEqual([[PAGE_TEST], [PAGE_TEST]]);
   expect(checkout.passes.has(PAGE_TEST)).toBe(true);
   expect(checkout.printed).toContain(`Unit tests to run\n  ${PAGE_TEST}`);
 });
@@ -118,7 +127,25 @@ test('runs the tests again after another edit, but not after an edit is taken ba
     checkout.changed.clear();
   });
   await checkout.watch();
-  expect(checkout.runs).toEqual([[PAGE_TEST], [PAGE_TEST]]);
+  expect(checkout.runs).toEqual([[PAGE_TEST], [PAGE_TEST], [PAGE_TEST]]);
+});
+
+test('starts with the tests of what has changed, then the rest, skipping what passed before', async () => {
+  const checkout = new Checkout();
+  const other = 'packages/web/test/Other.test.tsx';
+  checkout.files.set(other, 'test();');
+  checkout.edit(PAGE, 'export const RulesPage = () => 2;');
+  await checkout.watch();
+  expect(checkout.runs).toEqual([[PAGE_TEST, other]]);
+
+  const again = new Checkout();
+  for (const [path, pass] of checkout.passes) {
+    again.passes.set(path, pass);
+  }
+  again.files.set(other, 'test();');
+  again.edit(PAGE, 'export const RulesPage = () => 2;');
+  await again.watch();
+  expect(again.runs).toEqual([]);
 });
 
 test('runs a new test file that git does not know yet', async () => {
@@ -140,7 +167,7 @@ test('runs many tests a few files at a time', async () => {
   const checkout = new Checkout();
   addManyTests(checkout);
   await checkout.watch();
-  expect(checkout.runs.map(({ length }) => length)).toEqual([8, 2]);
+  expect(checkout.runs.map(({ length }) => length)).toEqual([8, 3]);
 });
 
 test('starts afresh with what is left when something changes between batches', async () => {
@@ -150,8 +177,8 @@ test('starts afresh with what is left when something changes between batches', a
     checkout.edit('README.md', 'Hello');
   });
   await checkout.watch();
-  expect(checkout.runs.map(({ length }) => length)).toEqual([8, 2]);
-  expect(checkout.passes.size).toBe(10);
+  expect(checkout.runs.map(({ length }) => length)).toEqual([8, 3]);
+  expect(checkout.passes.size).toBe(11);
 });
 
 test('steps aside while a commit is being made, then finishes', async () => {
@@ -165,7 +192,7 @@ test('steps aside while a commit is being made, then finishes', async () => {
     checkout.isCommitting = false;
   });
   await checkout.watch();
-  expect(checkout.runs.map(({ length }) => length)).toEqual([8, 2]);
+  expect(checkout.runs.map(({ length }) => length)).toEqual([8, 3]);
 });
 
 test('says what went wrong and waits for the next change', async () => {

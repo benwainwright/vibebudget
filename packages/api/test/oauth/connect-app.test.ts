@@ -1,6 +1,6 @@
 import { type AccessToken, definedOnly } from '@budget/core';
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { CODE_LASTS_MS } from '#src/oauth/codes.ts';
 import { textContaining } from '#test/support/matchers.ts';
 import { connectMcp, MCP_ADDRESS } from '#test/support/mcp-client.ts';

@@ -1,7 +1,7 @@
 import { formatDate } from '#src/lib/format.ts';
 import { MS_PER_DAY } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { browser } from '#src/lib/sent-to-monzo.ts';
 import { account, closeDialog, mockApi, renderApp, openMore } from './support/harness.tsx';
 
@@ -59,7 +59,7 @@ describe('AccountsPage', () => {
     expect(within(soon).getByText(/^Reconnect by /)).toBeInTheDocument();
     expect(within(soon).queryByText(/^Synced /)).not.toBeInTheDocument();
     const later = screen.getByTestId('account-Later');
-    expect(within(later).getByText('Synced 14 Dec, 12:00')).toBeInTheDocument();
+    expect(within(later).getByText('Synced 14 Dec at 12:00')).toBeInTheDocument();
     expect(within(later).queryByText(/^Reconnect by /)).not.toBeInTheDocument();
   });
 

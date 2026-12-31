@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { billRisk } from '#src/budget/bill-risk.ts';
 import { emptyBudget, mockApi, renderApp } from './support/harness.tsx';
 

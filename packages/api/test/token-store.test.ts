@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { EncryptedTokenStore } from '#src/token-store.ts';
 import { tokens } from './support/monzo-fixtures.ts';
 

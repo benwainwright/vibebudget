@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { type Budgeted, type BudgetInput, forecast, INCOME_CATEGORY_ID, MoneyAges, type RecurringTransaction } from '#src/index.ts';
 import { today } from './support/fixtures.ts';
 

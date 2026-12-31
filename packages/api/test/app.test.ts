@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { log } from '#src/log.ts';
 import { testApp } from './support/app-fixtures.ts';
 import { errorIn } from './support/call-api.ts';
@@ -43,7 +43,7 @@ describe('syncing in the background, and errors', () => {
   it('turns unexpected errors into a 500', async () => {
     vi.spyOn(testApp.repository.accounts, 'listAccounts').mockRejectedValueOnce(new Error('boom'));
     const error = vi.spyOn(log, 'error').mockImplementationOnce(() => undefined);
-    expect(await testApp.call('GET', '/accounts')).toEqual({ status: 500, body: { error: 'Something went wrong' } });
+    expect(await testApp.call('GET', '/accounts')).toEqual<unknown>({ status: 500, body: { error: 'Something went wrong' } });
     expect(error).toHaveBeenCalledWith(new Error('boom'));
   });
 });

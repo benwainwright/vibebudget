@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 
 const SCRIPT = pathToFileURL(path.resolve(import.meta.dirname, '..', 'public', 'sw.js')).href;
 

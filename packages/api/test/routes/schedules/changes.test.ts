@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { errorIn } from '#test/support/call-api.ts';
 import { perTest } from '#test/support/per-test.ts';
 import { createTestApp } from '#test/support/test-app.ts';

@@ -1,7 +1,7 @@
 import { foundText } from '#src/pages/TransactionsPage/found-text.ts';
 import { inTextOrder, type Category, INCOME_CATEGORY_ID, type Account, type Transaction, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { MouseEvent } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { headline, triggerText } from '#src/auto-budget/run-text.ts';
 import { forgetEverything } from '#src/api/forget-everything.ts';
 import { isTokenChange } from '#src/api/token-store.ts';

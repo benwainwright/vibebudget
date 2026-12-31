@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/react';
 import { addDays, currentMonth, toIsoDate } from '@budget/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { tokenStore } from '#src/api/token-store.ts';
 import { useBalances } from '#src/pages/DashboardPage/Balances/useBalances.ts';
 import { useBillsAtRisk } from '#src/pages/DashboardPage/BillsAtRisk/useBillsAtRisk.ts';
@@ -64,7 +64,7 @@ describe('useBillsAtRisk and useUpcomingCard', () => {
     const dashboard = { billsAtRisk: [], upcoming: [{ name: 'Rent' }] };
     const hook = runHook(() => ({ ...useBillsAtRisk(), ...useUpcomingCard() }), { routes: { 'GET /api/dashboard': dashboard } });
     await waitFor(() => {
-      expect(hook.current()).toEqual({ dashboard, upcoming: dashboard.upcoming, hasFailed: false, isLoading: false });
+      expect(hook.current()).toEqual<unknown>({ dashboard, upcoming: dashboard.upcoming, hasFailed: false, isLoading: false });
     });
     expect(hook.api.requests).toHaveLength(1);
   });
@@ -94,7 +94,7 @@ describe('useForecastSummary', () => {
   it('looks a year ahead', async () => {
     const hook = runHook(useForecastSummary, { routes: { 'GET /api/reports/forecast': { days: [] } } });
     await waitFor(() => {
-      expect(hook.current().data).toEqual({ days: [] });
+      expect(hook.current().data).toEqual<unknown>({ days: [] });
     });
     expect(hook.api.requests[0]?.query.get('months')).toBe('12');
   });

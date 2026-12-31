@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { computeBudget, INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '#src/index.ts';
 import { input, spend } from '#test/support/budget.ts';
 import { category, simpleBudget } from '#test/support/fixtures.ts';

@@ -1,4 +1,4 @@
-import { expect, vi } from 'vitest';
+import { expect, vi } from 'bun:test';
 import { MonzoClient } from '#src/monzo/client.ts';
 import { captureLog } from './captured-log.ts';
 import { linkMonzo } from './link-monzo.ts';

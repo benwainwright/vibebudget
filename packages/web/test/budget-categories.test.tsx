@@ -3,7 +3,7 @@ import { type Category, type CategoryGroup, valueIfKnown } from '@budget/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { createElement } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { arrangeBudget } from '#src/budget/arrange-budget.ts';
 import { moveAmongShown } from '#src/budget/move-among-shown.ts';
 import { fillShown } from '#src/components/core/Sortable/lanes.ts';

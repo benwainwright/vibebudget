@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { EMPTY_OVERLAY, scenarioMonth, type Scenario, type ScenarioOverlay, type ScenarioPayment } from '@budget/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { REAL } from '#src/pages/ForecastPage/real-budget.ts';
 import { useForecastPage } from '#src/pages/ForecastPage/useForecastPage.ts';
 import { blankPayment, type Base } from '#src/pages/ForecastPage/scenario/scenario.ts';

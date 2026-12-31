@@ -1,5 +1,17 @@
 # Instructions for AI Agents
 
+## Key rules
+
+- Work in your own Git worktree. Never share a checkout with another agent.
+- Send all work straight to `main`. Commit and push each increment without asking.
+- Edit files with your editing tools, not the shell.
+- Let the hooks and CI run the checks. Never bypass a hook.
+- Do not change the lint or TypeScript configuration without the user's approval.
+- Leave other agents' changes alone.
+- Do not report work as deployed until you have verified it.
+
+The sections below give the details and exceptions.
+
 ## Project
 
 Zero-based budgeting application inspired by YNAB, developed
@@ -7,22 +19,68 @@ entirely by AI agents.
 
 Use npm workspaces and Node.js >=22.
 
+Run `npm ci` to install the dependencies and Git hooks. The Claude and Codex hooks protect the lint and
+TypeScript configuration, check edits, keep the test watcher alive and report its failures.
+
 ## Delivery Workflow
+
+### Worktrees
+
+Each agent works in its own worktree, never in the main checkout or
+another agent's worktree. Create one from the main checkout before
+changing anything:
+
+```sh
+git fetch origin
+git worktree add --detach .worktrees/<name> origin/main
+cd .worktrees/<name> && npm ci
+```
+
+- Keep `HEAD` detached. The Git hooks refuse commits made on a branch
+  other than `main`.
+- You can start your session in the main checkout or the worktree. The
+  edit hooks check each file from the checkout that holds it, keep that
+  checkout's test watcher running and report its failures.
+- Move between checkouts with `cd`. Do not use a client feature that
+  locks the session to a worktree, such as Claude Code's
+  `EnterWorktree`, as it then refuses the `git pull` in the main
+  checkout that follows a push.
+- Remove the worktree with `git worktree remove .worktrees/<name>` once
+  its work is pushed. Do not force it if Git refuses.
 
 ### Development
 
 - Use test-driven development: write a failing test, implement
-  the change, then make the test pass.
+  the change, then make the test pass. You do not need to run the
+  tests yourself. A new test's failure is reported to you after a
+  tool call a few seconds later. Then implement until the reports stop.
 - Use unit tests for individual behaviours and journey tests
   for user-facing functionality.
-- You can verify staged changes by attempting to commit; if the hook
-  passes, you are free to push to the mainline
-- Do not hold up commit by manually running tests, typechecking or linting; the commit hook will do that
-- The unit tests your changes affect run by themselves in the
-  background while you work, so there is no need to run them.
-  The commit hook skips those that passed if nothing they run has
-  changed since. To see what has failed so far, read
-  `node_modules/.cache/watch-tests.log`.
+- Do not run lint, typechecks or unit tests manually, before a commit
+  or after integrating other work, except to investigate a specific
+  failure. The tooling catches problems for you:
+  - Every edit you save is formatted with Oxfmt and checked with
+    Oxlint, and the projects it can break are typechecked. Problems
+    come back to you straight away.
+  - The unit tests your changes affect run by themselves in the
+    background while you work. A session starts by running every
+    test that has no saved result. When a test fails, you are told
+    after a later tool call, and again if you try to finish. Silence
+    straight after an edit can mean that the tests are still running.
+    To see every result so far, read
+    `node_modules/.cache/watch-tests.log`.
+  - The commit hook typechecks, runs Oxlint and Oxfmt on the staged
+    files and runs the affected tests, skipping those that passed if
+    nothing they run has changed since. A test that failed in the last
+    15 minutes, with nothing it can reach changed since, fails the
+    commit at once with what it printed.
+  - CI runs everything, including ESLint and the journey tests, which
+    no hook runs.
+- Run a journey test yourself when you add or change it, but only that
+  one. Leave the rest to CI.
+- Edit files with your editing tools (such as Edit, Write or
+  `apply_patch`), not shell commands such as `sed`, `cat >` or
+  scripts. The edit hooks only run for the editing tools.
 - Keep changes focused. Avoid unrelated refactoring.
 
 ### Incremental Delivery
@@ -38,43 +96,43 @@ Use npm workspaces and Node.js >=22.
 
 ### Committing and Pushing
 
-- Work directly on mainline without feature branches. The git
-  hooks refuse commits made on another branch and pushes to one.
-  In a second worktree, use `git switch --detach origin/main` and
-  push with `git push origin HEAD:main`.
-- When an increment is ready, attempt to commit immediately.
-  The pre-commit hook handles local validation.
-- Do not run additional validation before committing.
-- NEVER bypass the pre-commit hook or disable its checks.
-- Do not change `.oxlintrc.json`, `eslint.config.js`,
-  `eslint.components.js`, `eslint.native.js` or `tsconfig.base.json` unless the user has approved that change. The
-  pre-commit hook stops such commits and says how to commit an approved
-  one. Never use that without the user's explicit approval.
-- Fix pre-commit failures and retry the commit.
-- Push successful commits to mainline without seeking approval.
-- Synchronise with remote changes before pushing.
+- Do not use feature branches. The Git hooks refuse commits made on
+  one and pushes to one.
+- When an increment is ready, commit it immediately. The pre-commit
+  hook validates it. Fix any failures and retry.
+- NEVER bypass a Git hook or disable its checks, including when
+  integrating changes.
+- Once the commit succeeds, push it to mainline without seeking approval:
+  `git fetch origin && git rebase origin/main && git push origin HEAD:main`.
 - Never force-push or discard another agent's changes.
 - Do not stage or commit unrelated changes.
-- When integrating previously validated work, do not manually
-  repeat validation. Leave regression testing to CI.
-- Do not bypass hooks when integrating changes.
+- After pushing, run `git pull --ff-only` in the main checkout. If it
+  refuses, leave that checkout as it is.
+
+#### Protected configuration
+
+Do not change `.oxlintrc.json`, `eslint.config.js`, `eslint.components.js`, `eslint.native.js` or
+`tsconfig.base.json` unless the user has approved that change. The edit hooks block these files
+even after approval, so:
+
+1. Explain the change and ask the user to approve it.
+2. Once they have, write it as a patch outside the repository and check it with `git apply --check`.
+3. Ask the user to apply the patch, or to let you apply it from the shell. Approval of the change
+   alone does not cover going around the edit hook.
+4. Commit it with `APPROVED_CONFIG="<paths>" git commit`, naming only the approved files.
 
 ### Continuous Integration
 
-- CI is responsible for repository-wide validation.
-- Do not run repository-wide checks or test suites locally.
 - After pushing, monitor the CI run containing your commit.
 - Do not delay pushing because another agent's deployment
   is in progress.
 - If your CI run is superseded, monitor the replacement run
   containing your changes.
 - Investigate and resolve CI failures caused by your changes.
-- Coordinate with other agents when failures overlap.
-- Verify successful deployment.
-- Synchronise changes to the user's Mac after pushing,
-  without overwriting local work.
-
-Do not report work as deployed until deployment is verified.
+- If another agent's commit caused the failure, tell the user before
+  fixing it, as that agent may already be on it.
+- Verify the deployment: the **Deploy to Vercel** job in your CI run must
+  have succeeded. Do not report work as deployed until it has.
 
 ## Engineering Guidelines
 
@@ -210,7 +268,7 @@ Only a forecast with a scenario should depend on scenario changes.
   Call the API only to set up data, or to stand in for what comes
   from outside the app, such as Monzo sending a payment or the
   scheduler starting a sync. Test the API's own behaviour with
-  Vitest.
+  unit tests.
 - Remove code that nothing done in the web application can run:
   it is dead code. Do not write an API-only end-to-end test to
   cover it.
@@ -458,7 +516,8 @@ Prefer the mock bank when developing Monzo functionality.
 
 ### Unit Testing
 
-- `npm test -- <file>` - run a specific test file. Passes are not
+- `npm test -- <file>` - run a specific test file with Bun, in a process
+  of its own. Passes are not
   remembered for the commit hook.
 - `npm test -- <directory>` - run tests matching a directory.
 - `npm test -- <file> -t "<name>"` - run a specific test.

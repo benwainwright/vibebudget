@@ -1,5 +1,5 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { queryOf } from '#test/support/query-of.ts';
 import { link, monzoApp, pot, seeded, send } from '#test/support/webhooks-fixtures.ts';
 
@@ -60,7 +60,7 @@ describe('Monzo webhooks', () => {
     const [paid] = await inLedger(accountId, 'Londis');
     expect(paid).toMatchObject({ id: waiting!.id, amount: -160, categoryId: treats });
     expect(paid).not.toHaveProperty('pending');
-    expect(seeded.logs).toContainEqual(expect.stringMatching(/^\[webhook\] Recorded in the ledger .*"transaction":"tx_londis"/));
+    expect(seeded.logs).toContainEqual<unknown>(expect.stringMatching(/^\[webhook\] Recorded in the ledger .*"transaction":"tx_londis"/));
     expect(fetches).not.toHaveBeenCalled();
   });
 
@@ -124,7 +124,7 @@ describe('Monzo webhooks', () => {
     expect(await laterSendResult.json()).toEqual({
       ignored: true,
     });
-    expect(seeded.logs).toContainEqual(
+    expect(seeded.logs).toContainEqual<unknown>(
       expect.stringMatching(/^\[webhook\] Ignored: money moved to or from a pot the app doesn’t have yet/),
     );
   });

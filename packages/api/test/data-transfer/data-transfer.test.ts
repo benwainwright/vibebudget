@@ -1,6 +1,6 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { gzipSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { EXPORT_FORMAT, EXPORT_VERSION } from '#src/data-transfer/tables.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
 import { perTest } from '#test/support/per-test.ts';

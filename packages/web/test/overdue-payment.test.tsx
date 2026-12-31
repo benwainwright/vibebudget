@@ -1,6 +1,6 @@
 import { formatDate } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { account, mockApi, onPhone, renderApp } from './support/harness.tsx';
 
 const gym = {

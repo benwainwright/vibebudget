@@ -8,7 +8,7 @@ interface LinkStatus {
   isUrgent: boolean;
 }
 
-const isSoon = (iso: string, now = new Date()) => daysBetween(toIsoDate(now), toIsoDate(new Date(iso))) <= DAYS_OF_NOTICE;
+const isSoon = (iso: string, now: Date) => daysBetween(toIsoDate(now), toIsoDate(new Date(iso))) <= DAYS_OF_NOTICE;
 
 export function linkStatus(bank: NonNullable<Account['bank']>, now = new Date()): LinkStatus {
   if (bank.status === 'expired') {

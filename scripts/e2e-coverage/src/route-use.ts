@@ -14,7 +14,7 @@ export interface RouteUse {
 
 export const nameRoute = ({ method, path }: Route): string => `${method} ${path}`;
 
-function routeFinder(routes: Route[]) {
+function createRouteFinder(routes: Route[]) {
   const router = new TrieRouter<string>();
   for (const route of routes) {
     router.add(route.method, route.path, nameRoute(route));
@@ -23,7 +23,7 @@ function routeFinder(routes: Route[]) {
 }
 
 export function sortByUse(routes: Route[], requests: ApiRequest[]): RouteUse {
-  const find = routeFinder(routes);
+  const find = createRouteFinder(routes);
   const called = new Set(requests.map((request) => find(request)));
   const calledByBrowser = new Set(requests.filter(({ isFromBrowser }) => isFromBrowser).map((request) => find(request)));
   const names = routes.map((route) => nameRoute(route));

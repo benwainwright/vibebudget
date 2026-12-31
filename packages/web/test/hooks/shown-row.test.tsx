@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import type { RowProperties } from '#src/pages/BudgetPage/GroupRows/row-tools.ts';
 import { useScreenWatch } from '#src/pages/BudgetPage/GroupRows/useScreenWatch.ts';
 import { useShownRow } from '#src/pages/BudgetPage/GroupRows/useShownRow.ts';
@@ -37,7 +37,7 @@ const report = (isIntersecting: boolean) => {
 describe('useScreenWatch', () => {
   it('follows whether it can be seen, and stops when it goes', () => {
     const { container, unmount } = render(<Watched />);
-    expect(watchers[0]?.watched).toEqual([container.firstElementChild]);
+    expect(watchers[0]?.watched).toEqual<unknown>([container.firstElementChild]);
     expect(container.textContent).toBe('seen');
     report(false);
     expect(container.textContent).toBe('unseen');

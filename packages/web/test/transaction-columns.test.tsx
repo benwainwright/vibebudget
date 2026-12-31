@@ -1,7 +1,7 @@
 import { cellsIn, getByTip } from '#test/support/finding.ts';
 import { required } from '@budget/core';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { account, mockApi, onPhone, openListOptions, openMenu, page, pendingPayment, renderApp, transaction } from './support/harness.tsx';
 
 const cafe = transaction({ memo: 'CAFE 123', note: 'With Sam', tags: ['fun'], recurringId: 's1', originalPayee: 'CAFE LTD' });

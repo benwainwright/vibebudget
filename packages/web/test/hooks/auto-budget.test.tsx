@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useAutoBudget, useRebudget } from '#src/auto-budget/useAutoBudget.ts';
 import { LAST_RUN_KEY, useAutoBudgetRuns } from '#src/auto-budget/useAutoBudgetRuns.ts';
 import { useMarkAutoBudgetSeen } from '#src/auto-budget/useMarkAutoBudgetSeen.ts';

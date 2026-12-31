@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/react';
 import { currentMonth, type BudgetMonth, type Transaction } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useAddTransactionPage } from '#src/pages/AddTransactionPage/useAddTransactionPage.ts';
 import { useEntryFields } from '#src/pages/AddTransactionPage/HandEntryForm/useEntryFields.ts';
 import { useHandEntryForm } from '#src/pages/AddTransactionPage/HandEntryForm/useHandEntryForm.ts';

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { currentMonth, type BudgetMonth } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { assignedReset } from '#src/budget/reset-changes.ts';
 import { useBudgetChange } from '#src/budget/useBudgetChange.ts';
 import { useCategoryEdits } from '#src/budget/useCategoryEdits.ts';

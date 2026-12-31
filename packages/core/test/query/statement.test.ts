@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { completeStatement, formatRuleStatement, highlightStatement, isSetStatement, parseRuleStatement } from '#src/query/statement.ts';
 
 const read = (text: string) => {

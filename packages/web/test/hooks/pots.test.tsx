@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { usePayeeField } from '#src/components/domain/transactions/PayeeField/usePayeeField.ts';
 import { usePotSelect } from '#src/components/domain/monzo/PotSelect/usePotSelect.ts';
 import { usePotsNav } from '#src/components/features/frame/PotsNav/usePotsNav.ts';
@@ -31,7 +31,7 @@ describe('usePayeeField', () => {
   it('suggests the payees there are', async () => {
     const hook = runHook(usePayeeField, { routes: { 'GET /api/payees': [{ name: 'Cafe' }] } });
     await waitFor(() => {
-      expect(hook.current().payees.data).toEqual([{ name: 'Cafe' }]);
+      expect(hook.current().payees.data).toEqual<unknown>([{ name: 'Cafe' }]);
     });
   });
 });

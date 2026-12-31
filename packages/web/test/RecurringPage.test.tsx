@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { chooseMore, mockApi, renderApp, moveItem, onPhone } from './support/harness.tsx';
 import { rent, gym, netflix, waiting, setup } from './support/recurring-page.tsx';
 

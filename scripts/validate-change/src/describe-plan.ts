@@ -1,5 +1,7 @@
-import type { SplitTests } from './passed-tests.ts';
+import type { FailedTest, SplitTests } from './passed-tests.ts';
 import type { StagedFile } from './staged-files.ts';
+
+const MINUTE = 60_000;
 
 interface Description {
   staged: StagedFile[];
@@ -13,10 +15,19 @@ const SHARED_NOTE = 'Some of this reaches across the whole app, so only its clos
 const describeList = (title: string, items: string[]) =>
   items.length === 0 ? [`${title}: none`] : [title, ...items.map((item) => `  ${item}`)];
 
-export const describeTests = ({ toRun, alreadyPassed }: SplitTests): string[][] => [
+const describeListIfAny = (title: string, items: string[]) => (items.length > 0 ? [describeList(title, items)] : []);
+
+export const describeTests = ({ toRun, alreadyPassed, alreadyFailed }: SplitTests): string[][] => [
   describeList('Unit tests to run', toRun),
-  ...(alreadyPassed.length > 0 ? [describeList('Unit tests that passed earlier, with nothing they run changed since', alreadyPassed)] : []),
+  ...describeListIfAny('Unit tests that passed earlier, with nothing they run changed since', alreadyPassed),
+  ...describeListIfAny(
+    'Unit tests that failed in the last 15 minutes, with nothing they can reach changed since',
+    alreadyFailed.map(({ test }) => test),
+  ),
 ];
+
+export const describeRecentFailure = ({ test, output, savedAt }: FailedTest, now: number): string =>
+  `✗ ${test} failed ${String(Math.floor((now - savedAt) / MINUTE))} min ago\n${output}`;
 
 export const describePlan = ({ staged, partlyStagedPaths, tests, isShared }: Description): string => {
   const stagedPaths = staged.map(({ path, isDeleted }) => (isDeleted ? `${path} (deleted)` : path));

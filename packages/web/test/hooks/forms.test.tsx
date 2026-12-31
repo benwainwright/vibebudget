@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { ruleOf, type ExpectedPayment, type RecurringSummary, type Rule, type TargetRule } from '@budget/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { useChangeFields } from '#src/components/domain/payments/ChangePayment/ChangeForm/useChangeFields.ts';
 import { useChangeForm } from '#src/components/domain/payments/ChangePayment/ChangeForm/useChangeForm.ts';
 import { useSaveChange } from '#src/components/domain/payments/ChangePayment/ChangeForm/useSaveChange.ts';

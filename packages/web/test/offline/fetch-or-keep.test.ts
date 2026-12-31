@@ -1,6 +1,6 @@
 import { CHANGE_KEY_HEADER } from '@budget/core';
 import { onlineManager } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { fetchOrKeep } from '#src/offline/fetch-or-keep.ts';

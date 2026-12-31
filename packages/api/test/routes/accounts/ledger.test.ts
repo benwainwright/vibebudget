@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { NOW } from '#test/support/now.ts';
 import { inAccount, seeded, spend, testApp } from '#test/support/review-fixes-fixtures.ts';
 

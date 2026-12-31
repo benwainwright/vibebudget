@@ -10,7 +10,11 @@ import { API_COVERAGE_FOLDER, NEVER_RUN_FILE, REPORT_FOLDER, REQUESTS_FOLDER, SU
 import { sortByUse } from '#scripts/e2e-coverage/src/route-use.ts';
 import { countFile, summarise } from '#scripts/e2e-coverage/src/summarise.ts';
 
-const recordedRequest = z.object({ method: z.string(), path: z.string(), isFromBrowser: z.boolean() });
+const recordedRequest = z.object({
+  method: z.string(),
+  path: z.string(),
+  isFromBrowser: z.boolean(),
+});
 
 const readRequest = (line: string) => recordedRequest.parse(JSON.parse(line));
 

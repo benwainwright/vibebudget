@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { PotSync } from '#src/pot-sync/pot-sync.ts';
 import { NOW } from '#test/support/now.ts';
 import { testApp } from '#test/support/people-fixtures.ts';

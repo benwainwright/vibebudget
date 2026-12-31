@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   autoBudget,
   type BudgetInput,
@@ -199,7 +199,7 @@ describe('snoozing a target', () => {
       holiday,
     ];
     const snoozes = ['food', 'fuel', 'holiday'].map((categoryId) => ({ categoryId, month: '2026-12' }));
-    expect(run({ ...input(targets), snoozes }, [bill]).steps).toEqual([
+    expect(run({ ...input(targets), snoozes }, [bill]).steps).toEqual<unknown>([
       expect.objectContaining({
         categoryId: 'fuel',
         amount: 5500,

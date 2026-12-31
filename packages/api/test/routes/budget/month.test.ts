@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 import { anyText } from '#test/support/matchers.ts';
 
@@ -82,7 +82,7 @@ describe('budget', () => {
     const { status, body } = await activity('2026-12');
     expect(status).toBe(200);
     const item = { id: anyText, account: 'Current', split: false };
-    expect(body).toEqual([
+    expect(body).toEqual<unknown>([
       { ...item, date: '2026-12-09', payee: 'Refund', amount: 500 },
       { ...item, date: '2026-12-07', payee: 'Big shop', amount: -600, split: true },
       { ...item, date: '2026-12-07', payee: 'Top-up', amount: -100, split: true },
@@ -108,9 +108,9 @@ describe('budget', () => {
         { categoryId: power.id, amount: -2000 },
       ],
     });
-    expect(await payees('Rent')).toEqual(expect.arrayContaining(['Landlord', 'Shop']));
+    expect(await payees('Rent')).toEqual<unknown>(expect.arrayContaining(['Landlord', 'Shop']));
     expect(await payees('Rent')).toHaveLength(2);
-    expect(await payees('Power')).toEqual(expect.arrayContaining(['Power Co', 'Shop']));
+    expect(await payees('Power')).toEqual<unknown>(expect.arrayContaining(['Power Co', 'Shop']));
   });
 
   it('reads several months at once, each as it is on its own', async () => {

@@ -1,6 +1,6 @@
 import { formatDate } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { tokenStore } from '#src/api/token-store.ts';
 import { mockApi, renderApp, type ApiRequest, openMore } from './support/harness.tsx';
 

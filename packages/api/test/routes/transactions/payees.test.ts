@@ -1,5 +1,5 @@
 import { inTextOrder } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { is, monzoApp, seed } from '#test/support/payees-fixtures.ts';
 import { queryOf } from '#test/support/query-of.ts';
 
@@ -84,7 +84,7 @@ describe('payees', () => {
       { importId: 'cafe', date: '2026-12-01', amount: -100, payee, memo: '' },
     ]);
     expect(await monzoApp.call.body('PUT', '/payees/tags', { payee, tags: ['treats'] })).toEqual({ payee, tags: ['treats'] });
-    expect(await monzoApp.call.body('GET', '/payees')).toEqual([expect.objectContaining({ name: payee, tags: ['treats'] })]);
+    expect(await monzoApp.call.body('GET', '/payees')).toEqual<unknown>([expect.objectContaining({ name: payee, tags: ['treats'] })]);
     const { items } = await monzoApp.call.body('GET', '/transactions?q=payee.tag%20%3D%20treats');
     expect(items).toHaveLength(1);
   });
@@ -107,11 +107,11 @@ describe('payees', () => {
     ).toEqual(['Archies', 'The Crown']);
 
     await monzoApp.call('POST', '/payees/merge', { payees: ['The Crown', 'Tesco'], name: 'Archies', addRules: false });
-    expect(await monzoApp.call.body('GET', '/payees')).toEqual([
+    expect(await monzoApp.call.body('GET', '/payees')).toEqual<unknown>([
       expect.objectContaining({ name: 'Archies', tags: ['bar', 'pub', 'shop'] }),
     ]);
     await monzoApp.call('POST', '/payees/merge', { payees: ['Archies'], name: 'Pub', addRules: false });
     await monzoApp.call('PUT', '/payees/tags', { payee: 'Pub', tags: [] });
-    expect(await monzoApp.call.body('GET', '/payees')).toEqual([expect.objectContaining({ name: 'Pub', tags: [] })]);
+    expect(await monzoApp.call.body('GET', '/payees')).toEqual<unknown>([expect.objectContaining({ name: 'Pub', tags: [] })]);
   });
 });

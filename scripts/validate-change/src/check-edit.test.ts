@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 import { checkEdit, EDIT_HAS_LINT_ERRORS, EDIT_HAS_TYPE_ERRORS, EDIT_WAS_NOT_LINTED } from './check-edit.ts';
 import type { Command } from './run-command.ts';
 

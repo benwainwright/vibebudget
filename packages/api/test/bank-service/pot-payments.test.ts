@@ -1,6 +1,6 @@
 import { TRANSFER_CATEGORY_ID } from '@budget/core';
 import { sql } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import type { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';
@@ -137,7 +137,9 @@ describe('pot payments', () => {
       await sync();
       expect(await holiday()).toMatchObject({ balance: 4600, bankBalance: 4600 });
       const ledgerResult = await ledger();
-      expect(ledgerResult.filter((row) => row[2] === null).map(([payee]) => payee)).toEqual(expect.arrayContaining(['Museum', 'Gallery']));
+      expect(ledgerResult.filter((row) => row[2] === null).map(([payee]) => payee)).toEqual<unknown>(
+        expect.arrayContaining(['Museum', 'Gallery']),
+      );
     });
 
     it('from before the app had the pot are left in its starting balance', async () => {
@@ -196,7 +198,7 @@ describe('pot payments refused', () => {
       );
       const info = captureLog();
       expect(await sync()).toHaveProperty('imported', 0);
-      expect(info).toContainEqual(expect.stringContaining('forbidden.verification_required'));
+      expect(info).toContainEqual<unknown>(expect.stringContaining('forbidden.verification_required'));
       const accounts = await monzoApp.call.body('GET', '/accounts');
       expect(accounts.find((item) => item.id === seeded.monzo)!.bank!.status).toBe('linked');
     });

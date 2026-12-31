@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { add, category, seeded, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const linkedAs = async (status: 'linked' | 'expired' | 'pending') => {

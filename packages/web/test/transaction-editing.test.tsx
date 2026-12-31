@@ -1,6 +1,6 @@
 import { BANK_SETS_AMOUNT_AND_DATE, hasText } from '@budget/core';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { deleteWarning } from '#src/components/domain/transactions/TransactionRow/delete-warning.ts';
 import { account, choose, closeDialog, mockApi, openMenu, page, renderApp, openMore } from './support/harness.tsx';
 

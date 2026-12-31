@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID } from '@budget/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { PotSync } from '#src/pot-sync/pot-sync.ts';
 import { ownersReport } from '#test/support/owners-report.ts';
 import { cron, link, monzoApp, send, SITE } from '#test/support/webhooks-fixtures.ts';

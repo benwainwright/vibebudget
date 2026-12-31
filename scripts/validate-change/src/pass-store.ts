@@ -1,5 +1,5 @@
 import { isListOf, isRecord, isText, isTextList } from './shapes.ts';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Pass, PassStore } from './passed-tests.ts';
 import type { TestRun } from './run-collector.ts';
@@ -14,13 +14,17 @@ const readJson = (file: string): unknown => {
   }
 };
 
+const isFailure = (value: unknown) =>
+  value === undefined || (isRecord(value) && isText(value['output']) && typeof value['savedAt'] === 'number');
+
 const isPass = (value: unknown): value is Pass =>
-  isRecord(value) && isText(value['test']) && isTextList(value['filesRun']) && isText(value['fingerprint']);
+  isRecord(value) && isText(value['test']) && isTextList(value['filesRun']) && isText(value['fingerprint']) && isFailure(value['failure']);
 
 const isTestRun = (value: unknown): value is TestRun =>
   isRecord(value) &&
   isText(value['test']) &&
-  [value['filesRun'], value['filesLoaded'], value['setupFiles']].every((files) => isTextList(files));
+  [value['filesRun'], value['filesLoaded'], value['setupFiles']].every((files) => isTextList(files)) &&
+  (value['failure'] === undefined || isText(value['failure']));
 
 export const openPassStore = (folder: string): PassStore => {
   const findFile = (test: string) => path.join(folder, `${encodeURIComponent(test)}.json`);
@@ -38,6 +42,13 @@ export const openPassStore = (folder: string): PassStore => {
     },
   };
 };
+
+const listResultFiles = (folder: string) => (existsSync(folder) ? readdirSync(folder).filter((file) => file.endsWith('.json')) : []);
+
+export const readPasses = (folder: string): Pass[] =>
+  listResultFiles(folder)
+    .map((file) => readJson(path.join(folder, file)))
+    .filter((pass) => isPass(pass));
 
 export const takeRuns = (folder: string): TestRun[] => {
   const runs = readJson(path.join(folder, RUNS_FILE));

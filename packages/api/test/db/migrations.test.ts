@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import journal from '#drizzle/meta/_journal.json';
 import { migrationsFolder } from '#test/support/migrations-folder.ts';
 

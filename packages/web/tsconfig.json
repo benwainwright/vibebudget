@@ -3,7 +3,7 @@
   "compilerOptions": {
     "lib": ["es2023", "es2024.promise", "dom", "dom.iterable"],
     "jsx": "react-jsx",
-    "types": ["node", "vite/client"]
+    "types": ["node", "bun", "vite/client"]
   },
-  "include": ["src", "test", "stories", ".storybook/**/*", "vite.config.ts"]
+  "include": ["../../node_modules/@testing-library/jest-dom/types/bun.d.ts", "src", "test", "stories", ".storybook/**/*", "vite.config.ts"]
 }

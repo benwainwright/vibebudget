@@ -1,7 +1,7 @@
 import { CHANGED_ELSEWHERE, currentMonth } from '@budget/core';
 import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { describeStatus } from '#src/offline/OfflineStatus/describe-status.ts';
 import { keptChanges } from '#src/offline/kept-changes.ts';
 import { base, submitButton } from '#test/support/hand-entry.tsx';
@@ -190,7 +190,7 @@ describe('the words at the top', () => {
 
   it('give the day for figures from before today', () => {
     vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00') });
-    expect(describeStatus({ ...now, figuresFrom: new Date('2026-12-24T09:05:00').getTime() })?.detail).toBe('Figures from 24 Dec, 09:05');
+    expect(describeStatus({ ...now, figuresFrom: new Date('2026-12-24T09:05:00').getTime() })?.detail).toBe('Figures from 24 Dec at 09:05');
     vi.useRealTimers();
     expect(onlineManager.isOnline()).toBe(true);
   });

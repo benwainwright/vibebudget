@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, type BudgetMoveKind } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 import { errorIn } from '#test/support/call-api.ts';
 
@@ -47,7 +47,7 @@ describe('what the history says of a reset', () => {
     expect(await changesBy('reset available')).toEqual([{ month: DECEMBER, changes: [{ name: 'Rent', amount: -800 }] }]);
     const later = await changesBy('reset assigned');
     expect(later).toHaveLength(2);
-    expect(later).toEqual(
+    expect(later).toEqual<unknown>(
       expect.arrayContaining([
         { month: '2027-01', changes: [{ name: 'Power', amount: -700 }] },
         { month: '2027-02', changes: [{ name: 'Rent', amount: -900 }] },

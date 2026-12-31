@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { QueryClient, useQuery } from '@tanstack/react-query';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { tokenStore } from '#src/api/token-store.ts';
 import { browserCache } from '#src/app/query-client.ts';
 import { Providers } from '#src/app/Providers/Providers.tsx';

@@ -1,6 +1,6 @@
 import { currentMonth } from '@budget/core';
 import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { prefetchPage } from '#src/queries/route-data.ts';
 import { mockApi } from './support/harness.tsx';
 

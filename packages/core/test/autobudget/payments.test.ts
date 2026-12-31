@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { autoBudget, type BudgetInput, computeBudget, INCOME_CATEGORY_ID, periodMonth, type RecurringTransaction } from '#src/index.ts';
 import { budget, paid, run, schedule, schedules, steps, target } from '#test/support/auto-budget.ts';
 import { bill, december, january, takenBack } from '#test/support/taking-back.ts';
@@ -119,7 +119,7 @@ describe('bills and pay days around today', () => {
     ];
     const assignments = [{ month: '2026-12', categoryId: 'subs', amount: 2000 }];
     const result = autoBudget({ budget: plain({ assignments }), schedules: bills, paid: new Map(), today, maxPeriods: 1 });
-    expect(result.steps).toEqual([
+    expect(result.steps).toEqual<unknown>([
       expect.objectContaining({ amount: 3000, reason: { kind: 'payment', name: 'Water', date: '2026-12-11', cost: 5000, had: 2000 } }),
       expect.objectContaining({ amount: 1000, reason: { kind: 'payment', name: 'Netflix', date: '2026-12-20', cost: 1000, had: 0 } }),
     ]);
@@ -191,7 +191,7 @@ describe('autoBudget, a pay period at a time', () => {
     expect(result.assignments).toContainEqual({ month: '2027-01', categoryId: 'rent', amount: 100_000 });
 
     expect(result.steps[0]?.reason).toEqual({ kind: 'payment', name: 'Rent', date: '2026-12-20', cost: 100_000, had: 0 });
-    expect(result.steps[2]?.reason).toEqual({
+    expect(result.steps[2]?.reason).toEqual<unknown>({
       kind: 'target',
       date: '2026-12-31',
       rule: expect.objectContaining({ kind: 'monthly', amount: 30_000 }) as unknown,

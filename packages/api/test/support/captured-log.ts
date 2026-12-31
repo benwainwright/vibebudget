@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'bun:test';
 import { log } from '#src/log.ts';
 
 interface Logged {

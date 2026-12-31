@@ -79,8 +79,10 @@ jobs:
       - run: npx eslint ${{ matrix.part.files }} --concurrency 4
 
   # The unit tests are split across the machines in `shard`, evenly by how long each file
-  # took before (vitest.config.ts). Each keeps what it ran and covered, and the coverage
+  # took before (share-out.ts). Each keeps what it ran and covered, and the coverage
   # job puts them together to check that every file ran and that they cover 100%.
+  # The API tests start from a saved migrated database (migrated-database.ts), kept
+  # between runs until the migrations, their setup or the packages change.
   unit-tests:
     name: Unit tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
@@ -94,19 +96,26 @@ jobs:
       - uses: ./.github/actions/test-times
         with:
           file: unit-test-times.json
-      - run: npx vitest run --coverage --reporter=blob --reporter=default --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-        env:
-          VITEST_SHARD: ${{ matrix.shard }}
+      - uses: actions/cache@v6
+        with:
+          path: node_modules/.cache/migrated-database
+          key: migrated-database-${{ hashFiles('packages/api/drizzle/**', 'packages/api/src/db/**', 'package-lock.json') }}
+      - run: npm run test:coverage -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: unit-tests-${{ matrix.shard }}
-          path: .vitest/blob
+          path: coverage/shards
           include-hidden-files: true
+          overwrite: true
           retention-days: 1
 
+  # Counts every machine's unit tests on the run's summary page, then checks that they
+  # all passed and cover 100%. It runs after a failure too, so that the page still has them.
   coverage:
     name: Unit tests (100% coverage)
     needs: unit-tests
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -114,9 +123,9 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: unit-tests-*
-          path: .vitest/blob
+          path: coverage/shards
           merge-multiple: true
-      - run: npx vitest run --merge-reports --coverage --reporter=default --reporter=./scripts/share-tests/src/cli/unit-times-reporter.ts
+      - run: npx bun scripts/share-tests/src/cli/unit-times-reporter.ts
       - uses: actions/cache/save@v6
         if: github.ref == 'refs/heads/main'
         with:
@@ -225,7 +234,7 @@ jobs:
   # Once everything has passed, puts the uploaded build live.
   deploy:
     name: Deploy to Vercel
-    needs: [upload, lint, coverage, e2e]
+    needs: [upload, lint, unit-tests, coverage, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production

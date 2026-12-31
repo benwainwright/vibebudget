@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'bun:test';
 
 export const SUBSCRIBED_AS = { endpoint: 'https://push.example/phone', keys: { p256dh: 'key', auth: 'auth' } };
 

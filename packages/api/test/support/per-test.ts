@@ -1,4 +1,4 @@
-import { beforeEach } from 'vitest';
+import { beforeEach } from 'bun:test';
 
 export function perTest<Values extends object>(prepare: () => Values | Promise<Values>): Values {
   const values = {} as Values;

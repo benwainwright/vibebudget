@@ -22,7 +22,7 @@ const PROJECTS_BY_FOLDER = new Map([
   ['e2e', [ROOT_PROJECT]],
   ['scripts', [ROOT_PROJECT]],
   ['playwright.config.ts', [ROOT_PROJECT]],
-  ['vitest.config.ts', [ROOT_PROJECT]],
+  ['scripts/share-tests/src/cli/unit-runner.ts', [ROOT_PROJECT]],
   ['tsconfig.json', [ROOT_PROJECT]],
   ['tsconfig.base.json', ALL_PROJECTS],
   ['package.json', ALL_PROJECTS],
@@ -46,7 +46,15 @@ export const planLint = (files: string[]): Command[] => {
 };
 
 const planFormatting = (files: string[]): Command[] =>
-  files.length === 0 ? [] : [{ name: 'Oxfmt', command: 'oxfmt', options: ['--check', '--no-error-on-unmatched-pattern', ...files] }];
+  files.length === 0
+    ? []
+    : [
+        {
+          name: 'Oxfmt',
+          command: 'oxfmt',
+          options: ['--check', '--no-error-on-unmatched-pattern', ...files],
+        },
+      ];
 
 export const planChecks = (staged: StagedFile[], codebase: TestableCode): Plan => {
   const paths = staged.map(({ path }) => path);

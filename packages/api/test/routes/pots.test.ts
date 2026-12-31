@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoError } from '#src/monzo/monzo-error.ts';
 import { captureLog } from '#test/support/captured-log.ts';
@@ -19,7 +19,7 @@ const moneyForLater = async () => {
   expect(await monzoApp.cron('midnight', 'wrong')).toHaveProperty('response.status', 403);
 
   await monzoApp.call('PATCH', '/pots/settings', { laterPotId: 'pot_mock_later' });
-  expect(await night('2027-01-01T00:00:10Z')).toEqual({ results: [] });
+  expect(await night('2027-01-01T00:00:10Z')).toEqual<unknown>({ results: [] });
 
   monzoApp.setNow(new Date('2026-12-31T12:00:00Z'));
   await monzoApp.call('PATCH', '/pots/settings', { enabled: true });
@@ -47,7 +47,7 @@ describe('pots', () => {
     const all = await monzoApp.call.body('GET', '/pots/all');
     expect(all.hiddenPotIds).toEqual([]);
     const bills = including({ id: 'pot_mock_bills', name: 'Bills' });
-    expect(all.accounts).toEqual([
+    expect(all.accounts).toEqual<unknown>([
       expect.objectContaining({
         accountName: anyText,
         error: null,
@@ -67,8 +67,8 @@ describe('pots', () => {
     expect(await monzoApp.call.body('GET', '/pots/all')).toHaveProperty('accounts[0].pots', []);
     expect(await monzoApp.call.body('GET', '/pots')).toHaveProperty('pots', []);
     expect(warn).toHaveLength(4);
-    expect(warn).toContainEqual(expect.stringMatching(/^\[pots\] The bank returned no pots .*"name":"Monzo Current Account/));
-    expect(warn).toContainEqual(expect.stringMatching(/^\[pots\] Monzo listed no pots in use .*"listed":0,"deleted":0/));
+    expect(warn).toContainEqual<unknown>(expect.stringMatching(/^\[pots\] The bank returned no pots .*"name":"Monzo Current Account/));
+    expect(warn).toContainEqual<unknown>(expect.stringMatching(/^\[pots\] Monzo listed no pots in use .*"listed":0,"deleted":0/));
     none.mockRestore();
   });
 
@@ -82,21 +82,21 @@ describe('pots', () => {
       expect.objectContaining({ pots: [], error: textMatching(/re-approve/) }),
     ]);
     const unread = textMatching(/^\[pots\] Couldn’t read the pots .*re-approve/);
-    expect(error.splice(0)).toContainEqual(unread);
+    expect(error.splice(0)).toContainEqual<unknown>(unread);
     const status = await monzoApp.call.body('GET', '/pots');
     expect(status.plan).toBeNull();
     expect(status.error).toMatch(/re-approve/);
-    expect(error.splice(0)).toContainEqual(unread);
+    expect(error.splice(0)).toContainEqual<unknown>(unread);
     expect(await cron()).toHaveProperty('pots.error', expect.stringMatching(/re-approve/));
   });
 
   it('moves a new month’s money at midnight in London, summer and winter, or that many days early', async () => {
     const { night } = await moneyForLater();
-    expect(await night('2026-12-31T23:00:10Z')).toEqual({ results: [] });
+    expect(await night('2026-12-31T23:00:10Z')).toEqual<unknown>({ results: [] });
     const { pots } = await night('2027-01-01T00:00:10Z');
     expect(pots?.made.length).toBeGreaterThan(0);
     expect(await potBalances()).toMatchObject({ Bills: 80_000, Later: 0 });
-    expect(await night('2027-01-02T00:00:10Z')).toEqual({ results: [] });
+    expect(await night('2027-01-02T00:00:10Z')).toEqual<unknown>({ results: [] });
   });
 
   it('follows summer time', async () => {
@@ -109,7 +109,7 @@ describe('pots', () => {
     const { pots: updatedPots } = await night('2027-06-30T23:00:10Z');
     expect(updatedPots?.made).toHaveLength(2);
     expect(await potBalances()).toMatchObject({ Bills: 81_000, Later: 0 });
-    expect(await night('2027-07-01T00:00:10Z')).toEqual({ results: [] });
+    expect(await night('2027-07-01T00:00:10Z')).toEqual<unknown>({ results: [] });
   });
 
   it('moves the money early when asked to', async () => {
@@ -117,11 +117,11 @@ describe('pots', () => {
     await night('2027-01-01T00:00:10Z');
     await monzoApp.call('PUT', `/budget/2027-08/categories/${rent.id}`, { amount: 2000 });
     await monzoApp.call('PATCH', '/pots/settings', { rolloverDays: 2 });
-    expect(await night('2027-07-28T23:00:10Z')).toEqual({ results: [] });
+    expect(await night('2027-07-28T23:00:10Z')).toEqual<unknown>({ results: [] });
     const { pots: laterPots } = await night('2027-07-29T23:00:10Z');
     expect(laterPots).toBeDefined();
     expect(await potBalances()).toMatchObject({ Bills: 82_000, Later: 0 });
-    expect(await night('2027-07-31T23:00:10Z')).toEqual({ results: [] });
+    expect(await night('2027-07-31T23:00:10Z')).toEqual<unknown>({ results: [] });
   });
 
   it('keeps an account chosen for pots, and falls back when it goes', async () => {

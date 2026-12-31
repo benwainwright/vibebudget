@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { fillSummary } from '#src/pages/AccountsPage/StatementForm/fill-summary.ts';
 import { account, mockApi, renderApp, openMore } from './support/harness.tsx';
 

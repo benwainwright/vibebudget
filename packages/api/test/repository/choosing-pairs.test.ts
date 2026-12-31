@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { awaiting, bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
 import { replacePending } from '#test/support/replace-pending.ts';
 
@@ -38,7 +38,7 @@ describe('which one typed in the bank’s becomes', () => {
       await typed({ date, note: date });
     }
     await bankSends('b1');
-    expect(await inAccount()).toEqual([expect.objectContaining({ note: '2026-12-14', date: '2026-12-15' })]);
+    expect(await inAccount()).toEqual<unknown>([expect.objectContaining({ note: '2026-12-14', date: '2026-12-15' })]);
   });
 
   it('is the split paired with it while pending, once it settles for the same amount', async () => {
@@ -47,7 +47,7 @@ describe('which one typed in the bank’s becomes', () => {
     const [tesco] = await testApp.repository.pending.listPending();
     await testApp.repository.typedIn.pair({ typedId: split.id, bankId: tesco!.id });
     expect(await bankSends('tesco', { payee: 'TESCO', amount: -3000 })).toEqual([]);
-    expect(await inAccount()).toEqual([expect.objectContaining({ id: split.id, categoryId: SPLIT_CATEGORY_ID, source: 'bank' })]);
+    expect(await inAccount()).toEqual<unknown>([expect.objectContaining({ id: split.id, categoryId: SPLIT_CATEGORY_ID, source: 'bank' })]);
   });
 });
 

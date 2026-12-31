@@ -1,6 +1,6 @@
 import type { ColumnWidths } from '#src/components/domain/transactions/TransactionTable/column-widths.ts';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { tokenStore } from '#src/api/token-store.ts';
 import { useRowMenu } from '#src/components/core/RowMenu/useRowMenu.ts';
 import { useColumnChoice } from '#src/components/domain/transactions/TransactionTable/useColumnChoice.ts';

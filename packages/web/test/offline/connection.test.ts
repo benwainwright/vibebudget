@@ -1,6 +1,6 @@
 import { CHANGE_KEY_HEADER, CHANGED_ELSEWHERE, STILL_SAVING } from '@budget/core';
 import { onlineManager, QueryClient } from '@tanstack/react-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { tokenStore } from '#src/api/token-store.ts';
 import { createQueryClient } from '#src/app/query-client.ts';
 import { reconnectNow, watchConnection } from '#src/offline/connection.ts';
@@ -34,6 +34,7 @@ const askForAccounts = async (): Promise<unknown> => {
 };
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.useFakeTimers();
   signInAs('ben');
 });

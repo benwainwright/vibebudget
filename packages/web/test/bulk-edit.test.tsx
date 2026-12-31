@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 import { POT_SYNC_DELAY_MS } from '#src/pot-sync/schedule-pot-sync.ts';
 import { account, choose, mockApi, page, renderApp } from './support/harness.tsx';
 
@@ -126,12 +126,16 @@ describe('bulk editing transactions', () => {
     await user.click(within(screen.getByRole('toolbar', { name: 'Chosen transactions' })).getByRole('button', { name: /Edit/ }));
     const form = await screen.findByRole('form', { name: 'Edit transactions' });
     await choose({ user, container: form, label: 'Category', option: 'Rent' });
-    const timers = vi.spyOn(globalThis, 'setTimeout');
+    const delays: unknown[] = [];
+    const startTimer = globalThis.setTimeout;
+    vi.stubGlobal('setTimeout', (...timer: Parameters<typeof setTimeout>) => {
+      delays.push(timer[1]);
+      return startTimer(...timer);
+    });
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
-      expect(timers).toHaveBeenCalledWith(expect.any(Function), POT_SYNC_DELAY_MS);
+      expect(delays).toContain(POT_SYNC_DELAY_MS);
     });
-    timers.mockRestore();
   });
 
   it('chooses every row between two with Shift, and keeps them when you cancel', async () => {

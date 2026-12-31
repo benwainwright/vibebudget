@@ -1,5 +1,5 @@
 import { DASHBOARD_SECTIONS } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { testApp } from '#test/support/review-fixes-fixtures.ts';
 
 describe('home page layout', () => {

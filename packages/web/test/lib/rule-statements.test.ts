@@ -1,5 +1,5 @@
 import { type Account, type Category, INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { readStatement, statementOf } from '#src/lib/rule-statements.ts';
 
 const category = (id: string, name: string): Category => ({ id, groupId: 'g', name, sortOrder: 1, hidden: false, potId: null });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import type { ImportedTransaction } from '#src/repository/shared.ts';
 import { bankSends, inAccount, seeded, testApp, typeIn } from '#test/support/hand-entered-fixtures.ts';
 import { linkMonzo } from '#test/support/link-monzo.ts';
@@ -36,9 +36,9 @@ describe('settling a pending payment by hand', () => {
 
     expect(await bankSends('p1', { payee: 'PRET', amount: -1400, date: '2026-12-16' })).toEqual([]);
     const corrected = { id: waiting!.id, amount: -1400, date: '2026-12-16', categoryId: seeded.food };
-    expect(await inAccount()).toEqual([expect.objectContaining(corrected)]);
+    expect(await inAccount()).toEqual<unknown>([expect.objectContaining(corrected)]);
     await bankSends('p1', { payee: 'PRET', amount: -1500 });
-    expect(await inAccount()).toEqual([expect.objectContaining(corrected)]);
+    expect(await inAccount()).toEqual<unknown>([expect.objectContaining(corrected)]);
   });
 
   it('changes nothing when it’s settled already, and says when there’s no such payment', async () => {
@@ -76,10 +76,10 @@ describe('settling by hand with Monzo', () => {
     const [waiting] = await cart();
     const { body: settled } = await settle(waiting!.id);
     await testApp.call('POST', `/accounts/${accountId}/sync`);
-    expect(await cart()).toEqual([expect.objectContaining({ id: settled.id })]);
+    expect(await cart()).toEqual<unknown>([expect.objectContaining({ id: settled.id })]);
     expect(await cart()).not.toEqual([expect.objectContaining({ pending: true })]);
     await testApp.monzoMock.request('/mock/settle', { method: 'POST' });
     await testApp.call('POST', `/accounts/${accountId}/sync`);
-    expect(await cart()).toEqual([expect.objectContaining({ id: settled.id, amount: -350 })]);
+    expect(await cart()).toEqual<unknown>([expect.objectContaining({ id: settled.id, amount: -350 })]);
   });
 });
