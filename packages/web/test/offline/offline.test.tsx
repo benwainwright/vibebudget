@@ -178,6 +178,21 @@ describe('signing out with changes waiting', () => {
   });
 });
 
+describe('opening the home page with a change still to save', () => {
+  it('asks for what it shows once the change is saved', async () => {
+    keptChanges.add([kept()]);
+    const api = mockApi({ ...BUDGET, ...HEALTHY, 'PUT /api/budget/2026-12/categories/food': { ok: true } });
+    renderApp('/');
+    await waitFor(() => {
+      expect(keptChanges.all()).toEqual([]);
+    });
+    await waitFor(() => {
+      expect(api.sent('GET', '/api/dashboard')).not.toEqual([]);
+      expect(api.sent('GET', `/api/budget/${month}`)).not.toEqual([]);
+    });
+  });
+});
+
 describe('the words at the top', () => {
   const now = { isOnline: false, isSending: false, kept: [], figuresFrom: null };
 

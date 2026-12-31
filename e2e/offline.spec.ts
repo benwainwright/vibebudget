@@ -80,3 +80,29 @@ test('shows a payment typed in offline straight away, and adds it only once', as
   await app.reload();
   await expect(page.getByText('Kiosk')).toHaveCount(1);
 });
+
+test('loads the home page when it’s opened before a change has finished saving', async () => {
+  const { app } = prepared();
+  const { budget, home, offline, page } = app;
+  await budget.goto();
+  await budget.assigned('Travel').waitFor();
+  const cutOff = Promise.withResolvers<undefined>();
+  await page.route(
+    '**/api/budget/*/categories/*',
+    async (route) => {
+      cutOff.resolve(undefined);
+      await page.waitForEvent('framenavigated');
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await budget.assign('Travel', '15');
+  await cutOff.promise;
+  await home.goto();
+  await expect(page.getByText(/^Saved 1 change made/)).toBeVisible();
+  await expect(offline.status).toBeEmpty();
+  await expect(home.recentOne('Kiosk')).toBeVisible();
+  await expect(page.getByText(/^Couldn’t load/)).toHaveCount(0);
+  await budget.goto();
+  await expect(budget.assigned('Travel')).toHaveValue('15.00');
+});

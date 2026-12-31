@@ -74,11 +74,13 @@ describe('useHomeCard', () => {
 describe('the home page', () => {
   it('holds a card’s place with an empty box until it knows if there’s anything to show', async () => {
     keepHeight({ columns: 'two', id: 'overspent' }, 240);
-    mockApi({ [`GET /api/budget/${getCurrentMonth()}`]: emptyBudget(getCurrentMonth()) });
+    const answer = Promise.withResolvers<ReturnType<typeof emptyBudget>>();
+    mockApi({ [`GET /api/budget/${getCurrentMonth()}`]: () => answer.promise });
     const { container } = renderApp('/');
     await screen.findByRole('heading', { name: 'Home' });
     const card = requirePresent(container.querySelector('[data-section="overspent"]'));
     expect(card).toHaveStyle({ height: '240px' });
+    answer.resolve(emptyBudget(getCurrentMonth()));
     await waitFor(() => {
       expect(card).not.toHaveStyle({ height: '240px' });
     });
