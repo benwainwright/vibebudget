@@ -33,6 +33,27 @@ const mixedPayments = async ({ account, food }: { account: string; food: string 
   ]);
 };
 
+const short = async () => {
+  const [{ billsAtRisk, billsDue, period }, december, january] = await Promise.all([
+    monzoApp.call.body('GET', '/dashboard'),
+    monzoApp.call.body('GET', '/budget/2026-12'),
+    monzoApp.call.body('GET', '/budget/2027-01'),
+  ]);
+  expect(period).toMatchObject({ from: '2026-12-10', to: '2027-01-09' });
+  const inMonth = [december, january].map((month) => month.groups[0]!.categories[0]!.billsShort);
+  return [billsAtRisk.length, billsDue.length, ...inMonth];
+};
+
+const recent = async () => {
+  const { recent } = await monzoApp.call.body('GET', '/dashboard');
+  return recent.map((item) => [item.payee, item.categoryId]);
+};
+
+const recentNames = async () => {
+  const recentResult = await recent();
+  return recentResult.map(([payee]) => payee);
+};
+
 describe('dashboard', () => {
   it('pays a bill due next month, before the next pay day, from next month’s money', async () => {
     const { food } = await seed();
@@ -53,16 +74,6 @@ describe('dashboard', () => {
       amount: -5000,
       anchorDate: '2027-01-05',
     });
-    const short = async () => {
-      const [{ billsAtRisk, billsDue, period }, december, january] = await Promise.all([
-        monzoApp.call.body('GET', '/dashboard'),
-        monzoApp.call.body('GET', '/budget/2026-12'),
-        monzoApp.call.body('GET', '/budget/2027-01'),
-      ]);
-      expect(period).toMatchObject({ from: '2026-12-10', to: '2027-01-09' });
-      const inMonth = [december, january].map((month) => month.groups[0]!.categories[0]!.billsShort);
-      return [billsAtRisk.length, billsDue.length, ...inMonth];
-    };
     expect(await short()).toEqual([1, 1, 0, 5000]);
     await monzoApp.call('PUT', `/budget/2027-01/categories/${food}`, { amount: 5000 });
     expect(await short()).toEqual([0, 0, 0, 0]);
@@ -111,10 +122,6 @@ describe('dashboard', () => {
 
   it('lists the latest transactions in every account for the home page, without transfers', async () => {
     const { account, food } = await seed();
-    const recent = async () => {
-      const { recent } = await monzoApp.call.body('GET', '/dashboard');
-      return recent.map((item) => [item.payee, item.categoryId]);
-    };
     expect(await recent()).toEqual([]);
     await mixedPayments({ account, food });
     expect(await recent()).toEqual([
@@ -132,22 +139,14 @@ describe('dashboard', () => {
 
   it('keeps older ones that still need a category', async () => {
     const { account, food } = await seed();
-    const recent = async () => {
-      const { recent } = await monzoApp.call.body('GET', '/dashboard');
-      return recent.map((item) => [item.payee, item.categoryId]);
-    };
     await mixedPayments({ account, food });
     await monzoApp.call('PUT', `/budget/2026-11/categories/${food}`, { amount: 100 });
-    const names = async () => {
-      const recentResult = await recent();
-      return recentResult.map(([payee]) => payee);
-    };
-    const namesResult = await names();
+    const namesResult = await recentNames();
     expect(namesResult.slice(6)).toEqual(['Shop 4', 'Shop 3', 'Shop 2', 'Shop 1']);
     const { items } = await monzoApp.call.body('GET', '/transactions');
     const older = items.find((item) => item.payee === 'Shop 2');
     await monzoApp.call('PATCH', `/transactions/${older!.id}`, { categoryId: food });
-    const updatedNamesResult = await names();
+    const updatedNamesResult = await recentNames();
     expect(updatedNamesResult.slice(6)).toEqual(['Shop 4', 'Shop 3', 'Shop 1']);
   });
 });

@@ -4,7 +4,7 @@ import { money } from '#src/lib/format.ts';
 import { payeeName } from '#src/lib/payee-name.ts';
 import { useSettlePayment } from './useSettlePayment.ts';
 import { type Transaction, originalPayee } from '@budget/core';
-import { type SettleProperties } from './Settle.tsx';
+import type { SettleProperties } from './Settle.tsx';
 
 const withoutCommas = (text: string) => text.replaceAll(',', '');
 

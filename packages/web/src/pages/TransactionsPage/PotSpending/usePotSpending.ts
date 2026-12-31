@@ -5,7 +5,7 @@ import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { updateList } from '#src/cache/lists.ts';
 import { required, type Account } from '@budget/core';
-import { type PotSpendingProperties } from './PotSpending.tsx';
+import type { PotSpendingProperties } from './PotSpending.tsx';
 
 export function usePotSpending({ pot }: Pick<PotSpendingProperties, 'pot'>) {
   const spentOn = pot.pot?.spentOn ?? null;

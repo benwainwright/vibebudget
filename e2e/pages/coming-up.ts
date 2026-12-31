@@ -1,4 +1,4 @@
-import { type Locator } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { asPicked } from '#e2e/days.ts';
 import { HomePage } from './home.ts';
 

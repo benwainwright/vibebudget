@@ -1,4 +1,4 @@
-import { toIsoDate } from '@budget/core';
+import { findToday } from '#src/lib/find-today.ts';
 import { ExplainedDates } from '#src/components/core/ExplainedDates/ExplainedDates.tsx';
 import { RangePicker } from '#src/components/core/RangePicker/RangePicker.tsx';
 import { lastUpcomingDay, UPCOMING_PRESETS } from '#src/lib/upcoming-range.ts';
@@ -7,7 +7,7 @@ import type { useComingUpPage } from './useComingUpPage.ts';
 type UpcomingDatesProperties = Readonly<Pick<ReturnType<typeof useComingUpPage>, 'range' | 'show'>>;
 
 export function UpcomingDates({ range, show }: UpcomingDatesProperties) {
-  const today = toIsoDate(new Date());
+  const today = findToday();
   return (
     <ExplainedDates
       dates={<RangePicker range={range} presets={UPCOMING_PRESETS} onChange={show} first={today} last={lastUpcomingDay(today)} />}

@@ -10,18 +10,18 @@ export function adjustBalance({ queryClient, accountId, delta }: { queryClient: 
   });
 }
 
-export function updateList<T>({
+export function updateList<Value>({
   queryClient,
   queryKey,
   change,
 }: {
   queryClient: QueryClient;
   queryKey: QueryKey;
-  change: (list: T[]) => T[];
+  change: (list: Value[]) => Value[];
 }) {
-  queryClient.setQueryData<T[]>(queryKey, (list) => (list ? change(list) : list));
+  queryClient.setQueryData<Value[]>(queryKey, (list) => (list ? change(list) : list));
 }
 
-export function inOrder<T extends { id: string }>(items: readonly T[], ids: readonly string[]): T[] {
+export function inOrder<Value extends { id: string }>(items: readonly Value[], ids: readonly string[]): Value[] {
   return ids.flatMap((id) => items.filter((item) => item.id === id));
 }

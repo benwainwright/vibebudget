@@ -69,7 +69,7 @@ describe('each person’s bank', () => {
     expect(await sam.call.status('PUT', '/me/monzo-client', { clientId: ' ', clientSecret: 'x' })).toBe(400);
     expect(await sam.call.body('PUT', '/me/monzo-client', own)).toHaveProperty('ownMonzoClient', true);
     expect(await sam.call.body('GET', '/bank/status')).toEqual({ enabled: true });
-    const person = (await testApp.people.find(sam.id))!;
+    const person = (await testApp.people.findPerson(sam.id))!;
     expect(person.monzoClient).not.toContain('sams');
     expect(testApp.people.monzoClientOf(person)).toEqual(own);
     expect(new People({ db: testApp.database.db, appPassword: 'secret', authSecret: 'another' }).me(person).ownMonzoClient).toBe(false);

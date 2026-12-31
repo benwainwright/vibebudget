@@ -26,7 +26,7 @@ async function mergePayees({ names, name, shouldAddRules }: MergeRequest) {
 
 export function useMergeForm({ payees, onDone }: Omit<MergeFormProperties, 'onCancel'>) {
   const [name, setName] = useState(required(payees[0]).name);
-  const [shouldAddRules, setAddRules] = useState(true);
+  const [shouldAddRules, setShouldAddRules] = useState(true);
   const merge = useOptimistic({
     mutationFn: mergePayees,
     affects: [...IMPORTED_DATA, ['rules']],
@@ -44,5 +44,5 @@ export function useMergeForm({ payees, onDone }: Omit<MergeFormProperties, 'onCa
     merge.mutate({ names: payees.map((payee) => payee.name), name: name.trim(), shouldAddRules });
     onDone();
   };
-  return { name, setName, shouldAddRules, setAddRules, problems, show, submit };
+  return { name, setName, shouldAddRules, setAddRules: setShouldAddRules, problems, show, submit };
 }

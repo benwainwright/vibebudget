@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { seed, testApp } from '#test/support/automation-fixtures.ts';
 
+const names = async (scope: string) => {
+  const suggestions = await testApp.call.body('GET', `/recurring/suggestions?scope=${scope}`);
+  return suggestions.map((suggestion) => suggestion.name);
+};
+
 describe('rules', () => {
   it('suggests schedules for repeating payments, until one is set up or dismissed', async () => {
     const { spend } = await seed();
@@ -35,10 +40,6 @@ describe('rules', () => {
     for (const date of ['2026-10-03', '2026-11-03', '2026-12-03']) {
       await spend('Spotify', -1199, date);
     }
-    const names = async (scope: string) => {
-      const suggestions = await testApp.call.body('GET', `/recurring/suggestions?scope=${scope}`);
-      return suggestions.map((suggestion) => suggestion.name);
-    };
     expect(await names('recent')).toEqual(['Spotify']);
     expect(await names('all')).toEqual(['Spotify', 'Insurer']);
     expect(await testApp.call.status('GET', '/recurring/suggestions?scope=soon')).toBe(400);

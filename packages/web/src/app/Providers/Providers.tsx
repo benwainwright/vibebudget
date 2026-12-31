@@ -1,6 +1,6 @@
 import { Tips } from '#src/components/core/Tips/Tips.tsx';
-import { type ReactNode } from 'react';
-import { type PersistOptions } from '#src/app/query-client.ts';
+import type { ReactNode } from 'react';
+import type { PersistOptions } from '#src/app/query-client.ts';
 import { ConfigProvider, App as AntApp } from 'antd';
 import { themeFor } from '#src/app/theme.ts';
 import enGB from 'antd/locale/en_GB';

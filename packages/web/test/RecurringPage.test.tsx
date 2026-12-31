@@ -10,6 +10,10 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
+const heading = (name: string) => screen.getByRole('columnheader', { name: (label) => label.includes(name) });
+
+const names = () => screen.getAllByTestId(/^recurring-/).map((row) => row.dataset['testid']?.replace('recurring-', ''));
+
 describe('RecurringPage', () => {
   it('shows the payment you last matched or dismissed, and undoes it', async () => {
     let isUndone = false;
@@ -74,8 +78,6 @@ describe('RecurringPage', () => {
     setup({ 'GET /api/recurring': [rent, gym, { ...netflix, nextDue: '2027-01-05', query: '' }] });
     const { user } = renderApp('/settings/scheduled');
     await screen.findByTestId('recurring-Rent');
-    const names = () => screen.getAllByTestId(/^recurring-/).map((row) => row.dataset['testid']?.replace('recurring-', ''));
-    const heading = (name: string) => screen.getByRole('columnheader', { name: (label) => label.includes(name) });
     expect(names()).toEqual(['Rent', 'Gym', 'Netflix']);
     await user.click(heading('Scheduled payment'));
     expect(names()).toEqual(['Gym', 'Netflix', 'Rent']);

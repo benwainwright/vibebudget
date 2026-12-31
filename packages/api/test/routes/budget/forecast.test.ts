@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { queryOf } from '#test/support/query-of.ts';
 import { category, seeded, testApp } from '#test/support/review-fixes-fixtures.ts';
 
+const target = async () => {
+  const { events } = await testApp.call.body('GET', '/reports/forecast?months=0');
+  return events.find((event) => event.kind === 'target');
+};
+
+const add = (accountId: string, amount: number) =>
+  testApp.call('POST', '/transactions', { accountId, date: '2026-12-01', amount, payee: 'Start' });
+
 describe('forecast report', () => {
   it('starts from the money in accounts on the budget, leaving out cash, and plays out the schedules', async () => {
-    const add = (accountId: string, amount: number) =>
-      testApp.call('POST', '/transactions', { accountId, date: '2026-12-01', amount, payee: 'Start' });
     await add(seeded.current, 100_000);
     await add(seeded.cash, 2000);
     await add(seeded.savings, 500_000);
@@ -29,10 +35,6 @@ describe('forecast report', () => {
     const food = await category('Food');
     await testApp.call('PUT', `/budget/2026-12/categories/${food.id}/target`, { amount: 500_000 });
     await testApp.call('PUT', `/budget/2026-12/categories/${food.id}`, { amount: 5000 });
-    const target = async () => {
-      const { events } = await testApp.call.body('GET', '/reports/forecast?months=0');
-      return events.find((event) => event.kind === 'target');
-    };
     expect(await target()).toMatchObject({ date: '2026-12-31', name: 'Food', amount: -100_000, target: -500_000, funded: 100_000 });
     expect(await testApp.call.status('GET', '/reports/forecast?months=61')).toBe(400);
     const between = await testApp.call('GET', '/reports/forecast?from=2027-01-10&to=2027-02-10');

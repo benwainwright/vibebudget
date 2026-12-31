@@ -122,6 +122,15 @@ const line = (budget: BudgetInput, month: string) =>
 const run = (budget: BudgetInput, schedules: RecurringTransaction[] = []) =>
   autoBudget({ budget, schedules, paid: new Map(), today: '2026-12-01' });
 
+const budget = (categoryId: string, target: CategoryTarget): BudgetInput => ({
+  ...input([target]),
+  assignments: [
+    { month: '2026-11', categoryId, amount: 30_000 },
+    { month: '2026-12', categoryId, amount: -30_000 },
+  ],
+  snoozes: [{ categoryId, month: '2026-12' }],
+});
+
 describe('snoozing a target', () => {
   const holiday: CategoryTarget = {
     ...weekly({ categoryId: 'holiday', amount: 60_000, dueDate: '2027-05-31' }),
@@ -200,15 +209,6 @@ describe('snoozing a target', () => {
 
     const assignments = [{ month: '2026-12', categoryId: 'food', amount: 3000 }];
     expect(run({ ...input(targets), snoozes, assignments }).steps).toEqual([]);
-  });
-
-  const budget = (categoryId: string, target: CategoryTarget): BudgetInput => ({
-    ...input([target]),
-    assignments: [
-      { month: '2026-11', categoryId, amount: 30_000 },
-      { month: '2026-12', categoryId, amount: -30_000 },
-    ],
-    snoozes: [{ categoryId, month: '2026-12' }],
   });
 
   it('gives a snoozed target back what re-budgeting took out of it, and no more', () => {

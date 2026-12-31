@@ -50,8 +50,8 @@ export interface AccountCondition extends ConditionBase {
 
 export type Condition = TextCondition | AmountCondition | DateCondition | DayOfMonthCondition | AccountCondition;
 
-function conditionGroups<T extends Condition>(conditions: readonly T[]): T[][] {
-  const groups: T[][] = [];
+function conditionGroups<Value extends Condition>(conditions: readonly Value[]): Value[][] {
+  const groups: Value[][] = [];
   for (const [index, condition] of conditions.entries()) {
     if (index === 0 || condition.join === 'or') {
       groups.push([condition]);
@@ -117,5 +117,5 @@ export function conditionsToQuery(conditions: readonly Condition[], accountName:
       })
       .join(' and '),
   );
-  return groups.length > 1 ? groups.map((group) => (/ and /.test(group) ? `(${group})` : group)).join(' or ') : (groups[0] ?? '');
+  return groups.length > 1 ? groups.map((group) => (group.includes(' and ') ? `(${group})` : group)).join(' or ') : (groups[0] ?? '');
 }

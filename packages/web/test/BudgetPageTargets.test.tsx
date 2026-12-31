@@ -5,6 +5,19 @@ import { describe, expect, it } from 'vitest';
 import { renderApp } from './support/harness.tsx';
 import { month, budget, setup } from './support/budget-page.tsx';
 
+const closed = () =>
+  waitFor(() => {
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+const url = (id: string) => `/api/budget/${month}/categories/${id}/target`;
+
+const rule = (fields: Record<string, unknown>) => ({ mode: 'add', dueDate: '2027-05-01', repeat: true, every: 1, ...fields });
+
+const phone = () => screen.getByTestId('category-Phone');
+
+const dialog = () => screen.getByRole('dialog');
+
 describe('BudgetPage', () => {
   it('shows targets', async () => {
     const [bills] = budget().groups;
@@ -34,7 +47,6 @@ describe('BudgetPage', () => {
   });
 
   it('shows how far through funding each target is, marking the steps of a longer one', async () => {
-    const rule = (fields: Record<string, unknown>) => ({ mode: 'add', dueDate: '2027-05-01', repeat: true, every: 1, ...fields });
     const [bills] = budget().groups;
     const lines: Record<string, Record<string, unknown>> = {
       rent: {
@@ -99,8 +111,6 @@ describe('BudgetPage', () => {
     });
     const sent = () => api.bodies('PUT', '/api/budget/2026-12/categories/phone/target');
     const { user } = renderApp(`/budget/${month}`);
-    const phone = () => screen.getByTestId('category-Phone');
-    const dialog = () => screen.getByRole('dialog');
     const choose = async (label: string, option: string | RegExp) => {
       await user.click(within(dialog()).getByLabelText(label, { selector: 'input' }));
       await user.click(await screen.findByRole('option', { name: option }));
@@ -211,7 +221,6 @@ describe('BudgetPage', () => {
       power: { targetSetHere: true, targetBefore: { ...monthly, amount: 2000 } },
       phone: { target: 3000, targetRule: { ...monthly, amount: 3000 }, targetBefore: null },
     };
-    const url = (id: string) => `/api/budget/${month}/categories/${id}/target`;
     const api = setup(
       () => budget({ groups: [{ ...bills, categories: bills!.categories.map((category) => ({ ...category, ...lines[category.id] })) }] }),
       {
@@ -220,7 +229,7 @@ describe('BudgetPage', () => {
           return { ok: true };
         },
         [`DELETE ${url('power')}`]: { status: 400, body: { error: 'Nope' } },
-        [`PUT ${url('phone')}`]: () => new Promise(() => {}),
+        [`PUT ${url('phone')}`]: () => new Promise(() => undefined),
       },
     );
     const { user } = renderApp(`/budget/${month}`);
@@ -228,10 +237,6 @@ describe('BudgetPage', () => {
       await user.click(await screen.findByRole('button', { name: (spoken) => spoken.endsWith(`target for ${name}`) }));
       return within(screen.getByRole('dialog'));
     };
-    const closed = () =>
-      waitFor(() => {
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      });
     const reset = { name: 'Reset to earlier target' };
 
     const rent = await open('Rent');

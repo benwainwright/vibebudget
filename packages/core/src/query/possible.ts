@@ -45,10 +45,10 @@ function isPossible({ text, item, names }: { text: string; item: PayeeAndMemo; n
   return query !== null && verdictByPayeeAndMemo({ query, item, names }) !== 'no';
 }
 
-export type PossibleMatches<T> = (versions: readonly PayeeAndMemo[]) => readonly T[];
+export type PossibleMatches<Value> = (versions: readonly PayeeAndMemo[]) => readonly Value[];
 
-export function possibleMatches<T extends { query: string }>(candidates: readonly T[], names: QueryNames): PossibleMatches<T> {
-  const known = new Map<string, readonly T[]>();
+export function possibleMatches<Value extends { query: string }>(candidates: readonly Value[], names: QueryNames): PossibleMatches<Value> {
+  const known = new Map<string, readonly Value[]>();
   return (versions) => {
     const key = JSON.stringify(versions.map((item) => [payees(item), item.memo]));
     const possible = known.get(key) ?? candidates.filter(({ query }) => versions.some((item) => isPossible({ text: query, item, names })));

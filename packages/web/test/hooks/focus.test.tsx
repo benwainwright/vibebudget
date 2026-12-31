@@ -1,3 +1,4 @@
+import { opensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -9,7 +10,7 @@ import { SkipLink } from '#src/components/features/frame/Layout/SkipLink.tsx';
 import { useKeptFocus } from '#src/components/features/frame/Layout/useKeptFocus.ts';
 import { useSidebar } from '#src/components/features/frame/Layout/useSidebar.ts';
 import { useTitleFocus } from '#src/components/features/frame/Layout/useTitleFocus.ts';
-import { opensPopUp, PopUp } from '#src/components/core/PopUp/PopUp.tsx';
+import { PopUp } from '#src/components/core/PopUp/PopUp.tsx';
 import { usePopUp } from '#src/components/core/PopUp/usePopUp.ts';
 import { usePopUpOpener } from '#src/components/core/PopUp/usePopUpOpener.ts';
 import { tabMovesOn } from '#src/lib/tab-moves-on.ts';
@@ -33,7 +34,9 @@ function List({ names }: ListProperties) {
       <div data-testid="list">
         {names.map((name) => (
           <p key={name}>
-            <button aria-label={name.replace(/ .*/, '')}>{name}</button>
+            <button type="button" aria-label={name.replace(/ .*/, '')}>
+              {name}
+            </button>
           </p>
         ))}
       </div>
@@ -114,11 +117,11 @@ function Opener({ content }: { readonly content: React.ReactNode }) {
   return (
     <>
       <PopUp label="More" content={content} placement="bottom" isOpen={isOpen} setIsOpen={setIsOpen} opener={opener}>
-        <button {...opensPopUp(isOpen)} ref={opener}>
+        <button type="button" {...opensPopUp(isOpen)} ref={opener}>
           Open
         </button>
       </PopUp>
-      <button>After</button>
+      <button type="button">After</button>
     </>
   );
 }
@@ -138,8 +141,8 @@ describe('usePopUp', () => {
   it('goes on from its button after the last thing in it, and back to it before the first', async () => {
     const { user, panel } = await openWith(
       <>
-        <button>First</button>
-        <button>Last</button>
+        <button type="button">First</button>
+        <button type="button">Last</button>
       </>,
     );
     await user.tab();
@@ -159,7 +162,7 @@ describe('usePopUp', () => {
   });
 
   it('leaves the focus where it is if it’s already in, or gone somewhere else', async () => {
-    const { user, panel } = await openWith(<button>First</button>);
+    const { user, panel } = await openWith(<button type="button">First</button>);
     await user.keyboard('a');
     await user.click(within(panel).getByText('First'));
     await user.click(button('After'));
@@ -215,6 +218,7 @@ function Menu({ isOverPage }: { readonly isOverPage: boolean }) {
   return (
     <>
       <button
+        type="button"
         onClick={() => {
           setIsOpen(true);
         }}
@@ -263,7 +267,7 @@ function Page({ path, children }: { readonly path: string; readonly children?: R
   useTitleFocus(path);
   return (
     <>
-      <button>Menu</button>
+      <button type="button">Menu</button>
       <main id="main" tabIndex={-1}>
         <h1 tabIndex={-1}>{path}</h1>
         {children}
@@ -408,7 +412,7 @@ function Form({ problem }: { readonly problem: string | undefined }) {
     >
       <input aria-label="Name" />
       <input aria-label="Amount" aria-invalid={show(problem) !== undefined} />
-      <button>Save</button>
+      <button type="submit">Save</button>
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import type { PotStatus } from '#src/components/domain/monzo/PotSelect/PotSelect.tsx';
+import type { PotStatus } from '#src/components/domain/monzo/PotSelect/pot-problem.ts';
 import { PlanSummary } from './PlanSummary.tsx';
 import { PotProblems } from './PotProblems.tsx';
 import { PotFields } from './PotFields/PotFields.tsx';

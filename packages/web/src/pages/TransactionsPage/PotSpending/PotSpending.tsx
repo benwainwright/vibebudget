@@ -1,4 +1,4 @@
-import { type Account } from '@budget/core';
+import type { Account } from '@budget/core';
 
 import { Flex } from 'antd';
 import { SwitchField } from '#src/components/core/SwitchField.tsx';

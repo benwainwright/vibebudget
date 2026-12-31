@@ -8,6 +8,6 @@ interface LinkedStatusProperties {
 }
 
 export function LinkedStatus({ bank }: LinkedStatusProperties) {
-  const { text, isUrgent } = linkStatus(bank, new Date());
+  const { text, isUrgent } = linkStatus(bank);
   return isUrgent ? <Tag color="orange">{text}</Tag> : <Muted small>{text}</Muted>;
 }

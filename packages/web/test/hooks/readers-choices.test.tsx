@@ -16,8 +16,11 @@ const onScreen = ({ matching = '', text }: { readonly matching?: string; readonl
   }));
 };
 
+const XHTML = 'http://www.w3.org/1999/xhtml';
+
+const make = (tag: string) => document.createElementNS(XHTML, tag);
+
 const onApplePhone = () => {
-  const make = document.createElement.bind(document);
   vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
     const element = make(tag);
     if (tag === 'span') {

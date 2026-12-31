@@ -78,6 +78,12 @@ const spentOnInvesting = async () => {
   return before;
 };
 
+const refused = (response: { status: number; body: unknown }, message: RegExp) => {
+  expect(response).toMatchObject({ status: 400, body: { error: textMatching(message) } });
+
+  return Promise.resolve();
+};
+
 describe('a pot whose money counts as spent', () => {
   it('counts what’s in it already, then what goes in and comes out, and leaves the budget', async () => {
     const before = await spentOnInvesting();
@@ -173,11 +179,6 @@ describe('a pot whose money counts as spent', () => {
   });
 
   it('can’t hold the budget’s money as well', async () => {
-    const refused = (response: { status: number; body: unknown }, message: RegExp) => {
-      expect(response).toMatchObject({ status: 400, body: { error: textMatching(message) } });
-
-      return Promise.resolve();
-    };
     await monzoApp.call('PATCH', `/categories/${seeded.other}`, { potId: BILLS });
     await refused(await spendOn(seeded.invest), /^Bills holds the money budgeted for Other\./);
     await monzoApp.call('PATCH', `/categories/${seeded.other}`, { potId: null });

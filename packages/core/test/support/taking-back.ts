@@ -1,5 +1,4 @@
-import type { autoBudget } from '#src/index.ts';
-import { type RecurringTransaction } from '#src/index.ts';
+import type { autoBudget, RecurringTransaction } from '#src/index.ts';
 import { schedule } from './auto-budget.ts';
 
 export const takenBack = (result: ReturnType<typeof autoBudget>) =>

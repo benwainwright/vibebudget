@@ -4,7 +4,7 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { createSessionToken } from '#src/auth.ts';
 import { BadRequestError } from '#src/errors.ts';
-import type { Person } from '#src/people.ts';
+import { summariseUser, type Person } from '#src/people.ts';
 import { type AppDependencies, idParameter } from './context.ts';
 import { HttpStatus } from '#src/http-status.ts';
 
@@ -51,7 +51,7 @@ function usersRoutes({ people, ...dependencies }: AppDependencies, now: () => Da
       const { name, password } = request.req.valid('json');
       const person = await people.add({ name, password, now: now() });
       await dependencies.openBudget(person);
-      return request.json(people.summary(person), HttpStatus.Created);
+      return request.json(summariseUser(person), HttpStatus.Created);
     })
 
     .post('/users/:id/password', zValidator('param', idParameter), zValidator('json', resetPasswordSchema), async (request) => {
@@ -69,9 +69,8 @@ function usersRoutes({ people, ...dependencies }: AppDependencies, now: () => Da
     });
 }
 
-const requireAdmin: MiddlewareHandler<SignedIn> = async (request, next) => {
-  return request.get('person').isAdmin ? next() : request.json({ error: 'Only the admin can do this' }, HttpStatus.Forbidden);
-};
+const requireAdmin: MiddlewareHandler<SignedIn> = async (request, next) =>
+  request.get('person').isAdmin ? next() : request.json({ error: 'Only the admin can do this' }, HttpStatus.Forbidden);
 
 export function peopleRoutes(dependencies: AppDependencies, now: () => Date) {
   return new Hono<SignedIn>()

@@ -81,6 +81,14 @@ describe('deleting categories', () => {
   });
 });
 
+const inCategory = async (categoryId: string) => {
+  const inAccountResult = await inAccount(seeded.current);
+  return inAccountResult
+    .filter((tx) => tx.categoryId === categoryId)
+    .map((tx) => tx.id)
+    .toSorted(inTextOrder);
+};
+
 describe('a category that goes from under a transaction', () => {
   it('leaves it to the rules again, though you chose the old one', async () => {
     const [old, food] = [await category('Old'), await category('Food')];
@@ -98,13 +106,6 @@ describe('a category that goes from under a transaction', () => {
     const { id: ruleId } = await testApp.call.body('POST', '/rules', rule);
     await testApp.call('POST', '/rules/apply');
     const ids = [deleted, lostAccount, unsplit].toSorted(inTextOrder);
-    const inCategory = async (categoryId: string) => {
-      const inAccountResult = await inAccount(seeded.current);
-      return inAccountResult
-        .filter((tx) => tx.categoryId === categoryId)
-        .map((tx) => tx.id)
-        .toSorted(inTextOrder);
-    };
     expect(await inCategory(food.id)).toEqual(ids);
     const fun = await category('Fun');
     await testApp.call('PATCH', `/rules/${ruleId}`, { categoryId: fun.id });

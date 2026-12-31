@@ -1,5 +1,8 @@
 {
   "js/ts.tsdk.path": "node_modules/@typescript/native",
+  "eslint.enable": false,
+  "oxc.enable.oxlint": true,
+  "oxc.typeAware": true,
   "oxc.enable.oxfmt": true,
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true

@@ -1,4 +1,4 @@
-import { type PotPlan, type PotSettings, type Forecast } from '@budget/core';
+import type { PotPlan, PotSettings, Forecast } from '@budget/core';
 import { render, screen, within } from '@testing-library/react';
 import { type ReactElement, type ReactNode, isValidElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';

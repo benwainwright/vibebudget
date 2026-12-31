@@ -6,7 +6,7 @@ import { Failed } from '#src/components/core/Failed.tsx';
 import { Outlet } from 'react-router';
 import { AddButton } from './AddButton/AddButton.tsx';
 import type { Behind } from './behind.ts';
-import { MAIN } from './SkipLink.tsx';
+import { MAIN } from './main-id.ts';
 import type { useLayout } from './useLayout.ts';
 
 type PageContentProperties = Behind &

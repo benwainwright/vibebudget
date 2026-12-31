@@ -4,8 +4,21 @@ import { describeUnapproved, findUnapprovedPaths } from './protected-files.ts';
 const stage = (...paths: string[]) => paths.map((path) => ({ path, isDeleted: false }));
 
 test('needs approval for the lint and TypeScript rules, and for nothing else', () => {
-  const staged = stage('eslint.config.js', 'eslint.components.js', 'packages/web/tsconfig.json', 'tsconfig.base.json');
-  expect(findUnapprovedPaths(staged, '')).toEqual(['eslint.config.js', 'eslint.components.js', 'tsconfig.base.json']);
+  const staged = stage(
+    'eslint.config.js',
+    'eslint.components.js',
+    'eslint.native.js',
+    '.oxlintrc.json',
+    'packages/web/tsconfig.json',
+    'tsconfig.base.json',
+  );
+  expect(findUnapprovedPaths(staged, '')).toEqual([
+    'eslint.config.js',
+    'eslint.components.js',
+    'eslint.native.js',
+    '.oxlintrc.json',
+    'tsconfig.base.json',
+  ]);
 });
 
 test('needs approval to delete a protected file', () => {

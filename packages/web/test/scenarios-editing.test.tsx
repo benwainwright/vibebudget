@@ -7,6 +7,8 @@ import { addedPayment } from '#src/pages/ForecastPage/ScenarioCell/edited-paymen
 import { choose, closeDialog, onPhone } from './support/harness.tsx';
 import { base, existing, schedule, setUp, today } from './support/scenarios.tsx';
 
+const salaries = () => screen.getAllByTestId('income-Salary').map((each) => each.textContent);
+
 describe('scenarios editingx', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -72,7 +74,6 @@ describe('scenarios editingx', () => {
       fill('Amount', '2800');
       fill('First payment', '2027-04-28');
       await press('Save');
-      const salaries = () => screen.getAllByTestId('income-Salary').map((each) => each.textContent);
       expect(salaries()).toEqual(['Salary £2,500.00Monthly, until 1 Apr 2027', 'Salary £2,800.00Monthly, from 28 Apr 2027']);
       const raise = within(screen.getAllByTestId('income-Salary')[1] as HTMLElement);
       await user.click(raise.getByRole('button', { name: 'Edit Salary' }));

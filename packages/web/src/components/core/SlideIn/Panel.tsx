@@ -1,4 +1,4 @@
-import { type ReactNode, type CSSProperties } from 'react';
+import type { ReactNode, CSSProperties } from 'react';
 import { Drawer, Typography } from 'antd';
 import { Announcer } from '#src/components/core/Announcer/Announcer.tsx';
 import { KeptWhileClosing } from './KeptWhileClosing.tsx';

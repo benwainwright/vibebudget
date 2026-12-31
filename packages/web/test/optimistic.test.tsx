@@ -291,7 +291,9 @@ describe('optimistic writes', () => {
           watching.push(callback);
         }
 
-        public observe() {}
+        public observe(row: Element) {
+          return row;
+        }
       },
     );
     mockApi({
@@ -337,6 +339,7 @@ describe('more optimistic writes', () => {
       });
       return (
         <button
+          type="button"
           onClick={() => {
             write.mutate(undefined);
           }}
@@ -434,6 +437,7 @@ describe('several writes at once', () => {
       });
       return (
         <button
+          type="button"
           onClick={() => {
             write.mutate(undefined);
           }}

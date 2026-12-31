@@ -24,7 +24,7 @@ const failAsWrongType = (): never => {
 export const narrowed = <Value, Narrow extends Value>(value: Value, isNarrow: (value: Value) => value is Narrow): Narrow =>
   isNarrow(value) ? value : failAsWrongType();
 
-export const isAnyOf = <const Item>(items: readonly Item[], value: unknown): value is Item => items.some((item) => item === value);
+export const isAnyOf = <const Item>(items: readonly Item[], value: unknown): value is Item => new Set<unknown>(items).has(value);
 
 export const isKeyOf = <Values extends object>(values: Values, key: PropertyKey): key is Extract<keyof Values, string> =>
   typeof key === 'string' && Object.hasOwn(values, key);

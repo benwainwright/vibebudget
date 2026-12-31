@@ -9,8 +9,8 @@ export interface Answer<Body> {
 }
 
 export interface ApiCaller {
-  <M extends Method, const Path extends string>(method: M, path: Path, body?: unknown): Promise<Answer<BodyOf<M, Path>>>;
-  body<M extends Method, const Path extends string>(method: M, path: Path, body?: unknown): Promise<BodyOf<M, Path>>;
+  <TypeM extends Method, const Path extends string>(method: TypeM, path: Path, body?: unknown): Promise<Answer<BodyOf<TypeM, Path>>>;
+  body<TypeM extends Method, const Path extends string>(method: TypeM, path: Path, body?: unknown): Promise<BodyOf<TypeM, Path>>;
   status(method: Method, path: string, body?: unknown): Promise<number>;
   error(method: Method, path: string, body?: unknown): Promise<string>;
 }
@@ -38,15 +38,15 @@ export function errorIn({ body }: Answer<unknown>): string {
 }
 
 export function apiCaller(app: App, token: string): ApiCaller {
-  async function call<M extends Method, const Path extends string>(
-    ...[method, path, body]: [method: M, path: Path, body?: unknown]
-  ): Promise<Answer<BodyOf<M, Path>>> {
+  async function call<TypeM extends Method, const Path extends string>(
+    ...[method, path, body]: [method: TypeM, path: Path, body?: unknown]
+  ): Promise<Answer<BodyOf<TypeM, Path>>> {
     const response = await app.request(`/api${path}`, requestFor({ method, token, body }));
-    return { status: response.status, body: (await response.json()) as BodyOf<M, Path> };
+    return { status: response.status, body: (await response.json()) as BodyOf<TypeM, Path> };
   }
 
   return Object.assign(call, {
-    async body<M extends Method, const Path extends string>(...request: [method: M, path: Path, body?: unknown]) {
+    async body<TypeM extends Method, const Path extends string>(...request: [method: TypeM, path: Path, body?: unknown]) {
       const { status, body } = await call(...request);
       if (status >= HttpStatus.BadRequest) {
         throw new Error(`${request[0]} ${request[1]} answered ${String(status)}: ${JSON.stringify(body)}`);

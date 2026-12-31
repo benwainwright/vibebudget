@@ -1,5 +1,4 @@
-import type { AccountRow } from './shared.ts';
-import { type PotAccountRow, toIso, id, ON_BOOKS, type PotTransferRecord } from './shared.ts';
+import { type AccountRow, type PotAccountRow, toIso, id, ON_BOOKS, type PotTransferRecord } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { eq, and, isNotNull, asc, inArray, like, desc, or, sql } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
@@ -82,11 +81,7 @@ export class PotsStore {
     if (pot.spentOn === categoryId) {
       return;
     }
-    if (categoryId === null) {
-      await this.countAsTransfers(accountId);
-    } else {
-      await this.countAsSpent(pot, categoryId);
-    }
+    await (categoryId === null ? this.countAsTransfers(accountId) : this.countAsSpent(pot, categoryId));
   }
 
   public async recordPotTransfer(transfer: Omit<PotTransferRecord, 'id' | 'createdAt'>): Promise<PotTransferRecord> {

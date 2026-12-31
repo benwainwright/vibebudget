@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { pageOf } from './page-of.ts';
-import { MAIN } from './SkipLink.tsx';
+import { MAIN } from './main-id.ts';
 
 const isPlaced = () => document.activeElement?.matches(`[role="dialog"] *, [role="dialog"], #${MAIN} *`) === true;
 

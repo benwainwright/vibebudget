@@ -1,4 +1,4 @@
-import { type BudgetCategoryLine, type Minor, type Month } from '@budget/core';
+import type { BudgetCategoryLine, Minor, Month } from '@budget/core';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { assignEach } from './assign-in-budget.ts';

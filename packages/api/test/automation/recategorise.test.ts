@@ -128,12 +128,13 @@ const ruledAndChosen = async ({ spend, account, rent, snacks, groceries }: Await
   return { ruled, mine, rule };
 };
 
+const get = async (id: string) => await testApp.call.body('GET', `/transactions/${id}/category-explanation`);
+
 describe('categories you choose and categories rules give', () => {
   it('lets rules and schedules replace any category but one you chose, until you choose none', async () => {
     const seeded = await seed();
     const { groceries, rent } = seeded;
     const { ruled, mine, rule } = await ruledAndChosen(seeded);
-    const get = async (id: string) => await testApp.call.body('GET', `/transactions/${id}/category-explanation`);
     expect(await get(ruled.id)).toMatchObject({ categoryId: groceries, source: 'schedule' });
     expect(await get(mine.id)).toMatchObject({ categoryId: rent, source: 'hand' });
 
@@ -155,7 +156,6 @@ describe('categories you choose and categories rules give', () => {
     const seeded = await seed();
     const { groceries, snacks, rent } = seeded;
     const { mine } = await ruledAndChosen(seeded);
-    const get = async (id: string) => await testApp.call.body('GET', `/transactions/${id}/category-explanation`);
     await testApp.call('PUT', `/transactions/${mine.id}/splits`, {
       splits: [
         { categoryId: rent, amount: -200 },

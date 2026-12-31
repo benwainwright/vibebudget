@@ -9,7 +9,7 @@ export function useRowContextMenu(items: readonly RowMenuItem[]) {
   useEffect(() => {
     const row = anchor.current?.closest('tr, [role="listitem"]');
     if (!hasMouse || !(row instanceof HTMLElement)) {
-      return undefined;
+      return;
     }
     const openHere = (event: MouseEvent) => {
       event.preventDefault();

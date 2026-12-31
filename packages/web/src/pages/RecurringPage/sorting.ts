@@ -1,4 +1,5 @@
-import { type RecurringSummary, dateBounds, boundedQuery, toIsoDate } from '@budget/core';
+import { findToday } from '#src/lib/find-today.ts';
+import { type RecurringSummary, dateBounds, boundedQuery } from '@budget/core';
 import type { Sorted } from '#src/lib/useSorting.ts';
 
 export const isInactive = (series: RecurringSummary, today: string) => {
@@ -9,7 +10,7 @@ export const isInactive = (series: RecurringSummary, today: string) => {
   );
 };
 
-export const endedToday = (query: string) => boundedQuery({ query, from: null, to: toIsoDate(new Date()) });
+export const endedToday = (query: string) => boundedQuery({ query, from: null, to: findToday() });
 
 export const SORT_KEYS = ['order', 'name', 'last', 'next'] as const;
 

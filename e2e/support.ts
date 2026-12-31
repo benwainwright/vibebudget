@@ -38,7 +38,15 @@ export class Api {
     return api;
   }
 
-  public async call<T = Record<string, unknown>>({ method, path, data }: { method: string; path: string; data?: unknown }): Promise<T> {
+  public async call<Value = Record<string, unknown>>({
+    method,
+    path,
+    data,
+  }: {
+    method: string;
+    path: string;
+    data?: unknown;
+  }): Promise<Value> {
     const response = await this.request.fetch(`${API_URL}${path}`, {
       method,
       headers: { authorization: `Bearer ${this.token}` },
@@ -47,7 +55,7 @@ export class Api {
     if (!response.ok()) {
       throw new Error(`${method} ${path}: ${String(response.status())} ${await response.text()}`);
     }
-    return (await response.json()) as T;
+    return (await response.json()) as Value;
   }
 
   public async group(name: string) {

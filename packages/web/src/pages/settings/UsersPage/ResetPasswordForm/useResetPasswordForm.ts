@@ -6,7 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { notifySuccess, notifyError } from '#src/notify/notify.ts';
-import { type ResetPasswordFormProperties } from './ResetPasswordForm.tsx';
+import type { ResetPasswordFormProperties } from './ResetPasswordForm.tsx';
 
 export function useResetPasswordForm({ user, onDone }: ResetPasswordFormProperties) {
   const [password, setPassword] = useState('');

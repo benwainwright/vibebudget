@@ -56,6 +56,11 @@ describe('what the history says of a reset', () => {
   });
 });
 
+const givenUp = async () => {
+  const saved = await testApp.repository.targets.listGivenUp();
+  return Object.fromEntries(saved.map(({ categoryId, amount }) => [categoryId, amount]));
+};
+
 describe('moving money', () => {
   it('can take all a category has, whichever one it is, but no more', async () => {
     const { rent, power, games } = await seedBudget();
@@ -82,10 +87,6 @@ describe('moving money', () => {
       await assign({ id, amount: 1000 });
       await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: id, toCategoryId: games.id, amount: 400 });
     }
-    const givenUp = async () => {
-      const saved = await testApp.repository.targets.listGivenUp();
-      return Object.fromEntries(saved.map(({ categoryId, amount }) => [categoryId, amount]));
-    };
     expect(await givenUp()).toEqual({ [rent.id]: 400, [power.id]: 400 });
     await testApp.call('POST', '/budget/2026-12/move', { fromCategoryId: INCOME_CATEGORY_ID, toCategoryId: rent.id, amount: 100 });
     expect(await givenUp()).toEqual({ [rent.id]: 300, [power.id]: 400 });

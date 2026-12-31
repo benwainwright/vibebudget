@@ -6,16 +6,16 @@ export interface LockTimes {
   pollMs: number;
 }
 
-interface LockedWork<T> {
+interface LockedWork<Value> {
   repository: Repository;
   key: string;
   times: LockTimes;
   now: () => Date;
-  work: () => Promise<T>;
-  busy: () => T | Promise<T>;
+  work: () => Promise<Value>;
+  busy: () => Value | Promise<Value>;
 }
 
-export async function withLock<T>({ repository, key, times, now, work, busy }: LockedWork<T>): Promise<T> {
+export async function withLock<Value>({ repository, key, times, now, work, busy }: LockedWork<Value>): Promise<Value> {
   const token = crypto.randomUUID();
   const deadline = Date.now() + times.waitMs;
   const canClaimLock = () =>

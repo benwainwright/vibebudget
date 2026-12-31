@@ -13,12 +13,14 @@ import type { Database } from '#src/db/client.ts';
 
 const NOTIFICATIONS_KEY = 'notifications';
 
+const known = (list: readonly string[]) => list.filter((id) => isAnyOf(DASHBOARD_SECTIONS, id));
+
 export class SettingsStore {
   public constructor(private readonly database: Database) {}
 
-  public async getSetting<T>(key: string): Promise<T | null> {
+  public async getSetting<Value>(key: string): Promise<Value | null> {
     const [row] = await this.database
-      .select({ value: sql<T>`${schema.settings.value}` })
+      .select({ value: sql<Value>`${schema.settings.value}` })
       .from(schema.settings)
       .where(eq(schema.settings.key, key));
     return row?.value ?? null;
@@ -33,7 +35,6 @@ export class SettingsStore {
     if (!saved) {
       return { order: [...DASHBOARD_SECTIONS], hidden: [], categories: [] };
     }
-    const known = (list: readonly string[]) => list.filter((id) => isAnyOf(DASHBOARD_SECTIONS, id));
     const order = known(saved.order);
     return {
       order: [...order, ...DASHBOARD_SECTIONS.filter((id) => !order.includes(id))],

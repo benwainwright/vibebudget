@@ -1,6 +1,6 @@
 import { useQueryValues } from '#src/components/domain/rules/QueryInput/useQueryValues.ts';
 import { parseRuleStatement } from '@budget/core';
-import { type QueryEditorProperties } from './QueryEditor.tsx';
+import type { QueryEditorProperties } from './QueryEditor.tsx';
 
 export function useQueryEditor({ value, rule = false }: Pick<QueryEditorProperties, 'value' | 'rule'>) {
   const valuesFor = useQueryValues({ rule });

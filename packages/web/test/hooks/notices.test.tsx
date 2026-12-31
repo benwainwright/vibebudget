@@ -54,7 +54,7 @@ describe('pausable', () => {
 
 function Page() {
   useKeptFocus();
-  return <button>On the page</button>;
+  return <button type="button">On the page</button>;
 }
 
 async function undoable() {

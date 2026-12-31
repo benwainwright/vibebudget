@@ -6,7 +6,7 @@ import { DirectionAndAmount } from './DirectionAndAmount.tsx';
 import { EditButtons } from './EditButtons.tsx';
 import { EditDate } from './EditDate.tsx';
 import { EditPayee } from './EditPayee.tsx';
-import { type Transaction, type Account, type Category } from '@budget/core';
+import type { Transaction, Account, Category } from '@budget/core';
 
 import { TextField } from '#src/components/core/TextField.tsx';
 

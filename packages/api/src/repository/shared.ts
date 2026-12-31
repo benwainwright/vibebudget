@@ -1,5 +1,6 @@
-import type { PaymentPart, Split } from '@budget/core';
 import {
+  type PaymentPart,
+  type Split,
   MS_PER_DAY,
   TRANSFER_CATEGORY_ID,
   TRANSFER_PAYEE,
@@ -76,7 +77,10 @@ export interface TransactionLinks {
   memo?: string | undefined;
 }
 
-export function withoutConditions<T extends { conditions: unknown }>({ conditions: _conditions, ...columns }: T): Omit<T, 'conditions'> {
+export function withoutConditions<Value extends { conditions: unknown }>({
+  conditions: _conditions,
+  ...columns
+}: Value): Omit<Value, 'conditions'> {
   return columns;
 }
 export const RULE_COLUMNS = withoutConditions(getTableColumns(schema.rules));

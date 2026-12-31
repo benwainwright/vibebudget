@@ -93,10 +93,11 @@ const pots = {
   error: null,
 };
 
+const change = (list: { id: string }[], id: string) => (request: { body: object }) =>
+  Object.assign(list.find((item) => item.id === id) as object, request.body);
+
 function setup(extra: Record<string, unknown> = {}) {
   const data = start();
-  const change = (list: { id: string }[], id: string) => (request: { body: object }) =>
-    Object.assign(list.find((item) => item.id === id) as object, request.body);
   const api = mockApi({
     'GET /api/accounts': [],
     'GET /api/pots': pots,
@@ -119,11 +120,7 @@ interface Opening {
 
 async function open({ user, button, dialog }: Opening) {
   const [, item, name] = /^(Edit|Add category)(?: to)? (.+)/u.exec(button) ?? [];
-  if (item === undefined || name === undefined) {
-    await pressOnceReady(user, button);
-  } else {
-    await chooseMore({ user, name, item });
-  }
+  await (item === undefined || name === undefined ? pressOnceReady(user, button) : chooseMore({ user, name, item }));
   return screen.findByRole('dialog', { name: dialog });
 }
 
@@ -144,6 +141,15 @@ const send = (name: string, event: unknown) => {
   act(() => {
     valueIfKnown(lanes.current!, name)!(event);
   });
+};
+
+const moveTo = () => screen.findByLabelText('Move its transactions and money to', { selector: 'input' });
+
+const look = async (name: string) => {
+  const { user, unmount } = renderApp(`/budget/${month}`);
+  const panel = await open({ user, button: `Edit ${name}`, dialog: `Edit ${name}` });
+  const pot = await within(panel).findByLabelText(`Pot for ${name}`, { selector: 'input' });
+  return { panel, pot, unmount };
 };
 
 describe('categories on the budget', () => {
@@ -299,12 +305,6 @@ describe('categories on the budget', () => {
   it('says when pots can’t be read or there are none, and what a pot’s minimum keeps in it', async () => {
     let reply: object = { ...pots, pots: [], error: 'Monzo is down' };
     setup({ 'GET /api/pots': () => reply });
-    const look = async (name: string) => {
-      const { user, unmount } = renderApp(`/budget/${month}`);
-      const panel = await open({ user, button: `Edit ${name}`, dialog: `Edit ${name}` });
-      const pot = await within(panel).findByLabelText(`Pot for ${name}`, { selector: 'input' });
-      return { panel, pot, unmount };
-    };
     let shown = await look('Rent');
     expect(placeholderOf(shown.pot)).toBe('Couldn’t load pots');
     expect(shown.pot).toBeDisabled();
@@ -344,7 +344,6 @@ describe('categories on the budget', () => {
       'DELETE /api/categories/rent': { ok: true },
     });
     const { user } = renderApp(`/budget/${month}`);
-    const moveTo = () => screen.findByLabelText('Move its transactions and money to', { selector: 'input' });
 
     let panel = await open({ user, button: 'Edit Power', dialog: 'Edit Power' });
     expect(within(panel).getByRole('button', { name: 'Delete Power' })).toHaveTextContent('Delete');

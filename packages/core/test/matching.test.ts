@@ -56,31 +56,31 @@ const memo = ({ id, query, text, extra = {} }: { id: string; query: string; text
   ...extra,
 });
 
+const series = ({
+  id,
+  categoryId,
+  conditions,
+}: {
+  id: string;
+  categoryId: string | null;
+  conditions: Condition[];
+}): RecurringTransaction => ({
+  id,
+  name: id,
+  nextDate: null,
+  frequency: 'monthly',
+  categoryId,
+  query: conditionsToQuery(conditions, (id) => id),
+  sortOrder: 0,
+  amount: null,
+  anchorDate: null,
+  isSalary: false,
+});
+
 describe('automate', () => {
   const londis: Condition = { type: 'text', field: 'payee', operator: 'fuzzy', value: 'londis' };
 
   const small: Condition = { type: 'amount', direction: 'outflow', min: null, max: 1000 };
-
-  const series = ({
-    id,
-    categoryId,
-    conditions,
-  }: {
-    id: string;
-    categoryId: string | null;
-    conditions: Condition[];
-  }): RecurringTransaction => ({
-    id,
-    name: id,
-    nextDate: null,
-    frequency: 'monthly',
-    categoryId,
-    query: conditionsToQuery(conditions, (id) => id),
-    sortOrder: 0,
-    amount: null,
-    anchorDate: null,
-    isSalary: false,
-  });
 
   it('uses the first enabled rule that matches', () => {
     const rules = [

@@ -1,5 +1,5 @@
 import { type Lane, laneCollisions } from '#src/components/core/Sortable/lanes.ts';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { DndContext, MeasuringStrategy, DragOverlay } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';

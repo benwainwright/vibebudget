@@ -3,7 +3,7 @@ import { FormButtons } from '#src/components/core/FormButtons/FormButtons.tsx';
 import { RecurringAmount } from './RecurringAmount.tsx';
 import { NameAndDates } from './NameAndDates.tsx';
 import { definedOnly, type RecurringSummary } from '@budget/core';
-import { type RecurringInput } from './recurring-input.ts';
+import type { RecurringInput } from './recurring-input.ts';
 
 import { FocusOnceOpen } from '#src/components/core/FocusOnceOpen/FocusOnceOpen.tsx';
 

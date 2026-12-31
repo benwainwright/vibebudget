@@ -1,4 +1,4 @@
-import { requireOnBooks } from './shared.ts';
+import { requireOnBooks, id, type TransactionRow, toTransaction, STARTING_BALANCE_ID } from './shared.ts';
 import {
   BANK_KEEPS_TRANSACTIONS,
   BANK_SETS_AMOUNT_AND_DATE,
@@ -20,7 +20,6 @@ import {
   required,
 } from '@budget/core';
 import * as schema from '#src/db/schema.ts';
-import { id, type TransactionRow, toTransaction, STARTING_BALANCE_ID } from './shared.ts';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import { eq, and, sql } from 'drizzle-orm';
 import type { Database } from '#src/db/client.ts';
@@ -55,6 +54,23 @@ function chosenByHand(current: TransactionRow, changes: UpdateTransactionInput):
     ...(isRecategorised(changes) && { categoryByHand: categoryId !== null }),
     ...(isRetyped && { memoByHand: memo !== '' }),
   };
+}
+
+async function changeEach(ids: string[], change: (id: string) => Promise<void>): Promise<BulkResult> {
+  const result: BulkResult = { changed: 0, skipped: [] };
+  const wanted = new Set(ids);
+  for (const transactionId of wanted) {
+    try {
+      await change(transactionId);
+      result.changed++;
+    } catch (error) {
+      if (!(error instanceof BadRequestError || error instanceof NotFoundError)) {
+        throw error;
+      }
+      result.skipped.push({ id: transactionId, reason: error.message });
+    }
+  }
+  return result;
 }
 
 export class TransactionEditsStore {
@@ -115,7 +131,7 @@ export class TransactionEditsStore {
 
   public async bulkEdit({ ids, addTags, removeTags, ...changes }: BulkEditInput): Promise<BulkResult> {
     await this.repository.categories.requireCategory(changes.categoryId, true);
-    return this.eachOf(ids, async (transactionId) => {
+    return changeEach(ids, async (transactionId) => {
       if (!addTags && !removeTags) {
         await this.updateTransaction(transactionId, changes);
         return;
@@ -127,7 +143,7 @@ export class TransactionEditsStore {
   }
 
   public async bulkDelete(ids: string[]): Promise<BulkResult> {
-    return this.eachOf(ids, (transactionId) => this.deleteTransaction(transactionId));
+    return changeEach(ids, (transactionId) => this.deleteTransaction(transactionId));
   }
 
   public async deleteTransaction(transactionId: string): Promise<void> {
@@ -229,22 +245,5 @@ export class TransactionEditsStore {
           sql`${schema.transactions.categoryId} is distinct from ${SPLIT_CATEGORY_ID}`,
         ),
       );
-  }
-
-  private async eachOf(ids: string[], change: (id: string) => Promise<void>): Promise<BulkResult> {
-    const result: BulkResult = { changed: 0, skipped: [] };
-    const wanted = new Set(ids);
-    for (const transactionId of wanted) {
-      try {
-        await change(transactionId);
-        result.changed++;
-      } catch (error) {
-        if (!(error instanceof BadRequestError || error instanceof NotFoundError)) {
-          throw error;
-        }
-        result.skipped.push({ id: transactionId, reason: error.message });
-      }
-    }
-    return result;
   }
 }

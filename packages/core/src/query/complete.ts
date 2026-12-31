@@ -85,7 +85,9 @@ export function completeQuery(text: string, cursor: number): QueryCompletion {
   };
 }
 
+const escapeSpecial = (special: string) => `\\${special}`;
+
 export const quoteValue = (value: string) =>
   value === '' || LIST_WORD_END.test(value) || value.includes('[') || isAnyOf(QUERY_KEYWORDS, lower(value))
-    ? `"${value.replaceAll(/["\\]/g, '\\$&')}"`
+    ? `"${value.replaceAll(/["\\]/g, escapeSpecial)}"`
     : value;

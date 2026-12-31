@@ -35,7 +35,7 @@ async function accessFor(exchange: CodeExchange, { people, authSecret, now, budg
     return null;
   }
   const { personId, clientName: name, canChange, tokenId } = grant;
-  const person = await people.find(personId);
+  const person = await people.findPerson(personId);
   if (!person) {
     return null;
   }

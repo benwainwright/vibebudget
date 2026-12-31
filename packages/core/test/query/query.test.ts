@@ -52,7 +52,7 @@ describe('helpers', () => {
     expect(quoteValue('Bee Barbers')).toBe('"Bee Barbers"');
     expect(quoteValue('and')).toBe('"and"');
     expect(quoteValue('')).toBe('""');
-    expect(quoteValue('say "hi"')).toBe('"say \\"hi\\""');
+    expect(quoteValue('say "hi"')).toBe(String.raw`"say \"hi\""`);
   });
 });
 

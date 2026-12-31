@@ -1,4 +1,4 @@
-import { type Locator } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class DataPage extends Component {
@@ -30,8 +30,8 @@ export class DataPage extends Component {
       await panel.getByRole('switch', { name: 'Can change data' }).click();
     }
     await panel.getByRole('button', { name: 'Add' }).click();
-    const shown = await this.page.getByTestId('new-token').innerText();
-    return shown.trim();
+    const shown = await this.page.getByTestId('new-token').textContent();
+    return (shown ?? '').trim();
   }
 
   public token(name: string): Locator {

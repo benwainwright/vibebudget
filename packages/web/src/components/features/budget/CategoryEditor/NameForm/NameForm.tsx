@@ -16,7 +16,9 @@ export interface NameFormProperties {
   readonly children?: ReactNode;
 }
 
-export function NameForm({ name, setName, save, also = [], onSubmit, onClose, remove, children }: NameFormProperties) {
+const NOTHING_ELSE: readonly unknown[] = [];
+
+export function NameForm({ name, setName, save, also = NOTHING_ELSE, onSubmit, onClose, remove, children }: NameFormProperties) {
   const { error, submit } = useNameForm({ name, onSubmit, onClose });
   return (
     <PanelForm onSubmit={submit} buttons={<FormButtons save={save} entered={[name, ...also]} onCancel={onClose} extra={remove} />}>

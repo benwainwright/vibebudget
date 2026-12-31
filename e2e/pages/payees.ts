@@ -1,5 +1,5 @@
 import { hasText } from '@budget/core';
-import { type Locator } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 export class PayeesPage extends Component {

@@ -18,16 +18,22 @@ const taggedPayees = async (spend: Spend) => {
   expect(await monzoApp.call.status('PUT', '/payees/tags', { payee: '', tags: [] })).toBe(400);
 };
 
+const search = async (query: string) => {
+  const { items } = await monzoApp.call.body('GET', `/transactions?q=${encodeURIComponent(query)}`);
+  return (items as { payee: string }[]).map((tx) => tx.payee).toSorted(inTextOrder);
+};
+
+const similar = async () => {
+  const similar = await monzoApp.call.body('GET', '/payees/similar');
+  return similar.map((group) => group.map((payee) => payee.name));
+};
+
 describe('payees', () => {
   it('suggests payees to merge, until told they aren’t the same', async () => {
     const { spend } = await seed();
     for (const payee of ['Tesco', 'Tesco', 'TESCO STORES 3321', 'Starbucks', 'Starbuks', 'Boots']) {
       await spend(payee);
     }
-    const similar = async () => {
-      const similar = await monzoApp.call.body('GET', '/payees/similar');
-      return similar.map((group) => group.map((payee) => payee.name));
-    };
     expect(await similar()).toEqual([
       ['Tesco', 'TESCO STORES 3321'],
       ['Starbucks', 'Starbuks'],
@@ -86,10 +92,6 @@ describe('payees', () => {
   it('tags payees, which rules and searches find with payee.tag, and keeps the tags when payees merge', async () => {
     const { food, spend } = await seed();
     await taggedPayees(spend);
-    const search = async (query: string) => {
-      const { items } = await monzoApp.call.body('GET', `/transactions?q=${encodeURIComponent(query)}`);
-      return (items as { payee: string }[]).map((tx) => tx.payee).toSorted(inTextOrder);
-    };
     expect(await search('payee.tag = bar')).toEqual(['Archies', 'The Crown']);
     expect(await search('payee.tag != bar')).toEqual(['Tesco']);
 

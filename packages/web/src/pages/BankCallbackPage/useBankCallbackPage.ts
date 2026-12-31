@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { ApiError } from '#src/api/api-error.ts';
-import { type InitialStateInput } from './BankCallbackPage.tsx';
+import type { InitialStateInput } from './BankCallbackPage.tsx';
 
 type State =
   | { status: 'working' }

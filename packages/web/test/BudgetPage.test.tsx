@@ -4,6 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { account, emptyBudget, mockApi, renderApp, pressOnceReady } from './support/harness.tsx';
 import { month, budget, setup } from './support/budget-page.tsx';
 
+const totals = () =>
+  within(screen.getByRole('region', { name: 'Summary' }))
+    .getAllByRole('definition')
+    .map((each) => each.textContent);
+
 describe('BudgetPage', () => {
   it('shows each category with what is assigned, spent and available', async () => {
     setup(budget());
@@ -273,10 +278,6 @@ describe('BudgetPage', () => {
       }),
     );
     const { user } = renderApp(`/budget/${month}`);
-    const totals = () =>
-      within(screen.getByRole('region', { name: 'Summary' }))
-        .getAllByRole('definition')
-        .map((each) => each.textContent);
 
     await user.click(await screen.findByRole('checkbox', { name: 'Choose Rent' }));
     expect(within(screen.getByRole('region', { name: 'Summary' })).getByText('1 chosen')).toBeInTheDocument();

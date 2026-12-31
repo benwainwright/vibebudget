@@ -1,6 +1,6 @@
 import type { StagedFile } from './staged-files.ts';
 
-const PROTECTED_FILES = new Set(['eslint.config.js', 'eslint.components.js', 'tsconfig.base.json']);
+const PROTECTED_FILES = new Set(['eslint.config.js', 'eslint.components.js', 'eslint.native.js', '.oxlintrc.json', 'tsconfig.base.json']);
 
 export const findUnapprovedPaths = (staged: StagedFile[], approvedPaths: string): string[] => {
   const approved = new Set(approvedPaths.split(' '));

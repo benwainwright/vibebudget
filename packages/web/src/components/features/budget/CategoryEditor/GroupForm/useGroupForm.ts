@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type GroupFormProperties } from './GroupForm.tsx';
+import type { GroupFormProperties } from './GroupForm.tsx';
 
 export function useGroupForm({ group, data, edits }: Pick<GroupFormProperties, 'group' | 'data' | 'edits'>) {
   const [name, setName] = useState(group.name);

@@ -32,7 +32,7 @@ export class Clients {
     return { clientId: this.seal.close(JSON.stringify(client)), client };
   }
 
-  public find(clientId: string, redirect: string): Client | null {
+  public findClient(clientId: string, redirect: string): Client | null {
     const opened = this.seal.open(clientId);
     const client = hasText(opened) ? clientSchema.parse(JSON.parse(opened)) : null;
     return client?.redirects.some((registered) => isSameRedirect(redirect, registered)) === true ? client : null;

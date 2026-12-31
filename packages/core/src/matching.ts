@@ -22,7 +22,7 @@ export interface Matchable {
 
 export type NamedPayment = Pick<Matchable, 'payee' | 'bankPayee' | 'memo'>;
 
-export function underEachName<T extends NamedPayment>(transaction: T): T[] {
+export function underEachName<Value extends NamedPayment>(transaction: Value): Value[] {
   const { payee, bankPayee } = transaction;
   return bankPayee !== payee && hasText(bankPayee) ? [transaction, { ...transaction, payee: bankPayee }] : [transaction];
 }
@@ -228,7 +228,7 @@ interface Possible {
   names: QueryNames;
 }
 
-const renamedTo = <T extends NamedPayment>(transaction: T, payees: readonly string[]): T[] => [
+const renamedTo = <Value extends NamedPayment>(transaction: Value, payees: readonly string[]): Value[] => [
   ...payees.map((payee) => ({ ...transaction, payee })),
   ...underEachName(transaction),
 ];

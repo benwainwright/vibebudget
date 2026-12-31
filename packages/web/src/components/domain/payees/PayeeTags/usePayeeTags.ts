@@ -3,8 +3,8 @@ import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { updateList } from '#src/cache/lists.ts';
-import { type PayeeSummary } from '@budget/core';
-import { type PayeeTagsProperties } from './PayeeTags.tsx';
+import type { PayeeSummary } from '@budget/core';
+import type { PayeeTagsProperties } from './PayeeTags.tsx';
 
 export function usePayeeTags({ payee }: Pick<PayeeTagsProperties, 'payee'>) {
   const save = useOptimistic({

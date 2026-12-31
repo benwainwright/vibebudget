@@ -138,6 +138,7 @@ function Harness({ onSearch }: { readonly onSearch: (query: string) => void }) {
         }}
       />
       <button
+        type="button"
         onClick={() => {
           setValue('tesco');
         }}

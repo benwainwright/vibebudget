@@ -3,7 +3,7 @@ import { Loading } from '#src/components/core/Loading.tsx';
 import { SettleOptions } from './SettleOptions.tsx';
 
 import { DueNote } from './DueNote.tsx';
-import { type ScheduledPayment } from '@budget/core';
+import type { ScheduledPayment } from '@budget/core';
 
 import { Flex, Button } from 'antd';
 

@@ -49,6 +49,8 @@ const expired = (name = 'Monzo Current Account ••1234') =>
     },
   });
 
+const inSidebar = (name: string) => screen.queryByRole('link', { name: (label) => label.startsWith(name) && label.includes('£') });
+
 describe('AccountsPage', () => {
   it('says when a bank link needs renewing only once that’s near', async () => {
     mockApi({ 'GET /api/accounts': [linkedFor('Later', 15), linkedFor('Soon', 14)], 'GET /api/bank/status': { enabled: true } });
@@ -250,7 +252,6 @@ describe('AccountsPage', () => {
       },
     });
     const { user } = renderApp('/accounts');
-    const inSidebar = (name: string) => screen.queryByRole('link', { name: (label) => label.startsWith(name) && label.includes('£') });
     await waitFor(() => {
       expect(inSidebar('Current')).toBeInTheDocument();
     });

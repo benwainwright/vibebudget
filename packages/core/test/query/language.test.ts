@@ -3,7 +3,7 @@ import { tokenize } from '#src/query/language.ts';
 
 describe('tokenize', () => {
   it('reads words, strings, operators and brackets, and marks what it can’t read', () => {
-    expect(tokenize('(payee!="a \\"b\\"" ! x').map((token) => [token.kind, token.value])).toEqual([
+    expect(tokenize(String.raw`(payee!="a \"b\"" ! x`).map((token) => [token.kind, token.value])).toEqual([
       ['open', '('],
       ['word', 'payee'],
       ['operator', '!='],

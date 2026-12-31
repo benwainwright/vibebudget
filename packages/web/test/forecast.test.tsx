@@ -25,12 +25,13 @@ const saving = (fields: Record<string, unknown>) =>
 const missedShare = (name: string, fields: Record<string, unknown>) =>
   event({ date: '2027-01-01', name, amount: 0, kind: 'saving', target: -4000, funded: 0, balance: 1000, ...fields });
 
+const room = (side: number) =>
+  function (this: Element) {
+    return this.classList.contains('recharts-responsive-container') ? side : 0;
+  };
+
 describe('forecast report', () => {
   beforeEach(() => {
-    const room = (side: number) =>
-      function (this: Element) {
-        return this.classList.contains('recharts-responsive-container') ? side : 0;
-      };
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(room(800));
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(room(260));
   });

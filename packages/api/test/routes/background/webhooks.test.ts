@@ -39,7 +39,7 @@ describe('Monzo webhooks', () => {
     expect(response.status).toBe(400);
     await monzoApp.app.request(`${SITE}${hookPath}`, { method: 'POST', body: new TextEncoder().encode('plain') });
     expect(seeded.logs).toContain('[webhook] Monzo called the webhook {"contentType":null}');
-    expect(seeded.logs).toContain('[webhook] Monzo’s message wasn’t in the shape expected {"body":"{\\"nope\\":1}"}');
+    expect(seeded.logs).toContain(String.raw`[webhook] Monzo’s message wasn’t in the shape expected {"body":"{\"nope\":1}"}`);
   });
 
   it('ignores other events and unknown accounts, and has Monzo try again when recording fails', async () => {

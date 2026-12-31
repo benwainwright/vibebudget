@@ -20,6 +20,10 @@ const inLedger = async (accountId: string, payee: string) => {
   return items.filter((item) => item.payee === payee);
 };
 
+const accounts = async () => (await monzoApp.call.body('GET', '/accounts')) as { id: string; name: string; balance: number }[];
+
+const waiting = async () => ((await monzoApp.call.body('GET', '/transactions/awaiting')) as { id: string }[]).map((row) => row.id);
+
 describe('Monzo webhooks', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -76,7 +80,6 @@ describe('Monzo webhooks', () => {
       });
       await send({ type: 'transaction.created', data: { ...hold, id } });
       expect(await inLedger(accountId, 'Petrol')).toMatchObject([{ id: typed.id, pending: true }]);
-      const waiting = async () => ((await monzoApp.call.body('GET', '/transactions/awaiting')) as { id: string }[]).map((row) => row.id);
       expect(await waiting()).toEqual([]);
       await send({ type: 'transaction.updated', data: { ...hold, id, ...change } });
       expect(await waiting()).toEqual([typed.id]);
@@ -86,7 +89,6 @@ describe('Monzo webhooks', () => {
 
   it('records money moved to or from a pot as a transfer to or from its account', async () => {
     const accountId = await link();
-    const accounts = async () => (await monzoApp.call.body('GET', '/accounts')) as { id: string; name: string; balance: number }[];
     const accountsResult = await accounts();
     const holiday = accountsResult.find((account) => account.name === 'Holiday') as { id: string; balance: number };
     const move = {

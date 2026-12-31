@@ -48,7 +48,7 @@ export class MonzoAccess {
     return tokens;
   }
 
-  public async whileApproved<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+  public async whileApproved<Value>(linkId: string, call: (accessToken: string) => Promise<Value>): Promise<Value> {
     try {
       return await this.withToken(linkId, call);
     } catch (error) {
@@ -61,7 +61,7 @@ export class MonzoAccess {
     }
   }
 
-  public async withToken<T>(linkId: string, call: (accessToken: string) => Promise<T>): Promise<T> {
+  public async withToken<Value>(linkId: string, call: (accessToken: string) => Promise<Value>): Promise<Value> {
     let tokens = this.held.get(linkId) ?? (await this.stored(linkId));
     if (this.expired(tokens)) {
       tokens = await this.renew(linkId, tokens);

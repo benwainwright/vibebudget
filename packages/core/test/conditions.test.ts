@@ -48,6 +48,8 @@ const amount = ({
 
 const name = (id: string) => (id === 'acc-1' ? 'Current account' : id);
 
+const query = (conditions: Condition[]) => conditionsToQuery(conditions, name);
+
 describe('conditions as queries', () => {
   it('matches text in the payee, memo or either', () => {
     expect(isMatchForCondition(text({ operator: 'contains', value: 'londis' }), tx())).toBe(true);
@@ -112,7 +114,6 @@ describe('conditions as queries', () => {
   });
 
   it('writes each kind of condition as the query that does the same', () => {
-    const query = (conditions: Condition[]) => conditionsToQuery(conditions, name);
     expect(query([{ type: 'text', field: 'either', operator: 'starts_with', value: 'Bee Barbers' }])).toBe('text ^ "Bee Barbers"');
     expect(query([{ type: 'amount', direction: 'outflow', min: 1500, max: 3000 }])).toBe(
       'direction = out and amount >= 15.00 and amount <= 30.00',

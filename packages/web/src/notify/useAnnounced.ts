@@ -7,7 +7,7 @@ export function useAnnounced(text: string, saidBefore = text) {
   const said = useRef(saidBefore);
   useEffect(() => {
     if (text === said.current) {
-      return undefined;
+      return;
     }
     const timer = setTimeout(() => {
       said.current = text;

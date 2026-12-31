@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { moveAmongShown } from '#src/budget/move-among-shown.ts';
 import { sorted } from '#src/budget/arrange-budget.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
-import { type CategoryFormProperties } from './CategoryForm.tsx';
+import type { CategoryFormProperties } from './CategoryForm.tsx';
 
 export function useCategoryForm({ category, data, edits }: Pick<CategoryFormProperties, 'category' | 'data' | 'edits'>) {
   const [name, setName] = useState(category.name);

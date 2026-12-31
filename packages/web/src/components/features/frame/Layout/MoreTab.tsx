@@ -1,6 +1,6 @@
 import styles from './Layout.module.css';
 import { EllipsisOutlined } from '@ant-design/icons';
-import { TABS } from './menu-pages.tsx';
+import { TABS } from './menu-pages.ts';
 import type { useLayout } from './useLayout.ts';
 
 type MoreTabProperties = Readonly<Pick<ReturnType<typeof useLayout>, 'opened' | 'page' | 'setOpened'>>;

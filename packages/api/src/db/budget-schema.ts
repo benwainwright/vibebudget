@@ -38,7 +38,7 @@ class BudgetPool {
 
   public async query(query: QueryConfig, values?: unknown[]) {
     const client: PoolClient = await this.pool.connect();
-    let broken: Error | undefined;
+    let broken: Error | null = null;
     try {
       await client.query(`begin; ${lookIn(this.name)}`);
       const result = await client.query(query, values);
@@ -48,13 +48,13 @@ class BudgetPool {
       broken = await attempt(
         async () => {
           await client.query('rollback');
-          return undefined;
+          return null;
         },
         (problem) => new Error(messageOf(problem), { cause: problem }),
       );
       throw error;
     } finally {
-      client.release(broken);
+      client.release(broken ?? undefined);
     }
   }
 }
@@ -71,7 +71,7 @@ export function poolIn(pool: Pool, name: string): Pool {
 }
 
 export function pgliteIn(client: PGlite, name: string): PGlite {
-  const transaction = <T>(work: (tx: PGliteTransaction) => Promise<T>) =>
+  const transaction = <Value>(work: (tx: PGliteTransaction) => Promise<Value>) =>
     client.transaction(async (tx) => {
       await tx.exec(lookIn(name));
       return work(tx);

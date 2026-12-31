@@ -14,6 +14,12 @@ const pots = async () => {
   return Object.fromEntries(pots.map((pot) => [pot.name, pot.balance]));
 };
 
+const pay = ({ id, amount, data = {} }: { id: string; amount: number; data?: Record<string, unknown> }) =>
+  send({
+    type: 'transaction.created',
+    data: { account_id: 'acc_mock_monzo', id, amount, created: '2026-12-14T09:00:00Z', description: 'KEBAB', settled: '', ...data },
+  });
+
 describe('Monzo webhooks', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -22,11 +28,6 @@ describe('Monzo webhooks', () => {
   describe('paying from the wrong pot', () => {
     let accountId: string;
     let ids: Record<'junk' | 'rent' | 'loose', string>;
-    const pay = ({ id, amount, data = {} }: { id: string; amount: number; data?: Record<string, unknown> }) =>
-      send({
-        type: 'transaction.created',
-        data: { account_id: 'acc_mock_monzo', id, amount, created: '2026-12-14T09:00:00Z', description: 'KEBAB', settled: '', ...data },
-      });
     const settled = { settled: '2026-12-14T09:00:00Z' };
 
     beforeEach(async () => {

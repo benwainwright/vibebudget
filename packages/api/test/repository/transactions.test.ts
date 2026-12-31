@@ -3,6 +3,11 @@ import { add, category, seeded, spend, testApp } from '#test/support/review-fixe
 
 const list = async (query: string) => await testApp.call.body('GET', `/transactions?${query}`);
 
+const tagged = async (tag: string) => {
+  const { items } = await testApp.call.body('GET', `/transactions?tag=${encodeURIComponent(tag)}`);
+  return items.map((tx) => tx.payee);
+};
+
 describe('notes and tags', () => {
   it('saves a note and tags, finds transactions by tag, and lists the tags in use', async () => {
     const lunch = await testApp.call.body('POST', '/transactions', {
@@ -21,11 +26,6 @@ describe('notes and tags', () => {
       tags: ['#Work', 'travel', 'work'],
     });
     expect(patched).toMatchObject({ note: 'Client visit', tags: ['work', 'travel'] });
-
-    const tagged = async (tag: string) => {
-      const { items } = await testApp.call.body('GET', `/transactions?tag=${encodeURIComponent(tag)}`);
-      return items.map((tx) => tx.payee);
-    };
     expect(await tagged('WORK')).toEqual(['Supermarket', 'Cafe']);
     expect(await tagged('travel')).toEqual(['Supermarket']);
     expect(await tagged('nothing')).toEqual([]);

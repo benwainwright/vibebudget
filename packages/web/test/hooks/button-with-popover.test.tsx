@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { ButtonWithPopover } from '#src/components/core/ButtonWithPopover/ButtonWithPopover.tsx';
 import { useButtonWithPopover } from '#src/components/core/ButtonWithPopover/useButtonWithPopover.ts';
 
+const button = () => screen.getByRole('button', { name: 'Overspent' });
+
 describe('useButtonWithPopover', () => {
   it('needs its popover only once it is used', () => {
     const { result } = renderHook(useButtonWithPopover);
@@ -17,7 +19,6 @@ describe('useButtonWithPopover', () => {
   it('opens on the first press, takes the focus in, and gives it back on Escape', async () => {
     const user = userEvent.setup();
     render(<ButtonWithPopover opens={{ label: 'Why it’s overspent', content: 'Because' }}>Overspent</ButtonWithPopover>);
-    const button = () => screen.getByRole('button', { name: 'Overspent' });
     expect(button()).toHaveAttribute('aria-expanded', 'false');
     await user.click(button());
     const panel = await screen.findByRole('dialog', { name: 'Why it’s overspent' });

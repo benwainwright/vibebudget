@@ -3,7 +3,7 @@ import { CellPayments } from './CellPayments.tsx';
 
 import { CellTarget } from './CellTarget.tsx';
 
-import { type Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
+import type { Base } from '#src/pages/ForecastPage/scenario/scenario.ts';
 import { type ScenarioOverlay, type RecurringTransaction, type Month, formatMonth } from '@budget/core';
 
 import { Flex } from 'antd';

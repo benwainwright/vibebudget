@@ -15,6 +15,13 @@ const atmTransfer = async () => {
   return { other, atm };
 };
 
+const imported = async (importId: string) => {
+  const inAccountResult = await inAccount(seeded.savings);
+  return inAccountResult.find(
+    (tx) => (tx.originalPayee ?? tx.payee) === 'From current' && tx.date === (importId === 'near' ? '2026-12-12' : '2026-12-07'),
+  );
+};
+
 describe('transfers', () => {
   it('puts the other side of a transfer in the other account, and keeps it in step', async () => {
     const { other, atm } = await atmTransfer();
@@ -72,12 +79,6 @@ describe('transfers', () => {
       { importId: 'near', date: '2026-12-12', amount: 50_000, payee: 'From current', memo: '' },
       { importId: 'other', date: '2026-12-10', amount: 40_000, payee: 'Something else', memo: '' },
     ]);
-    const imported = async (importId: string) => {
-      const inAccountResult = await inAccount(seeded.savings);
-      return inAccountResult.find(
-        (tx) => (tx.originalPayee ?? tx.payee) === 'From current' && tx.date === (importId === 'near' ? '2026-12-12' : '2026-12-07'),
-      );
-    };
     await patch(out.id, { transferAccountId: seeded.savings });
     const near = await imported('near');
     expect(near).toMatchObject({ categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.current });
@@ -170,6 +171,11 @@ describe('a transfer from the bank', () => {
   });
 });
 
+const found = async (query: string) => {
+  const { items } = await testApp.call.body('GET', `/transactions?accountId=${seeded.current}&${query}`);
+  return items.map((tx) => `${tx.payee} ${String(tx.amount)}`);
+};
+
 describe('the payee of transfers', () => {
   it('is always “Transfer”, and gives way to its own name when it stops being one', async () => {
     const atm = await spend({ accountId: seeded.current, amount: -2000 });
@@ -209,11 +215,6 @@ describe('the payee of transfers', () => {
     expect(await testApp.call.body('GET', '/payees/similar')).toEqual([]);
     expect(await testApp.call.status('POST', '/payees/merge', { payees: ['Transfer', 'Zoo'], name: 'Zoo' })).toBe(400);
     expect(await testApp.call.status('POST', '/payees/merge', { payees: ['Zoo'], name: 'Transfer' })).toBe(400);
-
-    const found = async (query: string) => {
-      const { items } = await testApp.call.body('GET', `/transactions?accountId=${seeded.current}&${query}`);
-      return items.map((tx) => `${tx.payee} ${String(tx.amount)}`);
-    };
     const foundResult = await found('q=payee%20%3D%20Transfer');
     expect(foundResult.toSorted(inTextOrder)).toEqual(['Transfer -2000', 'Transfer -3000']);
     expect(await found('q=atm')).toEqual(['Transfer -2000']);

@@ -1,6 +1,6 @@
 import { scenarioTargetIn, type TargetRule, setScenarioTarget, isShortTarget } from '@budget/core';
 import { useState } from 'react';
-import { type ScenarioTargetProperties } from './ScenarioTarget.tsx';
+import type { ScenarioTargetProperties } from './ScenarioTarget.tsx';
 
 export function useScenarioTarget({
   overlay,

@@ -7,7 +7,7 @@ import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { notifyError } from '#src/notify/notify.ts';
 import { queries } from '#src/queries/queries.ts';
-import { type AddUserFormProperties } from './AddUserForm.tsx';
+import type { AddUserFormProperties } from './AddUserForm.tsx';
 
 export function useAddUserForm({ onDone }: AddUserFormProperties) {
   const queryClient = useQueryClient();

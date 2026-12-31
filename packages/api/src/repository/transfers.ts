@@ -77,11 +77,7 @@ export class TransfersStore {
       .update(schema.transactions)
       .set({ transferAccountId: null, transferId: null })
       .where(eq(schema.transactions.id, row.id));
-    if (other.categoryId === SPLIT_CATEGORY_ID) {
-      await this.repository.splits.undoSplit(other.id, row.id);
-    } else {
-      await this.dropSide(other.id);
-    }
+    await (other.categoryId === SPLIT_CATEGORY_ID ? this.repository.splits.undoSplit(other.id, row.id) : this.dropSide(other.id));
   }
 
   public async makeTransfer(transactionId: string, toAccountId: string): Promise<void> {

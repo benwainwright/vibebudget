@@ -1,4 +1,5 @@
-import { toDecimalString, toIsoDate, type Account } from '@budget/core';
+import { findToday } from '#src/lib/find-today.ts';
+import { toDecimalString, type Account } from '@budget/core';
 import type { Direction } from '#src/components/domain/transactions/DirectionField.tsx';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -32,7 +33,7 @@ export function useEntryFields({ accounts, pairing }: Pick<HandEntryFormProperti
   const [payee, setPayee] = useState(start.payee);
   const [choice, setChoice] = useState<string | null>(null);
   const [parts, setParts] = useState<Part[]>(() => pairing?.typed.splits.map((split) => partOf(split)) ?? []);
-  const [date, setDate] = useState(toIsoDate(new Date()));
+  const [date, setDate] = useState(findToday);
   const [note, setNote] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const what = { direction, setDirection, amount, setAmount, payee, setPayee };

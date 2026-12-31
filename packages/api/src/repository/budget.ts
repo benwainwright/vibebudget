@@ -1,4 +1,4 @@
-import { NEWEST_FIRST, PART_PAYEE } from './shared.ts';
+import { NEWEST_FIRST, PART_PAYEE, ON_BOOKS } from './shared.ts';
 import {
   type IsoDate,
   type BudgetInput,
@@ -12,7 +12,6 @@ import {
 import { and, eq, sql, gt, gte, isNull, lt, lte, asc, ne, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import * as schema from '#src/db/schema.ts';
-import { ON_BOOKS } from './shared.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 

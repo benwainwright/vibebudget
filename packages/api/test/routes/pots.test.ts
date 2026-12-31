@@ -7,14 +7,15 @@ import { anyText, including, listContaining, textMatching } from '#test/support/
 import { ownersReport } from '#test/support/owners-report.ts';
 import { monzoApp, potBalances, setUpBudget } from '#test/support/pots-fixtures.ts';
 
+const night = async (at: string) => {
+  monzoApp.setNow(new Date(at));
+  const { response } = await monzoApp.cron('midnight');
+  return ownersReport<{ pots?: { made: { amount: number }[] } }>(response);
+};
+
 const moneyForLater = async () => {
   await linkMonzo(monzoApp);
   const { rent } = await setUpBudget();
-  const night = async (at: string) => {
-    monzoApp.setNow(new Date(at));
-    const { response } = await monzoApp.cron('midnight');
-    return ownersReport<{ pots?: { made: { amount: number }[] } }>(response);
-  };
   expect(await monzoApp.cron('midnight', 'wrong')).toHaveProperty('response.status', 403);
 
   await monzoApp.call('PATCH', '/pots/settings', { laterPotId: 'pot_mock_later' });
@@ -26,6 +27,11 @@ const moneyForLater = async () => {
   expect(await potBalances()).toMatchObject({ Bills: 50_000, Later: 30_000 });
   return { night, rent };
 };
+
+const cron = async () =>
+  ownersReport<{ pots: { error?: string } }>(
+    await monzoApp.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } }),
+  );
 
 describe('pots', () => {
   it('reports pots it cannot read, and runs from the daily cron', async () => {
@@ -68,10 +74,6 @@ describe('pots', () => {
 
   it('says when the pots can’t be read', async () => {
     await linkMonzo(monzoApp);
-    const cron = async () =>
-      ownersReport<{ pots: { error?: string } }>(
-        await monzoApp.app.request('/api/cron/sync', { headers: { authorization: 'Bearer cron-secret' } }),
-      );
     const { pots } = await cron();
     expect(pots).toMatchObject({ live: false, made: [] });
     const error = captureLog('error');

@@ -1,4 +1,4 @@
-import { toIsoDate } from '@budget/core';
+import { findToday } from '#src/lib/find-today.ts';
 import { useState } from 'react';
 import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
 import { useCategories, useRecurring } from '#src/queries/use-queries.ts';
@@ -16,7 +16,7 @@ export function useRecurringPage() {
   const recurring = useRecurring();
   const categories = useCategories().data?.categories ?? [];
   const all = recurring.data ?? [];
-  const today = toIsoDate(new Date());
+  const today = findToday();
   const [isFinding, setIsFinding] = useState(false);
   const [isShowingInactive, setIsShowingInactive] = useState(false);
   const { sorted, ...sorting } = useSorting(SORT_KEYS, UNSORTED);

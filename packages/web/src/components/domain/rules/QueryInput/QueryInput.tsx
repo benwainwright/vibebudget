@@ -1,6 +1,6 @@
 import styles from './QueryInput.module.css';
 import { Typography } from 'antd';
-import { problemId } from './QueryBox.tsx';
+import { problemId } from './problem-id.ts';
 import { QueryFrame } from './QueryFrame.tsx';
 import { ReviewChanges } from './ReviewChanges.tsx';
 import type { QueryInputProperties } from './types.ts';

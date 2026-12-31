@@ -34,9 +34,9 @@ describe('an app that connects', () => {
   it('can go back to any of the addresses it gave', () => {
     const clients = new Clients('secret');
     const { clientId } = clients.register({ redirect_uris: ['http://localhost:1/back', CLAUDE], client_name: 'Claude' });
-    expect(clients.find(clientId, CLAUDE)).toHaveProperty('name', 'Claude');
-    expect(clients.find(clientId, 'http://localhost:2/back')).toHaveProperty('name', 'Claude');
-    expect(clients.find(clientId, 'http://localhost:2/elsewhere')).toBeNull();
+    expect(clients.findClient(clientId, CLAUDE)).toHaveProperty('name', 'Claude');
+    expect(clients.findClient(clientId, 'http://localhost:2/back')).toHaveProperty('name', 'Claude');
+    expect(clients.findClient(clientId, 'http://localhost:2/elsewhere')).toBeNull();
   });
 
   it('has its name tidied and shortened', () => {

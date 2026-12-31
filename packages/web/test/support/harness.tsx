@@ -205,11 +205,9 @@ export async function openMore({ user, name }: Pick<MoreChoice, 'user' | 'name'>
   await waitFor(() => {
     expect(opener).toBeEnabled();
   });
-  if (getComputedStyle(opener).pointerEvents === 'none') {
-    await user.pointer({ keys: '[MouseRight]', target: opener.closest('tr, li, [role="listitem"], [data-testid]') as HTMLElement });
-  } else {
-    await user.click(opener);
-  }
+  await (getComputedStyle(opener).pointerEvents === 'none'
+    ? user.pointer({ keys: '[MouseRight]', target: opener.closest('tr, li, [role="listitem"], [data-testid]') as HTMLElement })
+    : user.click(opener));
 }
 
 export async function chooseMore({ user, name, item }: MoreChoice) {

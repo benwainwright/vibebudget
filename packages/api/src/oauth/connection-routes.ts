@@ -11,7 +11,7 @@ import { type Client, Clients } from './clients.ts';
 import { Codes } from './codes.ts';
 
 function clientOf({ client_id: clientId, redirect_uri: redirect }: ConnectionRequest, authSecret: string): Client {
-  const client = new Clients(authSecret).find(clientId, redirect);
+  const client = new Clients(authSecret).findClient(clientId, redirect);
   if (!client) {
     throw new BadRequestError('This app didn’t ask to connect in a way that can be trusted. Try again from the app.');
   }

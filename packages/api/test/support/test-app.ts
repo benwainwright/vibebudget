@@ -7,7 +7,7 @@ import { memoryStore } from '#src/bank-watch/store.ts';
 import type { DatabaseHandle } from '#src/db/client.ts';
 import type { MonzoClient } from '#src/monzo/client.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';
-import { People } from '#src/people.ts';
+import { findBudgetSchema, People } from '#src/people.ts';
 import { Repository } from '#src/repository/repository.ts';
 import type { AppDependencies, Budget } from '#src/routes/context.ts';
 import { EncryptedTokenStore } from '#src/token-store.ts';
@@ -56,7 +56,7 @@ function banksWith({ client, hasMonzo, now }: BanksParts) {
 
 function budgetsOf({ repository, bank, database, people, bankFor }: BudgetsParts): AppDependencies['openBudget'] {
   return async (person): Promise<Budget> => {
-    const schema = people.budgetOf(person);
+    const schema = findBudgetSchema(person);
     if (schema === null) {
       return { repository, bank };
     }

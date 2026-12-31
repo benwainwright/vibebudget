@@ -26,15 +26,15 @@ function afterPause(work: () => void) {
 }
 
 function useTypedText(value: string) {
-  const [text, setTyped] = useState(value);
+  const [typed, setTyped] = useState(value);
   const [searched, setSearched] = useState(value);
   if (value !== searched) {
     setSearched(value);
-    if (value !== text.trim()) {
+    if (value !== typed.trim()) {
       setTyped(value);
     }
   }
-  return [text, setTyped] as const;
+  return [typed, setTyped] as const;
 }
 
 export function useSearchText({ value, onSearch, onSet, onChange, rule = false }: SearchTextInput) {

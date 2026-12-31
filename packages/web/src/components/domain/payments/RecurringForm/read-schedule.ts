@@ -12,7 +12,7 @@ function readAmount({ amountText, direction }: Pick<RecurringFields, 'amountText
   }
   const parsed = parseMoneyInput(amountText);
   if (parsed === null) {
-    return undefined;
+    return;
   }
   return direction === 'outflow' ? -Math.abs(parsed) : Math.abs(parsed);
 }

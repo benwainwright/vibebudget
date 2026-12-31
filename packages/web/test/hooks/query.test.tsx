@@ -70,6 +70,12 @@ describe('useQueryValues', () => {
   });
 });
 
+const pause = () => {
+  act(() => {
+    vi.advanceTimersByTime(400);
+  });
+};
+
 const searching = (value = '') => {
   vi.useFakeTimers();
   const onSearch = vi.fn();
@@ -78,11 +84,6 @@ const searching = (value = '') => {
     act(() => {
       hook.result.current.setText(text);
       hook.result.current.setPaused(false);
-    });
-  };
-  const pause = () => {
-    act(() => {
-      vi.advanceTimersByTime(400);
     });
   };
   return { ...hook, onSearch, type, pause };

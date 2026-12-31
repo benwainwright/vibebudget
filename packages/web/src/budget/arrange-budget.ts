@@ -15,7 +15,7 @@ export interface CategoriesData {
   categories: Category[];
 }
 
-export const sorted = <T extends { sortOrder: number }>(items: readonly T[]): T[] =>
+export const sorted = <Value extends { sortOrder: number }>(items: readonly Value[]): Value[] =>
   items.toSorted((first, second) => first.sortOrder - second.sortOrder);
 
 const emptyLine = { assigned: 0, activity: 0, available: 0 };

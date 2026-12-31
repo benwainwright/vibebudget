@@ -149,7 +149,7 @@ export class MonzoProvider {
     if (kept.length === 0) {
       log.warn({ area: 'pots', accountId, listed: pots.length, deleted: pots.length - kept.length }, 'Monzo listed no pots in use');
     }
-    return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted: deleted }));
+    return pots.map(({ id, name, balance, deleted }) => ({ id, name, balance, deleted }));
   }
 
   public async potPayments({ pot, since, linkId }: PotPaymentsInput): Promise<PotPayments | null> {

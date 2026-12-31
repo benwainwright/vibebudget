@@ -84,15 +84,15 @@ const matchesOfStandIns = (matches: readonly ScheduleMatch[], added: readonly Sc
       matches.filter((match) => match.recurringId === payment.recurringId).map((match) => ({ ...match, recurringId: scenarioId(payment) })),
     );
 
-export function applyScenario<T extends ScenarioBase & { matches: readonly ScheduleMatch[] }>({
+export function applyScenario<Value extends ScenarioBase & { matches: readonly ScheduleMatch[] }>({
   input,
   overlay,
   today,
 }: {
-  input: T;
+  input: Value;
   overlay: ScenarioOverlay;
   today: IsoDate;
-}): T {
+}): Value {
   const { budget, matches, recurring } = input;
   const targets = layTargets(budget.targets, overlay.targets);
   const added = overlay.payments.map((payment) => layPayment({ payment, categories: budget.categories, targets, today }));

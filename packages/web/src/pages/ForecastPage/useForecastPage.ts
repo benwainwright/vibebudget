@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { useScenarios } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
-import { type Scenario } from '@budget/core';
+import type { Scenario } from '@budget/core';
 import { useRemoveScenario } from './ScenarioPanel/ScenarioEditor/useRemoveScenario.ts';
 import { REAL } from './real-budget.ts';
 

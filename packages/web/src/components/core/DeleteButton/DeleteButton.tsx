@@ -1,6 +1,7 @@
+import { opensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
 import { type ReactNode, cloneElement } from 'react';
 import { Button, type ButtonProps } from 'antd';
-import { opensPopUp, PopUp } from '#src/components/core/PopUp/PopUp.tsx';
+import { PopUp } from '#src/components/core/PopUp/PopUp.tsx';
 import { DeleteOutlined } from '@ant-design/icons';
 import { definedOnly, hasText } from '@budget/core';
 import { ConfirmBubble } from './ConfirmBubble.tsx';

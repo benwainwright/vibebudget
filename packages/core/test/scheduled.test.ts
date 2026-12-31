@@ -112,6 +112,22 @@ const weekly = ({ extra, paid = [], dismissed = [] }: { extra: Partial<Recurring
     today: '2026-12-01',
   }).groups[0]!.categories[0]!;
 
+const notCounted = ({
+  extra,
+  matches = [],
+  today = '2026-11-15',
+}: {
+  extra: Partial<BudgetCategoryLine>;
+  matches?: { recurringId: string; date: string }[];
+  today?: string;
+}) =>
+  withScheduled({
+    budget: budget([{ ...line('tv', 2598), leftoverNotCounted: 0, ...extra }]),
+    recurring: [schedule({ id: 'Disney', categoryId: 'tv', extra: { anchorDate: '2026-11-27', frequency: 'monthly', amount: -1599 } })],
+    matches,
+    today,
+  }).groups[0]!.categories[0]!.leftoverNotCounted;
+
 describe('withScheduled', () => {
   it('shows payments you dismissed as such, needing no money, unless one came after all', () => {
     const result = withScheduled({
@@ -183,21 +199,6 @@ describe('withScheduled', () => {
   });
 
   it('in a later month without a target, counts what’s left over once the payments before it are made', () => {
-    const notCounted = ({
-      extra,
-      matches = [],
-      today = '2026-11-15',
-    }: {
-      extra: Partial<BudgetCategoryLine>;
-      matches?: { recurringId: string; date: string }[];
-      today?: string;
-    }) =>
-      withScheduled({
-        budget: budget([{ ...line('tv', 2598), leftoverNotCounted: 0, ...extra }]),
-        recurring: [schedule({ id: 'Disney', categoryId: 'tv', extra: { anchorDate: '2026-11-27', frequency: 'monthly', amount: -1599 } })],
-        matches,
-        today,
-      }).groups[0]!.categories[0]!.leftoverNotCounted;
     expect(notCounted({ extra: {} })).toBe(1599);
     expect(notCounted({ extra: {}, matches: [{ recurringId: 'Disney', date: '2026-11-27' }] })).toBe(0);
 

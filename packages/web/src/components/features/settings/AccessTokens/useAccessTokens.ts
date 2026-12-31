@@ -3,7 +3,7 @@ import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { useState } from 'react';
 import { notifyError } from '#src/notify/notify.ts';
-import { type AccessToken } from '@budget/core';
+import type { AccessToken } from '@budget/core';
 
 const KEY = ['access-tokens'];
 

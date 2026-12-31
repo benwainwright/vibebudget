@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type PayeeSummary } from '@budget/core';
+import type { PayeeSummary } from '@budget/core';
 import { PayeesPage } from '#src/pages/PayeesPage/PayeesPage.tsx';
 import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';

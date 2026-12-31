@@ -185,6 +185,12 @@ const paid = ({ date, amount, had = 0, name = 'Cleaner' }: { date: string; amoun
   reason: { kind: 'payment', name, date, cost: 2000, had },
 });
 
+const rows = (name: string) =>
+  within(screen.getByRole('table', { name }))
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => cellsIn(row).map((cell) => cell.textContent));
+
 describe('what auto budget did', () => {
   const steps = [
     { month: '2026-12', categoryId: 'fun', categoryName: 'Fun', amount: 2000, reason: { kind: 'overspend', overspent: 2000 } },
@@ -283,12 +289,6 @@ describe('what auto budget did', () => {
     renderApp('/auto-budget');
     expect(await figures()).toEqual(['To share out£1,065.00', 'Assigned£1,065.00', 'Left in Ready to Assign£0.00']);
     expect(screen.getByText(/It planned one pay period at a time: 14 Dec to 27 Dec, then 28 Dec to 27 Jan 2027\./)).toBeInTheDocument();
-
-    const rows = (name: string) =>
-      within(screen.getByRole('table', { name }))
-        .getAllByRole('row')
-        .slice(1)
-        .map((row) => cellsIn(row).map((cell) => cell.textContent));
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual([
       'Covered overspending',
       'Targets for December 2026',

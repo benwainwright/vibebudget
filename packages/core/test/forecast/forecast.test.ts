@@ -209,6 +209,11 @@ const targets = (dueDate: string): CategoryTarget[] => [
 
 const input = (dueDate: string) => simpleBudget({ targets: targets(dueDate), transactions: [income(50_000)] });
 
+const shares = (dueDate: string, to: string) =>
+  forecastWith([], { budget: input(dueDate), opening: 50_000, between: { from: today, to } })
+    .events.filter(({ kind }) => kind === 'saving')
+    .map(({ date, late }) => [date, late]);
+
 describe('the forecast', () => {
   it('counts a day’s money in before its money out, whatever their names', () => {
     const { events, firstShortDay } = forecastWith([
@@ -312,10 +317,6 @@ describe('the forecast', () => {
   });
 
   it('puts a share away on its day even when that’s today, or the last one shown', () => {
-    const shares = (dueDate: string, to: string) =>
-      forecastWith([], { budget: input(dueDate), opening: 50_000, between: { from: today, to } })
-        .events.filter(({ kind }) => kind === 'saving')
-        .map(({ date, late }) => [date, late]);
     expect(shares('2027-06-16', '2026-12-31')).toEqual([[today, false]]);
     expect(shares('2027-06-30', '2026-12-30')).toEqual([['2026-12-30', false]]);
     expect(shares('2027-06-15', '2026-12-31')).toEqual([[today, true]]);

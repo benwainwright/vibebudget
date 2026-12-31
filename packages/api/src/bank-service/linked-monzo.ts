@@ -21,7 +21,7 @@ export class LinkedMonzo {
   }
 
   public async account(accountId: string): Promise<LinkedAccount> {
-    const account = await this.find(accountId);
+    const account = await this.findAccount(accountId);
     if (!account) {
       throw new NotFoundError('Linked account', accountId);
     }
@@ -29,14 +29,14 @@ export class LinkedMonzo {
   }
 
   public async withPots(accountId: string): Promise<{ account: LinkedAccount; monzo: MonzoProvider }> {
-    const account = await this.find(accountId);
+    const account = await this.findAccount(accountId);
     if (!account || !this.monzo) {
       throw new BadRequestError('That account has no pots the app can use.');
     }
     return { account, monzo: this.monzo };
   }
 
-  public async ask<T>(linkId: string, call: () => Promise<T>): Promise<T> {
+  public async ask<Value>(linkId: string, call: () => Promise<Value>): Promise<Value> {
     try {
       return await call();
     } catch (error) {
@@ -47,7 +47,7 @@ export class LinkedMonzo {
     }
   }
 
-  private async find(accountId: string): Promise<LinkedAccount | undefined> {
+  private async findAccount(accountId: string): Promise<LinkedAccount | undefined> {
     const linkedAccounts = await this.repository.bankLinks.linkedAccounts();
     return linkedAccounts.find((candidate) => candidate.id === accountId);
   }

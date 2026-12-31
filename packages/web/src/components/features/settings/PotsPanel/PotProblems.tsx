@@ -1,4 +1,4 @@
-import type { PotStatus } from '#src/components/domain/monzo/PotSelect/PotSelect.tsx';
+import type { PotStatus } from '#src/components/domain/monzo/PotSelect/pot-problem.ts';
 import { hasText, type PotSettings } from '@budget/core';
 import { Notice } from '#src/components/core/Notice.tsx';
 

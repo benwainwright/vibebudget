@@ -6,7 +6,9 @@ interface EditDialogProperties extends Pick<TransactionDialogProperties, 'accoun
   readonly transaction: Transaction;
 }
 
-export function EditDialog({ transaction, accounts = [], categories, onDialog, onClose }: EditDialogProperties) {
+const NO_ACCOUNTS: NonNullable<TransactionDialogProperties['accounts']> = [];
+
+export function EditDialog({ transaction, accounts = NO_ACCOUNTS, categories, onDialog, onClose }: EditDialogProperties) {
   return (
     <EditTransactionForm
       transaction={transaction}

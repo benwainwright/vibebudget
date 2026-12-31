@@ -7,6 +7,19 @@ const takenBackBy = (overrides: Partial<BudgetInput>) => takenBack(run(overrides
 
 const phoneTarget = target({ categoryId: 'phone', amount: 3000 });
 
+const salary = (anchorDate: string) => schedule('Salary', { amount: 300_000, anchorDate, isSalary: true, categoryId: INCOME_CATEGORY_ID });
+
+const same = (overrides: Partial<BudgetInput>, schedules: RecurringTransaction[] = []) => {
+  const shown = budget().categories.map((each) => ({ ...each, hidden: false }));
+  const result = run(overrides, { schedules });
+  expect(result.steps).not.toEqual([]);
+  expect(result).toEqual(run({ ...overrides, categories: shown }, { schedules }));
+  return result;
+};
+
+const bill = ({ id, anchorDate, amount = -4000 }: { id: string; anchorDate: string; amount?: number }) =>
+  schedule(id, { frequency: 'once', categoryId: 'phone', amount, anchorDate });
+
 describe('autoBudget, taking money back', () => {
   const income = { date: '2026-12-01', amount: 100_000, categoryId: INCOME_CATEGORY_ID };
 
@@ -129,13 +142,6 @@ describe('autoBudget, taking money back', () => {
 
   it('treats a hidden category like any other', () => {
     const bill = schedule('Bill', { amount: -2000, anchorDate: '2026-12-20', categoryId: 'old' });
-    const same = (overrides: Partial<BudgetInput>, schedules: RecurringTransaction[] = []) => {
-      const shown = budget().categories.map((each) => ({ ...each, hidden: false }));
-      const result = run(overrides, { schedules });
-      expect(result.steps).not.toEqual([]);
-      expect(result).toEqual(run({ ...overrides, categories: shown }, { schedules }));
-      return result;
-    };
     const targets = [target({ categoryId: 'old', amount: 5000 })];
     const assignments = [december('old', 9000)];
     expect(takenBack(same({ targets: [], assignments, transactions: [income] }))).toEqual([['old', -9000]]);
@@ -149,8 +155,6 @@ describe('autoBudget, taking money back', () => {
       assignments: [december('phone', 20_000)],
       transactions: [income],
     };
-    const bill = ({ id, anchorDate, amount = -4000 }: { id: string; anchorDate: string; amount?: number }) =>
-      schedule(id, { frequency: 'once', categoryId: 'phone', amount, anchorDate });
     const free = (...bills: RecurringTransaction[]) =>
       takenBack(run(overrides, { schedules: bills, paid: new Map([['Paid', ['2026-12-11']]]) }));
     expect(free()).toEqual([['phone', -17_000]]);
@@ -163,8 +167,6 @@ describe('autoBudget, taking money back', () => {
     expect(free(bill({ id: 'Too much', anchorDate: '2026-12-20', amount: -30_000 }))).toEqual([]);
 
     const january = bill({ id: 'January', anchorDate: '2027-01-05', amount: -18_000 });
-    const salary = (anchorDate: string) =>
-      schedule('Salary', { amount: 300_000, anchorDate, isSalary: true, categoryId: INCOME_CATEGORY_ID });
     expect(free(january)).toEqual([['phone', -17_000]]);
     expect(free(january, salary('2026-12-28'))).toEqual([['phone', -17_000]]);
 

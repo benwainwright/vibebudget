@@ -3,9 +3,9 @@ import { useSearchParams } from 'react-router';
 import { quietly } from '#src/lib/quietly.ts';
 import { forecastRange, type ForecastPreset } from '#src/lib/forecast-range.ts';
 import { useForecast } from '#src/queries/use-queries.ts';
-import { type ReportRange } from '#src/lib/report-range.ts';
+import type { ReportRange } from '#src/lib/report-range.ts';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
-import { type ForecastReportProperties } from './ForecastReport.tsx';
+import type { ForecastReportProperties } from './ForecastReport.tsx';
 import { loadCharts } from './load-charts.ts';
 
 export function useForecastReport({ scenario }: ForecastReportProperties) {

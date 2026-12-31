@@ -46,8 +46,8 @@ Use npm workspaces and Node.js >=22.
   The pre-commit hook handles local validation.
 - Do not run additional validation before committing.
 - NEVER bypass the pre-commit hook or disable its checks.
-- Do not change `eslint.config.js`, `eslint.components.js` or
-  `tsconfig.base.json` unless the user has approved that change. The
+- Do not change `.oxlintrc.json`, `eslint.config.js`,
+  `eslint.components.js`, `eslint.native.js` or `tsconfig.base.json` unless the user has approved that change. The
   pre-commit hook stops such commits and says how to commit an approved
   one. Never use that without the user's explicit approval.
 - Fix pre-commit failures and retry the commit.
@@ -126,7 +126,7 @@ Only a forecast with a scenario should depend on scenario changes.
 - Preserve type safety. Do not weaken types merely to satisfy
   the compiler.
 - Do not use type assertions (`value as Type`, `<Type>value` or
-  `value!`). ESLint refuses them everywhere but in tests; `as const`
+  `value!`). Oxlint refuses them everywhere but in tests; `as const`
   is fine. Let the compiler narrow the type instead:
   - check the properties that tell the types apart, with a
     discriminant such as `node.kind === 'text'`, `'code' in error`,
@@ -482,7 +482,9 @@ test database automatically.
 Use these commands only to investigate or resolve specific
 failures, not as a separate pre-commit validation step.
 
-- `npm exec -- eslint <files>` - lint specific files.
+- `npm exec -- oxlint <files>` - lint specific files.
+- `npm exec -- eslint <files>` - lint specific files with the rules
+  that only CI runs.
 - `npm exec -- eslint <files> --fix` - fix lint errors.
 - `npm exec -- oxfmt --check <files>` - check formatting.
 - `npm exec -- oxfmt --write <files>` - format specific files.

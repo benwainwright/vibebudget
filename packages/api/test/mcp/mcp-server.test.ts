@@ -21,10 +21,11 @@ async function withFood(use: Awaited<ReturnType<typeof connected>>) {
 
 const linesIn = ({ groups }: BudgetMonth) => groups.flatMap(({ categories }) => categories);
 
+const send = (authorization?: string) =>
+  testApp.app.request(MCP_ADDRESS, { method: 'POST', ...(authorization !== undefined && { headers: { authorization } }) });
+
 describe('the MCP server', () => {
   it('turns away anyone without an access token, even with a session', async () => {
-    const send = (authorization?: string) =>
-      testApp.app.request(MCP_ADDRESS, { method: 'POST', ...(authorization !== undefined && { headers: { authorization } }) });
     expect(await send()).toHaveProperty('status', 401);
     expect(await send(`Bearer ${testApp.call.token}`)).toHaveProperty('status', 401);
     expect(await send('Bearer budget_pat_made-up.owner')).toHaveProperty('status', 401);

@@ -1,8 +1,7 @@
-import { formatDate } from '#src/lib/format.ts';
-import { type TargetRule } from '@budget/core';
+import { formatDate, days, whole } from '#src/lib/format.ts';
+import type { TargetRule } from '@budget/core';
 import { describe, expect, it } from 'vitest';
 import { describeTarget } from '#src/lib/describe-target.ts';
-import { days, whole } from '#src/lib/format.ts';
 import { categoryName, frequencyLabel } from '#src/lib/labels.ts';
 import { evaluateMoneyInput } from '#src/lib/money-input.ts';
 

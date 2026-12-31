@@ -215,6 +215,13 @@ describe('unlinking and deleting accounts', () => {
   });
 });
 
+const bill = (name: string, isMoveListed = false) =>
+  monzoApp.monzoMock.request('/mock/transactions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ amount: '-15.00', name, potId: 'pot_mock_bills', listMove: isMoveListed }),
+  });
+
 describe('money moved in and out of pots', () => {
   it('shows money moved in and out of a pot as a transfer, in the account and in the pot', async () => {
     const accountId = await linkMonzo(monzoApp);
@@ -243,12 +250,6 @@ describe('money moved in and out of pots', () => {
 
   it('takes a bill paid from a pot out of the account, after moving the money there from the pot', async () => {
     const accountId = await linkMonzo(monzoApp);
-    const bill = (name: string, isMoveListed = false) =>
-      monzoApp.monzoMock.request('/mock/transactions', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ amount: '-15.00', name, potId: 'pot_mock_bills', listMove: isMoveListed }),
-      });
     await bill('Water Co');
     expect(await monzoApp.call.body('POST', `/accounts/${accountId}/sync`)).toHaveProperty('imported', 2);
     const { items: fromPot } = await monzoApp.call.body('GET', `/transactions?accountId=${accountId}&potId=pot_mock_bills`);

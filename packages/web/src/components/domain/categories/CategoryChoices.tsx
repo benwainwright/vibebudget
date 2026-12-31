@@ -13,14 +13,14 @@ export interface CategoryChoice {
   warn?: boolean;
 }
 
-interface CategoryChoicesProperties<T extends CategoryChoice> {
+interface CategoryChoicesProperties<Value extends CategoryChoice> {
   readonly label: string;
-  readonly choices: T[];
+  readonly choices: Value[];
   readonly disabled?: boolean;
-  readonly onChoose: (choice: T) => void;
+  readonly onChoose: (choice: Value) => void;
 }
 
-export function CategoryChoices<T extends CategoryChoice>({ label, choices, disabled, onChoose }: CategoryChoicesProperties<T>) {
+export function CategoryChoices<Value extends CategoryChoice>({ label, choices, disabled, onChoose }: CategoryChoicesProperties<Value>) {
   return (
     <div role="list" aria-label={label} className="cover-sources">
       {choices.map((choice, index) => (

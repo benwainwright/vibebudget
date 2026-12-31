@@ -13,11 +13,10 @@ import type { JobsOf } from './jobs-of.ts';
 
 const requireCronSecret =
   (cronSecret: string | undefined): MiddlewareHandler =>
-  async (request, next) => {
-    return hasText(cronSecret) && areSecretsEqual(bearer(request.req.header('authorization')), cronSecret)
+  async (request, next) =>
+    hasText(cronSecret) && areSecretsEqual(bearer(request.req.header('authorization')), cronSecret)
       ? next()
       : request.json({ error: 'Forbidden' }, HttpStatus.Forbidden);
-  };
 
 async function runFor({ person, name, job }: { person: Person; name: string; job: () => Promise<object> }) {
   try {

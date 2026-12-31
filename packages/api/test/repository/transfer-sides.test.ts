@@ -41,20 +41,21 @@ describe('transfers that can’t be made', () => {
   });
 });
 
+const rule = (query: string, extra: Record<string, unknown>) =>
+  testApp.call('POST', '/rules', {
+    name: query,
+    enabled: true,
+    query,
+    categoryId: null,
+    transferAccountId: null,
+    payee: null,
+    memo: null,
+    ...extra,
+  });
+
 describe('both sides of a transfer', () => {
   it('stay a pair when applying rules matches the other side to a category', async () => {
     const food = await category('Food');
-    const rule = (query: string, extra: Record<string, unknown>) =>
-      testApp.call('POST', '/rules', {
-        name: query,
-        enabled: true,
-        query,
-        categoryId: null,
-        transferAccountId: null,
-        payee: null,
-        memo: null,
-        ...extra,
-      });
     const out = await spend({ accountId: seeded.current, amount: -4000, extra: { payee: 'ATM', date: '2026-12-11' } });
     const back = await spend({ accountId: seeded.cash, amount: 4000, extra: { payee: 'Paid in' } });
     await rule('payee = ATM', { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.cash });

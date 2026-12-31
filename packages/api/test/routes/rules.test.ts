@@ -5,14 +5,15 @@ import { queryOf } from '#test/support/query-of.ts';
 
 type Spend = Awaited<ReturnType<typeof seed>>['spend'];
 
-const filmRule = async ({ spend, account, groceries }: { spend: Spend; account: { id: string }; groceries: string }) => {
-  const memoOf = async (id: string) => {
-    const { items } = await testApp.call.body('GET', '/transactions');
-    return items.find((tx) => tx.id === id) as {
-      memo: string;
-      memoByHand: boolean;
-    };
+const memoOf = async (id: string) => {
+  const { items } = await testApp.call.body('GET', '/transactions');
+  return items.find((tx) => tx.id === id) as {
+    memo: string;
+    memoByHand: boolean;
   };
+};
+
+const filmRule = async ({ spend, account, groceries }: { spend: Spend; account: { id: string }; groceries: string }) => {
   const plain = await spend('Odeon', -900);
   const typed = await testApp.call.body('POST', '/transactions', {
     accountId: account.id,

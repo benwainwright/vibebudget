@@ -1,7 +1,8 @@
+import { opensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from 'antd';
 import { useRef } from 'react';
-import { opensPopUp, PopUp } from '#src/components/core/PopUp/PopUp.tsx';
+import { PopUp } from '#src/components/core/PopUp/PopUp.tsx';
 import { Remembered } from '#stories/support/Remembered.tsx';
 
 function Opened() {

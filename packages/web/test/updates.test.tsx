@@ -4,16 +4,16 @@ import { watchForUpdates } from '#src/lib/updates.ts';
 const page = (script: string) => `<html><script type="module" crossorigin src="/assets/${script}"></script></html>`;
 const RUNNING = '/assets/index-old.js';
 
+const comeBack = async (state: DocumentVisibilityState = 'visible') => {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+  document.dispatchEvent(new Event('visibilitychange'));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
 describe('coming back to the app', () => {
   const reload = vi.fn();
   let answer: () => Promise<Response>;
   let stop: () => void;
-
-  const comeBack = async (state: DocumentVisibilityState = 'visible') => {
-    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
-    document.dispatchEvent(new Event('visibilitychange'));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  };
 
   beforeEach(() => {
     reload.mockReset();

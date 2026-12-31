@@ -1,11 +1,10 @@
 import { cellsIn } from '#test/support/finding.ts';
-import { formatDate } from '#src/lib/format.ts';
+import { formatDate, shortMonth } from '#src/lib/format.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { queries } from '#src/queries/queries.ts';
 import { DEFAULT_PRESET, presetRange } from '#src/lib/report-range.ts';
 import { arrange } from '#src/pages/ReportsPage/SpendingTable/arrange.ts';
-import { shortMonth } from '#src/lib/format.ts';
 import { account, choose, closeDialog, mockApi, page, renderApp } from './support/harness.tsx';
 
 const groups = [

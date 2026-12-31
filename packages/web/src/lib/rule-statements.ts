@@ -16,7 +16,7 @@ const INCOME_NAME = 'Ready to Assign';
 
 const isSame = (first: string, second: string) => first.trim().toLowerCase() === second.trim().toLowerCase();
 
-const ownFirst = <T extends { id: string }>(list: readonly T[], own: string | null | undefined) =>
+const ownFirst = <Value extends { id: string }>(list: readonly Value[], own: string | null | undefined) =>
   list.toSorted((first, second) => Number(second.id === own) - Number(first.id === own));
 
 interface StatementOfInput {

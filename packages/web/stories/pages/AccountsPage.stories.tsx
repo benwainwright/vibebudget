@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type LinkedBank } from '@budget/core';
+import type { LinkedBank } from '@budget/core';
 import { AccountsPage } from '#src/pages/AccountsPage/AccountsPage.tsx';
 import { onPage } from '#stories/support/on-page.ts';
 import { DOWN } from '#stories/support/refusal.ts';

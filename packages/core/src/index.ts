@@ -1,22 +1,122 @@
-export * from './units.ts';
-export * from './collections.ts';
-export * from './errors.ts';
-export * from './lookup.ts';
-export * from './defined.ts';
-export * from './text.ts';
-export * from './budget/compute-budget.ts';
+export {
+  PENCE_PER_POUND,
+  PENCE_DIGITS,
+  MS_PER_SECOND,
+  MS_PER_MINUTE,
+  MS_PER_HOUR,
+  MS_PER_DAY,
+  SECONDS_PER_DAY,
+  DAYS_PER_WEEK,
+  MONTHS_PER_YEAR,
+  SHORTEST_MONTH_DAYS,
+  LONGEST_MONTH_DAYS,
+  LONGEST_YEAR_DAYS,
+} from './units.ts';
+export { addToTotal, groupBy, inTextOrder, firstDifference } from './collections.ts';
+export { messageOf } from './errors.ts';
+export { valueFor, valueIfKnown, required, narrowed, isAnyOf, isKeyOf, keysOf, propertyOf, recordOf } from './lookup.ts';
+export { type PossiblyUndefined, definedOnly } from './defined.ts';
+export { hasText, describeOverspent } from './text.ts';
+export { computeBudget, linesOf } from './budget/compute-budget.ts';
 export { amountGivenUp, isSnoozed, ruleFrom, targetIn } from './budget/target-in.ts';
-export * from './budget/given-up.ts';
+export { givenUpAfterTaking, withGivenUp, givenUpAfterAdding } from './budget/given-up.ts';
 export type { BudgetInput } from './budget/types.ts';
-export * from './conditions.ts';
-export * from './fuzzy.ts';
-export * from './similar.ts';
-export * from './repeats.ts';
-export * from './matching.ts';
-export * from './payments.ts';
-export * from './explain.ts';
-export * from './money.ts';
-export * from './month.ts';
+export {
+  conditionsToQuery,
+  type TextField,
+  type TextOperator,
+  type Direction,
+  type Join,
+  type TextCondition,
+  type AmountCondition,
+  type DateCondition,
+  type DayOfMonthCondition,
+  type AccountCondition,
+  type Condition,
+} from './conditions.ts';
+export { substringDistance, hasSimilarText, allowedTypos } from './fuzzy.ts';
+export { similarityKey, similarPayees, pairKey } from './similar.ts';
+export { addRepeats, repeatDates, REPEAT_UNITS, type RepeatUnit, type Repeat, longestRepeatDays } from './repeats.ts';
+export {
+  underEachName,
+  repeatOf,
+  occurrences,
+  addPeriod,
+  toleranceDays,
+  isPaid,
+  isRecognised,
+  automator,
+  LATE_DAYS,
+  type Matchable,
+  type NamedPayment,
+  type Rule,
+  FREQUENCIES,
+  type NamedFrequency,
+  type CustomFrequency,
+  type Frequency,
+  type RepeatingFrequency,
+  MAX_REPEAT,
+  isCustom,
+  type RecurringTransaction,
+  type PaymentPart,
+  type PaymentChange,
+  type RecurringSummary,
+  stepDate,
+  longestPeriod,
+  type Automation,
+  type Automator,
+  automate,
+} from './matching.ts';
+export {
+  payments,
+  unpaidPayments,
+  owedBefore,
+  shares,
+  nextPayment,
+  nextDue,
+  expectedPayment,
+  fitSplits,
+  startOf,
+  payDays,
+  NEXT_PAYMENT_MARGIN_DAYS,
+} from './payments.ts';
+export {
+  explainCategory,
+  type ScheduleOutcome,
+  type RuleOutcome,
+  type ScheduleStep,
+  type RuleStep,
+  type PayeeRename,
+  type CategorySource,
+  type CategoryExplanation,
+  type Explainable,
+} from './explain.ts';
+export { parseMoney, formatMoney, toDecimalString, sum, type Minor } from './money.ts';
+export {
+  isMonth,
+  isIsoDate,
+  monthOf,
+  addMonthsToDate,
+  currentMonth,
+  toIsoDate,
+  addMonths,
+  monthsBetween,
+  lastDayOf,
+  monthRange,
+  formatMonth,
+  type Month,
+  type IsoDate,
+  dayOfMonth,
+  dayPartOf,
+  yearOf,
+  monthNumberOf,
+  datePartOf,
+  utcDateOf,
+  addDays,
+  daysBetween,
+  twoDigits,
+  APP_TIME_ZONE,
+} from './month.ts';
 export {
   newAccountSchema,
   updateAccountSchema,
@@ -113,26 +213,145 @@ export {
   type CreateTransactionInput,
   type UpdateTransactionInput,
 } from './schemas/transactions.ts';
-export * from './kept-changes.ts';
-export * from './transfers.ts';
-export * from './types.ts';
-export * from './pots.ts';
-export * from './autobudget/auto-budget.ts';
+export { CHANGE_KEY_HEADER, CHANGED_ELSEWHERE, STILL_SAVING } from './kept-changes.ts';
+export { withShownPayee, originalPayee } from './transfers.ts';
+export {
+  INCOME_CATEGORY_ID,
+  TRANSFER_CATEGORY_ID,
+  TRANSFER_PAYEE,
+  TRANSFER_PAYEE_FIXED,
+  BANK_KEEPS_TRANSACTIONS,
+  BANK_SETS_AMOUNT_AND_DATE,
+  SPLIT_CATEGORY_ID,
+  RESERVED_CATEGORY_IDS,
+  type Split,
+  ACCOUNT_TYPES,
+  type AccountType,
+  type Account,
+  isCashSetAside,
+  type LinkedBank,
+  type Transaction,
+  type CategoryGroup,
+  type Category,
+  type CategoryTarget,
+  type TargetSnooze,
+  type GivenUp,
+  type Assignment,
+  type BudgetCategoryLine,
+  type ScheduledPayment,
+  type ExpectedPayment,
+  type BudgetGroupLine,
+  type BudgetMonth,
+  TRANSACTION_SORTS,
+  type TransactionSort,
+  TRANSACTION_COLUMNS,
+  type TransactionColumn,
+  type SortOrder,
+  type CategoryActivityItem,
+  type SpendingReport,
+  type ReportKind,
+  type ReportActivity,
+  type PayeeReport,
+  type PayeeSpendingRow,
+  type SpendingRow,
+  DASHBOARD_SECTIONS,
+  type DashboardSection,
+  type DashboardLayout,
+  type AccessToken,
+  type User,
+  type Me,
+} from './types.ts';
+export {
+  potOf,
+  potMonth,
+  planPots,
+  type Pot,
+  type PotSettings,
+  DEFAULT_POT_SETTINGS,
+  type PotTarget,
+  type PotTransfer,
+  type PotPlan,
+  type PotPlanInput,
+  LATER_SOURCE,
+} from './pots.ts';
+export { autoBudget } from './autobudget/auto-budget.ts';
 export { periodMonth } from './autobudget/horizon.ts';
 export { newlyOverfunded, withSurplus } from './autobudget/overfunded.ts';
 export { paidDates } from './autobudget/paid-dates.ts';
-export type * from './autobudget/types.ts';
-export * from './scheduled.ts';
-export * from './dashboard.ts';
-export * from './notifications.ts';
-export * from './detect.ts';
-export * from './targets.ts';
-export * from './forecast/forecast.ts';
-export { BALANCE_MONTHS } from './forecast/types.ts';
+export type { AutoBudgetInput, AutoBudgetStep, AutoBudgetReason, AutoBudgetPeriod, AutoBudgetResult } from './autobudget/types.ts';
+export { billsShort, withScheduled, type ScheduleMatch } from './scheduled.ts';
+export {
+  payPeriod,
+  billsDue,
+  billsAtRisk,
+  upcomingPayments,
+  type PayPeriod,
+  type BillAtRisk,
+  type BillsDue,
+  UPCOMING_DAYS,
+  OVERDUE_DAYS,
+  soonestFirst,
+  type Dashboard,
+  RECENT_COUNT,
+  type ToCategorise,
+} from './dashboard.ts';
+export {
+  NOTIFICATION_KINDS,
+  type NotificationKind,
+  type NotificationChoice,
+  type NotificationSettings,
+  type NotificationCounts,
+  DEFAULT_NOTIFICATION_SETTINGS,
+  isBadgeUsed,
+  badgeCount,
+} from './notifications.ts';
+export { payeeKey, findSchedules, type ScheduleSuggestion } from './detect.ts';
+export {
+  ruleOf,
+  targetDates,
+  nextYearlyDate,
+  isShortTarget,
+  isLeftoverCounted,
+  shareDate,
+  lessGivenUp,
+  targetMonth,
+  TARGET_KINDS,
+  type TargetKind,
+  TARGET_MODES,
+  type TargetMode,
+  TARGET_UNITS,
+  type TargetUnit,
+  type TargetRule,
+  LAST_DAY_ANCHOR,
+  type TargetProgress,
+  type TargetMonth,
+  type TargetFunding,
+} from './targets.ts';
+export { forecast } from './forecast/forecast.ts';
 export { onHand } from './forecast/on-hand.ts';
-export type * from './forecast/types.ts';
-export * from './money-age.ts';
-export * from './pairing.ts';
+export {
+  type MadeUp,
+  type ForecastEvent,
+  type ForecastDay,
+  type ForecastMonth,
+  type FundingGap,
+  type LowestTrend,
+  BALANCE_MONTHS,
+  type Forecast,
+  type ForecastInput,
+} from './forecast/types.ts';
+export { type Budgeted, type Spent, MoneyAges } from './money-age.ts';
+export {
+  arePayeesAlike,
+  areAmountsAlike,
+  canPairByItself,
+  pairDistance,
+  PAIR_DAYS_BEFORE,
+  PAIR_DAYS_AFTER,
+  PAIR_PICK_DAYS,
+  type Pairable,
+  canPairFromAnotherAccount,
+} from './pairing.ts';
 export {
   canBeEmpty,
   EMPTY_TESTS,
@@ -166,10 +385,18 @@ export { searchedAccounts, type SearchedAccounts } from './query/searched-accoun
 export { amountClauses, similarPayments } from './query/build.ts';
 export { boundedQuery, dateBounds, type DateBounds } from './query/bounds.ts';
 export { dateRange, isRelative, RELATIVE_DATES } from './query/relative.ts';
-export * from './csv.ts';
-export * from './statement.ts';
-export * from './caching.ts';
-export * from './history.ts';
+export { parseCsv } from './csv.ts';
+export { parseMonzoExport, type StatementRow, type StatementFill } from './statement.ts';
+export { REVALIDATE_CACHE_CONTROL } from './caching.ts';
+export {
+  HISTORY_SHOWS,
+  type HistoryShow,
+  BUDGET_MOVE_KINDS,
+  type BudgetMoveKind,
+  type BudgetChange,
+  type HistoryCursor,
+  historyQuerySchema,
+} from './history.ts';
 export { applyScenario } from './scenarios/apply.ts';
 export {
   removePayment,

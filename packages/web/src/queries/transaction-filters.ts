@@ -16,12 +16,10 @@ export const isNewestFirst = ({ sort = 'date', order = 'desc' }: TransactionFilt
 export const sortParameters = (filters: TransactionFilters) =>
   isNewestFirst(filters) ? {} : { sort: filters.sort ?? 'date', order: filters.order ?? 'desc' };
 
-export const normalise = (filters: TransactionFilters): TransactionFilters => {
-  return {
-    ...(hasText(filters.accountId) && { accountId: filters.accountId }),
-    ...(hasText(filters.query) && { query: filters.query }),
-    ...sortParameters(filters),
-  };
-};
+export const normalise = (filters: TransactionFilters): TransactionFilters => ({
+  ...(hasText(filters.accountId) && { accountId: filters.accountId }),
+  ...(hasText(filters.query) && { query: filters.query }),
+  ...sortParameters(filters),
+});
 
 export const isSearch = (queryKey: readonly unknown[]) => propertyOf(queryKey[2], 'query') !== undefined;

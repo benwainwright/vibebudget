@@ -26,6 +26,15 @@ interface PeopleParts {
   authSecret: string;
 }
 
+export const findBudgetSchema = (person: Person): string | null => (isOwner(person) ? null : budgetSchemaName(person.id));
+
+export const summariseUser = (person: Person): User => ({
+  id: person.id,
+  name: person.name,
+  isAdmin: person.isAdmin,
+  createdAt: toIso(person.createdAt),
+});
+
 export class People {
   private readonly seal: Seal;
   private readonly db: Database;
@@ -48,7 +57,7 @@ export class People {
       .orderBy(sql`${users.id} <> ${OWNER_ID}`, asc(users.createdAt), asc(users.name));
   }
 
-  public async find(id: string): Promise<Person | null> {
+  public async findPerson(id: string): Promise<Person | null> {
     const [person] = await this.db.select().from(users).where(eq(users.id, id));
     return person ?? null;
   }
@@ -100,7 +109,7 @@ export class People {
   }
 
   public async remove(id: string): Promise<void> {
-    const person = await this.find(id);
+    const person = await this.findPerson(id);
     if (!person) {
       throw new NotFoundError('User', id);
     }
@@ -124,22 +133,14 @@ export class People {
     return hasText(opened) ? credentialsSchema.parse(JSON.parse(opened)) : null;
   }
 
-  public budgetOf(person: Person): string | null {
-    return isOwner(person) ? null : budgetSchemaName(person.id);
-  }
-
-  public summary(person: Person): User {
-    return { id: person.id, name: person.name, isAdmin: person.isAdmin, createdAt: toIso(person.createdAt) };
-  }
-
   public async summaries(): Promise<User[]> {
     const people = await this.list();
-    return people.map((person) => this.summary(person));
+    return people.map((person) => summariseUser(person));
   }
 
   public me(person: Person): Me {
     return {
-      ...this.summary(person),
+      ...summariseUser(person),
       ownMonzoClient: isOwner(person) ? null : this.monzoClientOf(person) !== null,
     };
   }

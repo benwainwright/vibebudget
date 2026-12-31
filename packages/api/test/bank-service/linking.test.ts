@@ -1,5 +1,5 @@
 import { INCOME_CATEGORY_ID, inTextOrder } from '@budget/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { errorIn } from '#test/support/call-api.ts';
 import { createTestApp, type TestApp } from '#test/support/test-app.ts';
 
@@ -9,8 +9,6 @@ describe('Monzo', () => {
   beforeEach(async () => {
     monzoApp = await createTestApp();
   });
-
-  afterEach(async () => {});
 
   async function signInAtMonzo(link: string, query = '') {
     const url = new URL(link);

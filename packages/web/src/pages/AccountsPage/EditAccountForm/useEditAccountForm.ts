@@ -2,9 +2,9 @@ import { useWithdrawalsFrom } from '#src/pages/AccountsPage/useWithdrawalsFrom.t
 import { ENTER_NAME } from '#src/lib/problem-texts.ts';
 import { useProblems } from '#src/lib/useProblems.ts';
 import { useState, type SubmitEvent } from 'react';
-import { type AccountType, type Account } from '@budget/core';
+import type { AccountType, Account } from '@budget/core';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
-import { type AccountChanges, type EditAccountFormProperties } from './EditAccountForm.tsx';
+import type { AccountChanges, EditAccountFormProperties } from './EditAccountForm.tsx';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { updateList } from '#src/cache/lists.ts';

@@ -15,9 +15,14 @@ function differencesBetween(ledger: readonly LedgerRow[], booked: readonly Impor
   const kept = new Set(ledger.map((row) => row.importId));
   const inLedger = ledger
     .filter((row) => row.importId === null || bank.get(row.importId)?.amount !== row.amount)
-    .map(({ importId, date, amount, payee }) => {
-      return { in: 'ledger', importId, date, amount, payee, bank: bank.get(importId)?.amount ?? null };
-    });
+    .map(({ importId, date, amount, payee }) => ({
+      in: 'ledger',
+      importId,
+      date,
+      amount,
+      payee,
+      bank: bank.get(importId)?.amount ?? null,
+    }));
   const inBank = [...bank]
     .map(([, transaction]) => transaction)
     .filter((transaction) => !kept.has(transaction.importId))

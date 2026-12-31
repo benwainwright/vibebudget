@@ -171,7 +171,7 @@ export function setUp({
       await user.click(await screen.findByRole('button', { name: 'Add scenario' }));
       await screen.findByRole('table', { name: 'What each category needs' });
     },
-    saved: (method = 'POST', to = '/api/scenarios') => (api.sent(method, to).at(-1)?.body as ScenarioInput).overlay,
+    saved: (method = 'POST', to = '/api/scenarios') => (api.sent(method, to).at(-1)!.body as ScenarioInput).overlay,
   };
 }
 

@@ -1,7 +1,7 @@
 import { DataTable } from '#src/components/core/DataTable/DataTable.tsx';
 import { potPath } from '#src/lib/pot-path.ts';
 import type { Account } from '@budget/core';
-import { type TableColumnsType } from 'antd';
+import type { TableColumnsType } from 'antd';
 import { Link } from 'react-router';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
 import type { AccountSection } from '#src/pages/DashboardPage/Balances/useBalances.ts';

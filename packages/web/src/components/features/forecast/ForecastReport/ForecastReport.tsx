@@ -5,7 +5,7 @@ import { ForecastDetails } from './ForecastDetails.tsx';
 import { Updating } from './Updating/Updating.tsx';
 import { ForecastDates } from './ForecastDates.tsx';
 
-import { type Scenario } from '@budget/core';
+import type { Scenario } from '@budget/core';
 
 import { Flex } from 'antd';
 

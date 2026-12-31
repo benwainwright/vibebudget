@@ -2,7 +2,7 @@ import type { Account } from '@budget/core';
 import { potPath } from '#src/lib/pot-path.ts';
 import { SETTINGS, USERS } from '#src/pages/settings/sections.tsx';
 import { isPageAt } from './is-page-at.ts';
-import { PAGES } from './menu-pages.tsx';
+import { PAGES } from './menu-pages.ts';
 
 export const APP_NAME = 'Budget';
 

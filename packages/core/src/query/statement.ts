@@ -32,11 +32,11 @@ class StatementParser {
     if (!this.reader.isNext('set')) {
       this.reader.fail('Start with what the rule does, like set category = Groceries where payee ~~ tesco');
     }
-    let set: RuleStatement['set'] = {};
+    const set: RuleStatement['set'] = {};
     do {
       this.reader.skip();
       const field = this.readSetField(set);
-      set = { ...set, [field]: this.readSetValue(field) };
+      Object.assign(set, { [field]: this.readSetValue(field) });
     } while (this.reader.isNext('and'));
     if (!this.reader.isNext('where')) {
       this.reader.fail('Expected and, or where and the transactions it applies to');

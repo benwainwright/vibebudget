@@ -137,11 +137,9 @@ export class TransactionsPage extends Component {
 
   public async openMenu(payee: string) {
     const row = this.transaction(payee);
-    if (await isOnPhone(this.page)) {
-      await row.getByRole('button', { name: `More for ${payee}` }).click();
-    } else {
-      await row.getByRole('cell', { name: /£/ }).first().click({ button: 'right' });
-    }
+    await ((await isOnPhone(this.page))
+      ? row.getByRole('button', { name: `More for ${payee}` }).click()
+      : row.getByRole('cell', { name: /£/ }).first().click({ button: 'right' }));
   }
 
   public async menu(payee: string, item: string) {
@@ -212,11 +210,8 @@ export class TransactionsPage extends Component {
       if (hasText(part.category)) {
         await this.pick({ within: form.getByTestId(`part-${number}`), label: `Category ${number}`, name: part.category });
       }
-      if (index < parts.length - 1) {
-        await form.getByLabel(`Amount ${number}`).fill(part.amount);
-      } else {
-        await expect(form.getByLabel(`Amount ${number}`)).toHaveValue(part.amount);
-      }
+      const amount = form.getByLabel(`Amount ${number}`);
+      await (index < parts.length - 1 ? amount.fill(part.amount) : expect(amount).toHaveValue(part.amount));
     }
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form).toBeHidden();

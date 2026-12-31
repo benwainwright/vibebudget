@@ -1,6 +1,7 @@
+import { opensPopUp } from '#src/components/core/PopUp/opens-pop-up.ts';
 import type { ComponentProps } from 'react';
 import { PlainButton } from '#src/components/core/PlainButton.tsx';
-import { opensPopUp, PopUp, type PopUpProperties } from '#src/components/core/PopUp/PopUp.tsx';
+import { PopUp, type PopUpProperties } from '#src/components/core/PopUp/PopUp.tsx';
 import { useButtonWithPopover } from './useButtonWithPopover.ts';
 
 interface ButtonWithPopoverProperties extends ComponentProps<'button'> {

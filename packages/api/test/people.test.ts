@@ -58,9 +58,17 @@ describe('the first person', () => {
     expect(await testApp.send.status('POST', '/auth/login', { password: 'secret' })).toBe(401);
     expect(await testApp.send.status('POST', '/auth/login', { name: 'ben', password: PASSWORD })).toBe(200);
     await testApp.people.ensureOwner('admin');
-    expect(await testApp.people.find('owner')).toHaveProperty('name', 'Ben');
+    expect(await testApp.people.findPerson('owner')).toHaveProperty('name', 'Ben');
   });
 });
+
+const schemas = async () => {
+  const { rows } = (await testApp.database.db.execute(sql`select nspname from pg_namespace`)) as { rows: { nspname: string }[] };
+  return rows.map((row) => row.nspname);
+};
+
+const get = (call: Call, etag = '') =>
+  testApp.app.request('/api/accounts', { headers: { authorization: `Bearer ${call.token}`, 'if-none-match': etag } });
 
 describe('adding people', () => {
   it('lets them sign in, to a budget of their own', async () => {
@@ -98,8 +106,6 @@ describe('adding people', () => {
 
   it('never answers one person with what the browser kept for another', async () => {
     const sam = await add('Sam');
-    const get = (call: Call, etag = '') =>
-      testApp.app.request('/api/accounts', { headers: { authorization: `Bearer ${call.token}`, 'if-none-match': etag } });
     const { headers } = await get(sam.call);
     const etag = headers.get('etag') as string;
     expect(await get(sam.call, etag)).toHaveProperty('status', 304);
@@ -152,10 +158,6 @@ describe('adding people', () => {
     const sam = await add('Sam');
     const { token } = await sam.call.body('POST', '/access-tokens', { name: 'Script' });
     expect(await testApp.callAs(token).status('GET', '/accounts')).toBe(200);
-    const schemas = async () => {
-      const { rows } = (await testApp.database.db.execute(sql`select nspname from pg_namespace`)) as { rows: { nspname: string }[] };
-      return rows.map((row) => row.nspname);
-    };
     const theirs = `budget_${sam.id.replaceAll('-', '')}`;
     expect(await schemas()).toContain(theirs);
     expect(await testApp.call.status('DELETE', `/users/${sam.id}`)).toBe(200);

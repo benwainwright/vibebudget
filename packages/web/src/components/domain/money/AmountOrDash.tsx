@@ -7,7 +7,9 @@ interface AmountOrDashProperties {
   readonly show?: (amount: Minor) => string;
 }
 
-export function AmountOrDash({ amount, show = (value) => money(value) }: AmountOrDashProperties) {
+const showMoney = (amount: Minor) => money(amount);
+
+export function AmountOrDash({ amount, show = showMoney }: AmountOrDashProperties) {
   return amount === 0 ? (
     <>
       <span aria-hidden>–</span>

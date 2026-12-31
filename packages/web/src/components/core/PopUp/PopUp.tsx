@@ -13,8 +13,6 @@ export interface PopUpProperties {
   readonly children: ReactElement;
 }
 
-export const opensPopUp = (isOpen: boolean) => ({ 'aria-haspopup': 'dialog', 'aria-expanded': isOpen }) as const;
-
 export function PopUp({ label, content, placement, isOpen, setIsOpen, opener, children }: PopUpProperties) {
   const { enter, panel, leaveAtEdge } = usePopUp({
     isOpen,

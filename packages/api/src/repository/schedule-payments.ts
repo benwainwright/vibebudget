@@ -1,5 +1,5 @@
-import type { Minor } from '@budget/core';
 import {
+  type Minor,
   type IsoDate,
   type RecurringTransaction,
   type PaymentChange,
@@ -20,14 +20,13 @@ import { dayAndMonth } from '#src/day-and-month.ts';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import * as schema from '#src/db/schema.ts';
 import { and, eq, isNull, or, sql, lt, gt, gte, lte } from 'drizzle-orm';
-import { ON_BOOKS, STARTING_BALANCE_ID, toTransaction } from './shared.ts';
-import { wholePart } from './shared.ts';
+import { ON_BOOKS, STARTING_BALANCE_ID, toTransaction, wholePart } from './shared.ts';
 import type { Database } from '#src/db/client.ts';
 import type { Repository } from './repository.ts';
 
 function goingTheSameWay(amount: Minor | null) {
   if (amount === null) {
-    return undefined;
+    return;
   }
   return amount < 0 ? lt(schema.transactions.amount, 0) : gt(schema.transactions.amount, 0);
 }

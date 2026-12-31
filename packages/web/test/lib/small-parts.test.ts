@@ -29,6 +29,16 @@ const presses = ({ target, except, isShift = false }: { target: string; except?:
   return onPress.mock.calls.length;
 };
 
+const mouseDown = (selector: string, isShift: boolean) => {
+  const preventDefault = vi.fn();
+  pressableRow(vi.fn()).onMouseDown({
+    target: document.querySelector(selector),
+    shiftKey: isShift,
+    preventDefault,
+  } as unknown as MouseEvent<HTMLElement>);
+  return preventDefault.mock.calls.length;
+};
+
 describe('pressing a row', () => {
   it('counts anywhere in it but its controls', () => {
     expect(presses({ target: '#text' })).toBe(1);
@@ -49,15 +59,6 @@ describe('pressing a row', () => {
 
   it('keeps Shift from selecting text, except where you type', () => {
     document.body.innerHTML = '<div id="row"><span></span><input /></div>';
-    const mouseDown = (selector: string, isShift: boolean) => {
-      const preventDefault = vi.fn();
-      pressableRow(vi.fn()).onMouseDown({
-        target: document.querySelector(selector),
-        shiftKey: isShift,
-        preventDefault,
-      } as unknown as MouseEvent<HTMLElement>);
-      return preventDefault.mock.calls.length;
-    };
     expect(mouseDown('span', true)).toBe(1);
     expect(mouseDown('span', false)).toBe(0);
     expect(mouseDown('input', true)).toBe(0);

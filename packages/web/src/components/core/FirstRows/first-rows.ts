@@ -1,12 +1,12 @@
-export interface FirstRowsInput<T> {
-  readonly items: readonly T[];
+export interface FirstRowsInput<Value> {
+  readonly items: readonly Value[];
   readonly count: number;
-  readonly rowsIn?: (item: T) => number;
+  readonly rowsIn?: (item: Value) => number;
 }
 
 const oneRow = () => 1;
 
-export function firstRows<T>({ items, count, rowsIn = oneRow }: FirstRowsInput<T>): readonly T[] {
+export function firstRows<Value>({ items, count, rowsIn = oneRow }: FirstRowsInput<Value>): readonly Value[] {
   let rows = 0;
   let taken = 0;
   for (const item of items) {

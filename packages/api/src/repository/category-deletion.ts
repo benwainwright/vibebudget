@@ -11,11 +11,7 @@ export class CategoryDeletionStore {
   ) {}
 
   public async deleteCategory(categoryId: string, moveTo?: string): Promise<void> {
-    if (moveTo === undefined) {
-      await this.leaveUncategorised(categoryId);
-    } else {
-      await this.moveEverything(categoryId, moveTo);
-    }
+    await (moveTo === undefined ? this.leaveUncategorised(categoryId) : this.moveEverything(categoryId, moveTo));
     const deleted = await this.database
       .delete(schema.categories)
       .where(eq(schema.categories.id, categoryId))

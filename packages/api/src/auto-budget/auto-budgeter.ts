@@ -170,7 +170,7 @@ export class AutoBudgeter {
     return isStartingMonth ? { trigger: { kind: 'month', month: monthOf(toIsoDate(this.now())) }, categories } : null;
   }
 
-  private inTurn<T>(work: () => Promise<T>, busy: () => T): Promise<T> {
+  private inTurn<Value>(work: () => Promise<Value>, busy: () => Value): Promise<Value> {
     return withLock({ repository: this.repository, key: LOCK_KEY, times: AUTO_BUDGET_LOCK, now: this.now, work, busy });
   }
 

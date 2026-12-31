@@ -45,7 +45,7 @@ describe('useHomeCard', () => {
     expect(hook.current().height).toBe(240);
     expect(watchers.flatMap(({ watched }) => watched)).not.toContain(element);
     act(() => {
-      hook.queryClient.setQueryData(queries.budget(currentMonth()).queryKey, emptyBudget(currentMonth()) as never);
+      hook.queryClient.setQueryData(queries.budget(currentMonth()).queryKey, emptyBudget(currentMonth()));
     });
     await waitFor(() => {
       expect(hook.current().height).toBe(0);

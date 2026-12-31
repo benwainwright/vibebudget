@@ -221,12 +221,12 @@ describe('telling schedules apart', () => {
     ).toEqual([]);
   });
 
+  const found = (on: string) =>
+    findSchedules({ transactions: dates.map((date) => tx({ date, amount: -2000 })), schedules: [], today: on }).length;
+
   it('counts one from today, and expects one until its days of grace are over', () => {
     const monthly = ['2026-10-16', '2026-11-16', today].map((date) => tx({ date, amount: -2000 }));
     expect(findSchedules({ transactions: monthly, schedules: [], today })).toHaveLength(1);
-
-    const found = (on: string) =>
-      findSchedules({ transactions: dates.map((date) => tx({ date, amount: -2000 })), schedules: [], today: on }).length;
     expect(found('2027-01-12')).toBe(1);
     expect(found('2027-01-13')).toBe(0);
   });

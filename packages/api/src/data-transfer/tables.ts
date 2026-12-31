@@ -28,7 +28,7 @@ export const TABLES = {
 
 export type TableName = keyof typeof TABLES;
 export type Row = Record<string, unknown>;
-export type Rows = { [Name in TableName]: Row[] };
+export type Rows = Record<TableName, Row[]>;
 
 export interface ExportFile {
   format: typeof EXPORT_FORMAT;
@@ -37,4 +37,4 @@ export interface ExportFile {
   tables: Rows;
 }
 
-export type ImportSummary = { [Name in TableName]: number };
+export type ImportSummary = Record<TableName, number>;

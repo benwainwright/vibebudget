@@ -194,7 +194,7 @@ test('auto budgets from the app: moves money between pots, then says what it did
 test('takes money back from every category that refunds left with too much', async () => {
   const { app, api, monzo, ids } = prepared();
   const { accounts, autoBudget, page } = app;
-  const refunded = { ['Shoe shop']: ids['Gifts'], ['Toy shop']: ids['Groceries'] };
+  const refunded = { 'Shoe shop': ids['Gifts'], 'Toy shop': ids['Groceries'] };
   for (const [payee, categoryId] of Object.entries(refunded)) {
     await api.transaction({ accountId: monzo, payee, amount: -5, fields: { categoryId, date: daysFromToday(-1) } });
     await api.bankSends({ amount: '9.00', name: payee });

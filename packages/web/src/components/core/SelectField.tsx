@@ -3,24 +3,31 @@ import { type FieldProperties, Field } from './Field.tsx';
 import { ChoiceList } from '#src/components/core/ChoiceList/ChoiceList.tsx';
 import { definedOnly } from '@budget/core';
 
-export interface Option<T extends string = string> {
-  value: T;
+export interface Option<Value extends string = string> {
+  value: Value;
   label: ReactNode;
 }
 
-interface SelectFieldProperties<T extends string> extends FieldProperties {
-  readonly value: T | null;
-  readonly onChange: (value: T) => void;
-  readonly options: (Option<T> | { label: ReactNode; options: Option<T>[] })[];
+interface SelectFieldProperties<Value extends string> extends FieldProperties {
+  readonly value: Value | null;
+  readonly onChange: (value: Value) => void;
+  readonly options: (Option<Value> | { label: ReactNode; options: Option<Value>[] })[];
   readonly placeholder?: string;
   readonly disabled?: boolean;
 }
 
-export function SelectField<T extends string>({ value, onChange, options, placeholder, disabled, ...field }: SelectFieldProperties<T>) {
+export function SelectField<Value extends string>({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled,
+  ...field
+}: SelectFieldProperties<Value>) {
   return (
     <Field {...field}>
       {(control) => (
-        <ChoiceList<T>
+        <ChoiceList<Value>
           {...control}
           {...definedOnly({
             value: value ?? undefined,

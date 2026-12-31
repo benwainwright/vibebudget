@@ -30,7 +30,7 @@ const createProvider = (): CoverageProvider => {
       session = context;
     },
     resolveOptions: () => optionsFor(session),
-    clean: () => {},
+    clean: () => undefined,
     onAfterSuiteRun: (finished) => {
       if (session) {
         runs.push(...describeRun(session, finished));
@@ -45,7 +45,7 @@ const createProvider = (): CoverageProvider => {
       writeFileSync(path.join(folder, RUNS_FILE), JSON.stringify(keepPassed(session, runs)));
       return {};
     },
-    reportCoverage: () => {},
+    reportCoverage: () => undefined,
   };
 };
 

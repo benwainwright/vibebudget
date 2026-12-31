@@ -62,7 +62,7 @@ jobs:
 
   # Between them, the two machines lint every file.
   lint:
-    name: ESLint (${{ matrix.part.name }})
+    name: Oxlint and ESLint (${{ matrix.part.name }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -75,6 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/install-packages
+      - run: npx oxlint ${{ matrix.part.files }}
       - run: npx eslint ${{ matrix.part.files }} --concurrency 4
 
   # The unit tests are split across the machines in `shard`, evenly by how long each file

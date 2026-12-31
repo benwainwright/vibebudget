@@ -33,13 +33,16 @@ export class Automation {
     return readQueryNames(this.repository);
   }
 
-  public async forImport<T extends ImportedTransaction>(accountId: string, transactions: readonly T[]): Promise<T[]> {
+  public async forImport<Value extends ImportedTransaction>(accountId: string, transactions: readonly Value[]): Promise<Value[]> {
     const prepared = await this.forImportUnlessKnown(accountId, transactions);
     const lastUsed = await this.repository.payees.payeeCategories(payeesToLookUp(prepared));
     return prepared.map((transaction) => withPayeeCategory(transaction, lastUsed));
   }
 
-  public async forImportUnlessKnown<T extends ImportedTransaction>(accountId: string, transactions: readonly T[]): Promise<T[]> {
+  public async forImportUnlessKnown<Value extends ImportedTransaction>(
+    accountId: string,
+    transactions: readonly Value[],
+  ): Promise<Value[]> {
     const automations = await this.automations();
     return transactions.map((transaction) => prepareImport({ accountId, original: transaction, automations }));
   }

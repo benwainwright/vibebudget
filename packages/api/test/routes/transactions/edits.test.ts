@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 import { errorIn } from '#test/support/call-api.ts';
 
+const search = async (query: string, extra = '') => {
+  const { items } = await testApp.call.body('GET', `/transactions?q=${encodeURIComponent(query)}${extra}`);
+  return items.map((item) => item.payee);
+};
+
 const searchable = async () => {
   const { rent, power, account } = await seedBudget();
   const spend = async ({ payee, amount, categoryId }: { payee: string; amount: number; categoryId: string | null }) =>
@@ -17,10 +22,6 @@ const searchable = async () => {
     ],
   });
   await spend({ payee: 'Employer', amount: 200_000, categoryId: INCOME_CATEGORY_ID });
-  const search = async (query: string, extra = '') => {
-    const { items } = await testApp.call.body('GET', `/transactions?q=${encodeURIComponent(query)}${extra}`);
-    return items.map((item) => item.payee);
-  };
   return { search, account };
 };
 

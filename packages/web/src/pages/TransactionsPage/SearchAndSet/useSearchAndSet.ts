@@ -37,10 +37,10 @@ export function useSearchAndSet(shown: Shown) {
   const { data: { categories } = {} } = useCategories();
   const [unread, setUnread] = useState<string>();
   const { find, forget, problem, ...proposed } = useProposal(shown);
-  const [shouldAddRule, setAddRule] = useState(false);
+  const [shouldAddRule, setShouldAddRule] = useState(false);
   const runNow = useRun();
   const startAgain = () => {
-    setAddRule(false);
+    setShouldAddRule(false);
     setUnread(undefined);
     forget();
   };
@@ -57,5 +57,5 @@ export function useSearchAndSet(shown: Shown) {
   const run = () => {
     runNow(required(proposed.proposal), shouldAddRule);
   };
-  return { ...proposed, problem: unread ?? problem, startAgain, review, run, shouldAddRule, setAddRule };
+  return { ...proposed, problem: unread ?? problem, startAgain, review, run, shouldAddRule, setAddRule: setShouldAddRule };
 }

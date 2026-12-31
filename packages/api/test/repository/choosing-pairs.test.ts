@@ -153,11 +153,12 @@ describe('pairing with pending payments', () => {
   });
 });
 
+const spentOn = (importId: string) => testApp.repository.pending.spentCategories(seeded.bankAccount, importId);
+
 describe('what’s known of pending payments', () => {
   it('finds the categories a payment was spent on, whether pending or settled, in its own account', async () => {
     await pendingIn([{ categoryId: seeded.food }]);
     await pendingIn([{ categoryId: seeded.fun }], seeded.cashAccount);
-    const spentOn = (importId: string) => testApp.repository.pending.spentCategories(seeded.bankAccount, importId);
     expect(await spentOn('p1')).toEqual([seeded.food]);
     await bankSends('settled', { categoryId: seeded.fun });
     expect(await spentOn('settled')).toEqual([seeded.fun]);

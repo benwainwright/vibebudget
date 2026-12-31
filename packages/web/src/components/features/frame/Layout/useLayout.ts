@@ -7,7 +7,7 @@ import { usePageArrival } from './usePageArrival.ts';
 import { useShownPlace } from './useShownPlace.ts';
 import { isPageAt } from './is-page-at.ts';
 import { pageAt } from './page-at.ts';
-import { FULL_WIDTH } from './menu-pages.tsx';
+import { FULL_WIDTH } from './menu-pages.ts';
 
 export function useLayout() {
   const isNarrow = !useIsAtLeast('md');

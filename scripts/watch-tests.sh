@@ -6,7 +6,6 @@ cd "$(dirname "$0")/.." || exit 0
 [ -x node_modules/.bin/vitest ] && [ -x node_modules/.bin/tsx ] || exit 0
 
 set -m
-nohup scripts/warm-up-lint.sh >/dev/null 2>&1 </dev/null &
 
 ALIVE=node_modules/.cache/watch-tests
 LOG=node_modules/.cache/watch-tests.log

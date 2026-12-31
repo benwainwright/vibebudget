@@ -36,12 +36,18 @@ const line = async (balances: number[]) => {
   return stroke;
 };
 
+const paid = ({ date, name, amount, age }: { date: string; name: string; amount: number; age: number }) =>
+  event({ date, name, amount, balance: 0, age });
+
+const room = (side: number) =>
+  function (this: Element) {
+    return this.classList.contains('recharts-responsive-container') ? side : 0;
+  };
+
+const month = (id: string, balance: number) => ({ ...short.months[1], month: id, lowest: day({ date: `${id}-20`, balance }) });
+
 describe('forecast report', () => {
   beforeEach(() => {
-    const room = (side: number) =>
-      function (this: Element) {
-        return this.classList.contains('recharts-responsive-container') ? side : 0;
-      };
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(room(800));
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(room(260));
   });
@@ -75,7 +81,6 @@ describe('forecast report', () => {
   });
 
   it('draws the lowest on hand in each month after this one, with a trendline', async () => {
-    const month = (id: string, balance: number) => ({ ...short.months[1], month: id, lowest: day({ date: `${id}-20`, balance }) });
     const months = [short.months[0], month('2027-01', 1000), month('2027-02', -9500), month('2027-03', 4000), month('2027-04', 500)];
     const line = { from: '2027-01', to: '2027-03', start: -3000, end: 0, perMonth: 1500 };
     const show = (fields: Record<string, unknown>) =>
@@ -125,8 +130,6 @@ describe('forecast report', () => {
   });
 
   it('draws how old the money for each day’s payments is, with the average over the last 30 days', async () => {
-    const paid = ({ date, name, amount, age }: { date: string; name: string; amount: number; age: number }) =>
-      event({ date, name, amount, balance: 0, age });
     mockApi({
       'GET /api/accounts': [],
       'GET /api/reports/forecast': {

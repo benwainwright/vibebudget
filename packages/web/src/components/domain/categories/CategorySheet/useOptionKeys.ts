@@ -24,7 +24,8 @@ export function useOptionKeys(shown: readonly Choice[], chosen: string | null) {
         return;
       }
       event.preventDefault();
-      const at = options.findIndex((option) => option === document.activeElement);
+      const focusable: readonly (Element | null)[] = options;
+      const at = focusable.indexOf(document.activeElement);
       const next = reachedBy(event.key, { at, last: options.length - 1 });
       (next < 0 ? within.querySelector('input') : options.at(next))?.focus();
     };

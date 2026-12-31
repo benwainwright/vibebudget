@@ -1,3 +1,4 @@
+import { problemId } from './problem-id.ts';
 import styles from './QueryInput.module.css';
 import { theme } from 'antd';
 import type { QueryInputProperties } from './types.ts';
@@ -7,8 +8,6 @@ interface QueryBoxProperties extends Required<Pick<QueryInputProperties, 'label'
   readonly problem: string | undefined;
   readonly query: ReturnType<typeof useQueryInput>;
 }
-
-export const problemId = (listId: string) => `${listId}-problem`;
 
 const listAttributes = (listId: string, { isChosen, activeIndex }: ReturnType<typeof useQueryInput>['choices']) =>
   ({

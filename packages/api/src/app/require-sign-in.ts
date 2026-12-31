@@ -20,7 +20,7 @@ export interface SignInCheck {
 
 async function personOfSession(token: string, { people, authSecret }: SignInCheck): Promise<Person | null> {
   const session = await readSessionToken(token, authSecret);
-  const person = session && (await people.find(session.personId));
+  const person = session && (await people.findPerson(session.personId));
   return person?.sessionVersion === session?.version ? person : null;
 }
 
@@ -33,7 +33,7 @@ export async function personOfAccessToken(
   token: string,
   { people, budgetOf, now }: Omit<SignInCheck, 'authSecret'>,
 ): Promise<Access | null> {
-  const person = await people.find(accessTokenPerson(token));
+  const person = await people.findPerson(accessTokenPerson(token));
   if (!person) {
     return null;
   }

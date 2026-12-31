@@ -43,28 +43,29 @@ const play = (fields: Partial<Parameters<typeof forecast>[0]>) =>
     ...fields,
   }).trend;
 
-describe('forecast, whether the budget balances', () => {
-  type Target = BudgetInput['targets'][number];
+const once = (anchorDate: string) => [schedule({ id: 'Roof', amount: -200_000, anchorDate, frequency: 'once' })];
 
+const rent = (amount: number, anchorDate = '2026-12-28') => schedule({ id: 'Rent', categoryId: 'rent', amount: -amount, anchorDate });
+
+const food = (amount: number): Target => ({
+  categoryId: 'food',
+  month: '2026-12',
+  amount,
+  kind: 'monthly',
+  dueDate: '2026-12-30',
+  unit: 'month',
+  mode: 'add',
+});
+
+describe('forecast, whether the budget balances', () => {
   it('fits a line to the lowest on hand of the whole months it shows after this one', () => {
     expect(play({ months: 3 })).toEqual({ from: '2027-01', to: '2027-03', start: 94_000, end: 88_000, perMonth: -3000 });
     expect(play({ between: { from: '2027-02-10', to: '2027-05-15' } })).toMatchObject({ from: '2027-02', to: '2027-04', perMonth: -3000 });
     expect(play({ months: 1 })).toBeNull();
   });
 
-  const food = (amount: number): Target => ({
-    categoryId: 'food',
-    month: '2026-12',
-    amount,
-    kind: 'monthly',
-    dueDate: '2026-12-30',
-    unit: 'month',
-    mode: 'add',
-  });
-
   describe('says whether the budget balances', () => {
     const pay = schedule({ id: 'Pay', isSalary: true, amount: 100_000, anchorDate: '2026-12-22', categoryId: INCOME_CATEGORY_ID });
-    const rent = (amount: number, anchorDate = '2026-12-28') => schedule({ id: 'Rent', categoryId: 'rent', amount: -amount, anchorDate });
 
     it('when every target and payment in the next twelve months is funded, however few days are shown', () => {
       expect(funding({ recurring: [pay, rent(60_000)], targets: [food(30_000)] })).toMatchObject({
@@ -86,8 +87,6 @@ describe('forecast, whether the budget balances', () => {
         targets: [],
         fields: { opening: 5_000_000 },
       });
-
-    const once = (anchorDate: string) => [schedule({ id: 'Roof', amount: -200_000, anchorDate, frequency: 'once' })];
 
     it('only when the lowest on hand each month isn’t falling over the twelve whole months after this one', () => {
       expect(spending(110_000)).toMatchObject({
@@ -118,6 +117,7 @@ describe('forecast, whether the budget balances', () => {
     });
 
     it('counting a longer target’s share made up later in its month, but not one missed', () => {
+      type Target = BudgetInput['targets'][number];
       const car: Target = { ...yearly({ categoryId: 'car', amount: 130_000, dueDate: '2027-12-20' }), kind: 'custom', repeat: false };
       const late = funding({
         recurring: [pay],

@@ -8,7 +8,7 @@ interface UseEditingInput {
 }
 
 export function useEditing({ onAdd }: UseEditingInput) {
-  const [editing, setEditingTo] = useState<Editing | null>(null);
+  const [editingTo, setEditingTo] = useState<Editing | null>(null);
   const [isArranging, setIsArranging] = useState(false);
   const setEditing = (next: Editing | null) => {
     if (isAdding(next)) {
@@ -16,5 +16,5 @@ export function useEditing({ onAdd }: UseEditingInput) {
     }
     setEditingTo(next);
   };
-  return { editing, setEditing, isArranging, setIsArranging };
+  return { editing: editingTo, setEditing, isArranging, setIsArranging };
 }

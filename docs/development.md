@@ -81,15 +81,17 @@ Each commit typechecks, lints and formats what you staged, and runs the unit
 tests it affects. The end-to-end tests are left to GitHub Actions, where each
 run's summary page counts them and names any that failed or needed a retry.
 
-- **To change `eslint.config.js`, `eslint.components.js` or
-  `tsconfig.base.json`**, name the file, so that nobody loosens the rules by
+- **To change `.oxlintrc.json`, `eslint.config.js`, `eslint.components.js`,
+  `eslint.native.js` or `tsconfig.base.json`**, name the file, so that nobody loosens the rules by
   accident:
   `APPROVED_CONFIG="eslint.config.js" git commit`.
 - **Affected tests also run in the background** as you work, and the commit
   skips those that have already passed today. Their output is in
   `node_modules/.cache/watch-tests.log`. To forget the passes, delete
   `node_modules/.cache/passed-tests`.
-- **To lint one file quickly**, run `scripts/lint-edit.sh <file>`.
+- **Oxlint checks each edit and commit.** ESLint, which is slower, checks only
+  what Oxlint can’t, and runs in GitHub Actions. To run it on one file, use
+  `npm exec -- eslint <file>`.
 
 ## The fake Monzo
 

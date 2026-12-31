@@ -6,8 +6,8 @@ import { MonthDayField } from './MonthDayField.tsx';
 import { WeekdayField } from './WeekdayField.tsx';
 import { TargetAmount } from './TargetAmount.tsx';
 import { KindChoice } from './KindChoice.tsx';
-import { type Month, type TargetRule } from '@budget/core';
-import { type ReactNode } from 'react';
+import type { Month, TargetRule } from '@budget/core';
+import type { ReactNode } from 'react';
 
 import { StartNote } from './StartNote.tsx';
 import { modeLabel } from './mode-options.ts';

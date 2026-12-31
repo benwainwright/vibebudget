@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { seedBudget, testApp } from '#test/support/app-fixtures.ts';
 import { errorIn } from '#test/support/call-api.ts';
 
+const setTarget = (id: string, amount: number) => testApp.call('PUT', `/budget/2026-12/categories/${id}/target`, { amount });
+
 describe('budget', () => {
   it('moves money between categories', async () => {
     const { rent, games } = await seedBudget();
@@ -62,7 +64,6 @@ describe('budget', () => {
   it('takes back money budgeted ahead, so auto budget can follow changed targets in every month', async () => {
     const { rent, power } = await seedBudget();
     const months = ['2026-12', '2027-01', '2027-02'];
-    const setTarget = (id: string, amount: number) => testApp.call('PUT', `/budget/2026-12/categories/${id}/target`, { amount });
     await setTarget(rent.id, 5000);
     for (const month of months) {
       await testApp.call('PUT', `/budget/${month}/categories/${rent.id}`, { amount: 5000 });

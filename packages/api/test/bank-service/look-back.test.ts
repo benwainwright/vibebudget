@@ -9,6 +9,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const waiting = (accountId: string, date: string) =>
+  replacePending({ repository: monzoApp.repository, accountId }, [
+    { importId: `old-${date}`, date, amount: -500, payee: 'Hotel', memo: '', categoryId: null },
+  ]);
+
 describe('how far back a sync looks', () => {
   beforeEach(link);
 
@@ -22,10 +27,6 @@ describe('how far back a sync looks', () => {
 
   it('goes back to the oldest payment still pending', async () => {
     const { id } = await holiday();
-    const waiting = (accountId: string, date: string) =>
-      replacePending({ repository: monzoApp.repository, accountId }, [
-        { importId: `old-${date}`, date, amount: -500, payee: 'Hotel', memo: '', categoryId: null },
-      ]);
     const database = databaseOf(monzoApp.repository);
     await database.execute(sql`update accounts set created_at = '2026-11-01T00:00:00Z' where pot_of is not null`);
     await waiting(seeded.monzo, '2026-12-05');

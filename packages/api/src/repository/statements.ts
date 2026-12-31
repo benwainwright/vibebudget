@@ -1,5 +1,13 @@
-import { sum, type IsoDate, type Minor, valueIfKnown, hasText } from '@budget/core';
-import { type StatementRow, TRANSFER_CATEGORY_ID, INCOME_CATEGORY_ID } from '@budget/core';
+import {
+  sum,
+  type IsoDate,
+  type Minor,
+  valueIfKnown,
+  hasText,
+  type StatementRow,
+  TRANSFER_CATEGORY_ID,
+  INCOME_CATEGORY_ID,
+} from '@budget/core';
 import * as schema from '#src/db/schema.ts';
 import { eq, and } from 'drizzle-orm';
 import { id, IMPORT_BATCH, STARTING_BALANCE_ID } from './shared.ts';

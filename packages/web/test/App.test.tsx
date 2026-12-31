@@ -111,6 +111,8 @@ describe('a pot sync waiting when you sign out', () => {
   });
 });
 
+const sidebar = () => document.querySelector('a[href="/transactions?accountId=acc-1"]') as HTMLElement;
+
 describe('layout', () => {
   it('lists open accounts with balances and navigates between pages', async () => {
     mockApi({
@@ -138,7 +140,6 @@ describe('layout', () => {
     await user.click(nav.querySelector('a[href="/settings"]') as HTMLElement);
     await user.click(await screen.findByRole('link', { name: /^Accounts/ }));
     expect(await screen.findByRole('heading', { name: 'Accounts', level: 1 })).toBeInTheDocument();
-    const sidebar = () => document.querySelector('a[href="/transactions?accountId=acc-1"]') as HTMLElement;
     expect(sidebar()).not.toHaveAttribute('aria-current');
     await user.click(screen.getAllByRole('link', { name: /^Current/ })[0] as HTMLElement);
     await waitFor(() => {

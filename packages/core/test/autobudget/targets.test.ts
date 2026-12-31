@@ -12,6 +12,35 @@ import { income, simpleBudget, simpleSchedule, today } from '#test/support/fixtu
 
 const carSpending = { date: '2026-12-05', amount: -4000, categoryId: 'car' };
 
+const runForCar = (transactions: BudgetInput['transactions'], bills: RecurringTransaction[]) =>
+  autoBudget({
+    budget: budget({
+      targets: [
+        {
+          ...target({ categoryId: 'car', amount: 12_000, month: '2026-12' }),
+          mode: 'add',
+          kind: 'yearly',
+          dueDate: '2026-12-20',
+          unit: 'year',
+        },
+      ],
+
+      assignments: [
+        { month: '2026-11', categoryId: 'car', amount: 3000 },
+        { month: '2026-12', categoryId: 'car', amount: 12_000 },
+      ],
+      transactions: [{ date: '2026-12-01', amount: 100_000, categoryId: INCOME_CATEGORY_ID }, ...transactions],
+    }),
+    schedules: [
+      schedules[0]!,
+      ...bills,
+      schedule('MOT', { frequency: 'once', amount: -5000, anchorDate: '2027-01-10', categoryId: 'car' }),
+    ],
+    paid: new Map(),
+    today: '2026-12-15',
+    maxPeriods: 2,
+  }).assignments.filter((entry) => entry.categoryId === 'car');
+
 describe('autoBudget, around the start of the next month', () => {
   describe('targets due early next month, before the next pay day', () => {
     const pay = schedule('Salary', {
@@ -151,40 +180,11 @@ describe('autoBudget, around the start of the next month', () => {
   });
 
   it('takes a longer target’s money as spent once it’s due, less what this month’s spending and payments already took', () => {
-    const run = (transactions: BudgetInput['transactions'], bills: RecurringTransaction[]) =>
-      autoBudget({
-        budget: budget({
-          targets: [
-            {
-              ...target({ categoryId: 'car', amount: 12_000, month: '2026-12' }),
-              mode: 'add',
-              kind: 'yearly',
-              dueDate: '2026-12-20',
-              unit: 'year',
-            },
-          ],
-
-          assignments: [
-            { month: '2026-11', categoryId: 'car', amount: 3000 },
-            { month: '2026-12', categoryId: 'car', amount: 12_000 },
-          ],
-          transactions: [{ date: '2026-12-01', amount: 100_000, categoryId: INCOME_CATEGORY_ID }, ...transactions],
-        }),
-        schedules: [
-          schedules[0]!,
-          ...bills,
-          schedule('MOT', { frequency: 'once', amount: -5000, anchorDate: '2027-01-10', categoryId: 'car' }),
-        ],
-        paid: new Map(),
-        today: '2026-12-15',
-        maxPeriods: 2,
-      }).assignments.filter((entry) => entry.categoryId === 'car');
-
     const january = [{ month: '2027-01', categoryId: 'car', amount: 2000 }];
-    expect(run([], [])).toEqual(january);
-    expect(run([carSpending], [])).toEqual(january);
+    expect(runForCar([], [])).toEqual(january);
+    expect(runForCar([carSpending], [])).toEqual(january);
     const service = schedule('Service', { frequency: 'once', amount: -3000, anchorDate: '2026-12-18', categoryId: 'car' });
-    expect(run([carSpending], [service])).toEqual(january);
+    expect(runForCar([carSpending], [service])).toEqual(january);
   });
 
   it('doesn’t take this month’s spending off a longer target due in a later month', () => {

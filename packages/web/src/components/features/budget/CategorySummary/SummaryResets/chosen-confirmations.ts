@@ -1,4 +1,4 @@
-import { type BudgetCategoryLine, type Minor } from '@budget/core';
+import type { BudgetCategoryLine, Minor } from '@budget/core';
 import { chosenName } from '#src/components/features/budget/CategorySummary/chosen-name.ts';
 import { money } from '#src/lib/format.ts';
 

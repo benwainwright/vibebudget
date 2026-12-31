@@ -45,6 +45,12 @@ const spendingAroundPower = async ({
   return activity;
 };
 
+const payees = async (category: string) => {
+  const query = `category = ${category} and month = 2026-12`;
+  const { items } = await testApp.call.body('GET', `/transactions?q=${encodeURIComponent(query)}`);
+  return items.map((item) => item.payee);
+};
+
 describe('budget', () => {
   it('assigns income to categories and tracks spending', async () => {
     const { rent, power, account } = await seedBudget();
@@ -102,11 +108,6 @@ describe('budget', () => {
         { categoryId: power.id, amount: -2000 },
       ],
     });
-    const payees = async (category: string) => {
-      const query = `category = ${category} and month = 2026-12`;
-      const { items } = await testApp.call.body('GET', `/transactions?q=${encodeURIComponent(query)}`);
-      return items.map((item) => item.payee);
-    };
     expect(await payees('Rent')).toEqual(expect.arrayContaining(['Landlord', 'Shop']));
     expect(await payees('Rent')).toHaveLength(2);
     expect(await payees('Power')).toEqual(expect.arrayContaining(['Power Co', 'Shop']));

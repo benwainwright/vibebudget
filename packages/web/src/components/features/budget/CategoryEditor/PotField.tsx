@@ -2,7 +2,8 @@ import { hasText } from '@budget/core';
 import { usePots } from '#src/queries/use-queries.ts';
 import { Field } from '#src/components/core/Field.tsx';
 import { money } from '#src/lib/format.ts';
-import { PotSelect, potProblem } from '#src/components/domain/monzo/PotSelect/PotSelect.tsx';
+import { potProblem } from '#src/components/domain/monzo/PotSelect/pot-problem.ts';
+import { PotSelect } from '#src/components/domain/monzo/PotSelect/PotSelect.tsx';
 
 interface PotFieldProperties {
   readonly name: string;

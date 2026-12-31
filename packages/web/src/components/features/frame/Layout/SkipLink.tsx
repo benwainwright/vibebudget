@@ -1,9 +1,8 @@
+import { MAIN } from './main-id.ts';
 import { required } from '@budget/core';
 import { clsx } from 'clsx';
 import styles from './Layout.module.css';
 import { useIsTabbing } from './useIsTabbing.ts';
-
-export const MAIN = 'main';
 
 export function SkipLink() {
   const isTabbing = useIsTabbing();

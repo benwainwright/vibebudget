@@ -6,7 +6,7 @@ import { useState, type SubmitEvent } from 'react';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';
 import { notifySuccess, notifyError } from '#src/notify/notify.ts';
-import { type NameFormProperties } from './NameForm.tsx';
+import type { NameFormProperties } from './NameForm.tsx';
 
 export function useNameForm({ me }: NameFormProperties) {
   const queryClient = useQueryClient();

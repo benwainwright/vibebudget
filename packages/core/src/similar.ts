@@ -103,7 +103,7 @@ const mostUsedFirst = (first: Counted, second: Counted) =>
 
 const total = (group: readonly Counted[]) => sum(group.map(({ count }) => count));
 
-export function similarPayees<T extends Counted>(payees: readonly T[], notSame: ReadonlySet<string>): T[][] {
+export function similarPayees<Value extends Counted>(payees: readonly Value[], notSame: ReadonlySet<string>): Value[][] {
   const numbers = groupNumbers(payees, notSame);
   const numbered = payees.map((payee, index) => ({ payee, number: required(numbers.at(index)) }));
   return Array.from(groupBy(numbered, ({ number }) => number).values(), (group) => group.map(({ payee }) => payee).toSorted(mostUsedFirst))

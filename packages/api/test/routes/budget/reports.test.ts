@@ -35,34 +35,38 @@ const threeMonths = async () => {
   return { food, fun };
 };
 
+const activity = async (kind: string, categories: string) =>
+  await testApp.call.body('GET', `/reports/spending/activity?from=2026-12&to=2026-12&kind=${kind}&categories=${categories}`);
+
+const addPayment = async ({
+  date,
+  amount,
+  payee,
+  extra = {},
+}: {
+  date: string;
+  amount: number;
+  payee: string;
+  extra?: Record<string, unknown>;
+}) => await testApp.call.body('POST', '/transactions', { accountId: seeded.current, date, amount, payee, ...extra });
+
 const busyDecember = async () => {
   const food = await category('Food');
   const fun = await category('Fun');
-  const add = async ({
-    date,
-    amount,
-    payee,
-    extra = {},
-  }: {
-    date: string;
-    amount: number;
-    payee: string;
-    extra?: Record<string, unknown>;
-  }) => await testApp.call.body('POST', '/transactions', { accountId: seeded.current, date, amount, payee, ...extra });
-  await add({ date: '2026-12-05', amount: -3000, payee: 'Tesco', extra: { categoryId: food.id, memo: 'Weekly shop' } });
-  await add({ date: '2026-12-06', amount: 500, payee: 'Tesco', extra: { categoryId: food.id } });
-  await add({ date: '2026-12-07', amount: -900, payee: 'Cinema', extra: { categoryId: fun.id } });
-  await add({ date: '2026-12-07', amount: -700, payee: 'Corner shop' });
-  await add({ date: '2026-12-08', amount: 9000, payee: 'Someone' });
-  await add({ date: '2026-12-10', amount: -5000, payee: 'Savings', extra: { transferAccountId: seeded.cash } });
-  await add({ date: '2026-11-30', amount: -100, payee: 'Tesco', extra: { categoryId: food.id } });
-  await add({ date: '2026-12-09', amount: -100, payee: 'Off budget', extra: { categoryId: food.id, accountId: seeded.savings } });
-  const shared = await add({ date: '2026-12-11', amount: -6000, payee: 'Market' });
+  await addPayment({ date: '2026-12-05', amount: -3000, payee: 'Tesco', extra: { categoryId: food.id, memo: 'Weekly shop' } });
+  await addPayment({ date: '2026-12-06', amount: 500, payee: 'Tesco', extra: { categoryId: food.id } });
+  await addPayment({ date: '2026-12-07', amount: -900, payee: 'Cinema', extra: { categoryId: fun.id } });
+  await addPayment({ date: '2026-12-07', amount: -700, payee: 'Corner shop' });
+  await addPayment({ date: '2026-12-08', amount: 9000, payee: 'Someone' });
+  await addPayment({ date: '2026-12-10', amount: -5000, payee: 'Savings', extra: { transferAccountId: seeded.cash } });
+  await addPayment({ date: '2026-11-30', amount: -100, payee: 'Tesco', extra: { categoryId: food.id } });
+  await addPayment({ date: '2026-12-09', amount: -100, payee: 'Off budget', extra: { categoryId: food.id, accountId: seeded.savings } });
+  const shared = await addPayment({ date: '2026-12-11', amount: -6000, payee: 'Market' });
   await split(shared.id, [
     { categoryId: food.id, amount: -2000 },
     { categoryId: fun.id, amount: -4000, payee: 'Toy stall' },
   ]);
-  const paid = await add({ date: '2026-12-12', amount: 100_000, payee: 'Employer' });
+  const paid = await addPayment({ date: '2026-12-12', amount: 100_000, payee: 'Employer' });
   await split(paid.id, [
     { categoryId: INCOME, amount: 99_000 },
     { categoryId: food.id, amount: 1000, payee: 'Canteen' },
@@ -74,14 +78,11 @@ const busyDecember = async () => {
     startingBalance: 5000,
     startingDate: '2026-12-03',
   });
-
-  const activity = async (kind: string, categories: string) =>
-    await testApp.call.body('GET', `/reports/spending/activity?from=2026-12&to=2026-12&kind=${kind}&categories=${categories}`);
   const lines = async (kind: string, categories: string) => {
     const activityResult = await activity(kind, categories);
     return activityResult.map((line) => [line.payee, line.amount]);
   };
-  return { activity, food, lines, fun, add };
+  return { activity, food, lines, fun };
 };
 
 describe('spending report', () => {
@@ -167,9 +168,9 @@ describe('spending report', () => {
   });
 
   it('keeps lines of the same day in a steady order', async () => {
-    const { activity, fun, add } = await busyDecember();
-    await add({ date: '2026-12-20', amount: -300, payee: 'Kiosk', extra: { categoryId: fun.id } });
-    await add({ date: '2026-12-20', amount: -300, payee: 'Kiosk', extra: { categoryId: fun.id } });
+    const { fun } = await busyDecember();
+    await addPayment({ date: '2026-12-20', amount: -300, payee: 'Kiosk', extra: { categoryId: fun.id } });
+    await addPayment({ date: '2026-12-20', amount: -300, payee: 'Kiosk', extra: { categoryId: fun.id } });
     const laterActivityResult = await activity('spending', fun.id);
     const kiosk = laterActivityResult.slice(0, 2).map((line) => line.id);
     expect(kiosk).toEqual([...kiosk].toSorted(inTextOrder));
@@ -183,18 +184,16 @@ describe('spending report', () => {
 
   it('adds up spending by payee, the most first, a split’s parts going to their own payees', async () => {
     const food = await category('Food');
-    const add = ({ date, amount, payee, extra = {} }: { date: string; amount: number; payee: string; extra?: Record<string, unknown> }) =>
-      testApp.call('POST', '/transactions', { accountId: seeded.current, date, amount, payee, ...extra });
-    await add({ date: '2026-11-05', amount: -3000, payee: 'Tesco', extra: { categoryId: food.id } });
-    await add({ date: '2026-12-05', amount: -1000, payee: 'Tesco', extra: { categoryId: food.id } });
-    await add({ date: '2026-12-06', amount: 500, payee: 'Tesco', extra: { categoryId: food.id } });
-    await add({ date: '2026-12-07', amount: -700, payee: 'Corner shop' });
-    await add({ date: '2026-12-07', amount: -2000, payee: 'Bakery', extra: { categoryId: food.id } });
-    await add({ date: '2026-12-08', amount: 9000, payee: 'Someone' });
-    await add({ date: '2026-12-09', amount: 200_000, payee: 'Employer', extra: { categoryId: INCOME } });
-    await add({ date: '2026-12-10', amount: -5000, payee: 'Savings', extra: { transferAccountId: seeded.cash } });
-    await add({ date: '2027-01-01', amount: -100, payee: 'Tesco', extra: { categoryId: food.id } });
-    const { body: shared } = await add({ date: '2026-12-11', amount: -6000, payee: 'Market' });
+    await addPayment({ date: '2026-11-05', amount: -3000, payee: 'Tesco', extra: { categoryId: food.id } });
+    await addPayment({ date: '2026-12-05', amount: -1000, payee: 'Tesco', extra: { categoryId: food.id } });
+    await addPayment({ date: '2026-12-06', amount: 500, payee: 'Tesco', extra: { categoryId: food.id } });
+    await addPayment({ date: '2026-12-07', amount: -700, payee: 'Corner shop' });
+    await addPayment({ date: '2026-12-07', amount: -2000, payee: 'Bakery', extra: { categoryId: food.id } });
+    await addPayment({ date: '2026-12-08', amount: 9000, payee: 'Someone' });
+    await addPayment({ date: '2026-12-09', amount: 200_000, payee: 'Employer', extra: { categoryId: INCOME } });
+    await addPayment({ date: '2026-12-10', amount: -5000, payee: 'Savings', extra: { transferAccountId: seeded.cash } });
+    await addPayment({ date: '2027-01-01', amount: -100, payee: 'Tesco', extra: { categoryId: food.id } });
+    const shared = await addPayment({ date: '2026-12-11', amount: -6000, payee: 'Market' });
     await split(shared.id, [
       { categoryId: food.id, amount: -2000 },
       { categoryId: food.id, amount: -4000, payee: 'Cheese stall' },

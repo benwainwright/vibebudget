@@ -27,6 +27,8 @@ const saved = (fields: Partial<SavedRun> = {}): SavedRun => ({
   ...fields,
 });
 
+const shown = (kept: AutoBudgetOutcome) => runRecord(saved({ finishedAt: STARTED, outcome: kept }), after(0)).outcome;
+
 describe('an auto budget run’s record', () => {
   it('says it’s running until it has had too long', () => {
     expect(runRecord(saved(), after(RUN_TIMEOUT_MS))).toMatchObject({ status: 'running', error: null, finishedAt: null });
@@ -56,7 +58,6 @@ describe('an auto budget run’s record', () => {
       ],
       pots: null,
     };
-    const shown = (kept: AutoBudgetOutcome) => runRecord(saved({ finishedAt: STARTED, outcome: kept }), after(0)).outcome;
     expect(shown(outcome)).toEqual({ ...outcome, putBack: 2500, available: 6500, assigned: 5500 });
     expect(shown({ ...outcome, putBack: 0 })).toEqual({ ...outcome, putBack: 0 });
   });

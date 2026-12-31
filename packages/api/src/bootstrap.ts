@@ -6,7 +6,7 @@ import type { Config } from './config.ts';
 import { openDatabase } from './db/open-database.ts';
 import { MonzoClient } from './monzo/client.ts';
 import { MonzoProvider } from './monzo/provider.ts';
-import { People, type Person } from './people.ts';
+import { findBudgetSchema, People, type Person } from './people.ts';
 import { Repository } from './repository/repository.ts';
 import { EncryptedTokenStore } from './token-store.ts';
 
@@ -42,7 +42,7 @@ export async function bootstrap({ config, migrationsFolder, watch = createWatch(
   const app = createApp({
     people,
     openBudget: async (person) => {
-      const schema = people.budgetOf(person);
+      const schema = findBudgetSchema(person);
       const repository = new Repository(schema === null ? database.db : await database.openBudget(schema));
       return { repository, bank: new BankService({ repository, monzo: monzoFor({ person, people, repository, config }) }) };
     },

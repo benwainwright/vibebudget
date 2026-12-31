@@ -3,7 +3,7 @@ import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
 import { useReportRange } from '#src/components/features/reports/useReportRange.ts';
 import { useSpending, useCategories } from '#src/queries/use-queries.ts';
 import { useState } from 'react';
-import { type ActivityOf } from '#src/components/features/reports/ActivityPanel/ActivityPanel.tsx';
+import type { ActivityOf } from '#src/components/features/reports/ActivityPanel/ActivityPanel.tsx';
 import { incomeRows, arrange, add, type Section } from './arrange.ts';
 import { required, formatMonth, lastDayOf, type Month, type ReportKind } from '@budget/core';
 import { formatDate } from '#src/lib/format.ts';

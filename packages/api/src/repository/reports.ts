@@ -1,6 +1,9 @@
-import { required, groupBy, sum, valueFor, firstDifference } from '@budget/core';
-import { PART_PAYEE } from './shared.ts';
 import {
+  required,
+  groupBy,
+  sum,
+  valueFor,
+  firstDifference,
   type IsoDate,
   type SpendingReport,
   type ReportKind,
@@ -12,9 +15,9 @@ import {
   TRANSFER_CATEGORY_ID,
   SPLIT_CATEGORY_ID,
 } from '@budget/core';
+import { PART_PAYEE, ON_BOOKS, STARTING_BALANCE_ID } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
 import { sql, eq, and, or, inArray, isNull, gte, lte, type SQL, isNotNull, notInArray, lt, gt, not } from 'drizzle-orm';
-import { ON_BOOKS, STARTING_BALANCE_ID } from './shared.ts';
 import type { Database } from '#src/db/client.ts';
 
 const NOT_SPENDING = [INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID, SPLIT_CATEGORY_ID];
@@ -43,15 +46,15 @@ const COUNTED: Record<ReportKind, { whole: SQL | undefined; part: SQL; sign: 1 |
   },
 };
 
-function byMonth<R extends { month: string; amount: string }, K>({
+function byMonth<Result extends { month: string; amount: string }, Key>({
   months,
   rows,
   keyOf,
   sign = COUNTED.spending.sign,
 }: {
   months: string[];
-  rows: R[];
-  keyOf: (row: R) => K;
+  rows: Result[];
+  keyOf: (row: Result) => Key;
   sign?: 1 | -1;
 }) {
   return [...groupBy(rows, keyOf)].map(([key, own]) => {

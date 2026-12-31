@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { scenarioMonth, EMPTY_OVERLAY, firstDifference } from '@budget/core';
-import { type ScenarioGridProperties } from './ScenarioGrid.tsx';
+import type { ScenarioGridProperties } from './ScenarioGrid.tsx';
 
-const inOrder = <T extends { sortOrder: number; name: string }>(items: readonly T[]) =>
+const inOrder = <Value extends { sortOrder: number; name: string }>(items: readonly Value[]) =>
   items.toSorted((first, second) => firstDifference(first.sortOrder - second.sortOrder, first.name.localeCompare(second.name)));
 
 export function useScenarioGrid({ base, overlay, months }: Pick<ScenarioGridProperties, 'base' | 'overlay' | 'months'>) {

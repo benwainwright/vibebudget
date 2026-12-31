@@ -1,4 +1,4 @@
-import { type Locator } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { E2E_PASSWORD } from '#e2e/environment.ts';
 import { Component } from './component.ts';
 

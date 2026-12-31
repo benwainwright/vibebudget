@@ -278,17 +278,17 @@ describe('useCategoryField', () => {
   });
 });
 
+const sheet = async (properties: { value: string | null; transferAccounts?: Account[]; onSplit?: () => void }) => {
+  const onChange = vi.fn();
+  const hook = runHook(() => useCategorySheet({ onChange, ...properties }), { routes });
+  await waitFor(() => {
+    expect(hook.current().shown.map(({ id }) => id)).toContain('rent');
+  });
+  return { hook, onChange, names: () => hook.current().shown.map(({ name }) => name) };
+};
+
 describe('useCategorySheet', () => {
   const savings = { ...account({ id: 'acc-2', name: 'Savings' }), type: 'savings' } as Account;
-
-  const sheet = async (properties: { value: string | null; transferAccounts?: Account[]; onSplit?: () => void }) => {
-    const onChange = vi.fn();
-    const hook = runHook(() => useCategorySheet({ onChange, ...properties }), { routes });
-    await waitFor(() => {
-      expect(hook.current().shown.map(({ id }) => id)).toContain('rent');
-    });
-    return { hook, onChange, names: () => hook.current().shown.map(({ name }) => name) };
-  };
 
   it('offers all that the dropdown does, and only where it makes sense', async () => {
     const all = await sheet({ value: 'rent', transferAccounts: [savings], onSplit: vi.fn() });

@@ -19,12 +19,13 @@ export const line = (id: string, fields: Partial<BudgetCategoryLine> = {}): Budg
   ...fields,
 });
 
+const totals = (lines: readonly BudgetCategoryLine[]) => ({
+  assigned: lines.reduce((sum, { assigned }) => sum + assigned, 0),
+  activity: lines.reduce((sum, { activity }) => sum + activity, 0),
+  available: lines.reduce((sum, { available }) => sum + available, 0),
+});
+
 export function budgetOf(month: string, groups: Record<string, BudgetCategoryLine[]>): BudgetMonth {
-  const totals = (lines: readonly BudgetCategoryLine[]) => ({
-    assigned: lines.reduce((sum, { assigned }) => sum + assigned, 0),
-    activity: lines.reduce((sum, { activity }) => sum + activity, 0),
-    available: lines.reduce((sum, { available }) => sum + available, 0),
-  });
   return {
     month,
     readyToAssign: 10_000,

@@ -12,7 +12,7 @@ import { mockApi } from '#test/support/harness.tsx';
 import { goOffline, signInAs } from '#test/support/offline.ts';
 
 const failWith = (error: Error) => {
-  const fetch = vi.fn(() => Promise.reject(error));
+  const fetch = vi.fn().mockRejectedValue(error);
   vi.stubGlobal('fetch', fetch);
   return fetch;
 };

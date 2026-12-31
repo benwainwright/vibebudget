@@ -31,7 +31,7 @@ const PROJECTS_BY_FOLDER = new Map([
 
 const canAffectTypes = (file: string) => /\.(?:tsx?|json)$/.test(file);
 
-const planTypechecks = (paths: string[]): Command[] => {
+export const planTypechecks = (paths: string[]): Command[] => {
   const projects = new Set(paths.filter((file) => canAffectTypes(file)).flatMap((file) => PROJECTS_BY_FOLDER.get(findPackage(file)) ?? []));
   return ALL_PROJECTS.filter((project) => projects.has(project)).map((project) => ({
     name: `Typecheck ${project}`,
@@ -40,9 +40,9 @@ const planTypechecks = (paths: string[]): Command[] => {
   }));
 };
 
-const planLint = (files: string[]): Command[] => {
+export const planLint = (files: string[]): Command[] => {
   const lintable = files.filter((file) => isLintable(file));
-  return lintable.length === 0 ? [] : [{ name: 'ESLint', command: 'scripts/lint-edit.sh', options: lintable }];
+  return lintable.length === 0 ? [] : [{ name: 'Oxlint', command: 'oxlint', options: lintable }];
 };
 
 const planFormatting = (files: string[]): Command[] =>

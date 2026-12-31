@@ -11,7 +11,7 @@ Object.defineProperties(globalThis, {
   matchMedia: {
     writable: true,
     value: (query: string) => ({
-      matches: /min-width/.test(query),
+      matches: query.includes('min-width'),
       media: query,
       onchange: null,
       addListener: () => undefined,
@@ -25,9 +25,9 @@ Object.defineProperties(globalThis, {
     writable: true,
     configurable: true,
     value: class {
-      public observe() {}
-      public unobserve() {}
-      public disconnect() {}
+      public observe = () => undefined;
+      public unobserve = () => undefined;
+      public disconnect = () => undefined;
     },
   },
   getComputedStyle: { value: getComputedStyle, writable: true },

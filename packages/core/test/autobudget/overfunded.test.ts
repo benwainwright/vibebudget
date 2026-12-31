@@ -73,7 +73,7 @@ const takenFromBills = (schedules: RecurringTransaction[], fields: Partial<Budge
   const step = autoBudget({ budget: input, schedules, paid: new Map(), today }).steps.find(
     ({ reason, categoryId }) => reason.kind === 'overfunded' && categoryId === 'bills',
   );
-  return step && step.amount;
+  return step?.amount;
 };
 
 const bill = (fields: Partial<RecurringTransaction>) => simpleSchedule('Bill', { categoryId: 'bills', amount: -10_000, ...fields });

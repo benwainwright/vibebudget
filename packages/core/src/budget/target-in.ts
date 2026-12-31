@@ -21,7 +21,7 @@ export function targetIn({ targets, categoryId, month }: TargetInInput): Categor
 }
 
 export const ruleFrom = (target: CategoryTarget | null): TargetRule | null =>
-  target === null || target.amount === null ? null : ruleOf({ ...target, amount: target.amount });
+  typeof target?.amount === 'number' ? ruleOf({ ...target, amount: target.amount }) : null;
 
 interface IsSnoozedInput {
   snoozes: readonly TargetSnooze[] | undefined;

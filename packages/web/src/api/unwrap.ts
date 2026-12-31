@@ -20,7 +20,7 @@ export async function problemIn(response: Answer): Promise<ApiError> {
   return new ApiError({ status: response.status, message, code: textOr(propertyOf(problem, 'code'), undefined) });
 }
 
-export async function unwrap<T extends ClientResponse<unknown>>(request: Promise<T>): ReturnType<typeof parseResponse<T>> {
+export async function unwrap<Value extends ClientResponse<unknown>>(request: Promise<Value>): ReturnType<typeof parseResponse<Value>> {
   const response = await request;
   if (response.ok) {
     return parseResponse(response);

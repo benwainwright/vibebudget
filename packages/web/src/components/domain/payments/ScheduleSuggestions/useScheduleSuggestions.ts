@@ -1,6 +1,6 @@
 import { sentOnce } from '#src/offline/sent-once.ts';
 import { useState } from 'react';
-import { type ScheduleSuggestion } from '@budget/core';
+import type { ScheduleSuggestion } from '@budget/core';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { client } from '#src/api/client.ts';

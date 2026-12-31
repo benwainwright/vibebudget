@@ -1,5 +1,5 @@
 import { hasText } from '@budget/core';
-import { type Locator } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { Component } from './component.ts';
 
 type Entry = { amount: string; payee: string; category: string; search?: string };

@@ -64,6 +64,13 @@ interface MarkSyncedInput {
   owed: ReadonlyMap<string, Minor>;
 }
 
+function findUsualStart({ linkedAccount: { lastSyncedAt }, quick, waiting }: UsualFromInput): IsoDate | undefined {
+  if (lastSyncedAt === null) {
+    return undefined;
+  }
+  return quick ? quickSyncFrom(lastSyncedAt, waiting) : daysBefore(lastSyncedAt, OVERLAP_DAYS);
+}
+
 export class AccountSync {
   private readonly repository: Repository;
   private readonly linked: LinkedMonzo;
@@ -112,17 +119,10 @@ export class AccountSync {
     const isNewPot = pots.some((pot) => !pot.deleted && !known.has(pot.id));
     const isFirstSync = account.lastSyncedAt === null;
     const isQuick = !full && !isFirstSync && !isNewPot;
-    const usualFrom = this.usualFrom({ linkedAccount: account, quick: isQuick, waiting: pendingIn(waiting, accountId) });
+    const usualFrom = findUsualStart({ linkedAccount: account, quick: isQuick, waiting: pendingIn(waiting, accountId) });
     const dateFrom =
       isNewPot && hasText(usualFrom) ? earliestOf(usualFrom, daysBefore(this.now().toISOString(), POT_HISTORY_DAYS)) : usualFrom;
     return { account, pots, known, waiting, firstSync: isFirstSync, quick: isQuick, dateFrom };
-  }
-
-  private usualFrom({ linkedAccount: { lastSyncedAt }, quick, waiting }: UsualFromInput): IsoDate | undefined {
-    if (lastSyncedAt === null) {
-      return undefined;
-    }
-    return quick ? quickSyncFrom(lastSyncedAt, waiting) : daysBefore(lastSyncedAt, OVERLAP_DAYS);
   }
 
   private async toBook({
