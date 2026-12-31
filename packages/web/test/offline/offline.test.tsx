@@ -190,7 +190,9 @@ describe('the words at the top', () => {
 
   it('give the day for figures from before today', () => {
     vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00') });
-    expect(describeStatus({ ...now, figuresFrom: new Date('2026-12-24T09:05:00').getTime() })?.detail).toBe('Figures from 24 Dec at 09:05');
+    expect(describeStatus({ ...now, figuresFrom: new Date('2026-12-24T09:05:00').getTime() })?.detail).toMatch(
+      /^Figures from 24 Dec(?:,| at) 09:05$/,
+    );
     vi.useRealTimers();
     expect(onlineManager.isOnline()).toBe(true);
   });

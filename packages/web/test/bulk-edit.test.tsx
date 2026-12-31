@@ -127,7 +127,7 @@ describe('bulk editing transactions', () => {
     const form = await screen.findByRole('form', { name: 'Edit transactions' });
     await choose({ user, container: form, label: 'Category', option: 'Rent' });
     const delays: unknown[] = [];
-    const startTimer = globalThis.setTimeout;
+    const startTimer = setTimeout;
     vi.stubGlobal('setTimeout', (...timer: Parameters<typeof setTimeout>) => {
       delays.push(timer[1]);
       return startTimer(...timer);

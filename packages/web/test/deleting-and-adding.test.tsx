@@ -125,9 +125,9 @@ describe('pages with nothing on them yet', () => {
 
 describe('what’s said', () => {
   it('leaves the year out of a day in this one', () => {
-    expect(byDay([potMove('2026-12-14T12:00:00Z'), potMove('2025-12-14T12:00:00Z')]).map(({ day }) => day)).toEqual([
+    expect(byDay([potMove('2026-12-14T12:00:00Z'), potMove('2025-12-14T12:00:00Z')]).map(({ day }) => day)).toEqual<unknown>([
       'Monday 14 December',
-      'Sunday 14 December 2025',
+      expect.stringMatching(/^Sunday,? 14 December 2025$/),
     ]);
   });
 

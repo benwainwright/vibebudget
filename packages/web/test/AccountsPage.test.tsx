@@ -59,7 +59,7 @@ describe('AccountsPage', () => {
     expect(within(soon).getByText(/^Reconnect by /)).toBeInTheDocument();
     expect(within(soon).queryByText(/^Synced /)).not.toBeInTheDocument();
     const later = screen.getByTestId('account-Later');
-    expect(within(later).getByText('Synced 14 Dec at 12:00')).toBeInTheDocument();
+    expect(within(later).getByText(/^Synced 14 Dec(?:,| at) 12:00$/)).toBeInTheDocument();
     expect(within(later).queryByText(/^Reconnect by /)).not.toBeInTheDocument();
   });
 

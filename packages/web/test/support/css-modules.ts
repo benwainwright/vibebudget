@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const CLASS_NAME = /\.([A-Za-z_][\w-]*)/g;
 const OUTSIDE_THE_MODULE = /:global\(([^)]*)\)/g;
 
-const findClassNames = (css: string) => [...css.matchAll(CLASS_NAME)].flatMap(([, name]) => name ?? []);
+const findClassNames = (css: string) => Array.from(css.matchAll(CLASS_NAME), ([, name = '']) => name);
 
 function addToPage(css: string) {
   const style = document.createElement('style');
