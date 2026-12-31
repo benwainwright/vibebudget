@@ -1,8 +1,10 @@
 import { BANK_SETS_AMOUNT_AND_DATE, hasText } from '@budget/core';
-import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'bun:test';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { deleteWarning } from '#src/components/domain/transactions/TransactionRow/delete-warning.ts';
-import { account, choose, closeDialog, mockApi, openMenu, page, renderApp, openMore } from './support/harness.tsx';
+import { account, choose, chooseMore, closeDialog, mockApi, onPhone, openMenu, page, renderApp, openMore } from './support/harness.tsx';
+
+afterEach(() => vi.unstubAllGlobals());
 
 const groups = [{ id: 'g1', name: 'Bills', sortOrder: 1, potId: null }];
 
@@ -153,6 +155,23 @@ describe('transactions', () => {
         tags: [],
       });
     });
+  });
+
+  it('asks for a date when it’s been cleared on a phone', async () => {
+    onPhone();
+    const api = mockApi({
+      'GET /api/accounts': [account()],
+      'GET /api/categories': { groups, categories },
+      'GET /api/transactions': page([tx('Landlord')]),
+      'PATCH /api/transactions/Landlord': () => new Promise(() => undefined),
+    });
+    const { user } = renderApp('/transactions');
+    await chooseMore({ user, name: 'Landlord', item: 'Edit' });
+    const form = await screen.findByRole('form', { name: 'Edit transaction' });
+    fireEvent.change(within(form).getByLabelText('Date'), { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await within(form).findByText('Choose a date')).toBeInTheDocument();
+    expect(api.sent('PATCH', '/api/transactions/Landlord')).toHaveLength(0);
   });
 
   it('edits a transaction before the accounts load', async () => {

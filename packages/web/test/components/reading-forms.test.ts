@@ -283,9 +283,9 @@ describe('the rule form', () => {
 });
 
 const problems = (fields: object = {}) =>
-  findProblems({ total: 1000, payee: 'Shop', choice: 'food', accountId: 'main', parts: [], ...fields });
+  findProblems({ total: 1000, payee: 'Shop', choice: 'food', date: '2026-12-14', accountId: 'main', parts: [], ...fields });
 
-const FINE = { amount: undefined, payee: undefined, category: undefined, account: undefined };
+const FINE = { amount: undefined, payee: undefined, category: undefined, date: undefined, account: undefined };
 
 describe('adding a transaction by hand', () => {
   it('names what’s missing', () => {
@@ -293,6 +293,7 @@ describe('adding a transaction by hand', () => {
     expect(problems({ total: null }).whole.amount).toBe('Enter an amount, like 12.50');
     expect(problems({ payee: ' ' }).whole.payee).toBe('Who was it paid to?');
     expect(problems({ choice: null }).whole.category).toBe('Choose a category');
+    expect(problems({ date: '' }).whole.date).toBe('Choose a date');
     expect(problems({ accountId: null }).whole.account).toBe('Choose an account');
   });
 

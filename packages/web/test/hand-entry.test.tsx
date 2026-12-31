@@ -74,6 +74,20 @@ describe('adding a transaction by hand', () => {
     expect(await screen.findByText('Added. It waits on the home page until the bank’s transaction pairs with it.')).toBeInTheDocument();
   });
 
+  it('asks for a date when it’s been cleared on a phone', async () => {
+    phone();
+    const api = base({ 'POST /api/transactions/by-hand': () => new Promise(() => undefined) });
+    const { user } = renderApp('/add');
+    await user.type(await screen.findByLabelText('Amount'), '12.50');
+    await user.type(screen.getByLabelText('Payee'), 'Pret');
+    await user.click(screen.getByRole('button', { name: 'Category' }));
+    await user.click(await screen.findByRole('option', { name: /Groceries/ }));
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '' } });
+    await user.click(await submitButton());
+    expect(await screen.findByText('Choose a date')).toBeInTheDocument();
+    expect(api.sent('POST', '/api/transactions/by-hand')).toHaveLength(0);
+  });
+
   it('adds money in, to another account and date, and says when it paired at once or didn’t need to', async () => {
     const replies = [tx('Pay', { awaitingBank: false, source: 'bank' }), tx('Gift', { awaitingBank: false })];
     const api = base({ 'POST /api/transactions/by-hand': () => replies.shift() });
