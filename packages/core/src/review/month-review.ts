@@ -15,7 +15,7 @@ export const findMonthToReview = (today: IsoDate): Month => addMonths(getMonthOf
 
 export function buildMonthReview({ reviewed, ...input }: ReviewInput & { reviewed: Month | null }): MonthReview {
   const month = findMonthToReview(input.today);
-  const { income, activity, cashActivity = 0 } = computeBudget({ input: input.budget, month });
+  const { income, activity, cashActivity } = computeBudget({ input: input.budget, month });
   return {
     month,
     isReviewed: reviewed === month,

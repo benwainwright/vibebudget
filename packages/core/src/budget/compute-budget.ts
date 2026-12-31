@@ -30,7 +30,13 @@ function groupLine(view: MonthView, { id, name }: CategoryGroup): WithCash<Budge
 export const listLinesOf = (budget: Pick<BudgetMonth, 'groups'>): BudgetCategoryLine[] =>
   budget.groups.flatMap((group) => group.categories);
 
-export function computeBudget({ input, month, current = month }: { input: BudgetInput; month: Month; current?: Month }): BudgetMonth {
+interface ComputeInput {
+  input: BudgetInput;
+  month: Month;
+  current?: Month;
+}
+
+export function computeBudget({ input, month, current = month }: ComputeInput): WithCash<BudgetMonth> {
   const ledger = new Ledger(input, month);
   const balances = computeBalancesIn({ ledger, month, current });
   const view: MonthView = { input, month, current, ledger, balances };
