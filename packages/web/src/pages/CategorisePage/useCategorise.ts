@@ -1,6 +1,6 @@
 import { sendOnce } from '#src/offline/sent-once.ts';
 import { getCategorising } from '#src/offline/describe-change.ts';
-import { type BudgetMonth, getCurrentMonth, type Dashboard, type ToCategorise } from '@budget/core';
+import { type BudgetMonth, getMonthOf, type Dashboard, type ToCategorise } from '@budget/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
@@ -32,7 +32,7 @@ function showCategory(queryClient: QueryClient, { item, categoryId, isOnBudget, 
   }
   const spend = isCash ? spendCashInBudget : spendInBudget;
   queryClient.setQueryData<BudgetMonth>(
-    ['budget', getCurrentMonth()],
+    ['budget', getMonthOf(item.date)],
     (data) => data && spend({ budget: data, categoryId, amount: item.amount }),
   );
 }

@@ -236,6 +236,23 @@ describe('categorising from the home page', () => {
     });
   });
 
+  it('counts one from an earlier month against that month, not this one', async () => {
+    const hotel = toDo({ key: 'old', payee: 'Hotel', amount: -2500, extra: { date: '2026-11-28' } });
+    const tesco = toDo({ key: 't2', payee: 'Tesco', amount: -1500 });
+    setup({ items: [hotel, tesco] });
+    const { user } = renderApp('/categorise/old');
+    expect(within(await screen.findByTestId('option-Food')).getByText('£35.00 left after this')).toBeInTheDocument();
+    const dashboard = Promise.withResolvers<never>();
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      (init?.method ?? 'GET') === 'GET' ? dashboard.promise : answer(input, init),
+    );
+    await user.click(screen.getByRole('button', { name: /^Put it in Food\b/ }));
+    expect(await screen.findByRole('heading', { name: 'Categorise Tesco' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('option-Food')).getByText('£45.00 left after this')).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it('counts nothing against the budget for one in an account off it, and opens a pending one too', async () => {
     const boiler = toDo({ key: 'b1', payee: 'Boiler', amount: -7000, extra: { accountId: 'house' } });
     const hire = toDo({ key: 'p9', payee: 'Skip hire', amount: -100, extra: { accountId: 'house', pending: true } });

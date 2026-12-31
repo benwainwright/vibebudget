@@ -10,6 +10,7 @@ const meta = {
   args: {
     open: false,
     layout: { order: [...DASHBOARD_SECTIONS], hidden: [], categories: ['food'] },
+    shownOrder: DASHBOARD_SECTIONS,
     saving: { isSuccess: false, submittedAt: 0 },
     onChange: fn(),
     onClose: fn(),
@@ -18,7 +19,9 @@ const meta = {
     <Remembered start={layout} onChange={onChange}>
       {(kept, keep) => (
         <Opened by="Customise">
-          {(isOpen, close) => <DashboardCustomiser {...rest} layout={kept} onChange={keep} open={isOpen} onClose={close} />}
+          {(isOpen, close) => (
+            <DashboardCustomiser {...rest} layout={kept} shownOrder={kept.order} onChange={keep} open={isOpen} onClose={close} />
+          )}
         </Opened>
       )}
     </Remembered>

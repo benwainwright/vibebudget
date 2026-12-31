@@ -276,6 +276,33 @@ describe('the home page’s sections', () => {
     expect(await screen.findByRole('dialog', { name: 'Customise the home page' })).toBeInTheDocument();
   });
 
+  it('lists the sections in the order the page shows them, and moves one from there', async () => {
+    const api = base({ 'GET /api/settings/dashboard': layout({ hidden: ['bills'] }) });
+    const { user } = renderApp('/');
+    await user.click(await screen.findByRole('button', { name: 'Customise' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Customise the home page' });
+    const listed = () =>
+      within(drawer)
+        .getAllByTestId(/^section-/)
+        .map((row) => row.dataset['testid']?.replace('section-', ''));
+    const shownFirst = ['uncategorised', 'upcoming', 'waiting'];
+    expect(listed().slice(0, 3)).toEqual(shownFirst);
+    expect(sectionOrder().slice(0, 3)).toEqual(shownFirst);
+
+    await user.click(within(drawer).getByRole('switch', { name: 'Show Bills at risk' }));
+    await waitFor(() => {
+      expect(api.sent('PUT', '/api/settings/dashboard').at(-1)?.body).toEqual(layout());
+    });
+    within(drawer).getByRole('button', { name: 'Move Coming up' }).focus();
+    await user.keyboard('{ArrowUp}');
+    const arranged = ['upcoming', 'uncategorised', 'waiting'];
+    await waitFor(() => {
+      expect(sectionOrder().slice(0, 3)).toEqual(arranged);
+    });
+    expect(listed().slice(0, 3)).toEqual(arranged);
+    expect(sectionOrder().at(-1)).toBe('accounts');
+  });
+
   it('waits for the budget before showing the summary', async () => {
     base({
       'GET /api/settings/dashboard': layout({ categories: ['food'] }),

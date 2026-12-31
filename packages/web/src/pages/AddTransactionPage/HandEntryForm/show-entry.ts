@@ -34,12 +34,13 @@ const spend = ({ budget, entry, isCash }: { budget: BudgetMonth; entry: Transact
 };
 
 export function showEntry(queryClient: QueryClient, entry: Transaction) {
-  const isCash =
-    queryClient.getQueryData<Account[]>(['accounts'])?.some((account) => account.id === entry.accountId && isCashSetAside(account)) ??
-    false;
+  const from = queryClient.getQueryData<Account[]>(['accounts'])?.find((account) => account.id === entry.accountId);
   addTransaction(queryClient, entry);
   adjustBalance({ queryClient, accountId: entry.accountId, delta: entry.amount });
-  queryClient.setQueryData<BudgetMonth>(['budget', getMonthOf(entry.date)], (budget) => budget && spend({ budget, entry, isCash }));
+  if (from?.onBudget !== false) {
+    const isCash = from !== undefined && isCashSetAside(from);
+    queryClient.setQueryData<BudgetMonth>(['budget', getMonthOf(entry.date)], (budget) => budget && spend({ budget, entry, isCash }));
+  }
   queryClient.setQueryData<Dashboard>(
     ['dashboard'],
     (dashboard) =>

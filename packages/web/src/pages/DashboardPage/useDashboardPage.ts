@@ -5,6 +5,7 @@ import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
 import { useDashboardLayout } from '#src/queries/use-queries.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
+import { useArrangedOrder } from './DashboardSections/useArrangedOrder.ts';
 
 const LAYOUT_KEY = ['dashboard-layout'];
 
@@ -20,8 +21,10 @@ export function useDashboardPage() {
     affects: [LAYOUT_KEY],
     update: (queryClient, next) => queryClient.setQueryData(LAYOUT_KEY, next),
   });
+  const layout = data ?? DEFAULT_LAYOUT;
   return {
-    layout: data ?? DEFAULT_LAYOUT,
+    layout,
+    shownOrder: useArrangedOrder(layout.order),
     chosen: data?.categories,
     hasFailed: isLoadingError,
     customising,

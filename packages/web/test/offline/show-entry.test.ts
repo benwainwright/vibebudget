@@ -51,6 +51,15 @@ describe('showing a payment typed in before the server has it', () => {
     expect(groups[0]?.categories.find(({ id }) => id === 'phone')).toMatchObject({ activity: -200 });
   });
 
+  it('leaves the budget alone for an account off it', () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['budget', month], budget());
+    queryClient.setQueryData(['accounts'], [account({ onBudget: false, balance: 1000 })]);
+    showEntry(queryClient, entry);
+    expect(queryClient.getQueryData(['budget', month])).toEqual(budget());
+    expect(queryClient.getQueryData(['accounts'])).toMatchObject([{ balance: 300 }]);
+  });
+
   it('takes a payment in cash from what’s set aside, not from its category', () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(['budget', month], budget());

@@ -1,6 +1,8 @@
+import { DASHBOARD_SECTIONS } from '@budget/core';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { useIsAtLeast } from '#src/lib/useIsAtLeast.ts';
+import { useArrangedOrder } from '#src/pages/DashboardPage/DashboardSections/useArrangedOrder.ts';
 import { useShownSections } from '#src/pages/DashboardPage/DashboardSections/useShownSections.ts';
 import { onPhone } from '#test/support/harness.tsx';
 
@@ -38,6 +40,16 @@ function drawn() {
   });
   return [...new Set(counts)];
 }
+
+describe('useArrangedOrder', () => {
+  it('starts with what’s recent on a computer, and keeps the usual order on a phone', () => {
+    const { result, unmount } = renderHook(() => useArrangedOrder(DASHBOARD_SECTIONS));
+    expect(result.current[0]).toBe('uncategorised');
+    unmount();
+    onPhone();
+    expect(renderHook(() => useArrangedOrder(DASHBOARD_SECTIONS)).result.current).toEqual(DASHBOARD_SECTIONS);
+  });
+});
 
 describe('useShownSections', () => {
   it('leaves out what’s hidden, and draws both columns at once', () => {
