@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "printWidth": 140,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    "coverage",
+    "/e2e-coverage",
+    ".vercel",
+    ".data",
+    "playwright-report",
+    "test-results",
+    "package-lock.json",
+    "packages/api/drizzle/meta",
+    ".worktrees"
+  ]
+}

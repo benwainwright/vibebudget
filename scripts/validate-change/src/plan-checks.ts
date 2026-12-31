@@ -46,7 +46,7 @@ const planLint = (files: string[]): Command[] => {
 };
 
 const planFormatting = (files: string[]): Command[] =>
-  files.length === 0 ? [] : [{ name: 'Prettier', command: 'prettier', options: ['--check', '--ignore-unknown', ...files] }];
+  files.length === 0 ? [] : [{ name: 'Oxfmt', command: 'oxfmt', options: ['--check', '--no-error-on-unmatched-pattern', ...files] }];
 
 export const planChecks = (staged: StagedFile[], codebase: TestableCode): Plan => {
   const paths = staged.map(({ path }) => path);

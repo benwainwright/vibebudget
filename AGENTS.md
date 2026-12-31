@@ -484,8 +484,8 @@ failures, not as a separate pre-commit validation step.
 
 - `npm exec -- eslint <files>` - lint specific files.
 - `npm exec -- eslint <files> --fix` - fix lint errors.
-- `npm exec -- prettier --check <files>` - check formatting.
-- `npm exec -- prettier --write <files>` - format specific files.
+- `npm exec -- oxfmt --check <files>` - check formatting.
+- `npm exec -- oxfmt --write <files>` - format specific files.
 - `npm run typecheck -w <workspace>` - type-check a workspace.
 
 Do not automatically fix or format unrelated files.

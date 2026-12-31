@@ -26,7 +26,7 @@ test('lints the staged files that are still there', () => {
 
 test('checks the formatting of every staged file that is still there', () => {
   const staged = [{ path: 'README.md' }, { path: 'gone.md', isDeleted: true }, { path: 'vercel.json' }];
-  expect(planQuickChecks(...staged)).toEqual(['prettier --check --ignore-unknown README.md vercel.json']);
+  expect(planQuickChecks(...staged)).toEqual(['oxfmt --check --no-error-on-unmatched-pattern README.md vercel.json']);
 });
 
 test('has nothing to check when a document is deleted', () => {

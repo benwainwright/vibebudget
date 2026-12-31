@@ -30,8 +30,8 @@
     "db:generate": "npm run db:generate -w @budget/api",
     "deploy": "vercel deploy --prod",
     "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check ."
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -60,7 +60,9 @@
     "globals": "17.15.0",
     "husky": "9.1.7",
     "monocart-coverage-reports": "3.3.3",
-    "prettier": "3.10.3",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
     "tsx": "4.23.16",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "8.76.0",

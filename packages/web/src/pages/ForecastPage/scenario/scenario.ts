@@ -53,7 +53,8 @@ export const standIn = ({ schedule, paymentChange: { date, due }, today }: Stand
   });
 
 export type CellPayment = { payments: PaymentChange[] } & (
-  { kind: 'real' | 'stopping' | 'stopped'; schedule: RecurringTransaction } | { kind: 'own'; payment: ScenarioPayment }
+  | { kind: 'real' | 'stopping' | 'stopped'; schedule: RecurringTransaction }
+  | { kind: 'own'; payment: ScenarioPayment }
 );
 
 interface CellPaymentsInput {

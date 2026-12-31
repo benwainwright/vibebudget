@@ -26,7 +26,7 @@ jobs:
   # Everything runs in parallel; only the deploy waits for the rest. GitHub runs
   # at most 20 jobs at once, so a longer `shard` list makes some of them wait.
   quick-checks:
-    name: Typecheck, Prettier and build
+    name: Typecheck, Oxfmt and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

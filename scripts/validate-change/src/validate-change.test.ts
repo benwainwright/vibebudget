@@ -84,7 +84,7 @@ const validate = async ({
 const STAGED_PAGE = 'M\0packages/web/src/RulesPage.tsx\0';
 const TYPECHECK = 'tsc --pretty -p packages/web/tsconfig.json';
 const LINT = 'scripts/lint-edit.sh packages/web/src/RulesPage.tsx';
-const FORMATTING = 'prettier --check --ignore-unknown packages/web/src/RulesPage.tsx';
+const FORMATTING = 'oxfmt --check --no-error-on-unmatched-pattern packages/web/src/RulesPage.tsx';
 const UNIT_TESTS = 'vitest run packages/web/src/RulesPage.test.tsx';
 
 test('runs only what the staged files affect', async () => {
@@ -96,7 +96,7 @@ test('runs only what the staged files affect', async () => {
   expect(printed).not.toContain('Edited again');
 });
 
-test.each(['tsc', 'scripts/lint-edit.sh', 'prettier', 'vitest'])('shows what’s wrong when %s fails', async (command) => {
+test.each(['tsc', 'scripts/lint-edit.sh', 'oxfmt', 'vitest'])('shows what’s wrong when %s fails', async (command) => {
   const { isValid, ran, printed } = await validate({ staged: STAGED_PAGE, failing: [command] });
   expect(isValid).toBe(false);
   expect(ran).toEqual([TYPECHECK, LINT, FORMATTING, UNIT_TESTS]);
