@@ -45,23 +45,7 @@ export class CategoriesStore {
   }
 
   public async deleteGroup(groupId: string, moveTo?: string): Promise<void> {
-    const categories = await this.database
-      .select({ id: schema.categories.id })
-      .from(schema.categories)
-      .where(eq(schema.categories.groupId, groupId));
-    if (hasText(moveTo) && categories.some((category) => category.id === moveTo)) {
-      throw new BadRequestError('Move the money to a category outside the group you’re deleting');
-    }
-    for (const category of categories) {
-      await this.repository.categoryDeletion.deleteCategory(category.id, moveTo);
-    }
-    const deleted = await this.database
-      .delete(schema.categoryGroups)
-      .where(eq(schema.categoryGroups.id, groupId))
-      .returning({ id: schema.categoryGroups.id });
-    if (deleted.length === 0) {
-      throw new NotFoundError('Category group', groupId);
-    }
+    await this.repository.runAtOnce((repository) => repository.categories.deleteGroupAndCategories(groupId, moveTo));
   }
 
   public async listCategories(): Promise<Category[]> {
@@ -118,6 +102,26 @@ export class CategoriesStore {
   public async reorderCategories(ids: readonly string[]): Promise<Category[]> {
     await reorder({ database: this.database, table: schema.categories, ids });
     return this.listCategories();
+  }
+
+  private async deleteGroupAndCategories(groupId: string, moveTo?: string): Promise<void> {
+    const categories = await this.database
+      .select({ id: schema.categories.id })
+      .from(schema.categories)
+      .where(eq(schema.categories.groupId, groupId));
+    if (hasText(moveTo) && categories.some((category) => category.id === moveTo)) {
+      throw new BadRequestError('Move the money to a category outside the group you’re deleting');
+    }
+    for (const category of categories) {
+      await this.repository.categoryDeletion.deleteCategory(category.id, moveTo);
+    }
+    const deleted = await this.database
+      .delete(schema.categoryGroups)
+      .where(eq(schema.categoryGroups.id, groupId))
+      .returning({ id: schema.categoryGroups.id });
+    if (deleted.length === 0) {
+      throw new NotFoundError('Category group', groupId);
+    }
   }
 
   private async requireGroup(groupId: string): Promise<void> {

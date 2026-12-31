@@ -1,5 +1,6 @@
-import { compareText, TRANSFER_CATEGORY_ID } from '@budget/core';
+import { compareText, INCOME_CATEGORY_ID, SPLIT_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { describe, expect, it } from 'bun:test';
+import { whileRefusing } from '#test/support/refuse-writes.ts';
 import { category, inAccount, seeded, spend, split, testApp } from '#test/support/review-fixes-fixtures.ts';
 
 const byHand = async (accountId: string, extra: Record<string, unknown>) => {
@@ -78,6 +79,56 @@ describe('deleting categories', () => {
     const { groups } = await testApp.call.body('GET', '/budget/2026-12');
     const categories = groups.flatMap((group) => group.categories);
     expect(categories).toEqual<unknown>([expect.objectContaining({ id: food.id, assigned: 2000 })]);
+  });
+});
+
+const readEverything = async () => ({
+  transactions: await testApp.repository.transactions.listTransactions(),
+  rules: await testApp.repository.rules.listRules(),
+  groups: await testApp.repository.categories.listGroups(),
+  categories: await testApp.repository.categories.listCategories(),
+  assignments: await testApp.repository.assignments.listAssignments(),
+  schedules: await testApp.repository.schedules.listRecurring(),
+});
+
+describe('a category that can’t be deleted', () => {
+  it.each([
+    [INCOME_CATEGORY_ID, 400],
+    [TRANSFER_CATEGORY_ID, 400],
+    [SPLIT_CATEGORY_ID, 404],
+    ['missing', 404],
+  ])('keeps everything as it was when it’s “%s”', async (reserved, status) => {
+    await treatsInUse();
+    await spend({ accountId: seeded.current, amount: 5000, extra: { categoryId: INCOME_CATEGORY_ID } });
+    await byHand(seeded.current, { categoryId: TRANSFER_CATEGORY_ID, transferAccountId: seeded.savings });
+    await testApp.call('POST', '/rules', { name: 'Pay', query: 'payee = Boss', categoryId: INCOME_CATEGORY_ID });
+    const before = await readEverything();
+    expect(await testApp.call.status('DELETE', `/categories/${reserved}`)).toBe(status);
+    expect(await readEverything()).toEqual(before);
+  });
+
+  it.each(['', '?moveTo='])('keeps everything as it was when the deletion fails part way%s', async (query) => {
+    const { treats, food } = await treatsInUse();
+    const before = await readEverything();
+    const path = `/categories/${treats.id}${query && `${query}${food.id}`}`;
+    await whileRefusing({
+      repository: testApp.repository,
+      write: 'delete on categories',
+      work: () => testApp.call('DELETE', path),
+    });
+    expect(await readEverything()).toEqual(before);
+    expect(await testApp.call.status('DELETE', path)).toBe(200);
+  });
+
+  it('keeps a whole group when the group can’t go', async () => {
+    const { treats, food } = await treatsInUse();
+    const before = await readEverything();
+    await whileRefusing({
+      repository: testApp.repository,
+      write: 'delete on category_groups',
+      work: () => testApp.call('DELETE', `/groups/${treats.groupId}?moveTo=${food.id}`),
+    });
+    expect(await readEverything()).toEqual(before);
   });
 });
 

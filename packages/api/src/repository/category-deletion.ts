@@ -1,4 +1,4 @@
-import { BadRequestError, NotFoundError } from '#src/errors.ts';
+import { BadRequestError } from '#src/errors.ts';
 import * as schema from '#src/db/schema.ts';
 import { eq, sql, and, isNull } from 'drizzle-orm';
 import type { Database } from '#src/db/client.ts';
@@ -11,14 +11,15 @@ export class CategoryDeletionStore {
   ) {}
 
   public async deleteCategory(categoryId: string, moveTo?: string): Promise<void> {
+    await this.repository.runAtOnce(async ({ categories, categoryDeletion }) => {
+      await categories.requireCategory(categoryId, false);
+      await categoryDeletion.clearAndDelete(categoryId, moveTo);
+    });
+  }
+
+  private async clearAndDelete(categoryId: string, moveTo?: string): Promise<void> {
     await (moveTo === undefined ? this.leaveUncategorised(categoryId) : this.moveEverything(categoryId, moveTo));
-    const deleted = await this.database
-      .delete(schema.categories)
-      .where(eq(schema.categories.id, categoryId))
-      .returning({ id: schema.categories.id });
-    if (deleted.length === 0) {
-      throw new NotFoundError('Category', categoryId);
-    }
+    await this.database.delete(schema.categories).where(eq(schema.categories.id, categoryId));
   }
 
   private async moveEverything(categoryId: string, moveTo: string): Promise<void> {
@@ -26,7 +27,6 @@ export class CategoryDeletionStore {
       throw new BadRequestError('Choose another category to move the money to');
     }
     await this.repository.categories.requireCategory(moveTo, false);
-    await this.repository.categories.requireCategory(categoryId, false);
     const categorised = [schema.transactions, schema.transactionSplits, schema.rules, schema.recurringTransactions];
     for (const table of categorised) {
       await this.database.update(table).set({ categoryId: moveTo }).where(eq(table.categoryId, categoryId));
