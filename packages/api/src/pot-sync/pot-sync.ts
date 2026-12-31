@@ -72,8 +72,7 @@ export class PotSync {
 
   public async updateSettings(changes: PotSettingsInput): Promise<PotSettings> {
     await this.repository.pots.requirePotToHold(changes.laterPotId);
-    const saved = (await this.repository.settings.getSetting<Partial<PotSettings>>(SETTINGS_KEY)) ?? {};
-    await this.repository.settings.setSetting(SETTINGS_KEY, { ...saved, ...changes });
+    await this.repository.changeSetting<PotSettingsInput>(SETTINGS_KEY, (saved) => ({ ...saved, ...changes }));
     return this.readSettings();
   }
 

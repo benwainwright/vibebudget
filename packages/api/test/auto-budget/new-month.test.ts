@@ -81,7 +81,7 @@ describe('auto budget when a month starts', () => {
 
   it('tries again after a run that failed', async () => {
     await setUpLeftovers();
-    const assign = vi.spyOn(testApp.repository.assignments, 'assign').mockRejectedValueOnce(new Error('offline'));
+    const assign = vi.spyOn(testApp.repository.assignments, 'addToAssigned').mockRejectedValueOnce(new Error('offline'));
     await runJobAt('midnight', '2027-01-01T00:00:10Z');
     assign.mockRestore();
     expect(await runs()).toHaveProperty('runs[0].status', 'failed');

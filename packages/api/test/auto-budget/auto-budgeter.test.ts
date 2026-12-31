@@ -147,7 +147,7 @@ describe('auto budget when income arrives', () => {
     const accountId = await targetWithIncome();
     await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
     await pay('10');
-    const assigning = vi.spyOn(testApp.repository.assignments, 'assign').mockRejectedValueOnce(new Error('offline'));
+    const assigning = vi.spyOn(testApp.repository.assignments, 'addToAssigned').mockRejectedValueOnce(new Error('offline'));
     expect(await testApp.call.status('POST', `/accounts/${accountId}/sync`)).toBe(500);
     assigning.mockRestore();
     expect(await assigned('2026-12')).toEqual({ Rent: 0 });
@@ -165,7 +165,7 @@ describe('auto budget when income arrives', () => {
     const accountId = await targetWithIncome();
     await testApp.call('PATCH', '/pots/settings', { autoBudgetOnIncome: true });
     await pay('10');
-    const assigning = vi.spyOn(testApp.repository.assignments, 'assign').mockRejectedValue(new Error('offline'));
+    const assigning = vi.spyOn(testApp.repository.assignments, 'addToAssigned').mockRejectedValue(new Error('offline'));
     const syncAt = (time: string) => {
       waitUntil(time);
       return testApp.call.status('POST', `/accounts/${accountId}/sync`);

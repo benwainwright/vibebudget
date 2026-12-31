@@ -78,4 +78,8 @@ export class Repository extends OnDatabase {
       return work(new Repository(tx));
     });
   }
+
+  public changeSetting<Value>(key: string, change: (saved: Value | null) => Value): Promise<void> {
+    return this.runAtOnce(async ({ settings }) => settings.setSetting(key, change(await settings.getSetting<Value>(key))));
+  }
 }

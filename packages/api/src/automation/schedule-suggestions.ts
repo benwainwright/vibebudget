@@ -70,10 +70,7 @@ export class ScheduleSuggestions {
   }
 
   public async dismiss(key: string): Promise<void> {
-    const dismissed = await listDismissed(this.repository);
-    if (!dismissed.includes(key)) {
-      await this.repository.settings.setSetting(DISMISSED_KEY, [...dismissed, key]);
-    }
+    await this.repository.changeSetting<string[]>(DISMISSED_KEY, (dismissed) => [...new Set([...(dismissed ?? []), key])]);
   }
 
   private async scanAfresh({ today, scope, recurring, names }: ScanAfreshInput) {

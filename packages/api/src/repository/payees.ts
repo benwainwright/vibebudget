@@ -153,10 +153,7 @@ export class PayeesStore {
         ? input.others.map((other) => [input.payee, other] as const)
         : input.payees.flatMap((first, index) => input.payees.slice(index + 1).map((second) => [first, second] as const));
     const added = apart.filter(([first, second]) => first !== second).map(([first, second]) => pairKey(first, second));
-    await this.repository.runAtOnce(async ({ settings }) => {
-      const known = await settings.getSetting<string[]>(NOT_SAME);
-      await settings.setSetting(NOT_SAME, [...new Set([...(known ?? []), ...added])]);
-    });
+    await this.repository.changeSetting<string[]>(NOT_SAME, (known) => [...new Set([...(known ?? []), ...added])]);
   }
 
   private async renameInRules(variants: string[], name: string): Promise<Rule[]> {

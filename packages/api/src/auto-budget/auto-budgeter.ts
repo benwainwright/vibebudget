@@ -193,7 +193,7 @@ export class AutoBudgeter {
     try {
       const input = await this.readInput();
       const result = computeAutoBudget(input);
-      await this.assignAll(result);
+      await this.repository.assignments.addToAssigned(result.assignments);
       const pots = await attempt(
         () => this.pots.run(),
         (error) => ({ error: getMessage(error) }),
@@ -207,13 +207,6 @@ export class AutoBudgeter {
     } catch (error) {
       await this.finish({ id, outcome: null, error: getMessage(error) });
       throw error;
-    }
-  }
-
-  private async assignAll({ assignments }: AutoBudgetResult): Promise<void> {
-    for (const { month, categoryId, amount } of assignments) {
-      const already = await this.repository.assignments.getAssigned(month, categoryId);
-      await this.repository.assignments.assign({ month, categoryId, amount: already + amount });
     }
   }
 

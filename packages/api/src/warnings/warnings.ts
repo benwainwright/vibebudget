@@ -68,6 +68,9 @@ const countWarnings = (warnings: Record<WarningCard, Warning>, autoBudget: numbe
   autoBudget,
 });
 
+const listOtherDevices = (saved: readonly PushSubscriptionRecord[] | null, endpoint: string): PushSubscriptionRecord[] =>
+  (saved ?? []).filter((device) => device.endpoint !== endpoint);
+
 export class Warnings {
   private readonly repository: Repository;
   private readonly now: () => Date;
@@ -119,17 +122,14 @@ export class Warnings {
   }
 
   public async subscribe(subscription: PushSubscriptionRecord): Promise<void> {
-    const subscriptionsResult = await this.listSubscriptions();
-    const others = subscriptionsResult.filter((saved) => saved.endpoint !== subscription.endpoint);
-    await this.repository.settings.setSetting(SUBSCRIPTIONS_KEY, [...others, subscription]);
+    await this.repository.changeSetting<PushSubscriptionRecord[]>(SUBSCRIPTIONS_KEY, (saved) => [
+      ...listOtherDevices(saved, subscription.endpoint),
+      subscription,
+    ]);
   }
 
   public async unsubscribe(endpoint: string): Promise<void> {
-    const subscriptionsResult = await this.listSubscriptions();
-    await this.repository.settings.setSetting(
-      SUBSCRIPTIONS_KEY,
-      subscriptionsResult.filter((saved) => saved.endpoint !== endpoint),
-    );
+    await this.repository.changeSetting<PushSubscriptionRecord[]>(SUBSCRIPTIONS_KEY, (saved) => listOtherDevices(saved, endpoint));
   }
 
   public async notify(message: PushMessage, origin: string): Promise<void> {
