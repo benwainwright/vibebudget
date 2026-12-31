@@ -1,3 +1,4 @@
+import { getValue } from '@budget/core';
 import type { PGlite } from '@electric-sql/pglite';
 import { getTableName, is, sql } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
@@ -102,7 +103,7 @@ describe('what a read is said to depend on', () => {
 
   it.each(READS)('has every table %s asks', async (read) => {
     const seeded = await seedEverything();
-    const tables = await recordTables(() => READING[read](seeded));
+    const tables = await recordTables(() => getValue(READING, read)(seeded));
     expect(tables).not.toEqual([]);
     const sources = new Set<string>(listSourcesOf([read]));
     expect(tables.filter((table) => !sources.has(table))).toEqual([]);
