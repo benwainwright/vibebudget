@@ -108,6 +108,24 @@ describe('useAutoBudgetNotice', () => {
     expect(hook.address()).toBe('/history?show=auto&run=r3');
   });
 
+  it('comes back when the server doesn’t hear that it was seen', async () => {
+    const hook = runHook(useAutoBudgetNotice, {
+      routes: { ...noticeRoutes(), 'POST /api/budget/auto/runs/seen': { status: 500, body: { error: 'Down' } } },
+    });
+    await waitFor(() => {
+      expect(hook.current().unseen).toBe(1);
+    });
+    await hook.act(({ markSeen }) => {
+      markSeen('2026-12-13T00:00:00Z');
+    });
+    await waitFor(() => {
+      expect(shown()).toHaveTextContent('Down');
+    });
+    await waitFor(() => {
+      expect(hook.current()).toMatchObject({ newest: { id: 'r3' }, unseen: 1 });
+    });
+  });
+
   it('keeps quiet on the history page', async () => {
     const hook = runHook(useAutoBudgetNotice, { path: '/history', routes: noticeRoutes() });
     await waitFor(() => {

@@ -5,7 +5,7 @@ import { useMarkAutoBudgetSeen } from '#src/auto-budget/useMarkAutoBudgetSeen.ts
 const NO_RUNS = { runs: [], unseen: 0 };
 
 export function useAutoBudgetNotice() {
-  const { data } = useAutoBudgetRuns();
+  const { data, refetch } = useAutoBudgetRuns();
   const seen = useMarkAutoBudgetSeen();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -18,7 +18,7 @@ export function useAutoBudgetNotice() {
       void navigate(`/history?show=auto&run=${id}`);
     },
     markSeen: (startedAt: string) => {
-      seen.mutate(startedAt);
+      seen.mutate(startedAt, { onError: () => void refetch() });
     },
   };
 }
