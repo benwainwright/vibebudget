@@ -11,6 +11,9 @@ export function useTransactionTable({ widths, onResize }: TransactionTableInput)
   return {
     widths: dragged ?? widths,
     onDrag: setDragged,
+    onCancel: () => {
+      setDragged(null);
+    },
     onDone: (next: ColumnWidths) => {
       setDragged(null);
       onResize(next);

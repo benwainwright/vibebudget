@@ -7,14 +7,14 @@ import type { ColumnHandleInput } from './useColumnHandle.ts';
 import type { Sorting } from './SortButton.tsx';
 import styles from './TransactionTable.module.css';
 
-interface ColumnHeadingsProperties extends Pick<ColumnHandleInput, 'onDrag' | 'onDone'> {
+interface ColumnHeadingsProperties extends Pick<ColumnHandleInput, 'onDrag' | 'onDone' | 'onCancel'> {
   readonly columns: readonly TransactionColumn[];
   readonly hasMenu: boolean;
   readonly pickAll: ReactNode;
   readonly sorting: Sorting;
 }
 
-export function ColumnHeadings({ columns, hasMenu, pickAll, sorting, onDrag, onDone }: ColumnHeadingsProperties) {
+export function ColumnHeadings({ columns, hasMenu, pickAll, sorting, ...resizing }: ColumnHeadingsProperties) {
   return (
     <thead>
       <tr>
@@ -23,7 +23,7 @@ export function ColumnHeadings({ columns, hasMenu, pickAll, sorting, onDrag, onD
           const after = columns[index + 1];
           return (
             <ColumnHeading key={column} column={column} sorting={sorting}>
-              {after && <ColumnHandle isFirst={index === 0} before={column} after={after} onDrag={onDrag} onDone={onDone} />}
+              {after && <ColumnHandle isFirst={index === 0} before={column} after={after} {...resizing} />}
             </ColumnHeading>
           );
         })}

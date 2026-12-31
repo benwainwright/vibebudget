@@ -9,6 +9,7 @@ export interface ColumnHandleInput {
   readonly after: TransactionColumn;
   readonly onDrag: (widths: ColumnWidths) => void;
   readonly onDone: (widths: ColumnWidths) => void;
+  readonly onCancel: () => void;
 }
 
 interface DragStart {
@@ -16,7 +17,7 @@ interface DragStart {
   readonly widths: ColumnWidths;
 }
 
-export function useColumnHandle({ before, after, onDrag, onDone }: ColumnHandleInput) {
+export function useColumnHandle({ before, after, onDrag, onDone, onCancel }: ColumnHandleInput) {
   const [start, setStart] = useState<DragStart | null>(null);
   const keys = useHandleKeys({ before, after, onDone });
   const report = (tell: (widths: ColumnWidths) => void, { clientX }: PointerEvent) => {
@@ -36,6 +37,10 @@ export function useColumnHandle({ before, after, onDrag, onDone }: ColumnHandleI
     onPointerUp: (event: PointerEvent) => {
       report(onDone, event);
       setStart(null);
+    },
+    onPointerCancel: () => {
+      setStart(null);
+      onCancel();
     },
   };
 }

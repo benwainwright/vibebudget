@@ -82,6 +82,19 @@ describe('useTransactionTable', () => {
     expect(onResize).toHaveBeenCalledWith({ payee: 160 });
     expect(result.current.widths).toEqual({ payee: 100 });
   });
+
+  it('goes back to how it was when a drag is cancelled', () => {
+    const onResize = vi.fn();
+    const { result } = renderHook(() => useTransactionTable({ widths: { payee: 100 }, onResize }));
+    act(() => {
+      result.current.onDrag({ payee: 150 });
+    });
+    act(() => {
+      result.current.onCancel();
+    });
+    expect(result.current.widths).toEqual({ payee: 100 });
+    expect(onResize).not.toHaveBeenCalled();
+  });
 });
 
 const point = (type: string, clientX: number) => {
@@ -90,9 +103,10 @@ const point = (type: string, clientX: number) => {
 
 describe('useColumnHandle', () => {
   const [onDrag, onDone] = [vi.fn<(widths: ColumnWidths) => void>(), vi.fn<(widths: ColumnWidths) => void>()];
+  const onCancel = vi.fn();
 
   function Handle() {
-    const { width, ...handlers } = useColumnHandle({ before: 'payee', after: 'category', onDrag, onDone });
+    const { width, ...handlers } = useColumnHandle({ before: 'payee', after: 'category', onDrag, onDone, onCancel });
     return <button type="button" role="slider" aria-valuenow={width} {...handlers} />;
   }
 
@@ -129,6 +143,17 @@ describe('useColumnHandle', () => {
     expect(onDone).toHaveBeenCalledExactlyOnceWith({ payee: 180, category: 220 });
     point('pointermove', 10);
     expect(onDrag).toHaveBeenCalledOnce();
+  });
+
+  it('stops when the browser takes the drag over, as for a scroll', () => {
+    point('pointerdown', 100);
+    point('pointermove', 130);
+    point('pointercancel', 130);
+    expect(onCancel).toHaveBeenCalledOnce();
+    point('pointermove', 300);
+    point('pointerup', 300);
+    expect(onDrag).toHaveBeenCalledOnce();
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('moves it with the arrow keys, and leaves other keys alone', () => {

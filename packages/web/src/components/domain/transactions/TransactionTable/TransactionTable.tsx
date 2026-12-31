@@ -33,7 +33,7 @@ export function TransactionTable({ layout, children, widths, onResize, ...headin
       <table aria-label="Transactions" className={clsx('app-table', styles['txTable'], getValue(LAYOUT_CLASSES, layout))}>
         {isTable && <TableColumns columns={columns} widths={resizing.widths} hasMenu={hasMenu} />}
         {isTable ? (
-          <ColumnHeadings {...headings} onDrag={resizing.onDrag} onDone={resizing.onDone} />
+          <ColumnHeadings {...headings} onDrag={resizing.onDrag} onDone={resizing.onDone} onCancel={resizing.onCancel} />
         ) : (
           <SpokenHead columns={['Choose', ...columns.map((column) => getValue(COLUMN_LABELS, column)), ...(hasMenu ? ['Actions'] : [])]} />
         )}
