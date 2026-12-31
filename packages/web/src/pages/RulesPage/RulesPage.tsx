@@ -17,7 +17,7 @@ export function RulesPage() {
         Rules beat the category you last used for a payee. They never change a category you chose, or a memo you typed, yourself. Apply
         rules does the same to the transactions you already have, and adds the categories of scheduled payments.
       </HowThisWorks>
-      {page.rules.error && <LoadFailed what="your rules" />}
+      {page.rules.isLoadingError && <LoadFailed what="your rules" />}
       {!page.rules.isLoadingError && <RuleTable page={page} />}
       <RuleEditor {...page} />
     </Flex>

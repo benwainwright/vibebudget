@@ -7,7 +7,7 @@ import { ScenarioEditor } from './ScenarioEditor/ScenarioEditor.tsx';
 
 export function Loaded(properties: EditorProperties) {
   const base = useScenarioBase();
-  if (base.error) {
+  if (base.isLoadingError) {
     return <LoadFailed what="your budget" />;
   }
   if (!base.data) {

@@ -9,14 +9,14 @@ interface PotsNavProperties {
 }
 
 export function PotsNav({ onNavigate }: PotsNavProperties) {
-  const { error, accounts, path, ...choice } = usePotsNav();
-  if (!error && accounts.length === 0) {
+  const { hasFailed, accounts, path, ...choice } = usePotsNav();
+  if (!hasFailed && accounts.length === 0) {
     return null;
   }
   return (
     <>
-      <NavHeading beside={!error && <PotChoice {...choice} allPots={accounts.flatMap((account) => account.pots)} />}>Pots</NavHeading>
-      {error ? (
+      <NavHeading beside={!hasFailed && <PotChoice {...choice} allPots={accounts.flatMap((account) => account.pots)} />}>Pots</NavHeading>
+      {hasFailed ? (
         <NavNote>Couldn’t load your pots</NavNote>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }} data-testid="pots-nav">

@@ -15,7 +15,7 @@ export function AccountPage() {
     <FormPage>
       <PageHeader title="Your account" />
       {me.isPending && <Loading />}
-      {me.error && <LoadFailed what="your sign-in details" />}
+      {me.isLoadingError && <LoadFailed what="your sign-in details" />}
       {me.data && (
         <>
           <Card>

@@ -6,6 +6,7 @@ import { describeHeadline, describeTriggerText } from '#src/auto-budget/run-text
 import { forgetEverything } from '#src/api/forget-everything.ts';
 import { isTokenChange } from '#src/api/token-store.ts';
 import type { AutoBudgetRunRecord } from '#src/auto-budget/useAutoBudgetRuns.ts';
+import { findLoadError } from '#src/lib/find-load-error.ts';
 import { toRule, buildScheduleFrom } from '#src/lib/from-transaction.ts';
 import { getCategoryName } from '#src/lib/labels.ts';
 import { buildPressableRow } from '#src/lib/pressable-row.ts';
@@ -159,8 +160,22 @@ describe('foundText', () => {
     const found = { isLoading: false, count: 2, hasMore: false, queryText: 'tesco' };
     expect(describeFoundText(found)).toBe('Showing 2 transactions');
     expect(describeFoundText({ ...found, hasMore: true })).toBe('Showing the first 2 transactions');
+    expect(describeFoundText({ ...found, count: 1 })).toBe('Showing 1 transaction');
+    expect(describeFoundText({ ...found, count: 1, hasMore: true })).toBe('Showing the first 1 transaction');
     expect(describeFoundText({ ...found, isLoading: true })).toBe('');
     expect(describeFoundText({ ...found, count: 0 })).toBe('');
     expect(describeFoundText({ ...found, queryText: '' })).toBe('');
+  });
+});
+
+describe('findLoadError', () => {
+  const error = new Error('Down');
+
+  it('finds what went wrong only where nothing has loaded', () => {
+    const loaded = { error: null, isLoadingError: false };
+    const stale = { error: new Error('Couldn’t refresh'), isLoadingError: false };
+    expect(findLoadError()).toBeNull();
+    expect(findLoadError(loaded, stale)).toBeNull();
+    expect(findLoadError(stale, { error, isLoadingError: true })).toBe(error);
   });
 });

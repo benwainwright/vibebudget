@@ -23,7 +23,7 @@ export function ComingUpPage() {
       <BackLink to="/">Home</BackLink>
       <PageHeader title="Coming up" extra={<Link to="/settings/scheduled">Go to Scheduled payments</Link>} />
       <UpcomingDates range={range} show={show} />
-      {upcoming.error && <LoadFailed what="what’s coming up" error={upcoming.error} />}
+      {upcoming.isLoadingError && <LoadFailed what="what’s coming up" error={upcoming.error} />}
       {upcoming.isPending && <Loading />}
       {upcoming.data?.length === 0 && <EmptyPage>Nothing is scheduled between these dates.</EmptyPage>}
       <Outdated isOutdated={upcoming.isPlaceholderData}>

@@ -27,7 +27,7 @@ export function DeleteTyped({ typed, removeTyped, isDeleting, setIsDeleting }: D
           setIsDeleting(false);
         }}
       >
-        You typed this in, so the bank’s own transaction still arrives as usual.
+        You typed this in, so the bank’s own transaction still arrives as usual. This can’t be undone.
       </ConfirmPanel>
     </>
   );

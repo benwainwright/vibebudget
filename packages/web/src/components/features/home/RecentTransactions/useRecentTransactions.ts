@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { DialogChoice } from '#src/components/domain/transactions/TransactionDialog/TransactionDialog.tsx';
 
 export function useRecentTransactions() {
-  const { data, error } = useDashboard();
+  const { data, isLoadingError } = useDashboard();
   const categories = useCategories();
   const accounts = useAccounts().data;
   const actions = useTransactionActions();
@@ -15,7 +15,7 @@ export function useRecentTransactions() {
   return {
     data,
     categories,
-    hasFailed: error !== null || categories.error !== null,
+    hasFailed: isLoadingError || categories.isLoadingError,
     accounts,
     actions,
     dialog,

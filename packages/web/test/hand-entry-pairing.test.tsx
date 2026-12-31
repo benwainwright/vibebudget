@@ -58,6 +58,18 @@ describe('transactions waiting for the bank', () => {
     });
   });
 
+  it('says when the bank’s transactions couldn’t be loaded, and that deleting the typed one can’t be undone', async () => {
+    base({
+      'GET /api/transactions/awaiting': [tx('Pret', { id: 'pret' })],
+      'GET /api/transactions/pret/pair-options': { status: 500, body: { error: 'Down' } },
+    });
+    const { user } = renderApp('/');
+    await user.click(await screen.findByTestId('waiting-Pret'));
+    expect(await screen.findByText('Couldn’t load the bank’s transactions')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/still arrives as usual\. This can’t be undone\.$/)).toBeInTheDocument();
+  });
+
   it('changes a split’s parts to the bank’s amount before pairing', async () => {
     const api = base({
       'GET /api/transactions/awaiting': [split],

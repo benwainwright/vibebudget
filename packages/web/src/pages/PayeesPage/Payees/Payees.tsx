@@ -22,7 +22,7 @@ export function Payees({ linked }: PayeesProperties) {
     <Flex vertical gap={16}>
       <PageHeader title="Payees" extra={<PayeeButtons {...list} />} />
       <PayeesNote />
-      {payees.error && <LoadFailed what="your payees" />}
+      {payees.isLoadingError && <LoadFailed what="your payees" />}
       <Duplicates {...list} />
       <PayeeSearch {...list} />
       {!payees.isLoadingError && <PayeeTable list={list} />}

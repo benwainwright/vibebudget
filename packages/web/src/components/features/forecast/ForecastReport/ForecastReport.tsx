@@ -25,7 +25,7 @@ export function ForecastReport({ scenario }: ForecastReportProperties) {
   return (
     <Flex vertical gap={16}>
       <ForecastDates range={range} show={show} />
-      {report.error && <LoadFailed what="the forecast" error={report.error} />}
+      {report.isLoadingError && <LoadFailed what="the forecast" error={report.error} />}
       {report.isPending && <ForecastLoading />}
       {data && (
         <Updating isUpdating={isUpdating}>

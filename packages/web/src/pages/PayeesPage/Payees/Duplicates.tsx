@@ -3,16 +3,16 @@ import { Notice } from '#src/components/core/Notice.tsx';
 import { SimilarPayees } from '#src/pages/PayeesPage/SimilarPayees/SimilarPayees.tsx';
 import type { PayeeList } from './usePayeeList.ts';
 
-type DuplicatesProperties = Readonly<Pick<PayeeList, 'isChecking' | 'isClear' | 'similar' | 'setMerging'>>;
+type DuplicatesProperties = Readonly<Pick<PayeeList, 'isChecking' | 'isClear' | 'hasFailed' | 'similar' | 'setMerging'>>;
 
-export function Duplicates({ isChecking, isClear, similar, setMerging }: DuplicatesProperties) {
+export function Duplicates({ isChecking, isClear, hasFailed, similar, setMerging }: DuplicatesProperties) {
   if (!isChecking) {
     return null;
   }
-  const { data: groups = [], error } = similar;
+  const { data: groups = [] } = similar;
   return (
     <>
-      {error && <LoadFailed what="possible duplicates" />}
+      {hasFailed && <LoadFailed what="possible duplicates" />}
       {similar.isFetching && groups.length === 0 && <Notice kind="news" type="info" showIcon={false} title="Checking for duplicates…" />}
       {groups.length > 0 && <SimilarPayees groups={groups} onMerge={setMerging} />}
       {isClear && <Notice kind="news" type="success" title="No duplicates found." />}

@@ -18,7 +18,7 @@ interface ActivityListProperties {
 
 export function ActivityList({ month, category, title }: ActivityListProperties) {
   const activity = useCategoryActivity(month, category.id);
-  if (activity.error) {
+  if (activity.isLoadingError) {
     return <LoadFailed what="the transactions" />;
   }
   if (!activity.data) {

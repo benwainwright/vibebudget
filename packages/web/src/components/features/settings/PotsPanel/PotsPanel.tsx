@@ -11,7 +11,7 @@ export function PotsPanel() {
   const { status, ...controls } = usePotsPanel();
   const { data } = status;
   if (!data) {
-    return status.error ? <LoadFailed what="your pots" /> : <Loading />;
+    return status.isLoadingError ? <LoadFailed what="your pots" /> : <Loading />;
   }
   const { accountId, enabled } = data.settings;
   if (!hasText(accountId)) {

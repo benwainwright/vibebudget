@@ -2,6 +2,7 @@ import type { SpendingReport } from '@budget/core';
 import { useState } from 'react';
 import type { ActivityOf } from '#src/components/features/reports/ActivityPanel/ActivityPanel.tsx';
 import { useReportRange } from '#src/components/features/reports/useReportRange.ts';
+import { findLoadError } from '#src/lib/find-load-error.ts';
 import { findToday } from '#src/lib/find-today.ts';
 import { formatDates } from '#src/lib/format.ts';
 import { isAwaited } from '#src/lib/is-awaited.ts';
@@ -36,7 +37,7 @@ export function useChangesTable() {
   const [opened, setOpened] = useState<ActivityOf | null>(null);
   const isLoading = before.isPending || chosen.isPending || isAwaited(categories);
   const reports = { before: before.data ?? NOTHING, chosen: chosen.data ?? NOTHING };
-  const error = before.error ?? chosen.error;
+  const error = findLoadError(before, chosen);
   const open = ({ categoryId, name }: Pick<ChangeLine, 'categoryId' | 'name'>, when: keyof typeof ranges) => {
     const range = when === 'before' ? ranges.before : ranges.chosen;
     setOpened({ ...range, kind: 'spending', title: `${name}, ${formatDates(range)}`, categories: [{ id: categoryId, name }] });

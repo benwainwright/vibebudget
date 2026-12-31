@@ -3,6 +3,7 @@ import { DEFAULT_NOTIFICATION_SETTINGS, requirePresent, getValue, type Notificat
 import { useQuery } from '@tanstack/react-query';
 import { client } from '#src/api/client.ts';
 import { unwrap } from '#src/api/unwrap.ts';
+import { findLoadError } from '#src/lib/find-load-error.ts';
 import { queries } from '#src/queries/queries.ts';
 import { useOptimistic } from '#src/queries/useOptimistic.ts';
 
@@ -14,8 +15,9 @@ interface ChangedChoice {
 const { queryKey } = queries.notificationSettings();
 
 export function useNotificationChoices() {
-  const { data, error } = useQuery(queries.notificationSettings());
-  const settings = data ?? DEFAULT_NOTIFICATION_SETTINGS;
+  const loaded = useQuery(queries.notificationSettings());
+  const error = findLoadError(loaded);
+  const settings = loaded.data ?? DEFAULT_NOTIFICATION_SETTINGS;
   const save = useOptimistic({
     mutationFn: ({ kind, choice }: ChangedChoice) =>
       unwrap(client.settings.notifications[':kind'].$put({ param: { kind }, json: choice }, sendOnce())),
@@ -27,7 +29,7 @@ export function useNotificationChoices() {
   });
   return {
     settings,
-    isReady: data !== undefined,
+    isReady: loaded.data !== undefined,
     error,
     saving: save,
     change: (kind: NotificationKind, changes: Partial<NotificationChoice>) => {

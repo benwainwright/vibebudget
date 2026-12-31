@@ -22,7 +22,7 @@ export function UsersPage() {
       <UsersHeader setAdding={setAdding} />
       <HowThisWorks>Everyone here has their own budget, accounts and settings, which nobody else sees in the app.</HowThisWorks>
       {users.isPending && <Loading />}
-      {users.error && <LoadFailed what="the users" error={users.error} />}
+      {users.isLoadingError && <LoadFailed what="the users" error={users.error} />}
       {users.data && (
         <Card>
           <Flex vertical gap={16} role="list" aria-label="Users">

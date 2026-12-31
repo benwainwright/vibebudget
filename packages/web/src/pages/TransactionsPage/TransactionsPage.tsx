@@ -34,7 +34,7 @@ export function TransactionsPage({ pot }: TransactionsPageProperties = {}) {
       <div ref={bar} className={styles['searchBar']}>
         <SearchAndSet shown={page.shown} value={page.queryText} onSearch={searchFor} listValues={page.listValues} />
       </div>
-      {page.transactions.error && <LoadFailed what="your transactions" />}
+      {page.transactions.isLoadingError && <LoadFailed what="your transactions" />}
       <Outdated isOutdated={page.isOutdated}>
         <div ref={startOfList} className={styles['startOfList']} />
         <TransactionList {...page} />

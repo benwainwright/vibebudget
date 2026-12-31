@@ -108,6 +108,25 @@ describe('TransactionsPage', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 
+  it('says below the list when the next page couldn’t be loaded, and loads it on another try', async () => {
+    let isDown = true;
+    const nextPage = () => (isDown ? { status: 500, body: { error: 'Down' } } : page([shop(2)]));
+    setup({
+      'GET /api/transactions': (request: ApiRequest) =>
+        request.query.get('cursor') === 'page-2' ? nextPage() : page([shop(0), shop(1)], 'page-2'),
+    });
+    const { user } = renderApp('/transactions');
+    await user.click(await screen.findByRole('button', { name: 'Load more' }));
+    const problem = await screen.findByText('Couldn’t load any more');
+    const lastRow = screen.getByTestId('transaction-Shop 1');
+    expect(lastRow.compareDocumentPosition(problem)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    isDown = false;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await user.click(await screen.findByRole('button', { name: 'Load more' }));
+    expect(await screen.findByTestId('transaction-Shop 2')).toBeInTheDocument();
+  });
+
   it('marks transactions with their schedules', async () => {
     const linked = [
       { ...transactions[0], recurringId: 's1' },

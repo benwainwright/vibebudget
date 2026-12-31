@@ -110,6 +110,24 @@ describe('spending by payee', () => {
     });
   });
 
+  it('waits for the payees’ tags before adding up by them, and says when they couldn’t be loaded', async () => {
+    const payees = Promise.withResolvers<unknown>();
+    mockApi({
+      'GET /api/accounts': [],
+      'GET /api/payees': () => payees.promise,
+      'GET /api/reports/payees': { months: ['2026-12'], rows: [row({ payee: 'Tesco', amounts: [3500], count: 3 })] },
+    });
+    const { user } = renderApp('/reports?tab=payees&range=this-month');
+    await screen.findByRole('table', { name: 'Spending by payee and month' });
+    await user.click(screen.getByRole('radio', { name: 'Payee tag' }).closest('label')!);
+    expect(await screen.findByText(/counts under each/)).toBeInTheDocument();
+    expect(screen.queryByTestId(`tag-${UNTAGGED}`)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^No tags match/)).not.toBeInTheDocument();
+    payees.resolve({ status: 500, body: { error: 'Down' } });
+    expect(await screen.findByText('Couldn’t load your spending')).toBeInTheDocument();
+    expect(screen.queryByTestId(`tag-${UNTAGGED}`)).not.toBeInTheDocument();
+  });
+
   it('says when nothing was spent, and when the report fails', async () => {
     let isFail = false;
     mockApi({

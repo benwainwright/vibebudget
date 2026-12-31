@@ -23,7 +23,7 @@ export function AccessTokens() {
           token can make or revoke tokens.
         </HowThisWorks>
         <NewToken made={made} setMade={setMade} />
-        {tokens.error && <LoadFailed what="your access tokens" />}
+        {tokens.isLoadingError && <LoadFailed what="your access tokens" />}
         {tokens.isPending && <Loading rows={2} />}
         {tokens.data?.length === 0 && <Muted small>No tokens yet.</Muted>}
         <TokenList tokens={tokens} revoke={revoke} />

@@ -13,7 +13,7 @@ export function AccountsPage() {
     <Flex vertical gap={16}>
       <PageHeader title="Accounts" extra={<AddButtons setAdding={setAdding} isLinkable={isLinkable} isLinked={isLinked} />} />
       <MonzoNotes isServerWithoutMonzo={isServerWithoutMonzo} isExpired={isExpired} />
-      {accounts.error && <LoadFailed what="your accounts" />}
+      {accounts.isLoadingError && <LoadFailed what="your accounts" />}
       {!accounts.isLoadingError && <AccountsTable accounts={accounts} setAdding={setAdding} {...table} />}
       <AddPanel adding={adding} close={close} />
     </Flex>

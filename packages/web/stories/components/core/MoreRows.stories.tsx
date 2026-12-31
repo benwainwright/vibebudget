@@ -14,3 +14,5 @@ type Story = StoryObj<typeof meta>;
 export const Usual: Story = {};
 
 export const Loading: Story = { args: { loading: true } };
+
+export const Failed: Story = { args: { hasFailed: true } };

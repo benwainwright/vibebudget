@@ -1,6 +1,7 @@
 import { Button, Flex, Typography } from 'antd';
 import { formatDate } from '#src/lib/format.ts';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
+import { LoadFailed } from '#src/components/core/LoadFailed/LoadFailed.tsx';
 import { Loading } from '#src/components/core/Loading.tsx';
 import { Muted } from '#src/components/core/Muted.tsx';
 import { BankOptions } from './BankOptions.tsx';
@@ -18,6 +19,7 @@ export function PairPicker({ typed, onDone }: PairPickerProperties) {
         </Typography.Text>
         <Muted small>Which of the bank’s transactions is it? The bank’s amount and date will be kept, with your payee and category.</Muted>
       </Flex>
+      {options.isLoadingError && <LoadFailed what="the bank’s transactions" error={options.error} />}
       {options.isPending && <Loading />}
       {transactions?.length === 0 && (
         <Muted>

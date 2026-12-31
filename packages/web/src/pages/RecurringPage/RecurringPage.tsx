@@ -19,7 +19,7 @@ export function RecurringPage() {
         given their category if they have none. If two could match, the higher one wins. Auto budget funds the payments due before your next
         pay day.
       </HowThisWorks>
-      {recurring.error && <LoadFailed what="your scheduled payments" />}
+      {recurring.isLoadingError && <LoadFailed what="your scheduled payments" />}
       <SwitchField
         label="Show inactive"
         description="Payments with nothing more due, such as ones that have ended."

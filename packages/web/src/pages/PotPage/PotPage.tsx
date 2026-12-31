@@ -8,7 +8,7 @@ import { usePotPage } from './usePotPage.ts';
 export function PotPage() {
   const { accounts, pot } = usePotPage();
 
-  if (accounts.error) {
+  if (accounts.isLoadingError) {
     return <LoadFailed what="this pot" />;
   }
   if (accounts.isPending) {

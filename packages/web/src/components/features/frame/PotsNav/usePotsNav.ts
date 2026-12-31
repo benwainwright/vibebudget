@@ -25,5 +25,5 @@ export function usePotsNav() {
   const toggle = (potId: string) => {
     save.mutate(hidden.has(potId) ? [...hidden].filter((id) => id !== potId) : [...hidden, potId]);
   };
-  return { error: list.error, accounts, hidden, path, choosing, setChoosing, toggle };
+  return { hasFailed: list.isLoadingError, accounts, hidden, path, choosing, setChoosing, toggle };
 }

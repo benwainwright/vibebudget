@@ -17,7 +17,7 @@ export function useMovePage() {
     panel,
     error,
     isLoading: !budget,
-    found: !error && budget && line ? { month, budget, line } : null,
+    found: budget && line ? { month, budget, line } : null,
     isGiven: given !== null,
     give,
   };

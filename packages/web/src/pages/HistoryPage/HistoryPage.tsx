@@ -24,7 +24,7 @@ export function HistoryPage() {
       <HistoryHeader show={show} choose={choose} />
       {listed === 'auto' && <AutoBudgetNote />}
       {history.isPending && <Loading />}
-      {history.error && <LoadFailed what="your history" />}
+      {history.isLoadingError && <LoadFailed what="your history" />}
       {history.data && days.length === 0 && <EmptyPage>{getValue(NOTHING, listed)}</EmptyPage>}
       <Outdated isOutdated={history.isPlaceholderData}>
         <Flex vertical gap={28}>
@@ -33,7 +33,12 @@ export function HistoryPage() {
           ))}
         </Flex>
       </Outdated>
-      <MoreRows more={history.hasNextPage} loading={history.isFetchingNextPage} onMore={() => void history.fetchNextPage()} />
+      <MoreRows
+        more={history.hasNextPage}
+        loading={history.isFetchingNextPage}
+        hasFailed={history.isFetchNextPageError}
+        onMore={() => void history.fetchNextPage()}
+      />
     </Flex>
   );
 }

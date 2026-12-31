@@ -17,7 +17,7 @@ export function EndOfList({ transactions, isLoading, rows, hasMore, drawMore, ..
     <>
       <Announced text={describeFoundText({ isLoading, count: rows.length, hasMore, queryText: list.queryText })} />
       {isLoading && <Loading />}
-      <MoreRows more={hasMore} loading={transactions.isFetchingNextPage} onMore={drawMore} />
+      <MoreRows more={hasMore} loading={transactions.isFetchingNextPage} hasFailed={transactions.isFetchNextPageError} onMore={drawMore} />
       {transactions.data && !isLoading && rows.length === 0 && <EmptyList {...list} />}
     </>
   );

@@ -12,12 +12,12 @@ export function BudgetPage() {
   const actions = <BudgetActions month={month} isDisabled={!budget.data} />;
   return (
     <Flex vertical gap={16}>
-      <MonthHeading month={month} budget={budget.data} isOutdated={budget.isPlaceholderData} hasFailed={budget.isError}>
+      <MonthHeading month={month} budget={budget.data} isOutdated={budget.isPlaceholderData} hasFailed={budget.isLoadingError}>
         {isRoomy && actions}
       </MonthHeading>
       {!isRoomy && actions}
       {budget.isPending && <Loading />}
-      {budget.error && <LoadFailed what="your budget" />}
+      {budget.isLoadingError && <LoadFailed what="your budget" />}
       {budget.data && (
         <Outdated isOutdated={budget.isPlaceholderData}>
           <Flex vertical gap={16} inert={budget.isPlaceholderData}>

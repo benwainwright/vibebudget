@@ -1,4 +1,5 @@
 import { hasText } from '@budget/core';
+import { formatCount } from '#src/lib/counted.ts';
 
 interface Found {
   readonly isLoading: boolean;
@@ -11,5 +12,6 @@ export function describeFoundText({ isLoading, count, hasMore, queryText }: Foun
   if (isLoading || count === 0 || !hasText(queryText)) {
     return '';
   }
-  return hasMore ? `Showing the first ${String(count)} transactions` : `Showing ${String(count)} transactions`;
+  const found = formatCount(count, 'transaction');
+  return hasMore ? `Showing the first ${found}` : `Showing ${found}`;
 }

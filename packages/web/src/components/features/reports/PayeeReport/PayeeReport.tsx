@@ -15,7 +15,8 @@ import { MoreRows } from '#src/components/core/MoreRows/MoreRows.tsx';
 import { usePayeeReport } from './usePayeeReport.ts';
 
 export function PayeeReport() {
-  const { report, search, setSearch, grouping, setGrouping, data, shown, drawn, showMore, months, what, linkTo } = usePayeeReport();
+  const { error, isLoading, isReady, isOutdated, data, search, setSearch, grouping, setGrouping, shown, ...table } = usePayeeReport();
+  const { what, drawn, showMore } = table;
 
   return (
     <Flex vertical gap={16}>
@@ -27,13 +28,13 @@ export function PayeeReport() {
       {grouping === 'tag' && (
         <Muted small>A payee with more than one tag counts under each, so the tags can add up to more than was spent.</Muted>
       )}
-      {report.error && <LoadFailed what="your spending" error={report.error} />}
-      {report.isPending && <Loading />}
-      {report.data &&
+      {error && <LoadFailed what="your spending" error={error} />}
+      {isLoading && <Loading />}
+      {isReady &&
         shown.length === 0 &&
         (data.rows.length === 0 ? <NoSpending /> : <NoMatches what={`${what}s`} search={search} onSearch={setSearch} />)}
-      <Outdated isOutdated={report.isPlaceholderData}>
-        <PayeeTable shown={shown} what={what} grouping={grouping} months={months} drawn={drawn} linkTo={linkTo} />
+      <Outdated isOutdated={isOutdated}>
+        <PayeeTable {...table} shown={shown} grouping={grouping} />
       </Outdated>
       <MoreRows more={drawn < shown.length} onMore={showMore} />
     </Flex>

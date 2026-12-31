@@ -1,6 +1,7 @@
 import { getCurrentMonth } from '@budget/core';
 import { useEffect } from 'react';
 import { useReportRange } from '#src/components/features/reports/useReportRange.ts';
+import { findLoadError } from '#src/lib/find-load-error.ts';
 import { runQuietly } from '#src/lib/quietly.ts';
 import { useBalances, useSpending } from '#src/queries/use-queries.ts';
 import { loadTrendCharts } from './load-trend-charts.ts';
@@ -20,7 +21,7 @@ export function useTrendsReport() {
   const held = balances.data ?? NOTHING;
   const isLoading = spending.isPending || balances.isPending;
   return {
-    error: spending.error ?? balances.error,
+    error: findLoadError(spending, balances),
     isLoading,
     isOutdated: spending.isPlaceholderData || balances.isPlaceholderData,
     isAny: !isLoading && spent.rows.length + spent.income.length + held.accounts.length > 0,
