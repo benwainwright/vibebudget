@@ -14,7 +14,7 @@ export function SpendingTable() {
     <Flex vertical gap={16}>
       <ReportHeading>
         What came in, and what went out of each category after refunds. Transfers between accounts and accounts’ starting balances aren’t
-        counted. Press an amount to see what it’s made of.
+        counted. Averages leave this month out until it ends. Press an amount to see what it’s made of.
       </ReportHeading>
       {report.error && <LoadFailed what="your spending" error={report.error} />}
       {isLoading && <Loading />}

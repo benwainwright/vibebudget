@@ -17,7 +17,7 @@ describe('spending by payee', () => {
     const api = mockApi({
       'GET /api/accounts': [],
       'GET /api/reports/payees': {
-        months: ['2026-11', '2026-12'],
+        months: ['2026-10', '2026-11'],
         rows: [row({ payee: 'Tesco', amounts: [3000, 500], count: 3 }), row({ payee: 'Corner shop', amounts: [0, 700] })],
       },
       'GET /api/transactions': { items: [], nextCursor: null },

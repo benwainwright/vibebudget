@@ -23,7 +23,7 @@ export function SpendingRows({ months, income, sections, spent, left, drill }: S
           ))}
         </tbody>
         <DrawnAfter>
-          <SpendingFoot spent={spent} left={left} />
+          <SpendingFoot months={months} spent={spent} left={left} />
         </DrawnAfter>
       </table>
     </ReportScroll>

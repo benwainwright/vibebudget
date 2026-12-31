@@ -4,11 +4,11 @@ import { Link } from 'react-router';
 import { TotalCells } from '#src/components/features/reports/ReportTable/TotalCells.tsx';
 import type { usePayeeReport } from './usePayeeReport.ts';
 
-interface PayeeLineProperties extends Pick<ReturnType<typeof usePayeeReport>, 'what' | 'linkTo'> {
+interface PayeeLineProperties extends Pick<ReturnType<typeof usePayeeReport>, 'what' | 'linkTo' | 'months'> {
   readonly line: Line;
 }
 
-export function PayeeLine({ what, linkTo, line }: Readonly<PayeeLineProperties>) {
+export function PayeeLine({ what, linkTo, months, line }: Readonly<PayeeLineProperties>) {
   return (
     <tr data-testid={`${what}-${line.name}`}>
       <th scope="row" className="sticky-left">
@@ -20,7 +20,7 @@ export function PayeeLine({ what, linkTo, line }: Readonly<PayeeLineProperties>)
           line.name
         )}
       </th>
-      <TotalCells amounts={line.amounts} />
+      <TotalCells amounts={line.amounts} months={months} />
       <td className="num">{line.count}</td>
     </tr>
   );

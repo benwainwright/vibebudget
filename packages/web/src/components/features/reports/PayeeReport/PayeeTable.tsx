@@ -23,7 +23,7 @@ export function PayeeTable({ shown, what, grouping, months, drawn, linkTo }: Pay
           </thead>
           <tbody>
             {shown.slice(0, drawn).map((line) => (
-              <PayeeLine key={line.name} what={what} linkTo={linkTo} line={line} />
+              <PayeeLine key={line.name} what={what} linkTo={linkTo} months={months} line={line} />
             ))}
           </tbody>
         </table>

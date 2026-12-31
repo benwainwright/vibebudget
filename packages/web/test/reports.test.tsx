@@ -381,7 +381,7 @@ describe('spending report', () => {
     expect(formatShortMonth('2026-12')).toBe('Dec 2026');
   });
 
-  it('shows spending by category and month, with totals and averages, over the months chosen', async () => {
+  it('shows spending by category and month, with totals, and averages without this month, over the months chosen', async () => {
     const api = mockApi({
       'GET /api/accounts': [],
       'GET /api/categories': { groups, categories },
@@ -403,17 +403,17 @@ describe('spending report', () => {
     expect(api.sent('GET', '/api/reports/spending')[0]?.query.toString()).toBe(`from=${from}&to=${to}`);
     const cells = (testId: string) => cellsIn(within(table).getByTestId(testId)).map((cell) => cell.textContent);
     expect(cells('group-Bills')).toEqual(['Bills', '£1,000.00', '£1,000.00', '£2,000.00', '£1,000.00']);
-    expect(cells('row-Games')).toEqual(['Games', '–£0.00', '£30.00', '£30.00', '£15.00']);
+    expect(cells('row-Games')).toEqual(['Games', '–£0.00', '£30.00', '£30.00', '–£0.00']);
     expect(cellsIn(await within(table).findByTestId('row-total')).map((cell) => cell.textContent)).toEqual([
       '£1,000.00',
       '£1,030.00',
       '£2,030.00',
-      '£1,015.00',
+      '£1,000.00',
     ]);
-    expect(cells('income-Income')).toEqual(['Income', '£2,500.00', '£2,505.00', '£5,005.00', '£2,502.50']);
+    expect(cells('income-Income')).toEqual(['Income', '£2,500.00', '£2,505.00', '£5,005.00', '£2,500.00']);
     expect(cells('income-Ready to Assign')).toEqual(['Ready to Assign', '£2,500.00', '£2,500.00', '£5,000.00', '£2,500.00']);
-    expect(cells('income-Uncategorised')).toEqual(['Uncategorised', '–£0.00', '£5.00', '£5.00', '£2.50']);
-    expect(cells('row-left')).toEqual(['£1,500.00', '£1,475.00', '£2,975.00', '£1,487.50']);
+    expect(cells('income-Uncategorised')).toEqual(['Uncategorised', '–£0.00', '£5.00', '£5.00', '–£0.00']);
+    expect(cells('row-left')).toEqual(['£1,500.00', '£1,475.00', '£2,975.00', '£1,500.00']);
 
     await choose({ user, container: document.body, label: 'Dates shown', option: 'Last 6 months' });
     await waitFor(() => {

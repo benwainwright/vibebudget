@@ -21,7 +21,7 @@ export function PayeeReport() {
     <Flex vertical gap={16}>
       <ReportHeading>
         What went to each payee, after refunds, the most first. Income and transfers between accounts aren’t spending; a split’s parts count
-        for their own payees.
+        for their own payees. Averages leave this month out until it ends.
       </ReportHeading>
       <PayeeFilters shown={shown} grouping={grouping} setGrouping={setGrouping} what={what} search={search} setSearch={setSearch} />
       {grouping === 'tag' && (

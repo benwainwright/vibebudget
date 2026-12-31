@@ -24,7 +24,7 @@ const meta = {
         <tbody>
           <tr>
             <td className="sticky-left">Food</td>
-            <TotalCells amounts={PAYEE_AMOUNTS} drill={{ name: 'Food', months, open: fn() }} />
+            <TotalCells amounts={PAYEE_AMOUNTS} months={months} drill={{ name: 'Food', months, open: fn() }} />
           </tr>
         </tbody>
       </table>
