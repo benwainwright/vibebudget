@@ -99,7 +99,7 @@ describe('the budget’s own records', () => {
     expect(await testApp.call.status('DELETE', `${base}/${id}/target`)).toBe(400);
     expect(await testApp.call.status('PUT', `${base}/${id}/target/snooze`, { snoozed: true })).toBe(400);
     expect(await testApp.call.status('GET', `${base}/${id}/activity`)).toBe(400);
-    expect(await testApp.call.status('DELETE', `/categories/${id}`)).toBe(404);
+    expect(await testApp.call.status('DELETE', `/categories/${id}`)).toBe(400);
     const food = await category('Food');
     expect(await testApp.call.status('DELETE', `/categories/${food.id}?moveTo=${id}`)).toBe(400);
     await expect(testApp.repository.targets.setGivenUp({ month: '2026-12', categoryId: id, amount: 1 })).rejects.toThrow(
