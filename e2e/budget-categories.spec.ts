@@ -69,6 +69,20 @@ test('hides a category, and moves another past it', async () => {
   await expect.poll(() => budget.categories('Bills')).toEqual(['Water', 'Mobile', 'Rent']);
 });
 
+test('says how much money a group’s hidden categories hold', async () => {
+  const { budget, page } = prepared().app;
+  const hidden = page.getByRole('row', { name: /^In hidden categories/ });
+  await budget.assign('Mobile', '50');
+  await expect(budget.available('Mobile')).toHaveText(/£50\.00/);
+  await expect(hidden).toHaveCount(0);
+  await budget.hide('Mobile');
+  await expect(hidden).toContainText('£50.00');
+  await budget.show('Mobile');
+  await expect(hidden).toHaveCount(0);
+  await budget.assign('Mobile', '0');
+  await expect(budget.available('Mobile')).toHaveText(/£0\.00/);
+});
+
 test('moves a category to another group, by dragging it or from its panel', async () => {
   const { app } = prepared();
   const { budget } = app;

@@ -1,6 +1,6 @@
 import type { BudgetGroupLine, BudgetCategoryLine, Minor } from '@budget/core';
 
-export function searchGroups(groups: BudgetGroupLine[], search: string): BudgetGroupLine[] {
+export function searchGroups<Group extends BudgetGroupLine>(groups: Group[], search: string): Group[] {
   const wanted = search.trim().toLowerCase();
   const isMatch = (name: string) => name.toLowerCase().includes(wanted);
   return groups
@@ -8,7 +8,7 @@ export function searchGroups(groups: BudgetGroupLine[], search: string): BudgetG
     .filter((group) => isMatch(group.name) || group.categories.length > 0);
 }
 
-export function listFundedGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
+export function listFundedGroups<Group extends BudgetGroupLine>(groups: Group[]): Group[] {
   return groups
     .map((group) => ({ ...group, categories: group.categories.filter(({ available }) => available > 0) }))
     .filter((group) => group.categories.length > 0);

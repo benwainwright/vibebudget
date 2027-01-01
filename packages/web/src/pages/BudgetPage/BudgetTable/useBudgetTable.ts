@@ -1,6 +1,7 @@
-import { type BudgetGroupLine, requirePresent } from '@budget/core';
+import { requirePresent } from '@budget/core';
 import { sortItems } from '#src/budget/arrange-budget.ts';
 import { moveAmongShown } from '#src/budget/move-among-shown.ts';
+import type { ShownGroup } from '#src/budget/shown-groups.ts';
 import { useCollapsedGroups } from '#src/budget/useCollapsedGroups.ts';
 import { isUnsaved } from '#src/cache/temporary-id.ts';
 import { useFirstRows } from '#src/components/core/FirstRows/useFirstRows.ts';
@@ -21,7 +22,7 @@ export function useBudgetTable({ found, lines, list, edits, isSearching }: Budge
   const { mutate: saveGroupOrder } = edits.reorderGroups;
   const { mutate: saveMove } = edits.moveCategory;
   const nameOf = (id: string) => requirePresent(byId.get(id)).name;
-  const keepInLane = (group: BudgetGroupLine, shown: readonly Lane[]): BudgetGroupLine => {
+  const keepInLane = (group: ShownGroup, shown: readonly Lane[]): ShownGroup => {
     const { items } = requirePresent(shown.find((lane) => lane.id === group.id));
     return { ...group, categories: items.map((id) => byId.get(id)).filter((line) => line !== undefined) };
   };

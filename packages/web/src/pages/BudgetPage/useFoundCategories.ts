@@ -3,7 +3,7 @@ import { useDeferredValue, useState } from 'react';
 import { listFundedGroups, searchGroups } from '#src/budget/budget-groups.ts';
 import { useFundedOnly } from '#src/budget/useFundedOnly.ts';
 
-export function useFoundCategories(visible: BudgetGroupLine[]) {
+export function useFoundCategories<Group extends BudgetGroupLine>(visible: Group[]) {
   const [search, setSearch] = useState('');
   const [isFundedOnly, setIsFundedOnly] = useFundedOnly();
   const sought = useDeferredValue(search);

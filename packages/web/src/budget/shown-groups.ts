@@ -2,12 +2,15 @@ import { type BudgetGroupLine, getValue, type BudgetCategoryLine, getCurrentMont
 import { computeTotalCashActivity } from './activity-with-cash.ts';
 import { computeTargetToGo } from './budget-groups.ts';
 
-function withoutHidden(group: BudgetGroupLine): BudgetGroupLine {
-  const categories = group.categories.filter((category) => !category.hidden);
+export type GroupTotals = Pick<BudgetGroupLine, 'assigned' | 'activity' | 'cashActivity' | 'available'>;
+
+export interface ShownGroup extends BudgetGroupLine {
+  hidden: GroupTotals;
+}
+
+function sumTotals(categories: readonly BudgetCategoryLine[]): GroupTotals {
   const sumTotal = (of: 'assigned' | 'activity' | 'available') => categories.reduce((sum, category) => sum + getValue(category, of), 0);
   return {
-    ...group,
-    categories,
     assigned: sumTotal('assigned'),
     activity: sumTotal('activity'),
     cashActivity: computeTotalCashActivity(categories),
@@ -15,9 +18,20 @@ function withoutHidden(group: BudgetGroupLine): BudgetGroupLine {
   };
 }
 
-const hasSomethingShown = ({ categories }: BudgetGroupLine) => categories.length === 0 || categories.some((category) => !category.hidden);
+function withoutHidden(group: BudgetGroupLine): ShownGroup {
+  const categories = group.categories.filter((category) => !category.hidden);
+  return {
+    ...group,
+    categories,
+    ...sumTotals(categories),
+    hidden: sumTotals(group.categories.filter((category) => category.hidden)),
+  };
+}
 
-export function listShownGroups(groups: BudgetGroupLine[]): BudgetGroupLine[] {
+const hasSomethingShown = ({ categories }: BudgetGroupLine) =>
+  categories.length === 0 || categories.some((category) => !category.hidden || category.available !== 0);
+
+export function listShownGroups(groups: BudgetGroupLine[]): ShownGroup[] {
   return groups.filter((group) => hasSomethingShown(group)).map((group) => withoutHidden(group));
 }
 

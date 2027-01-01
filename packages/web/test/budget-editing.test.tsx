@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'bun:test';
 import { assignInBudget, moveInBudget } from '#src/budget/assign-in-budget.ts';
 import { computePartlyFundedBy, listShownGroups } from '#src/budget/shown-groups.ts';
@@ -97,16 +98,32 @@ describe('the budget', () => {
         line({ id: 'power', name: 'Power', extra: { assigned: 100, activity: -150, available: -50 } }),
         line({ id: 'old', name: 'Old', extra: { hidden: true, assigned: 40, activity: -10, available: 30 } }),
       ]),
-      group('all hidden', [line({ id: 'gone', name: 'Gone', extra: { hidden: true, available: -700 } })]),
+      group('all hidden', [line({ id: 'gone', name: 'Gone', extra: { hidden: true, available: 0 } })]),
+      group('hidden with money', [line({ id: 'owing', name: 'Owing', extra: { hidden: true, available: -700 } })]),
       group('empty', []),
     ] as never);
-    expect(groups.map((shown) => shown.id)).toEqual(['mixed', 'empty']);
+    expect(groups.map((shown) => shown.id)).toEqual(['mixed', 'hidden with money', 'empty']);
     expect(groups[0]).toMatchObject({ assigned: 600, activity: -350, available: 250 });
     expect(groups[0]!.categories.map((category) => category.id)).toEqual(['rent', 'power']);
-    expect(groups[1]).toMatchObject({ assigned: 0, activity: 0, available: 0 });
+    expect(groups.map(({ hidden }) => hidden.available)).toEqual([30, -700, 0]);
+    expect(groups[0]!.hidden).toMatchObject({ assigned: 40, activity: -10 });
+    expect(groups[2]).toMatchObject({ assigned: 0, activity: 0, available: 0 });
   });
 
-  it('doesn’t show a hidden category that still has money', async () => {
+  it('says nothing of hidden categories without money', async () => {
+    mockApi({
+      'GET /api/budget/2026-12': budget('2026-12', [
+        line({ id: 'rent', name: 'Rent', extra: { available: 500 } }),
+        line({ id: 'water', name: 'Water', extra: { hidden: true } }),
+      ]),
+      'GET /api/accounts': [],
+    });
+    renderApp('/budget/2026-12');
+    expect(await screen.findByTestId('category-Rent')).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /In hidden categories/ })).not.toBeInTheDocument();
+  });
+
+  it('says what a group’s hidden categories hold, without showing them', async () => {
     mockApi({
       'GET /api/budget/2026-12': budget('2026-12', [
         line({ id: 'rent', name: 'Rent', extra: { available: 500 } }),
@@ -118,6 +135,9 @@ describe('the budget', () => {
     expect(await screen.findByTestId('category-Rent')).toBeInTheDocument();
     expect(screen.queryByTestId('category-Water')).not.toBeInTheDocument();
     expect(within(screen.getByTestId('group-Bills')).getByText('£5.00')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /In hidden categories/ })).getByText('£3.00')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Bills' }));
+    expect(screen.queryByRole('row', { name: /In hidden categories/ })).not.toBeInTheDocument();
   });
 
   it('doesn’t warn about bills in months that are over', () => {
