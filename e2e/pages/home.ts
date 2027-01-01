@@ -146,6 +146,10 @@ export class HomePage extends Component {
     await this.recent.getByRole('link', { name: `Choose category for ${payee}` }).click();
   }
 
+  public async viewAllTransactions() {
+    await this.page.getByRole('link', { name: 'Go to Transactions' }).click();
+  }
+
   public async viewAllUpcoming() {
     await this.page.getByRole('link', { name: 'Go to Coming up' }).click();
   }

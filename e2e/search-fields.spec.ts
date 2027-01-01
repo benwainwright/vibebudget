@@ -103,6 +103,17 @@ test('finds transactions by each thing it can search', async () => {
   }
 });
 
+test('goes from the home page to every account’s transactions, without transfers', async () => {
+  const { home, shell, transactions } = prepared().app;
+  await home.goto();
+  await home.viewAllTransactions();
+  await expect(shell.heading('All transactions')).toBeVisible();
+  await expect(transactions.search).toHaveValue('account = all and transfer = no');
+  await expect(transactions.transaction('Bakery')).toBeVisible();
+  await expect(transactions.transaction('Interest')).toBeVisible();
+  await expect(transactions.transaction('Transfer').or(transactions.collapsedTransfers)).toHaveCount(0);
+});
+
 test('says which kind of value each field needs', async () => {
   const { transactions, page } = prepared().app;
   const problems = {

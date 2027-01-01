@@ -1,7 +1,6 @@
 import type { DashboardSection } from '@budget/core';
 import type { ReactNode } from 'react';
 import { Muted } from '#src/components/core/Muted.tsx';
-import { RecentTransactions } from '#src/components/features/home/RecentTransactions/RecentTransactions.tsx';
 import { WaitingForBank } from '#src/components/features/home/WaitingForBank/WaitingForBank.tsx';
 import { Balances } from '#src/pages/DashboardPage/Balances/Balances.tsx';
 import { BillsAtRisk } from '#src/pages/DashboardPage/BillsAtRisk/BillsAtRisk.tsx';
@@ -12,6 +11,7 @@ import { ForecastSummary } from '#src/pages/DashboardPage/ForecastSummary/Foreca
 import { Overspent } from '#src/pages/DashboardPage/Overspent/Overspent.tsx';
 import { PossibleSchedules } from '#src/pages/DashboardPage/PossibleSchedules/PossibleSchedules.tsx';
 import { PriceRises } from '#src/pages/DashboardPage/PriceRises/PriceRises.tsx';
+import { RecentCard } from '#src/pages/DashboardPage/RecentCard.tsx';
 import { ReviewCard } from '#src/pages/DashboardPage/ReviewCard/ReviewCard.tsx';
 import { SummaryCard } from '#src/pages/DashboardPage/SummaryCard.tsx';
 import { UpcomingCard } from '#src/pages/DashboardPage/UpcomingCard/UpcomingCard.tsx';
@@ -30,11 +30,7 @@ export const SECTION_CARDS: Record<DashboardSection, (summary: BudgetSummaryProp
   ),
   overspent: () => <Overspent />,
   summary: (summary) => <SummaryCard {...summary} />,
-  uncategorised: () => (
-    <DashboardCard title="Recent">
-      <RecentTransactions />
-    </DashboardCard>
-  ),
+  uncategorised: () => <RecentCard />,
   upcoming: () => <UpcomingCard />,
   schedules: () => <PossibleSchedules />,
   prices: () => <PriceRises />,

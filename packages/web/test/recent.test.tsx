@@ -80,6 +80,15 @@ describe('the Recent card', () => {
     expect(within(list).queryByRole('link', { name: 'Choose category for Cafe' })).not.toBeInTheDocument();
   });
 
+  it('links to every account’s transactions, leaving out transfers', async () => {
+    setup([transaction({ categoryId: 'food' })]);
+    renderApp('/');
+    expect(await screen.findByRole('link', { name: 'Go to Transactions' })).toHaveAttribute(
+      'href',
+      `/transactions?q=${encodeURIComponent('account = all and transfer = no')}`,
+    );
+  });
+
   it('stays when there’s nothing to list, and says when categories can’t be read', async () => {
     setup([]);
     const { unmount } = renderApp('/');
