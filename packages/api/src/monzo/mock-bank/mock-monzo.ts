@@ -1,4 +1,4 @@
-import { requirePresent, MS_PER_DAY, sum, toIsoDate, hasText } from '@budget/core';
+import { getDayPartOf, requirePresent, MS_PER_DAY, sum, toIsoDate, hasText } from '@budget/core';
 import type { MonzoPot, MonzoTransaction, MonzoWebhook } from '#src/monzo/types.ts';
 import { buildPotAccountId, buildPotMove } from './pot-accounts.ts';
 import { buildStartingPots, buildStartingTransactions } from './starting-data.ts';
@@ -16,6 +16,7 @@ export interface NewPotPayment {
   name: string;
   created: string;
   pending: boolean;
+  scheme: string;
 }
 
 export const toPence = (pounds: string): number => Math.round(Number(pounds) * PENCE);
@@ -33,7 +34,9 @@ export class MockMonzo {
 
   public constructor(today: () => Date) {
     this.today = today;
-    const starting = buildStartingTransactions((days) => this.addDaysToNow(days));
+    const startDate = toIsoDate(today());
+    const daysToFirstOfMonth = 1 - Number(getDayPartOf(startDate));
+    const starting = buildStartingTransactions((days) => this.addDaysToNow(Math.max(days, daysToFirstOfMonth)));
     for (const transaction of starting) {
       this.add(transaction);
     }
@@ -83,7 +86,7 @@ export class MockMonzo {
     this.add({ created, amount: -amount, description: pot.id, scheme: 'uk_retail_pot', metadata: buildPotMove(pot.id) });
   }
 
-  public addPotPayment({ pot, amount, name, created, pending }: NewPotPayment): void {
+  public addPotPayment({ pot, amount, name, created, pending, scheme }: NewPotPayment): void {
     this.changePotBalance(pot.id, amount);
     const account = buildPotAccountId(pot.id);
     const payment: MonzoTransaction = {
@@ -94,7 +97,7 @@ export class MockMonzo {
       notes: '',
       description: name.toUpperCase(),
       merchant: { name },
-      scheme: 'mastercard',
+      scheme,
       settled: pending ? '' : created,
     };
     this.potPayments.set(account, [...(this.potPayments.get(account) ?? []), payment]);

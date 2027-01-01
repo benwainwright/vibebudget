@@ -18,6 +18,7 @@ interface PotPaymentRequest {
   name: string;
   created?: string;
   pending?: boolean;
+  scheme?: string;
 }
 
 function payFromPot(monzo: MockMonzo, { potId, listMove, amount }: PaymentRequest): void {
@@ -55,9 +56,10 @@ const createPotRoutes = (monzo: MockMonzo) =>
     })
 
     .post('/mock/pots/:id/payments', async (context) => {
-      const { amount, name, created = monzo.readNow(), pending = false } = await context.req.json<PotPaymentRequest>();
+      const request = await context.req.json<PotPaymentRequest>();
+      const { amount, name, created = monzo.readNow(), pending = false, scheme = 'mastercard' } = request;
       const pot = requirePresent(monzo.findPot(context.req.param('id')));
-      monzo.addPotPayment({ pot, amount: toPence(amount), name, created, pending });
+      monzo.addPotPayment({ pot, amount: toPence(amount), name, created, pending, scheme });
       return context.json({ ok: true }, HttpStatus.Created);
     });
 

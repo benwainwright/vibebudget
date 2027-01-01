@@ -103,6 +103,7 @@ export interface PotAccountRow {
   potId: string;
   name: string;
   closed: boolean;
+  spentOn: string | null;
   createdAt: string;
 }
 

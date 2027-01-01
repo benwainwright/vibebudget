@@ -52,8 +52,25 @@ test('shows a bill paid from a pot leaving that pot once', async () => {
     .getByRole('link', { name: /^Holiday/ })
     .first()
     .click();
-  await expect(app.page.getByRole('cell', { name: '-£50.00' })).toHaveCount(1);
+  await app.page.getByRole('button', { name: /transfers on/ }).click();
+  await expect(app.page.getByRole('cell', { name: '-£20.00' })).toHaveCount(1);
+  await expect(app.page.getByRole('cell', { name: '-£30.00' })).toHaveCount(1);
   await expect(app.page.getByRole('link', { name: 'Holiday £50.00' }).first()).toBeVisible();
+});
+
+test('makes interest paid into a pot ready to assign, once', async () => {
+  const { app, api, syncNow } = prepared();
+  await api.payFromPot({ potId: HOLIDAY, amount: '5.05', name: 'Interest', scheme: 'pot-savings' });
+  await syncNow();
+  await syncNow();
+  await app.accounts.goto();
+  await app.page
+    .getByRole('link', { name: /^Holiday/ })
+    .first()
+    .click();
+  await expect(app.transactions.transaction('Interest')).toHaveCount(1);
+  await expect(app.transactions.transaction('Interest')).toContainText('£5.05');
+  await expect(app.transactions.category('Interest')).toHaveText('Ready to Assign');
 });
 
 test('recognises the bank’s side of a transfer that was typed in', async () => {

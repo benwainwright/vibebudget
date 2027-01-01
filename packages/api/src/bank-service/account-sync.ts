@@ -106,7 +106,7 @@ export class AccountSync {
       await logDifferences({ repository: this.repository, accountId, since: dateFrom, bankReading: { booked, balance } });
     }
     await this.potPayments.rememberBankAccounts(reading.transactions);
-    const paid = await this.potPayments.import({ ...plan, pots: plan.known });
+    const paid = await this.potPayments.import({ ...plan, pots: plan.known, areBillsKnown: true });
     await this.settlePotBalances({ syncPlan: plan, potAccounts, bankBalance: balance });
     await this.markSynced({ syncPlan: plan, potAccounts, balance, owed: paid.owed });
     return { accountId, imported: added.size + paid.imported, ...buildIncomeResult(income) };

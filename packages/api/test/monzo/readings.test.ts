@@ -87,12 +87,14 @@ describe('what Monzo says', () => {
     vi.spyOn(held.client, 'listTransactions').mockResolvedValue([
       tx({ id: 'card', scheme: 'mastercard' }),
       tx({ id: 'transfer', scheme: 'uk_retail_pot', amount: 300 }),
+      tx({ id: 'interest', scheme: 'pot-savings', amount: 505 }),
+      tx({ id: 'unlabelled', scheme: undefined, amount: -20 }),
     ]);
     const lines = captureLog();
     const paid = await held.provider.findPotPayments({ pot: { id: 'pot', potAccountId: 'acc' }, since: '2026-12-01', linkId: 'link' });
     expect(paid!.settled.map(({ importId }) => importId)).toEqual(['card']);
     expect(lines).toEqual([
-      '[sync] Read a pot’s own payments {"pot":"pot","since":"2026-12-01","cardPayments":1,"leftOut":[{"scheme":"uk_retail_pot","amount":300}]}',
+      '[sync] Read a pot’s own payments {"pot":"pot","since":"2026-12-01","cardPayments":1,"moves":1,"others":[{"scheme":"pot-savings","amount":505},{"scheme":null,"amount":-20}]}',
     ]);
   });
 

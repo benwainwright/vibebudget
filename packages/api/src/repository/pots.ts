@@ -1,6 +1,6 @@
 import { type AccountRow, type PotAccountRow, toIso, createId, ON_BOOKS, type PotTransferRecord } from './shared.ts';
 import * as schema from '#src/db/schema.ts';
-import { eq, and, isNotNull, asc, inArray, like, desc, or, sql } from 'drizzle-orm';
+import { eq, and, isNotNull, asc, inArray, like, desc, lt, ne, or, sql } from 'drizzle-orm';
 import { BadRequestError, NotFoundError } from '#src/errors.ts';
 import { requirePresent, TRANSFER_CATEGORY_ID } from '@budget/core';
 import type { Database } from '#src/db/client.ts';
@@ -19,6 +19,7 @@ export class PotsStore {
         potId: schema.accounts.externalId,
         name: schema.accounts.name,
         closed: schema.accounts.closed,
+        spentOn: schema.accounts.spentOn,
         createdAt: schema.accounts.createdAt,
       })
       .from(schema.accounts)
@@ -29,6 +30,21 @@ export class PotsStore {
         return [potId, { ...row, potId, createdAt: toIso(row.createdAt) }];
       }),
     );
+  }
+
+  public async listBillsPaidFrom({ id, potId }: Pick<PotAccountRow, 'id' | 'potId'>): Promise<{ date: string; amount: number }[]> {
+    const { transactions } = schema;
+    return this.database
+      .select({ date: transactions.date, amount: transactions.amount })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.potId, potId),
+          ne(transactions.accountId, id),
+          lt(transactions.amount, 0),
+          sql`${transactions.transferAccountId} is distinct from ${id}`,
+        ),
+      );
   }
 
   public async listAccountWithItsPots(accountId: string): Promise<string[]> {

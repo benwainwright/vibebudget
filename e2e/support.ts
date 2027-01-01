@@ -15,6 +15,14 @@ interface BankPayment {
   listMove?: boolean;
 }
 
+interface PotPayment {
+  potId: string;
+  amount: string;
+  name: string;
+  pending?: boolean;
+  scheme?: string;
+}
+
 type MonzoPayment = Record<string, unknown> & { settled: string };
 
 export class Api {
@@ -183,9 +191,9 @@ export class Api {
     return transaction;
   }
 
-  public async payFromPot({ potId, amount, name, pending = false }: { potId: string; amount: string; name: string; pending?: boolean }) {
+  public async payFromPot({ potId, amount, name, pending = false, scheme }: PotPayment) {
     const response = await this.request.post(`${MOCK_BANK_URL}/monzo/mock/pots/${potId}/payments`, {
-      data: { amount, name, pending, created: new Date().toISOString() },
+      data: { amount, name, pending, scheme, created: new Date().toISOString() },
     });
     expect(response.ok()).toBe(true);
   }

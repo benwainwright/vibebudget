@@ -9,10 +9,6 @@ const WAIT_MS = 5000;
 const RECORDED_WAIT_MS = 20_000;
 const WEB_PORT = 5174;
 const BUILD_LIMIT_MS = 180_000;
-const DATE_PARTS = 3;
-const FIRST_DAY_WITH_PAYMENTS = 5;
-const [year = '', month = '', day] = new Date().toISOString().split(/[-T]/, DATE_PARTS);
-const MOCK_TODAY = [year, month, String(Math.max(Number(day), FIRST_DAY_WITH_PAYMENTS)).padStart(2, '0')].join('-');
 
 const isCi = Boolean(process.env['CI']);
 const isBuilt = isCi && !IS_MEASURING;
@@ -46,7 +42,7 @@ export default defineConfig({
     {
       command: 'npm run mock-bank -w @budget/api',
       port: BANK_PORT,
-      env: { MOCK_BANK_PORT: String(BANK_PORT), MOCK_BANK_DATE: MOCK_TODAY },
+      env: { MOCK_BANK_PORT: String(BANK_PORT) },
     },
     {
       command: IS_MEASURING ? START_RECORDED_API : 'npm run start -w @budget/api',

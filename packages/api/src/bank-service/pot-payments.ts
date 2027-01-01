@@ -1,11 +1,13 @@
 import { requirePresent, MS_PER_DAY, sum, type Minor, hasText, findValueIfKnown } from '@budget/core';
 import type { Automation } from '#src/automation/automation.ts';
 import type { PotPayments } from '#src/monzo/pot-payments.ts';
-import type { ImportedTransaction, LinkedAccount, PotAccountRow } from '#src/repository/shared.ts';
+import { claimEach } from '#src/repository/claim-each.ts';
+import { measureDaysApart, type ImportedTransaction, type LinkedAccount, type PotAccountRow } from '#src/repository/shared.ts';
 import { toPending, type PendingPayment } from '#src/repository/pending.ts';
 import type { Repository } from '#src/repository/repository.ts';
 import type { LinkedMonzo } from './linked-monzo.ts';
 import { listPendingIn, POT_HISTORY_DAYS, findQuickSyncStart } from './look-back.ts';
+import { POT_PAYMENT_DAYS } from './pot-moves.ts';
 
 const POT_BANK_ACCOUNTS_KEY = 'potBankAccounts';
 
@@ -21,6 +23,7 @@ export interface PotPaymentsRequest {
   pots: PotAccountRows;
   waiting: readonly PendingPayment[];
   quick: boolean;
+  areBillsKnown: boolean;
 }
 
 interface PotPaymentsImportParts {
@@ -41,7 +44,13 @@ interface RecordInput {
   payments: PotPayments;
   known: readonly PendingPayment[];
   since: string;
+  areBillsKnown: boolean;
 }
+
+type DatedAmount = Pick<ImportedTransaction, 'date' | 'amount'>;
+
+const isSameBill = (first: DatedAmount, second: DatedAmount): boolean =>
+  first.amount === second.amount && measureDaysApart(first.date, second.date) <= POT_PAYMENT_DAYS;
 
 export class PotPaymentsImport {
   private readonly repository: Repository;
@@ -81,7 +90,8 @@ export class PotPaymentsImport {
       if (!payments) {
         continue;
       }
-      const outcome = await this.record({ pot, payments, known: listPendingIn(request.waiting, pot.id), since });
+      const known = listPendingIn(request.waiting, pot.id);
+      const outcome = await this.record({ pot, payments, known, since, areBillsKnown: request.areBillsKnown });
       imported += outcome.imported;
       owed.set(pot.potId, outcome.owed);
     }
@@ -103,8 +113,30 @@ export class PotPaymentsImport {
     return { pot, payments, since };
   }
 
-  private async record({ pot, payments: { settled, pending }, known, since }: RecordInput): Promise<PotOutcome> {
-    const booked = await this.automation.prepareForImport(pot.id, settled);
+  private async listOnlyInPot({ pot, payments: { others }, areBillsKnown }: RecordInput): Promise<ImportedTransaction[]> {
+    if (pot.spentOn !== null || others.length === 0) {
+      return [];
+    }
+    const moneyIn = others.filter((transaction) => transaction.amount > 0);
+    if (!areBillsKnown) {
+      return moneyIn;
+    }
+    const { rest } = claimEach({
+      arrived: others.filter((transaction) => transaction.amount < 0),
+      waiting: await this.repository.pots.listBillsPaidFrom(pot),
+      findMatch: (transaction, bills) => bills.find((bill) => isSameBill(transaction, bill)),
+    });
+    return [...moneyIn, ...rest];
+  }
+
+  private async record(input: RecordInput): Promise<PotOutcome> {
+    const {
+      pot,
+      payments: { settled, pending },
+      known,
+      since,
+    } = input;
+    const booked = await this.automation.prepareForImport(pot.id, [...settled, ...(await this.listOnlyInPot(input))]);
     const arriving = await this.automation.prepareForImport(pot.id, pending);
     const listed = [...booked, ...arriving.map((payment) => toPending(payment))];
     await this.repository.pending.dropUnlisted({ since, known, listed });

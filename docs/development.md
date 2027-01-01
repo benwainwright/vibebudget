@@ -156,8 +156,10 @@ New transactions reach the deployed app in four ways:
 - The check every minute is there because Monzo sends no webhook when a pot pays
   by card. It leaves the database asleep if nothing has changed, to stay within
   Neon's free plan.
-- Card payments from pots are read from a part of Monzo's API that it doesn't
-  document. If that stops working, syncing carries on without them.
+- Card payments from pots, and money only a pot lists, such as interest, are read
+  from a part of Monzo's API that it doesn't document. If that stops working,
+  syncing carries on without them. Money in is Ready to Assign. Moves and bills
+  that the main account lists too are counted once.
 - At midnight in London, another job runs auto budget on the 1st, if it's switched on,
   and moves a new month's money between pots when it's due. The daily sync does
   both if that job was missed.

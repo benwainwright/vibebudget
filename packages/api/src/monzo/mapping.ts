@@ -19,6 +19,10 @@ export function isPotTransfer(transaction: MonzoTransaction): boolean {
   return Boolean(potId) && (transaction.scheme === 'uk_retail_pot' || transaction.description === potId);
 }
 
+export function isPotMove(transaction: MonzoTransaction): boolean {
+  return transaction.scheme === 'uk_retail_pot' || isPotTransfer(transaction);
+}
+
 export function isCardPayment(transaction: MonzoTransaction): boolean {
   return transaction.scheme === 'mastercard';
 }

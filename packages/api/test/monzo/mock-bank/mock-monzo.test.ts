@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'bun:test';
 import { createMonzoMock } from '#src/monzo/mock-bank/create-monzo-mock.ts';
+import { ACCOUNT_ID, MockMonzo } from '#src/monzo/mock-bank/mock-monzo.ts';
 import { MonzoProvider } from '#src/monzo/provider.ts';
 import type { MonzoTransaction } from '#src/monzo/types.ts';
 import { mockMonzo } from '#test/support/mock-monzo.ts';
@@ -9,6 +10,15 @@ import { NOW } from '#test/support/now.ts';
 describe('Monzo mock', () => {
   it('dates its transactions from today by default', async () => {
     expect(await createMonzoMock().request('/accounts')).toHaveProperty('status', 401);
+  });
+
+  it.each([
+    ['2027-01-01T12:00:00Z', ['2027-01-01']],
+    ['2027-01-03T12:00:00Z', ['2027-01-01', '2027-01-02', '2027-01-03']],
+    ['2027-01-20T12:00:00Z', ['2027-01-16', '2027-01-17', '2027-01-18', '2027-01-19', '2027-01-20']],
+  ])('starts with payments from this month and none to come, on %s', (today, dates) => {
+    const listed = new MockMonzo(() => new Date(today)).listTransactionsOf(ACCOUNT_ID);
+    expect([...new Set(listed.map(({ created }) => created.slice(0, 10)))]).toEqual(dates);
   });
 
   it('refuses bad tokens and grants, and pages transactions', async () => {

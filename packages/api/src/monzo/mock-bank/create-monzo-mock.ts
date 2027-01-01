@@ -5,7 +5,7 @@ import { MockSignIn } from './mock-sign-in.ts';
 import { createMonzoRoutes } from './monzo-routes.ts';
 import { requireAccess, signInRoutes } from './sign-in-routes.ts';
 
-export function createMonzoMock({ today = () => new Date() }: { today?: (() => Date) | undefined } = {}) {
+export function createMonzoMock({ today = () => new Date() }: { today?: () => Date } = {}) {
   const monzo = new MockMonzo(today);
   const signIn = new MockSignIn((prefix) => monzo.takeNextId(prefix));
   return new Hono()

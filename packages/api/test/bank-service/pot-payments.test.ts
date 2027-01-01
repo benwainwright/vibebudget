@@ -1,4 +1,4 @@
-import { TRANSFER_CATEGORY_ID } from '@budget/core';
+import { INCOME_CATEGORY_ID, TRANSFER_CATEGORY_ID } from '@budget/core';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import type { MonzoClient } from '#src/monzo/client.ts';
@@ -20,9 +20,20 @@ interface Item {
 const post = (path: string, body: unknown = {}) =>
   monzoApp.monzoMock.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-async function pay({ name, amount, pending = false }: { name: string; amount: string; pending?: boolean }) {
-  expect(await post(`/mock/pots/pot_mock_holiday/payments`, { name, amount, pending })).toHaveProperty('status', 201);
+interface PotPayment {
+  name: string;
+  amount: string;
+  pending?: boolean;
+  scheme?: string;
 }
+
+async function pay({ name, amount, pending = false, scheme }: PotPayment) {
+  expect(await post(`/mock/pots/pot_mock_holiday/payments`, { name, amount, pending, scheme })).toHaveProperty('status', 201);
+}
+
+const payInterest = () => pay({ name: 'Interest', amount: '5.05', scheme: 'pot-savings' });
+
+const buildBill = (id: string, amount: number) => payment(id, { scheme: 'bacs', created: '2026-12-14T12:30:00Z', amount });
 
 const holiday = async () => {
   const accountsResult = await accounts();
@@ -184,6 +195,68 @@ describe('pot payments', () => {
   });
 });
 
+describe('money only a pot’s own account lists', () => {
+  beforeEach(onTheClock);
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is ready to assign when it’s interest, once, whatever the rules say', async () => {
+    const trips = await tripsCategory();
+    await monzoApp.call('POST', '/rules', { name: 'Interest', query: 'payee ^ "Interest"', categoryId: trips });
+    const before = await monzoApp.call.body('GET', '/budget/2026-12');
+    await payInterest();
+    expect(await sync()).toHaveProperty('imported', 1);
+    expect(await ledger()).toContainEqual(['Interest', 505, INCOME_CATEGORY_ID]);
+    expect(await holiday()).toMatchObject({ balance: 10_505, bankBalance: 10_505 });
+    const after = await monzoApp.call.body('GET', '/budget/2026-12');
+    expect(after.readyToAssign - before.readyToAssign).toBe(505);
+    expect(await sync()).toHaveProperty('imported', 0);
+  });
+
+  it('comes in before pots are synced, when it’s money in', async () => {
+    await payInterest();
+    expect(await monzoApp.call.body('POST', '/pots/payments')).toEqual({ imported: 1 });
+  });
+
+  it('needs a category when it went out, once a sync shows it isn’t a bill', async () => {
+    await pay({ name: 'Fee', amount: '-3.00', scheme: 'bacs' });
+    expect(await monzoApp.call.body('POST', '/pots/payments')).toEqual({ imported: 0 });
+    expect(await sync()).toHaveProperty('imported', 1);
+    expect(await ledger()).toContainEqual(['Fee', -300, null]);
+    expect(await holiday()).toMatchObject({ balance: 9700, bankBalance: 9700 });
+  });
+
+  it('is left out when the pot’s money already counts as spent', async () => {
+    const group = await monzoApp.call.body('POST', '/groups', { name: 'Saving' });
+    const { id: categoryId } = await monzoApp.call.body('POST', '/categories', { groupId: group.id, name: 'Saving' });
+    const { id } = await holiday();
+    expect(await monzoApp.call.status('PUT', `/accounts/${id}/spent-on`, { categoryId })).toBe(200);
+    await payInterest();
+    expect(await sync()).toHaveProperty('imported', 0);
+  });
+});
+
+describe('a bill both accounts list', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is counted once, and one of a different amount as well', async () => {
+    wrapTransactions(async (ask, asked) =>
+      asked.accountId.includes('holiday') ? [buildBill('same', -1200), buildBill('dearer', -1300)] : ask(asked),
+    );
+    await post('/mock/transactions', { name: 'Water Co', amount: '-12.00', potId: 'pot_mock_holiday' });
+    await sync();
+    const rows = await ledger();
+    expect(rows.filter(([, amount]) => amount === -1200)).toHaveLength(1);
+    expect(rows).toContainEqual(['DEARER', -1300, null]);
+    await sync();
+    expect(await ledger()).toEqual(rows);
+  });
+});
+
 describe('pot payments refused', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -210,7 +283,7 @@ describe('pot payments refused', () => {
       expect(await monzoApp.call.body('POST', '/pots/payments')).toEqual({ imported: 0 });
     });
 
-    it('takes only card payments from the account behind a pot, stuck ones too', async () => {
+    it('takes everything but moves from the account behind a pot, telling card payments apart, stuck ones too', async () => {
       const client = {
         listTransactions: () =>
           Promise.resolve([
@@ -221,6 +294,9 @@ describe('pot payments refused', () => {
             payment('check', { settled: '', amount: 0 }),
             payment('move', { scheme: 'uk_retail_pot' }),
             payment('unknown', { scheme: undefined }),
+            payment('interest', { scheme: 'pot-savings', amount: 505 }),
+            payment('refused', { scheme: 'bacs', decline_reason: 'OTHER' }),
+            payment('unsettled', { scheme: 'bacs', settled: '' }),
           ]),
       } as unknown as MonzoClient;
       const tokens = {
@@ -239,6 +315,10 @@ describe('pot payments refused', () => {
         ['stuck', 'pot_1', true],
       ]);
       expect(read?.pending.map(({ importId }) => importId)).toEqual(['waiting']);
+      expect(read?.others.map(({ importId, potId, categoryId }) => [importId, potId, categoryId])).toEqual([
+        ['unknown', 'pot_1', undefined],
+        ['interest', 'pot_1', INCOME_CATEGORY_ID],
+      ]);
 
       const offline = { listTransactions: () => Promise.reject(new Error('offline')) } as unknown as MonzoClient;
       await expect(

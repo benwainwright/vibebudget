@@ -104,6 +104,7 @@ describe('an account’s balance at the bank', () => {
     held.bank.potPayments = {
       settled: [],
       pending: [payment({ importId: 'card', amount: -150 }), payment({ importId: 'card2', amount: -50 })],
+      others: [],
     };
     const id = await link();
     await held.service.syncAccount(id);

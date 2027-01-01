@@ -1,5 +1,5 @@
 import { isForbidden, MonzoAccess } from './access.ts';
-import { buildPotPaymentsIn, type PotPayments } from './pot-payments.ts';
+import { buildPotPaymentsIn, listOthersIn, type PotPayments } from './pot-payments.ts';
 import { requirePresent, MS_PER_DAY, sum, type Minor, type Pot, hasText } from '@budget/core';
 import { log, logEvent } from '#src/log.ts';
 import { ApprovalPendingError } from '#src/errors.ts';
@@ -13,6 +13,7 @@ import {
   isBooked,
   isCardPayment,
   isPending,
+  isPotMove,
   isPotTransfer,
   isStuckPending,
   toBookedTransaction,
@@ -166,18 +167,18 @@ export class MonzoProvider {
     if (transactions === null) {
       return null;
     }
-    const cards = transactions.filter((transaction) => isCardPayment(transaction));
     logEvent({
       area: 'sync',
       message: 'Read a pot’s own payments',
       details: {
         pot: pot.id,
         since,
-        cardPayments: cards.length,
-        leftOut: transactions.filter((transaction) => !isCardPayment(transaction)).map(({ scheme = null, amount }) => ({ scheme, amount })),
+        cardPayments: transactions.filter((transaction) => isCardPayment(transaction)).length,
+        moves: transactions.filter((transaction) => isPotMove(transaction)).length,
+        others: listOthersIn(transactions).map(({ scheme = null, amount }) => ({ scheme, amount })),
       },
     });
-    return buildPotPaymentsIn({ cards, potId: pot.id, stuckBefore: this.now() - PENDING_DAYS * MS_PER_DAY });
+    return buildPotPaymentsIn({ transactions, potId: pot.id, stuckBefore: this.now() - PENDING_DAYS * MS_PER_DAY });
   }
 
   public async movePot({ accountId, linkId, potId, amount, dedupeId }: MovePotInput): Promise<void> {
