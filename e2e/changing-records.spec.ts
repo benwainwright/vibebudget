@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { daysFromToday } from './days.ts';
+import { daysFromToday, findYesterdayInThisMonth } from './days.ts';
 import { prepare } from './prepare.ts';
 import { signedIn } from './signed-in.ts';
 import { Api, pounds, TODAY } from './support.ts';
@@ -152,7 +152,7 @@ test('lists split and whole transactions behind a category and a report, newest 
   const { app, api, cash, ids, splitBetween } = prepared();
   const { budget, reports, page } = app;
   for (const [payee, date] of [
-    ['Cafe', daysFromToday(-1)],
+    ['Cafe', findYesterdayInThisMonth()],
     ['Cafe', TODAY],
   ] as const) {
     await api.transaction({ accountId: cash, payee, amount: -4, fields: { categoryId: ids['Phone'], date } });
