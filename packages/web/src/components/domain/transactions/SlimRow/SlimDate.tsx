@@ -14,7 +14,7 @@ export function SlimDate({ date }: SlimDateProperties) {
   const full = formatDate(date);
   const [day, month, year] = full.split(' ', DATE_PARTS);
   return (
-    <CutShort className={styles['date']} text={full}>
+    <CutShort className={styles['date']} data-slim="date" text={full}>
       {day} {month}
       {hasText(year) && (
         <>

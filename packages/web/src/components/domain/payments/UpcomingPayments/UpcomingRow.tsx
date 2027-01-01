@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import { SplitPill } from '#src/components/domain/transactions/SlimRow/SplitPill.tsx';
 import { hasText, type ExpectedPayment } from '@budget/core';
 import { Amount } from '#src/components/domain/money/Amount.tsx';
@@ -15,16 +16,17 @@ import styles from './UpcomingRow.module.css';
 interface UpcomingRowProperties {
   readonly payment: ExpectedPayment;
   readonly category: UpcomingCategory | null;
+  readonly isDivided: boolean;
   readonly starts?: DateDivider | undefined;
 }
 
 const buildPillFor = ({ name, parts }: UpcomingCategory) =>
   hasText(parts) ? <SplitPill parts={parts} /> : <SlimPill color="blue">{name}</SlimPill>;
 
-export function UpcomingRow({ payment, category, starts }: UpcomingRowProperties) {
+export function UpcomingRow({ payment, category, isDivided, starts }: UpcomingRowProperties) {
   const pill = category && buildPillFor(category);
   return (
-    <li className={styles['row']} data-starts={starts}>
+    <li className={clsx(isDivided && styles['divided'])} data-starts={starts}>
       <SlimRow
         testId={`upcoming-${payment.name}`}
         date={payment.date}
@@ -34,7 +36,9 @@ export function UpcomingRow({ payment, category, starts }: UpcomingRowProperties
         edit={<ChangePayment payment={payment} />}
         amount={payment.amount === null ? <Muted small>Any amount</Muted> : <Amount value={payment.amount} />}
       />
-      <ChangedNote payment={payment} />
+      <div className={styles['note']}>
+        <ChangedNote payment={payment} />
+      </div>
     </li>
   );
 }

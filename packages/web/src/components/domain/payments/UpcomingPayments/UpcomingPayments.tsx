@@ -18,6 +18,7 @@ export function UpcomingPayments({ payments, isDivided = false }: UpcomingPaymen
           key={`${payment.recurringId}-${payment.due}`}
           payment={payment}
           category={categoryOf(payment)}
+          isDivided={isDivided}
           starts={isDivided ? findDividerBetween(payments[index - 1]?.date, payment.date) : undefined}
         />
       ))}

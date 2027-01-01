@@ -1,0 +1,15 @@
+.month > :global(.ant-card-head) {
+  min-height: 3rem;
+  background: #fafafa;
+}
+
+.month > :global(.ant-card-body) {
+  padding-block: 4px;
+}
+
+@media (max-width: 35.9375em) {
+  .month > :global(.ant-card-head),
+  .month > :global(.ant-card-body) {
+    padding-inline: 16px;
+  }
+}

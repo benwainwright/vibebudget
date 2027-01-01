@@ -14,6 +14,7 @@ import { EmptyPage } from '#src/components/core/EmptyPage.tsx';
 import { CardTitle } from '#src/components/core/CardTitle.tsx';
 import { UpcomingPayments } from '#src/components/domain/payments/UpcomingPayments/UpcomingPayments.tsx';
 import { useComingUpPage } from './useComingUpPage.ts';
+import styles from './ComingUpPage.module.css';
 
 export function ComingUpPage() {
   const { range, upcoming, show, months } = useComingUpPage();
@@ -29,7 +30,7 @@ export function ComingUpPage() {
       <Outdated isOutdated={upcoming.isPlaceholderData}>
         <Flex vertical gap={16} data-testid="coming-up">
           {months.map(([month, payments]) => (
-            <Card key={month} title={<CardTitle>{formatMonth(month)}</CardTitle>}>
+            <Card key={month} className={String(styles['month'])} title={<CardTitle>{formatMonth(month)}</CardTitle>}>
               <UpcomingPayments payments={payments} isDivided />
             </Card>
           ))}

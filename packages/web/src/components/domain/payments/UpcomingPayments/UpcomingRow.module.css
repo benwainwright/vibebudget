@@ -1,8 +1,50 @@
-.row[data-starts] {
+.divided {
+  --slim-amount: minmax(4.25rem, auto);
+  margin-top: -10px;
+  padding-bottom: 10px;
+}
+
+.divided[data-starts] {
   padding-top: 10px;
   border-top: 1px solid rgba(0, 0, 0, 0.07);
 }
 
-.row[data-starts='week'] {
-  border-top: 2px solid rgba(0, 0, 0, 0.16);
+.divided[data-starts='week'] {
+  border-top-color: rgba(0, 0, 0, 0.2);
+}
+
+.divided:first-child {
+  margin-top: 0;
+  padding-top: 10px;
+}
+
+.divided:not(:first-child, [data-starts]) [data-slim='date'] {
+  opacity: 0;
+}
+
+.note {
+  padding-left: 46px;
+  line-height: 1.4;
+}
+
+.note:empty {
+  display: none;
+}
+
+@container (min-width: 370px) {
+  .note {
+    padding-left: calc(2.5rem + 8px);
+  }
+}
+
+@container (min-width: 520px) {
+  .divided {
+    --slim-date: 5.5rem;
+    --slim-category: 13rem;
+    --slim-amount: minmax(6rem, auto);
+  }
+
+  .note {
+    padding-left: calc(var(--slim-date, 4.5rem) + 8px);
+  }
 }

@@ -7,7 +7,7 @@
 
 .row {
   display: grid;
-  grid-template: 'date name category edit amount' / 40px minmax(0, 1fr) fit-content(40%) auto minmax(58px, auto);
+  grid-template: 'date name category edit amount' / 40px minmax(0, 1fr) fit-content(40%) auto var(--slim-amount, minmax(58px, auto));
   align-items: center;
   column-gap: 6px;
 }
@@ -92,7 +92,7 @@
 
 @container (min-width: 370px) {
   .row {
-    grid-template-columns: 2.5rem minmax(0, 1fr) fit-content(40%) auto minmax(4rem, auto);
+    grid-template-columns: 2.5rem minmax(0, 1fr) fit-content(40%) auto var(--slim-amount, minmax(4rem, auto));
     column-gap: 8px;
   }
   .edit > :global(.ant-btn.ant-btn-icon-only) {
@@ -108,7 +108,9 @@
 
 @container (min-width: 520px) {
   .row {
-    grid-template-columns: 4.5rem minmax(0, 1fr) fit-content(40%) auto minmax(4rem, auto);
+    grid-template-columns:
+      var(--slim-date, 4.5rem) minmax(0, 1fr) var(--slim-category, fit-content(40%)) auto
+      var(--slim-amount, minmax(4rem, auto));
   }
   .year {
     display: inline;

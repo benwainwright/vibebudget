@@ -44,6 +44,10 @@
   margin-block: -3px;
 }
 
+.ant-btn.row-action:not(:hover, :focus-visible) {
+  color: rgba(0, 0, 0, 0.6);
+}
+
 @media (max-width: 35.9375em) {
   .ant-picker-input > input {
     font-size: 1rem !important;
