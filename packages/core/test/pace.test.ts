@@ -98,10 +98,10 @@ describe('listCategoryPaces', () => {
   });
 
   it('lists the soonest to run out first, then by name, with those on track last', () => {
-    const available = { fine: 90_000, later: 17_200, books: 2000, art: 2000 };
+    const available = { well: 90_000, fine: 90_000, later: 17_200, books: 2000, art: 2000 };
     const spending = Object.keys(available).flatMap((categoryId) => [spend(22_800, { categoryId }), ...usual(42_000, categoryId)]);
     const paces = findPaces({ available, spending });
-    expect(paces.map(({ name }) => name)).toEqual(['art', 'books', 'later', 'fine']);
+    expect(paces.map(({ name }) => name)).toEqual(['art', 'books', 'later', 'fine', 'well']);
   });
 
   it('has nothing to say on the last day of the month', () => {
