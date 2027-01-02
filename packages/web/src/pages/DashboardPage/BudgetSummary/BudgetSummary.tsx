@@ -12,7 +12,7 @@ export interface BudgetSummaryProperties {
 }
 
 export function BudgetSummary({ categories, hasFailed, onChoose }: BudgetSummaryProperties) {
-  const { error, isLoading, lines } = useBudgetSummary(categories ?? []);
+  const { error, isLoading, lines, paces } = useBudgetSummary(categories ?? []);
   if (categories?.length === 0) {
     return (
       <Flex vertical gap={8} align="start">
@@ -30,7 +30,7 @@ export function BudgetSummary({ categories, hasFailed, onChoose }: BudgetSummary
   return (
     <Flex vertical gap={8} data-testid="budget-summary">
       {lines.map((line) => (
-        <SummaryLine key={line.id} line={line} />
+        <SummaryLine key={line.id} line={line} pace={paces.get(line.id)} />
       ))}
     </Flex>
   );

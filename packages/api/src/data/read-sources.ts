@@ -33,6 +33,7 @@ export const READ_SOURCES = {
   },
   budget: {
     readBudgetInput: BUDGET,
+    listEverydaySpending: [...LEDGER, 'withdrawal_categories'],
     listCategoryActivity: [...LEDGER, 'categories', 'withdrawal_categories', 'assignments'],
   },
   categories: { listGroups: ['category_groups'], listCategories: ['categories'] },

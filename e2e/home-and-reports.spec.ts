@@ -94,7 +94,19 @@ test('arranges the home page, and keeps it that way', async () => {
   await home.closeCustomiser();
   await expect(home.customiser).toBeHidden();
 
-  const expected = ['uncategorised', 'upcoming', 'waiting', 'forecast', 'overspent', 'schedules', 'prices', 'summary', 'review', 'bills'];
+  const expected = [
+    'uncategorised',
+    'upcoming',
+    'waiting',
+    'forecast',
+    'overspent',
+    'pace',
+    'schedules',
+    'prices',
+    'summary',
+    'review',
+    'bills',
+  ];
   await expect.poll(() => home.sections()).toEqual(expected);
   await app.reload();
   await expect.poll(() => home.sections()).toEqual(expected);

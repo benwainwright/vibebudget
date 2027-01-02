@@ -108,6 +108,7 @@ describe('dashboard', () => {
       period: { from: '2026-11-28', to: '2026-12-27', fromPay: true },
       billsAtRisk: [expect.objectContaining({ name: 'Food', needed: 5000, short: 5000 })],
       billsDue: [{ categoryId: food, needed: 5000, payments: [expect.objectContaining({ name: 'Big shop', date: '2026-12-20' })] }],
+      paces: [],
       upcoming: [
         expect.objectContaining({ name: 'Pay', date: '2026-11-28', amount: 250_000, status: 'late' }),
         expect.objectContaining({ name: 'Big shop', date: '2026-12-20', amount: -5000, status: 'due' }),
@@ -118,6 +119,39 @@ describe('dashboard', () => {
     });
     expect(dashboard.toCategorise.map((item) => item.payee).toSorted(compareText)).toEqual(['Shop', 'Unknown']);
     expect(dashboard.toCategorise[0]).toMatchObject({ pending: false, date: '2026-12-01', amount: -100, memo: '' });
+  });
+
+  it('says which categories are likely to run out, from everyday spending in whole and split payments', async () => {
+    const { food } = await seed();
+    const { call } = monzoApp;
+    const { id: current } = await call.body('POST', '/accounts', { name: 'Current', type: 'current' });
+    const buy = ({ date, amount, payee = 'Shop' }: { date: string; amount: number; payee?: string }) =>
+      call.body('POST', '/transactions', { accountId: current, date, payee, amount, categoryId: food });
+    await call('PUT', `/budget/2026-12/categories/${food}`, { amount: 30_000 });
+    await buy({ date: '2026-12-02', amount: -9000, payee: 'Vegbox' });
+    await call('POST', '/recurring', {
+      name: 'Veg box',
+      frequency: 'once',
+      categoryId: food,
+      query: 'payee = Vegbox',
+      amount: -9000,
+      anchorDate: '2026-12-02',
+    });
+    for (const date of ['2026-09-10', '2026-10-10', '2026-11-10', '2026-12-03', '2026-12-05', '2026-12-08']) {
+      await buy({ date, amount: date < '2026-12' ? -18_000 : -4000 });
+    }
+    expect(await call.body('GET', '/dashboard')).toMatchObject({ paces: [] });
+    const both = await buy({ date: '2026-12-09', amount: -3000 });
+    await call('PUT', `/transactions/${both.id}/splits`, {
+      splits: [
+        { categoryId: food, amount: -2000 },
+        { categoryId: food, amount: -1000 },
+      ],
+    });
+    const { paces } = await call.body('GET', '/dashboard');
+    expect(paces).toEqual([
+      { categoryId: food, name: 'Food', left: 6000, isAfterBills: false, perDay: 352, short: 7700, runsOutOn: '2026-12-22' },
+    ]);
   });
 
   it('lists the latest transactions in every account for the home page, without transfers', async () => {

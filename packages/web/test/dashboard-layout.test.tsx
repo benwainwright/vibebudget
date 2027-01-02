@@ -206,6 +206,29 @@ describe('the home page’s sections', () => {
     expect(card.getByRole('link', { name: 'Go to Budget' })).toHaveAttribute('href', '/budget');
   });
 
+  it('warns of categories running out early, and says how those in the budget summary are doing', async () => {
+    const pace = { left: 17_200, isAfterBills: false, perDay: 905, short: 12_600, runsOutOn: `${getCurrentMonth()}-23` };
+    const paces = [
+      { ...pace, categoryId: 'food', name: 'Groceries' },
+      { ...pace, categoryId: 'rent', name: 'Rent', isAfterBills: true },
+      { ...pace, categoryId: 'old', name: 'Old', short: 0, runsOutOn: null },
+    ];
+    base({ 'GET /api/dashboard': { ...dashboard, paces }, 'GET /api/settings/dashboard': layout({ categories: ['food', 'old', 'eat'] }) });
+    renderApp('/');
+    const card = within(await screen.findByTestId('running-out'));
+    expect(screen.getByRole('heading', { name: 'Running out early' })).toBeInTheDocument();
+    expect(card.getAllByRole('listitem')).toHaveLength(2);
+    expect(card.getByTestId('running-out-Groceries')).toHaveTextContent(
+      /^GroceriesCoverLikely to run out around 23 \w+£172\.00 left\. £9\.05 a day would last the month\.$/u,
+    );
+    expect(card.getByTestId('running-out-Rent')).toHaveTextContent('£172.00 left after bills.');
+    expect(card.getByRole('link', { name: 'Cover Groceries' })).toHaveAttribute('href', '/cover/food');
+    expect(card.getByRole('link', { name: 'Groceries' })).toHaveAttribute('href', expect.stringMatching(/^\/transactions\?/u));
+    expect(await screen.findByTestId('summary-Groceries')).toHaveTextContent('Likely to run out around 23');
+    expect(screen.getByTestId('summary-Old')).toHaveTextContent('On track');
+    expect(screen.getByTestId('summary-Eating out')).toHaveTextContent(/^Eating out-£25\.00$/u);
+  });
+
   it('lays out the sections as saved, and customises them', async () => {
     const api = base({
       'GET /api/settings/dashboard': layout({

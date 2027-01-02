@@ -246,6 +246,7 @@ export const DASHBOARD_SECTIONS = [
   'waiting',
   'forecast',
   'overspent',
+  'pace',
   'uncategorised',
   'upcoming',
   'schedules',

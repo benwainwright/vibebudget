@@ -218,7 +218,8 @@ const HOME_TOOLS: Tool[] = [
   {
     name: 'get_dashboard',
     title: 'See the home page',
-    description: 'The pay period, bills at risk and due, payments coming up, transactions to categorise and recent ones.',
+    description:
+      'The pay period, bills at risk and due, which categories are likely to run out before the month ends, payments coming up, transactions to categorise and recent ones.',
     method: 'GET',
     path: '/dashboard',
   },

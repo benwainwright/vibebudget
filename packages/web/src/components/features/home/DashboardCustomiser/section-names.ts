@@ -5,6 +5,7 @@ export const SECTION_NAMES: Record<DashboardSection, string> = {
   waiting: 'Waiting for the bank',
   forecast: 'Forecast',
   overspent: 'Overspent categories',
+  pace: 'Running out early',
   uncategorised: 'Recent',
   upcoming: 'Coming up',
   schedules: 'Possible scheduled payments',

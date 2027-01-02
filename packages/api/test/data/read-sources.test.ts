@@ -47,6 +47,7 @@ const READING: Record<Read, (seeded: Seeded) => Promise<unknown>> = {
   'budget.readBudgetInput': () => testApp.repository.budget.readBudgetInput(TODAY),
   'budget.listCategoryActivity': ({ categoryId }) =>
     testApp.repository.budget.listCategoryActivity({ month: MONTH, categoryId, today: TODAY }),
+  'budget.listEverydaySpending': () => testApp.repository.budget.listEverydaySpending(...DAYS),
   'categories.listGroups': () => testApp.repository.categories.listGroups(),
   'categories.listCategories': () => testApp.repository.categories.listCategories(),
   'history.listBudgetedSince': () => testApp.repository.history.listBudgetedSince(MONTH),

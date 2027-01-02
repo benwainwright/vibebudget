@@ -175,10 +175,21 @@ export function listUpcomingPayments({
   return upcoming.toSorted(compareSoonestFirst);
 }
 
+export interface CategoryPace {
+  categoryId: string;
+  name: string;
+  left: Minor;
+  isAfterBills: boolean;
+  perDay: Minor;
+  short: Minor;
+  runsOutOn: IsoDate | null;
+}
+
 export interface Dashboard {
   period: PayPeriod;
   billsAtRisk: BillAtRisk[];
   billsDue: BillsDue[];
+  paces?: CategoryPace[];
   upcoming: ExpectedPayment[];
   toCategorise: ToCategorise[];
   recent: Transaction[];

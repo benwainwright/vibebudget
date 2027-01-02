@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { computeForecast } from '@budget/core';
+import { type CategoryPace, computeForecast } from '@budget/core';
 import { DashboardPage } from '#src/pages/DashboardPage/DashboardPage.tsx';
 import { BUDGET_DOWN, NEW_BUDGET, NOTHING, OVERSPENT } from '#stories/support/budget-replies.ts';
 import { onPage } from '#stories/support/on-page.ts';
@@ -8,9 +8,19 @@ import { DASHBOARD, TO_CATEGORISE } from '#stories/support/sample-budget.ts';
 import { RENT, THIS_MONTH, TODAY } from '#stories/support/sample-money.ts';
 import { REVIEW } from '#stories/support/sample-review.ts';
 
+const RUNNING_OUT: CategoryPace = {
+  categoryId: 'food',
+  name: 'Food',
+  left: 17_200,
+  isAfterBills: false,
+  perDay: 905,
+  short: 12_600,
+  runsOutOn: `${THIS_MONTH}-23`,
+};
+
 const NEEDS_ATTENTION = {
   ...OVERSPENT,
-  'GET /api/dashboard': { ...DASHBOARD, toCategorise: [TO_CATEGORISE] },
+  'GET /api/dashboard': { ...DASHBOARD, toCategorise: [TO_CATEGORISE], paces: [RUNNING_OUT] },
   'GET /api/recurring': [{ ...RENT, priceRise: { was: -92_000, now: -95_000, since: `${THIS_MONTH}-01`, yearly: 36_000 } }],
 };
 

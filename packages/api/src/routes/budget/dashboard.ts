@@ -1,5 +1,8 @@
 import {
   RECENT_COUNT,
+  PACE_HISTORY_MONTHS,
+  addMonths,
+  listCategoryPaces,
   listBillsAtRisk,
   listBillsDue,
   computeBudget,
@@ -17,22 +20,30 @@ import type { Access } from '#src/data/with-data.ts';
 import type { AppContext } from '#src/routes/context.ts';
 import { BUDGET_READS, readBudgetData } from '#src/budget-month/budget-data.ts';
 
-const DASHBOARD_READS = [...BUDGET_READS, 'transactions.toCategorise', 'transactions.listRecentTransactions'] as const;
+const DASHBOARD_READS = [
+  ...BUDGET_READS,
+  'budget.listEverydaySpending',
+  'transactions.toCategorise',
+  'transactions.listRecentTransactions',
+] as const;
 
 async function readDashboard(data: Access<(typeof DASHBOARD_READS)[number]>, today: IsoDate): Promise<Dashboard> {
   const month = getMonthOf(today);
-  const [{ input, recurring, matches }, toCategorise, recent] = await Promise.all([
+  const [{ input, recurring, matches }, spending, toCategorise, recent] = await Promise.all([
     readBudgetData(data, today),
+    data.budget.listEverydaySpending(`${addMonths(month, -PACE_HISTORY_MONTHS)}-01`, today),
     data.transactions.toCategorise(month),
     data.transactions.listRecentTransactions(RECENT_COUNT, today),
   ]);
   const period = payPeriod(recurring, today);
   const thisMonth = computeBudget({ input, month });
   const later = computeBudget({ input, month: getMonthOf(period.to), current: month });
+  const billsAtRisk = listBillsAtRisk({ budget: thisMonth, recurring, matches, period, today, later });
   return {
     period,
-    billsAtRisk: listBillsAtRisk({ budget: thisMonth, recurring, matches, period, today, later }),
+    billsAtRisk,
     billsDue: listBillsDue({ budget: thisMonth, recurring, matches, period, today, later }),
+    paces: listCategoryPaces({ budget: thisMonth, recurring, matches, period, today, spending, billsAtRisk }),
     upcoming: listUpcomingPayments({ recurring, matches, today }),
     toCategorise,
     recent,

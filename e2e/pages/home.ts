@@ -30,6 +30,10 @@ export class HomePage extends Component {
     return this.page.getByTestId('overspent');
   }
 
+  public get runningOut(): Locator {
+    return this.page.getByTestId('running-out');
+  }
+
   public get budgetSummary(): Locator {
     return this.page.getByTestId('budget-summary');
   }

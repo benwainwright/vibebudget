@@ -13,10 +13,12 @@ import { PossibleSchedules } from '#src/pages/DashboardPage/PossibleSchedules/Po
 import { PriceRises } from '#src/pages/DashboardPage/PriceRises/PriceRises.tsx';
 import { RecentCard } from '#src/pages/DashboardPage/RecentCard.tsx';
 import { ReviewCard } from '#src/pages/DashboardPage/ReviewCard/ReviewCard.tsx';
+import { RunningOut } from '#src/pages/DashboardPage/RunningOut/RunningOut.tsx';
 import { SummaryCard } from '#src/pages/DashboardPage/SummaryCard.tsx';
 import { UpcomingCard } from '#src/pages/DashboardPage/UpcomingCard/UpcomingCard.tsx';
 
 export const SECTION_CARDS: Record<DashboardSection, (summary: BudgetSummaryProperties) => ReactNode> = {
+  pace: () => <RunningOut />,
   accounts: () => (
     <DashboardCard title="Accounts">
       <Balances />

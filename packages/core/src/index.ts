@@ -300,6 +300,7 @@ export {
   type PayPeriod,
   type BillAtRisk,
   type BillsDue,
+  type CategoryPace,
   UPCOMING_DAYS,
   OVERDUE_DAYS,
   compareSoonestFirst,
@@ -307,6 +308,7 @@ export {
   RECENT_COUNT,
   type ToCategorise,
 } from './dashboard.ts';
+export { listCategoryPaces, PACE_HISTORY_MONTHS, type EverydaySpending } from './pace.ts';
 export {
   NOTIFICATION_KINDS,
   type NotificationKind,

@@ -130,6 +130,17 @@ describe('what a category is short of', () => {
     expect(short(-300, 500)).toMatchObject({ short: 500, text: 'rent is £3.00 overspent, and £5.00 short with its bills still to pay.' });
     expect(buildShortfall(line('rent', { available: -1 }), undefined)).toEqual({ over: 1, bills: 0, short: 1 });
   });
+
+  it('is what it’s likely to need before the month ends, when it’s running out early', () => {
+    const rent = line('rent', { available: 200 });
+    const paces = [
+      { categoryId: 'power', short: 9900 },
+      { categoryId: 'rent', short: 1200 },
+    ];
+    const found = buildShortfall(rent, { billsAtRisk: [], paces } as never);
+    expect(found).toEqual({ over: 0, bills: 0, short: 1200 });
+    expect(describeShortfallText(rent, found)).toBe('rent has £2.00, and is likely to need about £12.00 more this month.');
+  });
 });
 
 describe('payees', () => {
